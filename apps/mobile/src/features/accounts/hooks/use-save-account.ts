@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import type { Account, CreateAccountInput, UpdateAccountInput } from "@trace/shared/accounts";
 import { newId } from "@trace/shared/id";
-import { accountsQuery, createAccount, updateAccount } from "../api/accounts-api";
+import { accountsQuery } from "@/lib/accounts";
+import { createAccount, updateAccount } from "../api/accounts-api";
 
 type Save = { kind: "create"; input: CreateAccountInput } | { kind: "update"; account: Account; input: UpdateAccountInput };
 

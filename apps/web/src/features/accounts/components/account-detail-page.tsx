@@ -6,14 +6,16 @@ import { ArrowLeftRight, ChevronLeft, Banknote, Pencil, ReceiptText, RotateCcw }
 import { toast } from "sonner";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { InlineMessage } from "@/components/feedback/inline-message";
+import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { accountsQuery } from "../api/accounts-api";
+import { accountsQuery } from "@/lib/accounts";
 import { useAccountControls } from "../hooks/use-account-controls";
 import { AccountDialog } from "./account-dialog";
 import { CardFace } from "./card-face";
 import { CardUsageBar } from "./card-usage-bar";
 import { ConfirmDialog } from "./confirm-dialog";
+import { RecentTransactions } from "./recent-transactions";
 
 /**
  * One account (old web detail page and the mobile wallet's detail panel):
@@ -56,6 +58,7 @@ export function AccountDetailPage({ accountId }: { accountId: string }) {
 }
 
 function AccountDetail({ account, all, controls }: { account: Account; all: Account[]; controls: ReturnType<typeof useAccountControls> }) {
+  const { openNewEntry } = useShell();
   const owes = accountOwes(account);
   const archived = account.archivedAt !== null;
   const limit = account.type === "credit_card" ? account.card?.creditLimit : null;
@@ -97,7 +100,7 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
           ) : (
             <>
               {live.length > 1 ? (
-                <Button variant="secondary" onClick={() => toast("Transfers come with transactions, coming soon.")}>
+                <Button variant="secondary" onClick={openNewEntry}>
                   <ArrowLeftRight /> Transfer
                 </Button>
               ) : null}
@@ -118,10 +121,7 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
       </section>
 
       <div className="flex flex-col gap-4">
-        <section className="rounded-xl bg-card p-5 ring-1 ring-line2">
-          <h2 className="text-headline">Recent transactions</h2>
-          <p className="mt-2 text-body-sm text-ink2">No transactions yet. They'll show here once you add them.</p>
-        </section>
+        <RecentTransactions accountId={account.id} />
         <section className="rounded-xl bg-card p-5 ring-1 ring-line2">
           <h2 className="text-headline">Details</h2>
           <dl className="mt-3 divide-y divide-line2">

@@ -1,5 +1,6 @@
 import { type Account, accountOwes, accountSubtitle, ordinalDay } from "@trace/shared/accounts";
 import { radii, space } from "@trace/ui-tokens";
+import { router } from "expo-router";
 import { Alert, StyleSheet, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { Squircle } from "@/components/ui/squircle";
@@ -60,7 +61,7 @@ export function WalletDetail({
         </Text>
       ) : null}
       <View style={styles.actions}>
-        {canTransfer ? <Button variant="secondary" label="Transfer" onPress={() => comingSoon("Transfers")} style={styles.action} /> : null}
+        {canTransfer ? <Button variant="secondary" label="Transfer" onPress={() => router.push("/new-entry")} style={styles.action} /> : null}
         {account.type === "cash" ? <Button variant="secondary" label="Cash details" onPress={() => comingSoon("Cash details")} style={styles.action} /> : null}
         <Button variant="secondary" label="Edit" onPress={onEdit} style={styles.action} />
         <Button variant="secondary" label="Archive" onPress={onArchive} style={styles.action} />

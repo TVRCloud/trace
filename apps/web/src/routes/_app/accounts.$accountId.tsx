@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { accountsQuery } from "@/features/accounts/api/accounts-api";
+import { accountsQuery } from "@/lib/accounts";
 import { AccountDetailPage } from "@/features/accounts/components/account-detail-page";
 
 export const Route = createFileRoute("/_app/accounts/$accountId")({

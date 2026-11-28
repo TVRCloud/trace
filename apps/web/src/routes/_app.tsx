@@ -2,7 +2,7 @@ import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { sessionQuery } from "@/features/auth/api/session-query";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
-import { NewEntryPanel } from "@/features/entry/components/new-entry-panel";
+import { NewEntryPanel } from "@/features/transactions/components/new-entry-panel";
 import { settingsQuery } from "@/lib/settings";
 
 // Everything under here needs a session. This guard is for navigation only:
@@ -27,7 +27,7 @@ function SignedInLayout() {
       user={{ name: session.user.name, email: session.user.email, role: (session.user as { role?: string }).role }}
       signOut={signOut}
       signingOut={pending}
-      newEntry={<NewEntryPanel />}
+      newEntry={(close) => <NewEntryPanel onDone={close} />}
     >
       <Outlet />
     </AppShell>

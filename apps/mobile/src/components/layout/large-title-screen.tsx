@@ -27,6 +27,7 @@ export function LargeTitleScreen({
   actions,
   onRefresh,
   refreshing = false,
+  onNearEnd,
   children,
 }: {
   title: string;
@@ -37,6 +38,8 @@ export function LargeTitleScreen({
   /** Pull to refresh, when the page shows server data. */
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** Called when the end of the content is within ~600 points (load the next page). */
+  onNearEnd?: () => void;
   children: ReactNode;
 }) {
   const { c } = useTheme();
@@ -74,6 +77,8 @@ export function LargeTitleScreen({
         <Animated.ScrollView
           onScroll={onScroll}
           scrollEventThrottle={16}
+          onMomentumScrollEnd={onNearEnd ? (e) => nearEnd(e.nativeEvent) && onNearEnd() : undefined}
+          onScrollEndDrag={onNearEnd ? (e) => nearEnd(e.nativeEvent) && onNearEnd() : undefined}
           refreshControl={
             onRefresh ? (
               <RefreshControl refreshing={refreshing} onRefresh={onRefresh} progressViewOffset={barExtent} tintColor={c.ink2} colors={[c.ink]} progressBackgroundColor={c.card} />
@@ -91,6 +96,11 @@ export function LargeTitleScreen({
       </BlurScope>
     </View>
   );
+}
+
+/** True when the bottom of the content is within 600 points of the visible area. */
+function nearEnd(e: { contentOffset: { y: number }; contentSize: { height: number }; layoutMeasurement: { height: number } }): boolean {
+  return e.contentSize.height - (e.contentOffset.y + e.layoutMeasurement.height) < 600;
 }
 
 /** The compact bar: blurred backdrop and hairline fade in with `progress`; back, title, actions, bell, avatar. */

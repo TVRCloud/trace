@@ -1,3 +1,3 @@
-import { NewEntryScreen } from "@/features/entry/components/new-entry-screen";
+import { EntrySheet } from "@/features/transactions/components/entry-sheet";
 
-export default NewEntryScreen;
+export default EntrySheet;

@@ -25,11 +25,6 @@ async function ok<T>(res: Response): Promise<T> {
   throw new AccountsApiError(res.status, "INTERNAL_ERROR", "Something went wrong. Try again.");
 }
 
-export const accountsQuery = queryOptions({
-  queryKey: ["accounts"],
-  queryFn: async () => (await ok<{ accounts: Account[] }>(await api.api.accounts.$get())).accounts,
-});
-
 export type NetWorthDeltas = { deltas: { date: string; delta: number }[]; firstDate: string | null };
 
 /** Daily net worth changes after `from` (all when null), for the hero trend. */

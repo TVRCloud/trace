@@ -10,6 +10,8 @@ import { AppUpdateProvider } from "@/features/app-update/components/app-update-p
 import { useLaunchState } from "@/features/launch/hooks/use-launch-state";
 import { LaunchContext } from "@/features/launch/launch-context";
 import { SplashOverlay } from "@/features/splash/components/splash-overlay";
+import { Snackbar } from "@/components/ui/snackbar";
+import { snackbar, useSnackbar } from "@/lib/snackbar";
 import { useAppConfigSource } from "@/hooks/use-app-config";
 import { useScreenshotPolicy } from "@/hooks/use-screenshot-policy";
 import { useTelemetry } from "@/hooks/use-telemetry";
@@ -67,6 +69,7 @@ export default function RootLayout() {
                 <Stack.Screen name="account" options={{ presentation: "formSheet", sheetAllowedDetents: [0.94], sheetGrabberVisible: true, animation: "slide_from_bottom" }} />
               </Stack.Protected>
             </Stack>
+            <GlobalSnackbar />
             {splash && <SplashOverlay onDone={hideSplash} />}
           </View>
           <StatusBar style={dark ? "light" : "dark"} />
@@ -77,4 +80,10 @@ export default function RootLayout() {
     </SafeAreaProvider>
     </GestureHandlerRootView>
   );
+}
+
+/** The app-wide snackbar (Undo after a delete), above every screen. */
+function GlobalSnackbar() {
+  const message = useSnackbar();
+  return <Snackbar message={message} onHide={snackbar.hide} />;
 }

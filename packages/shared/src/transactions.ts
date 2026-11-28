@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AMOUNT_MAX, addDays } from "./accounts";
-import type { Paise } from "./money";
+import { type Paise, amountInputValue } from "./money";
 
 // Transactions (issue #20): expense, income and transfer. Amounts are always
 // positive paise; the type says which way money moved (ADR 0005).
@@ -161,4 +161,9 @@ export function applyKeypad(text: string, key: string): string | null {
   if (decimals !== undefined) return decimals.length >= 2 ? null : text + key;
   if (whole === "0") return key;
   return whole.length >= 9 ? null : text + key;
+}
+
+/** Paise as keypad text ("250.5" style). */
+export function amountToText(paise: Paise): string {
+  return amountInputValue(paise);
 }

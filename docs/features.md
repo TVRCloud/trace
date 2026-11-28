@@ -21,7 +21,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 | User settings | done | Issue #17. Made with defaults at sign-up (and on first read for earlier accounts). `GET`/`PATCH /api/settings`; currency fixed once money is in the app. Web: Settings → Currency and region. Mobile: Profile → Preferences. Every amount shows in the base currency (`setDefaultCurrency`). Bruno `settings/` |
 | Accounts | in progress | ADR 0024, issue #18. Bank, cash, wallet, savings, investment, credit card; settable opening balance; card details (network, name, last 4, limit, bill and due day); bank-message digits; archive with Undo; delete only when unused; drag to reorder; net worth hero with 1M/3M/1Y/All trend from daily changes. API `/api/accounts` (list, create, update, archive, reorder, net-worth, delete); Bruno `accounts/`. Web: `/accounts` (hero, totals, filters, own/owe lists, archived, add/edit dialog with card preview) and `/accounts/:id`. Mobile: Accounts tab (hero, own/owe, Lent and borrowed, Wallet pager with detail panel, Archived; long press archives with Undo; change order; pull to refresh) and the account form sheet. Phone check in Expo Go pending |
 | Categories | done | Issue #19. A real table (the old app used free text and three lists). 14 expense and 2 income defaults from the old style map, made at sign-up. Add, rename, recolour, icon, archive and restore; no delete. `GET`/`POST /api/categories`, `PATCH /api/categories/{id}`. Web `/categories` (from Settings); mobile Profile → Categories. Shared `CategoryToken` in both apps. Bruno `categories/` |
-| Transactions | planned | Expense, income, transfer; list, filter by month, account, category |
+| Transactions | done | Issue #20. Expense, income, transfer. `GET`/`POST /api/transactions` (keyset pages, filters by dates, type, account incl. money moved in, category, payee/note search), `GET`/`PATCH`/`DELETE /api/transactions/{id}`, `POST .../restore` (Undo). Every field editable (balances are derived; the old app locked amount, type and account). Web: `/transactions` (search, type, account, category, date filters, days with net, endless list, edit dialog) and the New entry dialog. Mobile: Transactions tab and the New entry sheet (account and date chips, big amount, keypad with shake, Spent/Received/Moved, category grid with Custom, From/To with swap, done tick, discard guard, last account remembered), delete with Undo. Bruno `transactions/` |
 | Budgets | planned | Monthly per category, alert percent, rollover |
 | Dashboard | planned | Month totals, account balances, recent transactions |
 
@@ -33,7 +33,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 | Biometric lock | planned | expo-local-authentication |
 | SMS capture | planned | Custom Kotlin Expo module (SMS receiver) |
 | Bank-app notification capture | planned | Same module, `NotificationListenerService` |
-| SMS parser | planned | Move `indian-bank-sms-parser` into `packages/sms-parser` |
+| SMS parser | done | `packages/sms-parser`: port of the old app's production parser (v6): 50 bank and app parsers, OTP/promo/reminder ignore rules, mandate and fund-house notices, confidence with auto-create at 0.8; 645 fixtures. Pure TS, runs on the phone (Hermes) and Workers ([README](../packages/sms-parser/README.md)) |
 | Review inbox (reconcile) | planned | Confirm, correct or void captured transactions |
 | Categorise rules | planned | Merchant, UPI id or text → category |
 | Correction history | planned | Old `transaction_corrections` |

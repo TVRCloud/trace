@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import type { SnackbarMessage } from "@/components/ui/snackbar";
 import { Haptics } from "@/lib/haptics";
-import { accountsQuery } from "../api/accounts-api";
+import { accountsQuery } from "@/lib/accounts";
 import { useAccountActions } from "./use-account-actions";
 
 /**

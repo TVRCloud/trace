@@ -7,7 +7,7 @@ import { InlineMessage } from "@/components/feedback/inline-message";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { accountsQuery } from "../api/accounts-api";
+import { accountsQuery } from "@/lib/accounts";
 import { useAccountControls } from "../hooks/use-account-controls";
 import { AccountDialog } from "./account-dialog";
 import { AccountSection } from "./account-section";

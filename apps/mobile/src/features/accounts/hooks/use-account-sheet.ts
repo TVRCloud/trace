@@ -13,7 +13,8 @@ import { router, useNavigation, usePreventRemove } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { Haptics } from "@/lib/haptics";
-import { AccountsApiError, accountsQuery } from "../api/accounts-api";
+import { AccountsApiError } from "../api/accounts-api";
+import { accountsQuery } from "@/lib/accounts";
 import { useAccountActions } from "./use-account-actions";
 import { useSaveAccount } from "./use-save-account";
 
