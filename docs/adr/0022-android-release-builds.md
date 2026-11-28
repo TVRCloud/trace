@@ -23,6 +23,7 @@ Options:
   3. It runs `expo prebuild`, then `./gradlew assembleRelease`, signed with the upload key.
   4. JavaScript source maps go to Sentry `trace-android` (release `android@<version>`, dist `<version code>`). The app sends the same release and dist, so Android stack traces are readable.
   5. `trace-<version>.apk` is attached to the GitHub release.
+  - **By hand:** Actions → Android build → Run workflow with a tag rebuilds that release. This works only for tags made after this workflow and the signing plugin existed.
 - **Signing:**
   - A PKCS12 upload key (`plugins/with-release-signing.js` adds the release signing config only when `ANDROID_KEYSTORE_FILE` is set; local prebuilds are unchanged).
   - The key and its passwords are secrets of the GitHub `production` environment only.
