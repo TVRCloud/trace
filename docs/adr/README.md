@@ -28,3 +28,4 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0020 | [App controls and an admin role in the database](0020-app-controls-and-admin-role.md) | Accepted |
 | 0021 | [A secured admin area on the web](0021-admin-area-security.md) | Accepted |
 | 0022 | [Android release builds in GitHub Actions](0022-android-release-builds.md) | Accepted |
+| 0023 | [In-app updates for the sideloaded Android app](0023-in-app-updates.md) | Accepted |

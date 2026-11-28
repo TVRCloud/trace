@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AppUpdateProvider } from "@/features/app-update/components/app-update-provider";
 import { useLaunchState } from "@/features/launch/hooks/use-launch-state";
 import { LaunchContext } from "@/features/launch/launch-context";
 import { SplashOverlay } from "@/features/splash/components/splash-overlay";
@@ -42,6 +43,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <AppConfigContext.Provider value={appConfig}>
+        <AppUpdateProvider>
         <LaunchContext.Provider value={launch}>
           <View style={{ flex: 1, backgroundColor: c.bg }}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }}>
@@ -66,6 +68,7 @@ export default function RootLayout() {
           </View>
           <StatusBar style={dark ? "light" : "dark"} />
         </LaunchContext.Provider>
+        </AppUpdateProvider>
         </AppConfigContext.Provider>
       </QueryClientProvider>
     </SafeAreaProvider>
