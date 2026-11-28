@@ -7,13 +7,17 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "dev": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true dotenvx run -f .env.dev -- wrangler dev",
-    "deploy": "npm run build -w @trace/web && wrangler deploy",
-    "cf-typegen": "wrangler types",
+    "dev": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true dotenvx run -f .env.dev -- XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler dev",
+    "deploy": "npm run build -w @trace/web && XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler deploy",
+    "wrangler": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler",
+    "cf:login": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler login",
+    "cf:logout": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler logout",
+    "cf:whoami": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler whoami",
+    "cf-typegen": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler types",
     "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply trace-db --local",
-    "typecheck": "tsc",
-    "db:migrate:remote": "wrangler d1 migrations apply trace-db --remote"
+    "db:migrate:local": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler d1 migrations apply trace-db --local",
+    "db:migrate:remote": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler d1 migrations apply trace-db --remote",
+    "typecheck": "tsc"
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",

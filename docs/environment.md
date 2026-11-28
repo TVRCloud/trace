@@ -36,6 +36,14 @@ The Worker never decrypts anything, so there's no runtime cost:
 - **Local dev:** `npm run dev -w @trace/api` runs `dotenvx run -f .env.dev -- wrangler dev` with `CLOUDFLARE_INCLUDE_PROCESS_ENV=true`, so Wrangler reads the decrypted values from the process environment.
 - **Production:** the Deploy workflow decrypts `.env.production` into a temporary JSON file and runs `wrangler deploy --secrets-file`, so code and secrets go live together. The file is deleted at the end of the job.
 
+## Cloudflare login (this repo only)
+
+Trace has its own Cloudflare account. Its Wrangler login is stored inside the repo in `.cloudflare/` (gitignored), not in the global Wrangler config, so other projects on the machine keep their own login.
+
+- Every Wrangler script in `apps/api/package.json` sets `XDG_CONFIG_HOME` to `.cloudflare/`.
+- Log in once: `npm run cf:login -w @trace/api`. Check: `npm run cf:whoami -w @trace/api`.
+- Ad-hoc commands: `npm run wrangler -w @trace/api -- <args>`. Never run a bare `npx wrangler` for Trace: it would use the global login and another account.
+
 ## GitHub settings for deploys
 
 Stored in the GitHub environment **production**, which only `main` can deploy to:

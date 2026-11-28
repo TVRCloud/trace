@@ -19,7 +19,7 @@
     {
       "binding": "DB",
       "database_name": "trace-db",
-      "database_id": "eda20bfe-a79b-4d9f-9c66-f9183d0a62f3",
+      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "drizzle"
     }
   ],

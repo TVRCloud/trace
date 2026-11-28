@@ -8,6 +8,8 @@ coverage/
 
 # Cloudflare
 .wrangler/
+# Project-only Wrangler login (XDG_CONFIG_HOME for this repo's wrangler scripts)
+.cloudflare/
 .dev.vars
 .dev.vars.*
 !.dev.vars.example

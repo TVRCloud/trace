@@ -19,6 +19,8 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 
 - Env files are encrypted with dotenvx and committed. Never commit `.env.keys` or a plaintext value; `npm run check:env` must pass. Never run `dotenvx protect` (it edits global git config). See [docs/environment.md](docs/environment.md).
 
+- Cloudflare: Trace has its own account, logged in only inside this repo (`.cloudflare/`). Run Wrangler only through `npm run wrangler -w @trace/api -- ...` or the `cf:*` scripts, never bare `npx wrangler`.
+
 ## Key conventions
 
 - Money: integer minor units (paise). Ids: UUIDv7 text. Timestamps: integer Unix ms. Soft delete with `deleted_at`.
