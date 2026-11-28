@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
 import type { ThemeChoice } from "@/lib/theme-store";
 import { cn } from "@/lib/utils";
+import { AppControls } from "./app-controls";
 
 const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "system", label: "System", icon: Monitor },
@@ -13,7 +14,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "dark", label: "Dark", icon: Moon },
 ];
 
-/** Settings (the mobile app's Profile): who's signed in, appearance, sign out. More settings arrive with Phase 1. */
+/** Settings (the mobile app's Profile): who's signed in, appearance, app controls (admins only), sign out. */
 export function SettingsPage() {
   const { user, signOut, signingOut } = useShell();
   const { choice, setTheme } = useTheme();
@@ -49,6 +50,8 @@ export function SettingsPage() {
             ))}
           </div>
         </section>
+        {/* Admins only (role from the database, ADR 0020); the API enforces it too. */}
+        {(user as { role?: string }).role === "admin" ? <AppControls /> : null}
         <div>
           <Button variant="secondary" onClick={signOut} disabled={signingOut}>
             <LogOut /> Sign out

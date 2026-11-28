@@ -1,0 +1,32 @@
+info:
+  name: Get app config (admin)
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/config"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with values and change history", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.config).to.be.an("object");
+          expect(res.body.meta).to.be.an("object");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Get app config (admin)
+
+  `GET /api/admin/config`. Admins only. Returns `{ config, meta }`; `meta[key]`
+  says when (`updatedAt`, Unix ms) and by whom (`updatedBy`, user id) a control
+  was last changed. 401 signed out, 403 not an admin.

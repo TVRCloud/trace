@@ -6,6 +6,7 @@ import { fastGetSession, secureAuthResponse } from "./lib/session";
 import { auditEventFor } from "./lib/telemetry/audit";
 import { log } from "./lib/telemetry/log";
 import { requestContext } from "./lib/telemetry/middleware";
+import { configRoutes } from "./modules/config/config.routes";
 import { healthRoutes } from "./modules/health/health.routes";
 
 // The `api` Worker (ADR 0011). Browsers reach it through the `app` Worker's
@@ -21,7 +22,8 @@ root.use("*", requestContext);
 
 const app = root
   .basePath("/api")
-  .route("/", healthRoutes);
+  .route("/", healthRoutes)
+  .route("/", configRoutes);
 
 // Better Auth handles /auth/*. Session checks skip it when the signed cookie
 // cache can answer (ADR 0014); responses are hardened on the way out (ADR 0015).

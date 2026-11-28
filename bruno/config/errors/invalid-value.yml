@@ -1,0 +1,42 @@
+info:
+  name: Set invalid value
+  type: http
+  seq: 2
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/admin/config/auth_look"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "value": "neon"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR on value (or 403 when not an admin)", function () {
+          expect([400, 403]).to.include(res.status);
+          if (res.status === 400) {
+            expect(res.body.code).to.equal("VALIDATION_ERROR");
+            expect(res.body.issues[0].path).to.equal("value");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Set invalid value
+
+  A value that isn't one of the control's options: 400 `VALIDATION_ERROR` with
+  `issues[0].path` = `value`.

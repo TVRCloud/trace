@@ -1,0 +1,10 @@
+info:
+  name: errors
+  type: folder
+  seq: 20
+
+docs: |-
+  # config / errors
+
+  Wrong key, wrong value, and a non-admin caller. Every error is
+  `{ code, message, issues? }` (ADR 0016).

@@ -33,6 +33,9 @@ function buildAuth(env: Bindings) {
       ? ["trace://", "exp://", "exp://**"]
       : ["trace://"],
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
+    // The role lives on the user (ADR 0020). input: false: no client can set
+    // it through sign-up or update-user; only the database (admin:grant) can.
+    user: { additionalFields: { role: { type: "string", defaultValue: "user", input: false } } },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 10,

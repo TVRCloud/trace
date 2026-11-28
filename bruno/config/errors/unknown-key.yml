@@ -1,0 +1,38 @@
+info:
+  name: Set unknown control
+  type: http
+  seq: 1
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/admin/config/not_a_control"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "value": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("404 NOT_FOUND (or 403 when not an admin)", function () {
+          expect([403, 404]).to.include(res.status);
+          if (res.status === 404) expect(res.body.code).to.equal("NOT_FOUND");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Set unknown control
+
+  A key that isn't in APP_CONTROLS: 404 `NOT_FOUND` for an admin.

@@ -164,3 +164,18 @@ export const budgets = sqliteTable(
     check("budgets_month_check", sql`${t.month} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]'`),
   ],
 );
+
+/**
+ * App controls set by an admin (ADR 0020): one row per control, value as
+ * JSON. Global, not per user: the one table without user_id. Rows exist only
+ * for controls that were changed; the rest use the defaults in
+ * @trace/shared APP_CONTROLS.
+ */
+export const appConfig = sqliteTable("app_config", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: integer("updated_at")
+    .notNull()
+    .$defaultFn(() => Date.now()),
+  updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+});

@@ -1,0 +1,30 @@
+info:
+  name: Admin config signed out
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/config"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("401 UNAUTHORIZED or 403 FORBIDDEN", function () {
+          expect([401, 403]).to.include(res.status);
+          expect(["UNAUTHORIZED", "FORBIDDEN"]).to.include(res.body.code);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Admin config signed out / not admin
+
+  Run after **auth / Sign out** for 401 `UNAUTHORIZED`; signed in as a
+  non-admin it's 403 `FORBIDDEN` ("Only admins can change app controls.").
