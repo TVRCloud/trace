@@ -1,9 +1,12 @@
 name: Android build
 
-# After each ship that makes a release (ADR 0022): builds a signed release APK
-# of the version just tagged, uploads its JavaScript source maps to Sentry, and
-# attaches the APK to that GitHub release. A ship with no feat or fix commits
-# makes no release, so nothing is built.
+# Builds a signed release APK only when it's needed (ADR 0022):
+# - automatically after a release whose changes since the previous release
+#   touch the app (apps/mobile or the packages it uses); web- or API-only
+#   releases build nothing;
+# - by hand: Actions → Android build → Run workflow (latest release, or a tag).
+# Uploads the JavaScript source maps to Sentry and attaches the APK to the
+# GitHub release.
 on:
   workflow_run:
     workflows: [Release]
@@ -13,8 +16,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to build, e.g. v0.6.1
-        required: true
+        description: Release tag to build (empty = latest release)
+        required: false
 
 permissions:
   contents: read
@@ -39,25 +42,51 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Find the release for this commit
+      - name: Decide whether to build
         id: release
         env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
           INPUT_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$INPUT_TAG" ]; then
-            # Manual run: only a real version tag, then build exactly that commit.
-            if ! printf '%s' "$INPUT_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || ! git rev-parse -q --verify "refs/tags/$INPUT_TAG" >/dev/null; then
-              echo "::error::$INPUT_TAG is not an existing release tag (vX.Y.Z)."
+          semver='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          if [ "$MANUAL" = "true" ]; then
+            # By hand: the given tag, or the latest release; always builds.
+            tag="${INPUT_TAG:-$(git tag --list 'v*' --sort=-v:refname | grep -E "$semver" | head -1)}"
+            if ! printf '%s' "$tag" | grep -Eq "$semver" || ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "::error::'$tag' is not an existing release tag (vX.Y.Z)."
               exit 1
             fi
-            git checkout -q "$INPUT_TAG"
+            # The signing key only ever builds reviewed code: the tag's commit
+            # must already be on main, and the tag must be a published release.
+            commit=$(git rev-list -n1 "refs/tags/$tag")
+            if ! git merge-base --is-ancestor "$commit" origin/main; then
+              echo "::error::$tag points at a commit that isn't on main."
+              exit 1
+            fi
+            if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "::error::$tag has no GitHub release."
+              exit 1
+            fi
+            git checkout -q "$commit"
+            reason="run by hand"
+          else
+            tag=$(git tag --points-at HEAD | grep -E "$semver" | head -1 || true)
+            if [ -z "$tag" ]; then
+              echo "No release for this commit (no feat or fix): no app build." >> "$GITHUB_STEP_SUMMARY"
+            else
+              # Only when the app changed since the previous release.
+              prev=$(git tag --list 'v*' --sort=-v:refname --merged "$tag^" | grep -E "$semver" | head -1 || true)
+              if [ -n "$prev" ] && git diff --quiet "$prev" "$tag" -- apps/mobile packages/shared packages/ui-tokens packages/api-client; then
+                echo "$tag has no app changes since $prev: no app build. Run it by hand if needed." >> "$GITHUB_STEP_SUMMARY"
+                tag=""
+              fi
+              reason="app changed since ${prev:-the first release}"
+            fi
           fi
-          tag=$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
-          if [ -z "$tag" ]; then
-            echo "No release for this commit (no feat or fix): no app build." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          if [ -n "$tag" ]; then echo "Building $tag ($reason)" >> "$GITHUB_STEP_SUMMARY"; fi
 
       - if: steps.release.outputs.tag != ''
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
