@@ -34,4 +34,4 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 
 ## Commands
 
-`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:mobile`. Schema: `packages/db/src/schema/`. Database: `pnpm --filter @trace/api db:generate`, `pnpm --filter @trace/api db:migrate:local`.
+`pnpm dev` (api + web), `pnpm dev:all` (+ mobile), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:mobile`. Schema: `packages/db/src/schema/`. Database: `pnpm --filter @trace/api db:generate`, `pnpm --filter @trace/api db:migrate:local`.

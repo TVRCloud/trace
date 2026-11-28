@@ -6,6 +6,8 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "turbo run dev --ui tui --filter=@trace/api --filter=@trace/web",
+    "dev:all": "turbo run dev --ui tui",
     "dev:api": "pnpm --filter @trace/api dev",
     "dev:web": "pnpm --filter @trace/web dev",
     "dev:mobile": "pnpm --filter @trace/mobile start",
