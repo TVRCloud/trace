@@ -64,7 +64,7 @@ Rules:
 - **Continuous corners (squircles), Apple-style:**
   - **Web:** every rounded corner gets `corner-shape: squircle` where the browser supports it (Chrome/Edge 139+; a global rule in `index.css`). Elsewhere it stays an ordinary round corner, and the radii already run high to suit both.
   - **Exempt:** circles and pills (`rounded-full`: avatars, dots, pill buttons) keep their exact shape, as on iOS.
-  - **Mobile:** React Native's `borderCurve: "continuous"` is iOS-only, so the Android app uses round corners at the same tokens.
+  - **Mobile:** React Native's `borderCurve: "continuous"` is iOS-only, so rounded surfaces (cards, fields, tiles, messages) use `<Squircle radius fill stroke>` from `components/ui/squircle.tsx`: Figma corner smoothing 0.6 (`figma-squircle`) drawn as SVG behind the content. It doesn't clip children; surfaces that must clip (the hero card's gradient, the blurred side rail) keep `borderRadius` for now. With a native build, swap the component's internals for `react-native-fast-squircle`.
 - **Elevation:** light mode uses soft, wide shadows; dark mode separates surfaces by tone, with a hairline (`ring-line2`) instead of shadows.
 - **Sizes:**
   - Minimum touch target 44; main buttons 56 tall (mobile) or `size="lg"` (web).

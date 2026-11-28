@@ -11,6 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 import { CategoryTile, categoryStyle } from "@/components/brand/category-tile";
+import { Squircle } from "@/components/ui/squircle";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { moneyText } from "@/theme/typography";
@@ -70,11 +71,11 @@ export function InsightVisual() {
         {["groceries", "shopping", "food"].map((category) => (
           <CategoryTile key={category} category={category} size={40} />
         ))}
-        <View style={[styles.more, { backgroundColor: c.card }]}>
+        <Squircle radius={14} fill={c.card} style={styles.more}>
           <Text variant="caption" tone="ink2">
             +2
           </Text>
-        </View>
+        </Squircle>
       </View>
     </View>
   );
@@ -84,5 +85,5 @@ const styles = StyleSheet.create({
   center: { alignItems: "center" },
   stage: { width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center", marginBottom: space.m },
   legend: { flexDirection: "row", alignItems: "center", gap: space.s },
-  more: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  more: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
 });

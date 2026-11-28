@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { Easing, interpolateColor, useAnimatedStyle, useDerivedValue } from "react-native-reanimated";
 import { CategoryTile } from "@/components/brand/category-tile";
 import { HeroCard } from "@/components/brand/hero-card";
+import { Squircle } from "@/components/ui/squircle";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { moneyText, textStyle } from "@/theme/typography";
@@ -30,7 +31,7 @@ export function CaptureVisual() {
 
   return (
     <View>
-      <View style={[styles.sms, { backgroundColor: c.card }, !dark && styles.shadow]}>
+      <Squircle radius={radii.lg} fill={c.card} stroke={dark ? undefined : c.line2} strokeWidth={1} style={styles.sms}>
         <View style={styles.smsHead}>
           <View style={[styles.smsIcon, { backgroundColor: rowColors.green }]}>
             <MessageSquareText size={16} color={fixed.white} />
@@ -47,7 +48,7 @@ export function CaptureVisual() {
           Rs <Animated.Text style={[body, styles.bold, highlight]}>349.00</Animated.Text> debited from A/c XX1234 to VPA{" "}
           <Animated.Text style={[body, styles.bold, highlight]}>swiggy@icici</Animated.Text>. UPI Ref 426912345678
         </Text>
-      </View>
+      </Squircle>
       <View style={styles.arrowRow}>
         <Animated.View style={arrow}>
           <ArrowDown size={30} color={c.hero} strokeWidth={2.4} />
@@ -75,8 +76,7 @@ export function CaptureVisual() {
 }
 
 const styles = StyleSheet.create({
-  sms: { borderRadius: radii.lg, padding: space.gutter, transform: [{ rotate: "-1.7deg" }] },
-  shadow: { shadowColor: fixed.nearBlack, shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 14 }, elevation: 10 },
+  sms: { padding: space.gutter, transform: [{ rotate: "-1.7deg" }] },
   smsHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   smsIcon: { width: 26, height: 26, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   sender: { fontFamily: "Inter-SemiBold" },

@@ -3,6 +3,7 @@ import { KeyRound, Landmark, Lock, type LucideIcon, ShieldCheck } from "lucide-r
 import { StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedProps } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
+import { Squircle } from "@/components/ui/squircle";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { textStyle } from "@/theme/typography";
@@ -41,9 +42,9 @@ export function PrivacyVisual() {
             <Ring key={i} t={t} index={i} color={c.hero} />
           ))}
         </Svg>
-        <View style={styles.lockTile}>
+        <Squircle radius={30} fill={hero.gradient[0]} style={styles.lockTile}>
           <Lock size={46} color={fixed.glowEmber} strokeWidth={2.2} />
-        </View>
+        </Squircle>
       </View>
       <View style={styles.chips}>
         <Chip icon={KeyRound} label="OTPs never kept" />
@@ -60,8 +61,6 @@ const styles = StyleSheet.create({
   lockTile: {
     width: 96,
     height: 96,
-    borderRadius: 30,
-    backgroundColor: hero.gradient[0],
     alignItems: "center",
     justifyContent: "center",
     shadowColor: fixed.glowEmber,

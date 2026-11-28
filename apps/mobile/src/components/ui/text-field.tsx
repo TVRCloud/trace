@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from "rea
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useTheme } from "@/hooks/use-theme";
 import { textStyle } from "@/theme/typography";
+import { Squircle } from "./squircle";
 import { Text } from "./text";
 
 export type TextFieldRef = ComponentRef<typeof TextInput>;
@@ -37,7 +38,7 @@ export const TextField = forwardRef<
 
   return (
     <View style={styles.wrap}>
-      <View style={[styles.box, { backgroundColor: c.card, borderColor: border, borderWidth: 1.4 }]}>
+      <Squircle radius={radii.row} fill={c.card} stroke={border} strokeWidth={1.4} style={styles.box}>
         {Icon ? <Icon size={20} color={focused ? c.ink : c.ink2} style={styles.icon} /> : null}
         <View style={styles.field}>
           <Animated.View style={[styles.label, { pointerEvents: "none" }, labelStyle]}>
@@ -77,7 +78,7 @@ export const TextField = forwardRef<
             {visible ? <EyeOff size={20} color={c.ink2} /> : <Eye size={20} color={c.ink2} />}
           </Pressable>
         ) : null}
-      </View>
+      </Squircle>
       {error ? (
         <Text variant="footnote" tone="expense" accessibilityLiveRegion="polite" style={styles.message}>
           {error}
@@ -93,7 +94,7 @@ export const TextField = forwardRef<
 
 const styles = StyleSheet.create({
   wrap: { gap: space.xs },
-  box: { minHeight: 60, borderRadius: radii.row, flexDirection: "row", alignItems: "center", paddingLeft: space.gutter },
+  box: { minHeight: 60, flexDirection: "row", alignItems: "center", paddingLeft: space.gutter },
   icon: { marginRight: space.m },
   field: { flex: 1, justifyContent: "center", minHeight: 60 },
   label: { position: "absolute", left: 0, right: 0, transformOrigin: "left center" },

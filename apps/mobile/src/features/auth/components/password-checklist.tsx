@@ -2,6 +2,7 @@ import { radii, space } from "@trace/ui-tokens";
 import { passwordChecks } from "@trace/shared";
 import { Check, Circle } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
+import { Squircle } from "@/components/ui/squircle";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -10,7 +11,7 @@ export function PasswordChecklist({ password, email }: { password: string; email
   const { c } = useTheme();
   const checks = passwordChecks(password, email);
   return (
-    <View style={[styles.box, { backgroundColor: c.card }]} accessibilityLabel="Password requirements">
+    <Squircle radius={radii.md} fill={c.card} style={styles.box} accessibilityLabel="Password requirements">
       {checks.map((check) => (
         <View key={check.id} style={styles.row} accessible accessibilityLabel={`${check.label}: ${check.met ? "done" : "not yet"}`}>
           <View style={[styles.mark, { backgroundColor: check.met ? c.income : "transparent", borderColor: check.met ? c.income : c.line }]}>
@@ -21,12 +22,12 @@ export function PasswordChecklist({ password, email }: { password: string; email
           </Text>
         </View>
       ))}
-    </View>
+    </Squircle>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: radii.md, paddingHorizontal: space.gutter, paddingVertical: space.m, gap: space.s },
+  box: { paddingHorizontal: space.gutter, paddingVertical: space.m, gap: space.s },
   row: { flexDirection: "row", alignItems: "center", gap: space.s },
   mark: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
 });

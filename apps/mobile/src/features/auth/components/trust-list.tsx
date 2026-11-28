@@ -1,6 +1,7 @@
 import { radii, space } from "@trace/ui-tokens";
 import { Landmark, type LucideIcon, MessageSquareLock, MonitorSmartphone } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
+import { Squircle } from "@/components/ui/squircle";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { withAlpha } from "@/utils/with-alpha";
@@ -19,7 +20,7 @@ export function TrustList() {
       <Text variant="caption" tone="ink3" style={styles.header}>
         Private by design
       </Text>
-      <View style={[styles.group, { backgroundColor: c.card }]}>
+      <Squircle radius={radii.row} fill={c.card}>
         {POINTS.map((p, i) => (
           <View key={p.text} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
             <View style={[styles.icon, { backgroundColor: withAlpha(c.hero, 0.14) }]}>
@@ -30,7 +31,7 @@ export function TrustList() {
             </Text>
           </View>
         ))}
-      </View>
+      </Squircle>
     </View>
   );
 }
@@ -38,7 +39,6 @@ export function TrustList() {
 const styles = StyleSheet.create({
   list: { gap: space.s, marginTop: space.xl },
   header: { paddingHorizontal: space.gutter },
-  group: { borderRadius: radii.row, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: space.gutter, paddingVertical: space.m },
   icon: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   text: { flex: 1 },
