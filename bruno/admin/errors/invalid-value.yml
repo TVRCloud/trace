@@ -38,5 +38,4 @@ settings:
 docs: |-
   # Set invalid value
 
-  Not one of the control's options: 400 `VALIDATION_ERROR` (needs a confirmed
-  password first, else 428).
+  Not one of the control's options: 400 `VALIDATION_ERROR`.

@@ -1,5 +1,5 @@
-import { adminAudit, adminStepUp } from "@trace/db";
-import { ADMIN_WRITES_PER_MINUTE, type AdminPermission, type AuditAction, can, ErrorCode, isAdminRole, STEP_UP_MINUTES } from "@trace/shared";
+import { adminAudit } from "@trace/db";
+import { ADMIN_WRITES_PER_MINUTE, type AdminPermission, type AuditAction, can, ErrorCode, isAdminRole } from "@trace/shared";
 import { and, count, eq, gt } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
 import { createDb } from "./db";
@@ -13,7 +13,6 @@ import { currentContext, setRequestSession } from "./telemetry/request-context";
 //   requireAdmin      every /api/admin/* route (deny by default): session and role from the database
 //   requirePermission each route names the permission it needs
 //   requireSameOrigin changes only from our web origin, as JSON (CSRF)
-//   requireStepUp     changes need the password confirmed in the last STEP_UP_MINUTES
 //   limitAdminWrites  at most ADMIN_WRITES_PER_MINUTE changes per admin
 
 /** Admins are users whose database role grants admin permissions. */
@@ -58,21 +57,6 @@ export const requireSameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (origin !== appOrigin(c.env.BETTER_AUTH_URL) || !json) {
     log("warn", "admin.bad_origin", { path: c.req.path });
     return apiError(c, 403, ErrorCode.FORBIDDEN, "Admin changes can only be made from the Trace web app.");
-  }
-  await next();
-};
-
-/** When the current session's password confirmation expires (Unix ms), or null. */
-export async function stepUpUntil(env: AppEnv["Bindings"], sessionId: string): Promise<number | null> {
-  const row = await createDb(env.DB).select().from(adminStepUp).where(eq(adminStepUp.sessionId, sessionId)).get();
-  const until = row ? row.verifiedAt + STEP_UP_MINUTES * 60_000 : null;
-  return until && until > Date.now() ? until : null;
-}
-
-export const requireStepUp: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const sessionId = currentContext()?.sessionId;
-  if (!sessionId || !(await stepUpUntil(c.env, sessionId))) {
-    return apiError(c, 428, ErrorCode.STEP_UP_REQUIRED, "Confirm your password to make changes.");
   }
   await next();
 };

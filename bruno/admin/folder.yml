@@ -8,10 +8,9 @@ docs: |-
 
   The admin area's API (ADR 0021). Run signed in as an admin:
   `pnpm --filter @trace/api admin:grant you@example.com` (add `--remote` for
-  production), then **auth / Sign in**. Order: who am I, confirm password,
-  read controls, change one and change it back, read the activity log.
+  production), then **auth / Sign in**. Order: who am I, read controls, change
+  one and change it back, read the activity log, list users.
 
   Every /api/admin route checks, on the server: session and role from the
-  database, the route's permission, and for changes our Origin, JSON, a
-  password confirmed in the last 10 minutes, the version you last saw, and
-  30 changes a minute. Non-admins get 403; `errors/` covers each refusal.
+  database, the route's permission, and for changes our Origin, JSON, the
+  version you last saw, and 30 changes a minute. Non-admins get 403; `errors/` covers each refusal.

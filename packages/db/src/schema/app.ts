@@ -9,7 +9,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
-import { session, user } from "./auth";
+import { user } from "./auth";
 
 // App tables. Rules for every table are in docs/database.md: UUIDv7 text ids,
 // money in integer minor units, Unix ms timestamps, soft delete via deleted_at.
@@ -178,17 +178,6 @@ export const appConfig = sqliteTable("app_config", {
     .notNull()
     .$defaultFn(() => Date.now()),
   updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
-});
-
-/**
- * Password confirmations for admin changes (ADR 0021): one row per session,
- * valid for STEP_UP_MINUTES. Deleted with its session.
- */
-export const adminStepUp = sqliteTable("admin_step_up", {
-  sessionId: text("session_id")
-    .primaryKey()
-    .references(() => session.id, { onDelete: "cascade" }),
-  verifiedAt: integer("verified_at").notNull(),
 });
 
 /**

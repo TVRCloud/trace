@@ -14,7 +14,6 @@ const AUTH_EVENTS: Record<string, string> = {
   "/api/auth/revoke-other-sessions": "auth.sessions_revoke_others",
   "/api/auth/update-user": "auth.profile_update",
   "/api/auth/delete-user": "auth.account_delete",
-  "/api/auth/admin/step-up": "admin.step_up_request",
 };
 
 export type AuditEvent = { event: string; outcome: "success" | "failure"; level: "info" | "warn" };

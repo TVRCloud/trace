@@ -1,7 +1,7 @@
 info:
   name: User list
   type: http
-  seq: 7
+  seq: 6
 
 http:
   method: GET
@@ -36,6 +36,5 @@ docs: |-
   user's name, email, role, joined and last active, newest first; `q`
   searches name and email; `nextBefore` continues. Never accounts or money.
 
-  Needs **Confirm password** in the last 10 minutes (else 428
-  `STEP_UP_REQUIRED`), and every view is recorded in the activity log as
-  `users.view`. 401 signed out, 403 not an admin.
+  Every view is recorded in the activity log as `users.view`. 401 signed out,
+  403 not an admin.

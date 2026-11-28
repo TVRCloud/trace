@@ -5,23 +5,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { adminConfigQuery } from "../api/admin-api";
 import { useSaveAppControl } from "../hooks/use-save-app-control";
-import { useStepUp } from "../hooks/use-step-up";
 import { ConfirmChangeDialog } from "./confirm-change-dialog";
-import { StepUpDialog } from "./step-up-dialog";
 
 const dateTime = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
 type Pending = { key: AppControlKey; value: unknown; expectedUpdatedAt: number | null; label: string; message: string; action: string };
 
 /**
- * Every app control as a choice (ADR 0020, 0021). Changes ask for the
- * password once per 10 minutes, confirm first when they affect what every
- * user can do, and never overwrite a change someone else made meanwhile.
+ * Every app control as a choice (ADR 0020, 0021). Changes confirm first when
+ * they affect what every user can do, and never overwrite a change someone
+ * else made meanwhile.
  */
 export function AppControlsPanel() {
   const { data, isPending, isError, refetch } = useQuery(adminConfigQuery);
-  const { run, dialog } = useStepUp();
-  const save = useSaveAppControl(run);
+  const save = useSaveAppControl();
   const [confirming, setConfirming] = useState<Pending | null>(null);
 
   if (isPending) return <Skeleton className="h-64 rounded-xl" aria-label="Loading app controls" />;
@@ -91,7 +88,6 @@ export function AppControlsPanel() {
           setConfirming(null);
         }}
       />
-      <StepUpDialog {...dialog} />
     </section>
   );
 }
