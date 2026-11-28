@@ -1,8 +1,8 @@
 name: Deploy
 
 # Runs after CI passes on main (a "ship"). One environment: production.
-# Order: bookmark the database, apply migrations, then deploy the Worker with
-# its secrets in one step. Migrations must stay backward compatible, because
+# Order: bookmark the database, apply migrations, deploy the api Worker with its
+# secrets in one step, then build and deploy the app Worker (ADR 0011). Migrations must stay backward compatible, because
 # the old Worker serves traffic until the new one is live.
 on:
   workflow_run:
@@ -57,12 +57,16 @@ jobs:
           npx dotenvx get -f .env.production --format json \
             | jq 'with_entries(select(.key | startswith("DOTENV_") | not))' > "$RUNNER_TEMP/secrets.json"
 
-      - name: Build web app
-        run: npm run build -w @trace/web
-
-      - name: Deploy Worker
+      - name: Deploy api Worker
         working-directory: apps/api
         run: npx wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
+
+      # After api: the app Worker's service binding points at it.
+      - name: Build and deploy app Worker
+        working-directory: apps/web
+        run: |
+          npx vite build
+          npx wrangler deploy
 
       - name: Remove decrypted secrets
         if: always()

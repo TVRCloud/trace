@@ -1,0 +1,16 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Frontend Worker: static web app + /api forwarded to the `api` Worker (ADR 0011).
+  "name": "app",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "services": [{ "binding": "API", "service": "api" }],
+  "observability": {
+    "enabled": true
+  }
+}

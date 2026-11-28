@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true dotenvx run -f .env.dev -- XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler dev",
-    "deploy": "npm run build -w @trace/web && XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler deploy",
+    "deploy": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler deploy",
     "wrangler": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler",
     "cf:login": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler login",
     "cf:logout": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler logout",

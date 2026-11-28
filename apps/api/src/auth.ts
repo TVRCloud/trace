@@ -9,7 +9,7 @@ import { hashPassword, verifyPassword } from "./password";
 export function createAuth(env: Bindings) {
   return betterAuth({
     secret: env.BETTER_AUTH_SECRET,
-    // Web app and API share one origin (ADR 0010), so baseURL is the only trusted web origin.
+    // Browsers use the `app` origin, which forwards /api here (ADR 0011), so baseURL is that origin.
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/api/auth",
     database: drizzleAdapter(createDb(env.DB), { provider: "sqlite", schema }),

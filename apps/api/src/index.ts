@@ -2,9 +2,8 @@ import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
 import { createAuth } from "./auth";
 import type { Bindings } from "./env";
 
-// One Worker serves the web app's static files and this API (ADR 0010).
-// Requests under /api run this code; everything else is served from the
-// web build by the assets binding (see wrangler.jsonc).
+// The `api` Worker (ADR 0011). Browsers reach it through the `app` Worker's
+// service binding at /api; the mobile app calls it directly.
 
 const healthRoute = createRoute({
   method: "get",

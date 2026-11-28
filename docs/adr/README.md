@@ -15,4 +15,6 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0007 | [Web app as a cache-first SPA](0007-web-spa-cache-first.md) | Accepted |
 | 0008 | [Encrypted env files with dotenvx](0008-dotenvx-encrypted-env.md) | Accepted |
 | 0009 | [Password hashing sized for the Workers Free plan](0009-password-hashing-free-tier.md) | Accepted |
-| 0010 | [One Worker for web and API, one environment](0010-single-worker-single-environment.md) | Accepted |
+| 0010 | [One Worker for web and API, one environment](0010-single-worker-single-environment.md) | Partly superseded by 0011 |
+| 0011 | [Separate app and api Workers joined by a service binding](0011-separate-app-and-api-workers.md) | Accepted |
+| 0012 | [Batched capture and sync for the mobile app](0012-batched-capture-sync.md) | Proposed |

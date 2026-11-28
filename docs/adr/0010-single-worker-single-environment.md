@@ -1,6 +1,6 @@
 # 0010. One Worker for web and API, one environment
 
-- Status: Accepted
+- Status: Accepted; single-Worker part superseded by [0011](0011-separate-app-and-api-workers.md)
 - Date: 2026-11-28
 - Amends: [0001](0001-stack-and-monorepo.md) (web hosting moves from Pages to the Worker)
 

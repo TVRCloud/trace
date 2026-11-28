@@ -2,9 +2,8 @@
 // so Wrangler doesn't load them locally. Make one required when its feature ships.
 export type Bindings = {
   DB: D1Database;
-  ASSETS: Fetcher;
   BETTER_AUTH_SECRET: string;
-  /** Public URL of the Worker (web app and API share it). */
+  /** Origin users open in the browser: the `app` Worker, which forwards /api here. */
   BETTER_AUTH_URL: string;
   /** Phase 2: encrypts raw captured SMS text at rest. */
   CAPTURE_ENCRYPTION_KEY?: string;

@@ -5,20 +5,20 @@ Trace rebuilds the old `expense-tracker` (Next.js, MongoDB) and `expense-tracker
 ## Shape
 
 ```
-Browser ──▶ Worker "trace" (one origin) ──┬─ /api/*  ─▶ Hono API ─▶ D1
-                                          └─ other   ─▶ web app static files (apps/web build)
-Android app ──▶ https://<worker>/api/* ───┘
-   └─ expo-sqlite (offline copy) ◀── sync      Cron Trigger, R2
+Browser ──▶ app.trace-money.workers.dev  (Worker "app": static web build)
+               └─ /api/* ──service binding──▶ Worker "api" ─▶ D1
+Android app ──▶ api.trace-money.workers.dev/api/* ──▶ ┘        Cron Trigger, R2
+   └─ expo-sqlite (offline copy) ◀── batched sync
 ```
 
-One Worker serves both the web app and the API from the same origin ([ADR 0010](adr/0010-single-worker-single-environment.md)). There is one environment, production, deployed from `main`. Local dev runs the same Worker with a local D1 copy.
+Two Workers ([ADR 0011](adr/0011-separate-app-and-api-workers.md)): `app` serves the web app and forwards `/api` to `api` over a service binding, so the browser sees one origin; `api` holds the API, secrets and database. One environment, production, deployed from `main` ([ADR 0010](adr/0010-single-worker-single-environment.md)). Local dev uses a local D1 copy.
 
 ## Workspaces
 
 | Path | What | Key tech |
 |---|---|---|
-| `apps/api` | The Worker: HTTP API under `/api`, auth, scheduled jobs, and serving the web build | Hono, @hono/zod-openapi, Better Auth, Drizzle, D1, Wrangler |
-| `apps/web` | Web app | React, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts |
+| `apps/api` | Worker `api`: HTTP API under `/api`, auth, scheduled jobs | Hono, @hono/zod-openapi, Better Auth, Drizzle, D1, Wrangler |
+| `apps/web` | Worker `app`: web app, plus `/api` forwarding to `api` | React, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts |
 | `apps/mobile` | Android app | Expo SDK 58 dev build, Expo Router, expo-sqlite, Drizzle, TanStack Query |
 | `packages/shared` | Code used by all apps: Zod schemas, money helpers, budget math | Zod |
 | `packages/db` | Drizzle schema for D1 and the phone's SQLite copy | Drizzle |
@@ -42,7 +42,9 @@ Recorded as ADRs in [adr/](adr/). Summary:
 | [0006](adr/0006-categories-table.md) | Categories as a table, not free text |
 | [0007](adr/0007-web-spa-cache-first.md) | Web app as a cache-first SPA |
 | [0009](adr/0009-password-hashing-free-tier.md) | PBKDF2 password hashing sized for the Workers Free plan |
-| [0010](adr/0010-single-worker-single-environment.md) | One Worker for web and API; one environment (production) |
+| [0010](adr/0010-single-worker-single-environment.md) | One environment (production), one database |
+| [0011](adr/0011-separate-app-and-api-workers.md) | Separate `app` and `api` Workers joined by a service binding |
+| [0012](adr/0012-batched-capture-sync.md) | Batched capture and sync for mobile (Phase 2, proposed) |
 
 ## Why it should be faster than the old app
 
@@ -67,6 +69,7 @@ Design before any mobile screens. Direction so far (from research, to confirm in
 - Sync pushes the outbox, then pulls server changes since a cursor.
 - Conflicts: last write wins per row by `updated_at`. A delete (`deleted_at`) wins over a later edit.
 - Ids are made on the phone (UUIDv7), so pushing the same change twice is harmless.
+- Captured SMS are parsed on the phone and synced in batches, never one call per message ([ADR 0012](adr/0012-batched-capture-sync.md)).
 
 Sources: [Expo: build offline-first apps](https://expo.dev/blog/build-offline-first-mobile-apps), [Turso: local-first sync guide](https://turso.tech/blog/building-local-first-apps-the-complete-guide-to-offline-first-database-sync), [conflict-safe SQLite sync in React Native](https://dev.to/sathish_daggula/react-native-offline-first-conflict-safe-sqlite-sync-549a).
 

@@ -1,17 +1,12 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // One Worker, one environment: serves the web app and the API (ADR 0010).
-  // Local `wrangler dev` uses a local D1 copy; only CI deploys touch production.
-  "name": "trace",
+  // Backend Worker: API, auth and cron jobs (ADR 0011). The web app reaches it
+  // through the `app` Worker's service binding; the phone calls it directly.
+  // One environment: local `wrangler dev` uses a local D1 copy; only CI deploys touch production.
+  "name": "api",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": {
-    "directory": "../web/dist",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  },
   "secrets": {
     "required": ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL"]
   },

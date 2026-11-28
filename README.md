@@ -13,7 +13,7 @@ Starter scaffold only. Phase 1 (core money) is being designed. See the [feature 
 | Part | Tech |
 |---|---|
 | API | Hono on Cloudflare Workers, D1, Drizzle ORM, Better Auth, Zod and OpenAPI |
-| Web | React, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts. Served by the same Worker as the API |
+| Web | React, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts. Served by the `app` Worker |
 | Mobile | Expo SDK 58 (Android dev build), Expo Router, expo-sqlite |
 | Tooling | npm workspaces, TypeScript, Vitest, oxlint, ESLint, GitHub Actions |
 
@@ -21,8 +21,8 @@ Starter scaffold only. Phase 1 (core money) is being designed. See the [feature 
 
 ```
 apps/
-  api/          Hono API on Cloudflare Workers
-  web/          React web app
+  api/          Worker `api`: Hono API on Cloudflare Workers
+  web/          Worker `app`: React web app
   mobile/       Expo Android app
 packages/
   shared/       Zod schemas, money and id helpers used everywhere
@@ -65,7 +65,7 @@ npm run dev:mobile
 
 ## Deploy
 
-Live at https://trace.trace-money.workers.dev. One environment, production. Merging a ship PR into `main` runs CI, then the Deploy workflow: D1 bookmark, migrations, web build, and `wrangler deploy` with secrets. See [ADR 0010](docs/adr/0010-single-worker-single-environment.md) and [environment.md](docs/environment.md#github-settings-for-deploys).
+Live at https://app.trace-money.workers.dev (API: https://api.trace-money.workers.dev). One environment, production, on two Workers: `app` (web) and `api` (backend), joined by a service binding. Merging a ship PR into `main` runs CI, then the Deploy workflow: D1 bookmark, migrations, `api` deploy with secrets, then the `app` build and deploy. See [ADR 0011](docs/adr/0011-separate-app-and-api-workers.md) and [environment.md](docs/environment.md#github-settings-for-deploys).
 
 ## Docs
 

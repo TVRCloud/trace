@@ -16,7 +16,7 @@ Env files are encrypted with [dotenvx](https://dotenvx.com) and committed to git
 | Name | App | In use | Notes |
 |---|---|---|---|
 | `BETTER_AUTH_SECRET` | api | yes | Random, different per environment |
-| `BETTER_AUTH_URL` | api | yes | Public URL users open. Dev: `http://localhost:5173` (Vite, which forwards `/api` to the Worker). Production: the Worker URL |
+| `BETTER_AUTH_URL` | api | yes | Public URL users open. Dev: `http://localhost:5173` (Vite, which forwards `/api` to the Worker). Production: `https://app.trace-money.workers.dev` (the `app` Worker) |
 | `CAPTURE_ENCRYPTION_KEY` | api | Phase 2 | 32 random bytes, base64. Encrypts captured SMS text |
 | `RESEND_API_KEY` | api | password reset | Resend free tier. `REPLACE_ME` until the account exists |
 | `SENTRY_DSN` | api | first deploy | `REPLACE_ME` until the Sentry project exists |
@@ -24,7 +24,7 @@ Env files are encrypted with [dotenvx](https://dotenvx.com) and committed to git
 | `VAPID_SUBJECT` | api | Phase 5 | `mailto:` contact for push services; `REPLACE_ME` for now |
 | `EXPO_PUBLIC_API_URL` | mobile | yes | API URL. Dev default `10.0.2.2` is the host machine from the Android emulator; on a real phone use your computer's LAN IP |
 
-The web app needs no env file: it calls `/api` on its own origin. Production URL: `https://trace.trace-money.workers.dev` (Trace account subdomain `trace-money`). Only keys listed in `secrets.required` in `wrangler.jsonc` are loaded by Wrangler; add a key there when its feature ships.
+The web app needs no env file: it calls `/api` on its own origin. Production: web app `https://app.trace-money.workers.dev`, API `https://api.trace-money.workers.dev` (Trace account subdomain `trace-money`). Only keys listed in `secrets.required` in `wrangler.jsonc` are loaded by Wrangler; add a key there when its feature ships.
 
 Each value in an env file looks like `KEY=encrypted:...`. The `DOTENV_PUBLIC_KEY_*` line at the top is public: anyone can add or change a value, but only a private key holder can read one.
 
