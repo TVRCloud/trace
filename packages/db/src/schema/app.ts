@@ -1,5 +1,6 @@
 import { newId } from "@trace/shared";
 import { ACCOUNT_COLORS, ACCOUNT_TYPES, CARD_NETWORKS } from "@trace/shared/accounts";
+import { CATEGORY_ICONS, CATEGORY_KINDS } from "@trace/shared/categories";
 import { sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
@@ -39,7 +40,6 @@ const timestamps = {
 
 const live = sql`deleted_at is null`;
 
-export const CATEGORY_KINDS = ["expense", "income"] as const;
 export const TRANSACTION_TYPES = ["expense", "income", "transfer"] as const;
 export const TRANSACTION_SOURCES = ["manual"] as const;
 
@@ -141,8 +141,9 @@ export const categories = sqliteTable(
     kind: text("kind", { enum: CATEGORY_KINDS }).notNull(),
     name: text("name").notNull(),
     parentId: text("parent_id").references((): AnySQLiteColumn => categories.id),
-    icon: text("icon"),
-    color: text("color"),
+    icon: text("icon", { enum: CATEGORY_ICONS }),
+    /** A rowColors token key, like accounts. */
+    color: text("color", { enum: ACCOUNT_COLORS }),
     sortOrder: integer("sort_order").notNull().default(0),
     archivedAt: integer("archived_at"),
     ...timestamps,

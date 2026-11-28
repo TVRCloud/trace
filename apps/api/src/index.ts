@@ -11,6 +11,7 @@ import { adminRoutes } from "./modules/admin/admin.routes";
 import { appUpdateRoutes } from "./modules/app-update/app-update.routes";
 import { configRoutes } from "./modules/config/config.routes";
 import { healthRoutes } from "./modules/health/health.routes";
+import { settingsRoutes } from "./modules/settings/settings.routes";
 
 // The `api` Worker (ADR 0011). Browsers reach it through the `app` Worker's
 // service binding at /api; the mobile app calls it directly.
@@ -29,7 +30,8 @@ const app = root
   .route("/", configRoutes)
   .route("/", adminRoutes)
   .route("/", appUpdateRoutes)
-  .route("/", accountsRoutes);
+  .route("/", accountsRoutes)
+  .route("/", settingsRoutes);
 
 // Better Auth handles /auth/*. Session checks skip it when the signed cookie
 // cache can answer (ADR 0014); responses are hardened on the way out (ADR 0015).

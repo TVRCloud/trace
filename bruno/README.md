@@ -35,8 +35,9 @@ bruno/
 ├── auth/                   Better Auth endpoints, in run order (seq)
 │   └── errors/             error cases: wrong password, invalid input, foreign origin, signed out
 ├── config/, admin/, app/   app controls, the admin area, in-app updates
-└── accounts/               list, add, change, archive, reorder, net worth, delete
-    └── errors/             invalid input, not found, foreign origin, signed out
+├── accounts/               list, add, change, archive, reorder, net worth, delete
+│   └── errors/             invalid input, not found, foreign origin, signed out
+└── settings/               read and change currency, time zone, week start
 ```
 
 ## Rules for keeping it in shape

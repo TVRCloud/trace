@@ -10,6 +10,12 @@ export function paiseToRupees(paise: Paise): number {
 }
 
 const formatters = new Map<string, Intl.NumberFormat>();
+let defaultCurrency = "INR";
+
+/** The currency formatMoney uses when none is passed: the person's base currency, set when settings load. */
+export function setDefaultCurrency(currency: string): void {
+  defaultCurrency = currency;
+}
 
 function formatter(currency: string, whole: boolean): Intl.NumberFormat {
   const key = `${currency}:${whole}`;
@@ -33,7 +39,7 @@ function formatter(currency: string, whole: boolean): Intl.NumberFormat {
  * for hero figures.
  */
 export function formatMoney(paise: Paise, options: { currency?: string; whole?: boolean } = {}): string {
-  const { currency = "INR", whole = false } = options;
+  const { currency = defaultCurrency, whole = false } = options;
   // Avoid "-₹0" when a tiny negative rounds to zero.
   const rupees = paiseToRupees(paise);
   const shown = whole ? Math.round(rupees) : rupees;

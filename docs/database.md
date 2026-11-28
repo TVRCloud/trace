@@ -45,6 +45,8 @@ Sign-up works the same from web and mobile: both call Better Auth's email and pa
 | week_starts_on | integer, default `1` | 0 Sunday to 6 Saturday |
 | updated_at | integer ms | |
 
+Created with these defaults at sign-up, together with the default categories (`lib/user-setup.ts`); people who signed up earlier get them on their first read. `base_currency` can't change once an account has a balance or any transaction exists.
+
 Theme, language and other display choices stay on the device, not in the database.
 
 ### `accounts`

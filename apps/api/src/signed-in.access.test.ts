@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// Every /api/accounts route, found from the OpenAPI document so a new route is
-// covered automatically: signed out gets 401, and a write from another site
-// gets 403, before any database work runs.
+// Every signed-in route (all but the public ones and the admin area, which has
+// its own test), found from the OpenAPI document so a new module is covered
+// automatically: signed out gets 401, and a write from another site gets 403,
+// before any database work runs.
 
 const session = vi.hoisted(() => ({ current: null as null | { user: { id: string }; session: { id: string } } }));
-vi.mock("../../lib/session", async (original) => {
-  const real = await original<typeof import("../../lib/session")>();
+vi.mock("./lib/session", async (original) => {
+  const real = await original<typeof import("./lib/session")>();
   // requireAuth calls getSession inside its own module, so it is replaced too.
   const requireAuth: typeof real.requireAuth = () => async (c, next) => {
     if (!session.current) return c.json({ code: "UNAUTHORIZED", message: "Please sign in." }, 401);
@@ -17,17 +18,19 @@ vi.mock("../../lib/session", async (original) => {
   return { ...real, getSession: async () => session.current, requireAuth };
 });
 
-const { default: app } = await import("../../index");
+const { default: app } = await import("./index");
 const env = { BETTER_AUTH_SECRET: "x".repeat(32), BETTER_AUTH_URL: "http://localhost:5173" };
 const ctx = { waitUntil: () => {}, passThroughOnException: () => {}, props: {} };
 const ID = "0195f3a0-0000-7000-8000-000000000000";
 
-async function accountRoutes(): Promise<{ method: string; path: string }[]> {
+const PUBLIC = ["/api/health", "/api/config", "/api/app/update", "/api/admin", "/api/auth"];
+
+async function signedInRoutes(): Promise<{ method: string; path: string }[]> {
   const doc = (await (await app.fetch(new Request("http://localhost/api/openapi.json"), env, ctx)).json()) as {
     paths: Record<string, Record<string, unknown>>;
   };
   return Object.entries(doc.paths)
-    .filter(([path]) => path.startsWith("/api/accounts"))
+    .filter(([path]) => !PUBLIC.some((p) => path.startsWith(p)))
     .flatMap(([path, ops]) =>
       Object.keys(ops).map((method) => ({ method: method.toUpperCase(), path: path.replace(/\{[^}]+\}/g, ID) })),
     );
@@ -49,16 +52,16 @@ afterEach(() => {
   session.current = null;
 });
 
-describe("accounts routes access", () => {
-  it("finds every accounts route", async () => {
-    const routes = await accountRoutes();
+describe("signed-in routes access", () => {
+  it("finds the signed-in routes", async () => {
+    const routes = await signedInRoutes();
     expect(routes).toContainEqual({ method: "GET", path: "/api/accounts" });
-    expect(routes).toContainEqual({ method: "POST", path: "/api/accounts" });
-    expect(routes.length).toBeGreaterThanOrEqual(6);
+    expect(routes).toContainEqual({ method: "PATCH", path: "/api/settings" });
+    expect(routes.length).toBeGreaterThanOrEqual(8);
   });
 
   it("refuses signed-out callers with 401", async () => {
-    for (const { method, path } of await accountRoutes()) {
+    for (const { method, path } of await signedInRoutes()) {
       const res = await call(method, path);
       expect(res.status, `${method} ${path}`).toBe(401);
       expect(((await res.json()) as { code: string }).code).toBe("UNAUTHORIZED");
@@ -68,7 +71,7 @@ describe("accounts routes access", () => {
   it("refuses writes from another site with 403", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     session.current = { user: { id: "u1" }, session: { id: "s1" } };
-    for (const { method, path } of await accountRoutes()) {
+    for (const { method, path } of await signedInRoutes()) {
       if (method === "GET") continue;
       const res = await call(method, path, "https://evil.example");
       expect(res.status, `${method} ${path}`).toBe(403);

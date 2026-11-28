@@ -60,6 +60,7 @@ export default function RootLayout() {
                 <Stack.Screen name="review" />
                 <Stack.Screen name="plan" />
                 <Stack.Screen name="profile" />
+                <Stack.Screen name="preferences" />
                 <Stack.Screen name="alerts" />
                 <Stack.Screen name="new-entry" options={{ presentation: "formSheet", sheetAllowedDetents: [0.94], sheetGrabberVisible: true, animation: "slide_from_bottom" }} />
                 <Stack.Screen name="account" options={{ presentation: "formSheet", sheetAllowedDetents: [0.94], sheetGrabberVisible: true, animation: "slide_from_bottom" }} />

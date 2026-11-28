@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
 import type { ThemeChoice } from "@/lib/theme-store";
 import { cn } from "@/lib/utils";
+import { PreferencesSection } from "./preferences-section";
 
 const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "system", label: "System", icon: Monitor },
@@ -15,7 +16,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "dark", label: "Dark", icon: Moon },
 ];
 
-/** Settings (the mobile app's Profile): who's signed in, appearance, a link to the admin area (admins only), sign out. */
+/** Settings (the mobile app's Profile): who's signed in, currency and region, appearance, a link to the admin area (admins only), sign out. */
 export function SettingsPage() {
   const { user, signOut, signingOut } = useShell();
   const { choice, setTheme } = useTheme();
@@ -30,6 +31,7 @@ export function SettingsPage() {
             <p className="truncate text-body-sm text-ink2">{user.email}</p>
           </div>
         </section>
+        <PreferencesSection />
         <section className="rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="appearance">
           <h2 id="appearance" className="text-headline">Appearance</h2>
           <div role="radiogroup" aria-labelledby="appearance" className="mt-3 grid grid-cols-3 gap-2">

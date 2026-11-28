@@ -1,0 +1,10 @@
+info:
+  name: errors
+  type: folder
+  seq: 4
+
+docs: |-
+  # settings errors
+
+  Run signed in. Changing the currency after adding money is 409 `CONFLICT`
+  ("Your currency is fixed once you have money in the app.").

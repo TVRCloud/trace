@@ -10,7 +10,9 @@
     "./accounts": "./src/accounts.ts",
     "./money": "./src/money.ts",
     "./account-form": "./src/account-form.ts",
-    "./id": "./src/id.ts"
+    "./id": "./src/id.ts",
+    "./settings": "./src/settings.ts",
+    "./categories": "./src/categories.ts"
   },
   "scripts": {
     "typecheck": "tsc"
