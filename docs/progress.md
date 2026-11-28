@@ -35,7 +35,7 @@ Last updated: 2026-11-28, at release **v0.9.0** (`main` at `55f1f4d`). v0.9.0 is
 | Admin area (role in DB, permissions, users list, activity log) | Live | ADR 0021, `docs/admin.md` |
 | Android release APK after each app-changing release, or by hand | Live | ADR 0022, `.github/workflows/android.yml` |
 | In-app updates from GitHub releases | Live in the APK | ADR 0023 |
-| Accounts API (#18): six types, card details, match digits, archive, delete when unused, reorder, net worth trend | Built on `develop`, migration 0004; web done, mobile in progress | ADR 0024, Bruno `accounts/` |
+| Accounts (#18): six types, card details, match digits, archive, delete when unused, reorder, net worth trend | Built on `develop`, migration 0004 (runs on next deploy); web and mobile done, not yet checked on a phone or in a browser | ADR 0024, Bruno `accounts/` |
 | UI states guideline (empty, loading, error, offline...) | Written; applied as pages get built | `docs/guidelines/states.md` |
 
 Phase 1 money features are **not built yet**: accounts, categories, transactions, overview dashboard, budgets. Their tables exist in `packages/db/src/schema/app.ts`, and `docs/features.md` tracks them.
@@ -61,6 +61,7 @@ Phase 1 money features are **not built yet**: accounts, categories, transactions
 
 ## Open items and next steps
 
+0. **Accounts (#18):** check web `/accounts` and the mobile Accounts tab and form sheet in Expo Go, run Bruno `accounts/` on Local, then ship (migration 0004 runs on deploy).
 1. **Check on a phone:** the latest mobile UI fixes (field borders, auth looks, background height) were made without a device. Confirm on the next APK or in Expo Go.
 2. **First real in-app update:** the next app-changing release will be the first time the update flow (download, check, install) runs for real. Watch it.
 3. **Responsive pass (mobile):** write "no fixed widths" rules into `design.md` and fix the fixed-width decorative pieces (spend card, donut, onboarding visuals). The owner asked for this; it waits until the screens are confirmed good.

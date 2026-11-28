@@ -54,7 +54,7 @@ export default function RootLayout() {
                 <Stack.Screen name="sign-up" options={{ animation: "fade" }} />
                 <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
               </Stack.Protected>
-              {/* Signed in: the three tabs, with Review, Plan, Profile and Alerts pushed over them. */}
+              {/* Signed in: the three tabs, with Review, Plan, Profile and Alerts pushed over them; New entry and the account form as sheets. */}
               <Stack.Protected guard={signedIn}>
                 <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
                 <Stack.Screen name="review" />
@@ -62,6 +62,7 @@ export default function RootLayout() {
                 <Stack.Screen name="profile" />
                 <Stack.Screen name="alerts" />
                 <Stack.Screen name="new-entry" options={{ presentation: "formSheet", sheetAllowedDetents: [0.94], sheetGrabberVisible: true, animation: "slide_from_bottom" }} />
+                <Stack.Screen name="account" options={{ presentation: "formSheet", sheetAllowedDetents: [0.94], sheetGrabberVisible: true, animation: "slide_from_bottom" }} />
               </Stack.Protected>
             </Stack>
             {splash && <SplashOverlay onDone={hideSplash} />}

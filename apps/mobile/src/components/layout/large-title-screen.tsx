@@ -1,6 +1,6 @@
 import { layout, shell, space } from "@trace/ui-tokens";
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AlertsBell, BackButton, ProfileButton } from "@/components/navigation/bar-buttons";
@@ -25,6 +25,8 @@ export function LargeTitleScreen({
   showProfile = false,
   showAlerts = true,
   actions,
+  onRefresh,
+  refreshing = false,
   children,
 }: {
   title: string;
@@ -32,6 +34,9 @@ export function LargeTitleScreen({
   showProfile?: boolean;
   showAlerts?: boolean;
   actions?: ReactNode;
+  /** Pull to refresh, when the page shows server data. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
   children: ReactNode;
 }) {
   const { c } = useTheme();
@@ -69,6 +74,11 @@ export function LargeTitleScreen({
         <Animated.ScrollView
           onScroll={onScroll}
           scrollEventThrottle={16}
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} progressViewOffset={barExtent} tintColor={c.ink2} colors={[c.ink]} progressBackgroundColor={c.card} />
+            ) : undefined
+          }
           contentContainerStyle={{ paddingTop: barExtent, paddingBottom: bottomRoom + insets.bottom, paddingLeft: railRoom }}
         >
           <View style={[styles.column, maxWidth ? { maxWidth } : null]}>

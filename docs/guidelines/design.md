@@ -124,11 +124,11 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Segmented switch | shadcn `Tabs`, pill-styled (`AuthModeSwitch`) | `SegmentedControl` |
 | Form with pinned button | — | `PinnedActions` |
 | Shake on error | `animate-[shake_380ms_…]` | `Shake` |
-| Toast | `toast()` from sonner (lazy-loaded) | (later) |
+| Toast | `toast()` from sonner (lazy-loaded) | `Snackbar` (one action, like Undo) |
 | The bold surface | `HeroCard` | `HeroCard` |
 | Brand | `BrandMark`, `BrandLockup` | `BrandMark` |
 | Category icon | (later) | `CategoryTile` |
-| Account card (drawn) | `CardFace` (`features/accounts`), colours from `cardFaces` tokens | `CardFace` |
+| Account card (drawn) | `CardFace` (`features/accounts`), colours from `cardFaces` tokens | `CardFace`, `WalletPager` |
 | Money | `formatMoney` from `@trace/shared/money` | `formatMoney` |
 | Theme switch | `ThemeToggle` (landing, auth); account menu and Settings in the app | Follows the system |
 | Page frame | `AppShell` + `PageHeader` | `TabShell` + `LargeTitleScreen` |

@@ -35,7 +35,7 @@ describe("accountSubtitle", () => {
 });
 
 describe("netWorthOf", () => {
-  it("splits own and owed and skips archived accounts", () => {
+  it("splits own and owed (wallets count as cash) and skips archived accounts", () => {
     const accounts: Pick<Account, "type" | "balance" | "archivedAt">[] = [
       { type: "bank", balance: 10_000, archivedAt: null },
       { type: "savings", balance: 5_000, archivedAt: null },
@@ -45,7 +45,7 @@ describe("netWorthOf", () => {
       { type: "bank", balance: 99_999, archivedAt: 1 },
     ];
     const worth = netWorthOf(accounts);
-    expect(worth.parts).toEqual({ cash: 10_000, savings: 5_000, investments: 2_000, other: 300, owed: 4_000 });
+    expect(worth.parts).toEqual({ cash: 10_300, savings: 5_000, investments: 2_000, other: 0, owed: 4_000 });
     expect(worth.total).toBe(13_300);
   });
 

@@ -158,7 +158,7 @@ export function netWorthOf(accounts: readonly Pick<Account, "type" | "balance" |
   for (const a of accounts) {
     if (a.archivedAt !== null) continue;
     if (accountOwes(a)) parts.owed += Math.max(0, -a.balance);
-    else if (a.type === "bank" || a.type === "cash") parts.cash += a.balance;
+    else if (a.type === "bank" || a.type === "cash" || a.type === "wallet") parts.cash += a.balance;
     else if (a.type === "savings") parts.savings += a.balance;
     else if (a.type === "investment") parts.investments += a.balance;
     else parts.other += a.balance;
