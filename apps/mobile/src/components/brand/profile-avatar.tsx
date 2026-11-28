@@ -29,8 +29,7 @@ export function ProfileAvatar({ name, size = 44 }: { name: string; size?: number
         <User size={size * 0.5} color={fixed.white} />
       )}
       <View
-        pointerEvents="none"
-        style={{ position: "absolute", width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" }}
+        style={{ pointerEvents: "none", position: "absolute", width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" }}
       />
     </View>
   );

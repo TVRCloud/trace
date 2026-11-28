@@ -27,13 +27,12 @@ export function SideRail({ index, reviewCount, onSelect }: { index: number; revi
   const pill = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
 
   return (
-    <View style={styles.wrap} pointerEvents="box-none">
+    <View style={[styles.wrap, { pointerEvents: "box-none" }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Glass radius={radii.xl} style={{ width: shell.railWidth, padding: pad }}>
           <View accessibilityRole="tablist" accessibilityLabel="Tab bar">
             <Animated.View
-              pointerEvents="none"
-              style={[styles.pill, { backgroundColor: withAlpha(c.ink, dark ? 0.14 : 0.08) }, pill]}
+              style={[styles.pill, { pointerEvents: "none" }, { backgroundColor: withAlpha(c.ink, dark ? 0.14 : 0.08) }, pill]}
             />
             {TABS.map((tab, i) => {
               const selected = i === index;

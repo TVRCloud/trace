@@ -40,7 +40,7 @@ export const TextField = forwardRef<
       <View style={[styles.box, { backgroundColor: c.card, borderColor: border, borderWidth: 1.4 }]}>
         {Icon ? <Icon size={20} color={focused ? c.ink : c.ink2} style={styles.icon} /> : null}
         <View style={styles.field}>
-          <Animated.View pointerEvents="none" style={[styles.label, labelStyle]}>
+          <Animated.View style={[styles.label, { pointerEvents: "none" }, labelStyle]}>
             <Text style={[textStyle("body"), { color: c.ink2 }]} numberOfLines={1}>
               {label}
             </Text>

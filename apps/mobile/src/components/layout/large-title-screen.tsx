@@ -63,8 +63,8 @@ export function LargeTitleScreen({
         </View>
       </Animated.ScrollView>
 
-      <View style={[styles.bar, { height: barExtent, paddingTop: insets.top, paddingLeft: railRoom }]} pointerEvents="box-none">
-        <Animated.View style={[StyleSheet.absoluteFill, progress]} pointerEvents="none">
+      <View style={[styles.bar, { height: barExtent, paddingTop: insets.top, paddingLeft: railRoom, pointerEvents: "box-none" }]}>
+        <Animated.View style={[StyleSheet.absoluteFill, { pointerEvents: "none" }, progress]}>
           <BlurView
             intensity={60}
             tint={dark ? "dark" : "light"}
@@ -74,9 +74,9 @@ export function LargeTitleScreen({
           <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, opacity: 0.72 }]} />
           <View style={[styles.hairline, { backgroundColor: c.line }]} />
         </Animated.View>
-        <View style={styles.barRow} pointerEvents="box-none">
+        <View style={[styles.barRow, { pointerEvents: "box-none" }]}>
           <View style={styles.side}>{back ? <BackButton /> : null}</View>
-          <Animated.View style={[styles.compactTitle, progress]} pointerEvents="none">
+          <Animated.View style={[styles.compactTitle, { pointerEvents: "none" }, progress]}>
             <Text numberOfLines={1} style={[textStyle("headline"), { color: c.ink }]}>
               {title}
             </Text>

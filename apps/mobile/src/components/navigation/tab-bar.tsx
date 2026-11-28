@@ -158,8 +158,7 @@ export function TabBar({ index, reviewCount, onSelect }: { index: number; review
           <View style={styles.row} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
             {width > 0 && (
               <Animated.View
-                pointerEvents="none"
-                style={[styles.pill, { backgroundColor: withAlpha(c.ink, dark ? 0.14 : 0.08) }, pill]}
+                style={[styles.pill, { pointerEvents: "none" }, { backgroundColor: withAlpha(c.ink, dark ? 0.14 : 0.08) }, pill]}
               />
             )}
             {TABS.map((tab, i) => (

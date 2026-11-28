@@ -8,7 +8,7 @@ export function EmberGlow() {
   const { c, dark } = useTheme();
   const { width, height } = useWindowDimensions();
   return (
-    <Svg style={StyleSheet.absoluteFill} width={width} height={height} pointerEvents="none">
+    <Svg style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]} width={width} height={height}>
       <Defs>
         <RadialGradient id="ember" cx={width * 0.7} cy={-height * 0.05} r={width * 1.1} gradientUnits="userSpaceOnUse">
           <Stop offset="0" stopColor={c.hero} stopOpacity={dark ? 0.22 : 0.18} />

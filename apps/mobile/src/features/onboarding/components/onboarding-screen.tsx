@@ -48,7 +48,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
         <View style={styles.header}>
           <BrandMark size={30} />
           <View style={styles.fill} />
-          <View style={{ opacity: last ? 0 : 1 }} pointerEvents={last ? "none" : "auto"}>
+          <View style={{ opacity: last ? 0 : 1, pointerEvents: last ? "none" : "auto" }}>
             <Button variant="text" label="Skip" onPress={finish} accessibilityElementsHidden={last} />
           </View>
         </View>

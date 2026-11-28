@@ -59,8 +59,7 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
 
   return (
     <Animated.View
-      pointerEvents="none"
-      style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: c.bg }, overlay]}
+      style={[StyleSheet.absoluteFill, styles.center, { pointerEvents: "none" }, { backgroundColor: c.bg }, overlay]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >

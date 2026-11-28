@@ -62,8 +62,7 @@ function Chrome({ reviewCount }: { reviewCount: number }) {
 
   return (
     <Animated.View
-      style={[styles.barWrap, { paddingBottom: Math.max(insets.bottom, 10) }, slide]}
-      pointerEvents="box-none"
+      style={[styles.barWrap, { paddingBottom: Math.max(insets.bottom, 10), pointerEvents: "box-none" }, slide]}
     >
       <View style={styles.barRow}>
         <View style={styles.bar}>

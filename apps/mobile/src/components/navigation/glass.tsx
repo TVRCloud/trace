@@ -22,9 +22,9 @@ export function Glass({ children, radius, style, blur = 24 }: { children: ReactN
       />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(c.card, dark ? 0.5 : 0.62) }]} />
       <View
-        pointerEvents="none"
         style={[
           StyleSheet.absoluteFill,
+          { pointerEvents: "none" },
           { borderRadius: radius, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: withAlpha(fixed.white, dark ? 0.1 : 0.6) },
         ]}
       />
