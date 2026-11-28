@@ -121,6 +121,13 @@ jobs:
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
 
+      # Caches Gradle's downloads and build cache between runs (ADR 0022).
+      # Read-only except on main, so other branches can't poison it.
+      - if: steps.release.outputs.tag != ''
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
       - name: Build signed release APK
         if: steps.release.outputs.tag != ''
         working-directory: apps/mobile/android
@@ -138,7 +145,9 @@ jobs:
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.p12"
           trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
-          ./gradlew assembleRelease --no-daemon
+          # Real phones only (64-bit ARM, every phone from the last ~8 years):
+          # about half the build time and a smaller APK than all four CPU types.
+          ./gradlew assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=arm64-v8a
 
       # Never blocks the release: a Sentry problem must not stop the APK.
       - name: Upload source maps to Sentry
