@@ -128,6 +128,8 @@ Use what exists before building something new. Web builds from shadcn primitives
 | The bold surface | `HeroCard` | `HeroCard` |
 | Brand | `BrandMark`, `BrandLockup` | `BrandMark` |
 | Category icon | (later) | `CategoryTile` |
+| Account card (drawn) | `CardFace` (`features/accounts`), colours from `cardFaces` tokens | `CardFace` |
+| Money | `formatMoney` from `@trace/shared/money` | `formatMoney` |
 | Theme switch | `ThemeToggle` (landing, auth); account menu and Settings in the app | Follows the system |
 | Page frame | `AppShell` + `PageHeader` | `TabShell` + `LargeTitleScreen` |
 | Empty state | `EmptyState` (`components/feedback`) | `EmptyState` (`components/ui`) |
@@ -220,7 +222,7 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
 - Plain, short and friendly; second person ("your money").
 - Say what the person gets or should do; no jargon ("session", "token", "API") in the UI.
 - Indian context:
-  - Show money as ₹ with Indian digit grouping (₹1,23,450): `Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })`, through one shared formatter in `@trace/shared` (add it with the first money screen).
+  - Show money as ₹ with Indian digit grouping (₹1,23,450): `Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })`, through one shared formatter: `formatMoney` in `@trace/shared/money` (`whole: true` for hero figures).
   - Dates are day-first.
 - Errors don't blame: "That email and password don't match", not "Invalid credentials".
 

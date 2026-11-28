@@ -1,13 +1,117 @@
-import { Wallet } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { type Account, accountOwes, netWorthOf } from "@trace/shared/accounts";
+import { HandCoins, Plus, Wallet } from "lucide-react";
+import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { InlineMessage } from "@/components/feedback/inline-message";
 import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { accountsQuery } from "../api/accounts-api";
+import { useAccountControls } from "../hooks/use-account-controls";
+import { AccountDialog } from "./account-dialog";
+import { AccountSection } from "./account-section";
+import { AccountStats } from "./account-stats";
+import { AccountsSkeleton } from "./accounts-skeleton";
+import { ArchivedSection } from "./archived-section";
+import { ComingSoonRow } from "./coming-soon-row";
+import { ConfirmDialog } from "./confirm-dialog";
+import { NetWorthHero } from "./net-worth-hero";
 
-/** Accounts (placeholder until the feature arrives). */
+type Filter = "all" | "cards" | "banks";
+const ownTotal = (list: Account[]) => list.reduce((s, a) => s + a.balance, 0);
+const owedTotal = (list: Account[]) => list.reduce((s, a) => s + Math.max(0, -a.balance), 0);
+
+/**
+ * Accounts (old app's Accounts tab, laid out for the browser): net worth hero
+ * and totals on the left, then what you own, what you owe, lent and
+ * borrowed, and archived accounts. Filter by cards or banks, drag to reorder.
+ */
 export function AccountsPage() {
+  const query = useQuery(accountsQuery);
+  const all = query.data ?? [];
+  const controls = useAccountControls(all);
+  const [filter, setFilter] = useState<Filter>("all");
+
+  const live = all.filter((a) => a.archivedAt === null);
+  const shown = live.filter((a) => (filter === "cards" ? a.type === "credit_card" : filter === "banks" ? a.type !== "credit_card" : true));
+  const own = shown.filter((a) => !accountOwes(a));
+  const owe = shown.filter((a) => accountOwes(a));
+  const worth = netWorthOf(all);
+
+  const addButton = (
+    <Button onClick={() => controls.add()} aria-label="Add account">
+      <Plus /> <span className="max-sm:sr-only">Add account</span>
+    </Button>
+  );
+
   return (
     <>
-      <PageHeader title="Accounts" />
-      <EmptyState icon={Wallet} title="No accounts yet" body="Your bank accounts, cards, cash and wallets, with balances worked out from what you spend." />
+      <PageHeader title="Accounts" subtitle="Everything you own and owe, in one place." actions={addButton} />
+
+      {query.isPending ? (
+        <AccountsSkeleton />
+      ) : query.isError ? (
+        <div className="flex flex-col items-start gap-3">
+          <InlineMessage warn message="Your accounts didn't load. Check your connection and try again." />
+          <Button variant="secondary" onClick={() => void query.refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : live.length === 0 ? (
+        <div className="flex flex-col gap-4">
+          <EmptyState
+            icon={Wallet}
+            title="Your wallet is empty"
+            body="No accounts yet. Add a bank account, cash or a card to see where your money is."
+            action={<Button onClick={() => controls.add()}>Add account</Button>}
+          />
+          <ArchivedSection accounts={all.filter((a) => a.archivedAt !== null)} actions={controls.rowActions} startOpen />
+        </div>
+      ) : (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+            <NetWorthHero worth={worth} />
+            <AccountStats worth={worth} accounts={all} />
+          </div>
+          <div className="flex flex-col gap-4">
+            <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+              <TabsList aria-label="Show">
+                <TabsTrigger value="all">All</TabsTrigger>
+                <TabsTrigger value="cards">Credit cards</TabsTrigger>
+                <TabsTrigger value="banks">Banks and more</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {filter !== "cards" || own.length ? (
+              <AccountSection
+                title="What you own"
+                total={ownTotal(own)}
+                accounts={own}
+                actions={controls.rowActions}
+                addLabel="Add an account"
+                onAdd={() => controls.add("bank")}
+                onReorder={controls.reorderGroup}
+              />
+            ) : null}
+            {filter !== "banks" || owe.length ? (
+              <AccountSection
+                title="What you owe"
+                total={owedTotal(owe)}
+                accounts={owe}
+                actions={controls.rowActions}
+                addLabel="Add a card or loan"
+                onAdd={() => controls.add("credit_card")}
+                onReorder={controls.reorderGroup}
+              />
+            ) : null}
+            <ComingSoonRow icon={HandCoins} color="indigo" title="Lent and borrowed" subtitle="Money you lent or borrowed" />
+            <ArchivedSection accounts={all.filter((a) => a.archivedAt !== null)} actions={controls.rowActions} />
+          </div>
+        </div>
+      )}
+
+      <AccountDialog state={controls.dialog} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} />
+      <ConfirmDialog confirm={controls.confirm} onClose={controls.closeConfirm} />
     </>
   );
 }

@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/_auth'
-import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
@@ -22,6 +21,8 @@ import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AppIndexRouteImport } from './routes/app/index'
+import { Route as AppAccountsIndexRouteImport } from './routes/_app/accounts.index'
+import { Route as AppAccountsAccountIdRouteImport } from './routes/_app/accounts.$accountId'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminActivityRouteImport } from './routes/_app/admin/activity'
 import { Route as AppAdminControlsRouteImport } from './routes/_app/admin/controls'
@@ -39,11 +40,6 @@ const AppRoute = AppRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AppAccountsRoute = AppAccountsRouteImport.update({
-  id: '/accounts',
-  path: '/accounts',
-  getParentRoute: () => AppRoute,
 } as any)
 const AppAdminRoute = AppAdminRouteImport.update({
   id: '/admin',
@@ -90,6 +86,16 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/app/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAccountsIndexRoute = AppAccountsIndexRouteImport.update({
+  id: '/accounts/',
+  path: '/accounts/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountsAccountIdRoute = AppAccountsAccountIdRouteImport.update({
+  id: '/accounts/$accountId',
+  path: '/accounts/$accountId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -113,7 +119,6 @@ const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/accounts': typeof AppAccountsRoute
   '/admin': typeof AppAdminRouteWithChildren
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
@@ -123,14 +128,15 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/app/': typeof AppIndexRoute
+  '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/admin/activity': typeof AppAdminActivityRoute
   '/admin/controls': typeof AppAdminControlsRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/accounts/': typeof AppAccountsIndexRoute
   '/admin/': typeof AppAdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/accounts': typeof AppAccountsRoute
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
   '/review': typeof AppReviewRoute
@@ -139,9 +145,11 @@ export interface FileRoutesByTo {
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/app': typeof AppIndexRoute
+  '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/admin/activity': typeof AppAdminActivityRoute
   '/admin/controls': typeof AppAdminControlsRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/accounts': typeof AppAccountsIndexRoute
   '/admin': typeof AppAdminIndexRoute
 }
 export interface FileRoutesById {
@@ -149,7 +157,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
-  '/_app/accounts': typeof AppAccountsRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/overview': typeof AppOverviewRoute
   '/_app/plan': typeof AppPlanRoute
@@ -159,16 +166,17 @@ export interface FileRoutesById {
   '/_auth/sign-in': typeof AuthSignInRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/app/': typeof AppIndexRoute
+  '/_app/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/_app/admin/activity': typeof AppAdminActivityRoute
   '/_app/admin/controls': typeof AppAdminControlsRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
+  '/_app/accounts/': typeof AppAccountsIndexRoute
   '/_app/admin/': typeof AppAdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/accounts'
     | '/admin'
     | '/overview'
     | '/plan'
@@ -178,14 +186,15 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/app/'
+    | '/accounts/$accountId'
     | '/admin/activity'
     | '/admin/controls'
     | '/admin/users'
+    | '/accounts/'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/accounts'
     | '/overview'
     | '/plan'
     | '/review'
@@ -194,16 +203,17 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/app'
+    | '/accounts/$accountId'
     | '/admin/activity'
     | '/admin/controls'
     | '/admin/users'
+    | '/accounts'
     | '/admin'
   id:
     | '__root__'
     | '/'
     | '/_app'
     | '/_auth'
-    | '/_app/accounts'
     | '/_app/admin'
     | '/_app/overview'
     | '/_app/plan'
@@ -213,9 +223,11 @@ export interface FileRouteTypes {
     | '/_auth/sign-in'
     | '/_auth/sign-up'
     | '/app/'
+    | '/_app/accounts/$accountId'
     | '/_app/admin/activity'
     | '/_app/admin/controls'
     | '/_app/admin/users'
+    | '/_app/accounts/'
     | '/_app/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -248,13 +260,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_app/accounts': {
-      id: '/_app/accounts'
-      path: '/accounts'
-      fullPath: '/accounts'
-      preLoaderRoute: typeof AppAccountsRouteImport
-      parentRoute: typeof AppRoute
     }
     '/_app/admin': {
       id: '/_app/admin'
@@ -319,6 +324,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/accounts/': {
+      id: '/_app/accounts/'
+      path: '/accounts'
+      fullPath: '/accounts/'
+      preLoaderRoute: typeof AppAccountsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/accounts/$accountId': {
+      id: '/_app/accounts/$accountId'
+      path: '/accounts/$accountId'
+      fullPath: '/accounts/$accountId'
+      preLoaderRoute: typeof AppAccountsAccountIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/admin/': {
       id: '/_app/admin/'
       path: '/'
@@ -369,23 +388,25 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
-  AppAccountsRoute: typeof AppAccountsRoute
   AppAdminRoute: typeof AppAdminRouteWithChildren
   AppOverviewRoute: typeof AppOverviewRoute
   AppPlanRoute: typeof AppPlanRoute
   AppReviewRoute: typeof AppReviewRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
+  AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
+  AppAccountsIndexRoute: typeof AppAccountsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppAccountsRoute: AppAccountsRoute,
   AppAdminRoute: AppAdminRouteWithChildren,
   AppOverviewRoute: AppOverviewRoute,
   AppPlanRoute: AppPlanRoute,
   AppReviewRoute: AppReviewRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTransactionsRoute: AppTransactionsRoute,
+  AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
+  AppAccountsIndexRoute: AppAccountsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
