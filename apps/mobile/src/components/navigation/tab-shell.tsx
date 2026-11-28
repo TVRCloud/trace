@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useWindowClass } from "@/hooks/use-window-class";
 import { Haptics } from "@/lib/haptics";
 import { BarVisibilityProvider, useBarShown } from "./bar-visibility";
+import { BlurScope } from "./blur-target";
 import { NewEntryButton } from "./new-entry-button";
 import { SideRail } from "./side-rail";
 import { TabBar } from "./tab-bar";
@@ -80,13 +81,15 @@ export function TabShell({ reviewCount = 0 }: { reviewCount?: number }) {
   return (
     <BarVisibilityProvider shown={shown}>
       <Tabs style={styles.fill}>
-        <TabSlot style={styles.fill} />
         <TabList style={styles.hidden}>
           {TABS.map((t) => (
             <TabTrigger key={t.name} name={t.name} href={t.href} />
           ))}
         </TabList>
-        <Chrome reviewCount={reviewCount} />
+        {/* The tab bar's glass blurs the tab content scrolling under it. */}
+        <BlurScope overlay={<Chrome reviewCount={reviewCount} />}>
+          <TabSlot style={styles.fill} />
+        </BlurScope>
       </Tabs>
     </BarVisibilityProvider>
   );

@@ -1,11 +1,11 @@
 import { layout, shell, space } from "@trace/ui-tokens";
-import { BlurView } from "expo-blur";
 import type { ReactNode } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AlertsBell, BackButton, ProfileButton } from "@/components/navigation/bar-buttons";
 import { useBarScrollHandler, useBarShown } from "@/components/navigation/bar-visibility";
+import { Backdrop, BlurScope } from "@/components/navigation/blur-target";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { useWindowClass } from "@/hooks/use-window-class";
@@ -34,7 +34,7 @@ export function LargeTitleScreen({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const { c, dark } = useTheme();
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { windowClass, hasRail } = useWindowClass();
   const inTabs = useBarShown() !== null;
@@ -50,42 +50,80 @@ export function LargeTitleScreen({
 
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
-      <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={{ paddingTop: barExtent, paddingBottom: bottomRoom + insets.bottom, paddingLeft: railRoom }}
-      >
-        <View style={[styles.column, maxWidth ? { maxWidth } : null]}>
-          <Text accessibilityRole="header" style={[textStyle("largeTitle"), { color: c.ink, marginBottom: space.s }]}>
-            {title}
-          </Text>
-          {children}
-        </View>
-      </Animated.ScrollView>
-
-      <View style={[styles.bar, { height: barExtent, paddingTop: insets.top, paddingLeft: railRoom, pointerEvents: "box-none" }]}>
-        <Animated.View style={[StyleSheet.absoluteFill, { pointerEvents: "none" }, progress]}>
-          <BlurView
-            intensity={60}
-            tint={dark ? "dark" : "light"}
-            experimentalBlurMethod={Platform.OS === "android" ? "dimezisBlurView" : undefined}
-            style={StyleSheet.absoluteFill}
+      {/* The title bar's blur shows the page scrolling under it. */}
+      <BlurScope
+        overlay={
+          <TitleBar
+            title={title}
+            height={barExtent}
+            top={insets.top}
+            left={railRoom}
+            progress={progress}
+            back={back}
+            actions={actions}
+            showAlerts={showAlerts}
+            showProfile={showProfile}
           />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, opacity: 0.72 }]} />
-          <View style={[styles.hairline, { backgroundColor: c.line }]} />
-        </Animated.View>
-        <View style={[styles.barRow, { pointerEvents: "box-none" }]}>
-          <View style={styles.side}>{back ? <BackButton /> : null}</View>
-          <Animated.View style={[styles.compactTitle, { pointerEvents: "none" }, progress]}>
-            <Text numberOfLines={1} style={[textStyle("headline"), { color: c.ink }]}>
+        }
+      >
+        <Animated.ScrollView
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          contentContainerStyle={{ paddingTop: barExtent, paddingBottom: bottomRoom + insets.bottom, paddingLeft: railRoom }}
+        >
+          <View style={[styles.column, maxWidth ? { maxWidth } : null]}>
+            <Text accessibilityRole="header" style={[textStyle("largeTitle"), { color: c.ink, marginBottom: space.s }]}>
               {title}
             </Text>
-          </Animated.View>
-          <View style={[styles.side, styles.actions]}>
-            {actions}
-            {showAlerts ? <AlertsBell /> : null}
-            {showProfile ? <ProfileButton /> : null}
+            {children}
           </View>
+        </Animated.ScrollView>
+      </BlurScope>
+    </View>
+  );
+}
+
+/** The compact bar: blurred backdrop and hairline fade in with `progress`; back, title, actions, bell, avatar. */
+function TitleBar({
+  title,
+  height,
+  top,
+  left,
+  progress,
+  back,
+  actions,
+  showAlerts,
+  showProfile,
+}: {
+  title: string;
+  height: number;
+  top: number;
+  left: number;
+  progress: ReturnType<typeof useAnimatedStyle>;
+  back: boolean;
+  actions?: ReactNode;
+  showAlerts: boolean;
+  showProfile: boolean;
+}) {
+  const { c, dark } = useTheme();
+  return (
+    <View style={[styles.bar, { height, paddingTop: top, paddingLeft: left, pointerEvents: "box-none" }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { pointerEvents: "none" }, progress]}>
+        <Backdrop intensity={60} dark={dark} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, opacity: 0.72 }]} />
+        <View style={[styles.hairline, { backgroundColor: c.line }]} />
+      </Animated.View>
+      <View style={[styles.barRow, { pointerEvents: "box-none" }]}>
+        <View style={styles.side}>{back ? <BackButton /> : null}</View>
+        <Animated.View style={[styles.compactTitle, { pointerEvents: "none" }, progress]}>
+          <Text numberOfLines={1} style={[textStyle("headline"), { color: c.ink }]}>
+            {title}
+          </Text>
+        </Animated.View>
+        <View style={[styles.side, styles.actions]}>
+          {actions}
+          {showAlerts ? <AlertsBell /> : null}
+          {showProfile ? <ProfileButton /> : null}
         </View>
       </View>
     </View>

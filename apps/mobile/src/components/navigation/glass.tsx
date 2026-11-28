@@ -1,9 +1,9 @@
 import { fixed } from "@trace/ui-tokens";
-import { BlurView } from "expo-blur";
 import type { ReactNode } from "react";
-import { Platform, StyleSheet, View, type ViewStyle } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import { useTheme } from "@/hooks/use-theme";
 import { withAlpha } from "@/utils/with-alpha";
+import { Backdrop } from "./blur-target";
 
 // Glass material for the tab bar, side rail and bar buttons only (original
 // liquid_glass.dart): backdrop blur, a translucent card-coloured body and a
@@ -13,13 +13,7 @@ export function Glass({ children, radius, style, blur = 24 }: { children: ReactN
   const { c, dark } = useTheme();
   return (
     <View style={[{ borderRadius: radius, overflow: "hidden" }, style]}>
-      <BlurView
-        intensity={Math.min(100, blur * 3)}
-        tint={dark ? "dark" : "light"}
-        // Android draws a real blur only with this method; elsewhere it's the default.
-        experimentalBlurMethod={Platform.OS === "android" ? "dimezisBlurView" : undefined}
-        style={StyleSheet.absoluteFill}
-      />
+      <Backdrop intensity={Math.min(100, blur * 3)} dark={dark} />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(c.card, dark ? 0.5 : 0.62) }]} />
       <View
         style={[
