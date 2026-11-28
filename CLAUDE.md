@@ -17,9 +17,13 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 
 ## Secrets
 
-- Env files are encrypted with dotenvx and committed. Never commit `.env.keys` or a plaintext value; `npm run check:env` must pass. Never run `dotenvx protect` (it edits global git config). See [docs/environment.md](docs/environment.md).
+- Env files are encrypted with dotenvx and committed. Never commit `.env.keys` or a plaintext value; `pnpm check:env` must pass. Never run `dotenvx protect` (it edits global git config). See [docs/environment.md](docs/environment.md).
 
-- Cloudflare: Trace has its own account, logged in only inside this repo (`.cloudflare/`). Run Wrangler only through `npm run wrangler -w @trace/api -- ...` or the `cf:*` scripts, never bare `npx wrangler`.
+- Cloudflare: Trace has its own account, logged in only inside this repo (`.cloudflare/`). Run Wrangler only through `pnpm --filter @trace/api wrangler -- ...` or the `cf:*` scripts, never bare `npx wrangler`.
+
+## Structure
+
+- pnpm workspaces + Turborepo. Follow [docs/structure.md](docs/structure.md): feature folders, import rules, where new code goes. Declare every dependency in the package that uses it.
 
 ## Key conventions
 
@@ -29,4 +33,4 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 
 ## Commands
 
-`npm run lint`, `npm run typecheck`, `npm test`, `npm run dev:api`, `npm run dev:web`, `npm run dev:mobile`. Schema: `packages/db/src/schema/`. Database: `npm run db:generate -w @trace/api`, `npm run db:migrate:local -w @trace/api`.
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:mobile`. Schema: `packages/db/src/schema/`. Database: `pnpm --filter @trace/api db:generate`, `pnpm --filter @trace/api db:migrate:local`.

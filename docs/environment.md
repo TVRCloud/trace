@@ -33,7 +33,7 @@ Web and mobile have no secrets. Anything shipped in a client bundle (`VITE_*`, `
 ## How the API gets its secrets
 
 The Worker never decrypts anything, so there's no runtime cost:
-- **Local dev:** `npm run dev -w @trace/api` runs `dotenvx run -f .env.dev -- wrangler dev` with `CLOUDFLARE_INCLUDE_PROCESS_ENV=true`, so Wrangler reads the decrypted values from the process environment.
+- **Local dev:** `pnpm --filter @trace/api dev` runs `dotenvx run -f .env.dev -- wrangler dev` with `CLOUDFLARE_INCLUDE_PROCESS_ENV=true`, so Wrangler reads the decrypted values from the process environment.
 - **Production:** the Deploy workflow decrypts `.env.production` into a temporary JSON file and runs `wrangler deploy --secrets-file`, so code and secrets go live together. The file is deleted at the end of the job.
 
 ## Cloudflare login (this repo only)
@@ -41,8 +41,8 @@ The Worker never decrypts anything, so there's no runtime cost:
 Trace has its own Cloudflare account. Its Wrangler login is stored inside the repo in `.cloudflare/` (gitignored), not in the global Wrangler config, so other projects on the machine keep their own login.
 
 - Every Wrangler script in `apps/api/package.json` sets `XDG_CONFIG_HOME` to `.cloudflare/`.
-- Log in once: `npm run cf:login -w @trace/api`. Check: `npm run cf:whoami -w @trace/api`.
-- Ad-hoc commands: `npm run wrangler -w @trace/api -- <args>`. Never run a bare `npx wrangler` for Trace: it would use the global login and another account.
+- Log in once: `pnpm --filter @trace/api cf:login`. Check: `pnpm --filter @trace/api cf:whoami`.
+- Ad-hoc commands: `pnpm --filter @trace/api wrangler -- <args>`. Never run a bare `npx wrangler` or global `wrangler` for Trace: it would use the global login and another account.
 
 ## GitHub settings for deploys
 
@@ -61,19 +61,19 @@ Stored in the GitHub environment **production**, which only `main` can deploy to
 
 ```sh
 # Add or change a secret (encrypts in place; needs no private key)
-npx dotenvx set NAME value -f apps/api/.env.dev
+pnpm exec dotenvx set NAME value -f apps/api/.env.dev
 
 # Read one (needs .env.keys)
-npx dotenvx get NAME -f apps/api/.env.dev
+pnpm exec dotenvx get NAME -f apps/api/.env.dev
 
 # Encrypt a new plaintext file
-npx dotenvx encrypt -f apps/api/.env.production
+pnpm exec dotenvx encrypt -f apps/api/.env.production
 ```
 
 ## Rules
 
 - **Back up `.env.keys`** in a password manager. If it's lost, the encrypted files can't be read and every secret must be recreated.
-- `npm run check:env` (also run in CI) fails if any committed `.env*` file holds a plaintext value. Public `VITE_*` and `EXPO_PUBLIC_*` values are allowed in plain text.
+- `pnpm check:env` (also run in CI) fails if any committed `.env*` file holds a plaintext value. Public `VITE_*` and `EXPO_PUBLIC_*` values are allowed in plain text.
 - Don't run `dotenvx protect`. It installs git filters into your **global** git config, which affects every repo on the machine.
 - The repo is public, so the encrypted files are public too. If a private key ever leaks, rotate every secret in that file. Git history can't be cleaned of the old values.
 - Use a separate key per environment (dev, production), so a leaked dev key exposes nothing in production.

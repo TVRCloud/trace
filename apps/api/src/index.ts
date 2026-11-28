@@ -1,24 +1,18 @@
-import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
-import { createAuth } from "./auth";
-import type { Bindings } from "./env";
+import { runScheduledJobs } from "./jobs";
+import { createAuth } from "./lib/auth";
+import { createRouter } from "./lib/router";
+import { healthRoutes } from "./modules/health/health.routes";
 
 // The `api` Worker (ADR 0011). Browsers reach it through the `app` Worker's
 // service binding at /api; the mobile app calls it directly.
+//
+// Each feature lives in modules/<feature>/ and is mounted here with .route().
+// Keep the chain in one expression so AppType carries every route's types
+// to the typed client (packages/api-client).
 
-const healthRoute = createRoute({
-  method: "get",
-  path: "/health",
-  responses: {
-    200: {
-      description: "Service is up",
-      content: { "application/json": { schema: z.object({ ok: z.boolean() }) } },
-    },
-  },
-});
-
-const app = new OpenAPIHono<{ Bindings: Bindings }>().basePath("/api");
-
-const routes = app.openapi(healthRoute, (c) => c.json({ ok: true }, 200));
+const app = createRouter()
+  .basePath("/api")
+  .route("/", healthRoutes);
 
 app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
 
@@ -27,11 +21,11 @@ app.doc("/openapi.json", {
   info: { title: "Trace API", version: "0.0.0" },
 });
 
-export type AppType = typeof routes;
+export type AppType = typeof app;
 
+// No `satisfies ExportedHandler`: Cloudflare's Request type clashes with the
+// standard one when web and mobile type-check this file through api-client.
 export default {
-  fetch: routes.fetch,
-  async scheduled() {
-    // Cron jobs dispatch from here.
-  },
-} satisfies ExportedHandler<Bindings>;
+  fetch: app.fetch,
+  scheduled: runScheduledJobs,
+};

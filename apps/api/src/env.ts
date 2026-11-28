@@ -1,3 +1,8 @@
+import type { D1Database } from "@cloudflare/workers-types";
+
+// Types are imported, not global, so web and mobile can type-check this file
+// through @trace/api-client without Cloudflare's global types.
+//
 // Optional keys are in the env files but not yet in wrangler.jsonc secrets.required,
 // so Wrangler doesn't load them locally. Make one required when its feature ships.
 export type Bindings = {

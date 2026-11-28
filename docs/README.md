@@ -2,6 +2,7 @@
 
 | Doc | What's in it |
 |---|---|
+| [structure.md](structure.md) | Folder layout, import rules, where new code goes |
 | [architecture.md](architecture.md) | System shape, workspaces, auth, sync, jobs, risks |
 | [database.md](database.md) | Table rules and every table's fields |
 | [performance.md](performance.md) | Speed budgets and rules (the main goal of the rebuild) |

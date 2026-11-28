@@ -15,7 +15,7 @@ Starter scaffold only. Phase 1 (core money) is being designed. See the [feature 
 | API | Hono on Cloudflare Workers, D1, Drizzle ORM, Better Auth, Zod and OpenAPI |
 | Web | React, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts. Served by the `app` Worker |
 | Mobile | Expo SDK 58 (Android dev build), Expo Router, expo-sqlite |
-| Tooling | npm workspaces, TypeScript, Vitest, oxlint, ESLint, GitHub Actions |
+| Tooling | pnpm workspaces, Turborepo, TypeScript, Vitest, oxlint, ESLint, GitHub Actions |
 
 ## Repo layout
 
@@ -33,35 +33,38 @@ packages/
 docs/           Architecture, database, features, decisions
 ```
 
+Folder rules and where new code goes: [docs/structure.md](docs/structure.md).
+
 ## Getting started
 
-Needs Node 24 (see `.nvmrc`). For the mobile app you also need Android Studio and an Android device or emulator.
+Needs Node 24 (see `.nvmrc`) and pnpm: run `corepack enable pnpm` once (the version comes from `packageManager` in `package.json`). For the mobile app you also need Android Studio and an Android device or emulator.
 
 ```sh
-npm install
+pnpm install
 
 # API (Worker) on http://localhost:8787, with a local D1 copy
 # Needs apps/api/.env.keys (the dotenvx private key) from the owner. See docs/environment.md
-npm run db:migrate:local -w @trace/api
-npm run dev:api
+pnpm --filter @trace/api db:migrate:local
+pnpm dev:api
 
 # Web on http://localhost:5173 (open this one; it forwards /api to the Worker)
-npm run dev:web
+pnpm dev:web
 
 # Mobile: build and install the dev client once, then start Metro
-npm run android -w @trace/mobile
-npm run dev:mobile
+pnpm --filter @trace/mobile android
+pnpm dev:mobile
 ```
 
 ## Scripts (from the repo root)
 
 | Command | What it does |
 |---|---|
-| `npm run lint` | oxlint, then ESLint |
-| `npm run typecheck` | TypeScript in every workspace |
-| `npm test` | Vitest across packages and apps |
-| `npm run build` | Build every workspace that has a build |
-| `npm run check:env` | Fail if a committed `.env` file has a plaintext value |
+| `pnpm lint` | oxlint, then ESLint |
+| `pnpm typecheck` | TypeScript in every workspace (Turborepo, cached) |
+| `pnpm test` | Vitest across packages and apps |
+| `pnpm build` | Build every workspace that has a build (Turborepo, cached) |
+| `pnpm check` | Everything CI runs: env check, lint, typecheck, tests |
+| `pnpm check:env` | Fail if a committed `.env` file has a plaintext value |
 
 ## Deploy
 

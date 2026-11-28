@@ -1,6 +1,6 @@
 # 0001. Stack and monorepo
 
-- Status: Accepted, amended by [0010](0010-single-worker-single-environment.md)
+- Status: Accepted, amended by [0010](0010-single-worker-single-environment.md) and [0013](0013-pnpm-turborepo-feature-folders.md)
 - Date: 2026-11-28
 
 ## Context

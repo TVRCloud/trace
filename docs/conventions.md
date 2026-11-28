@@ -28,7 +28,7 @@
 The repo is public. These are on, and shouldn't be turned off:
 - Rulesets: `main` takes changes only through a PR with passing CI; no force-push or deletion for anyone. `develop` can't be force-pushed or deleted. Release tags `v*` can't be moved or deleted.
 - Secret scanning with push protection, Dependabot alerts and security updates, CodeQL code scanning, and private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
-- No PR per change: work collects on `develop` and goes out in the ship PR. There are no weekly Dependabot version-update PRs; before each ship, check `npm outdated` and apply updates on `develop` (Expo packages with `npx expo install --fix`).
+- No PR per change: work collects on `develop` and goes out in the ship PR. There are no weekly Dependabot version-update PRs; before each ship, check `pnpm outdated -r` and apply updates on `develop` (Expo packages with `npx expo install --fix`).
 - GitHub Actions: the default token is read-only; each workflow asks only for the permissions it needs, and every action is pinned to a full commit SHA.
 
 ## Code
@@ -43,8 +43,8 @@ The repo is public. These are on, and shouldn't be turned off:
 ## Database changes
 
 1. Edit the schema in `packages/db/src/schema/`.
-2. Run `npm run db:generate -w @trace/api` to create a migration in `apps/api/drizzle/`.
-3. Apply locally with `npm run db:migrate:local -w @trace/api`.
+2. Run `pnpm --filter @trace/api db:generate` to create a migration in `apps/api/drizzle/`.
+3. Apply locally with `pnpm --filter @trace/api db:migrate:local`.
 4. Update [database.md](database.md) in the same commit.
 
 Never edit a migration that has been applied to production. Add a new one.

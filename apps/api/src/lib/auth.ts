@@ -3,7 +3,7 @@ import { newId } from "@trace/shared";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createDb } from "./db";
-import type { Bindings } from "./env";
+import type { Bindings } from "../env";
 import { hashPassword, verifyPassword } from "./password";
 
 function buildAuth(env: Bindings) {

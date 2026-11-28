@@ -26,7 +26,7 @@ Two Workers ([ADR 0011](adr/0011-separate-app-and-api-workers.md)): `app` serves
 | `packages/sms-parser` | Indian bank and UPI SMS parser (Phase 2) | |
 | `packages/config` | Shared TypeScript settings | |
 
-Internal packages export TypeScript source directly. `packages/db` holds the Drizzle schema shared by the API and (later) the mobile app. There's no build step between packages; each app's bundler compiles them.
+Folder layout and import rules: [structure.md](structure.md). Internal packages export TypeScript source directly. `packages/db` holds the Drizzle schema shared by the API and (later) the mobile app. There's no build step between packages; each app's bundler compiles them.
 
 ## Decisions
 
@@ -34,7 +34,8 @@ Recorded as ADRs in [adr/](adr/). Summary:
 
 | # | Decision |
 |---|---|
-| [0001](adr/0001-stack-and-monorepo.md) | npm workspaces monorepo on Cloudflare (Workers, D1, R2) |
+| [0001](adr/0001-stack-and-monorepo.md) | Monorepo on Cloudflare (Workers, D1, R2) |
+| [0013](adr/0013-pnpm-turborepo-feature-folders.md) | pnpm + Turborepo; feature folders in every app |
 | [0002](adr/0002-uuidv7-ids.md) | UUIDv7 text ids everywhere |
 | [0003](adr/0003-money-integer-minor-units.md) | Money as integer minor units |
 | [0004](adr/0004-sync-columns-and-soft-delete.md) | `created_at`, `updated_at`, `deleted_at` on every synced table; soft delete |
