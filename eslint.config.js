@@ -85,6 +85,12 @@ export default tseslint.config(
     files: ["apps/mobile/src/**/*.{ts,tsx}"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
+  {
+    // Expo config plugins run in Node as CommonJS (app.json loads them by path).
+    files: ["apps/mobile/plugins/**/*.js"],
+    languageOptions: { sourceType: "commonjs", globals: { require: "readonly", module: "writable" } },
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
   // Keep files small and focused: split a file that grows past this.
   {
     files: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],

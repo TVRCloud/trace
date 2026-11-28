@@ -111,7 +111,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   box: { height: HEIGHT, flexDirection: "row", alignItems: "center", paddingLeft: space.gutter },
   icon: { marginRight: space.m },
-  input: { flex: 1, height: HEIGHT, paddingVertical: 0, paddingRight: space.gutter },
+  // Inset from the box with its own corners, so Android's square autofill
+  // highlight (Expo Go; builds turn it off) stays inside the squircle.
+  input: { flex: 1, height: HEIGHT - 16, borderRadius: 10, paddingVertical: 0, paddingRight: space.gutter },
   trailing: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   message: { paddingHorizontal: 2 },
 });

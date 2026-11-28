@@ -12,6 +12,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 
 | Feature | Status | Notes |
 |---|---|---|
+| App controls (admin) | done | ADR 0020. Admins (database role, `pnpm --filter @trace/api admin:grant`) change app-wide settings from web Settings: Android sign-in look (dark or sheet) and whether screenshots are allowed. `GET /api/config` (public), `/api/admin/config` (admin); Bruno `config/` |
 | Logging and error tracking | done | ADR 0019. API: request id, user id, platform and version on every redacted log line; audit events for account actions; crashes to Sentry via a fetch envelope. Web and Android: Sentry behind one switchable `ErrorReporter`, crash screens with a reference, user id only. Needs the Sentry DSNs set to start sending |
 | App navigation shell | done | Mobile: original tab shell (glass tab bar with scrubbing, side rail, large-title pages, New entry). Web: sidebar from 1024 px, app-style bottom tab bar below. Placeholder pages for every section |
 | Landing page (web) | done | `/`: hero, how it works, features, privacy, call to action; light and dark (ADR 0017) |

@@ -4,7 +4,6 @@ import { type SignInInput, signInSchema } from "@trace/shared";
 import { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
-import { PinnedActions } from "@/components/layout/pinned-actions";
 import { Button } from "@/components/ui/button";
 import { InlineMessage } from "@/components/ui/inline-message";
 import { Shake } from "@/components/ui/shake";
@@ -13,7 +12,8 @@ import { authClient } from "@/lib/auth-client";
 import { Haptics } from "@/lib/haptics";
 import { applyAuthErrors } from "../utils/apply-auth-errors";
 import type { AuthMode } from "./auth-screen";
-import { AuthBackdrop } from "./auth-backdrop";
+import { useAuthLook } from "../hooks/use-auth-look";
+import { AuthLayout } from "./auth-layout";
 import { AuthTitle } from "./auth-title";
 import { AuthTopBar } from "./auth-top-bar";
 import { ModeLink } from "./mode-link";
@@ -26,6 +26,7 @@ const FIELDS = ["email", "password"] as const;
  * and the root layout's guard moves to the app.
  */
 export function SignInForm({ email, onEmailChange, onModeChange }: { email: string; onEmailChange: (email: string) => void; onModeChange: (mode: AuthMode) => void }) {
+  const dark = useAuthLook() === "dark";
   const [formError, setFormError] = useState<string>();
   const [shake, setShake] = useState(0);
   const passwordRef = useRef<TextFieldRef>(null);
@@ -47,8 +48,8 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
   }
 
   return (
-    <PinnedActions
-      background={<AuthBackdrop />}
+    <AuthLayout
+      topBar={<AuthTopBar />}
       actions={
         <>
           <Button label="Sign in" loading={form.formState.isSubmitting} onPress={submit} />
@@ -56,8 +57,7 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
         </>
       }
     >
-      <AuthTopBar />
-      <AuthTitle title={"Welcome\nback."} subtitle="Your ledger is right where you left it." />
+      <AuthTitle title={dark ? "Welcome\nback." : "Welcome back"} subtitle="Your ledger is right where you left it." />
       <Shake trigger={shake}>
         <View style={styles.fields}>
           <InlineMessage message={formError} warn />
@@ -66,7 +66,7 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
             control={form.control}
             render={({ field, fieldState }) => (
               <TextField
-                glass
+                glass={dark}
                 label="Email"
                 placeholder="you@example.com"
                 value={field.value}
@@ -91,7 +91,7 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
             control={form.control}
             render={({ field, fieldState }) => (
               <TextField
-                glass
+                glass={dark}
                 ref={passwordRef}
                 label="Password"
                 placeholder="Your password"
@@ -109,7 +109,7 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
           />
         </View>
       </Shake>
-    </PinnedActions>
+    </AuthLayout>
   );
 }
 

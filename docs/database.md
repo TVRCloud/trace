@@ -27,7 +27,7 @@ Owned by Better Auth. We don't add product fields to them; user preferences live
 
 | Table | Fields |
 |---|---|
-| `user` | id, name, email (unique), email_verified, image, created_at, updated_at |
+| `user` | id, name, email (unique), email_verified, image, role (`user` or `admin`, default `user`; set only with `pnpm --filter @trace/api admin:grant`, ADR 0020), created_at, updated_at |
 | `session` | id, user_id, token (unique), expires_at, ip_address, user_agent, created_at, updated_at |
 | `account` | id, user_id, account_id, provider_id, password (hash), access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, created_at, updated_at |
 | `verification` | id, identifier, value, expires_at, created_at, updated_at (email verification and password reset) |
@@ -129,6 +129,17 @@ Indexes:
 | created_at, updated_at, deleted_at | integer ms | |
 
 Unique: `(user_id, category_id, month)` for live rows. Checks: `amount > 0`, `month` is `YYYY-MM`.
+
+### `app_config` (app controls, ADR 0020)
+
+Global settings an admin changes from the web app's Settings. The one table without `user_id`: it belongs to the app, not a user. A row exists only for a control that was changed; missing controls use the defaults in `@trace/shared` `APP_CONTROLS`.
+
+| Column | Type | Notes |
+|---|---|---|
+| key | text PK | A key of `APP_CONTROLS` (`auth_look`, `screenshots_allowed`) |
+| value | text | JSON; validated against the control's schema on write and on read |
+| updated_at | integer | Unix ms |
+| updated_by | text → user, `ON DELETE SET NULL` | The admin who changed it |
 
 ## Old collections not carried into Phase 1
 

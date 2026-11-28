@@ -2,12 +2,14 @@ import { space } from "@trace/ui-tokens";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { textStyle } from "@/theme/typography";
+import { useAuthLook } from "../hooks/use-auth-look";
 
-/** The big left-aligned greeting or question on the auth screens (direction C), with one line under it. */
+/** The left-aligned greeting or question on the auth screens, with one line under it: big on the dark look, smaller in the sheet. */
 export function AuthTitle({ title, subtitle }: { title: string; subtitle: string }) {
+  const dark = useAuthLook() === "dark";
   return (
-    <View style={styles.wrap}>
-      <Text accessibilityRole="header" style={textStyle("largeTitle", { size: 38 })}>
+    <View style={[styles.wrap, dark ? styles.dark : styles.sheet]}>
+      <Text accessibilityRole="header" style={dark ? textStyle("largeTitle", { size: 38 }) : textStyle("title1")}>
         {title}
       </Text>
       <Text variant="body" tone="ink2">
@@ -18,5 +20,7 @@ export function AuthTitle({ title, subtitle }: { title: string; subtitle: string
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space.s, marginTop: space.xl + space.l, marginBottom: space.l },
+  wrap: { gap: space.s, marginBottom: space.l },
+  dark: { marginTop: space.xl + space.l },
+  sheet: { marginTop: 0, gap: space.xs },
 });

@@ -9,9 +9,12 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useLaunchState } from "@/features/launch/hooks/use-launch-state";
 import { LaunchContext } from "@/features/launch/launch-context";
 import { SplashOverlay } from "@/features/splash/components/splash-overlay";
+import { useAppConfigSource } from "@/hooks/use-app-config";
+import { useScreenshotPolicy } from "@/hooks/use-screenshot-policy";
 import { useTelemetry } from "@/hooks/use-telemetry";
 import { useTheme } from "@/hooks/use-theme";
 import { startTelemetry } from "@/lib/telemetry/reporter";
+import { AppConfigContext } from "@/lib/app-config";
 import { queryClient } from "@/lib/query-client";
 
 // Keep the native launch screen up until we know where to start.
@@ -26,6 +29,8 @@ export default function RootLayout() {
   const { c, dark } = useTheme();
   const { ready, signedIn, userId, seenTour, finishTour } = useLaunchState();
   useTelemetry(userId);
+  const appConfig = useAppConfigSource();
+  useScreenshotPolicy(appConfig.screenshots_allowed);
   const [splash, setSplash] = useState(true);
   const launch = useMemo(() => ({ finishTour }), [finishTour]);
   const hideSplash = useCallback(() => setSplash(false), []);
@@ -36,6 +41,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
+        <AppConfigContext.Provider value={appConfig}>
         <LaunchContext.Provider value={launch}>
           <View style={{ flex: 1, backgroundColor: c.bg }}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }}>
@@ -60,6 +66,7 @@ export default function RootLayout() {
           </View>
           <StatusBar style={dark ? "light" : "dark"} />
         </LaunchContext.Provider>
+        </AppConfigContext.Provider>
       </QueryClientProvider>
     </SafeAreaProvider>
     </GestureHandlerRootView>

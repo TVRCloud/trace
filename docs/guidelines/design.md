@@ -169,10 +169,10 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
 - **Wording:** messages say how to fix the problem ("Use at least 10 characters").
 
 **Sign-in and sign-up** (the pattern every account form follows):
-- **Look (mobile, direction C "dark premium", picked by the owner from four mock-ups; one direction, never mixed):** always dark, whatever the system setting (`SchemeContext` forced to dark, light status bar).
-  - **Ground:** smooth graphite gradient with ember light top right and slate light bottom left, no grain (`AuthBackdrop`). No pictures or cards on top.
-  - **Head:** brand mark (or a back chevron) top left; segmented step progress on sign-up. Then a big left-aligned greeting or question (`largeTitle` at 38, e.g. "Welcome / back.") with one line under it.
-  - **Fields:** `TextField glass` (white 6% fill, 12% hairline) directly on the ground. The main button is the off-white primary, pinned above the keyboard, with the mode link under it.
+- **Look (mobile): two looks, picked by the `auth_look` app control (ADR 0020), each exactly one mock-up, never mixed.** `AuthLayout` renders the chosen one, and the screen keeps it while open.
+  - **`dark` (C, "dark premium", default):** always dark whatever the system setting (`SchemeContext` forced to dark, light status bar). Smooth graphite gradient with ember light top right and slate light bottom left, no grain (`AuthBackdrop`). A big left-aligned greeting or question (`largeTitle` at 38, "Welcome / back."). `TextField glass` fields straight on the ground.
+  - **`sheet` (D, "light with sheet"):** follows the system theme. A tilted graphite "spent this month" card with ember rings on top (`AuthVisual`, smaller on sign-up steps), then the form in a `card` squircle sheet (`radii.xl`) with a `title1` heading.
+  - **Both:** brand mark (or back chevron) top left; segmented step progress on sign-up. The main button is the primary, pinned above the keyboard, with the mode link under it.
   - **Sign in:** both fields on one screen, so a password manager fills them together.
   - **Create account:** one question per step (name, email, password) with segmented step progress in the top bar, Continue above the keyboard, steps slide in (`FadeInRight` / `FadeInLeft`), Android back steps back. A server error jumps to the step of its field (`utils/sign-up-steps.ts`). The email step checks the address is free (`POST /api/auth/sign-up/check-email`) and, if taken, offers "Sign in with this email".
 - **Switching modes:** a text link under the main button ("New to Trace? Create account"); on mobile the email carries across. Web keeps its pill switch and two URLs.
@@ -185,6 +185,7 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
 - **Mobile:** the main button is **pinned above the keyboard** (`PinnedActions`), as on the original Connect screen. The keyboard's return key moves to the next field and submits on the last.
 - **Web only:** a trust list under the form (messages stay on the phone, no bank logins, one account everywhere). Mobile drops it to keep each step to one question.
 - **Autofill hints:** email `username`, passwords `current-password` or `new-password`.
+- **Autofill highlight (Android):** the system's yellow highlight is square and spills past squircle corners. Our builds turn it off (config plugin `plugins/with-autofill-highlight.js`); in Expo Go the input is inset from the box so the rectangle stays inside.
 
 ## 11. Motion
 

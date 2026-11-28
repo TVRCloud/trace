@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { BackHandler, StyleSheet, View } from "react-native";
 import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
-import { PinnedActions } from "@/components/layout/pinned-actions";
 import { Button } from "@/components/ui/button";
 import { InlineMessage } from "@/components/ui/inline-message";
 import { Shake } from "@/components/ui/shake";
@@ -16,7 +15,8 @@ import { checkEmailAvailable } from "../api/check-email";
 import { applyAuthErrors } from "../utils/apply-auth-errors";
 import { firstErrorStep, SIGN_UP_STEPS } from "../utils/sign-up-steps";
 import type { AuthMode } from "./auth-screen";
-import { AuthBackdrop } from "./auth-backdrop";
+import { useAuthLook } from "../hooks/use-auth-look";
+import { AuthLayout } from "./auth-layout";
 import { AuthTitle } from "./auth-title";
 import { AuthTopBar } from "./auth-top-bar";
 import { ModeLink } from "./mode-link";
@@ -38,6 +38,7 @@ const LAST = SIGN_UP_STEPS.length - 1;
 export function SignUpForm({ email, onEmailChange, onModeChange }: { email: string; onEmailChange: (email: string) => void; onModeChange: (mode: AuthMode) => void }) {
   const [step, setStep] = useState(0);
   const [forward, setForward] = useState(true);
+  const dark = useAuthLook() === "dark";
   const [formError, setFormError] = useState<string>();
   const [shake, setShake] = useState(0);
   const [checking, setChecking] = useState(false);
@@ -109,8 +110,9 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
   }
 
   return (
-    <PinnedActions
-      background={<AuthBackdrop />}
+    <AuthLayout
+      compact
+      topBar={<AuthTopBar onBack={back} step={step} total={SIGN_UP_STEPS.length} />}
       actions={
         <>
           <Button label={step === LAST ? "Create account" : "Continue"} loading={checking || form.formState.isSubmitting} onPress={() => void next()} />
@@ -121,7 +123,6 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
         </>
       }
     >
-      <AuthTopBar onBack={back} step={step} total={SIGN_UP_STEPS.length} />
       <Animated.View key={step} entering={(forward ? FadeInRight : FadeInLeft).duration(240)}>
         <AuthTitle title={current.title} subtitle={current.subtitle} />
         <Shake trigger={shake}>
@@ -133,7 +134,7 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
               control={form.control}
               render={({ field, fieldState }) => (
                 <TextField
-                  glass
+                  glass={dark}
                   label={FIELD_TEXT[current.field].label}
                   placeholder={FIELD_TEXT[current.field].placeholder}
                   value={field.value}
@@ -162,7 +163,7 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
           </View>
         </Shake>
       </Animated.View>
-    </PinnedActions>
+    </AuthLayout>
   );
 }
 

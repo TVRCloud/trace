@@ -7,7 +7,7 @@ import { log } from "../../lib/telemetry/log";
 import { currentContext } from "../../lib/telemetry/request-context";
 import { readAppConfig, writeAppControl } from "./config.service";
 
-// App controls (ADR 0020). Everyone reads GET /config; only admins (ADMIN_USER_IDS) read the details and change values.
+// App controls (ADR 0020). Everyone reads GET /config; only admins (user role "admin") read the details and change values.
 
 const ConfigSchema = z
   .object({
