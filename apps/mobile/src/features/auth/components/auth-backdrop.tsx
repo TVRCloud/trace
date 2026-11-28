@@ -1,5 +1,6 @@
 import { fixed, hero } from "@trace/ui-tokens";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { useLayoutSize } from "@/components/ui/squircle";
 import Svg, { Circle, Defs, LinearGradient, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 
 /** Spacing of the dot grid, in points. */
@@ -12,9 +13,15 @@ const GRID = 10;
  * grain.
  */
 export function AuthBackdrop() {
-  const { width: w, height: h } = useWindowDimensions();
+  // Measured, not the window size: on Android edge-to-edge the window can be
+  // shorter than the screen (it leaves out the navigation bar), which left a
+  // band at the bottom without the background.
+  const { size, onLayout } = useLayoutSize();
+  const { width: w, height: h } = size;
   return (
-    <Svg style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]} width={w} height={h}>
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]} onLayout={onLayout}>
+      {w > 0 ? (
+    <Svg style={StyleSheet.absoluteFill} width={w} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
       <Defs>
         <LinearGradient id="base" x1="0" y1="0" x2="0.3" y2="1">
           <Stop offset="0" stopColor={hero.gradient[0]} />
@@ -37,5 +44,7 @@ export function AuthBackdrop() {
       <Rect width={w} height={h} fill="url(#slate)" />
       <Rect width={w} height={h} fill="url(#dots)" />
     </Svg>
+      ) : null}
+    </View>
   );
 }

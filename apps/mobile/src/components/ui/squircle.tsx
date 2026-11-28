@@ -72,12 +72,14 @@ export function Squircle({
       {outer ? (
         <Svg
           style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]}
-          width="100%"
-          height="100%"
+          width={size.width}
+          height={size.height}
           // Android draws into a bitmap of the view's real pixel size, which
           // can be a pixel shorter or narrower than the layout size; without a
           // viewBox the last row (the bottom border) was cut off. The viewBox
-          // stretches the drawing to exactly the pixels the view has.
+          // stretches the drawing to exactly the pixels the view has. Width and
+          // height stay the measured numbers: percentages change layout on
+          // Android and broke every squircle-based component.
           viewBox={`0 0 ${size.width} ${size.height}`}
           preserveAspectRatio="none"
         >
