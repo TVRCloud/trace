@@ -19,11 +19,11 @@ Env files are encrypted with [dotenvx](https://dotenvx.com) and committed to git
 | `BETTER_AUTH_URL` | api | yes | Public URL users open. Dev: `http://localhost:5173` (Vite, which forwards `/api` to the Worker). Production: `https://app.trace-money.workers.dev` (the `app` Worker) |
 | `CAPTURE_ENCRYPTION_KEY` | api | Phase 2 | 32 random bytes, base64. Encrypts captured SMS text |
 | `RESEND_API_KEY` | api | password reset | Resend free tier. `REPLACE_ME` until the account exists |
-| `SENTRY_DSN` | api | yes (ADR 0019) | API error tracking. `REPLACE_ME` or empty turns it off; not loaded by local `wrangler dev`, so development sends nothing |
+| `SENTRY_DSN` | api | yes (ADR 0019) | API error tracking, Sentry project `trace-api` (org `trace-u6`). Set in `.env.production` only; not loaded by local `wrangler dev`, so development sends nothing |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | api | Phase 5 | P-256 key pair for web push, generated per environment |
 | `VAPID_SUBJECT` | api | Phase 5 | `mailto:` contact for push services; `REPLACE_ME` for now |
-| `EXPO_PUBLIC_SENTRY_DSN` | mobile | yes (ADR 0019) | Android error tracking, in `.env.production`. Empty turns it off. Public by design |
-| `VITE_SENTRY_DSN` | web | yes (ADR 0019) | Web error tracking, in `apps/web/.env.production` (plain). Empty turns it off. Public by design |
+| `EXPO_PUBLIC_SENTRY_DSN` | mobile | yes (ADR 0019) | Android error tracking, Sentry project `trace-android`, in `.env.production`. Empty turns it off. Public by design |
+| `VITE_SENTRY_DSN` | web | yes (ADR 0019) | Web error tracking, Sentry project `trace-web`, in `apps/web/.env.production` (plain). Empty turns it off. Public by design |
 | `EXPO_PUBLIC_API_URL` | mobile | yes | API URL. Dev default `10.0.2.2` is the host machine from the Android emulator; on a real phone use your computer's LAN IP |
 
 The web app calls `/api` on its own origin; its only env value is the public Sentry DSN. Production: web app `https://app.trace-money.workers.dev`, API `https://api.trace-money.workers.dev` (Trace account subdomain `trace-money`). Only keys listed in `secrets.required` in `wrangler.jsonc` are loaded by Wrangler; add a key there when its feature ships.
@@ -54,6 +54,7 @@ Stored in the GitHub environment **production**, which only `main` can deploy to
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN` | secret | Token with Workers Scripts Edit, D1 Edit, Account Settings Read |
 | `DOTENV_PRIVATE_KEY_PRODUCTION` | secret | From `apps/api/.env.keys` |
+| `SENTRY_AUTH_TOKEN` | secret | Sentry organization token (CI scope) for uploading web source maps in the deploy. Production environment only: never in env files or develop. Without it the deploy skips the upload |
 | `CLOUDFLARE_ACCOUNT_ID` | variable | Not secret |
 | `PRODUCTION_URL` | variable | The Worker URL, shown on each deployment |
 

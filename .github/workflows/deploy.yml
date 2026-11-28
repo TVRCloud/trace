@@ -63,11 +63,36 @@ jobs:
         run: pnpm exec wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
 
       # After api: the app Worker's service binding points at it.
-      - name: Build and deploy app Worker
+      - name: Build web app
         working-directory: apps/web
+        env:
+          TRACE_RELEASE: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_MAPS: "1"
+        run: pnpm exec vite build
+
+      # Readable web stack traces in Sentry (ADR 0019). The token is a secret of
+      # the production environment only (only main deploys can read it); never in
+      # env files or develop. Skipped when the secret isn't set. Maps are deleted
+      # after upload so the public site never serves them.
+      - name: Upload web source maps to Sentry
+        working-directory: apps/web
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: trace-u6
+          SENTRY_PROJECT: trace-web
+          RELEASE: web@${{ github.event.workflow_run.head_sha }}
         run: |
-          pnpm exec vite build
-          pnpm exec wrangler deploy
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo "SENTRY_AUTH_TOKEN not set: skipping source map upload." >> "$GITHUB_STEP_SUMMARY"
+          else
+            npx --yes @sentry/cli@2.58.6 sourcemaps inject dist/assets
+            npx --yes @sentry/cli@2.58.6 sourcemaps upload --release "${RELEASE:0:11}" dist/assets
+          fi
+          find dist -name "*.map" -delete
+
+      - name: Deploy app Worker
+        working-directory: apps/web
+        run: pnpm exec wrangler deploy
 
       - name: Remove decrypted secrets
         if: always()
