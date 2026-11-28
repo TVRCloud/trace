@@ -24,8 +24,8 @@ function buildAuth(env: Bindings) {
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/api/auth",
     // The Android app (scheme trace://) signs in through Better Auth's Expo
-    // plugin, which sends its origin in an expo-origin header. Expo Go and dev
-    // clients use exp:// origins: trusted only against a local API.
+    // plugin, which sends its origin in an expo-origin header. Expo Go uses
+    // exp://<computer>:8081 origins: trusted only against a local API.
     plugins: [expo()],
     trustedOrigins: env.BETTER_AUTH_URL.startsWith("http://localhost")
       ? ["trace://", "exp://", "exp://**"]

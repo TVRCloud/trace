@@ -1,11 +1,19 @@
+import Constants from "expo-constants";
 import { z } from "zod";
+import { resolveApiUrl } from "@/utils/api-url";
 
-// Public build-time settings (EXPO_PUBLIC_*), checked once at startup so a
-// missing or malformed value fails loudly instead of as a confusing network error.
-const schema = z.object({
-  EXPO_PUBLIC_API_URL: z.url("EXPO_PUBLIC_API_URL must be the api Worker's URL (apps/mobile/.env)"),
+// Public settings, checked once at startup so a missing value fails loudly
+// instead of as a confusing network error. In development the API address is
+// found automatically (utils/api-url.ts): `pnpm dev:all`, scan, done.
+
+const apiUrl = resolveApiUrl({
+  explicit: process.env.EXPO_PUBLIC_API_URL,
+  hostUri: Constants.expoConfig?.hostUri,
+  dev: __DEV__,
 });
 
-const parsed = schema.parse({ EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL });
+const parsed = z
+  .object({ apiUrl: z.url("No API URL: set EXPO_PUBLIC_API_URL (apps/mobile/.env.production) for builds") })
+  .parse({ apiUrl });
 
-export const env = { apiUrl: parsed.EXPO_PUBLIC_API_URL };
+export const env = { apiUrl: parsed.apiUrl };
