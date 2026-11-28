@@ -17,10 +17,8 @@ import { applyAuthErrors } from "../utils/apply-auth-errors";
 import { firstErrorStep, SIGN_UP_STEPS } from "../utils/sign-up-steps";
 import type { AuthMode } from "./auth-screen";
 import { AuthBackdrop } from "./auth-backdrop";
-import { AuthPanel } from "./auth-panel";
 import { AuthTitle } from "./auth-title";
 import { AuthTopBar } from "./auth-top-bar";
-import { AuthVisual } from "./auth-visual";
 import { ModeLink } from "./mode-link";
 import { PasswordChecklist } from "./password-checklist";
 
@@ -124,48 +122,46 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
       }
     >
       <AuthTopBar onBack={back} step={step} total={SIGN_UP_STEPS.length} />
-      <AuthVisual compact />
-      <AuthPanel>
-        <Animated.View key={step} entering={(forward ? FadeInRight : FadeInLeft).duration(240)}>
-          <AuthTitle title={current.title} subtitle={current.subtitle} />
-          <Shake trigger={shake}>
-            <View style={styles.fields}>
-              <InlineMessage message={formError} warn />
-              <Controller
-                key={current.field}
-                name={current.field}
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <TextField
-                    label={FIELD_TEXT[current.field].label}
-                    placeholder={FIELD_TEXT[current.field].placeholder}
-                    value={field.value}
-                    onChangeText={(v) => {
-                      field.onChange(v);
-                      if (current.field === "email") {
-                        onEmailChange(v);
-                        setEmailTaken(false);
-                      }
-                    }}
-                    onBlur={field.onBlur}
-                    error={fieldState.error?.message}
-                    autoFocus
-                    returnKeyType={step === LAST ? "go" : "next"}
-                    submitBehavior="submit"
-                    onSubmitEditing={() => void next()}
-                    {...(current.field === "name"
-                      ? { autoComplete: "name", textContentType: "name", autoCapitalize: "words" }
-                      : current.field === "email"
-                        ? { keyboardType: "email-address", autoCapitalize: "none", autoComplete: "email", textContentType: "username" }
-                        : { secure: true, autoComplete: "new-password", textContentType: "newPassword" })}
-                  />
-                )}
-              />
-              {current.field === "password" ? <PasswordChecklist password={password ?? ""} email={typedEmail ?? ""} /> : null}
-            </View>
-          </Shake>
-        </Animated.View>
-      </AuthPanel>
+      <Animated.View key={step} entering={(forward ? FadeInRight : FadeInLeft).duration(240)}>
+        <AuthTitle title={current.title} subtitle={current.subtitle} />
+        <Shake trigger={shake}>
+          <View style={styles.fields}>
+            <InlineMessage message={formError} warn />
+            <Controller
+              key={current.field}
+              name={current.field}
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <TextField
+                  glass
+                  label={FIELD_TEXT[current.field].label}
+                  placeholder={FIELD_TEXT[current.field].placeholder}
+                  value={field.value}
+                  onChangeText={(v) => {
+                    field.onChange(v);
+                    if (current.field === "email") {
+                      onEmailChange(v);
+                      setEmailTaken(false);
+                    }
+                  }}
+                  onBlur={field.onBlur}
+                  error={fieldState.error?.message}
+                  autoFocus
+                  returnKeyType={step === LAST ? "go" : "next"}
+                  submitBehavior="submit"
+                  onSubmitEditing={() => void next()}
+                  {...(current.field === "name"
+                    ? { autoComplete: "name", textContentType: "name", autoCapitalize: "words" }
+                    : current.field === "email"
+                      ? { keyboardType: "email-address", autoCapitalize: "none", autoComplete: "email", textContentType: "username" }
+                      : { secure: true, autoComplete: "new-password", textContentType: "newPassword" })}
+                />
+              )}
+            />
+            {current.field === "password" ? <PasswordChecklist password={password ?? ""} email={typedEmail ?? ""} /> : null}
+          </View>
+        </Shake>
+      </Animated.View>
     </PinnedActions>
   );
 }

@@ -1,4 +1,4 @@
-import { radii, space } from "@trace/ui-tokens";
+import { fixed, radii, space } from "@trace/ui-tokens";
 import { Eye, EyeOff, type LucideIcon } from "lucide-react-native";
 import { type ComponentRef, forwardRef, useEffect, useState } from "react";
 import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from "react-native";
@@ -17,13 +17,14 @@ const RING = 4;
 /**
  * Text field (Apple / Stripe style): a short label above, a 56-tall
  * continuous-corner box with a hairline border, and on focus an ember border
- * with a soft ring around it (expense colour on error). Optional leading icon;
+ * with a soft ring around it (expense colour on error). `glass` is the
+ * see-through version for the dark auth screens. Optional leading icon;
  * secure fields get a show/hide button.
  */
 export const TextField = forwardRef<
   TextFieldRef,
-  TextInputProps & { label: string; icon?: LucideIcon; error?: string; secure?: boolean; hint?: string }
->(function TextField({ label, icon: Icon, error, secure = false, hint, style, onFocus, onBlur, ...props }, ref) {
+  TextInputProps & { label: string; icon?: LucideIcon; error?: string; secure?: boolean; hint?: string; glass?: boolean }
+>(function TextField({ label, icon: Icon, error, secure = false, hint, glass = false, style, onFocus, onBlur, ...props }, ref) {
   const { c } = useTheme();
   const reduced = useReducedMotion();
   const [focused, setFocused] = useState(false);
@@ -36,7 +37,9 @@ export const TextField = forwardRef<
   const ringStyle = useAnimatedStyle(() => ({ opacity: ring.value }));
 
   const accent = error ? c.expense : c.hero;
-  const border = active ? accent : c.line2;
+  // Glass: see-through fill and hairline for fields sitting on the dark auth ground.
+  const fill = glass ? withAlpha(fixed.white, 0.06) : c.card;
+  const border = active ? accent : glass ? withAlpha(fixed.white, 0.12) : c.line2;
 
   return (
     <View style={styles.wrap}>
@@ -47,7 +50,7 @@ export const TextField = forwardRef<
         <Animated.View style={[styles.ring, { pointerEvents: "none" }, ringStyle]}>
           <Squircle radius={radii.md + RING} fill={withAlpha(accent, 0.16)} style={styles.fill} />
         </Animated.View>
-        <Squircle radius={radii.md} fill={c.card} stroke={border} strokeWidth={active ? 1.5 : 1} style={styles.box}>
+        <Squircle radius={radii.md} fill={fill} stroke={border} strokeWidth={active ? 1.5 : 1} style={styles.box}>
           {Icon ? <Icon size={20} color={focused ? c.ink : c.ink3} style={styles.icon} /> : null}
           <TextInput
             ref={ref}

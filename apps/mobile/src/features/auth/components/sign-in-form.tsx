@@ -14,10 +14,8 @@ import { Haptics } from "@/lib/haptics";
 import { applyAuthErrors } from "../utils/apply-auth-errors";
 import type { AuthMode } from "./auth-screen";
 import { AuthBackdrop } from "./auth-backdrop";
-import { AuthPanel } from "./auth-panel";
 import { AuthTitle } from "./auth-title";
 import { AuthTopBar } from "./auth-top-bar";
-import { AuthVisual } from "./auth-visual";
 import { ModeLink } from "./mode-link";
 
 const FIELDS = ["email", "password"] as const;
@@ -59,59 +57,58 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
       }
     >
       <AuthTopBar />
-      <AuthVisual />
-      <AuthPanel>
-        <AuthTitle title="Welcome back" subtitle="Your ledger is right where you left it." />
-        <Shake trigger={shake}>
-          <View style={styles.fields}>
-            <InlineMessage message={formError} warn />
-            <Controller
-              name="email"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <TextField
-                  label="Email"
-                  placeholder="you@example.com"
-                  value={field.value}
-                  onChangeText={(v) => {
-                    field.onChange(v);
-                    onEmailChange(v);
-                  }}
-                  onBlur={field.onBlur}
-                  error={fieldState.error?.message}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  textContentType="username"
-                  returnKeyType="next"
-                  submitBehavior="submit"
-                  onSubmitEditing={() => passwordRef.current?.focus()}
-                />
-              )}
-            />
-            <Controller
-              name="password"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <TextField
-                  ref={passwordRef}
-                  label="Password"
-                  placeholder="Your password"
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  error={fieldState.error?.message}
-                  secure
-                  autoComplete="current-password"
-                  textContentType="password"
-                  returnKeyType="go"
-                  onSubmitEditing={submit}
-                />
-              )}
-            />
-          </View>
-        </Shake>
-      </AuthPanel>
+      <AuthTitle title={"Welcome\nback."} subtitle="Your ledger is right where you left it." />
+      <Shake trigger={shake}>
+        <View style={styles.fields}>
+          <InlineMessage message={formError} warn />
+          <Controller
+            name="email"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <TextField
+                glass
+                label="Email"
+                placeholder="you@example.com"
+                value={field.value}
+                onChangeText={(v) => {
+                  field.onChange(v);
+                  onEmailChange(v);
+                }}
+                onBlur={field.onBlur}
+                error={fieldState.error?.message}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                textContentType="username"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+              />
+            )}
+          />
+          <Controller
+            name="password"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <TextField
+                glass
+                ref={passwordRef}
+                label="Password"
+                placeholder="Your password"
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                error={fieldState.error?.message}
+                secure
+                autoComplete="current-password"
+                textContentType="password"
+                returnKeyType="go"
+                onSubmitEditing={submit}
+              />
+            )}
+          />
+        </View>
+      </Shake>
     </PinnedActions>
   );
 }
