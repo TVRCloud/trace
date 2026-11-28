@@ -24,6 +24,7 @@ When a guideline and the code disagree, fix one of them in the same commit; neve
 - UI follows [docs/guidelines/design.md](docs/guidelines/design.md): tokens only from `packages/ui-tokens`. Web is fully fluid: no fixed px widths or px font sizes; shadcn components; import `cn` from `@/lib/utils`. Mobile reproduces the old Flutter app's screens and flows; web is designed to match its look.
 - Research before deciding. Record lasting decisions as ADRs in `docs/adr/`.
 - Update `docs/features.md` and `docs/database.md` in the same commit as the change.
+- Keep [docs/progress.md](docs/progress.md) current: update it (state, release, open items, gotchas) in the same commit as any change that moves the project, and always before a ship. It's how every new session continues the work.
 - Every API endpoint has a request (with docs and tests) in `bruno/<feature>/`, added in the same commit. Rules: [bruno/README.md](bruno/README.md).
 - API responses follow [ADR 0016](docs/adr/0016-api-response-format.md): errors are `{ code, message, issues? }` via `apiError()`; see docs/conventions.md#api-responses.
 

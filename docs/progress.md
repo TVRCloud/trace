@@ -2,7 +2,9 @@
 
 Where Trace stands and what's next. Written so a new Claude session (or person) can pick up the work without the old chat. Read this after `CLAUDE.md`, then the guidelines in `docs/guidelines/`.
 
-Last updated: 2026-11-28, at release **v0.9.0** (`main` at `55f1f4d`).
+Last updated: 2026-11-28, at release **v0.9.0** (`main` at `55f1f4d`). v0.9.0 is deployed: the admin pages are in the sidebar and the password re-check is removed (migration 0003 ran).
+
+**Keep this file current:** update it in the same commit as any change that moves the project, and before every ship (`CLAUDE.md` rule).
 
 ## How the owner works (follow these)
 
