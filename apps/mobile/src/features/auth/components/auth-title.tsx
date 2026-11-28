@@ -3,11 +3,11 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { textStyle } from "@/theme/typography";
 
-/** The big left-aligned question or greeting at the top of an auth step, with one line under it. */
+/** The left-aligned question or greeting at the top of the auth panel, with one line under it. */
 export function AuthTitle({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <View style={styles.wrap}>
-      <Text accessibilityRole="header" style={textStyle("largeTitle")}>
+      <Text accessibilityRole="header" style={textStyle("title1")}>
         {title}
       </Text>
       <Text variant="body" tone="ink2">
@@ -18,5 +18,5 @@ export function AuthTitle({ title, subtitle }: { title: string; subtitle: string
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space.s, marginTop: space.l, marginBottom: space.l },
+  wrap: { gap: space.xs, marginBottom: space.l },
 });

@@ -169,7 +169,11 @@ Every data view designs all of these:
 - **Wording:** messages say how to fix the problem ("Use at least 10 characters").
 
 **Sign-in and sign-up** (the pattern every account form follows):
-- **Layout (mobile, after Copilot Money, Monarch, YNAB, Monzo):** no centred logo block. Brand mark (or back button) top left, a big left-aligned `largeTitle` greeting or question, one line under it, then the field(s).
+- **Look (mobile, picked by the owner from four mock-ups: "C + D"):** always dark, whatever the system setting (`SchemeContext` forced to dark, light status bar).
+  - **Ground (C, after CRED / Apple Card):** graphite gradient with ember light top right, slate light bottom left and the hero grain (`AuthBackdrop`).
+  - **Picture (D, after Spendee / Fold):** a tilted glass "spent this month" card with ember rings pulsing behind it (`AuthVisual`; smaller on sign-up steps; still under reduce motion).
+  - **Form:** a frosted glass squircle panel (`AuthPanel`, white 5% fill, 10% hairline) with a left-aligned `title1` greeting or question, then the fields. The main button is the off-white primary, pinned above the keyboard.
+  - Top bar: brand mark (or a back chevron) top left; segmented step progress on sign-up.
   - **Sign in:** both fields on one screen, so a password manager fills them together.
   - **Create account:** one question per step (name, email, password) with segmented step progress in the top bar, Continue above the keyboard, steps slide in (`FadeInRight` / `FadeInLeft`), Android back steps back. A server error jumps to the step of its field (`utils/sign-up-steps.ts`). The email step checks the address is free (`POST /api/auth/sign-up/check-email`) and, if taken, offers "Sign in with this email".
 - **Switching modes:** a text link under the main button ("New to Trace? Create account"); on mobile the email carries across. Web keeps its pill switch and two URLs.
