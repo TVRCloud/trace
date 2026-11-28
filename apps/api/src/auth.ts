@@ -9,6 +9,7 @@ export function createAuth(env: Bindings) {
   return betterAuth({
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
+    trustedOrigins: [env.WEB_ORIGIN],
     database: drizzleAdapter(createDb(env.DB), { provider: "sqlite", schema }),
     emailAndPassword: { enabled: true },
     // Signed session cookie, re-checked against D1 at most every 5 minutes,

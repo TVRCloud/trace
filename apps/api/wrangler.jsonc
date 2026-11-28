@@ -5,7 +5,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "secrets": {
-    "required": ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL"]
+    "required": ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "WEB_ORIGIN"]
   },
   "d1_databases": [
     {
