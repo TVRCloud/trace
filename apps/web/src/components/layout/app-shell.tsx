@@ -47,7 +47,7 @@ export function AppShell({
           <AppSidebar />
           <SidebarInset className="min-w-0 bg-background">
             {/* Room under the content for the bottom bar on smaller windows. */}
-            <div className="page pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-16">{children}</div>
+            <div className="app-page pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-16 lg:pl-[clamp(0.5rem,1.5vw,1.5rem)]">{children}</div>
           </SidebarInset>
           <BottomTabBar />
         </SidebarProvider>

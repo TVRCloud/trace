@@ -61,6 +61,10 @@ Rules:
 
 - **Spacing:** 4pt grid (`space` tokens: 4, 8, 12, 16 gutter, 24, 32). On web use Tailwind's rem spacing; fluid section spacing uses `clamp()`.
 - **Radii:** `sm` 12, `md` 18, `row` 22, `lg` 26, `xl` 32, `pill`. Buttons and chips are pills; cards use `lg`/`xl`; inputs use `md`.
+- **Continuous corners (squircles), Apple-style:**
+  - **Web:** every rounded corner gets `corner-shape: squircle` where the browser supports it (Chrome/Edge 139+; a global rule in `index.css`). Elsewhere it stays an ordinary round corner, and the radii already run high to suit both.
+  - **Exempt:** circles and pills (`rounded-full`: avatars, dots, pill buttons) keep their exact shape, as on iOS.
+  - **Mobile:** React Native's `borderCurve: "continuous"` is iOS-only, so the Android app uses round corners at the same tokens.
 - **Elevation:** light mode uses soft, wide shadows; dark mode separates surfaces by tone, with a hairline (`ring-line2`) instead of shadows.
 - **Sizes:**
   - Minimum touch target 44; main buttons 56 tall (mobile) or `size="lg"` (web).
@@ -69,7 +73,8 @@ Rules:
 ## 6. Layout and responsiveness
 
 **Web: fully fluid, no fixed pixel widths.**
-- Pages use the `page` container: side margins grow with the window (`clamp(1rem, 6vw, 8rem)`) and content fills the rest, capped only at 120rem.
+- Public pages (landing) use the `page` container: side margins grow with the window (`clamp(1rem, 6vw, 8rem)`) and content fills the rest, capped only at 120rem.
+- Signed-in pages use `app-page` (in `AppShell`): the sidebar already frames them, so gutters are tighter (`clamp(1rem, 2.5vw, 2.5rem)`). Don't put `page` inside the app.
 - Inside pages, use grids with `fr`, %, `ch` and `clamp()`. Rem widths are fine for forms (`max-w-md`) and readable text measures.
 - Breakpoints are Tailwind's (`sm` 40rem, `md` 48rem, `lg` 64rem), used to change layout (one column to two), not to resize everything.
 - Check at 360, 768, 1024, 1440 and 1920–2560 px: no horizontal scroll, nothing clipped.

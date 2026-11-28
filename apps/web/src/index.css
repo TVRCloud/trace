@@ -204,6 +204,18 @@
   }
 }
 
+/* Apple-style continuous corners (design.md, Shape): every rounded corner
+   becomes a squircle where the browser supports corner-shape (Chrome and Edge
+   139+); elsewhere it stays an ordinary rounded corner. Circles and pills
+   (rounded-full: avatars, dots, pill buttons) keep their exact shape, as on iOS. */
+@supports (corner-shape: squircle) {
+  @layer base {
+    :where(*, ::before, ::after):not(.rounded-full) {
+      corner-shape: squircle;
+    }
+  }
+}
+
 /* Respect "reduce motion" everywhere (design rule 7). */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -233,4 +245,13 @@
   max-width: 120rem;
   margin-inline: auto;
   padding-inline: clamp(1rem, 6vw, 8rem);
+}
+
+/* Signed-in pages sit beside the sidebar, which already frames them: tighter
+   gutters that still grow with the window. */
+@utility app-page {
+  width: 100%;
+  max-width: 120rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 2.5vw, 2.5rem);
 }
