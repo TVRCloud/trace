@@ -1,9 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Trace</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Trace: every rupee leaves a trace</title>
+    <meta
+      name="description"
+      content="Trace turns your bank's SMS alerts into a clear picture of where your money goes. Budgets that warn early, private by design."
+    />
+    <meta name="theme-color" content="#F4F4F2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Apply the saved theme before first paint, so there's no light flash in dark mode.
+      (function () {
+        try {
+          var t = localStorage.getItem("trace-theme");
+          var dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#101011" : "#F4F4F2");
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

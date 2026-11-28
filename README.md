@@ -82,4 +82,5 @@ Live at https://app.trace-money.workers.dev (API: https://api.trace-money.worker
 - [Environment and secrets](docs/environment.md)
 - [Conventions](docs/conventions.md): git workflow, code, database changes
 - [Bruno collection](bruno/README.md): every API endpoint, ready to send and test
+- [Design system](docs/design-system.md): tokens, the look, the rules
 - [Decision records](docs/adr/)

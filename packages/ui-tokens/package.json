@@ -1,0 +1,18 @@
+{
+  "name": "@trace/ui-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./src/tokens.css"
+  },
+  "scripts": {
+    "gen": "node src/generate.ts",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@trace/config": "workspace:*",
+    "@types/node": "^26.6.11"
+  }
+}

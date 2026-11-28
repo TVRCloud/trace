@@ -1,13 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { LandingPage } from "@/features/landing/landing-page";
 
 export const Route = createFileRoute("/")({
-  component: Home,
+  component: LandingPage,
 });
-
-function Home() {
-  return (
-    <main className="p-6">
-      <h1 className="text-2xl font-semibold">Trace</h1>
-    </main>
-  );
-}
