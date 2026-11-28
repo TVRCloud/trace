@@ -1,6 +1,6 @@
 # 0002. UUIDv7 ids
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-28
 
 ## Context

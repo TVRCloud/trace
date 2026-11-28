@@ -1,6 +1,6 @@
 # 0005. Derived balances and local date
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-28
 
 ## Context

@@ -25,7 +25,8 @@ apps/
   web/          React web app
   mobile/       Expo Android app
 packages/
-  shared/       Zod schemas and money helpers used everywhere
+  shared/       Zod schemas, money and id helpers used everywhere
+  db/           Drizzle database schema
   api-client/   Typed client for the API
   sms-parser/   Bank SMS parser (Phase 2)
   config/       Shared TypeScript settings
@@ -63,6 +64,7 @@ npm run dev:mobile
 
 ## Docs
 
+- [Performance](docs/performance.md): speed budgets and rules, read first
 - [Architecture](docs/architecture.md)
 - [Database](docs/database.md)
 - [Feature tracker](docs/features.md)

@@ -7,8 +7,9 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | # | Title | Status |
 |---|---|---|
 | 0001 | [Stack and monorepo](0001-stack-and-monorepo.md) | Accepted |
-| 0002 | [UUIDv7 ids](0002-uuidv7-ids.md) | Proposed |
-| 0003 | [Money as integer minor units](0003-money-integer-minor-units.md) | Proposed |
-| 0004 | [Sync columns and soft delete](0004-sync-columns-and-soft-delete.md) | Proposed |
-| 0005 | [Derived balances and local date](0005-derived-balances-and-local-date.md) | Proposed |
-| 0006 | [Categories table](0006-categories-table.md) | Proposed |
+| 0002 | [UUIDv7 ids](0002-uuidv7-ids.md) | Accepted |
+| 0003 | [Money as integer minor units](0003-money-integer-minor-units.md) | Accepted |
+| 0004 | [Sync columns and soft delete](0004-sync-columns-and-soft-delete.md) | Accepted |
+| 0005 | [Derived balances and local date](0005-derived-balances-and-local-date.md) | Accepted |
+| 0006 | [Categories table](0006-categories-table.md) | Accepted |
+| 0007 | [Web app as a cache-first SPA](0007-web-spa-cache-first.md) | Accepted |

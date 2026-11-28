@@ -8,15 +8,17 @@ Update this file in the same commit as the work.
 
 ## Phase 1 — Core money (web and mobile)
 
+Database tables for this phase are done ([database.md](database.md)). Feature work starts when the owner says go.
+
 | Feature | Status | Notes |
 |---|---|---|
-| Sign-up, sign-in, sign-out, password reset | proposed | Better Auth email and password. Works from web or mobile. Password reset needs an email provider (open: Cloudflare Email or Resend) |
-| User settings | proposed | Base currency, time zone, week start |
-| Accounts | proposed | cash, bank, credit card, wallet; archive; opening balance |
-| Categories | proposed | **New:** a real table with defaults at sign-up (old app used free text) |
-| Transactions | proposed | Expense, income, transfer; list, filter by month, account, category |
-| Budgets | proposed | Monthly per category, alert percent, rollover |
-| Dashboard | proposed | Month totals, account balances, recent transactions |
+| Sign-up, sign-in, sign-out, password reset | planned | Better Auth email and password. Works from web or mobile. Password reset needs an email provider (open: Cloudflare Email or Resend) |
+| User settings | planned | Base currency, time zone, week start |
+| Accounts | planned | cash, bank, credit card, wallet; archive; opening balance |
+| Categories | planned | **New:** a real table with defaults at sign-up (old app used free text) |
+| Transactions | planned | Expense, income, transfer; list, filter by month, account, category |
+| Budgets | planned | Monthly per category, alert percent, rollover |
+| Dashboard | planned | Month totals, account balances, recent transactions |
 
 ## Phase 2 — Mobile capture and sync
 

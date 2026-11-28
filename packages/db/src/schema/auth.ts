@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-// Better Auth core tables (email + password).
+// Better Auth tables (email + password). Server only: the phone never syncs these.
 
 const timestamps = {
   createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -70,3 +70,11 @@ export const verification = sqliteTable(
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
+
+// Login rate limits, kept in the database so they hold across Worker isolates.
+export const rateLimit = sqliteTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: integer("last_request").notNull(),
+});

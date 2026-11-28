@@ -19,11 +19,12 @@ apps/mobile (Expo, Android)  ──────────────┘      
 | `apps/web` | Web app | React, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts |
 | `apps/mobile` | Android app | Expo SDK 58 dev build, Expo Router, expo-sqlite, Drizzle, TanStack Query |
 | `packages/shared` | Code used by all apps: Zod schemas, money helpers, budget math | Zod |
+| `packages/db` | Drizzle schema for D1 and the phone's SQLite copy | Drizzle |
 | `packages/api-client` | Typed client for the API, built from the API's own route types | Hono client |
 | `packages/sms-parser` | Indian bank and UPI SMS parser (Phase 2) | |
 | `packages/config` | Shared TypeScript settings | |
 
-Internal packages export TypeScript source directly. There's no build step between packages; each app's bundler compiles them.
+Internal packages export TypeScript source directly. `packages/db` holds the Drizzle schema shared by the API and (later) the mobile app. There's no build step between packages; each app's bundler compiles them.
 
 ## Decisions
 
@@ -37,8 +38,11 @@ Recorded as ADRs in [adr/](adr/). Summary:
 | [0004](adr/0004-sync-columns-and-soft-delete.md) | `created_at`, `updated_at`, `deleted_at` on every synced table; soft delete |
 | [0005](adr/0005-derived-balances-and-local-date.md) | Account balances derived from transactions; `local_date` stored on each transaction |
 | [0006](adr/0006-categories-table.md) | Categories as a table, not free text |
+| [0007](adr/0007-web-spa-cache-first.md) | Web app as a cache-first SPA |
 
 ## Why it should be faster than the old app
+
+Full rules and budgets: [performance.md](performance.md).
 
 - The API runs on Workers next to the user, with no cold Node server and no Mongo connection setup per request.
 - Every query is scoped by user and served from an index that starts with `user_id` ([database.md](database.md)).

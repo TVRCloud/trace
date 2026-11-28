@@ -9,6 +9,7 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 - Keep personal names out of project identifiers (package ids, app names).
 - The old repos `../expense-tracker` and `../expense-tracker-mobile` are the reference for behaviour. Don't copy their structure.
 - No feature code until the owner says go. Docs and research are fine.
+- Speed is the top goal. Every change follows [docs/performance.md](docs/performance.md).
 - Research before deciding. Record lasting decisions as ADRs in `docs/adr/`.
 - Update `docs/features.md` and `docs/database.md` in the same commit as the change.
 
@@ -20,4 +21,4 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 
 ## Commands
 
-`npm run lint`, `npm run typecheck`, `npm test`, `npm run dev:api`, `npm run dev:web`, `npm run dev:mobile`. Database: `npm run db:generate -w @trace/api`, `npm run db:migrate:local -w @trace/api`.
+`npm run lint`, `npm run typecheck`, `npm test`, `npm run dev:api`, `npm run dev:web`, `npm run dev:mobile`. Schema: `packages/db/src/schema/`. Database: `npm run db:generate -w @trace/api`, `npm run db:migrate:local -w @trace/api`.

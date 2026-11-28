@@ -19,7 +19,7 @@
 
 ## Database changes
 
-1. Edit `apps/api/src/db/schema.ts`.
+1. Edit the schema in `packages/db/src/schema/`.
 2. Run `npm run db:generate -w @trace/api` to create a migration in `apps/api/drizzle/`.
 3. Apply locally with `npm run db:migrate:local -w @trace/api`.
 4. Update [database.md](database.md) in the same commit.

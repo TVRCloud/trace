@@ -1,8 +1,8 @@
 # Database
 
-Status: **Phase 1 tables proposed, waiting for owner sign-off.** Nothing below exists in `apps/api/src/db/schema.ts` yet except the Better Auth tables.
+Status: **Phase 1 tables approved (2026-11-28) and in the schema.** Source: `packages/db/src/schema/` (`auth.ts` for Better Auth, `app.ts` for app tables). Migration: `apps/api/drizzle/0000_init.sql`.
 
-The server database is Cloudflare D1 (SQLite). The phone keeps a copy of the user's rows in expo-sqlite with the same table shapes, so the schema is written once in Drizzle and shared.
+The server database is Cloudflare D1 (SQLite). The phone keeps a copy of the user's rows in expo-sqlite with the same table shapes, so the schema lives once in `packages/db` and both apps import it.
 
 ## Rules for every table
 
@@ -21,7 +21,7 @@ These come from the ADRs in [adr/](adr/). Each table follows them unless it says
 
 ## Phase 1 tables
 
-### Auth tables (Better Auth, already in the schema)
+### Auth tables (Better Auth)
 
 Owned by Better Auth. We don't add product fields to them; user preferences live in `user_settings`.
 
@@ -31,7 +31,7 @@ Owned by Better Auth. We don't add product fields to them; user preferences live
 | `session` | id, user_id, token (unique), expires_at, ip_address, user_agent, created_at, updated_at |
 | `account` | id, user_id, account_id, provider_id, password (hash), access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, created_at, updated_at |
 | `verification` | id, identifier, value, expires_at, created_at, updated_at (email verification and password reset) |
-| `rate_limit` | id, key, count, last_request. **New:** needed so login rate limits survive across Worker isolates ([open issue](#open-issues)) |
+| `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates |
 
 Sign-up works the same from web and mobile: both call Better Auth's email and password endpoints. The mobile app uses the `@better-auth/expo` plugin and keeps the session in expo-secure-store.
 
@@ -83,7 +83,7 @@ Credit card details (limit, statement day, due day) come in Phase 3 as their own
 | archived_at | integer ms, nullable | |
 | created_at, updated_at, deleted_at | integer ms | |
 
-Unique: `(user_id, kind, parent_id, name)` for live rows. A default set is created at sign-up.
+Unique names among live rows: `(user_id, kind, name)` for top-level categories and `(user_id, parent_id, name)` for subcategories. Two indexes because SQLite treats NULL parent ids as all different. A default set is created at sign-up (Phase 1 feature work).
 
 ### `transactions`
 
@@ -109,7 +109,7 @@ Checks:
 - Expense and income rows have a category and no `to_account_id`.
 
 Indexes:
-- `(user_id, deleted_at, local_date)` for lists and month totals
+- `(user_id, deleted_at, local_date, occurred_at, id)` for lists (keyset paging, newest first) and month totals
 - `(user_id, account_id, local_date)` for an account's history and balance
 - `(user_id, to_account_id)` for incoming transfers
 - `(user_id, category_id, local_date)` for category totals and budgets
@@ -124,11 +124,11 @@ Indexes:
 | category_id | text → categories | Expense categories only |
 | month | text `YYYY-MM` | |
 | amount | integer | Minor units |
-| alert_percent | integer, default 80 | |
+| alert_percent | integer, default 80 | 1 to 100 |
 | rollover | integer 0/1, default 0 | Carry last month's unspent amount forward |
 | created_at, updated_at, deleted_at | integer ms | |
 
-Unique: `(user_id, category_id, month)` for live rows.
+Unique: `(user_id, category_id, month)` for live rows. Checks: `amount > 0`, `month` is `YYYY-MM`.
 
 ## Old collections not carried into Phase 1
 
@@ -139,5 +139,4 @@ See [features.md](features.md) for the phase each one belongs to. In short:
 
 ## Open issues
 
-1. **Login rate limit.** Better Auth's default rate limit is kept in memory, and the API creates the auth object on every request, so the limit never builds up. Fix in Phase 1: `rateLimit: { storage: "database" }` with the `rate_limit` table, and read the client IP from `cf-connecting-ip`.
-2. **Sync cursor.** Pulling changes by `updated_at` alone can miss rows written in the same millisecond. Decide before mobile sync (Phase 2): either `(updated_at, id)` as the cursor, or a per-user change counter.
+1. **Sync cursor.** Pulling changes by `updated_at` alone can miss rows written in the same millisecond. Decide before mobile sync (Phase 2): either `(updated_at, id)` as the cursor, or a per-user change counter.

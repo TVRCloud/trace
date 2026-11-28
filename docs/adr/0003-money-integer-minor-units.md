@@ -1,6 +1,6 @@
 # 0003. Money as integer minor units
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-28
 
 ## Context
