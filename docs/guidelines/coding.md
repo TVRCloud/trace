@@ -42,6 +42,17 @@ Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SE
   - small functions over flags;
   - plain objects over classes.
 
+### Animations on mobile (Reanimated worklets)
+
+- The functions passed to `useAnimatedStyle`, `useAnimatedProps`, `useDerivedValue`, `useAnimatedScrollHandler` and gesture callbacks run on the **UI thread**.
+- Inside them, call only:
+  - Reanimated helpers (`interpolate`, `interpolateColor`, `withTiming`, `Easing`);
+  - `Math`;
+  - functions that start with `"worklet";` (like `clamp01`, `arcPath`).
+- Never call a plain helper such as `withAlpha`, `textStyle` or a theme function inside one. Compute the value outside, on the JS thread, and use the result. Otherwise the app crashes at runtime with "Tried to synchronously call a Remote Function".
+- Call JS from a worklet with `runOnJS(fn)(…)`: for haptics, state setters and navigation.
+- Typecheck and the bundle build can't catch this, so check every animated screen in Expo Go after changing it.
+
 ## 4. Data and state
 
 | Kind | Where |
