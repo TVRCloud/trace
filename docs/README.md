@@ -2,6 +2,7 @@
 
 | Doc | What's in it |
 |---|---|
+| [progress.md](progress.md) | Where the project stands, open items, how to continue (handoff) |
 | [guidelines/](guidelines/README.md) | The rules every change follows: [design](guidelines/design.md), [states](guidelines/states.md), [structure](guidelines/structure.md), [coding](guidelines/coding.md) |
 | [architecture.md](architecture.md) | System shape, workspaces, auth, sync, jobs, risks |
 | [database.md](database.md) | Table rules and every table's fields |
