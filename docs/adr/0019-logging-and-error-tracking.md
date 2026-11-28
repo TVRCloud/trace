@@ -69,7 +69,7 @@ Constraints:
 - **Sentry project settings to turn on once:**
   - "Prevent storing of IP addresses".
   - Server-side data scrubbing, as a second layer.
+- **Source maps (web):** the production deploy builds with hidden source maps, injects debug ids and uploads them with `@sentry/cli` using `SENTRY_AUTH_TOKEN`, a secret of the GitHub `production` environment only. The maps are then deleted, so the site never serves them. Android source maps wait for release builds (EAS).
 - **Not done yet:**
-  - Source-map upload (needs a Sentry auth token in CI and `@sentry/cli`, blocked from install scripts for now). Until then, web stacks point at minified code.
   - Alerts beyond Sentry's default email.
 - The API's release tag is a constant in `reporter.ts`; bump it with releases.
