@@ -140,8 +140,10 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
           ./gradlew assembleRelease --no-daemon
 
+      # Never blocks the release: a Sentry problem must not stop the APK.
       - name: Upload source maps to Sentry
         if: steps.release.outputs.tag != ''
+        continue-on-error: true
         working-directory: apps/mobile/android
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -154,12 +156,16 @@ jobs:
             echo "SENTRY_AUTH_TOKEN not set: skipping source map upload." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          bundle=$(find app/build -name index.android.bundle -path '*release*' | head -1)
-          map=$(find app/build -name index.android.bundle.map -path '*release*' | head -1)
+          bundle=$(find "$PWD/app/build" -name index.android.bundle -path '*release*' | head -1)
+          map=$(find "$PWD/app/build" -name index.android.bundle.map -path '*release*' | head -1)
           if [ -z "$bundle" ] || [ -z "$map" ]; then
             echo "::warning::Release bundle or source map not found; skipping upload."
             exit 0
           fi
+          # Run from outside the repo: inside it, npx finds the @sentry/cli that
+          # @sentry/react-native installs without its binary (install scripts
+          # are blocked, pnpm-workspace.yaml) and fails with "sentry-cli: not found".
+          cd "$RUNNER_TEMP"
           npx --yes @sentry/cli@2.58.6 sourcemaps upload \
             --release "android@$VERSION" --dist "$CODE" \
             --url-prefix "app:///" --strip-common-prefix \
