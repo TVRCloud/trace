@@ -64,7 +64,18 @@ Phase 1 money features are **not built yet**: accounts, categories, transactions
 2. **First real in-app update:** the next app-changing release will be the first time the update flow (download, check, install) runs for real. Watch it.
 3. **Responsive pass (mobile):** write "no fixed widths" rules into `design.md` and fix the fixed-width decorative pieces (spend card, donut, onboarding visuals). The owner asked for this; it waits until the screens are confirmed good.
 4. **Sentry end-to-end test:** never done. The owner chose to rely on real errors. If wanted: a temporary admin-only test endpoint, confirm the error in Sentry, then remove the endpoint.
-5. **Phase 1 features:** start when the owner says "go". Order and scope are in `docs/features.md`.
+5. **Phase 1 features** are GitHub issues, done in this order (accounts before the SMS parser: parsed SMS need an account, a category and a transaction to land in):
+   - #17 user settings;
+   - #18 accounts;
+   - #19 categories;
+   - #20 transactions;
+   - #21 overview dashboard;
+   - #22 budgets;
+   - #23 Play SMS policy (research);
+   - #24 SMS parser package (can run alongside #18–#20);
+   - #25 SMS capture and review inbox.
+
+   Each issue lists its scope, when it counts as done, and what it depends on. Start when the owner says "go".
 6. **Later:**
    - forgot password (needs an email provider);
    - Google sign-in and passkeys;
