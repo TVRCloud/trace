@@ -6,6 +6,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { createDb } from "./db";
+import { emailCheck } from "./email-check";
 import type { Bindings } from "../env";
 import { hashPassword, verifyPassword } from "./password";
 import {
@@ -26,7 +27,7 @@ function buildAuth(env: Bindings) {
     // The Android app (scheme trace://) signs in through Better Auth's Expo
     // plugin, which sends its origin in an expo-origin header. Expo Go uses
     // exp://<computer>:8081 origins: trusted only against a local API.
-    plugins: [expo()],
+    plugins: [expo(), emailCheck()],
     trustedOrigins: env.BETTER_AUTH_URL.startsWith("http://localhost")
       ? ["trace://", "exp://", "exp://**"]
       : ["trace://"],

@@ -1,11 +1,13 @@
 import { fixed, hero, radii, space } from "@trace/ui-tokens";
 import { type ReactNode, useMemo, useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from "react-native";
-import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import { squirclePath } from "@/components/ui/squircle";
 
 // The one bold surface per screen (original HeroCard, lib/shared/premium.dart):
 // graphite in both themes, a fine grain, warm ember light low in one corner
 // and cool slate light high in the other. Its contents use the hero ink.
+// The whole drawing is clipped to a squircle (continuous corners, design.md).
 
 export function HeroCard({ children, style, padding = space.gutter }: { children: ReactNode; style?: ViewStyle; padding?: number }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -22,6 +24,9 @@ export function HeroCard({ children, style, padding = space.gutter }: { children
       {box.w > 0 && (
         <Svg style={StyleSheet.absoluteFill} width={box.w} height={box.h}>
           <Defs>
+            <ClipPath id="shape">
+              <Path d={squirclePath(box.w, box.h, radii.lg)} />
+            </ClipPath>
             <LinearGradient id="base" x1="0" y1="0" x2="0.4" y2="1">
               <Stop offset="0" stopColor={hero.gradient[0]} />
               <Stop offset="1" stopColor={hero.gradient[1]} />
@@ -35,12 +40,14 @@ export function HeroCard({ children, style, padding = space.gutter }: { children
               <Stop offset="1" stopColor={fixed.glowSlate} stopOpacity={0} />
             </RadialGradient>
           </Defs>
+          <G clipPath="url(#shape)">
           <Rect width={box.w} height={box.h} fill="url(#base)" />
           <Rect width={box.w} height={box.h} fill="url(#ember)" />
           <Rect width={box.w} height={box.h} fill="url(#slate)" />
           {specks.map((s, i) => (
             <Circle key={i} cx={s.x * box.w} cy={s.y * box.h} r={s.r} fill={fixed.white} fillOpacity={0.06} />
           ))}
+          </G>
         </Svg>
       )}
       {children}
@@ -49,5 +56,5 @@ export function HeroCard({ children, style, padding = space.gutter }: { children
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radii.lg, overflow: "hidden", backgroundColor: hero.gradient[1] },
+  card: {},
 });

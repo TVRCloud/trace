@@ -12,6 +12,7 @@ import { Shake } from "@/components/ui/shake";
 import { TextField } from "@/components/ui/text-field";
 import { authClient } from "@/lib/auth-client";
 import { Haptics } from "@/lib/haptics";
+import { checkEmailAvailable } from "../api/check-email";
 import { applyAuthErrors } from "../utils/apply-auth-errors";
 import { firstErrorStep, SIGN_UP_STEPS } from "../utils/sign-up-steps";
 import type { AuthMode } from "./auth-screen";
@@ -38,6 +39,8 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
   const [forward, setForward] = useState(true);
   const [formError, setFormError] = useState<string>();
   const [shake, setShake] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const [emailTaken, setEmailTaken] = useState(false);
   const form = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
     defaultValues: { name: "", email, password: "" },
@@ -70,7 +73,18 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
 
   async function next() {
     setFormError(undefined);
+    setEmailTaken(false);
     if (!(await form.trigger(current.field))) return fail();
+    if (current.field === "email") {
+      setChecking(true);
+      const available = await checkEmailAvailable(form.getValues("email").trim());
+      setChecking(false);
+      if (available === false) {
+        form.setError("email", { message: "An account with this email already exists." });
+        setEmailTaken(true);
+        return fail();
+      }
+    }
     if (step < LAST) return go(step + 1);
     void form.handleSubmit(onSubmit, (errors) => {
       fail();
@@ -86,6 +100,7 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
       const message = applyAuthErrors(form, error, FIELDS);
       setFormError(message);
       const to = firstErrorStep(FIELDS.filter((f) => form.getFieldState(f).invalid));
+      if (form.getFieldState("email").invalid) setEmailTaken(true);
       if (to !== undefined && to !== step) go(to);
       return;
     }
@@ -96,7 +111,10 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
     <PinnedActions
       actions={
         <>
-          <Button label={step === LAST ? "Create account" : "Continue"} loading={form.formState.isSubmitting} onPress={() => void next()} />
+          <Button label={step === LAST ? "Create account" : "Continue"} loading={checking || form.formState.isSubmitting} onPress={() => void next()} />
+          {emailTaken && current.field === "email" ? (
+            <Button variant="secondary" label="Sign in with this email" onPress={() => onModeChange("sign-in")} />
+          ) : null}
           {step === 0 ? <ModeLink mode="sign-up" onModeChange={onModeChange} /> : null}
         </>
       }
@@ -118,7 +136,10 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
                   value={field.value}
                   onChangeText={(v) => {
                     field.onChange(v);
-                    if (current.field === "email") onEmailChange(v);
+                    if (current.field === "email") {
+                      onEmailChange(v);
+                      setEmailTaken(false);
+                    }
                   }}
                   onBlur={field.onBlur}
                   error={fieldState.error?.message}
