@@ -1,8 +1,11 @@
 name: CI
 
+# Pull requests (the gate before merging) and main (the deploy waits for this
+# run). Pushes to develop don't run CI: the same checks run locally before each
+# commit, and the ship PR runs them again.
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
 
 permissions:

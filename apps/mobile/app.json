@@ -48,7 +48,8 @@
           }
         }
       ],
-      "./plugins/with-autofill-highlight.js"
+      "./plugins/with-autofill-highlight.js",
+      "./plugins/with-release-signing.js"
     ],
     "scheme": "trace"
   }

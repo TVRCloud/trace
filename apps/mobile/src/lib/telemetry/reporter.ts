@@ -20,6 +20,7 @@ async function loadReporter() {
   return loadSentryReporter({
     dsn,
     release: `android@${APP_VERSION}`,
+    dist: Constants.expoConfig?.android?.versionCode ? String(Constants.expoConfig.android.versionCode) : undefined,
     native: Constants.executionEnvironment !== ExecutionEnvironment.StoreClient,
   });
 }

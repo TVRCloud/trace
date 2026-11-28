@@ -6,7 +6,8 @@
 - `main` changes only through a pull request from `develop`, opened when the owner says "ship". The owner decides when it's merged.
 - Never commit or push to `main` directly.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`. Add a scope when it helps, e.g. `feat(api): ...`.
-- CI (env check, lint, typecheck, test) runs on pushes to `main` and `develop` and on every pull request. It must pass before a ship PR can merge.
+- CI (env check, lint, typecheck, test) runs on every pull request and on pushes to `main`, not on pushes to `develop` (the same checks run locally before each commit). It must pass before a ship PR can merge.
+- After a ship with a release, the Android build workflow attaches a signed APK to the GitHub release (ADR 0022).
 
 ## Deploys
 

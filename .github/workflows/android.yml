@@ -1,0 +1,178 @@
+name: Android build
+
+# Builds a signed release APK only when it's needed (ADR 0022):
+# - automatically after a release whose changes since the previous release
+#   touch the app (apps/mobile or the packages it uses); web- or API-only
+#   releases build nothing;
+# - by hand: Actions → Android build → Run workflow (latest release, or a tag).
+# Uploads the JavaScript source maps to Sentry and attaches the APK to the
+# GitHub release.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+  # Rebuild an existing release by hand (Actions → Android build → Run workflow).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build (empty = latest release)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # The signing key and Sentry token are production secrets: only main can use them.
+    environment: production
+    permissions:
+      contents: write # attach the APK to the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decide whether to build
+        id: release
+        env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+          INPUT_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          semver='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          if [ "$MANUAL" = "true" ]; then
+            # By hand: the given tag, or the latest release; always builds.
+            tag="${INPUT_TAG:-$(git tag --list 'v*' --sort=-v:refname | grep -E "$semver" | head -1)}"
+            if ! printf '%s' "$tag" | grep -Eq "$semver" || ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "::error::'$tag' is not an existing release tag (vX.Y.Z)."
+              exit 1
+            fi
+            # The signing key only ever builds reviewed code: the tag's commit
+            # must already be on main, and the tag must be a published release.
+            commit=$(git rev-list -n1 "refs/tags/$tag")
+            if ! git merge-base --is-ancestor "$commit" origin/main; then
+              echo "::error::$tag points at a commit that isn't on main."
+              exit 1
+            fi
+            if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "::error::$tag has no GitHub release."
+              exit 1
+            fi
+            git checkout -q "$commit"
+            reason="run by hand"
+          else
+            tag=$(git tag --points-at HEAD | grep -E "$semver" | head -1 || true)
+            if [ -z "$tag" ]; then
+              echo "No release for this commit (no feat or fix): no app build." >> "$GITHUB_STEP_SUMMARY"
+            else
+              # Only when the app changed since the previous release.
+              prev=$(git tag --list 'v*' --sort=-v:refname --merged "$tag^" | grep -E "$semver" | head -1 || true)
+              if [ -n "$prev" ] && git diff --quiet "$prev" "$tag" -- apps/mobile packages/shared packages/ui-tokens packages/api-client; then
+                echo "$tag has no app changes since $prev: no app build. Run it by hand if needed." >> "$GITHUB_STEP_SUMMARY"
+                tag=""
+              fi
+              reason="app changed since ${prev:-the first release}"
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          if [ -n "$tag" ]; then echo "Building $tag ($reason)" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - if: steps.release.outputs.tag != ''
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
+      - if: steps.release.outputs.tag != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.release.outputs.tag != ''
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - if: steps.release.outputs.tag != ''
+        run: pnpm install --frozen-lockfile
+
+      # Version name from the tag; version code from this workflow's run number,
+      # which only goes up, as Android requires for updates.
+      - name: Set app version
+        if: steps.release.outputs.tag != ''
+        working-directory: apps/mobile
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          CODE: ${{ github.run_number }}
+        run: |
+          jq --arg v "$VERSION" --argjson c "$CODE" '.expo.version = $v | .expo.android.versionCode = $c' app.json > app.json.tmp
+          mv app.json.tmp app.json
+          echo "Building Trace $VERSION (code $CODE)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate the native project
+        if: steps.release.outputs.tag != ''
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+
+      - name: Build signed release APK
+        if: steps.release.outputs.tag != ''
+        working-directory: apps/mobile/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          NODE_ENV: production
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not set in the production environment."
+            exit 1
+          fi
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.p12"
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Upload source maps to Sentry
+        if: steps.release.outputs.tag != ''
+        working-directory: apps/mobile/android
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: trace-u6
+          SENTRY_PROJECT: trace-android
+          VERSION: ${{ steps.release.outputs.version }}
+          CODE: ${{ github.run_number }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo "SENTRY_AUTH_TOKEN not set: skipping source map upload." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          bundle=$(find app/build -name index.android.bundle -path '*release*' | head -1)
+          map=$(find app/build -name index.android.bundle.map -path '*release*' | head -1)
+          if [ -z "$bundle" ] || [ -z "$map" ]; then
+            echo "::warning::Release bundle or source map not found; skipping upload."
+            exit 0
+          fi
+          npx --yes @sentry/cli@2.58.6 sourcemaps upload \
+            --release "android@$VERSION" --dist "$CODE" \
+            --url-prefix "app:///" --strip-common-prefix \
+            "$bundle" "$map"
+
+      - name: Attach APK to the release
+        if: steps.release.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          cp "$apk" "trace-$VERSION.apk"
+          gh release upload "$TAG" "trace-$VERSION.apk" --clobber --repo "$GITHUB_REPOSITORY"
+          echo "Attached trace-$VERSION.apk to $TAG" >> "$GITHUB_STEP_SUMMARY"
