@@ -1,0 +1,46 @@
+info:
+  name: Change an account
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/accounts/{{accountId}}"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Bruno card (renamed)",
+        "openingBalance": -100000,
+        "matchDigits": ["4242", "1111"]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with the changes", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.include({ name: "Bruno card (renamed)", openingBalance: -100000, balance: -100000 });
+          expect(res.body.matchDigits).to.deep.equal(["1111", "4242"]);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Change an account
+
+  `PATCH /api/accounts/{id}` with only the fields to change: `name`,
+  `openingBalance`, `color`, `card` (null removes it), `matchDigits` (replaces
+  the list), `archived`. The type is fixed once created. Errors: 400, 404
+  `NOT_FOUND` (also for another person's account).

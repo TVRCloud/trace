@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./telemetry": "./src/telemetry.ts",
-    "./admin": "./src/admin.ts"
+    "./admin": "./src/admin.ts",
+    "./accounts": "./src/accounts.ts",
+    "./money": "./src/money.ts"
   },
   "scripts": {
     "typecheck": "tsc"

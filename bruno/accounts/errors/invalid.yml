@@ -1,0 +1,47 @@
+info:
+  name: Add with invalid details
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/accounts"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "0195f3a0-0000-7000-8000-000000000001",
+        "name": " ",
+        "type": "bank",
+        "matchDigits": ["12a4"]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR with field issues", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          const paths = res.body.issues.map(function (i) { return i.path; });
+          expect(paths).to.include("name");
+          expect(paths).to.include("matchDigits.0");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Add with invalid details
+
+  An empty name and digits that aren't 4 numbers: 400 `VALIDATION_ERROR`, with
+  `issues` per field ("Give the account a name.").

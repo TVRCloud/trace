@@ -19,7 +19,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 | Landing page (web) | done | `/`: hero, how it works, features, privacy, call to action; light and dark (ADR 0017) |
 | Sign-up, sign-in, sign-out, password reset | in progress | Better Auth email and password. API done and hardened (ADR 0014–0016; Bruno `auth/`). Web UI done (`/sign-up`, `/sign-in`, guarded `/app`). Mobile UI built (splash, first-run tour, stepped sign-up with an email-taken check at the email step via `POST /api/auth/sign-up/check-email`, sign-in, home placeholder); bundles and the API side is verified, on-device run pending (emulator image broken). Password reset needs an email provider (open: Cloudflare Email or Resend) |
 | User settings | planned | Base currency, time zone, week start |
-| Accounts | planned | cash, bank, credit card, wallet; archive; opening balance |
+| Accounts | in progress | ADR 0024, issue #18. Bank, cash, wallet, savings, investment, credit card; settable opening balance; card details (network, name, last 4, limit, bill and due day); bank-message digits; archive with Undo; delete only when unused; drag to reorder; net worth hero with 1M/3M/1Y/All trend from daily changes. API `/api/accounts` (list, create, update, archive, reorder, net-worth, delete); Bruno `accounts/`. Web and mobile screens next |
 | Categories | planned | **New:** a real table with defaults at sign-up (old app used free text) |
 | Transactions | planned | Expense, income, transfer; list, filter by month, account, category |
 | Budgets | planned | Monthly per category, alert percent, rollover |
@@ -42,7 +42,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 
 | Feature | Status | Notes |
 |---|---|---|
-| Credit cards and statements | planned | Limit, billing cycle, due date, statements, pay |
+| Credit cards and statements | planned | Card details (limit, bill and due day) are done with Accounts (ADR 0024); this adds statements, dues, pay, rewards |
 | Recurring transactions and bills | planned | Own table for series (the old app mixed series into transaction rows) |
 | Bill reminders | planned | |
 | Goals | planned | |

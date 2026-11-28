@@ -1,0 +1,39 @@
+info:
+  name: Archive an account
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/accounts/{{accountId}}"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      { "archived": true }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 archived", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.archivedAt).to.be.a("number");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Archive an account
+
+  `{ "archived": true }`: hidden from Home and pickers, history kept. Net
+  worth leaves it out.

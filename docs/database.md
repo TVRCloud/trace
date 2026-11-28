@@ -54,17 +54,42 @@ Theme, language and other display choices stay on the device, not in the databas
 | id | text PK | UUIDv7 |
 | user_id | text → user | |
 | name | text | |
-| type | text: `cash`, `bank`, `credit_card`, `wallet` | Old `savings` is a bank account; old `investment` moves to holdings (later phase) |
-| opening_balance | integer | Minor units. Balance shown = opening balance + transactions ([0005](adr/0005-derived-balances-and-local-date.md)) |
-| color | text, nullable | |
-| icon | text, nullable | |
-| sort_order | integer, default 0 | |
-| archived_at | integer ms, nullable | Hidden from pickers, kept in history |
+| type | text: `bank`, `cash`, `wallet`, `savings`, `investment`, `credit_card` | All six old types ([0024](adr/0024-accounts.md)). Fixed once created |
+| opening_balance | integer | Minor units, can be negative (owed). Balance shown = opening balance + transactions ([0005](adr/0005-derived-balances-and-local-date.md)); editable |
+| color | text, nullable | A `rowColors` token key (`ACCOUNT_COLORS`), never hex; empty uses the type's colour |
+| icon | text, nullable | Unused for now: the icon follows the type |
+| sort_order | integer, default 0 | The person's order (drag to reorder) |
+| archived_at | integer ms, nullable | Hidden from pickers and net worth, kept in history |
 | created_at, updated_at, deleted_at | integer ms | |
 
-Index: `(user_id, deleted_at, sort_order)`.
+Index: `(user_id, deleted_at, sort_order)`. Delete (soft) only when no transaction uses the account; otherwise archive ([0024](adr/0024-accounts.md)). At most 100 per user.
 
-Credit card details (limit, statement day, due day) come in Phase 3 as their own table.
+### `account_cards`
+
+Card details for a `credit_card` account, one row per card. Statements, dues and rewards come in Phase 3.
+
+| Field | Type | Notes |
+|---|---|---|
+| account_id | text PK → accounts, cascade | |
+| user_id | text → user | |
+| network | text, nullable | `visa`, `mastercard`, `amex`, `rupay`, `discover`, `diners` |
+| name_on_card | text, nullable | Up to 60 characters |
+| last_four | text, nullable | 4 digits (check) |
+| credit_limit | integer, nullable | Minor units, > 0 |
+| bill_day, due_day | integer, nullable | Day of the month, 1 to 31 |
+| updated_at | integer ms | |
+
+### `account_match_digits`
+
+Last 4 digits that bank messages use for an account (Phase 2 SMS capture matches on them). Up to 10 per account.
+
+| Field | Type | Notes |
+|---|---|---|
+| account_id | text → accounts, cascade | Primary key with `digits` |
+| user_id | text → user | |
+| digits | text | 4 digits (check) |
+
+Index: `(user_id, digits)` for matching a message to an account.
 
 ### `categories`
 

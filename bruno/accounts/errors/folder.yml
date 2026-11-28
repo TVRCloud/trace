@@ -1,0 +1,11 @@
+info:
+  name: errors
+  type: folder
+  seq: 10
+
+docs: |-
+  # accounts errors
+
+  Run signed in, except "Signed out". Each asserts status and `code`.
+  Deleting an account with transactions (409 `IN_USE`) needs a transaction
+  and gets its request with the transactions feature.

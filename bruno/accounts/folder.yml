@@ -1,0 +1,16 @@
+info:
+  name: accounts
+  type: folder
+  seq: 6
+
+docs: |-
+  # accounts
+
+  Where money lives: bank, cash, wallet, savings, investment, credit card.
+  Run signed in (**auth / Sign in**). Order: list, add a card, add it again
+  (same id: no duplicate), change it, archive and restore, reorder, net worth
+  trend, delete. The folder leaves no account behind.
+
+  Balances are derived (ADR 0005): opening balance plus transactions, in
+  paise. Below 0 means money owed. Writes refuse other sites (Origin) and
+  need JSON. Rules and messages: `packages/shared/src/accounts.ts`.

@@ -1,0 +1,43 @@
+info:
+  name: Change from another site
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/accounts"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "https://evil.example"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "0195f3a0-0000-7000-8000-000000000002",
+        "name": "Evil",
+        "type": "cash"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("403 FORBIDDEN", function () {
+          expect(res.status).to.equal(403);
+          expect(res.body.code).to.equal("FORBIDDEN");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Change from another site
+
+  A write whose `Origin` isn't the Trace web app: 403 `FORBIDDEN` (CSRF).
+  The mobile app sends no Origin and passes.

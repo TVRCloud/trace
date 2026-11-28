@@ -6,6 +6,7 @@ import { fastGetSession, secureAuthResponse } from "./lib/session";
 import { auditEventFor } from "./lib/telemetry/audit";
 import { log } from "./lib/telemetry/log";
 import { requestContext } from "./lib/telemetry/middleware";
+import { accountsRoutes } from "./modules/accounts/accounts.routes";
 import { adminRoutes } from "./modules/admin/admin.routes";
 import { appUpdateRoutes } from "./modules/app-update/app-update.routes";
 import { configRoutes } from "./modules/config/config.routes";
@@ -27,7 +28,8 @@ const app = root
   .route("/", healthRoutes)
   .route("/", configRoutes)
   .route("/", adminRoutes)
-  .route("/", appUpdateRoutes);
+  .route("/", appUpdateRoutes)
+  .route("/", accountsRoutes);
 
 // Better Auth handles /auth/*. Session checks skip it when the signed cookie
 // cache can answer (ADR 0014); responses are hardened on the way out (ADR 0015).

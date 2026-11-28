@@ -1,10 +1,12 @@
 import { newId } from "@trace/shared";
+import { ACCOUNT_COLORS, ACCOUNT_TYPES, CARD_NETWORKS } from "@trace/shared/accounts";
 import { sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   uniqueIndex,
@@ -37,7 +39,6 @@ const timestamps = {
 
 const live = sql`deleted_at is null`;
 
-export const ACCOUNT_TYPES = ["cash", "bank", "credit_card", "wallet"] as const;
 export const CATEGORY_KINDS = ["expense", "income"] as const;
 export const TRANSACTION_TYPES = ["expense", "income", "transfer"] as const;
 export const TRANSACTION_SOURCES = ["manual"] as const;
@@ -63,7 +64,8 @@ export const accounts = sqliteTable(
     name: text("name").notNull(),
     type: text("type", { enum: ACCOUNT_TYPES }).notNull(),
     openingBalance: integer("opening_balance").notNull().default(0),
-    color: text("color"),
+    /** A rowColors token key (ACCOUNT_COLORS), never a hex value. */
+    color: text("color", { enum: ACCOUNT_COLORS }),
     icon: text("icon"),
     sortOrder: integer("sort_order").notNull().default(0),
     archivedAt: integer("archived_at"),
@@ -72,7 +74,62 @@ export const accounts = sqliteTable(
   (t) => [
     index("accounts_user_order_idx").on(t.userId, t.deletedAt, t.sortOrder),
     index("accounts_user_updated_idx").on(t.userId, t.updatedAt),
-    check("accounts_type_check", sql`${t.type} in ('cash', 'bank', 'credit_card', 'wallet')`),
+    check(
+      "accounts_type_check",
+      sql`${t.type} in ('bank', 'cash', 'wallet', 'savings', 'investment', 'credit_card')`,
+    ),
+  ],
+);
+
+/**
+ * Card details for a credit card account, one row per card. Statements, dues
+ * and rewards come in Phase 3 in their own tables.
+ */
+export const accountCards = sqliteTable(
+  "account_cards",
+  {
+    accountId: text("account_id")
+      .primaryKey()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    userId: userId(),
+    network: text("network", { enum: CARD_NETWORKS }),
+    nameOnCard: text("name_on_card"),
+    lastFour: text("last_four"),
+    creditLimit: integer("credit_limit"),
+    billDay: integer("bill_day"),
+    dueDay: integer("due_day"),
+    updatedAt: integer("updated_at")
+      .notNull()
+      .$defaultFn(() => Date.now())
+      .$onUpdateFn(() => Date.now()),
+  },
+  (t) => [
+    index("account_cards_user_idx").on(t.userId),
+    check("account_cards_limit_check", sql`${t.creditLimit} is null or ${t.creditLimit} > 0`),
+    check("account_cards_bill_day_check", sql`${t.billDay} is null or ${t.billDay} between 1 and 31`),
+    check("account_cards_due_day_check", sql`${t.dueDay} is null or ${t.dueDay} between 1 and 31`),
+    check("account_cards_last_four_check", sql`${t.lastFour} is null or ${t.lastFour} glob '[0-9][0-9][0-9][0-9]'`),
+  ],
+);
+
+/**
+ * Last 4 digits that bank messages use for an account (Phase 2 SMS capture
+ * matches on these). Up to MATCH_DIGITS_MAX per account; the same digits may
+ * belong to two accounts at different banks.
+ */
+export const accountMatchDigits = sqliteTable(
+  "account_match_digits",
+  {
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    userId: userId(),
+    digits: text("digits").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.accountId, t.digits] }),
+    index("account_match_digits_user_idx").on(t.userId, t.digits),
+    check("account_match_digits_check", sql`${t.digits} glob '[0-9][0-9][0-9][0-9]'`),
   ],
 );
 

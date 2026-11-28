@@ -1,0 +1,36 @@
+info:
+  name: Delete an account
+  type: http
+  seq: 9
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/accounts/{{accountId}}"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 deleted", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.id).to.equal(bru.getVar("accountId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Delete an account
+
+  `DELETE /api/accounts/{id}`, only for an account no transaction uses. One
+  with transactions gets 409 `IN_USE`: archive it instead. 404 when it's
+  already gone.
