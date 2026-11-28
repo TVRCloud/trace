@@ -75,6 +75,7 @@ jobs:
       # env files or develop. Skipped when the secret isn't set. Maps are deleted
       # after upload so the public site never serves them.
       - name: Upload web source maps to Sentry
+        continue-on-error: true
         working-directory: apps/web
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -85,10 +86,22 @@ jobs:
           if [ -z "$SENTRY_AUTH_TOKEN" ]; then
             echo "SENTRY_AUTH_TOKEN not set: skipping source map upload." >> "$GITHUB_STEP_SUMMARY"
           else
-            npx --yes @sentry/cli@2.58.6 sourcemaps inject dist/assets
-            npx --yes @sentry/cli@2.58.6 sourcemaps upload --release "${RELEASE:0:11}" dist/assets
+            # Sentry's official release binary, pinned and checked by SHA-256: no
+            # unlocked npm code runs while secrets are on this runner.
+            curl -fsSL -o "$RUNNER_TEMP/sentry-cli" https://github.com/getsentry/sentry-cli/releases/download/2.58.6/sentry-cli-Linux-x86_64
+            echo "36b689311b399d9332950d84f4299aee682d2d290a770a77372b30a74f7e7add  $RUNNER_TEMP/sentry-cli" | sha256sum -c -
+            chmod +x "$RUNNER_TEMP/sentry-cli"
+            "$RUNNER_TEMP/sentry-cli" sourcemaps inject dist/assets
+            "$RUNNER_TEMP/sentry-cli" sourcemaps upload --release "${RELEASE:0:11}" dist/assets
           fi
+
+      # Always, even if the upload failed: the public site must never serve maps.
+      - name: Delete source maps before deploying
+        if: always()
+        working-directory: apps/web
+        run: |
           find dist -name "*.map" -delete
+          if find dist -name "*.map" | grep -q .; then echo "::error::source maps left in dist"; exit 1; fi
 
       - name: Deploy app Worker
         working-directory: apps/web

@@ -1,0 +1,41 @@
+info:
+  name: User list
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/users?limit=20"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with users and a total", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.users).to.be.an("array");
+          expect(res.body.total).to.be.a("number");
+        });
+        test("no account or money data", function () {
+          const u = res.body.users[0];
+          if (!u) return;
+          expect(Object.keys(u).sort()).to.deep.equal(["createdAt", "email", "emailVerified", "id", "lastActiveAt", "name", "role"]);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # User list
+
+  `GET /api/admin/users?limit=&before=&q=` (permission `users.read`). Every
+  user's name, email, role, joined and last active, newest first; `q`
+  searches name and email; `nextBefore` continues. Never accounts or money.
+
+  Needs **Confirm password** in the last 10 minutes (else 428
+  `STEP_UP_REQUIRED`), and every view is recorded in the activity log as
+  `users.view`. 401 signed out, 403 not an admin.

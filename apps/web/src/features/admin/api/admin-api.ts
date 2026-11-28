@@ -66,6 +66,27 @@ export const adminAuditQuery = (before?: number) =>
     retry: false,
   });
 
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  emailVerified: boolean;
+  createdAt: number;
+  lastActiveAt: number | null;
+};
+
+export const adminUsersQuery = (q: string, before?: number) =>
+  queryOptions({
+    queryKey: ["admin", "users", q, before ?? "latest"],
+    queryFn: async () =>
+      ok<{ users: AdminUser[]; nextBefore: number | null; total: number }>(
+        await api.api.admin.users.$get({ query: { limit: "50", ...(q ? { q } : {}), ...(before ? { before: String(before) } : {}) } }),
+      ),
+    staleTime: 30_000,
+    retry: false,
+  });
+
 export async function saveAppControl(key: AppControlKey, value: unknown, expectedUpdatedAt: number | null) {
   return ok<{ key: string; value: unknown; updatedAt: number }>(
     await api.api.admin.config[":key"].$put({ param: { key }, json: { value, expectedUpdatedAt } }),

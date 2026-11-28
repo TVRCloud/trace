@@ -2,7 +2,7 @@
 // route checks the permission it needs, not just the role, so a narrower role
 // (e.g. read-only support) can be added later without touching routes.
 
-export const ADMIN_PERMISSIONS = ["config.read", "config.write", "audit.read"] as const;
+export const ADMIN_PERMISSIONS = ["config.read", "config.write", "audit.read", "users.read"] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
 export const ROLES = ["user", "admin"] as const;
@@ -37,5 +37,6 @@ export const AUDIT_ACTIONS = {
   "config.change": "Changed an app control",
   "step_up.success": "Confirmed their password",
   "step_up.failure": "Entered a wrong password",
+  "users.view": "Viewed the user list",
 } as const;
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

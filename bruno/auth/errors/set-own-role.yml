@@ -1,0 +1,45 @@
+info:
+  name: Make yourself admin (refused)
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/update-user"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      {
+        "role": "admin"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("refused: the role can't be set through the API", function () {
+          expect(res.status).to.be.oneOf([400, 401]);
+          if (res.status === 400) expect(res.body.code).to.equal("FIELD_NOT_ALLOWED");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Make yourself admin (refused)
+
+  `POST /api/auth/update-user` with `{ "role": "admin" }`. The `role` field is
+  `input: false` in Better Auth (ADR 0020), so this is refused with 400
+  `FIELD_NOT_ALLOWED` ("role is not allowed to be set"); signed out it's 401.
+  Roles change only with `pnpm --filter @trace/api admin:grant` or the
+  Cloudflare dashboard. The admin API reads the role from the database on
+  every request anyway (ADR 0021).

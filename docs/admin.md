@@ -6,7 +6,7 @@ An admin is a normal Trace user with extra options. They keep every feature a us
 |---|---|---|
 | The app (web and Android) | Yes | Yes |
 | Their own data | Yes | Yes (admins can't see other users' money) |
-| Web `/admin`: Overview, App controls, Activity | No | Yes |
+| Web `/admin`: Overview, App controls, Users, Activity | No | Yes |
 | `/api/admin/*` | 403 | Yes |
 
 The only difference is `user.role`: `user` (default) or `admin`. No screen or API call can change it. Decisions: [ADR 0020](adr/0020-app-controls-and-admin-role.md), [ADR 0021](adr/0021-admin-area-security.md).
@@ -39,5 +39,6 @@ pnpm --filter @trace/api admin:grant you@example.com --remote
 ## Using the admin area
 
 - **App controls:** each change asks for your password once every 10 minutes. Changes that affect every user (blocking screenshots) ask you to confirm first. If someone else changed a control since you opened the page, saving tells you instead of overwriting it.
-- **Activity:** every change and password confirmation, permanently: who, what, before and after, when, and a reference. No emails or IP addresses.
+- **Users:** everyone's name, email, role, when they joined and were last active (never their accounts or money). Search by name or email. Asks for your password like changes do, and each view is recorded in Activity.
+- **Activity:** every change, user-list view and password confirmation, permanently: who, what, before and after, when, and a reference. No emails or IP addresses.
 - **API by hand:** Bruno `admin/` (sign in as an admin first).

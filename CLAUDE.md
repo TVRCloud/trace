@@ -31,7 +31,7 @@ When a guideline and the code disagree, fix one of them in the same commit; neve
 
 - Env files are encrypted with dotenvx and committed. Never commit `.env.keys` or a plaintext value; `pnpm check:env` must pass. Never run `dotenvx protect` (it edits global git config). See [docs/environment.md](docs/environment.md).
 
-- Cloudflare: Trace has its own account, logged in only inside this repo (`.cloudflare/`). Run Wrangler only through `pnpm --filter @trace/api wrangler -- ...` or the `cf:*` scripts, never bare `npx wrangler`.
+- Cloudflare: Trace has its own account, logged in only inside this repo (`.cloudflare/`). Run Wrangler only through `pnpm --filter @trace/api wrangler ...` (no `--`: pnpm 12 passes it through to Wrangler) or the `cf:*` scripts, never bare `npx wrangler`.
 
 ## Structure
 

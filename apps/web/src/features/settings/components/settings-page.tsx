@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { isAdminRole } from "@trace/shared/admin";
 import { ChevronRight, LogOut, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
 import { UserAvatar } from "@/components/brand/user-avatar";
 import { PageHeader } from "@/components/layout/page-header";
@@ -51,7 +52,7 @@ export function SettingsPage() {
           </div>
         </section>
         {/* Admins only (role from the database, ADR 0021); the admin area and API check again. */}
-        {(user as { role?: string }).role === "admin" ? (
+        {isAdminRole(user.role) ? (
           <Link
             to="/admin"
             className="flex items-center gap-3 rounded-xl bg-card p-5 outline-none ring-1 ring-line2 transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40"

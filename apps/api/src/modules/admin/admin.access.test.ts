@@ -39,8 +39,10 @@ afterEach(() => {
 });
 
 describe("admin routes access", () => {
-  it("finds the admin routes", async () => {
-    expect((await adminRoutes()).length).toBeGreaterThanOrEqual(4);
+  it("finds the admin routes, including the user list", async () => {
+    const routes = await adminRoutes();
+    expect(routes.length).toBeGreaterThanOrEqual(5);
+    expect(routes).toContainEqual({ method: "GET", path: "/api/admin/users" });
   });
 
   it("refuses signed-out callers with 401", async () => {

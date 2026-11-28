@@ -1,5 +1,6 @@
+import { isAdminRole } from "@trace/shared/admin";
 import { Link } from "@tanstack/react-router";
-import { LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
+import { LogOut, Monitor, Moon, Settings, Sun, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { UserAvatar } from "@/components/brand/user-avatar";
 import { useShell } from "@/components/layout/shell-context";
@@ -47,6 +48,13 @@ export function UserMenu({
             <Settings /> Settings
           </Link>
         </DropdownMenuItem>
+        {isAdminRole(user.role) ? (
+          <DropdownMenuItem asChild>
+            <Link to="/admin">
+              <ShieldCheck /> Admin
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-caption text-ink3">Theme</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={choice} onValueChange={(v) => setTheme(v as ThemeChoice)}>

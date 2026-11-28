@@ -44,7 +44,7 @@ Trace has its own Cloudflare account. Its Wrangler login is stored inside the re
 
 - Every Wrangler script in `apps/api/package.json` sets `XDG_CONFIG_HOME` to `.cloudflare/`.
 - Log in once: `pnpm --filter @trace/api cf:login`. Check: `pnpm --filter @trace/api cf:whoami`.
-- Ad-hoc commands: `pnpm --filter @trace/api wrangler -- <args>`. Never run a bare `npx wrangler` or global `wrangler` for Trace: it would use the global login and another account.
+- Ad-hoc commands: `pnpm --filter @trace/api wrangler <args>` (no `--`: pnpm 12 would pass it to Wrangler, which then fails). Never run a bare `npx wrangler` or global `wrangler` for Trace: it would use the global login and another account.
 
 ## GitHub settings for deploys
 

@@ -140,8 +140,10 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
           ./gradlew assembleRelease --no-daemon
 
+      # Never blocks the release: a Sentry problem must not stop the APK.
       - name: Upload source maps to Sentry
         if: steps.release.outputs.tag != ''
+        continue-on-error: true
         working-directory: apps/mobile/android
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -154,13 +156,18 @@ jobs:
             echo "SENTRY_AUTH_TOKEN not set: skipping source map upload." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          bundle=$(find app/build -name index.android.bundle -path '*release*' | head -1)
-          map=$(find app/build -name index.android.bundle.map -path '*release*' | head -1)
+          bundle=$(find "$PWD/app/build" -name index.android.bundle -path '*release*' | head -1)
+          map=$(find "$PWD/app/build" -name index.android.bundle.map -path '*release*' | head -1)
           if [ -z "$bundle" ] || [ -z "$map" ]; then
             echo "::warning::Release bundle or source map not found; skipping upload."
             exit 0
           fi
-          npx --yes @sentry/cli@2.58.6 sourcemaps upload \
+          # Sentry's official release binary, pinned and checked by SHA-256: no
+          # unlocked npm code runs while secrets are on this runner.
+          curl -fsSL -o "$RUNNER_TEMP/sentry-cli" https://github.com/getsentry/sentry-cli/releases/download/2.58.6/sentry-cli-Linux-x86_64
+          echo "36b689311b399d9332950d84f4299aee682d2d290a770a77372b30a74f7e7add  $RUNNER_TEMP/sentry-cli" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/sentry-cli"
+          "$RUNNER_TEMP/sentry-cli" sourcemaps upload \
             --release "android@$VERSION" --dist "$CODE" \
             --url-prefix "app:///" --strip-common-prefix \
             "$bundle" "$map"
