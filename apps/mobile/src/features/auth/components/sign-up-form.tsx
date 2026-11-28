@@ -2,45 +2,88 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { space } from "@trace/ui-tokens";
 import { type SignUpInput, signUpSchema } from "@trace/shared";
 import { Lock, Mail, UserRound } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { StyleSheet, View } from "react-native";
-import { EmberGlow } from "@/components/brand/ember-glow";
+import { BackHandler, StyleSheet, View } from "react-native";
+import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
 import { PinnedActions } from "@/components/layout/pinned-actions";
 import { Button } from "@/components/ui/button";
 import { InlineMessage } from "@/components/ui/inline-message";
 import { Shake } from "@/components/ui/shake";
-import { TextField, type TextFieldRef } from "@/components/ui/text-field";
+import { TextField } from "@/components/ui/text-field";
 import { authClient } from "@/lib/auth-client";
 import { Haptics } from "@/lib/haptics";
 import { applyAuthErrors } from "../utils/apply-auth-errors";
-import { type AuthMode, AuthHeader } from "./auth-header";
+import { firstErrorStep, SIGN_UP_STEPS } from "../utils/sign-up-steps";
+import type { AuthMode } from "./auth-screen";
+import { AuthTitle } from "./auth-title";
+import { AuthTopBar } from "./auth-top-bar";
+import { ModeLink } from "./mode-link";
 import { PasswordChecklist } from "./password-checklist";
-import { TrustList } from "./trust-list";
 
 const FIELDS = ["name", "email", "password"] as const;
+const ICONS = { name: UserRound, email: Mail, password: Lock } as const;
+const LAST = SIGN_UP_STEPS.length - 1;
 
-/** Create an account: name, email, password, with the password rules ticking live. */
+/**
+ * Create an account one question at a time (name, email, password), as
+ * Copilot Money and Monzo do: one big question, one field, Continue above the
+ * keyboard. A server error sends the person back to the step it belongs to.
+ */
 export function SignUpForm({ email, onEmailChange, onModeChange }: { email: string; onEmailChange: (email: string) => void; onModeChange: (mode: AuthMode) => void }) {
+  const [step, setStep] = useState(0);
+  const [forward, setForward] = useState(true);
   const [formError, setFormError] = useState<string>();
   const [shake, setShake] = useState(0);
-  const emailRef = useRef<TextFieldRef>(null);
-  const passwordRef = useRef<TextFieldRef>(null);
   const form = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
     defaultValues: { name: "", email, password: "" },
     mode: "onTouched",
   });
   const [password, typedEmail] = useWatch({ control: form.control, name: ["password", "email"] });
-  const submit = () => void form.handleSubmit(onSubmit, () => setShake((n) => n + 1))();
+  const current = SIGN_UP_STEPS[step]!;
+
+  const go = (to: number) => {
+    setForward(to > step);
+    setStep(to);
+  };
+  const back = step > 0 ? () => go(step - 1) : undefined;
+
+  // Android back steps back through the flow before leaving it.
+  useEffect(() => {
+    if (step === 0) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setForward(false);
+      setStep(step - 1);
+      return true;
+    });
+    return () => sub.remove();
+  }, [step]);
+
+  const fail = () => {
+    Haptics.warn();
+    setShake((n) => n + 1);
+  };
+
+  async function next() {
+    setFormError(undefined);
+    if (!(await form.trigger(current.field))) return fail();
+    if (step < LAST) return go(step + 1);
+    void form.handleSubmit(onSubmit, (errors) => {
+      fail();
+      const to = firstErrorStep(Object.keys(errors));
+      if (to !== undefined && to !== step) go(to);
+    })();
+  }
 
   async function onSubmit(values: SignUpInput) {
-    setFormError(undefined);
     const { error } = await authClient.signUp.email(values);
     if (error) {
-      Haptics.warn();
-      setShake((n) => n + 1);
-      setFormError(applyAuthErrors(form, error, FIELDS));
+      fail();
+      const message = applyAuthErrors(form, error, FIELDS);
+      setFormError(message);
+      const to = firstErrorStep(FIELDS.filter((f) => form.getFieldState(f).invalid));
+      if (to !== undefined && to !== step) go(to);
       return;
     }
     Haptics.success();
@@ -48,80 +91,50 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
 
   return (
     <PinnedActions
-      background={<EmberGlow />}
-      actions={<Button label="Create account" loading={form.formState.isSubmitting} onPress={submit} />}
+      actions={
+        <>
+          <Button label={step === LAST ? "Create account" : "Continue"} loading={form.formState.isSubmitting} onPress={() => void next()} />
+          {step === 0 ? <ModeLink mode="sign-up" onModeChange={onModeChange} /> : null}
+        </>
+      }
     >
-      <AuthHeader mode="sign-up" onModeChange={onModeChange} />
-      <Shake trigger={shake}>
-        <View style={styles.fields}>
-          <InlineMessage message={formError} warn />
-          <Controller
-            name="name"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <TextField
-                label="Name"
-                icon={UserRound}
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={fieldState.error?.message}
-                autoComplete="name"
-                textContentType="name"
-                autoCapitalize="words"
-                returnKeyType="next"
-                onSubmitEditing={() => emailRef.current?.focus()}
-              />
-            )}
-          />
-          <Controller
-            name="email"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <TextField
-                ref={emailRef}
-                label="Email"
-                icon={Mail}
-                value={field.value}
-                onChangeText={(v) => {
-                  field.onChange(v);
-                  onEmailChange(v);
-                }}
-                onBlur={field.onBlur}
-                error={fieldState.error?.message}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                textContentType="username"
-                returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
-              />
-            )}
-          />
-          <Controller
-            name="password"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <TextField
-                ref={passwordRef}
-                label="Password"
-                icon={Lock}
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={fieldState.error?.message}
-                secure
-                autoComplete="new-password"
-                textContentType="newPassword"
-                returnKeyType="go"
-                onSubmitEditing={submit}
-              />
-            )}
-          />
-          <PasswordChecklist password={password ?? ""} email={typedEmail ?? ""} />
-        </View>
-      </Shake>
-      <TrustList />
+      <AuthTopBar onBack={back} step={step} total={SIGN_UP_STEPS.length} />
+      <Animated.View key={step} entering={(forward ? FadeInRight : FadeInLeft).duration(240)}>
+        <AuthTitle title={current.title} subtitle={current.subtitle} />
+        <Shake trigger={shake}>
+          <View style={styles.fields}>
+            <InlineMessage message={formError} warn />
+            <Controller
+              key={current.field}
+              name={current.field}
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <TextField
+                  label={current.field === "name" ? "Name" : current.field === "email" ? "Email" : "Password"}
+                  icon={ICONS[current.field]}
+                  value={field.value}
+                  onChangeText={(v) => {
+                    field.onChange(v);
+                    if (current.field === "email") onEmailChange(v);
+                  }}
+                  onBlur={field.onBlur}
+                  error={fieldState.error?.message}
+                  autoFocus
+                  returnKeyType={step === LAST ? "go" : "next"}
+                  submitBehavior="submit"
+                  onSubmitEditing={() => void next()}
+                  {...(current.field === "name"
+                    ? { autoComplete: "name", textContentType: "name", autoCapitalize: "words" }
+                    : current.field === "email"
+                      ? { keyboardType: "email-address", autoCapitalize: "none", autoComplete: "email", textContentType: "username" }
+                      : { secure: true, autoComplete: "new-password", textContentType: "newPassword" })}
+                />
+              )}
+            />
+            {current.field === "password" ? <PasswordChecklist password={password ?? ""} email={typedEmail ?? ""} /> : null}
+          </View>
+        </Shake>
+      </Animated.View>
     </PinnedActions>
   );
 }

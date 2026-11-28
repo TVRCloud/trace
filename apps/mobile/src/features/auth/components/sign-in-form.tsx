@@ -5,7 +5,6 @@ import { Lock, Mail } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
-import { EmberGlow } from "@/components/brand/ember-glow";
 import { PinnedActions } from "@/components/layout/pinned-actions";
 import { Button } from "@/components/ui/button";
 import { InlineMessage } from "@/components/ui/inline-message";
@@ -14,12 +13,18 @@ import { TextField, type TextFieldRef } from "@/components/ui/text-field";
 import { authClient } from "@/lib/auth-client";
 import { Haptics } from "@/lib/haptics";
 import { applyAuthErrors } from "../utils/apply-auth-errors";
-import { type AuthMode, AuthHeader } from "./auth-header";
-import { TrustList } from "./trust-list";
+import type { AuthMode } from "./auth-screen";
+import { AuthTitle } from "./auth-title";
+import { AuthTopBar } from "./auth-top-bar";
+import { ModeLink } from "./mode-link";
 
 const FIELDS = ["email", "password"] as const;
 
-/** Sign in. After success the session updates and the root layout's guard moves to the app. */
+/**
+ * Sign in: both fields on one screen, as Monarch, YNAB and Copilot do, so a
+ * password manager fills them in one go. After success the session updates
+ * and the root layout's guard moves to the app.
+ */
 export function SignInForm({ email, onEmailChange, onModeChange }: { email: string; onEmailChange: (email: string) => void; onModeChange: (mode: AuthMode) => void }) {
   const [formError, setFormError] = useState<string>();
   const [shake, setShake] = useState(0);
@@ -43,10 +48,15 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
 
   return (
     <PinnedActions
-      background={<EmberGlow />}
-      actions={<Button label="Sign in" loading={form.formState.isSubmitting} onPress={submit} />}
+      actions={
+        <>
+          <Button label="Sign in" loading={form.formState.isSubmitting} onPress={submit} />
+          <ModeLink mode="sign-in" onModeChange={onModeChange} />
+        </>
+      }
     >
-      <AuthHeader mode="sign-in" onModeChange={onModeChange} />
+      <AuthTopBar />
+      <AuthTitle title="Welcome back" subtitle="Sign in to see where your money went." />
       <Shake trigger={shake}>
         <View style={styles.fields}>
           <InlineMessage message={formError} warn />
@@ -69,6 +79,7 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
                 autoComplete="email"
                 textContentType="username"
                 returnKeyType="next"
+                submitBehavior="submit"
                 onSubmitEditing={() => passwordRef.current?.focus()}
               />
             )}
@@ -95,7 +106,6 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
           />
         </View>
       </Shake>
-      <TrustList />
     </PinnedActions>
   );
 }

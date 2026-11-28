@@ -169,7 +169,10 @@ Every data view designs all of these:
 - **Wording:** messages say how to fix the problem ("Use at least 10 characters").
 
 **Sign-in and sign-up** (the pattern every account form follows):
-- **One switch, two modes:** a Sign in / Create account pill switch under the heading. On mobile it's one screen and the email carries across; on web it's two URLs.
+- **Layout (mobile, after Copilot Money, Monarch, YNAB, Monzo):** no centred logo block. Brand mark (or back button) top left, a big left-aligned `largeTitle` greeting or question, one line under it, then the field(s).
+  - **Sign in:** both fields on one screen, so a password manager fills them together.
+  - **Create account:** one question per step (name, email, password) with segmented step progress in the top bar, Continue above the keyboard, steps slide in (`FadeInRight` / `FadeInLeft`), Android back steps back. A server error jumps to the step of its field (`utils/sign-up-steps.ts`).
+- **Switching modes:** a text link under the main button ("New to Trace? Create account"); on mobile the email carries across. Web keeps its pill switch and two URLs.
 - **Fields:**
   - Web: a label above an input group with a leading icon (`AuthField`, shadcn InputGroup).
   - Mobile: a filled field with a floating label and a leading icon (`TextField`, the original app's input theme).
@@ -177,7 +180,7 @@ Every data view designs all of these:
 - **Password rules** are shown before submitting and **tick live** as you type (`passwordChecks` in `@trace/shared`, the same rules as the server). There's no confirm-password field.
 - **A failed attempt:** the form **shakes** (380 ms; not under reduce motion), the email is kept, the password is cleared, and the message is a calm warning (`InlineMessage warn`), not a red box.
 - **Mobile:** the main button is **pinned above the keyboard** (`PinnedActions`), as on the original Connect screen. The keyboard's return key moves to the next field and submits on the last.
-- **Trust list** under the form: messages stay on the phone, no bank logins, one account everywhere.
+- **Web only:** a trust list under the form (messages stay on the phone, no bank logins, one account everywhere). Mobile drops it to keep each step to one question.
 - **Autofill hints:** email `username`, passwords `current-password` or `new-password`.
 
 ## 11. Motion
