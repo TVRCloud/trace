@@ -1,0 +1,16 @@
+# Architecture decision records
+
+One file per decision that is hard to reverse. Format: [Michael Nygard's ADR template](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) (context, decision, consequences).
+
+To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Don't edit an accepted ADR's decision; write a new ADR that supersedes it.
+
+| # | Title | Status |
+|---|---|---|
+| 0001 | [Stack and monorepo](0001-stack-and-monorepo.md) | Accepted |
+| 0002 | [UUIDv7 ids](0002-uuidv7-ids.md) | Accepted |
+| 0003 | [Money as integer minor units](0003-money-integer-minor-units.md) | Accepted |
+| 0004 | [Sync columns and soft delete](0004-sync-columns-and-soft-delete.md) | Accepted |
+| 0005 | [Derived balances and local date](0005-derived-balances-and-local-date.md) | Accepted |
+| 0006 | [Categories table](0006-categories-table.md) | Accepted |
+| 0007 | [Web app as a cache-first SPA](0007-web-spa-cache-first.md) | Accepted |
+| 0008 | [Encrypted env files with dotenvx](0008-dotenvx-encrypted-env.md) | Accepted |

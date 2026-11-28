@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true dotenvx run -f .env.dev -- wrangler dev",
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types",
     "db:generate": "drizzle-kit generate",
@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
+    "@trace/db": "*",
     "better-auth": "^1.7.28",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",

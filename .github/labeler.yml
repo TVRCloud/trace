@@ -1,0 +1,27 @@
+api:
+  - changed-files:
+      - any-glob-to-any-file: apps/api/**
+web:
+  - changed-files:
+      - any-glob-to-any-file: apps/web/**
+mobile:
+  - changed-files:
+      - any-glob-to-any-file: apps/mobile/**
+db:
+  - changed-files:
+      - any-glob-to-any-file: [packages/db/**, apps/api/drizzle/**]
+packages:
+  - changed-files:
+      - any-glob-to-any-file: packages/**
+docs:
+  - changed-files:
+      - any-glob-to-any-file: [docs/**, "**/*.md"]
+ci:
+  - changed-files:
+      - any-glob-to-any-file: [.github/**, scripts/**]
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: ["**/package.json", package-lock.json]
+env:
+  - changed-files:
+      - any-glob-to-any-file: ["**/.env*", "**/wrangler.jsonc"]

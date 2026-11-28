@@ -1,0 +1,166 @@
+import { newId } from "@trace/shared";
+import { sql } from "drizzle-orm";
+import {
+  type AnySQLiteColumn,
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+import { user } from "./auth";
+
+// App tables. Rules for every table are in docs/database.md: UUIDv7 text ids,
+// money in integer minor units, Unix ms timestamps, soft delete via deleted_at.
+
+const id = () =>
+  text("id")
+    .primaryKey()
+    .$defaultFn(() => newId());
+
+const userId = () =>
+  text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" });
+
+const timestamps = {
+  createdAt: integer("created_at")
+    .notNull()
+    .$defaultFn(() => Date.now()),
+  updatedAt: integer("updated_at")
+    .notNull()
+    .$defaultFn(() => Date.now())
+    .$onUpdateFn(() => Date.now()),
+  deletedAt: integer("deleted_at"),
+};
+
+const live = sql`deleted_at is null`;
+
+export const ACCOUNT_TYPES = ["cash", "bank", "credit_card", "wallet"] as const;
+export const CATEGORY_KINDS = ["expense", "income"] as const;
+export const TRANSACTION_TYPES = ["expense", "income", "transfer"] as const;
+export const TRANSACTION_SOURCES = ["manual"] as const;
+
+export const userSettings = sqliteTable("user_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  baseCurrency: text("base_currency").notNull().default("INR"),
+  timezone: text("timezone").notNull().default("Asia/Kolkata"),
+  weekStartsOn: integer("week_starts_on").notNull().default(1),
+  updatedAt: integer("updated_at")
+    .notNull()
+    .$defaultFn(() => Date.now())
+    .$onUpdateFn(() => Date.now()),
+});
+
+export const accounts = sqliteTable(
+  "accounts",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    type: text("type", { enum: ACCOUNT_TYPES }).notNull(),
+    openingBalance: integer("opening_balance").notNull().default(0),
+    color: text("color"),
+    icon: text("icon"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    archivedAt: integer("archived_at"),
+    ...timestamps,
+  },
+  (t) => [
+    index("accounts_user_order_idx").on(t.userId, t.deletedAt, t.sortOrder),
+    index("accounts_user_updated_idx").on(t.userId, t.updatedAt),
+    check("accounts_type_check", sql`${t.type} in ('cash', 'bank', 'credit_card', 'wallet')`),
+  ],
+);
+
+export const categories = sqliteTable(
+  "categories",
+  {
+    id: id(),
+    userId: userId(),
+    kind: text("kind", { enum: CATEGORY_KINDS }).notNull(),
+    name: text("name").notNull(),
+    parentId: text("parent_id").references((): AnySQLiteColumn => categories.id),
+    icon: text("icon"),
+    color: text("color"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    archivedAt: integer("archived_at"),
+    ...timestamps,
+  },
+  (t) => [
+    // Two indexes because SQLite treats NULL parent ids as distinct values.
+    uniqueIndex("categories_top_name_uq")
+      .on(t.userId, t.kind, t.name)
+      .where(sql`parent_id is null and deleted_at is null`),
+    uniqueIndex("categories_sub_name_uq")
+      .on(t.userId, t.parentId, t.name)
+      .where(sql`parent_id is not null and deleted_at is null`),
+    index("categories_user_order_idx").on(t.userId, t.deletedAt, t.kind, t.sortOrder),
+    index("categories_user_updated_idx").on(t.userId, t.updatedAt),
+    check("categories_kind_check", sql`${t.kind} in ('expense', 'income')`),
+  ],
+);
+
+export const transactions = sqliteTable(
+  "transactions",
+  {
+    id: id(),
+    userId: userId(),
+    type: text("type", { enum: TRANSACTION_TYPES }).notNull(),
+    amount: integer("amount").notNull(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id),
+    toAccountId: text("to_account_id").references(() => accounts.id),
+    categoryId: text("category_id").references(() => categories.id),
+    occurredAt: integer("occurred_at").notNull(),
+    localDate: text("local_date").notNull(),
+    payee: text("payee"),
+    note: text("note"),
+    source: text("source", { enum: TRANSACTION_SOURCES }).notNull().default("manual"),
+    ...timestamps,
+  },
+  (t) => [
+    // Lists page by keyset on (local_date, occurred_at, id), newest first: no OFFSET, no total count.
+    index("transactions_user_date_idx").on(t.userId, t.deletedAt, t.localDate, t.occurredAt, t.id),
+    index("transactions_user_account_idx").on(t.userId, t.accountId, t.localDate),
+    index("transactions_user_to_account_idx").on(t.userId, t.toAccountId),
+    index("transactions_user_category_idx").on(t.userId, t.categoryId, t.localDate),
+    index("transactions_user_updated_idx").on(t.userId, t.updatedAt),
+    check("transactions_amount_check", sql`${t.amount} > 0`),
+    check("transactions_type_check", sql`${t.type} in ('expense', 'income', 'transfer')`),
+    check(
+      "transactions_shape_check",
+      sql`(${t.type} = 'transfer' and ${t.toAccountId} is not null and ${t.toAccountId} <> ${t.accountId} and ${t.categoryId} is null)
+        or (${t.type} <> 'transfer' and ${t.toAccountId} is null and ${t.categoryId} is not null)`,
+    ),
+    check("transactions_local_date_check", sql`${t.localDate} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`),
+  ],
+);
+
+export const budgets = sqliteTable(
+  "budgets",
+  {
+    id: id(),
+    userId: userId(),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => categories.id),
+    month: text("month").notNull(),
+    amount: integer("amount").notNull(),
+    alertPercent: integer("alert_percent").notNull().default(80),
+    rollover: integer("rollover", { mode: "boolean" }).notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("budgets_user_category_month_uq").on(t.userId, t.categoryId, t.month).where(live),
+    index("budgets_user_month_idx").on(t.userId, t.deletedAt, t.month),
+    index("budgets_user_updated_idx").on(t.userId, t.updatedAt),
+    check("budgets_amount_check", sql`${t.amount} > 0`),
+    check("budgets_alert_check", sql`${t.alertPercent} between 1 and 100`),
+    check("budgets_month_check", sql`${t.month} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]'`),
+  ],
+);

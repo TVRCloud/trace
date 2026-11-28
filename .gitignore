@@ -3,9 +3,8 @@ dist/
 coverage/
 *.tsbuildinfo
 .DS_Store
-.env
-.env.*
-!.env.example
+# dotenvx: encrypted .env files are committed; the private keys never are
+.env.keys
 
 # Cloudflare
 .wrangler/

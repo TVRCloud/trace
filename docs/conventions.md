@@ -1,0 +1,50 @@
+# Conventions
+
+## Git workflow
+
+- All work is committed on `develop`. No feature branches.
+- `main` changes only through a pull request from `develop`, opened when the owner says "ship". The owner decides when it's merged.
+- Never commit or push to `main` directly.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`. Add a scope when it helps, e.g. `feat(api): ...`.
+- CI (env check, lint, typecheck, test) runs on pushes to `main` and `develop` and on every pull request. It must pass before a ship PR can merge.
+
+## Releases and tags
+
+- Every merge into `main` creates a version tag (`vX.Y.Z`) and a GitHub release automatically ([semantic-release](https://semantic-release.gitbook.io), `.github/workflows/release.yml`).
+- The version comes from commit types since the last tag: `fix:` gives a patch, `feat:` a minor, `BREAKING CHANGE:` in the body (or `feat!:`) a major. Docs and chores alone don't release.
+- Before launch the app stays on `0.x` (first tag `v0.1.0`).
+- Merge ship PRs with **Create a merge commit** (the only merge option enabled), so every commit on `develop` reaches the release notes.
+- Release notes are the changelog. There's no `CHANGELOG.md` file, so nothing is ever committed back to `main`.
+- PRs get labels automatically from the paths they touch (`.github/labeler.yml`): api, web, mobile, db, packages, docs, ci, dependencies, env.
+
+## Repository security
+
+The repo is public. These are on, and shouldn't be turned off:
+- Rulesets: `main` takes changes only through a PR with passing CI; no force-push or deletion for anyone. `develop` can't be force-pushed or deleted. Release tags `v*` can't be moved or deleted.
+- Secret scanning with push protection, Dependabot alerts and security updates (weekly update PRs target `develop`), CodeQL code scanning, and private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
+- GitHub Actions: the default token is read-only; each workflow asks only for the permissions it needs, and every action is pinned to a full commit SHA.
+
+## Code
+
+- TypeScript everywhere, strict mode.
+- Validate every API input with Zod. Request and response schemas live in `packages/shared` when web or mobile also need them.
+- Money is an integer number of minor units in code as well as in the database. Convert to a display string only in the UI.
+- Never format or parse money with floats. Use the helpers in `packages/shared`.
+- API routes are defined with `@hono/zod-openapi`, so `/openapi.json` stays correct.
+- Every database query filters by `user_id`.
+
+## Database changes
+
+1. Edit the schema in `packages/db/src/schema/`.
+2. Run `npm run db:generate -w @trace/api` to create a migration in `apps/api/drizzle/`.
+3. Apply locally with `npm run db:migrate:local -w @trace/api`.
+4. Update [database.md](database.md) in the same commit.
+
+Never edit a migration that has been applied to staging or production. Add a new one.
+
+## Documentation
+
+- [features.md](features.md): update the feature's status in the same commit as the work.
+- [database.md](database.md): update with every schema change.
+- [adr/](adr/): add an ADR for any decision that is hard to reverse or that someone would later ask "why?" about.
+- Keep the root `README.md` setup steps working.

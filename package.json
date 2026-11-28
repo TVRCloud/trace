@@ -16,12 +16,16 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "oxlint && eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:env": "sh scripts/check-env-encrypted.sh"
   },
   "devDependencies": {
+    "@dotenvx/dotenvx": "^2.38.2",
     "@eslint/js": "^10.0.1",
+    "conventional-changelog-conventionalcommits": "^9.3.1",
     "eslint": "^10.16.0",
     "oxlint": "^1.95.0",
+    "semantic-release": "^25.0.9",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"

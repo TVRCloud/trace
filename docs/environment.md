@@ -1,0 +1,65 @@
+# Environment and secrets
+
+Env files are encrypted with [dotenvx](https://dotenvx.com) and committed to git. Only the private keys stay out of git.
+
+## Files
+
+| File | Committed | What |
+|---|---|---|
+| `apps/api/.env.dev` | Yes, encrypted | Secrets for local `wrangler dev` |
+| `apps/api/.env.production` | Yes, encrypted | Production secrets, uploaded to Cloudflare |
+| `apps/api/.env.keys` | **Never** (gitignored) | Private keys for dev and production (one per file) |
+| `apps/web/.env`, `apps/web/.env.production` | Yes, plain | Public `VITE_*` values; Vite picks the file by mode |
+| `apps/mobile/.env`, `apps/mobile/.env.production` | Yes, plain | Public `EXPO_PUBLIC_*` values |
+
+## Variables
+
+| Name | App | In use | Notes |
+|---|---|---|---|
+| `BETTER_AUTH_SECRET` | api | yes | Random, different per environment |
+| `BETTER_AUTH_URL` | api | yes | API base URL |
+| `WEB_ORIGIN` | api | yes | Web app origin: Better Auth trusted origin and the only CORS origin |
+| `CAPTURE_ENCRYPTION_KEY` | api | Phase 2 | 32 random bytes, base64. Encrypts captured SMS text |
+| `RESEND_API_KEY` | api | when email is chosen | `REPLACE_ME` until decided; drop it if Cloudflare Email is used |
+| `SENTRY_DSN` | api | first deploy | `REPLACE_ME` until the Sentry project exists |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | api | Phase 5 | P-256 key pair for web push, generated per environment |
+| `VAPID_SUBJECT` | api | Phase 5 | `mailto:` contact for push services; `REPLACE_ME` for now |
+| `VITE_API_URL` | web | yes | API URL |
+| `EXPO_PUBLIC_API_URL` | mobile | yes | API URL. Dev default `10.0.2.2` is the host machine from the Android emulator; on a real phone use your computer's LAN IP |
+
+Production URLs are `REPLACE_ME` until domains are chosen. Only keys listed in `secrets.required` in `wrangler.jsonc` are loaded by Wrangler; add a key there when its feature ships.
+
+Each value in an env file looks like `KEY=encrypted:...`. The `DOTENV_PUBLIC_KEY_*` line at the top is public: anyone can add or change a value, but only a private key holder can read one.
+
+Web and mobile have no secrets. Anything shipped in their bundles (`VITE_*`, `EXPO_PUBLIC_*`) is public by design.
+
+## How the API gets its secrets
+
+The Worker never decrypts anything, so there's no runtime cost:
+- **Local dev:** `npm run dev -w @trace/api` runs `dotenvx run -f .env.dev -- wrangler dev` with `CLOUDFLARE_INCLUDE_PROCESS_ENV=true`, so Wrangler reads the decrypted values from the process environment.
+- **Production:** the decrypted values are uploaded as Cloudflare secrets: `npx dotenvx get -f .env.production --format json | npx wrangler secret bulk`.
+
+`wrangler.jsonc` lists the required secrets under `secrets.required`, so a missing one fails fast.
+
+## Common tasks
+
+```sh
+# Add or change a secret (encrypts in place; needs no private key)
+npx dotenvx set NAME value -f apps/api/.env.dev
+
+# Read one (needs .env.keys)
+npx dotenvx get NAME -f apps/api/.env.dev
+
+# Encrypt a new plaintext file
+npx dotenvx encrypt -f apps/api/.env.production
+```
+
+## Rules
+
+- **Back up `.env.keys`** in a password manager. If it's lost, the encrypted files can't be read and every secret must be recreated.
+- `npm run check:env` (also run in CI) fails if any committed `.env*` file holds a plaintext value. Public `VITE_*` and `EXPO_PUBLIC_*` values are allowed in plain text.
+- Don't run `dotenvx protect`. It installs git filters into your **global** git config, which affects every repo on the machine.
+- The repo is public, so the encrypted files are public too. If a private key ever leaks, rotate every secret in that file. Git history can't be cleaned of the old values.
+- Use a separate key per environment (dev, production), so a leaked dev key exposes nothing in production.
+
+Sources: [dotenvx encryption](https://dotenvx.com/encryption), [Cloudflare: environment variables and secrets in local dev](https://developers.cloudflare.com/workers/local-development/environment-variables/), [Cloudflare: secrets](https://developers.cloudflare.com/workers/configuration/secrets/).
