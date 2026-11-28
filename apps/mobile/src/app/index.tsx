@@ -1,3 +1,3 @@
-import { HomeScreen } from "@/features/home/home-screen";
+import { HomeScreen } from "@/features/home/components/home-screen";
 
 export default HomeScreen;

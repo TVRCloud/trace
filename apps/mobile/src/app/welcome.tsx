@@ -1,7 +1,7 @@
-import { useOnboarding } from "@/features/onboarding/onboarding-context";
-import { OnboardingScreen } from "@/features/onboarding/onboarding-screen";
+import { useLaunch } from "@/features/launch/launch-context";
+import { OnboardingScreen } from "@/features/onboarding/components/onboarding-screen";
 
 export default function Welcome() {
-  const { finish } = useOnboarding();
-  return <OnboardingScreen onFinish={finish} />;
+  const { finishTour } = useLaunch();
+  return <OnboardingScreen onFinish={finishTour} />;
 }

@@ -1,3 +1,3 @@
-import { SignInScreen } from "@/features/auth/auth-form";
+import { SignInScreen } from "@/features/auth/components/sign-in-screen";
 
 export default SignInScreen;

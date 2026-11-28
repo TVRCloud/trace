@@ -1,30 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Sparkles } from "lucide-react";
+import { OverviewPlaceholder } from "@/features/overview/components/overview-placeholder";
 
-// Placeholder until the Phase 1 dashboard (docs/features.md).
 export const Route = createFileRoute("/_app/app")({
   head: () => ({ meta: [{ title: "Overview · Trace" }] }),
-  component: Overview,
+  component: function Overview() {
+    const { session } = Route.useRouteContext();
+    return <OverviewPlaceholder name={session.user.name} email={session.user.email} />;
+  },
 });
-
-function Overview() {
-  const { session } = Route.useRouteContext();
-  const firstName = session.user.name.split(" ")[0] || "there";
-  return (
-    <main className="page py-[clamp(2rem,5vw,4rem)]">
-      <h1 className="text-large-title">Hi, {firstName}</h1>
-      <p className="mt-2 text-body text-ink2">You're signed in as {session.user.email}.</p>
-      <section className="mt-8 flex items-start gap-4 rounded-xl bg-card p-6 ring-1 ring-line2">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-card2 text-link" aria-hidden="true">
-          <Sparkles className="size-5" />
-        </span>
-        <div>
-          <h2 className="text-title3">Your overview is on its way</h2>
-          <p className="mt-1 text-body-sm text-ink2">
-            Accounts, transactions and budgets arrive next. Your account is ready for them.
-          </p>
-        </div>
-      </section>
-    </main>
-  );
-}

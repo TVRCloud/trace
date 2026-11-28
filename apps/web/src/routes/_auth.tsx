@@ -1,7 +1,7 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
-import { AuthShell } from "@/features/auth/auth-shell";
-import { safeRedirect } from "@/features/auth/redirect";
-import { sessionQuery } from "@/features/auth/session";
+import { AuthShell } from "@/features/auth/components/auth-shell";
+import { safeRedirect } from "@/features/auth/utils/safe-redirect";
+import { sessionQuery } from "@/features/auth/api/session-query";
 
 // Sign-in and sign-up. Already signed in? Go straight to the app.
 export const Route = createFileRoute("/_auth")({

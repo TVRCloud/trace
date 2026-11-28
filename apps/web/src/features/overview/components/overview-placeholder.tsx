@@ -1,0 +1,21 @@
+import { Sparkles } from "lucide-react";
+
+// Placeholder until the Phase 1 dashboard (docs/features.md).
+export function OverviewPlaceholder({ name, email }: { name: string; email: string }) {
+  const firstName = name.split(" ")[0] || "there";
+  return (
+    <main className="page py-[clamp(2rem,5vw,4rem)]">
+      <h1 className="text-large-title">Hi, {firstName}</h1>
+      <p className="mt-2 text-body text-ink2">You're signed in as {email}.</p>
+      <section className="mt-8 flex items-start gap-4 rounded-xl bg-card p-6 ring-1 ring-line2">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-card2 text-link" aria-hidden="true">
+          <Sparkles className="size-5" />
+        </span>
+        <div>
+          <h2 className="text-title3">Your overview is on its way</h2>
+          <p className="mt-1 text-body-sm text-ink2">Accounts, transactions and budgets arrive next. Your account is ready for them.</p>
+        </div>
+      </section>
+    </main>
+  );
+}

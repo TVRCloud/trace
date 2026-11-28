@@ -26,7 +26,7 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 
 ## Structure
 
-- pnpm workspaces + Turborepo. Follow [docs/structure.md](docs/structure.md): feature folders, import rules, where new code goes. Declare every dependency in the package that uses it.
+- pnpm workspaces + Turborepo. Follow [docs/structure.md](docs/structure.md) (ADR 0018): shared → features → routes; features never import each other; thin routes; one component per file; hooks in `hooks/`, pure functions in `utils/`, API calls in `api/`; kebab-case; no barrel files. ESLint enforces the layers. Declare every dependency in the package that uses it.
 
 ## Key conventions
 
