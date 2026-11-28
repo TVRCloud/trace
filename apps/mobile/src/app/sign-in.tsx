@@ -1,3 +1,5 @@
-import { SignInScreen } from "@/features/auth/components/sign-in-screen";
+import { AuthScreen } from "@/features/auth/components/auth-screen";
 
-export default SignInScreen;
+export default function SignIn() {
+  return <AuthScreen initialMode="sign-in" />;
+}

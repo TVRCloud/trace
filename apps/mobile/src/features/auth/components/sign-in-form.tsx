@@ -1,0 +1,105 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { space } from "@trace/ui-tokens";
+import { type SignInInput, signInSchema } from "@trace/shared";
+import { Lock, Mail } from "lucide-react-native";
+import { useRef, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { StyleSheet, View } from "react-native";
+import { EmberGlow } from "@/components/brand/ember-glow";
+import { PinnedActions } from "@/components/layout/pinned-actions";
+import { Button } from "@/components/ui/button";
+import { InlineMessage } from "@/components/ui/inline-message";
+import { Shake } from "@/components/ui/shake";
+import { TextField, type TextFieldRef } from "@/components/ui/text-field";
+import { authClient } from "@/lib/auth-client";
+import { Haptics } from "@/lib/haptics";
+import { applyAuthErrors } from "../utils/apply-auth-errors";
+import { type AuthMode, AuthHeader } from "./auth-header";
+import { TrustList } from "./trust-list";
+
+const FIELDS = ["email", "password"] as const;
+
+/** Sign in. After success the session updates and the root layout's guard moves to the app. */
+export function SignInForm({ email, onEmailChange, onModeChange }: { email: string; onEmailChange: (email: string) => void; onModeChange: (mode: AuthMode) => void }) {
+  const [formError, setFormError] = useState<string>();
+  const [shake, setShake] = useState(0);
+  const passwordRef = useRef<TextFieldRef>(null);
+  const form = useForm<SignInInput>({ resolver: zodResolver(signInSchema), defaultValues: { email, password: "" } });
+  const submit = () => void form.handleSubmit(onSubmit, () => setShake((n) => n + 1))();
+
+  async function onSubmit(values: SignInInput) {
+    setFormError(undefined);
+    const { error } = await authClient.signIn.email(values);
+    if (error) {
+      Haptics.warn();
+      setShake((n) => n + 1);
+      // Keep what they typed; clear only the password.
+      form.setValue("password", "");
+      setFormError(applyAuthErrors(form, error, FIELDS));
+      return;
+    }
+    Haptics.success();
+  }
+
+  return (
+    <PinnedActions
+      background={<EmberGlow />}
+      actions={<Button label="Sign in" loading={form.formState.isSubmitting} onPress={submit} />}
+    >
+      <AuthHeader mode="sign-in" onModeChange={onModeChange} />
+      <Shake trigger={shake}>
+        <View style={styles.fields}>
+          <InlineMessage message={formError} warn />
+          <Controller
+            name="email"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <TextField
+                label="Email"
+                icon={Mail}
+                value={field.value}
+                onChangeText={(v) => {
+                  field.onChange(v);
+                  onEmailChange(v);
+                }}
+                onBlur={field.onBlur}
+                error={fieldState.error?.message}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                textContentType="username"
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+              />
+            )}
+          />
+          <Controller
+            name="password"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <TextField
+                ref={passwordRef}
+                label="Password"
+                icon={Lock}
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                error={fieldState.error?.message}
+                secure
+                autoComplete="current-password"
+                textContentType="password"
+                returnKeyType="go"
+                onSubmitEditing={submit}
+              />
+            )}
+          />
+        </View>
+      </Shake>
+      <TrustList />
+    </PinnedActions>
+  );
+}
+
+const styles = StyleSheet.create({
+  fields: { gap: space.m },
+});

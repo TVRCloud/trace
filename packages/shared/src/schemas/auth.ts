@@ -22,7 +22,33 @@ export const signUpSchema = z.object({
     .string()
     .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters.`)
     .max(PASSWORD_MAX, `Use at most ${PASSWORD_MAX} characters.`),
+}).refine((v) => v.password.trim().toLowerCase() !== v.email.trim().toLowerCase(), {
+  path: ["password"],
+  message: "Choose something other than your email address.",
 });
 
 export type SignInInput = z.infer<typeof signInSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
+
+/** One line of the live password checklist. */
+export type PasswordCheck = { id: "length" | "notTooLong" | "notEmail"; label: string; met: boolean };
+
+/**
+ * The password rules as a checklist, ticked live as the person types. Mirrors
+ * the server (length) plus one sensible extra (not the email itself).
+ * "notTooLong" only appears once it fails, so the list stays short.
+ */
+export function passwordChecks(password: string, email = ""): PasswordCheck[] {
+  const checks: PasswordCheck[] = [
+    { id: "length", label: `At least ${PASSWORD_MIN} characters`, met: password.length >= PASSWORD_MIN },
+    {
+      id: "notEmail",
+      label: "Not your email address",
+      met: password.length > 0 && password.trim().toLowerCase() !== email.trim().toLowerCase(),
+    },
+  ];
+  if (password.length > PASSWORD_MAX) {
+    checks.push({ id: "notTooLong", label: `At most ${PASSWORD_MAX} characters`, met: false });
+  }
+  return checks;
+}

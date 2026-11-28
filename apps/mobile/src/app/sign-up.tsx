@@ -1,3 +1,5 @@
-import { SignUpScreen } from "@/features/auth/components/sign-up-screen";
+import { AuthScreen } from "@/features/auth/components/auth-screen";
 
-export default SignUpScreen;
+export default function SignUp() {
+  return <AuthScreen initialMode="sign-up" />;
+}

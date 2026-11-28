@@ -118,8 +118,12 @@ Use what exists before building something new. Web builds from shadcn primitives
 |---|---|---|
 | Button | `Button` (`default` = monochrome pill, `secondary`, `outline`, `ghost`, `link`; `size="lg"` for the main action) | `Button` (`primary`, `secondary`, `text`) |
 | Text field | `Field` + `FieldLabel` + `Input` + `FieldError` (shadcn) | `TextField` (label, error, `secure`) |
-| Password | `PasswordInput` (show/hide) | `TextField secure` |
-| Whole-form error | `FormAlert` (icon + text) | `FormAlert` |
+| Password | `AuthField` + `PasswordToggle` | `TextField secure` |
+| Whole-form message | `InlineMessage` (`components/feedback`) | `InlineMessage` (`components/ui`) |
+| Field with icon | `AuthField` (InputGroup) | `TextField` (`icon`, floating label) |
+| Segmented switch | shadcn `Tabs`, pill-styled (`AuthModeSwitch`) | `SegmentedControl` |
+| Form with pinned button | — | `PinnedActions` |
+| Shake on error | `animate-[shake_380ms_…]` | `Shake` |
 | Toast | `toast()` from sonner (lazy-loaded) | (later) |
 | The bold surface | `HeroCard` | `HeroCard` |
 | Brand | `BrandMark`, `BrandLockup` | `BrandMark` |
@@ -163,6 +167,18 @@ Every data view designs all of these:
   - Use the right input type and `autoComplete` (email, new-password, current-password, name).
 - **Submit:** the button shows progress and is disabled while submitting.
 - **Wording:** messages say how to fix the problem ("Use at least 10 characters").
+
+**Sign-in and sign-up** (the pattern every account form follows):
+- **One switch, two modes:** a Sign in / Create account pill switch under the heading. On mobile it's one screen and the email carries across; on web it's two URLs.
+- **Fields:**
+  - Web: a label above an input group with a leading icon (`AuthField`, shadcn InputGroup).
+  - Mobile: a filled field with a floating label and a leading icon (`TextField`, the original app's input theme).
+  - Both: show/hide on passwords.
+- **Password rules** are shown before submitting and **tick live** as you type (`passwordChecks` in `@trace/shared`, the same rules as the server). There's no confirm-password field.
+- **A failed attempt:** the form **shakes** (380 ms; not under reduce motion), the email is kept, the password is cleared, and the message is a calm warning (`InlineMessage warn`), not a red box.
+- **Mobile:** the main button is **pinned above the keyboard** (`PinnedActions`), as on the original Connect screen. The keyboard's return key moves to the next field and submits on the last.
+- **Trust list** under the form: messages stay on the phone, no bank logins, one account everywhere.
+- **Autofill hints:** email `username`, passwords `current-password` or `new-password`.
 
 ## 11. Motion
 
