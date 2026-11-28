@@ -39,5 +39,5 @@ Each rule comes from a measured cause in the old app (`expense-tracker`, investi
 ## How to check
 
 - **Queries:** run `EXPLAIN QUERY PLAN` through `wrangler d1 execute --local`. Expect `SEARCH ... USING INDEX`, never `SCAN` on a user table, and no `USE TEMP B-TREE FOR ORDER BY` on list queries.
-- **Bundle:** `npm run build -w @trace/web` prints sizes. Keep within budget.
+- **Bundle:** `pnpm --filter @trace/web build` prints sizes. Keep within budget.
 - **API timing:** Workers analytics and Sentry traces once deployed.

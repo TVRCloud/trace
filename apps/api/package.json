@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "dev": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true dotenvx run -f .env.dev -- XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler dev",
+    "dev": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" dotenvx run -f .env.dev -- wrangler dev",
     "deploy": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler deploy",
     "wrangler": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler",
     "cf:login": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler login",
@@ -21,7 +21,8 @@
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
-    "@trace/db": "*",
+    "@trace/db": "workspace:*",
+    "@trace/shared": "workspace:*",
     "better-auth": "^1.7.28",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261128.1",
+    "@trace/config": "workspace:*",
     "drizzle-kit": "^0.31.11",
     "wrangler": "^4.169.0"
   }

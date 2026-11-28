@@ -84,3 +84,13 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 | Import locks, custom security rate limits | Replaced by D1 constraints and Better Auth's rate limit |
 | Admin user panel | Not needed for now; revisit if the app gets other users |
 | Account Aggregator bank link | Deferred: needs a provider whose SDK runs on Workers. Revisit after Phase 5 |
+
+## Maintenance backlog
+
+Dependency updates held back on purpose. Apply on `develop` and ship once compatible and tested.
+
+| Update | Status | Why it waits |
+|---|---|---|
+| semantic-release 25 → 26 | planned | Untested with our release setup |
+| TypeScript 6 → 7 | blocked | typescript-eslint supports TypeScript up to 6.0 |
+| conventional-changelog-conventionalcommits 9 → 10 | blocked | Needs a newer changelog writer than semantic-release ships |

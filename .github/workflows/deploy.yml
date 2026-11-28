@@ -33,40 +33,41 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
 
       - name: Bookmark database (D1 Time Travel)
         working-directory: apps/api
         run: |
           echo "### D1 bookmark before deploy" >> "$GITHUB_STEP_SUMMARY"
-          npx wrangler d1 time-travel info trace-db | tee -a "$GITHUB_STEP_SUMMARY"
+          pnpm exec wrangler d1 time-travel info trace-db | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Apply migrations
         working-directory: apps/api
-        run: npx wrangler d1 migrations apply trace-db --remote
+        run: pnpm exec wrangler d1 migrations apply trace-db --remote
 
       - name: Decrypt production secrets
         working-directory: apps/api
         env:
           DOTENV_PRIVATE_KEY_PRODUCTION: ${{ secrets.DOTENV_PRIVATE_KEY_PRODUCTION }}
         run: |
-          npx dotenvx get -f .env.production --format json \
+          pnpm exec dotenvx get -f .env.production --format json \
             | jq 'with_entries(select(.key | startswith("DOTENV_") | not))' > "$RUNNER_TEMP/secrets.json"
 
       - name: Deploy api Worker
         working-directory: apps/api
-        run: npx wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
+        run: pnpm exec wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
 
       # After api: the app Worker's service binding points at it.
       - name: Build and deploy app Worker
         working-directory: apps/web
         run: |
-          npx vite build
-          npx wrangler deploy
+          pnpm exec vite build
+          pnpm exec wrangler deploy
 
       - name: Remove decrypted secrets
         if: always()
