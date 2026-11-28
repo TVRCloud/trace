@@ -1,7 +1,7 @@
 info:
   name: Set sign-in look
   type: http
-  seq: 4
+  seq: 3
 
 http:
   method: PUT
@@ -40,6 +40,5 @@ docs: |-
   # Set sign-in look
 
   `PUT /api/admin/config/{key}` with `{ value, expectedUpdatedAt }` (permission
-  `config.write`). Needs `Origin` = the web app, JSON, and **Confirm password**
-  first. `expectedUpdatedAt` is the `updatedAt` you last saw (null if never
+  `config.write`). Needs `Origin` = the web app and JSON. `expectedUpdatedAt` is the `updatedAt` you last saw (null if never
   changed); a different one is 409. Logged in the activity log.

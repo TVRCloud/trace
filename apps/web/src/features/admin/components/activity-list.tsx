@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CircleAlert, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { CircleAlert, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +12,7 @@ const ICONS: Record<string, typeof SlidersHorizontal> = {
   "config.change": SlidersHorizontal,
   "step_up.success": ShieldCheck,
   "step_up.failure": CircleAlert,
+  "users.view": Users,
 };
 
 function Entry({ entry }: { entry: AuditEntry }) {
@@ -46,7 +47,7 @@ function Page({ before, onMore }: { before?: number; onMore: (next: number) => v
     );
   }
   if (!before && data.entries.length === 0) {
-    return <p className="py-6 text-center text-body-sm text-ink2">No admin activity yet. Changes and password confirmations appear here.</p>;
+    return <p className="py-6 text-center text-body-sm text-ink2">No admin activity yet. Changes and user-list views appear here.</p>;
   }
   return (
     <>

@@ -28,7 +28,7 @@ export function currentContext(): RequestContext | undefined {
   return storage.getStore();
 }
 
-/** Records the admin's session and role for the permission and step-up checks that follow. */
+/** Records the admin's session and role for the permission checks that follow. */
 export function setRequestSession(sessionId: string, role: unknown) {
   const ctx = storage.getStore();
   if (!ctx) return;

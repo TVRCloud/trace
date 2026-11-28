@@ -29,7 +29,7 @@ function NavGroup({ label, items, badges }: { label: string; items: readonly Nav
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => {
-            const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
+            const active = pathname === item.to || (!item.exact && pathname.startsWith(`${item.to}/`));
             const badge = badges?.[item.to];
             return (
               <SidebarMenuItem key={item.to}>

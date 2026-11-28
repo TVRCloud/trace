@@ -38,7 +38,7 @@ pnpm --filter @trace/api admin:grant you@example.com --remote
 
 ## Using the admin area
 
-- **App controls:** each change asks for your password once every 10 minutes. Changes that affect every user (blocking screenshots) ask you to confirm first. If someone else changed a control since you opened the page, saving tells you instead of overwriting it.
-- **Users:** everyone's name, email, role, when they joined and were last active (never their accounts or money). Search by name or email. Asks for your password like changes do, and each view is recorded in Activity.
-- **Activity:** every change, user-list view and password confirmation, permanently: who, what, before and after, when, and a reference. No emails or IP addresses.
+- **App controls:** changes that affect every user (blocking screenshots) ask you to confirm first. If someone else changed a control since you opened the page, saving tells you instead of overwriting it.
+- **Users:** everyone's name, email, role, when they joined and were last active (never their accounts or money). Search by name or email. Each view is recorded in Activity.
+- **Activity:** every change and user-list view, permanently: who, what, before and after, when, and a reference. No emails or IP addresses.
 - **API by hand:** Bruno `admin/` (sign in as an admin first).

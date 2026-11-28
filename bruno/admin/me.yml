@@ -30,5 +30,4 @@ settings:
 docs: |-
   # Who am I
 
-  `GET /api/admin/me`: your role, permissions, and `stepUpUntil` (Unix ms until
-  your password confirmation lapses, or null). 401 signed out, 403 not an admin.
+  `GET /api/admin/me`: your role and permissions. 401 signed out, 403 not an admin.

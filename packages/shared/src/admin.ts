@@ -27,14 +27,13 @@ export function isAdminRole(role: unknown): boolean {
   return permissionsFor(role).length > 0;
 }
 
-/** How long a password confirmation lets an admin make changes. */
-export const STEP_UP_MINUTES = 10;
 /** Admin changes allowed per admin per minute. */
 export const ADMIN_WRITES_PER_MINUTE = 30;
 
 /** What the activity log records. */
 export const AUDIT_ACTIONS = {
   "config.change": "Changed an app control",
+  // Kept so older log entries still read well (password confirmation was removed).
   "step_up.success": "Confirmed their password",
   "step_up.failure": "Entered a wrong password",
   "users.view": "Viewed the user list",

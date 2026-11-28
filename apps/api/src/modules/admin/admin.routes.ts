@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ADMIN_PERMISSIONS, ErrorCode, isAppControlKey, parseAppControlValue, permissionsFor } from "@trace/shared";
-import { limitAdminWrites, recordAudit, requireAdmin, requirePermission, requireSameOrigin, requireStepUp, stepUpUntil } from "../../lib/admin";
+import { limitAdminWrites, recordAudit, requireAdmin, requirePermission, requireSameOrigin } from "../../lib/admin";
 import { ConfigSchema, readAppConfig, writeAppControl } from "../../lib/app-config";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { createRouter } from "../../lib/router";
@@ -10,8 +10,8 @@ import { listUsers } from "./admin-users.service";
 import { listAudit } from "./admin.service";
 
 // The admin area's API (ADR 0021). Every route sits behind requireAdmin
-// (deny by default) and names its permission; changes also need our origin,
-// a recent password confirmation and the write limit. The access test
+// (deny by default) and names its permission; changes also need our origin
+// and the write limit. The access test
 // (admin.access.test.ts) runs every route signed out and as a plain user.
 
 const MetaSchema = z.record(z.string(), z.object({ updatedAt: z.number(), updatedBy: z.string().nullable() }));
@@ -19,13 +19,13 @@ const MetaSchema = z.record(z.string(), z.object({ updatedAt: z.number(), update
 const getMe = createRoute({
   method: "get",
   path: "/admin/me",
-  summary: "Who you are in the admin area: role, permissions, and until when changes are confirmed",
+  summary: "Who you are in the admin area: role and permissions",
   responses: {
     200: {
       description: "The admin's access",
       content: {
         "application/json": {
-          schema: z.object({ userId: z.string(), role: z.string(), permissions: z.array(z.enum(ADMIN_PERMISSIONS)), stepUpUntil: z.number().nullable() }),
+          schema: z.object({ userId: z.string(), role: z.string(), permissions: z.array(z.enum(ADMIN_PERMISSIONS)) }),
         },
       },
     },
@@ -46,7 +46,7 @@ const getConfig = createRoute({
 const putConfig = createRoute({
   method: "put",
   path: "/admin/config/{key}",
-  summary: "Change one app control (config.write, our origin, confirmed password)",
+  summary: "Change one app control (config.write, our origin)",
   request: {
     params: z.object({ key: z.string().openapi({ example: "auth_look" }) }),
     body: {
@@ -62,7 +62,7 @@ const putConfig = createRoute({
   },
   responses: {
     200: { description: "Saved", content: { "application/json": { schema: z.object({ key: z.string(), value: z.unknown(), updatedAt: z.number() }) } } },
-    ...errorResponses(400, 401, 403, 404, 409, 428, 429),
+    ...errorResponses(400, 401, 403, 404, 409, 429),
   },
 });
 
@@ -137,24 +137,23 @@ const getUsers = createRoute({
         },
       },
     },
-    ...errorResponses(400, 401, 403, 428),
+    ...errorResponses(400, 401, 403),
   },
 });
 
 const router = createRouter();
 router.use("/admin/*", requireAdmin);
 router.on("GET", "/admin/config", requirePermission("config.read"));
-router.on("PUT", "/admin/config/*", requirePermission("config.write"), requireSameOrigin, requireStepUp, limitAdminWrites);
+router.on("PUT", "/admin/config/*", requirePermission("config.write"), requireSameOrigin, limitAdminWrites);
 router.on("GET", "/admin/audit", requirePermission("audit.read"));
-// Everyone's email: the permission, a password confirmed in the last 10
-// minutes, and a permanent activity-log row for every view.
-router.on("GET", "/admin/users", requirePermission("users.read"), requireStepUp);
+// Everyone's email: the permission, and a permanent activity-log row for every view.
+router.on("GET", "/admin/users", requirePermission("users.read"));
 
 export const adminRoutes = router
   .openapi(getMe, async (c) => {
     const ctx = currentContext()!;
     return c.json(
-      { userId: ctx.userId!, role: ctx.role ?? "user", permissions: permissionsFor(ctx.role), stepUpUntil: await stepUpUntil(c.env, ctx.sessionId!) },
+      { userId: ctx.userId!, role: ctx.role ?? "user", permissions: permissionsFor(ctx.role) },
       200,
     );
   })

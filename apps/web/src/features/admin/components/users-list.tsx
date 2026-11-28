@@ -7,8 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type AdminUser, adminUsersQuery } from "../api/admin-api";
-import { useStepUp } from "../hooks/use-step-up";
-import { StepUpDialog } from "./step-up-dialog";
 import { useDebounced } from "../hooks/use-debounced";
 import { relativeTime } from "../utils/relative-time";
 
@@ -33,12 +31,8 @@ function Row({ user }: { user: AdminUser }) {
   );
 }
 
-type Run = <T>(action: () => Promise<T>) => Promise<T>;
-
-function Page({ q, before, onMore, run }: { q: string; before?: number; onMore?: (next: number) => void; run: Run }) {
-  const options = adminUsersQuery(q, before);
-  // A 428 opens "Confirm it's you"; the query resumes once confirmed.
-  const { data, isPending, isError, refetch } = useQuery({ ...options, queryFn: (ctx) => run(async () => options.queryFn!(ctx)) });
+function Page({ q, before, onMore }: { q: string; before?: number; onMore?: (next: number) => void }) {
+  const { data, isPending, isError, refetch } = useQuery(adminUsersQuery(q, before));
   if (isPending) return <Skeleton className="my-2 h-48 rounded-lg" aria-label="Loading users" />;
   if (isError || !data) {
     return (
@@ -83,15 +77,13 @@ function Page({ q, before, onMore, run }: { q: string; before?: number; onMore?:
 
 /**
  * Every user (ADR 0021): name, email, role, joined, last active. Never their
- * accounts or money. Needs users.read and a password confirmed in the last
- * 10 minutes; every view goes into the activity log.
+ * accounts or money. Needs users.read; every view goes into the activity log.
  */
 export function UsersList() {
   const [query, setQuery] = useState("");
   const q = useDebounced(query.trim());
   const [pages, setPages] = useState<number[]>([]);
   const searchId = useId();
-  const { run, dialog } = useStepUp();
   return (
     <section className="grid gap-3" aria-label="Users">
       <div className="relative">
@@ -112,12 +104,11 @@ export function UsersList() {
         />
       </div>
       <div className="rounded-xl bg-card px-5 py-1 ring-1 ring-line2">
-        <Page key={`first-${q}`} q={q} run={run} onMore={(next) => setPages([next])} />
+        <Page key={`first-${q}`} q={q} onMore={(next) => setPages([next])} />
         {pages.map((before, i) => (
-          <Page key={`${q}-${before}`} q={q} before={before} run={run} onMore={i === pages.length - 1 ? (next) => setPages([...pages, next]) : undefined} />
+          <Page key={`${q}-${before}`} q={q} before={before} onMore={i === pages.length - 1 ? (next) => setPages([...pages, next]) : undefined} />
         ))}
       </div>
-      <StepUpDialog {...dialog} />
     </section>
   );
 }

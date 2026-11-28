@@ -5,7 +5,7 @@ import { api } from "@/lib/api-client";
 // The admin area's API calls (ADR 0021). The server checks everything; the
 // client only uses the answers to decide what to show.
 
-/** A non-2xx answer, with the status and code so the UI can react (403 forbidden, 428 confirm password, 409 conflict). */
+/** A non-2xx answer, with the status and code so the UI can react (403 forbidden, 409 conflict). */
 export class AdminApiError extends Error {
   constructor(
     readonly status: number,
@@ -23,7 +23,7 @@ async function ok<T>(res: Response): Promise<T> {
   throw new AdminApiError(res.status, "INTERNAL_ERROR", "Something went wrong. Try again.");
 }
 
-export type AdminMe = { userId: string; role: string; permissions: AdminPermission[]; stepUpUntil: number | null };
+export type AdminMe = { userId: string; role: string; permissions: AdminPermission[] };
 export type AdminConfig = { config: AppConfig; meta: Partial<Record<AppControlKey, { updatedAt: number; updatedBy: string | null }>> };
 export type AuditEntry = {
   id: string;
@@ -90,17 +90,5 @@ export const adminUsersQuery = (q: string, before?: number) =>
 export async function saveAppControl(key: AppControlKey, value: unknown, expectedUpdatedAt: number | null) {
   return ok<{ key: string; value: unknown; updatedAt: number }>(
     await api.api.admin.config[":key"].$put({ param: { key }, json: { value, expectedUpdatedAt } }),
-  );
-}
-
-/** Confirms the admin's password for STEP_UP_MINUTES (a Better Auth route, rate limited). */
-export async function confirmPassword(password: string): Promise<{ until: number }> {
-  return ok(
-    await fetch("/api/auth/admin/step-up", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ password }),
-    }),
   );
 }
