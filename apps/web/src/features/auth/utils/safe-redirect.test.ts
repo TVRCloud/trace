@@ -8,7 +8,7 @@ describe("safeRedirect", () => {
 
   it("refuses other sites and odd values", () => {
     for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "app", "", undefined, 42]) {
-      expect(safeRedirect(bad)).toBe("/app");
+      expect(safeRedirect(bad)).toBe("/overview");
     }
   });
 });

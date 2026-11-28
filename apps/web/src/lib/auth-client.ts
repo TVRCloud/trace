@@ -1,3 +1,4 @@
+import { CLIENT_HEADER, formatClient } from "@trace/shared/telemetry";
 import { createAuthClient } from "better-auth/react";
 
 // Better Auth client for the web app. Same origin as the API (the app Worker
@@ -6,4 +7,5 @@ import { createAuthClient } from "better-auth/react";
 export const authClient = createAuthClient({
   baseURL: typeof window === "undefined" ? undefined : window.location.origin,
   basePath: "/api/auth",
+  fetchOptions: { headers: { [CLIENT_HEADER]: formatClient("web", __APP_RELEASE__) } },
 });

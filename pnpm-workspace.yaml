@@ -17,6 +17,9 @@ overrides:
 allowBuilds:
   esbuild: true
   workerd: true
+  # Sentry's CLI downloads a binary for source-map uploads; not used until
+  # release builds upload source maps (ADR 0019).
+  '@sentry/cli': false
 
 minimumReleaseAgeExclude:
   - '@cloudflare/workers-types@5.20261128.1'

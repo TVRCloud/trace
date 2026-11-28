@@ -10,6 +10,8 @@ import {
 import type { Context, ErrorHandler, NotFoundHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { log } from "./telemetry/log";
+import { createReporter } from "./telemetry/reporter";
 
 // Every error leaves the API as { code, message, issues? } (ADR 0016).
 
@@ -62,7 +64,16 @@ export const onError: ErrorHandler = (err, c) => {
   if (err instanceof HTTPException) {
     return apiError(c, err.status as ContentfulStatusCode, codeForStatus(err.status), err.message || undefined);
   }
-  console.error(JSON.stringify({ level: "error", path: c.req.path, method: c.req.method, error: String(err), stack: (err as Error)?.stack }));
+  // Redacted log line (tied to the request id), and the error tracker, which
+  // sends after the response through waitUntil.
+  log("error", "http.unhandled_error", { error: err });
+  let waitUntil = (_p: Promise<unknown>) => {};
+  try {
+    waitUntil = (p) => c.executionCtx.waitUntil(p);
+  } catch {
+    // No execution context (tests).
+  }
+  createReporter(c.env, waitUntil).captureError(err, { route: c.req.routePath });
   return apiError(c, 500, ErrorCode.INTERNAL_ERROR);
 };
 

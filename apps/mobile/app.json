@@ -47,7 +47,8 @@
             "backgroundColor": "#101011"
           }
         }
-      ]
+      ],
+      "./plugins/with-autofill-highlight.js"
     ],
     "scheme": "trace"
   }

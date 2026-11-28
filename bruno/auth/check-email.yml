@@ -1,0 +1,47 @@
+info:
+  name: Check email
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/sign-up/check-email"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{email}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("answers whether the email is free", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.available).to.be.a("boolean");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Check email
+
+  `POST /api/auth/sign-up/check-email` (Trace plugin on Better Auth). Used by the
+  mobile sign-up flow at its email step.
+
+  - Body: `{ "email": string }`.
+  - 200 `{ "available": true }` when no account uses the email, `false` when one does
+    (run **Sign up** first and this returns `false`).
+  - 400 `VALIDATION_ERROR` for a malformed email.
+  - Rate limited to 10 a minute per IP (stored in D1); 429 `RATE_LIMITED` after that.
+  - Sign-up already reveals an existing email (422), so this adds no new exposure.

@@ -40,4 +40,4 @@ Each rule comes from a measured cause in the old app (`expense-tracker`, investi
 
 - **Queries:** run `EXPLAIN QUERY PLAN` through `wrangler d1 execute --local`. Expect `SEARCH ... USING INDEX`, never `SCAN` on a user table, and no `USE TEMP B-TREE FOR ORDER BY` on list queries.
 - **Bundle:** `pnpm --filter @trace/web build` prints sizes. Keep within budget.
-- **API timing:** Workers analytics and Sentry traces once deployed.
+- **API timing:** Workers analytics and the `http.request` log line's `durationMs` (ADR 0019). No Sentry tracing (free plan, CPU).

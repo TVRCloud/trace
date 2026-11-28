@@ -1,0 +1,10 @@
+info:
+  name: errors
+  type: folder
+  seq: 20
+
+docs: |-
+  # admin / errors
+
+  Refusals, each `{ code, message }` (ADR 0016). Run as an admin unless a
+  request says otherwise.

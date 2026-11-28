@@ -39,3 +39,18 @@ describe("signUpSchema", () => {
     expect(signUpSchema.safeParse({ name: "A", email: "a@example.com", password: "1234567890" }).success).toBe(true);
   });
 });
+
+describe("passwordChecks", async () => {
+  const { passwordChecks } = await import("./schemas/auth");
+  it("ticks each rule as it's met", () => {
+    expect(passwordChecks("short", "a@example.com").map((c) => c.met)).toEqual([false, true]);
+    expect(passwordChecks("a long enough one", "a@example.com").every((c) => c.met)).toBe(true);
+  });
+  it("flags a password equal to the email", () => {
+    expect(passwordChecks("a@example.com", "A@example.com").find((c) => c.id === "notEmail")?.met).toBe(false);
+  });
+  it("adds the too-long rule only when it fails", () => {
+    expect(passwordChecks("x".repeat(129)).some((c) => c.id === "notTooLong")).toBe(true);
+    expect(passwordChecks("x".repeat(20)).some((c) => c.id === "notTooLong")).toBe(false);
+  });
+});

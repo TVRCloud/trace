@@ -14,7 +14,7 @@ export function FinalCta({ signedIn }: { signedIn: boolean }) {
       <div className="mt-8 flex justify-center">
         <Button asChild size="lg">
           {signedIn ? (
-            <Link to="/app">
+            <Link to="/overview">
               Open Trace <ArrowRight />
             </Link>
           ) : (

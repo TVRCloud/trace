@@ -11,6 +11,7 @@
     "dev:api": "pnpm --filter @trace/api dev",
     "dev:web": "pnpm --filter @trace/web dev",
     "dev:mobile": "pnpm --filter @trace/mobile start",
+    "dev:go": "pnpm --filter @trace/mobile go",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "vitest run",

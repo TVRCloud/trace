@@ -6,9 +6,13 @@ import { withAlpha } from "@/utils/with-alpha";
 
 function Dot({ i, x, width }: { i: number; x: SharedValue<number>; width: number }) {
   const { c } = useTheme();
+  // Colours are worked out here, on the JS thread: the style below runs as a
+  // worklet on the UI thread, which can't call plain JS helpers like withAlpha.
+  const off = withAlpha(c.ink3, 0.4);
+  const on = c.primary;
   const style = useAnimatedStyle(() => {
-    const on = 1 - Math.min(1, Math.abs(x.value / width - i));
-    return { width: 8 + 18 * on, backgroundColor: interpolateColor(on, [0, 1], [withAlpha(c.ink3, 0.4), c.primary]) };
+    const t = 1 - Math.min(1, Math.abs(x.value / width - i));
+    return { width: 8 + 18 * t, backgroundColor: interpolateColor(t, [0, 1], [off, on]) };
   });
   return <Animated.View style={[styles.dot, style]} />;
 }

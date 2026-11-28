@@ -1,0 +1,42 @@
+info:
+  name: Set invalid value
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/admin/config/auth_look"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      {
+        "value": "neon",
+        "expectedUpdatedAt": null
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR on value", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.issues[0].path).to.equal("value");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Set invalid value
+
+  Not one of the control's options: 400 `VALIDATION_ERROR` (needs a confirmed
+  password first, else 428).

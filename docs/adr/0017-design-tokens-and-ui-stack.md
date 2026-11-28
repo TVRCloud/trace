@@ -5,7 +5,7 @@
 
 ## Context
 
-The owner wants the web app redesigned to match the mobile app's look. The mobile app keeps the original Flutter app's layouts and flows. The original app has a mature design system, "Graphite" (`expense-tracker-mobile/lib/theme`, `docs/design-system.md`):
+The owner wants the web app redesigned to match the mobile app's look. The mobile app keeps the original Flutter app's layouts and flows. The original app has a mature design system, "Graphite" (`expense-tracker-mobile/lib/theme` and `expense-tracker-mobile/docs/design-system.md`):
 - a near-black or soft-grey page, and a monochrome primary;
 - one warm ember accent;
 - Bricolage Grotesque for titles and figures, Inter for text;

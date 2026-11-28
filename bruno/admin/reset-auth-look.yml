@@ -1,0 +1,41 @@
+info:
+  name: Reset sign-in look
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/admin/config/auth_look"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      {
+        "value": "dark",
+        "expectedUpdatedAt": {{authLookUpdatedAt}}
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 back to dark", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.value).to.equal("dark");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Reset sign-in look
+
+  Puts `auth_look` back to `dark`, using the version the previous request saved.

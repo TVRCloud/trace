@@ -1,0 +1,35 @@
+info:
+  name: Get app config
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/config"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with every control, defaults filled", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.config.auth_look).to.be.oneOf(["dark", "sheet"]);
+          expect(res.body.config.screenshots_allowed).to.be.a("boolean");
+        });
+        test("cached for a minute", function () {
+          expect(res.headers["cache-control"]).to.equal("public, max-age=60");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Get app config
+
+  `GET /api/config`. Public: no session needed (the sign-in screen reads it).
+  Returns `{ config }` with every control; unset ones have their default.
+  Cached for 60 seconds.

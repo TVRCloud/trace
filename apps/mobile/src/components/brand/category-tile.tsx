@@ -1,6 +1,6 @@
 import { fixed, rowColors } from "@trace/ui-tokens";
 import { Car, Clapperboard, type LucideIcon, ShoppingBag, ShoppingBasket, Tag, UtensilsCrossed } from "lucide-react-native";
-import { View } from "react-native";
+import { Squircle } from "@/components/ui/squircle";
 
 // Category style (original core/category_style.dart): one solid fill per
 // category with a white glyph. Same colour a category has everywhere.
@@ -19,10 +19,8 @@ export function categoryStyle(category: string) {
 export function CategoryTile({ category, size = 44 }: { category: string; size?: number }) {
   const { icon: Icon, color } = categoryStyle(category);
   return (
-    <View
-      style={{ width: size, height: size, borderRadius: size * 0.35, backgroundColor: color, alignItems: "center", justifyContent: "center" }}
-    >
+    <Squircle radius={size * 0.35} fill={color} style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
       <Icon size={size * 0.5} color={fixed.white} strokeWidth={2.2} />
-    </View>
+    </Squircle>
   );
 }

@@ -15,7 +15,7 @@ export function Lamplight({ x }: { x: SharedValue<number> }) {
 
   return (
     <>
-      <Animated.View style={[StyleSheet.absoluteFill, { width: width * 1.6 }, drift]} pointerEvents="none">
+      <Animated.View style={[StyleSheet.absoluteFill, { width: width * 1.6, pointerEvents: "none" }, drift]}>
         <Svg width={width * 1.6} height={height}>
           <Defs>
             <RadialGradient id="ember" cx={width * 0.85} cy={-height * 0.05} r={width * 1.1} gradientUnits="userSpaceOnUse">
@@ -26,7 +26,7 @@ export function Lamplight({ x }: { x: SharedValue<number> }) {
           <Rect width={width * 1.6} height={height} fill="url(#ember)" />
         </Svg>
       </Animated.View>
-      <Svg style={StyleSheet.absoluteFill} width={width} height={height} pointerEvents="none">
+      <Svg style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]} width={width} height={height}>
         <Defs>
           <RadialGradient id="slate" cx={0} cy={height * 1.05} r={width} gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={fixed.glowSlate} stopOpacity={dark ? 0.28 : 0.1} />

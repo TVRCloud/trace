@@ -6,6 +6,9 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { createDb } from "./db";
+import { adminStepUpPlugin } from "./admin-step-up";
+import { emailCheck } from "./email-check";
+import { setRequestUser } from "./telemetry/request-context";
 import type { Bindings } from "../env";
 import { hashPassword, verifyPassword } from "./password";
 import {
@@ -24,13 +27,16 @@ function buildAuth(env: Bindings) {
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/api/auth",
     // The Android app (scheme trace://) signs in through Better Auth's Expo
-    // plugin, which sends its origin in an expo-origin header. Expo Go and dev
-    // clients use exp:// origins: trusted only against a local API.
-    plugins: [expo()],
+    // plugin, which sends its origin in an expo-origin header. Expo Go uses
+    // exp://<computer>:8081 origins: trusted only against a local API.
+    plugins: [expo(), emailCheck(), adminStepUpPlugin(env)],
     trustedOrigins: env.BETTER_AUTH_URL.startsWith("http://localhost")
       ? ["trace://", "exp://", "exp://**"]
       : ["trace://"],
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
+    // The role lives on the user (ADR 0020). input: false: no client can set
+    // it through sign-up or update-user; only the database (admin:grant) can.
+    user: { additionalFields: { role: { type: "string", defaultValue: "user", input: false } } },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 10,
@@ -52,6 +58,11 @@ function buildAuth(env: Bindings) {
       before: createAuthMiddleware(async (ctx) => {
         const forced = forceRevokeOtherSessions(ctx.path, ctx.body);
         if (forced) return { context: { ...ctx, ...forced } };
+      }),
+      // Ties the audit line to the account: the new session on sign-in or
+      // sign-up, the existing one on sign-out and password changes.
+      after: createAuthMiddleware(async (ctx) => {
+        setRequestUser(ctx.context.newSession?.user.id ?? ctx.context.session?.user.id);
       }),
     },
     databaseHooks: {

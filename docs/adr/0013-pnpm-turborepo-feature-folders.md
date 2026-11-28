@@ -14,7 +14,7 @@ Before any feature code, the owner asked for the best project structure. The rep
 - **Turborepo** for the task graph: `typecheck` and `build` run in dependency order and are cached, so unchanged packages are skipped.
 - **Feature folders** in every app, with the same feature name across api, web, mobile and shared. The API follows Hono's guidance (modules mounted with `app.route()`, no controllers); routes stay thin and call services.
 - **TanStack Router** (file-based, auto code-splitting) for the web app, so URLs map to files and route loaders can prefetch data ([ADR 0007](0007-web-spa-cache-first.md)).
-- Layout and rules: [structure.md](../structure.md).
+- Layout and rules: [structure.md](../guidelines/structure.md).
 
 ## Consequences
 

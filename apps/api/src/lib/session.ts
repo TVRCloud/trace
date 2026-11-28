@@ -4,6 +4,7 @@ import type { Bindings } from "../env";
 import { ErrorCode } from "@trace/shared";
 import { createAuth } from "./auth";
 import { apiError, normalizeAuthError } from "./errors";
+import { setRequestUser } from "./telemetry/request-context";
 import { TOKEN_BEARING_PATHS, isFresh, isPastMaxAge, sessionTokenFrom, withoutToken } from "./session-policy";
 
 // Fast session check (ADR 0014). Every signed-in request needs the session,
@@ -39,6 +40,7 @@ export async function readCachedSession(
   if (!cached || cached.session.token !== token) return null;
   if (isPastMaxAge(cached.session.createdAt)) return null;
 
+  setRequestUser(cached.user.id);
   return { session: cached.session, user: cached.user };
 }
 
@@ -67,7 +69,9 @@ export async function getSession(
   const data = result.response as SessionData | null;
   // The databaseHook caps expiry at 30 days; this also covers any session
   // whose expiry was set before the cap existed.
-  return data && !isPastMaxAge(data.session.createdAt) ? data : null;
+  if (!data || isPastMaxAge(data.session.createdAt)) return null;
+  setRequestUser(data.user.id);
+  return data;
 }
 
 export type AuthVariables = { user: SessionData["user"]; session: SessionData["session"] };

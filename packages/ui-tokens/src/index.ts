@@ -115,6 +115,23 @@ export const hero = {
   ink2: "#B4B4BA",
 } as const;
 
+/** Avatar discs: a pair (light stop, deep stop) picked from the name. White initials sit on both ends. */
+export const avatarGradients = [
+  ["#FF9F0A", "#FF6B00"],
+  ["#5E9BFF", "#2F6BFF"],
+  ["#BF5AF2", "#8E3FD6"],
+  ["#30D158", "#1FA84A"],
+  ["#FF6482", "#E23A5E"],
+  ["#40C8E0", "#1E9DB8"],
+] as const;
+
+/** The avatar pair for a name: same name, same colour, everywhere. */
+export function avatarGradientFor(name: string): readonly [string, string] {
+  let sum = 0;
+  for (const ch of name) sum += ch.codePointAt(0) ?? 0;
+  return avatarGradients[sum % avatarGradients.length]!;
+}
+
 /** Solid fills behind white glyphs in row icons (one per row / category). */
 export const rowColors = {
   green: "#34C759",
@@ -147,6 +164,22 @@ export const sizes = {
 
 /** Window width classes (by width, never by device). */
 export const breakpoints = { medium: 600, expanded: 840 } as const;
+
+/** App shell: tab bar and side rail (original app_shell.dart). */
+export const shell = {
+  barHeight: 64,
+  barPad: 5,
+  barMaxWidth: 420,
+  newEntrySize: 64,
+  railWidth: 76,
+  railTab: 64,
+  railInset: 12,
+  /** Room under content so the floating bar never covers it. */
+  barClearance: 112,
+  /** Large-title pages: compact bar height and the scroll distance over which the title hands over. */
+  titleBarHeight: 52,
+  titleHandover: 44,
+} as const;
 
 /** Column caps by window class; form sheet / auth card width. */
 export const layout = { contentMedium: 640, contentExpanded: 720, contentTwoColumn: 1040, sheetMaxWidth: 560 } as const;

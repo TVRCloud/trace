@@ -33,7 +33,7 @@ packages/
 docs/           Architecture, database, features, decisions
 ```
 
-Folder rules and where new code goes: [docs/structure.md](docs/structure.md).
+Folder rules and where new code goes: [docs/guidelines/structure.md](docs/guidelines/structure.md).
 
 ## Getting started
 
@@ -49,10 +49,11 @@ pnpm install
 # Needs apps/api/.env.keys (the dotenvx private key) from the owner. See docs/environment.md
 pnpm dev
 
-# API + web + mobile (Expo). Build and install the dev client once first:
-pnpm --filter @trace/mobile android
+# API + web + mobile (Expo Go, no build needed)
 pnpm dev:all
 ```
+
+**Mobile (Expo Go, no build):** install **Expo Go** on your phone (Play Store), keep it on the same Wi-Fi as the computer, run `pnpm dev:all` and scan the QR code. The app finds the local API by itself (the computer Metro runs on, port 8787), and the API listens on your network in development. Don't press `s` (development build): that needs the native build, which comes later.
 
 In the split view: arrow keys (or j/k) pick a service, `i` types into it (e.g. Expo's `a` and `r` keys), `Ctrl+z` stops typing, `Ctrl+c` stops everything. One service alone: `pnpm dev:api`, `pnpm dev:web` or `pnpm dev:mobile`.
 
@@ -82,5 +83,5 @@ Live at https://app.trace-money.workers.dev (API: https://api.trace-money.worker
 - [Environment and secrets](docs/environment.md)
 - [Conventions](docs/conventions.md): git workflow, code, database changes
 - [Bruno collection](bruno/README.md): every API endpoint, ready to send and test
-- [Design system](docs/design-system.md): tokens, the look, the rules
+- [Guidelines](docs/guidelines/README.md): [design](docs/guidelines/design.md), [structure](docs/guidelines/structure.md) and [coding](docs/guidelines/coding.md) rules every change follows
 - [Decision records](docs/adr/)

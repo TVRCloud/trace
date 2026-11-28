@@ -1,0 +1,34 @@
+info:
+  name: Who am I
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/me"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with role and permissions", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.role).to.equal("admin");
+          expect(res.body.permissions).to.include("config.write");
+        });
+        test("never cached", function () {
+          expect(res.headers["cache-control"]).to.equal("no-store");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Who am I
+
+  `GET /api/admin/me`: your role, permissions, and `stepUpUntil` (Unix ms until
+  your password confirmation lapses, or null). 401 signed out, 403 not an admin.

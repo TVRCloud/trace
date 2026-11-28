@@ -1,18 +1,21 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
-import { PASSWORD_MIN, type SignUpInput, authFormErrors, signUpSchema } from "@trace/shared";
+import { useRouter } from "@tanstack/react-router";
+import { type SignUpInput, authFormErrors, signUpSchema } from "@trace/shared";
+import { Lock, Mail, UserRound } from "lucide-react";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { InlineMessage } from "@/components/feedback/inline-message";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
-import { FormAlert } from "./form-alert";
-import { PasswordInput } from "./password-input";
-import { safeRedirect } from "@/features/auth/utils/safe-redirect";
-import { sessionQuery } from "@/features/auth/api/session-query";
+import { sessionQuery } from "../api/session-query";
+import { safeRedirect } from "../utils/safe-redirect";
+import { AuthField } from "./auth-field";
+import { PasswordChecklist } from "./password-checklist";
+import { PasswordToggle } from "./password-toggle";
+import { TrustList } from "./trust-list";
 
 const FIELDS = ["name", "email", "password"] as const;
 
@@ -20,11 +23,14 @@ export function SignUpForm({ redirect }: { redirect?: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [formError, setFormError] = useState<string>();
+  const [shake, setShake] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
   const form = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
     defaultValues: { name: "", email: "", password: "" },
     mode: "onTouched",
   });
+  const [password, email] = useWatch({ control: form.control, name: ["password", "email"] });
 
   async function onSubmit(values: SignUpInput) {
     setFormError(undefined);
@@ -35,84 +41,86 @@ export function SignUpForm({ redirect }: { redirect?: string }) {
         form.setError(name as (typeof FIELDS)[number], { message: message as string }, { shouldFocus: true });
       }
       setFormError(errors.form);
+      setShake((n) => n + 1);
       return;
     }
-    // Refetch now: the guard on /app reads the cache, which still says "signed out".
+    // Refetch now: the guard on the app routes reads the cache, which still says "signed out".
     await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 });
     router.history.push(safeRedirect(redirect));
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
-      <FormAlert message={formError} />
-      <FieldGroup className="gap-5">
-        <Controller
-          name="name"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="name">Name</FieldLabel>
-              <Input {...field} id="name" autoComplete="name" autoFocus placeholder="What should we call you?" aria-invalid={fieldState.invalid} />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        <Controller
-          name="email"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input
-                {...field}
-                id="email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                placeholder="name@example.com"
-                aria-invalid={fieldState.invalid}
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        <Controller
-          name="password"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="password">Password</FieldLabel>
-              <PasswordInput
-                {...field}
-                id="password"
-                autoComplete="new-password"
-                aria-invalid={fieldState.invalid}
-                aria-describedby="password-hint"
-              />
-              {fieldState.invalid ? (
-                <FieldError errors={[fieldState.error]} />
-              ) : (
-                <FieldDescription id="password-hint">At least {PASSWORD_MIN} characters. A short sentence works well.</FieldDescription>
+    <>
+      <form onSubmit={form.handleSubmit(onSubmit, () => setShake((n) => n + 1))} noValidate className="flex flex-col gap-6">
+        <div key={shake} className={shake ? "animate-[shake_380ms_var(--ease-settle)]" : undefined}>
+          <FieldGroup className="gap-5">
+            <InlineMessage message={formError} warn />
+            <Controller
+              name="name"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <AuthField
+                  {...field}
+                  id="name"
+                  label="Name"
+                  icon={UserRound}
+                  autoComplete="name"
+                  autoFocus
+                  placeholder="What should we call you?"
+                  error={fieldState.error?.message}
+                />
               )}
-            </Field>
+            />
+            <Controller
+              name="email"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <AuthField
+                  {...field}
+                  id="email"
+                  label="Email"
+                  icon={Mail}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="username"
+                  placeholder="name@example.com"
+                  error={fieldState.error?.message}
+                />
+              )}
+            />
+            <Controller
+              name="password"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <div className="grid gap-3">
+                  <AuthField
+                    {...field}
+                    id="password"
+                    label="Password"
+                    icon={Lock}
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    aria-describedby="password-rules"
+                    error={fieldState.error?.message}
+                    trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
+                  />
+                  <PasswordChecklist id="password-rules" password={password ?? ""} email={email ?? ""} />
+                </div>
+              )}
+            />
+          </FieldGroup>
+        </div>
+        <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? (
+            <>
+              <Spinner /> Creating your account…
+            </>
+          ) : (
+            "Create account"
           )}
-        />
-      </FieldGroup>
-      <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
-        {form.formState.isSubmitting ? (
-          <>
-            <Spinner /> Creating your account…
-          </>
-        ) : (
-          "Create account"
-        )}
-      </Button>
-      <p className="text-center text-body-sm text-ink2">
-        Already have an account?{" "}
-        <Link to="/sign-in" search={redirect ? { redirect } : {}} className="font-semibold text-link underline-offset-4 hover:underline">
-          Sign in
-        </Link>
-      </p>
-    </form>
+        </Button>
+      </form>
+      <TrustList />
+    </>
   );
 }

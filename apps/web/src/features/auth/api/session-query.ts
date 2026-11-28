@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { CLIENT_HEADER, formatClient } from "@trace/shared/telemetry";
 import type { authClient } from "@/lib/auth-client";
 
 // The session lives in TanStack Query so route guards (beforeLoad) and
@@ -14,7 +15,11 @@ export type Session = NonNullable<Awaited<ReturnType<typeof authClient.getSessio
 export const sessionQuery = queryOptions({
   queryKey: ["session"],
   queryFn: async ({ signal }): Promise<Session | null> => {
-    const res = await fetch("/api/auth/get-session", { credentials: "same-origin", signal });
+    const res = await fetch("/api/auth/get-session", {
+      credentials: "same-origin",
+      signal,
+      headers: { [CLIENT_HEADER]: formatClient("web", __APP_RELEASE__) },
+    });
     if (!res.ok) throw new Error(`Session check failed (${res.status})`);
     return (await res.json()) as Session | null;
   },

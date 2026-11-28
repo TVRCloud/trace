@@ -1,0 +1,29 @@
+info:
+  name: Admin route as a non-admin
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/me"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("401 or 403", function () {
+          expect([401, 403]).to.include(res.status);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Admin route as a non-admin
+
+  Run signed out (401 `UNAUTHORIZED`) or as a user without the admin role
+  (403 `FORBIDDEN`, "You don't have access to the admin area.").

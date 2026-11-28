@@ -1,0 +1,31 @@
+info:
+  name: Get app controls
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/config"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with values and history", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.config.auth_look).to.be.oneOf(["dark", "sheet"]);
+          bru.setVar("authLookUpdatedAt", res.body.meta.auth_look ? res.body.meta.auth_look.updatedAt : null);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Get app controls
+
+  `GET /api/admin/config` (permission `config.read`): `{ config, meta }`.
+  Saves `meta.auth_look.updatedAt` for the next request.

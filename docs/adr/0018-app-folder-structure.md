@@ -21,7 +21,7 @@ Sources compared:
 
 ## Decision
 
-The bulletproof-react layout in both apps, documented in [structure.md](../structure.md#inside-an-app-web-and-mobile).
+The bulletproof-react layout in both apps, documented in [structure.md](../guidelines/structure.md#inside-an-app-web-and-mobile).
 
 - **Layers:** shared (`components`, `hooks`, `lib`, `utils`, `config`, `types`, `theme`), then `features/<name>/` with only the subfolders it needs, then routes.
 - **Enforced in `eslint.config.js`, no extra resolver needed:**

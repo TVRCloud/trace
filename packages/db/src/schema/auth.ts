@@ -19,6 +19,12 @@ export const user = sqliteTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
   image: text("image"),
+  /**
+   * "user" or "admin" (ADR 0020). Set only in the database (pnpm admin:grant);
+   * Better Auth treats it as input: false, so sign-up and profile updates
+   * can't change it.
+   */
+  role: text("role", { enum: ["user", "admin"] }).notNull().default("user"),
   ...timestamps,
 });
 
