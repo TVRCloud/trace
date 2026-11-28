@@ -59,7 +59,8 @@ export type CaptureItem = z.infer<typeof captureItemSchema>;
 
 export const syncCapturesSchema = z.object({ items: z.array(captureItemSchema).min(1).max(SYNC_BATCH_MAX) });
 
-export type CaptureOutcome = "created" | "queued" | "duplicate";
+/** rejected: the id belongs to another account (never reused); the phone drops the item. */
+export type CaptureOutcome = "created" | "queued" | "duplicate" | "rejected";
 export type SyncResult = { id: string; outcome: CaptureOutcome; reason: CaptureReason | null; transactionId: string | null };
 
 /** A capture as Review shows it. */

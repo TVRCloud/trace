@@ -193,3 +193,15 @@ See [features.md](features.md) for the phase each one belongs to. In short:
 ## Open issues
 
 1. **Sync cursor.** Pulling changes by `updated_at` alone can miss rows written in the same millisecond. Decide before mobile sync (Phase 2): either `(updated_at, id)` as the cursor, or a per-user change counter.
+
+### `captures` (ADR 0025)
+
+A captured bank message's parsed fields; never the raw text, which stays on the phone. Unique `(user_id, content_hash)` drops duplicates. `status`: `pending` (waiting in Review, with a `reason`), `resolved` (a transaction exists: `transaction_id`), `discarded`. Columns: channel, sender, package_name, content_hash, received_at, local_date, parser_id, parser_version, confidence, type, amount (minor units), currency, last4, instrument, merchant, ref, bank_name, balance, reason, account_id (matched by digits), transaction_id, status, created_at, updated_at. Index `(user_id, status, received_at)`.
+
+### `category_rules`
+
+"Always do this for {merchant}": `match` (lower-case merchant text) → `category_id`, unique per user. A captured payment whose merchant contains `match` gets that category.
+
+### Review columns on `transactions`
+
+`source` is `manual`, `sms` or `notification`. `review_status` is `unreviewed` for captured rows until confirmed (`confirmed`), null for manual rows; partial index `(user_id, review_status)`. `capture_id` points at the capture. Migration 0006.

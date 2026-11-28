@@ -34,8 +34,8 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 | SMS capture | planned | Custom Kotlin Expo module (SMS receiver) |
 | Bank-app notification capture | planned | Same module, `NotificationListenerService` |
 | SMS parser | done | `packages/sms-parser`: port of the old app's production parser (v6): 50 bank and app parsers, OTP/promo/reminder ignore rules, mandate and fund-house notices, confidence with auto-create at 0.8; 645 fixtures. Pure TS, runs on the phone (Hermes) and Workers ([README](../packages/sms-parser/README.md)) |
-| Review inbox (reconcile) | planned | Confirm, correct or void captured transactions |
-| Categorise rules | planned | Merchant, UPI id or text → category |
+| Review inbox (reconcile) | done | ADR 0025. Web `/review` and mobile Review: "Needs review" (confirm, change category, "Always do this for {merchant}", Not mine, Mark duplicate, Confirm all) and "Couldn't match" (pick account and category to add the payment, digits remembered on the account; or discard). Badge on Transactions (web) and a card on Overview. API: `POST /api/captures/sync`, `/api/review/*`. Bruno `review/` |
+| Categorise rules | in progress | "Always do this for {merchant}" from Review saves a rule (`category_rules`); captured payments use it. A rules manager comes later |
 | Correction history | planned | Old `transaction_corrections` |
 
 ## Phase 3 — Planning

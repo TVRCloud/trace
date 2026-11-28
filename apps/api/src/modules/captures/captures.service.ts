@@ -64,11 +64,17 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
   const ctx = await context(d1, userId, unique.map((i) => i.contentHash), items.map((i) => i.id));
   const byHash = new Map(ctx.seenByHash.map((c) => [c.contentHash, c]));
   const byId = new Map(ctx.seenById.filter((c) => c.userId === userId).map((c) => [c.id, c]));
+  // An id that already belongs to someone else is refused, never reused.
+  const foreign = new Set(ctx.seenById.filter((c) => c.userId !== userId).map((c) => c.id));
   const results = new Map<string, SyncResult>();
   const captureRows: (typeof captures.$inferInsert)[] = [];
   const txRows: (typeof transactions.$inferInsert)[] = [];
 
   for (const item of items) {
+    if (foreign.has(item.id)) {
+      results.set(item.id, { id: item.id, outcome: "rejected", reason: null, transactionId: null });
+      continue;
+    }
     // A retry of something already stored: answer as before.
     const known = byId.get(item.id);
     if (known) {
@@ -137,7 +143,9 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
 
   const db = createDb(d1);
   const writes = [
-    ...(captureRows.length ? [db.insert(captures).values(captureRows).onConflictDoNothing()] : []),
+    // No "on conflict do nothing": a clash (two syncs racing) fails the whole
+    // batch, which D1 runs as one transaction, and the phone simply retries.
+    ...(captureRows.length ? [db.insert(captures).values(captureRows)] : []),
     ...txRows.map((t) => db.insert(transactions).values(t)),
   ];
   const [first, ...rest] = writes;

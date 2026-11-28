@@ -23,7 +23,7 @@ const sync = createRoute({
   responses: {
     200: {
       description: "What happened to each: created, queued for Review, or duplicate",
-      ...json(z.object({ results: z.array(z.object({ id: z.string(), outcome: z.enum(["created", "queued", "duplicate"]), reason: z.string().nullable(), transactionId: z.string().nullable() })) })),
+      ...json(z.object({ results: z.array(z.object({ id: z.string(), outcome: z.enum(["created", "queued", "duplicate", "rejected"]), reason: z.string().nullable(), transactionId: z.string().nullable() })) })),
     },
     ...errorResponses(400, 401, 403),
   },
