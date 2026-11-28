@@ -21,6 +21,8 @@ Options:
   1. It runs after Release succeeds on `main`, and only when that commit got a version tag. A ship with no feat or fix commits makes no release and no build.
   2. The app version name is the tag (e.g. `0.6.2`). The version code is the workflow's run number, which only goes up.
   3. It runs `expo prebuild`, then `./gradlew assembleRelease`, signed with the upload key.
+     - It builds for 64-bit ARM only (`-PreactNativeArchitectures=arm64-v8a`). That covers every phone of the last ~8 years, roughly halves the build time and shrinks the APK; 32-bit-only phones aren't supported.
+     - It caches Gradle between runs (`gradle/actions/setup-gradle`, written only from `main`). Together these took the build from about 22 minutes to an expected 8 to 10.
   4. JavaScript source maps go to Sentry `trace-android` (release `android@<version>`, dist `<version code>`). The app sends the same release and dist, so Android stack traces are readable.
   5. `trace-<version>-<versionCode>.apk` is attached to the GitHub release (the in-app updater reads that name, ADR 0023).
   - **Only when needed:** after a release, the build runs only if `apps/mobile`, `packages/shared`, `packages/ui-tokens` or `packages/api-client` changed since the previous release. Web- or API-only releases build nothing.
