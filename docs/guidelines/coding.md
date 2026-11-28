@@ -86,6 +86,16 @@ Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SE
 - **Expected failures** (validation, auth, not found) are values, not exceptions. Throw only for the truly unexpected; the global handlers turn it into a generic 500 and log it.
 - **Never swallow an error silently.** If ignoring one is right, say why in a short comment.
 
+### Logging and error tracking (ADR 0019)
+
+- **Report through the interface only:** `reporter.captureError(error, { route, tags, extra })` from `@/lib/telemetry/reporter`. Never import `@sentry/*` outside `lib/telemetry/`.
+- **API logs:** `log(level, "area.event", fields)` from `lib/telemetry/log`. Event names are fixed, dotted and lowercase (`auth.sign_in`, `job.failed`). Request id, user id, platform and version are added automatically.
+- **Never log or send:** passwords, tokens, cookies, emails, names, phone numbers, amounts, balances, SMS text, account, card or UPI numbers. `redact` masks these, but don't pass them in the first place.
+- **Ids only:** a user is their id. No IP addresses.
+- **What to report:** unexpected failures (5xx, bugs, crashes). Expected outcomes (4xx, validation, signed out) are handled by the UI and not reported.
+- **Account events:** an audit event for each one (add the path to `lib/telemetry/audit.ts`).
+- **New service:** a new adapter file plus the one line in `reporter.ts`, nothing else.
+
 ## 7. Config and secrets
 
 - **Env is read in one place and validated:**

@@ -39,5 +39,5 @@ export function useLaunchState() {
   }, []);
 
   const signedIn = !!session;
-  return { ready: sessionKnown && fontsReady, signedIn, seenTour: tourDone || signedIn, finishTour };
+  return { ready: sessionKnown && fontsReady, signedIn, userId: session?.user.id ?? null, seenTour: tourDone || signedIn, finishTour };
 }

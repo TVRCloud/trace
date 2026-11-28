@@ -3,6 +3,9 @@ import { createAuth } from "./lib/auth";
 import { notFound, onError } from "./lib/errors";
 import { createRouter } from "./lib/router";
 import { fastGetSession, secureAuthResponse } from "./lib/session";
+import { auditEventFor } from "./lib/telemetry/audit";
+import { log } from "./lib/telemetry/log";
+import { requestContext } from "./lib/telemetry/middleware";
 import { healthRoutes } from "./modules/health/health.routes";
 
 // The `api` Worker (ADR 0011). Browsers reach it through the `app` Worker's
@@ -12,7 +15,11 @@ import { healthRoutes } from "./modules/health/health.routes";
 // Keep the chain in one expression so AppType carries every route's types
 // to the typed client (packages/api-client).
 
-const app = createRouter()
+const root = createRouter();
+// Request id, client, user and the access log line for every request (ADR 0019).
+root.use("*", requestContext);
+
+const app = root
   .basePath("/api")
   .route("/", healthRoutes);
 
@@ -23,7 +30,10 @@ app.on(["GET", "POST"], "/auth/*", async (c) => {
     const fast = await fastGetSession(c);
     if (fast) return fast;
   }
-  return secureAuthResponse(c.req.path, await createAuth(c.env).handler(c.req.raw));
+  const response = await secureAuthResponse(c.req.path, await createAuth(c.env).handler(c.req.raw));
+  const audit = auditEventFor(c.req.path, c.req.method, response.status);
+  if (audit) log(audit.level, audit.event, { outcome: audit.outcome, status: response.status });
+  return response;
 });
 
 app.notFound(notFound);
@@ -42,3 +52,4 @@ export default {
   fetch: app.fetch,
   scheduled: runScheduledJobs,
 };
+

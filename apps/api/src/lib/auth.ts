@@ -7,6 +7,7 @@ import { createAuthMiddleware } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { createDb } from "./db";
 import { emailCheck } from "./email-check";
+import { setRequestUser } from "./telemetry/request-context";
 import type { Bindings } from "../env";
 import { hashPassword, verifyPassword } from "./password";
 import {
@@ -53,6 +54,11 @@ function buildAuth(env: Bindings) {
       before: createAuthMiddleware(async (ctx) => {
         const forced = forceRevokeOtherSessions(ctx.path, ctx.body);
         if (forced) return { context: { ...ctx, ...forced } };
+      }),
+      // Ties the audit line to the account: the new session on sign-in or
+      // sign-up, the existing one on sign-out and password changes.
+      after: createAuthMiddleware(async (ctx) => {
+        setRequestUser(ctx.context.newSession?.user.id ?? ctx.context.session?.user.id);
       }),
     },
     databaseHooks: {

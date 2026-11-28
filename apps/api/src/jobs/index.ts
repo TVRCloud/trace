@@ -1,5 +1,7 @@
 import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-types";
 import type { Bindings } from "../env";
+import { log } from "../lib/telemetry/log";
+import { createReporter } from "../lib/telemetry/reporter";
 
 /**
  * Entry point for the single Cron Trigger (every 30 minutes). Each job checks
@@ -11,5 +13,16 @@ export async function runScheduledJobs(
   _env: Bindings,
   _ctx: ExecutionContext,
 ): Promise<void> {
-  // Jobs are added here as features ship.
+  // Jobs are added here as features ship. Wrap each in runJob so a failure
+  // is logged and reported without stopping the others.
+}
+
+/** Runs one job; a failure is logged (redacted) and sent to the error tracker, and the next job still runs. */
+export async function runJob(name: string, env: Bindings, ctx: ExecutionContext, job: () => Promise<void>) {
+  try {
+    await job();
+  } catch (error) {
+    log("error", "job.failed", { job: name, error });
+    createReporter(env, (p) => ctx.waitUntil(p)).captureError(error, { route: `job:${name}`, tags: { job: name } });
+  }
 }

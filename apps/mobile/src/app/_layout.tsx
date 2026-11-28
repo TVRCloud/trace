@@ -9,15 +9,23 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useLaunchState } from "@/features/launch/hooks/use-launch-state";
 import { LaunchContext } from "@/features/launch/launch-context";
 import { SplashOverlay } from "@/features/splash/components/splash-overlay";
+import { useTelemetry } from "@/hooks/use-telemetry";
 import { useTheme } from "@/hooks/use-theme";
+import { startTelemetry } from "@/lib/telemetry/reporter";
 import { queryClient } from "@/lib/query-client";
 
 // Keep the native launch screen up until we know where to start.
 void SplashScreen.preventAutoHideAsync();
+// Error tracking from the first moment (ADR 0019); errors before it loads are queued.
+startTelemetry();
+
+/** Any screen that throws shows this instead of a blank app, and is reported. */
+export { ScreenError as ErrorBoundary } from "@/components/ui/screen-error";
 
 export default function RootLayout() {
   const { c, dark } = useTheme();
-  const { ready, signedIn, seenTour, finishTour } = useLaunchState();
+  const { ready, signedIn, userId, seenTour, finishTour } = useLaunchState();
+  useTelemetry(userId);
   const [splash, setSplash] = useState(true);
   const launch = useMemo(() => ({ finishTour }), [finishTour]);
   const hideSplash = useCallback(() => setSplash(false), []);

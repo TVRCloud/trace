@@ -12,6 +12,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 
 | Feature | Status | Notes |
 |---|---|---|
+| Logging and error tracking | done | ADR 0019. API: request id, user id, platform and version on every redacted log line; audit events for account actions; crashes to Sentry via a fetch envelope. Web and Android: Sentry behind one switchable `ErrorReporter`, crash screens with a reference, user id only. Needs the Sentry DSNs set to start sending |
 | App navigation shell | done | Mobile: original tab shell (glass tab bar with scrubbing, side rail, large-title pages, New entry). Web: sidebar from 1024 px, app-style bottom tab bar below. Placeholder pages for every section |
 | Landing page (web) | done | `/`: hero, how it works, features, privacy, call to action; light and dark (ADR 0017) |
 | Sign-up, sign-in, sign-out, password reset | in progress | Better Auth email and password. API done and hardened (ADR 0014–0016; Bruno `auth/`). Web UI done (`/sign-up`, `/sign-in`, guarded `/app`). Mobile UI built (splash, first-run tour, stepped sign-up with an email-taken check at the email step via `POST /api/auth/sign-up/check-email`, sign-in, home placeholder); bundles and the API side is verified, on-device run pending (emulator image broken). Password reset needs an email provider (open: Cloudflare Email or Resend) |
