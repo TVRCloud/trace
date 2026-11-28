@@ -4,6 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useLaunchState } from "@/features/launch/hooks/use-launch-state";
 import { LaunchContext } from "@/features/launch/launch-context";
@@ -24,20 +25,27 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <LaunchContext.Provider value={launch}>
           <View style={{ flex: 1, backgroundColor: c.bg }}>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "fade" }}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }}>
               <Stack.Protected guard={!seenTour}>
-                <Stack.Screen name="welcome" />
+                <Stack.Screen name="welcome" options={{ animation: "fade" }} />
               </Stack.Protected>
               <Stack.Protected guard={seenTour && !signedIn}>
-                <Stack.Screen name="sign-up" />
-                <Stack.Screen name="sign-in" />
+                <Stack.Screen name="sign-up" options={{ animation: "fade" }} />
+                <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
               </Stack.Protected>
+              {/* Signed in: the three tabs, with Review, Plan, Profile and Alerts pushed over them. */}
               <Stack.Protected guard={signedIn}>
-                <Stack.Screen name="index" />
+                <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+                <Stack.Screen name="review" />
+                <Stack.Screen name="plan" />
+                <Stack.Screen name="profile" />
+                <Stack.Screen name="alerts" />
+                <Stack.Screen name="new-entry" options={{ presentation: "formSheet", sheetAllowedDetents: [0.94], sheetGrabberVisible: true, animation: "slide_from_bottom" }} />
               </Stack.Protected>
             </Stack>
             {splash && <SplashOverlay onDone={hideSplash} />}
@@ -46,5 +54,6 @@ export default function RootLayout() {
         </LaunchContext.Provider>
       </QueryClientProvider>
     </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

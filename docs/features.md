@@ -12,6 +12,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 
 | Feature | Status | Notes |
 |---|---|---|
+| App navigation shell | done | Mobile: original tab shell (glass tab bar with scrubbing, side rail, large-title pages, New entry). Web: sidebar from 1024 px, app-style bottom tab bar below. Placeholder pages for every section |
 | Landing page (web) | done | `/`: hero, how it works, features, privacy, call to action; light and dark (ADR 0017) |
 | Sign-up, sign-in, sign-out, password reset | in progress | Better Auth email and password. API done and hardened (ADR 0014–0016; Bruno `auth/`). Web UI done (`/sign-up`, `/sign-in`, guarded `/app`). Mobile UI built (splash, first-run tour, sign-up, sign-in, home placeholder; ports the original app); bundles and the API side is verified, on-device run pending (emulator image broken). Password reset needs an email provider (open: Cloudflare Email or Resend) |
 | User settings | planned | Base currency, time zone, week start |

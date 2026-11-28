@@ -78,7 +78,34 @@ Rules:
 - One column with a gutter of 16 (24 on full-screen pages such as the tour and auth); content is capped at `layout.contentMedium` on wide screens.
 - Respect safe areas (`SafeAreaView`), the keyboard (`KeyboardAvoidingView` plus a scrolling form), and 200% text: let it scroll, never clip.
 
-## 7. Components
+## 7. Navigation
+
+The same mental model everywhere: **three tabs** (Overview, Transactions, Accounts), a **New entry** button, and secondary sections (Review, Plan, Settings/Profile) opened from Overview or the account menu.
+
+**Mobile app** (the original app's shell, ported):
+
+| Window | Navigation |
+|---|---|
+| Under 600 | A floating glass tab bar (64 tall, maximum 420 wide) with the round 64 New entry button beside it. The tinted pill springs to the active tab and stretches while it travels. Press and drag along the bar to scrub: a tick per tab, and the tab changes on release. Bar and button slide away while scrolling down and return on scroll up or at the top |
+| 600 and up | A glass side rail at the left edge, vertically centred, with the New entry button under it |
+| Every tab root | `LargeTitleScreen`: a large title that hands over to a blurred compact bar within 44 of scroll; the Alerts bell and the profile avatar on the right |
+| Pushed pages | Review, Plan, Profile, Alerts: the same screen with `back`; New entry opens as a sheet |
+| Android back | On a tab, back goes to Overview; on Overview, "Press back again to exit" |
+
+**Web** (designed for the browser):
+
+| Window | Navigation |
+|---|---|
+| 1024 px and up | A floating sidebar (fluid width) in the Graphite look: brand, New entry, "Money" (the three tabs), "Tools" (Review with its count, Plan), and the account menu at the foot. Collapses to icons (⌘B) |
+| Under 1024 px | **The app's layout, not a squeezed dashboard:** the floating glass bottom tab bar with the round New entry button, large page titles, and the account avatar in the page header |
+| Every page | `PageHeader` (large title, optional subtitle, actions) inside the fluid `page` container |
+
+Rules:
+- Destinations are defined once: `components/navigation/nav-items.ts` (web) and `components/navigation/tabs.ts` (mobile). Add a section there, not in a component.
+- The New entry content and sign-out come from features through the `_app` route (web) or the routes (mobile); the shell stays feature-free.
+- Menus and dialogs that aren't visible at first paint load on first use (the account menu, the New entry dialog).
+
+## 8. Components
 
 Use what exists before building something new. Web builds from shadcn primitives (add them with `pnpm exec shadcn add <name>` in `apps/web`, then restyle to tokens).
 
@@ -92,7 +119,13 @@ Use what exists before building something new. Web builds from shadcn primitives
 | The bold surface | `HeroCard` | `HeroCard` |
 | Brand | `BrandMark`, `BrandLockup` | `BrandMark` |
 | Category icon | (later) | `CategoryTile` |
-| Theme switch | `ThemeToggle` | Follows the system |
+| Theme switch | `ThemeToggle` (landing, auth); account menu and Settings in the app | Follows the system |
+| Page frame | `AppShell` + `PageHeader` | `TabShell` + `LargeTitleScreen` |
+| Empty state | `EmptyState` (`components/feedback`) | `EmptyState` (`components/ui`) |
+| Tappable row | link card (Overview) | `ListRow` |
+| Avatar | `UserAvatar` | `ProfileAvatar` |
+
+After `pnpm exec shadcn add`, change its `import { cn } from "cn"` to `@/lib/utils`, and answer **no** to overwriting our restyled primitives.
 
 Adding a component:
 1. Place it per [structure.md](structure.md): shared goes in `components/`, single-feature in `features/<f>/components/`.
@@ -100,7 +133,7 @@ Adding a component:
 3. Give it a label when an icon or colour carries meaning.
 4. Make sure it works in light and dark, at 200% text, and at phone width.
 
-## 8. States
+## 9. States
 
 Every data view designs all of these:
 
@@ -113,7 +146,7 @@ Every data view designs all of these:
 | Disabled | 50% opacity, still readable, with a reason when it isn't obvious |
 | Focus | Visible ring (`ring-ring/40`, the ember) on every interactive element |
 
-## 9. Forms
+## 10. Forms
 
 - Rules come from `@trace/shared` (zod schemas), so web, mobile and server agree.
 - **Validation:**
@@ -126,7 +159,7 @@ Every data view designs all of these:
 - **Submit:** the button shows progress and is disabled while submitting.
 - **Wording:** messages say how to fix the problem ("Use at least 10 characters").
 
-## 10. Motion
+## 11. Motion
 
 - **Tokens:** `fast` 140 ms, `base` 260 ms, `slow` 520 ms. Easing is `settle` (no overshoot) by default; `spring` only after a flick.
 - **Behaviour:**
@@ -137,13 +170,13 @@ Every data view designs all of these:
   - Mobile: `useReducedMotion()`. Loops hold their final frame, and transitions become short fades.
 - **Haptics (mobile):** only on meaningful moments (`Haptics.select`, `success`, `warn`), never on scroll.
 
-## 11. Icons and imagery
+## 12. Icons and imagery
 
 - **Lucide** everywhere (`lucide-react`, `lucide-react-native`), stroke 2–2.4.
 - **Decorative icons** get `aria-hidden` (web) or `importantForAccessibility="no"` (mobile). Icon-only buttons need a label.
 - **Brand mark:** drawn in code (SVG), never a bitmap, except the native splash PNG, which is rendered from the same SVG.
 
-## 12. Accessibility checklist
+## 13. Accessibility checklist
 
 - [ ] Contrast at least 4.5:1 for text (tested tokens only).
 - [ ] Every control is reachable by keyboard (web) and has a visible focus ring.
@@ -153,7 +186,7 @@ Every data view designs all of these:
 - [ ] Reduced motion honoured.
 - [ ] Meaning never depends on colour alone.
 
-## 13. Copy and voice
+## 14. Copy and voice
 
 - Plain, short and friendly; second person ("your money").
 - Say what the person gets or should do; no jargon ("session", "token", "API") in the UI.
@@ -162,7 +195,7 @@ Every data view designs all of these:
   - Dates are day-first.
 - Errors don't blame: "That email and password don't match", not "Invalid credentials".
 
-## 14. Changing the design system
+## 15. Changing the design system
 
 | I want to… | Edit | Then |
 |---|---|---|
@@ -176,6 +209,6 @@ Every data view designs all of these:
 - [ ] Tokens only: no raw colours, no pixel widths or font sizes (web).
 - [ ] Light and dark checked; 360 px and wide screens checked (web); 200% text checked (mobile).
 - [ ] Loading, empty and error states designed.
-- [ ] Accessibility checklist (section 12) passes.
+- [ ] Accessibility checklist (section 13) passes.
 - [ ] Mobile matches the original screen, or the difference is noted.
 - [ ] First-load JavaScript is within budget (`pnpm --filter @trace/web build`).

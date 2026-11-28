@@ -109,13 +109,17 @@ Only create a folder when something goes in it.
 - `routes/` holds TanStack Router file routes (`_auth`, `_app` pathless layouts; `routeTree.gen.ts` is generated and committed).
 - `app/router.ts` and `app/provider.tsx` wire the app. `main.tsx` mounts it, and `worker.ts` is the `app` Worker.
 - `lib/utils.ts` (`cn`) keeps its shadcn name so the shadcn CLI still works.
-- Features today: `auth` (session query, forms, sign-out), `landing` (one file per section), `overview` (placeholder).
+- Routes: `/` (landing), `/sign-in`, `/sign-up` (`_auth`), and, signed in (`_app`): `/overview`, `/transactions`, `/accounts`, `/review`, `/plan`, `/settings`. `/app` redirects to `/overview`.
+- Shell: `components/layout/app-shell.tsx` (sidebar from 1024 px, bottom tab bar under it), `page-header.tsx`, `components/navigation/` (nav items, sidebar, bottom tab bar, account menu).
+- Features today: `auth`, `landing`, `overview`, `transactions`, `accounts`, `review`, `plan`, `settings`, `entry` (most are placeholders until Phase 1).
 
 ### apps/mobile specifics
 
 - `app/` holds Expo Router routes only; anything else there would become a route. `_layout.tsx` = providers + `Stack.Protected` guards.
 - `theme/typography.ts` holds font family and type-scale helpers on top of `@trace/ui-tokens`.
-- Features today: `launch` (start-up state, tour flag, splash hand-off), `splash`, `onboarding` (tour pages and visuals), `auth`, `home` (placeholder).
+- Routes: `welcome`, `sign-up`, `sign-in`; signed in: `(tabs)/` with `index` (Overview), `activity` (Transactions), `accounts`; pushed over them: `review`, `plan`, `profile`, `alerts`; `new-entry` (sheet).
+- Shell: `components/navigation/` (tab shell, glass tab bar, side rail, New entry button, bar buttons, bar visibility), `components/layout/large-title-screen.tsx`.
+- Features today: `launch`, `splash`, `onboarding`, `auth`, `overview`, `transactions`, `accounts`, `review`, `plan`, `profile`, `alerts`, `entry` (most are placeholders until Phase 1).
 - Native modules (Phase 2: SMS and notification capture, Kotlin) go in `modules/` at the app root.
 
 ## Where new code goes

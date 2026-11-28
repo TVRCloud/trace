@@ -30,7 +30,7 @@ export function HeroSection({ signedIn }: { signedIn: boolean }) {
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             {signedIn ? (
               <Button asChild size="lg">
-                <Link to="/app">
+                <Link to="/overview">
                   Open Trace <ArrowRight />
                 </Link>
               </Button>

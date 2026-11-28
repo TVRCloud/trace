@@ -46,3 +46,11 @@ describe("contrast (4.5:1 for text, both themes)", () => {
     }
   }
 });
+
+describe("avatarGradientFor", () => {
+  it("picks the same pair for the same name", async () => {
+    const { avatarGradientFor } = await import("./index.ts");
+    expect(avatarGradientFor("Asha")).toEqual(avatarGradientFor("Asha"));
+    expect(avatarGradientFor("")).toHaveLength(2);
+  });
+});

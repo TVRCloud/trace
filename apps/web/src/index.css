@@ -35,6 +35,15 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
   /* Trace roles beyond shadcn's */
   --color-card2: var(--t-card2);
   --color-ink: var(--t-ink);
@@ -153,6 +162,14 @@
   --input: var(--t-line);
   --ring: var(--t-link);
   --radius: var(--t-radius-sm);
+  --sidebar: var(--t-card);
+  --sidebar-foreground: var(--t-ink);
+  --sidebar-primary: var(--t-primary);
+  --sidebar-primary-foreground: var(--t-on-primary);
+  --sidebar-accent: var(--t-card2);
+  --sidebar-accent-foreground: var(--t-ink);
+  --sidebar-border: var(--t-line2);
+  --sidebar-ring: var(--t-link);
 }
 
 @layer base {

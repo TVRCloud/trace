@@ -14,7 +14,7 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
           <ThemeToggle />
           {signedIn ? (
             <Button asChild>
-              <Link to="/app">Open Trace</Link>
+              <Link to="/overview">Open Trace</Link>
             </Button>
           ) : (
             <>
