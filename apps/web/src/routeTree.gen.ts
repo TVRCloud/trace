@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppReviewRouteImport } from './routes/_app/review'
@@ -44,6 +45,11 @@ const AuthRoute = AuthRouteImport.update({
 const AppAdminRoute = AppAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCategoriesRoute = AppCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOverviewRoute = AppOverviewRouteImport.update({
@@ -120,6 +126,7 @@ const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AppAdminRouteWithChildren
+  '/categories': typeof AppCategoriesRoute
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
   '/review': typeof AppReviewRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/categories': typeof AppCategoriesRoute
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
   '/review': typeof AppReviewRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_app/admin': typeof AppAdminRouteWithChildren
+  '/_app/categories': typeof AppCategoriesRoute
   '/_app/overview': typeof AppOverviewRoute
   '/_app/plan': typeof AppPlanRoute
   '/_app/review': typeof AppReviewRoute
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/categories'
     | '/overview'
     | '/plan'
     | '/review'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/categories'
     | '/overview'
     | '/plan'
     | '/review'
@@ -215,6 +226,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_auth'
     | '/_app/admin'
+    | '/_app/categories'
     | '/_app/overview'
     | '/_app/plan'
     | '/_app/review'
@@ -266,6 +278,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AppAdminRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/categories': {
+      id: '/_app/categories'
+      path: '/categories'
+      fullPath: '/categories'
+      preLoaderRoute: typeof AppCategoriesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/overview': {
@@ -389,6 +408,7 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
+  AppCategoriesRoute: typeof AppCategoriesRoute
   AppOverviewRoute: typeof AppOverviewRoute
   AppPlanRoute: typeof AppPlanRoute
   AppReviewRoute: typeof AppReviewRoute
@@ -400,6 +420,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
+  AppCategoriesRoute: AppCategoriesRoute,
   AppOverviewRoute: AppOverviewRoute,
   AppPlanRoute: AppPlanRoute,
   AppReviewRoute: AppReviewRoute,

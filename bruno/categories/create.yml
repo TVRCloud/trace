@@ -1,0 +1,46 @@
+info:
+  name: Add a category
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/categories"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{categoryId}}",
+        "kind": "expense",
+        "name": "Bruno {{categoryStamp}}",
+        "icon": "paw",
+        "color": "teal"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("categoryId", require("crypto").randomUUID());
+        bru.setVar("categoryStamp", String(Date.now()));
+    - type: tests
+      code: |-
+        test("201 created", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body).to.include({ id: bru.getVar("categoryId"), kind: "expense", icon: "paw", color: "teal" });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Add a category
+  
+  `POST /api/categories` with an app-made `id`, `kind`, `name`, optional `icon` and `color` (token keys). 409 `CONFLICT` for a name you already use for that kind.

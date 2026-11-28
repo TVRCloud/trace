@@ -104,10 +104,10 @@ Index: `(user_id, digits)` for matching a message to an account.
 | kind | text: `expense`, `income` | |
 | name | text | |
 | parent_id | text → categories, nullable | One level of subcategory |
-| icon | text, nullable | |
-| color | text, nullable | |
+| icon | text, nullable | An icon key (`CATEGORY_ICONS`); each app maps it to Lucide |
+| color | text, nullable | A `rowColors` token key |
 | sort_order | integer, default 0 | |
-| archived_at | integer ms, nullable | |
+| archived_at | integer ms, nullable | Out of pickers, kept for history; never deleted |
 | created_at, updated_at, deleted_at | integer ms | |
 
 Unique names among live rows: `(user_id, kind, name)` for top-level categories and `(user_id, parent_id, name)` for subcategories. Two indexes because SQLite treats NULL parent ids as all different. A default set is created at sign-up (Phase 1 feature work).

@@ -1,0 +1,36 @@
+info:
+  name: Change a missing category
+  type: http
+  seq: 2
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/categories/0195f3a0-0000-7000-8000-00000000dead"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "name": "Nope" }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("404 NOT_FOUND", function () {
+          expect(res.status).to.equal(404);
+          expect(res.body.code).to.equal("NOT_FOUND");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Change a missing category
+  
+  An id you don't own: 404.

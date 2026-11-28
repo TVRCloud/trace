@@ -1,5 +1,6 @@
 import { CheckUpdatesRow } from "@/features/app-update/components/check-updates-row";
 import { ProfileScreen } from "@/features/profile/components/profile-screen";
+import { CategoriesRow } from "@/features/categories/components/categories-row";
 import { PreferencesRow } from "@/features/settings/components/preferences-row";
 
 export default function Profile() {
@@ -8,6 +9,7 @@ export default function Profile() {
       rows={
         <>
           <PreferencesRow />
+          <CategoriesRow />
           <CheckUpdatesRow />
         </>
       }

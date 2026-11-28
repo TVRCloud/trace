@@ -1,0 +1,12 @@
+info:
+  name: categories
+  type: folder
+  seq: 8
+
+docs: |-
+  # categories
+
+  Expense and income categories (issue #19). Defaults (Food, Groceries, ...,
+  Salary, Other income) are made at sign-up. Run signed in. Order: list, add,
+  rename, archive. Categories are never deleted (transactions point at them),
+  so each run leaves one archived "Bruno ..." category.
