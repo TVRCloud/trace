@@ -1,11 +1,15 @@
 import { fixed, hero } from "@trace/ui-tokens";
 import { StyleSheet, useWindowDimensions } from "react-native";
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, LinearGradient, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
+
+/** Spacing of the dot grid, in points. */
+const GRID = 12;
 
 /**
  * The auth screens' ground (direction C): graphite in both themes with warm
- * ember light high on the right and cool slate light low on the left: one
- * smooth premium surface, no grain.
+ * ember light high on the right, cool slate light low on the left, and an
+ * even grid of faint dots over it (mock-up C). A regular grid, not random
+ * grain.
  */
 export function AuthBackdrop() {
   const { width: w, height: h } = useWindowDimensions();
@@ -24,10 +28,14 @@ export function AuthBackdrop() {
           <Stop offset="0" stopColor={fixed.glowSlate} stopOpacity={0.35} />
           <Stop offset="1" stopColor={fixed.glowSlate} stopOpacity={0} />
         </RadialGradient>
+        <Pattern id="dots" width={GRID} height={GRID} patternUnits="userSpaceOnUse">
+          <Circle cx={GRID / 2} cy={GRID / 2} r={0.9} fill={fixed.white} fillOpacity={0.08} />
+        </Pattern>
       </Defs>
       <Rect width={w} height={h} fill="url(#base)" />
       <Rect width={w} height={h} fill="url(#ember)" />
       <Rect width={w} height={h} fill="url(#slate)" />
+      <Rect width={w} height={h} fill="url(#dots)" />
     </Svg>
   );
 }

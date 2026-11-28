@@ -170,7 +170,7 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
 
 **Sign-in and sign-up** (the pattern every account form follows):
 - **Look (mobile): two looks, picked by the `auth_look` app control (ADR 0020), each exactly one mock-up, never mixed.** `AuthLayout` renders the chosen one, and the screen keeps it while open.
-  - **`dark` (C, "dark premium", default):** always dark whatever the system setting (`SchemeContext` forced to dark, light status bar). Smooth graphite gradient with ember light top right and slate light bottom left, no grain (`AuthBackdrop`). A big left-aligned greeting or question (`largeTitle` at 38, "Welcome / back."). `TextField glass` fields straight on the ground.
+  - **`dark` (C, "dark premium", default):** always dark whatever the system setting (`SchemeContext` forced to dark, light status bar). Graphite gradient with ember light top right, slate light bottom left, and an even grid of faint dots (12 pt, white 8%; `AuthBackdrop`). A big left-aligned greeting or question (`largeTitle` at 38, "Welcome / back."). `TextField glass` fields straight on the ground.
   - **`sheet` (D, "light with sheet"):** follows the system theme. A tilted graphite "spent this month" card with ember rings on top (`AuthVisual`, smaller on sign-up steps), then the form in a `card` squircle sheet (`radii.xl`) with a `title1` heading.
   - **Both:** brand mark (or back chevron) top left; segmented step progress on sign-up. The main button is the primary, pinned above the keyboard, with the mode link under it.
   - **Sign in:** both fields on one screen, so a password manager fills them together.
