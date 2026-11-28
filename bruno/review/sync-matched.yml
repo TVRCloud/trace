@@ -1,0 +1,59 @@
+info:
+  name: Send a matched message
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/captures/sync"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [
+          {
+            "id": "{{captureId}}",
+            "channel": "sms",
+            "sender": "VM-HDFCBK",
+            "packageName": null,
+            "contentHash": "{{captureHash}}",
+            "receivedAt": 1795900000000,
+            "localDate": "2026-11-29",
+            "parse": {
+              "kind": "money", "parserId": "hdfc", "parserVersion": 6, "confidence": 0.95,
+              "type": "expense", "amount": 45000, "currency": "INR", "last4": "4321", "instrument": "account",
+              "merchant": "BRUNO MART", "ref": null, "bankName": "HDFC Bank", "occurredAt": null,
+              "atm": false, "cardPayment": false, "balance": null
+            }
+          }
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("captureId", require("crypto").randomUUID());
+        bru.setVar("captureHash", require("crypto").randomBytes(32).toString("hex"));
+    - type: tests
+      code: |-
+        test("200 created", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.results[0]).to.include({ outcome: "created" });
+          bru.setVar("reviewTxId", res.body.results[0].transactionId);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Send a matched message
+  
+  `POST /api/captures/sync` with up to 50 items: parsed fields and a SHA-256 `contentHash`, never the text. Confident rupee money with an account matching `last4` becomes an unreviewed transaction.

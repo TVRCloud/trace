@@ -2,6 +2,7 @@ import { newId } from "@trace/shared";
 import { ACCOUNT_COLORS, ACCOUNT_TYPES, CARD_NETWORKS } from "@trace/shared/accounts";
 import { CATEGORY_ICONS, CATEGORY_KINDS } from "@trace/shared/categories";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
+import { CAPTURE_CHANNELS, CAPTURE_REASONS } from "@trace/shared/captures";
 import { sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
@@ -9,6 +10,7 @@ import {
   index,
   integer,
   primaryKey,
+  real,
   sqliteTable,
   text,
   uniqueIndex,
@@ -41,7 +43,8 @@ const timestamps = {
 
 const live = sql`deleted_at is null`;
 
-export const TRANSACTION_SOURCES = ["manual"] as const;
+export const TRANSACTION_SOURCES = ["manual", "sms", "notification"] as const;
+export const REVIEW_STATUSES = ["unreviewed", "confirmed"] as const;
 
 export const userSettings = sqliteTable("user_settings", {
   userId: text("user_id")
@@ -179,6 +182,10 @@ export const transactions = sqliteTable(
     payee: text("payee"),
     note: text("note"),
     source: text("source", { enum: TRANSACTION_SOURCES }).notNull().default("manual"),
+    /** Captured rows start unreviewed until confirmed in Review; manual rows are null (ADR 0025). */
+    reviewStatus: text("review_status", { enum: REVIEW_STATUSES }),
+    /** The capture this row came from. */
+    captureId: text("capture_id"),
     ...timestamps,
   },
   (t) => [
@@ -188,6 +195,7 @@ export const transactions = sqliteTable(
     index("transactions_user_to_account_idx").on(t.userId, t.toAccountId),
     index("transactions_user_category_idx").on(t.userId, t.categoryId, t.localDate),
     index("transactions_user_updated_idx").on(t.userId, t.updatedAt),
+    index("transactions_user_review_idx").on(t.userId, t.reviewStatus).where(sql`review_status is not null and deleted_at is null`),
     check("transactions_amount_check", sql`${t.amount} > 0`),
     check("transactions_type_check", sql`${t.type} in ('expense', 'income', 'transfer')`),
     check(
@@ -223,6 +231,71 @@ export const budgets = sqliteTable(
     check("budgets_alert_check", sql`${t.alertPercent} between 1 and 100`),
     check("budgets_month_check", sql`${t.month} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]'`),
   ],
+);
+
+/**
+ * A captured bank message's parsed fields (ADR 0025): never the raw text.
+ * Duplicates are dropped by content hash. A capture either made a
+ * transaction or waits in Review ("Couldn't match") with a reason.
+ */
+export const captures = sqliteTable(
+  "captures",
+  {
+    id: text("id").primaryKey(),
+    userId: userId(),
+    channel: text("channel", { enum: CAPTURE_CHANNELS }).notNull(),
+    sender: text("sender"),
+    packageName: text("package_name"),
+    contentHash: text("content_hash").notNull(),
+    receivedAt: integer("received_at").notNull(),
+    localDate: text("local_date").notNull(),
+    parserId: text("parser_id").notNull(),
+    parserVersion: integer("parser_version").notNull(),
+    confidence: real("confidence").notNull(),
+    type: text("type", { enum: ["expense", "income"] }),
+    amount: integer("amount"),
+    currency: text("currency"),
+    last4: text("last4"),
+    instrument: text("instrument", { enum: ["card", "account"] }),
+    merchant: text("merchant"),
+    ref: text("ref"),
+    bankName: text("bank_name"),
+    balance: integer("balance"),
+    reason: text("reason", { enum: CAPTURE_REASONS }),
+    accountId: text("account_id").references(() => accounts.id),
+    transactionId: text("transaction_id"),
+    /** pending: waiting in Review; resolved: a transaction exists; discarded: the person removed it. */
+    status: text("status", { enum: ["pending", "resolved", "discarded"] }).notNull(),
+    createdAt: integer("created_at")
+      .notNull()
+      .$defaultFn(() => Date.now()),
+    updatedAt: integer("updated_at")
+      .notNull()
+      .$defaultFn(() => Date.now())
+      .$onUpdateFn(() => Date.now()),
+  },
+  (t) => [
+    uniqueIndex("captures_user_hash_uq").on(t.userId, t.contentHash),
+    index("captures_user_status_idx").on(t.userId, t.status, t.receivedAt),
+  ],
+);
+
+/** "Always do this for {merchant}": a captured payment whose merchant matches gets this category. */
+export const categoryRules = sqliteTable(
+  "category_rules",
+  {
+    id: id(),
+    userId: userId(),
+    /** merchantKey(): lower case, single spaces. */
+    match: text("match").notNull(),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => categories.id),
+    createdAt: integer("created_at")
+      .notNull()
+      .$defaultFn(() => Date.now()),
+  },
+  (t) => [uniqueIndex("category_rules_user_match_uq").on(t.userId, t.match)],
 );
 
 /**

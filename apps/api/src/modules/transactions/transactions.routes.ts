@@ -23,6 +23,7 @@ const TransactionSchema = z
     payee: z.string().nullable(),
     note: z.string().nullable(),
     source: z.string(),
+    reviewStatus: z.enum(["unreviewed", "confirmed"]).nullable(),
     createdAt: z.number(),
     updatedAt: z.number(),
   })

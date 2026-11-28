@@ -1,0 +1,14 @@
+info:
+  name: review
+  type: folder
+  seq: 12
+
+docs: |-
+  # review
+
+  Captured bank messages and the Review inbox (ADR 0025). The phone sends
+  parsed fields only, never the message text. Run signed in, in order: a
+  test account with digits 4321, a matched message (becomes a transaction),
+  the same message again (duplicate), the inbox, confirm, an unmatched
+  message (waits), resolve it, another one, discard it, then archive the
+  test account.

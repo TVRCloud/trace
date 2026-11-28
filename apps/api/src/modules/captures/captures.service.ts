@@ -1,0 +1,146 @@
+import type { D1Database } from "@cloudflare/workers-types";
+import { accountCards, accountMatchDigits, accounts, captures, categories, categoryRules, transactions } from "@trace/db";
+import { type Capture, type CaptureItem, type SyncResult, captureDecision } from "@trace/shared/captures";
+import { newId } from "@trace/shared/id";
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import { createDb } from "../../lib/db";
+import { matchAccount, matchRule, uniqueByHash } from "./captures.utils";
+
+// Capture ingest (ADR 0025): one batch from the phone, one D1 batch of reads
+// and one of writes. Each message becomes a transaction, waits in Review, or
+// is a duplicate.
+
+type CaptureRow = typeof captures.$inferSelect;
+
+export function toCapture(r: CaptureRow): Capture {
+  return {
+    id: r.id,
+    channel: r.channel,
+    sender: r.sender,
+    packageName: r.packageName,
+    receivedAt: r.receivedAt,
+    localDate: r.localDate,
+    type: r.type ?? null,
+    amount: r.amount ?? null,
+    currency: r.currency ?? null,
+    last4: r.last4 ?? null,
+    merchant: r.merchant ?? null,
+    bankName: r.bankName ?? null,
+    reason: r.reason ?? null,
+    accountId: r.accountId ?? null,
+    transactionId: r.transactionId ?? null,
+  };
+}
+
+/** Everything ingest needs about you, in one round trip. */
+async function context(d1: D1Database, userId: string, hashes: string[], ids: string[]) {
+  const db = createDb(d1);
+  const [seenByHash, seenById, live, digits, cards, rules, cats] = await db.batch([
+    db.select().from(captures).where(and(eq(captures.userId, userId), inArray(captures.contentHash, hashes))),
+    db.select().from(captures).where(inArray(captures.id, ids)),
+    db
+      .select({ id: accounts.id, type: accounts.type })
+      .from(accounts)
+      .where(and(eq(accounts.userId, userId), isNull(accounts.deletedAt), isNull(accounts.archivedAt))),
+    db.select().from(accountMatchDigits).where(eq(accountMatchDigits.userId, userId)),
+    db.select({ accountId: accountCards.accountId, lastFour: accountCards.lastFour }).from(accountCards).where(eq(accountCards.userId, userId)),
+    db.select({ match: categoryRules.match, categoryId: categoryRules.categoryId }).from(categoryRules).where(eq(categoryRules.userId, userId)),
+    db
+      .select({ id: categories.id, kind: categories.kind, name: categories.name })
+      .from(categories)
+      .where(and(eq(categories.userId, userId), isNull(categories.deletedAt), isNull(categories.archivedAt))),
+  ]);
+  const withDigits = live.map((a) => ({
+    ...a,
+    digits: [...digits.filter((d) => d.accountId === a.id).map((d) => d.digits), ...cards.filter((c) => c.accountId === a.id && c.lastFour).map((c) => c.lastFour!)],
+  }));
+  const fallback = (kind: "expense" | "income") =>
+    cats.find((c) => c.kind === kind && c.name === (kind === "expense" ? "Other" : "Other income"))?.id ?? cats.find((c) => c.kind === kind)?.id ?? null;
+  return { seenByHash, seenById, accounts: withDigits, rules, fallback, cashAccounts: live.filter((a) => a.type === "cash") };
+}
+
+export async function syncCaptures(d1: D1Database, userId: string, items: CaptureItem[]): Promise<SyncResult[]> {
+  const unique = uniqueByHash(items);
+  const ctx = await context(d1, userId, unique.map((i) => i.contentHash), items.map((i) => i.id));
+  const byHash = new Map(ctx.seenByHash.map((c) => [c.contentHash, c]));
+  const byId = new Map(ctx.seenById.filter((c) => c.userId === userId).map((c) => [c.id, c]));
+  const results = new Map<string, SyncResult>();
+  const captureRows: (typeof captures.$inferInsert)[] = [];
+  const txRows: (typeof transactions.$inferInsert)[] = [];
+
+  for (const item of items) {
+    // A retry of something already stored: answer as before.
+    const known = byId.get(item.id);
+    if (known) {
+      results.set(item.id, { id: item.id, outcome: known.transactionId ? "created" : "queued", reason: known.reason ?? null, transactionId: known.transactionId ?? null });
+      continue;
+    }
+    const dupe = byHash.get(item.contentHash);
+    if (dupe || !unique.includes(item)) {
+      results.set(item.id, { id: item.id, outcome: "duplicate", reason: null, transactionId: dupe?.transactionId ?? null });
+      continue;
+    }
+    const p = item.parse;
+    const decision = captureDecision(p);
+    const accountId = matchAccount(ctx.accounts, p.last4);
+    // A cash withdrawal moves money to your one cash account (old ingest).
+    const cash = p.atm && p.type === "expense" && ctx.cashAccounts.length === 1 && ctx.cashAccounts[0]!.id !== accountId ? ctx.cashAccounts[0]!.id : null;
+    const categoryId = cash || !p.type ? null : (matchRule(ctx.rules, p.merchant) ?? ctx.fallback(p.type));
+    const create = decision.create && !!accountId && (!!cash || !!categoryId);
+    const reason = decision.reason ?? (accountId ? "low_confidence" : "no_matching_account");
+    const transactionId = create ? newId() : null;
+    if (create && transactionId && accountId && p.type && p.amount) {
+      txRows.push({
+        id: transactionId,
+        userId,
+        type: cash ? "transfer" : p.type,
+        amount: p.amount,
+        accountId,
+        toAccountId: cash,
+        categoryId,
+        occurredAt: p.occurredAt ?? item.receivedAt,
+        localDate: item.localDate,
+        payee: p.merchant,
+        source: item.channel,
+        reviewStatus: "unreviewed",
+        captureId: item.id,
+      });
+    }
+    captureRows.push({
+      id: item.id,
+      userId,
+      channel: item.channel,
+      sender: item.sender,
+      packageName: item.packageName,
+      contentHash: item.contentHash,
+      receivedAt: item.receivedAt,
+      localDate: item.localDate,
+      parserId: p.parserId,
+      parserVersion: p.parserVersion,
+      confidence: p.confidence,
+      type: p.type,
+      amount: p.amount,
+      currency: p.currency,
+      last4: p.last4,
+      instrument: p.instrument,
+      merchant: p.merchant,
+      ref: p.ref,
+      bankName: p.bankName,
+      balance: p.balance,
+      reason: create ? null : reason,
+      accountId,
+      transactionId,
+      status: create ? "resolved" : "pending",
+    });
+    results.set(item.id, { id: item.id, outcome: create ? "created" : "queued", reason: create ? null : reason, transactionId });
+  }
+
+  const db = createDb(d1);
+  const writes = [
+    ...(captureRows.length ? [db.insert(captures).values(captureRows).onConflictDoNothing()] : []),
+    ...txRows.map((t) => db.insert(transactions).values(t)),
+  ];
+  const [first, ...rest] = writes;
+  if (first) await db.batch([first, ...rest]);
+  return items.map((i) => results.get(i.id)!);
+}

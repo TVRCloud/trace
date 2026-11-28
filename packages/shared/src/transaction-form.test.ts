@@ -9,7 +9,7 @@ const ID = "0195f3a0-0000-7000-8000-000000000001";
 
 const tx: Transaction = {
   id: ID, type: "expense", amount: 25_050, accountId: A, toAccountId: null, categoryId: C, occurredAt: 1_700_000_000_000,
-  localDate: "2023-11-14", payee: "Cafe", note: null, source: "manual", createdAt: 1, updatedAt: 1,
+  localDate: "2023-11-14", payee: "Cafe", note: null, source: "manual", reviewStatus: null, createdAt: 1, updatedAt: 1,
 };
 
 describe("toCreateTransaction", () => {

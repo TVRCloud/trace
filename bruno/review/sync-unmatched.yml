@@ -1,0 +1,57 @@
+info:
+  name: Send an unmatched message
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/captures/sync"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [
+          {
+            "id": "{{captureId2}}",
+            "channel": "sms",
+            "sender": "VM-HDFCBK",
+            "packageName": null,
+            "contentHash": "{{captureHash2}}",
+            "receivedAt": 1795900000000,
+            "localDate": "2026-11-29",
+            "parse": {
+              "kind": "money", "parserId": "hdfc", "parserVersion": 6, "confidence": 0.95,
+              "type": "expense", "amount": 45000, "currency": "INR", "last4": "9999", "instrument": "account",
+              "merchant": "BRUNO MART", "ref": null, "bankName": "HDFC Bank", "occurredAt": null,
+              "atm": false, "cardPayment": false, "balance": null
+            }
+          }
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("captureId2", require("crypto").randomUUID());
+        bru.setVar("captureHash2", require("crypto").randomBytes(32).toString("hex"));
+    - type: tests
+      code: |-
+        test("200 queued: no matching account", function () {
+          expect(res.body.results[0]).to.include({ outcome: "queued", reason: "no_matching_account" });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Send an unmatched message
+  
+  Digits no account has: it waits in "Couldn't match".

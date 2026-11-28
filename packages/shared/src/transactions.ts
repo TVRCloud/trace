@@ -84,6 +84,8 @@ export type Transaction = {
   payee: string | null;
   note: string | null;
   source: string;
+  /** "unreviewed" for a captured payment not yet confirmed in Review; null for ones you added. */
+  reviewStatus: "unreviewed" | "confirmed" | null;
   createdAt: number;
   updatedAt: number;
 };

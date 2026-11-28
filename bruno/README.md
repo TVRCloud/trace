@@ -41,7 +41,8 @@ bruno/
 ├── categories/             list, add, rename, archive
 ├── transactions/           add, read, change, search, delete, undo
 ├── overview/               the Overview screen in one request
-└── budgets/                add, list a month, change, delete, undo
+├── budgets/                add, list a month, change, delete, undo
+└── review/                 send captured messages, confirm, resolve, discard
 ```
 
 ## Rules for keeping it in shape

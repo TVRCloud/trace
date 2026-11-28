@@ -39,6 +39,7 @@ export function toTransaction(row: Row): Transaction {
     payee: row.payee ?? null,
     note: row.note ?? null,
     source: row.source,
+    reviewStatus: row.reviewStatus ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

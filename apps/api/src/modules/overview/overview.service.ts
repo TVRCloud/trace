@@ -4,6 +4,7 @@ import { type DailyTotal, type Overview, overviewStart, summarize, todayIn } fro
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
 import { budgetSummary } from "../budgets/budgets.service";
+import { reviewCounts } from "../review/review.service";
 import { getSettings } from "../settings/settings.service";
 import { toTransaction } from "../transactions/transactions.service";
 
@@ -37,6 +38,12 @@ export async function getOverview(d1: D1Database, userId: string): Promise<Overv
       .orderBy(desc(transactions.localDate), desc(transactions.occurredAt), desc(transactions.id))
       .limit(3),
   ]);
-  const budgets = await budgetSummary(d1, userId, today.slice(0, 7));
-  return { ...summarize(daily, today, settings.weekStartsOn), byCategory, recent: recent.map(toTransaction), budgets, reviewCount: 0 };
+  const [budgets, review] = await Promise.all([budgetSummary(d1, userId, today.slice(0, 7)), reviewCounts(d1, userId)]);
+  return {
+    ...summarize(daily, today, settings.weekStartsOn),
+    byCategory,
+    recent: recent.map(toTransaction),
+    budgets,
+    reviewCount: review.needsReview + review.couldntMatch,
+  };
 }

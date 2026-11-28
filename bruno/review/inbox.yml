@@ -1,0 +1,29 @@
+info:
+  name: Read the inbox
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/review"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with the payment to review", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.needsReview.map(function (t) { return t.id; })).to.include(bru.getVar("reviewTxId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Read the inbox
+  
+  `GET /api/review`: `needsReview` (captured transactions with their capture) and `couldntMatch` (waiting captures). `GET /api/review/counts` gives the badge numbers.
