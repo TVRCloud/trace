@@ -4,9 +4,10 @@ import { ActivityIndicator, Pressable, type PressableProps, StyleSheet, View } f
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { textStyle } from "@/theme/typography";
 import { useTheme } from "@/hooks/use-theme";
+import { Squircle } from "./squircle";
 import { Text } from "./text";
 
-// Buttons from the original theme: pill, 56 tall, primary monochrome
+// Buttons from the original theme: 56 tall, continuous-corner (squircle) rectangle, primary monochrome
 // (off-white in dark, black in light); `text` is the link-coloured text button.
 // Responds on touch-down (scale), like the original Pressable.
 
@@ -37,28 +38,24 @@ export function Button({
       hitSlop={variant === "text" ? 8 : undefined}
       {...props}
     >
-      <Animated.View
-        style={[
-          variant === "text" ? styles.text : styles.filled,
-          { backgroundColor: bg, opacity: disabled && !loading ? 0.5 : 1 },
-          pressStyle,
-        ]}
-      >
-        {loading ? (
-          <ActivityIndicator color={fg} />
-        ) : (
-          <View style={styles.row}>
-            <Text style={[textStyle("label", { size: 16 }), { color: fg }]}>{label}</Text>
-            {icon}
-          </View>
-        )}
+      <Animated.View style={[{ opacity: disabled && !loading ? 0.5 : 1 }, pressStyle]}>
+        <Squircle radius={radii.md} fill={bg} style={variant === "text" ? styles.text : styles.filled}>
+          {loading ? (
+            <ActivityIndicator color={fg} />
+          ) : (
+            <View style={styles.row}>
+              <Text style={[textStyle("label", { size: 16 }), { color: fg }]}>{label}</Text>
+              {icon}
+            </View>
+          )}
+        </Squircle>
       </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  filled: { height: sizes.button, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
+  filled: { height: sizes.button, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
   text: { minHeight: sizes.tapTarget, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

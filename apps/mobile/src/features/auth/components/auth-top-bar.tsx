@@ -1,9 +1,8 @@
 import { radii, space } from "@trace/ui-tokens";
 import { ChevronLeft } from "lucide-react-native";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { BrandMark } from "@/components/brand/brand-mark";
-import { RoundIconButton } from "@/components/navigation/bar-buttons";
 import { useTheme } from "@/hooks/use-theme";
 
 function Segment({ done }: { done: boolean }) {
@@ -21,9 +20,16 @@ function Segment({ done }: { done: boolean }) {
  * (otherwise the brand mark), and the step progress on the sign-up flow.
  */
 export function AuthTopBar({ onBack, step, total }: { onBack?: () => void; step?: number; total?: number }) {
+  const { c } = useTheme();
   return (
     <View style={styles.bar}>
-      {onBack ? <RoundIconButton icon={ChevronLeft} label="Back" onPress={onBack} /> : <BrandMark size={40} />}
+      {onBack ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={styles.back}>
+          <ChevronLeft size={28} color={c.ink} strokeWidth={2.2} />
+        </Pressable>
+      ) : (
+        <BrandMark size={40} />
+      )}
       {total ? (
         <View
           style={styles.progress}
@@ -42,7 +48,8 @@ export function AuthTopBar({ onBack, step, total }: { onBack?: () => void; step?
 
 const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", gap: space.l, minHeight: 44, marginTop: space.s },
+  back: { width: 40, height: 44, justifyContent: "center", marginLeft: -6 },
   progress: { flex: 1, flexDirection: "row", gap: 6 },
-  segment: { flex: 1, height: 4, borderRadius: radii.pill, overflow: "hidden" },
+  segment: { flex: 1, height: 3, borderRadius: radii.pill, overflow: "hidden" },
   fill: { height: "100%", borderRadius: radii.pill, transformOrigin: "left" },
 });

@@ -60,7 +60,7 @@ Rules:
 ## 5. Space, shape and elevation
 
 - **Spacing:** 4pt grid (`space` tokens: 4, 8, 12, 16 gutter, 24, 32). On web use Tailwind's rem spacing; fluid section spacing uses `clamp()`.
-- **Radii:** `sm` 12, `md` 18, `row` 22, `lg` 26, `xl` 32, `pill`. Buttons and chips are pills; cards use `lg`/`xl`; inputs use `md`.
+- **Radii:** `sm` 12, `md` 18, `row` 22, `lg` 26, `xl` 32, `pill`. Chips are pills; mobile buttons are `md` squircle rectangles (web buttons are still pills); cards use `lg`/`xl`; inputs use `md`.
 - **Continuous corners (squircles), Apple-style:**
   - **Web:** every rounded corner gets `corner-shape: squircle` where the browser supports it (Chrome/Edge 139+; a global rule in `index.css`). Elsewhere it stays an ordinary round corner, and the radii already run high to suit both.
   - **Exempt:** circles and pills (`rounded-full`: avatars, dots, pill buttons) keep their exact shape, as on iOS.
@@ -120,7 +120,7 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Text field | `Field` + `FieldLabel` + `Input` + `FieldError` (shadcn) | `TextField` (label, error, `secure`) |
 | Password | `AuthField` + `PasswordToggle` | `TextField secure` |
 | Whole-form message | `InlineMessage` (`components/feedback`) | `InlineMessage` (`components/ui`) |
-| Field with icon | `AuthField` (InputGroup) | `TextField` (`icon`, floating label) |
+| Text field | `AuthField` (InputGroup) | `TextField` (label above, optional `icon`, focus ring) |
 | Segmented switch | shadcn `Tabs`, pill-styled (`AuthModeSwitch`) | `SegmentedControl` |
 | Form with pinned button | — | `PinnedActions` |
 | Shake on error | `animate-[shake_380ms_…]` | `Shake` |
@@ -175,7 +175,7 @@ Every data view designs all of these:
 - **Switching modes:** a text link under the main button ("New to Trace? Create account"); on mobile the email carries across. Web keeps its pill switch and two URLs.
 - **Fields:**
   - Web: a label above an input group with a leading icon (`AuthField`, shadcn InputGroup).
-  - Mobile: a filled field with a floating label and a leading icon (`TextField`, the original app's input theme).
+  - Mobile: a short label above a 56-tall `md` squircle box with a hairline border and a placeholder; on focus an ember border plus a soft 4pt ring (expense colour on error). No leading icons on auth fields (`TextField`).
   - Both: show/hide on passwords.
 - **Password rules** are shown before submitting and **tick live** as you type (`passwordChecks` in `@trace/shared`, the same rules as the server). There's no confirm-password field.
 - **A failed attempt:** the form **shakes** (380 ms; not under reduce motion), the email is kept, the password is cleared, and the message is a calm warning (`InlineMessage warn`), not a red box.

@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { space } from "@trace/ui-tokens";
-import { type SignUpInput, signUpSchema } from "@trace/shared";
-import { Lock, Mail, UserRound } from "lucide-react-native";
+import { PASSWORD_MIN, type SignUpInput, signUpSchema } from "@trace/shared";
 import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { BackHandler, StyleSheet, View } from "react-native";
@@ -22,7 +21,11 @@ import { ModeLink } from "./mode-link";
 import { PasswordChecklist } from "./password-checklist";
 
 const FIELDS = ["name", "email", "password"] as const;
-const ICONS = { name: UserRound, email: Mail, password: Lock } as const;
+const FIELD_TEXT = {
+  name: { label: "Name", placeholder: "Your first name" },
+  email: { label: "Email", placeholder: "you@example.com" },
+  password: { label: "Password", placeholder: `At least ${PASSWORD_MIN} characters` },
+} as const;
 const LAST = SIGN_UP_STEPS.length - 1;
 
 /**
@@ -110,8 +113,8 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
               control={form.control}
               render={({ field, fieldState }) => (
                 <TextField
-                  label={current.field === "name" ? "Name" : current.field === "email" ? "Email" : "Password"}
-                  icon={ICONS[current.field]}
+                  label={FIELD_TEXT[current.field].label}
+                  placeholder={FIELD_TEXT[current.field].placeholder}
                   value={field.value}
                   onChangeText={(v) => {
                     field.onChange(v);

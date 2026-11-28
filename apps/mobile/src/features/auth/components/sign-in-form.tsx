@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { space } from "@trace/ui-tokens";
 import { type SignInInput, signInSchema } from "@trace/shared";
-import { Lock, Mail } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
@@ -66,7 +65,7 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
             render={({ field, fieldState }) => (
               <TextField
                 label="Email"
-                icon={Mail}
+                placeholder="you@example.com"
                 value={field.value}
                 onChangeText={(v) => {
                   field.onChange(v);
@@ -91,7 +90,7 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
               <TextField
                 ref={passwordRef}
                 label="Password"
-                icon={Lock}
+                placeholder="Your password"
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
