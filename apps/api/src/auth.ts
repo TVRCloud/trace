@@ -6,7 +6,7 @@ import { createDb } from "./db";
 import type { Bindings } from "./env";
 import { hashPassword, verifyPassword } from "./password";
 
-export function createAuth(env: Bindings) {
+function buildAuth(env: Bindings) {
   return betterAuth({
     secret: env.BETTER_AUTH_SECRET,
     // Browsers use the `app` origin, which forwards /api here (ADR 0011), so baseURL is that origin.
@@ -31,4 +31,15 @@ export function createAuth(env: Bindings) {
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
     },
   });
+}
+
+// Building Better Auth costs about 10 ms of CPU (measured on production), which
+// is the whole Workers Free budget. Build it once per isolate and reuse it:
+// `env` is the same object for every request an isolate serves, and the D1
+// binding inside it is safe to share across requests.
+let cached: { env: Bindings; auth: ReturnType<typeof buildAuth> } | undefined;
+
+export function createAuth(env: Bindings) {
+  if (cached?.env !== env) cached = { env, auth: buildAuth(env) };
+  return cached.auth;
 }
