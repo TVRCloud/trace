@@ -6,7 +6,23 @@
 - `main` changes only through a pull request from `develop`, opened when the owner says "ship". The owner decides when it's merged.
 - Never commit or push to `main` directly.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`. Add a scope when it helps, e.g. `feat(api): ...`.
-- CI (lint, typecheck, test) runs on pushes to `main` and on pull requests.
+- CI (env check, lint, typecheck, test) runs on pushes to `main` and `develop` and on every pull request. It must pass before a ship PR can merge.
+
+## Releases and tags
+
+- Every merge into `main` creates a version tag (`vX.Y.Z`) and a GitHub release automatically ([semantic-release](https://semantic-release.gitbook.io), `.github/workflows/release.yml`).
+- The version comes from commit types since the last tag: `fix:` gives a patch, `feat:` a minor, `BREAKING CHANGE:` in the body (or `feat!:`) a major. Docs and chores alone don't release.
+- Before launch the app stays on `0.x` (first tag `v0.1.0`).
+- Merge ship PRs with **Create a merge commit** (the only merge option enabled), so every commit on `develop` reaches the release notes.
+- Release notes are the changelog. There's no `CHANGELOG.md` file, so nothing is ever committed back to `main`.
+- PRs get labels automatically from the paths they touch (`.github/labeler.yml`): api, web, mobile, db, packages, docs, ci, dependencies, env.
+
+## Repository security
+
+The repo is public. These are on, and shouldn't be turned off:
+- Rulesets: `main` takes changes only through a PR with passing CI; no force-push or deletion for anyone. `develop` can't be force-pushed or deleted. Release tags `v*` can't be moved or deleted.
+- Secret scanning with push protection, Dependabot alerts and security updates (weekly update PRs target `develop`), CodeQL code scanning, and private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
+- GitHub Actions: the default token is read-only; each workflow asks only for the permissions it needs, and every action is pinned to a full commit SHA.
 
 ## Code
 

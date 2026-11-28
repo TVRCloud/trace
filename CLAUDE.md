@@ -5,6 +5,7 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 ## Rules
 
 - Work on `develop` only. `main` changes only through a PR from `develop` when the owner says "ship". See [docs/conventions.md](docs/conventions.md).
+- Use Conventional Commits: the type decides the release version (see docs/conventions.md#releases-and-tags). Merge ship PRs with a merge commit; don't squash.
 - Use the owner's personal GitHub account for every git and `gh` action, never the work account. Repo-local git config already sets this; never change global git or `gh` state.
 - Keep personal names out of project identifiers (package ids, app names).
 - The old repos `../expense-tracker` and `../expense-tracker-mobile` are the reference for behaviour. Don't copy their structure.
