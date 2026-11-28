@@ -9,7 +9,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
-import { user } from "./auth";
+import { session, user } from "./auth";
 
 // App tables. Rules for every table are in docs/database.md: UUIDv7 text ids,
 // money in integer minor units, Unix ms timestamps, soft delete via deleted_at.
@@ -179,3 +179,36 @@ export const appConfig = sqliteTable("app_config", {
     .$defaultFn(() => Date.now()),
   updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
 });
+
+/**
+ * Password confirmations for admin changes (ADR 0021): one row per session,
+ * valid for STEP_UP_MINUTES. Deleted with its session.
+ */
+export const adminStepUp = sqliteTable("admin_step_up", {
+  sessionId: text("session_id")
+    .primaryKey()
+    .references(() => session.id, { onDelete: "cascade" }),
+  verifiedAt: integer("verified_at").notNull(),
+});
+
+/**
+ * The permanent admin activity log (ADR 0021): who did what, before and
+ * after, and the request id that ties it to Workers Logs. Workers Logs keep
+ * 7 days; this keeps everything. No emails or IP addresses.
+ */
+export const adminAudit = sqliteTable(
+  "admin_audit",
+  {
+    id: id(),
+    actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
+    action: text("action").notNull(),
+    target: text("target"),
+    before: text("before"),
+    after: text("after"),
+    requestId: text("request_id"),
+    createdAt: integer("created_at")
+      .notNull()
+      .$defaultFn(() => Date.now()),
+  },
+  (t) => [index("admin_audit_created_idx").on(t.createdAt), index("admin_audit_actor_created_idx").on(t.actorId, t.createdAt)],
+);

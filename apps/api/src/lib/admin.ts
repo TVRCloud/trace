@@ -1,33 +1,112 @@
-import { ErrorCode } from "@trace/shared";
+import { adminAudit, adminStepUp } from "@trace/db";
+import { ADMIN_WRITES_PER_MINUTE, type AdminPermission, type AuditAction, can, ErrorCode, isAdminRole, STEP_UP_MINUTES } from "@trace/shared";
+import { and, count, eq, gt } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
+import { createDb } from "./db";
 import { apiError } from "./errors";
 import type { AppEnv } from "./router";
 import { getSession } from "./session";
 import { log } from "./telemetry/log";
+import { currentContext, setRequestSession } from "./telemetry/request-context";
 
-/**
- * Admins are users whose `role` is "admin" in the database (ADR 0020). The
- * role is set only with `pnpm --filter @trace/api admin:grant`; no API call
- * can change it.
- */
+// The admin guard chain (ADR 0021), every check on the server:
+//   requireAdmin      every /api/admin/* route (deny by default): session and role from the database
+//   requirePermission each route names the permission it needs
+//   requireSameOrigin changes only from our web origin, as JSON (CSRF)
+//   requireStepUp     changes need the password confirmed in the last STEP_UP_MINUTES
+//   limitAdminWrites  at most ADMIN_WRITES_PER_MINUTE changes per admin
+
+/** Admins are users whose database role grants admin permissions. */
 export function isAdmin(user: object): boolean {
-  return "role" in user && user.role === "admin";
+  return "role" in user && isAdminRole(user.role);
 }
 
-/**
- * Route middleware for /admin/*: 401 without a session, 403 for a signed-in
- * non-admin (logged as admin.denied), else continues. Reads session and role
- * from the database, not the cookie cache, so a revoked session or a removed
- * role loses access at once.
- */
 export const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
+  // Admin answers are never cached or indexed, whatever happens below.
+  c.header("cache-control", "no-store");
+  c.header("x-robots-tag", "noindex, nofollow");
   const refreshed = new Headers();
   const data = await getSession(c.req.raw.headers, c.env, { responseHeaders: refreshed, authoritative: true });
   for (const cookie of refreshed.getSetCookie()) c.header("set-cookie", cookie, { append: true });
   if (!data) return apiError(c, 401, ErrorCode.UNAUTHORIZED, "Please sign in.");
   if (!isAdmin(data.user)) {
-    log("warn", "admin.denied", { path: c.req.routePath });
-    return apiError(c, 403, ErrorCode.FORBIDDEN, "Only admins can change app controls.");
+    log("warn", "admin.denied", { path: c.req.path });
+    return apiError(c, 403, ErrorCode.FORBIDDEN, "You don't have access to the admin area.");
+  }
+  setRequestSession(data.session.id, (data.user as { role?: unknown }).role);
+  await next();
+};
+
+export function requirePermission(permission: AdminPermission): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    if (!can(currentContext()?.role, permission)) {
+      log("warn", "admin.denied", { path: c.req.path, permission });
+      return apiError(c, 403, ErrorCode.FORBIDDEN, "Your role can't do that.");
+    }
+    await next();
+  };
+}
+
+/** The web app's origin: the only one allowed to make admin changes. */
+export function appOrigin(betterAuthUrl: string): string {
+  return new URL(betterAuthUrl).origin;
+}
+
+export const requireSameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const origin = c.req.header("origin");
+  const json = c.req.header("content-type")?.startsWith("application/json");
+  if (origin !== appOrigin(c.env.BETTER_AUTH_URL) || !json) {
+    log("warn", "admin.bad_origin", { path: c.req.path });
+    return apiError(c, 403, ErrorCode.FORBIDDEN, "Admin changes can only be made from the Trace web app.");
   }
   await next();
 };
+
+/** When the current session's password confirmation expires (Unix ms), or null. */
+export async function stepUpUntil(env: AppEnv["Bindings"], sessionId: string): Promise<number | null> {
+  const row = await createDb(env.DB).select().from(adminStepUp).where(eq(adminStepUp.sessionId, sessionId)).get();
+  const until = row ? row.verifiedAt + STEP_UP_MINUTES * 60_000 : null;
+  return until && until > Date.now() ? until : null;
+}
+
+export const requireStepUp: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const sessionId = currentContext()?.sessionId;
+  if (!sessionId || !(await stepUpUntil(c.env, sessionId))) {
+    return apiError(c, 428, ErrorCode.STEP_UP_REQUIRED, "Confirm your password to make changes.");
+  }
+  await next();
+};
+
+export const limitAdminWrites: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const actorId = currentContext()?.userId;
+  if (actorId) {
+    const since = Date.now() - 60_000;
+    const row = await createDb(c.env.DB)
+      .select({ n: count() })
+      .from(adminAudit)
+      .where(and(eq(adminAudit.actorId, actorId), eq(adminAudit.action, "config.change"), gt(adminAudit.createdAt, since)))
+      .get();
+    if ((row?.n ?? 0) >= ADMIN_WRITES_PER_MINUTE) {
+      c.header("retry-after", "60");
+      return apiError(c, 429, ErrorCode.RATE_LIMITED, "Too many changes. Wait a minute and try again.");
+    }
+  }
+  await next();
+};
+
+/** One row in the permanent activity log; values are stored as JSON. */
+export async function recordAudit(
+  env: AppEnv["Bindings"],
+  entry: { action: AuditAction; actorId?: string; target?: string; before?: unknown; after?: unknown },
+) {
+  await createDb(env.DB)
+    .insert(adminAudit)
+    .values({
+      action: entry.action,
+      actorId: entry.actorId ?? currentContext()?.userId ?? null,
+      target: entry.target ?? null,
+      before: entry.before === undefined ? null : JSON.stringify(entry.before),
+      after: entry.after === undefined ? null : JSON.stringify(entry.after),
+      requestId: currentContext()?.requestId ?? null,
+    });
+}

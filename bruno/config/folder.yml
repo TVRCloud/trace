@@ -9,6 +9,4 @@ docs: |-
   App controls (ADR 0020): settings an admin changes from the web app's
   Settings, read by every client. Defined in `@trace/shared` APP_CONTROLS.
 
-  Run signed in. The admin requests need the admin role on your user
-  (`pnpm --filter @trace/api admin:grant you@example.com`, add `--remote` for
-  production); otherwise they return 403, which `errors/` checks.
+  Public: no session needed. Admins change controls through `admin/`.

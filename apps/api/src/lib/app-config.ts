@@ -1,7 +1,16 @@
+import { z } from "@hono/zod-openapi";
 import { appConfig } from "@trace/db";
-import { type AppConfig, type AppControlKey, parseAppConfig } from "@trace/shared";
+import { APP_CONTROLS, type AppConfig, type AppControlKey, parseAppConfig } from "@trace/shared";
 import type { D1Database } from "@cloudflare/workers-types";
-import { createDb } from "../../lib/db";
+import { createDb } from "./db";
+
+/** The app controls as an OpenAPI schema (ADR 0020). */
+export const ConfigSchema = z
+  .object({
+    auth_look: z.enum(APP_CONTROLS.auth_look.schema.options),
+    screenshots_allowed: z.boolean(),
+  })
+  .openapi("AppConfig");
 
 export type ControlMeta = { updatedAt: number; updatedBy: string | null };
 

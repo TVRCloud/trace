@@ -26,6 +26,8 @@ export const APP_CONTROLS = {
       { value: true, label: "Allowed" },
       { value: false, label: "Blocked" },
     ],
+    /** Shown before switching to this value: it changes what every user can do. */
+    confirm: { value: false, message: "Every user will be unable to take screenshots or record the screen in Trace." },
   },
 } as const;
 

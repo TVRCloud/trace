@@ -10,6 +10,8 @@ export const ErrorCode = {
   FORBIDDEN: "FORBIDDEN",
   NOT_FOUND: "NOT_FOUND",
   CONFLICT: "CONFLICT",
+  /** Admin change needs the password again (ADR 0021); the client asks for it, then retries. */
+  STEP_UP_REQUIRED: "STEP_UP_REQUIRED",
   RATE_LIMITED: "RATE_LIMITED",
   INTERNAL_ERROR: "INTERNAL_ERROR",
 } as const;
@@ -53,6 +55,7 @@ export function codeForStatus(status: number): string {
   if (status === 403) return ErrorCode.FORBIDDEN;
   if (status === 404) return ErrorCode.NOT_FOUND;
   if (status === 409) return ErrorCode.CONFLICT;
+  if (status === 428) return ErrorCode.STEP_UP_REQUIRED;
   if (status === 429) return ErrorCode.RATE_LIMITED;
   return ErrorCode.INTERNAL_ERROR;
 }
@@ -64,6 +67,7 @@ export function messageForStatus(status: number): string {
   if (status === 403) return "You can't do that.";
   if (status === 404) return "Not found.";
   if (status === 409) return "That already exists.";
+  if (status === 428) return "Confirm it's you to continue.";
   if (status === 429) return "Too many attempts. Please wait a moment and try again.";
   return "Something went wrong. Please try again.";
 }

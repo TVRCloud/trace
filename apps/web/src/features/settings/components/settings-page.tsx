@@ -1,4 +1,5 @@
-import { LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ChevronRight, LogOut, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
 import { UserAvatar } from "@/components/brand/user-avatar";
 import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
@@ -6,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
 import type { ThemeChoice } from "@/lib/theme-store";
 import { cn } from "@/lib/utils";
-import { AppControls } from "./app-controls";
 
 const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "system", label: "System", icon: Monitor },
@@ -14,7 +14,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "dark", label: "Dark", icon: Moon },
 ];
 
-/** Settings (the mobile app's Profile): who's signed in, appearance, app controls (admins only), sign out. */
+/** Settings (the mobile app's Profile): who's signed in, appearance, a link to the admin area (admins only), sign out. */
 export function SettingsPage() {
   const { user, signOut, signingOut } = useShell();
   const { choice, setTheme } = useTheme();
@@ -50,8 +50,20 @@ export function SettingsPage() {
             ))}
           </div>
         </section>
-        {/* Admins only (role from the database, ADR 0020); the API enforces it too. */}
-        {(user as { role?: string }).role === "admin" ? <AppControls /> : null}
+        {/* Admins only (role from the database, ADR 0021); the admin area and API check again. */}
+        {(user as { role?: string }).role === "admin" ? (
+          <Link
+            to="/admin"
+            className="flex items-center gap-3 rounded-xl bg-card p-5 outline-none ring-1 ring-line2 transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40"
+          >
+            <ShieldCheck className="size-5 text-link" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-headline">Admin</span>
+              <span className="block text-footnote text-ink2">App controls and the record of every change</span>
+            </span>
+            <ChevronRight className="size-5 text-ink3" aria-hidden="true" />
+          </Link>
+        ) : null}
         <div>
           <Button variant="secondary" onClick={signOut} disabled={signingOut}>
             <LogOut /> Sign out

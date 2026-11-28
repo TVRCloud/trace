@@ -141,6 +141,29 @@ Global settings an admin changes from the web app's Settings. The one table with
 | updated_at | integer | Unix ms |
 | updated_by | text → user, `ON DELETE SET NULL` | The admin who changed it |
 
+### `admin_step_up` (ADR 0021)
+
+An admin's password confirmation, one row per session, valid 10 minutes.
+
+| Column | Type | Notes |
+|---|---|---|
+| session_id | text PK → session, `ON DELETE CASCADE` | |
+| verified_at | integer | Unix ms |
+
+### `admin_audit` (ADR 0021)
+
+The permanent admin activity log. No emails or IP addresses.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | text PK | UUIDv7 |
+| actor_id | text → user, `ON DELETE SET NULL` | Who |
+| action | text | `config.change`, `step_up.success`, `step_up.failure` |
+| target | text | The control key, when there is one |
+| before, after | text | JSON values |
+| request_id | text | Ties the row to Workers Logs |
+| created_at | integer | Unix ms; indexed, and with actor_id for the write limit |
+
 ## Old collections not carried into Phase 1
 
 See [features.md](features.md) for the phase each one belongs to. In short:

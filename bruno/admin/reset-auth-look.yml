@@ -1,19 +1,22 @@
 info:
-  name: Reset sign-in look (admin)
+  name: Reset sign-in look
   type: http
-  seq: 4
+  seq: 5
 
 http:
   method: PUT
   url: "{{baseUrl}}/api/admin/config/auth_look"
   headers:
     - name: Content-Type
-      value: application/json
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
   body:
     type: json
     data: |-
       {
-        "value": "dark"
+        "value": "dark",
+        "expectedUpdatedAt": {{authLookUpdatedAt}}
       }
   auth: inherit
 
@@ -33,6 +36,6 @@ settings:
   maxRedirects: 5
 
 docs: |-
-  # Reset sign-in look (admin)
+  # Reset sign-in look
 
-  Puts `auth_look` back to the default, `dark`.
+  Puts `auth_look` back to `dark`, using the version the previous request saved.

@@ -1,0 +1,45 @@
+info:
+  name: Set sign-in look
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/admin/config/auth_look"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      {
+        "value": "sheet",
+        "expectedUpdatedAt": {{authLookUpdatedAt}}
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 saved", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.include({ key: "auth_look", value: "sheet" });
+          bru.setVar("authLookUpdatedAt", res.body.updatedAt);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Set sign-in look
+
+  `PUT /api/admin/config/{key}` with `{ value, expectedUpdatedAt }` (permission
+  `config.write`). Needs `Origin` = the web app, JSON, and **Confirm password**
+  first. `expectedUpdatedAt` is the `updatedAt` you last saw (null if never
+  changed); a different one is 409. Logged in the activity log.

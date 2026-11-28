@@ -26,3 +26,4 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0018 | [Layered folder structure inside the apps, enforced by lint](0018-app-folder-structure.md) | Accepted |
 | 0019 | [Logging and error tracking behind one switchable interface](0019-logging-and-error-tracking.md) | Accepted |
 | 0020 | [App controls and an admin role in the database](0020-app-controls-and-admin-role.md) | Accepted |
+| 0021 | [A secured admin area on the web](0021-admin-area-security.md) | Accepted |

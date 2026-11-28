@@ -12,6 +12,9 @@ export type RequestContext = {
   path: string;
   /** Set once the session is known; the random user id only. */
   userId?: string;
+  /** Session id and role, set by the admin guard (ADR 0021). */
+  sessionId?: string;
+  role?: string;
   startedAt: number;
 };
 
@@ -23,6 +26,14 @@ export function runWithContext<T>(ctx: RequestContext, fn: () => T): T {
 
 export function currentContext(): RequestContext | undefined {
   return storage.getStore();
+}
+
+/** Records the admin's session and role for the permission and step-up checks that follow. */
+export function setRequestSession(sessionId: string, role: unknown) {
+  const ctx = storage.getStore();
+  if (!ctx) return;
+  ctx.sessionId = sessionId;
+  ctx.role = typeof role === "string" ? role : undefined;
 }
 
 /** Records who the request belongs to, so later log lines and errors name them. */
