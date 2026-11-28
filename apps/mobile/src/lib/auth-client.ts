@@ -11,4 +11,6 @@ export const authClient = createAuthClient({
   baseURL: env.apiUrl,
   basePath: "/api/auth",
   plugins: [expoClient({ scheme: "trace", storagePrefix: "trace", storage: SecureStore })],
+  // Fail fast when the API can't be reached, so forms show "Can't reach Trace" instead of spinning.
+  fetchOptions: { timeout: 10_000 },
 });

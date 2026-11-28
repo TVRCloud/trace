@@ -18,11 +18,20 @@ export function useLaunchState() {
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   const fontsReady = fontsLoaded || !!fontError;
   const [tourDone, setTourDone] = useState(loadTourDone);
+  // Never wait on a blank screen for the network: if the session check hasn't
+  // answered in 4 s (API unreachable, slow network), carry on as signed out.
+  // The check keeps running; when it answers, the guards move to the app.
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setGaveUp(true), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+  const sessionKnown = !isPending || gaveUp;
 
   useEffect(() => {
     // The animated overlay opens on exactly what the native screen shows, so hiding it here has no jump.
-    if (!isPending && fontsReady) SplashScreen.hide();
-  }, [isPending, fontsReady]);
+    if (sessionKnown && fontsReady) SplashScreen.hide();
+  }, [sessionKnown, fontsReady]);
 
   const finishTour = useCallback(() => {
     saveTourDone();
@@ -30,5 +39,5 @@ export function useLaunchState() {
   }, []);
 
   const signedIn = !!session;
-  return { ready: !isPending && fontsReady, signedIn, seenTour: tourDone || signedIn, finishTour };
+  return { ready: sessionKnown && fontsReady, signedIn, seenTour: tourDone || signedIn, finishTour };
 }
