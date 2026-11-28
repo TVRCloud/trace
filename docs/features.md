@@ -13,7 +13,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 | Feature | Status | Notes |
 |---|---|---|
 | Landing page (web) | done | `/`: hero, how it works, features, privacy, call to action; light and dark (ADR 0017) |
-| Sign-up, sign-in, sign-out, password reset | in progress | Better Auth email and password. API done and hardened (ADR 0014–0016; Bruno `auth/`). Web UI done (`/sign-up`, `/sign-in`, guarded `/app`). Mobile UI next. Password reset needs an email provider (open: Cloudflare Email or Resend) |
+| Sign-up, sign-in, sign-out, password reset | in progress | Better Auth email and password. API done and hardened (ADR 0014–0016; Bruno `auth/`). Web UI done (`/sign-up`, `/sign-in`, guarded `/app`). Mobile UI built (splash, first-run tour, sign-up, sign-in, home placeholder; ports the original app); bundles and the API side is verified, on-device run pending (emulator image broken). Password reset needs an email provider (open: Cloudflare Email or Resend) |
 | User settings | planned | Base currency, time zone, week start |
 | Accounts | planned | cash, bank, credit card, wallet; archive; opening balance |
 | Categories | planned | **New:** a real table with defaults at sign-up (old app used free text) |
