@@ -31,7 +31,7 @@ export function LandingPage() {
 function Nav({ signedIn }: { signedIn: boolean }) {
   return (
     <header className="sticky top-0 z-20 border-b border-transparent bg-background/75 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6" aria-label="Main">
+      <nav className="page flex h-16 items-center justify-between" aria-label="Main">
         <Link to="/" aria-label="Trace home" className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
           <BrandLockup />
         </Link>
@@ -65,7 +65,7 @@ function Hero({ signedIn }: { signedIn: boolean }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 -top-16 -z-10 h-[38rem] bg-[radial-gradient(55%_60%_at_70%_0%,color-mix(in_srgb,var(--t-hero)_22%,transparent),transparent_70%)]"
       />
-      <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:pt-24 lg:pb-28">
+      <div className="page grid items-center gap-[clamp(2.5rem,6vw,8rem)] pt-[clamp(3rem,8vw,7rem)] pb-[clamp(4rem,8vw,8rem)] lg:grid-cols-[1.1fr_0.9fr]">
         <div className="animate-in fade-in slide-in-from-bottom-3 duration-700 ease-settle">
           <p className="inline-flex items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-caption text-ink2 ring-1 ring-line2">
             <MessageSquareText className="size-4 text-link" aria-hidden="true" />
@@ -76,7 +76,7 @@ function Hero({ signedIn }: { signedIn: boolean }) {
             <br />
             leaves a <span className="text-link">trace</span>.
           </h1>
-          <p className="mt-6 max-w-xl text-lead text-ink2">
+          <p className="mt-6 max-w-[46ch] text-lead text-ink2">
             Trace turns the SMS your bank already sends into a clear picture of where your money goes. No bank logins.
             No typing every chai.
           </p>
@@ -101,7 +101,7 @@ function Hero({ signedIn }: { signedIn: boolean }) {
             )}
           </div>
         </div>
-        <div className="relative mx-auto w-full max-w-md animate-in fade-in slide-in-from-bottom-6 delay-150 duration-700 ease-settle fill-mode-both">
+        <div className="relative mx-auto w-full max-w-[clamp(20rem,36vw,40rem)] animate-in fade-in slide-in-from-bottom-6 delay-150 duration-700 ease-settle fill-mode-both">
           <HeroCard />
           <div className="absolute -bottom-14 -left-8 hidden items-center gap-3 rounded-lg bg-card/90 p-3 pr-4 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.35)] ring-1 ring-line2 backdrop-blur-md sm:flex">
             <BrandMark className="size-9" />
@@ -134,7 +134,7 @@ const steps = [
 function HowItWorks() {
   return (
     <section className="border-y border-line2 bg-card/50" aria-labelledby="how">
-      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <div className="page py-[clamp(4rem,8vw,8rem)]">
         <h2 id="how" className="max-w-xl text-section">
           From SMS to sorted, on its own.
         </h2>
@@ -168,7 +168,7 @@ function Feature({ icon, title, children, className }: { icon: ReactNode; title:
 
 function Features() {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6" aria-labelledby="features">
+    <section className="page py-[clamp(4rem,9vw,9rem)]" aria-labelledby="features">
       <h2 id="features" className="max-w-2xl text-section">
         Calm about money, without the homework.
       </h2>
@@ -196,9 +196,9 @@ function Features() {
 
 function Privacy() {
   return (
-    <section className="px-4 sm:px-6" aria-labelledby="privacy">
+    <section className="page" aria-labelledby="privacy">
       <div
-        className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-xl px-6 py-16 text-hero-ink sm:px-14"
+        className="relative isolate overflow-hidden rounded-xl px-[clamp(1.5rem,6vw,6rem)] py-[clamp(3rem,7vw,7rem)] text-hero-ink"
         style={{ background: "linear-gradient(160deg, var(--t-hero-from), var(--t-hero-to))" }}
       >
         <div
@@ -209,7 +209,7 @@ function Privacy() {
         <h2 id="privacy" className="mt-5 max-w-2xl text-section text-hero-ink">
           Your messages stay on your phone.
         </h2>
-        <p className="mt-5 max-w-2xl text-body text-hero-ink2">
+        <p className="mt-5 max-w-[60ch] text-body text-hero-ink2">
           Trace reads bank alerts on your device and keeps only the transaction: amount, merchant, account and time.
           Your SMS inbox is never uploaded, and nothing is sold or shared. Ever.
         </p>
@@ -220,7 +220,7 @@ function Privacy() {
 
 function FinalCta({ signedIn }: { signedIn: boolean }) {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-24 text-center sm:px-6">
+    <section className="page py-[clamp(4rem,9vw,9rem)] text-center">
       <BrandMark className="mx-auto size-16" />
       <h2 className="mx-auto mt-6 max-w-xl text-section">
         See where it all goes.
@@ -246,7 +246,7 @@ function FinalCta({ signedIn }: { signedIn: boolean }) {
 function Footer() {
   return (
     <footer className="border-t border-line2">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-footnote text-ink3 sm:flex-row sm:px-6">
+      <div className="page flex flex-col items-center justify-between gap-4 py-8 text-footnote text-ink3 sm:flex-row">
         <BrandLockup className="scale-90" />
         <p>© {new Date().getFullYear()} Trace. Every rupee leaves a trace.</p>
       </div>

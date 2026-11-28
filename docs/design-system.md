@@ -33,7 +33,7 @@ Trace's look is the original app's **Graphite** design system: calm and neutral,
 4. **Never rely on colour alone.** Errors and states carry an icon or words too (see `FormAlert`).
 5. **Motion respects "reduce motion".** Web disables animations globally under `prefers-reduced-motion`; mobile checks the system setting.
 6. **Web is fully fluid.**
-   - No fixed pixel widths: use the rem-based containers (`max-w-md`, `max-w-6xl`), %, `fr`, `min()`/`clamp()`.
+   - No fixed pixel widths. Pages use the fluid `page` container (margins `clamp(1rem, 6vw, 8rem)`; content fills the rest, capped only at 120rem). Inside, use %, `fr`, `ch` for line length, and `clamp()`. Only forms stay narrow (`max-w-md`), for usability.
    - Text uses the rem type scale (`text-body`, `text-title1`, ...). Display headings use the fluid `clamp()` sizes (`text-display`, `text-section`, `text-lead`, `text-figure`).
    - Build UI from shadcn components.
    - Check 360px, a tablet, 1440px and 1920px with no horizontal scroll. Mobile layouts survive 200% text.

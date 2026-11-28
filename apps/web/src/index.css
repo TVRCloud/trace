@@ -208,3 +208,12 @@
     transform: scaleY(1);
   }
 }
+
+/* Fluid page container: side margins grow with the window, content fills the
+   rest (capped only on very wide monitors). No fixed widths (design rule 6). */
+@utility page {
+  width: 100%;
+  max-width: 120rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 6vw, 8rem);
+}

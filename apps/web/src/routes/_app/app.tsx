@@ -11,7 +11,7 @@ function Overview() {
   const { session } = Route.useRouteContext();
   const firstName = session.user.name.split(" ")[0] || "there";
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <main className="page py-[clamp(2rem,5vw,4rem)]">
       <h1 className="text-large-title">Hi, {firstName}</h1>
       <p className="mt-2 text-body text-ink2">You're signed in as {session.user.email}.</p>
       <section className="mt-8 flex items-start gap-4 rounded-xl bg-card p-6 ring-1 ring-line2">
