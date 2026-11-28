@@ -5,7 +5,7 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 ## Guidelines (read before every change)
 
 Follow [docs/guidelines/](docs/guidelines/README.md). Read the file that matches the change first, and run its checklist before committing:
-- UI (web or mobile): [design.md](docs/guidelines/design.md).
+- UI (web or mobile): [design.md](docs/guidelines/design.md), and [states.md](docs/guidelines/states.md) for empty, loading, error, offline and the other states.
 - Where code goes, layers, imports: [structure.md](docs/guidelines/structure.md).
 - How code is written (types, naming, hooks vs utils, data, errors, tests): [coding.md](docs/guidelines/coding.md).
 

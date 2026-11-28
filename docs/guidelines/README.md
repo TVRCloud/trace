@@ -5,6 +5,7 @@ The rules every change in Trace follows. Read the one that matches your change b
 | Guideline | Covers |
 |---|---|
 | [design.md](design.md) | Visual language, colour, type, layout and responsiveness, components, states, forms, motion, accessibility, copy |
+| [states.md](states.md) | Empty, loading, error, offline, slow network, no results, permission denied, session expired, form validation, success: rules, timings, copy |
 | [structure.md](structure.md) | Repo layout, the layers inside each app (shared → features → routes), import rules, where new code goes, naming |
 | [coding.md](coding.md) | TypeScript, naming, functions vs hooks vs components, data and state, API code, errors, config and secrets, imports, comments, tests |
 

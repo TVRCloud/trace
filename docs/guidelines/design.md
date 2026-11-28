@@ -144,14 +144,14 @@ Adding a component:
 
 ## 9. States
 
-Every data view designs all of these:
+Every data view and flow designs its empty, loading, error, offline, slow-network, no-results, permission, session-expired, validation and success states. The full rules, timings and copy are in [states.md](states.md). In short:
 
 | State | Pattern |
 |---|---|
-| Loading | Skeletons shaped like the content, never a lone spinner for a page. Spinners are only for button actions (`loading` / `Spinner`) |
-| Empty | Say what will appear and how to make it appear, with one action |
-| Error | Plain message from the API's `message` (ADR 0016), plus a retry. Never raw error text |
-| Offline (mobile) | Show cached data, with a quiet "offline" note |
+| Loading | Skeletons shaped like the content after 300 ms, shown at least 500 ms; spinners only inside buttons |
+| Empty | Why it's empty, plus one action to fill it; a variant per cause |
+| Error | Smallest scope that failed; what happened, what to do, Retry, and a reference; never blame the person |
+| Offline | Keep what's loaded, with a banner on top; never a blank "no internet" page |
 | Disabled | 50% opacity, still readable, with a reason when it isn't obvious |
 | Focus | Visible ring (`ring-ring/40`, the ember) on every interactive element |
 
@@ -160,12 +160,12 @@ Every data view designs all of these:
 - Rules come from `@trace/shared` (zod schemas), so web, mobile and server agree.
 - **Validation:**
   - Validate on blur or submit, not on every keystroke while someone is typing.
-  - Server errors map with `authFormErrors`: per field when the API sends `issues` or a known code, otherwise one `FormAlert`.
+  - Server errors map with `authFormErrors`: per field when the API sends `issues` or a known code, otherwise one `InlineMessage`.
   - Focus moves to the first field with an error.
 - **Labels and inputs:**
   - Labels sit above fields, and every field has one.
   - Use the right input type and `autoComplete` (email, new-password, current-password, name).
-- **Submit:** the button shows progress and is disabled while submitting.
+- **Submit:** the button stays enabled until pressed; while submitting it shows progress and ignores repeat taps ([states.md](states.md#9-form-validation)).
 - **Wording:** messages say how to fix the problem ("Use at least 10 characters").
 
 **Sign-in and sign-up** (the pattern every account form follows):
@@ -236,7 +236,7 @@ Every data view designs all of these:
 
 - [ ] Tokens only: no raw colours, no pixel widths or font sizes (web).
 - [ ] Light and dark checked; 360 px and wide screens checked (web); 200% text checked (mobile).
-- [ ] Loading, empty and error states designed.
+- [ ] States designed per [states.md](states.md#checklist).
 - [ ] Accessibility checklist (section 13) passes.
 - [ ] Mobile matches the original screen, or the difference is noted.
 - [ ] First-load JavaScript is within budget (`pnpm --filter @trace/web build`).
