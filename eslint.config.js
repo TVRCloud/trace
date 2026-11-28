@@ -80,6 +80,11 @@ export default tseslint.config(
       ],
     },
   },
+  // React Native loads asset files (fonts, images) with require().
+  {
+    files: ["apps/mobile/src/**/*.{ts,tsx}"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
   // Keep files small and focused: split a file that grows past this.
   {
     files: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],

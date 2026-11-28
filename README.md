@@ -54,6 +54,8 @@ pnpm --filter @trace/mobile android
 pnpm dev:all
 ```
 
+**Mobile without a build (Expo Go):** install **Expo Go** on the phone (Play Store), then `pnpm dev:go` and scan the QR code. Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` to your Mac's network IP (e.g. `http://192.168.1.5:8787`) and start the API reachable from the phone: `pnpm --filter @trace/api dev --ip 0.0.0.0`. In Expo Go the native splash and app icon are Expo's; everything else is the real app.
+
 In the split view: arrow keys (or j/k) pick a service, `i` types into it (e.g. Expo's `a` and `r` keys), `Ctrl+z` stops typing, `Ctrl+c` stops everything. One service alone: `pnpm dev:api`, `pnpm dev:web` or `pnpm dev:mobile`.
 
 ## Scripts (from the repo root)

@@ -1,6 +1,8 @@
+import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { FONT_FILES } from "@/theme/fonts";
 import { loadTourDone, saveTourDone } from "../utils/tour-storage";
 
 /**
@@ -11,12 +13,16 @@ import { loadTourDone, saveTourDone } from "../utils/tour-storage";
  */
 export function useLaunchState() {
   const { data: session, isPending } = authClient.useSession();
+  // Fonts are embedded in builds (expo-font plugin); Expo Go can't embed, so
+  // they're also loaded here. In a build this resolves at once.
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
+  const fontsReady = fontsLoaded || !!fontError;
   const [tourDone, setTourDone] = useState(loadTourDone);
 
   useEffect(() => {
     // The animated overlay opens on exactly what the native screen shows, so hiding it here has no jump.
-    if (!isPending) SplashScreen.hide();
-  }, [isPending]);
+    if (!isPending && fontsReady) SplashScreen.hide();
+  }, [isPending, fontsReady]);
 
   const finishTour = useCallback(() => {
     saveTourDone();
@@ -24,5 +30,5 @@ export function useLaunchState() {
   }, []);
 
   const signedIn = !!session;
-  return { ready: !isPending, signedIn, seenTour: tourDone || signedIn, finishTour };
+  return { ready: !isPending && fontsReady, signedIn, seenTour: tourDone || signedIn, finishTour };
 }
