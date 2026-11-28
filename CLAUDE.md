@@ -45,4 +45,4 @@ When a guideline and the code disagree, fix one of them in the same commit; neve
 
 ## Commands
 
-`pnpm dev` (api + web), `pnpm dev:all` (+ mobile), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:mobile`. Schema: `packages/db/src/schema/`. Database: `pnpm --filter @trace/api db:generate`, `pnpm --filter @trace/api db:migrate:local`.
+`pnpm dev` (api + web), `pnpm dev:all` (+ mobile in Expo Go), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:mobile`. Schema: `packages/db/src/schema/`. Database: `pnpm --filter @trace/api db:generate`, `pnpm --filter @trace/api db:migrate:local`.

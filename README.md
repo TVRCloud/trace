@@ -49,8 +49,7 @@ pnpm install
 # Needs apps/api/.env.keys (the dotenvx private key) from the owner. See docs/environment.md
 pnpm dev
 
-# API + web + mobile (Expo). Build and install the dev client once first:
-pnpm --filter @trace/mobile android
+# API + web + mobile (Expo Go, no build needed)
 pnpm dev:all
 ```
 
