@@ -1,0 +1,44 @@
+info:
+  name: Transfer to the same account
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/transactions"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "0195f3a0-0000-7000-8000-0000000000e2",
+        "type": "transfer",
+        "amount": 100,
+        "accountId": "{{txAccountId}}",
+        "toAccountId": "{{txAccountId}}",
+        "occurredAt": 1,
+        "localDate": "2026-11-28"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 with toAccountId issue", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.issues[0].path).to.equal("toAccountId");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Transfer to the same account
+  
+  "Pick a different account to move money to."

@@ -1,0 +1,50 @@
+info:
+  name: Add a payment
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/transactions"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{txId}}",
+        "type": "expense",
+        "amount": 25050,
+        "accountId": "{{txAccountId}}",
+        "categoryId": "{{foodId}}",
+        "occurredAt": {{txAt}},
+        "localDate": "2026-11-28",
+        "payee": "Bruno Cafe",
+        "note": "Lunch"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("txId", require("crypto").randomUUID());
+        bru.setVar("txAt", Date.now());
+    - type: tests
+      code: |-
+        test("201 created", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body).to.include({ id: bru.getVar("txId"), type: "expense", amount: 25050, payee: "Bruno Cafe" });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Add a payment
+  
+  `POST /api/transactions`: `type`, `amount` (paise, above 0), `accountId`, `categoryId` (a category of the same kind) or `toAccountId` for a transfer, `occurredAt` (ms), `localDate` (your day), `payee`, `note`. 400 with `issues` for a bad shape or someone else's account.

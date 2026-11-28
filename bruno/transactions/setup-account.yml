@@ -1,0 +1,43 @@
+info:
+  name: Set up: add a test account
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/accounts"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{txAccountId}}",
+        "name": "Bruno cash",
+        "type": "cash",
+        "openingBalance": 100000
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("txAccountId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("201 account", function () {
+          expect(res.status).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Set up: add a test account
+  
+  A cash account for the folder to use.

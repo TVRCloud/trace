@@ -1,0 +1,9 @@
+info:
+  name: errors
+  type: folder
+  seq: 11
+
+docs: |-
+  # transactions errors
+
+  Run signed in, after the main folder (uses its ids).

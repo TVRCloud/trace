@@ -12,7 +12,8 @@
     "./account-form": "./src/account-form.ts",
     "./id": "./src/id.ts",
     "./settings": "./src/settings.ts",
-    "./categories": "./src/categories.ts"
+    "./categories": "./src/categories.ts",
+    "./transactions": "./src/transactions.ts"
   },
   "scripts": {
     "typecheck": "tsc"

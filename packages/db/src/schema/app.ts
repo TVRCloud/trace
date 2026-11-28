@@ -1,6 +1,7 @@
 import { newId } from "@trace/shared";
 import { ACCOUNT_COLORS, ACCOUNT_TYPES, CARD_NETWORKS } from "@trace/shared/accounts";
 import { CATEGORY_ICONS, CATEGORY_KINDS } from "@trace/shared/categories";
+import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
@@ -40,7 +41,6 @@ const timestamps = {
 
 const live = sql`deleted_at is null`;
 
-export const TRANSACTION_TYPES = ["expense", "income", "transfer"] as const;
 export const TRANSACTION_SOURCES = ["manual"] as const;
 
 export const userSettings = sqliteTable("user_settings", {

@@ -38,7 +38,8 @@ bruno/
 ├── accounts/               list, add, change, archive, reorder, net worth, delete
 │   └── errors/             invalid input, not found, foreign origin, signed out
 ├── settings/               read and change currency, time zone, week start
-└── categories/             list, add, rename, archive
+├── categories/             list, add, rename, archive
+└── transactions/           add, read, change, search, delete, undo
 ```
 
 ## Rules for keeping it in shape

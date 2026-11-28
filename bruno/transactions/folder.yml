@@ -1,0 +1,12 @@
+info:
+  name: transactions
+  type: folder
+  seq: 9
+
+docs: |-
+  # transactions
+
+  Expense, income and transfer (issue #20). Run signed in, in order: it adds
+  a test account, finds the Food category, adds a payment, reads, changes,
+  searches, deletes and restores it, deletes it again, then archives the
+  test account (an account with transactions can't be deleted).
