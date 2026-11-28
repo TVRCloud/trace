@@ -39,7 +39,8 @@ bruno/
 │   └── errors/             invalid input, not found, foreign origin, signed out
 ├── settings/               read and change currency, time zone, week start
 ├── categories/             list, add, rename, archive
-└── transactions/           add, read, change, search, delete, undo
+├── transactions/           add, read, change, search, delete, undo
+└── overview/               the Overview screen in one request
 ```
 
 ## Rules for keeping it in shape
