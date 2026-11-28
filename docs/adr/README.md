@@ -13,3 +13,4 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0005 | [Derived balances and local date](0005-derived-balances-and-local-date.md) | Accepted |
 | 0006 | [Categories table](0006-categories-table.md) | Accepted |
 | 0007 | [Web app as a cache-first SPA](0007-web-spa-cache-first.md) | Accepted |
+| 0008 | [Encrypted env files with dotenvx](0008-dotenvx-encrypted-env.md) | Accepted |

@@ -41,7 +41,7 @@ Needs Node 24 (see `.nvmrc`). For the mobile app you also need Android Studio an
 npm install
 
 # API on http://localhost:8787
-cp apps/api/.dev.vars.example apps/api/.dev.vars   # then set BETTER_AUTH_SECRET
+# Needs apps/api/.env.keys (the dotenvx private key) from the owner. See docs/environment.md
 npm run db:migrate:local -w @trace/api
 npm run dev:api
 
@@ -61,6 +61,7 @@ npm run dev:mobile
 | `npm run typecheck` | TypeScript in every workspace |
 | `npm test` | Vitest across packages and apps |
 | `npm run build` | Build every workspace that has a build |
+| `npm run check:env` | Fail if a committed `.env` file has a plaintext value |
 
 ## Docs
 
@@ -68,5 +69,6 @@ npm run dev:mobile
 - [Architecture](docs/architecture.md)
 - [Database](docs/database.md)
 - [Feature tracker](docs/features.md)
+- [Environment and secrets](docs/environment.md)
 - [Conventions](docs/conventions.md): git workflow, code, database changes
 - [Decision records](docs/adr/)

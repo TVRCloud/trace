@@ -13,6 +13,10 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 - Research before deciding. Record lasting decisions as ADRs in `docs/adr/`.
 - Update `docs/features.md` and `docs/database.md` in the same commit as the change.
 
+## Secrets
+
+- Env files are encrypted with dotenvx and committed. Never commit `.env.keys` or a plaintext value; `npm run check:env` must pass. Never run `dotenvx protect` (it edits global git config). See [docs/environment.md](docs/environment.md).
+
 ## Key conventions
 
 - Money: integer minor units (paise). Ids: UUIDv7 text. Timestamps: integer Unix ms. Soft delete with `deleted_at`.
