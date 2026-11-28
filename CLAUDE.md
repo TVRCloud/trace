@@ -1,0 +1,23 @@
+# Trace
+
+Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better Auth), React web app, Expo Android app. Start with [README.md](README.md) and [docs/](docs/).
+
+## Rules
+
+- Work on `develop` only. `main` changes only through a PR from `develop` when the owner says "ship". See [docs/conventions.md](docs/conventions.md).
+- Use the owner's personal GitHub account for every git and `gh` action, never the work account. Repo-local git config already sets this; never change global git or `gh` state.
+- Keep personal names out of project identifiers (package ids, app names).
+- The old repos `../expense-tracker` and `../expense-tracker-mobile` are the reference for behaviour. Don't copy their structure.
+- No feature code until the owner says go. Docs and research are fine.
+- Research before deciding. Record lasting decisions as ADRs in `docs/adr/`.
+- Update `docs/features.md` and `docs/database.md` in the same commit as the change.
+
+## Key conventions
+
+- Money: integer minor units (paise). Ids: UUIDv7 text. Timestamps: integer Unix ms. Soft delete with `deleted_at`.
+- Every query is scoped by `user_id`.
+- Internal packages export TypeScript source; no build step between them.
+
+## Commands
+
+`npm run lint`, `npm run typecheck`, `npm test`, `npm run dev:api`, `npm run dev:web`, `npm run dev:mobile`. Database: `npm run db:generate -w @trace/api`, `npm run db:migrate:local -w @trace/api`.

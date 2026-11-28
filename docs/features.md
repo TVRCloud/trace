@@ -1,0 +1,84 @@
+# Feature tracker
+
+Single source of truth for scope. Each feature from the old app (`expense-tracker` and `expense-tracker-mobile`) is listed with a decision. A feature isn't carried over by default: it has to earn its place.
+
+Status values: `proposed` (needs owner sign-off) · `planned` · `in progress` · `done` · `dropped`.
+
+Update this file in the same commit as the work.
+
+## Phase 1 — Core money (web and mobile)
+
+| Feature | Status | Notes |
+|---|---|---|
+| Sign-up, sign-in, sign-out, password reset | proposed | Better Auth email and password. Works from web or mobile. Password reset needs an email provider (open: Cloudflare Email or Resend) |
+| User settings | proposed | Base currency, time zone, week start |
+| Accounts | proposed | cash, bank, credit card, wallet; archive; opening balance |
+| Categories | proposed | **New:** a real table with defaults at sign-up (old app used free text) |
+| Transactions | proposed | Expense, income, transfer; list, filter by month, account, category |
+| Budgets | proposed | Monthly per category, alert percent, rollover |
+| Dashboard | proposed | Month totals, account balances, recent transactions |
+
+## Phase 2 — Mobile capture and sync
+
+| Feature | Status | Notes |
+|---|---|---|
+| Offline storage and sync | planned | expo-sqlite mirror of the user's rows; design first ([architecture](architecture.md#offline-sync)) |
+| Biometric lock | planned | expo-local-authentication |
+| SMS capture | planned | Custom Kotlin Expo module (SMS receiver) |
+| Bank-app notification capture | planned | Same module, `NotificationListenerService` |
+| SMS parser | planned | Move `indian-bank-sms-parser` into `packages/sms-parser` |
+| Review inbox (reconcile) | planned | Confirm, correct or void captured transactions |
+| Categorise rules | planned | Merchant, UPI id or text → category |
+| Correction history | planned | Old `transaction_corrections` |
+
+## Phase 3 — Planning
+
+| Feature | Status | Notes |
+|---|---|---|
+| Credit cards and statements | planned | Limit, billing cycle, due date, statements, pay |
+| Recurring transactions and bills | planned | Own table for series (the old app mixed series into transaction rows) |
+| Bill reminders | planned | |
+| Goals | planned | |
+| Sinking funds | planned | |
+| Daily and weekly spend limit | planned | |
+| Loans and repayments | planned | |
+| Subscription detection | planned | Derived from transactions; store only the user's decision |
+
+## Phase 4 — Insights
+
+| Feature | Status | Notes |
+|---|---|---|
+| Analytics and charts | planned | Recharts on web |
+| Net worth (holdings, manual assets, daily snapshots) | planned | |
+| Weekly review | planned | |
+| Anomaly alerts | planned | |
+| Cash flow forecast | planned | |
+| Tax year summary | planned | |
+
+## Phase 5 — Extras
+
+| Feature | Status | Notes |
+|---|---|---|
+| Tags | planned | Join table, not an array column |
+| Split transactions | planned | |
+| Receipts | planned | Images in R2, metadata in D1 |
+| CSV import and export | planned | |
+| Push notifications | planned | Web push needs a WebCrypto library on Workers |
+| In-app notification inbox | planned | |
+| Multi-currency spend | planned | |
+| Household sharing | planned | |
+| Envelope budgeting | planned | |
+| Weekly R2 backup export | planned | |
+| Home-screen widgets, QR scan, voice entry, self-update | planned | Mobile extras |
+
+## Dropped
+
+| Feature | Why |
+|---|---|
+| API keys and n8n integration | Owner decision: the app signs in with a normal account; no separate API-key surface |
+| Hash-chained ledger and TOTP log viewer | Heavy for a personal app; D1 Time Travel covers recovery |
+| Realtime SSE and change streams | TanStack Query refetching on web and sync on mobile cover it |
+| Persistent idempotency records | Client-made UUIDv7 ids make retries safe by design |
+| Import locks, custom security rate limits | Replaced by D1 constraints and Better Auth's rate limit |
+| Admin user panel | Not needed for now; revisit if the app gets other users |
+| Account Aggregator bank link | Deferred: needs a provider whose SDK runs on Workers. Revisit after Phase 5 |

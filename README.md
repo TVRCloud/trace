@@ -1,0 +1,70 @@
+# Trace
+
+Personal finance app: every rupee leaves a trace, and the app follows it. Track accounts, transactions and budgets on the web and on Android, with bank SMS capture on the phone.
+
+Trace is a faster, leaner rebuild of an earlier expense tracker. "Trace" is a working name.
+
+## Status
+
+Starter scaffold only. Phase 1 (core money) is being designed. See the [feature tracker](docs/features.md).
+
+## Stack
+
+| Part | Tech |
+|---|---|
+| API | Hono on Cloudflare Workers, D1, Drizzle ORM, Better Auth, Zod and OpenAPI |
+| Web | React, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts |
+| Mobile | Expo SDK 58 (Android dev build), Expo Router, expo-sqlite |
+| Tooling | npm workspaces, TypeScript, Vitest, oxlint, ESLint, GitHub Actions |
+
+## Repo layout
+
+```
+apps/
+  api/          Hono API on Cloudflare Workers
+  web/          React web app
+  mobile/       Expo Android app
+packages/
+  shared/       Zod schemas and money helpers used everywhere
+  api-client/   Typed client for the API
+  sms-parser/   Bank SMS parser (Phase 2)
+  config/       Shared TypeScript settings
+docs/           Architecture, database, features, decisions
+```
+
+## Getting started
+
+Needs Node 24 (see `.nvmrc`). For the mobile app you also need Android Studio and an Android device or emulator.
+
+```sh
+npm install
+
+# API on http://localhost:8787
+cp apps/api/.dev.vars.example apps/api/.dev.vars   # then set BETTER_AUTH_SECRET
+npm run db:migrate:local -w @trace/api
+npm run dev:api
+
+# Web on http://localhost:5173
+npm run dev:web
+
+# Mobile: build and install the dev client once, then start Metro
+npm run android -w @trace/mobile
+npm run dev:mobile
+```
+
+## Scripts (from the repo root)
+
+| Command | What it does |
+|---|---|
+| `npm run lint` | oxlint, then ESLint |
+| `npm run typecheck` | TypeScript in every workspace |
+| `npm test` | Vitest across packages and apps |
+| `npm run build` | Build every workspace that has a build |
+
+## Docs
+
+- [Architecture](docs/architecture.md)
+- [Database](docs/database.md)
+- [Feature tracker](docs/features.md)
+- [Conventions](docs/conventions.md): git workflow, code, database changes
+- [Decision records](docs/adr/)

@@ -1,0 +1,9 @@
+# Docs
+
+| Doc | What's in it |
+|---|---|
+| [architecture.md](architecture.md) | System shape, workspaces, auth, sync, jobs, risks |
+| [database.md](database.md) | Table rules and every table's fields |
+| [features.md](features.md) | Feature tracker: phase and status for every feature |
+| [conventions.md](conventions.md) | Git workflow, coding rules, how to change the database |
+| [adr/](adr/) | Architecture decision records |
