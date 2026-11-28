@@ -24,7 +24,7 @@ Env files are encrypted with [dotenvx](https://dotenvx.com) and committed to git
 | `VAPID_SUBJECT` | api | Phase 5 | `mailto:` contact for push services; `REPLACE_ME` for now |
 | `EXPO_PUBLIC_API_URL` | mobile | yes | API URL. Dev default `10.0.2.2` is the host machine from the Android emulator; on a real phone use your computer's LAN IP |
 
-The web app needs no env file: it calls `/api` on its own origin. Production URLs are `REPLACE_ME` until the Worker is first deployed. Only keys listed in `secrets.required` in `wrangler.jsonc` are loaded by Wrangler; add a key there when its feature ships.
+The web app needs no env file: it calls `/api` on its own origin. Production URL: `https://trace.trace-money.workers.dev` (Trace account subdomain `trace-money`). Only keys listed in `secrets.required` in `wrangler.jsonc` are loaded by Wrangler; add a key there when its feature ships.
 
 Each value in an env file looks like `KEY=encrypted:...`. The `DOTENV_PUBLIC_KEY_*` line at the top is public: anyone can add or change a value, but only a private key holder can read one.
 

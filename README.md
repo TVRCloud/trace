@@ -65,7 +65,7 @@ npm run dev:mobile
 
 ## Deploy
 
-One environment, production. Merging a ship PR into `main` runs CI, then the Deploy workflow: D1 bookmark, migrations, web build, and `wrangler deploy` with secrets. See [ADR 0010](docs/adr/0010-single-worker-single-environment.md) and [environment.md](docs/environment.md#github-settings-for-deploys).
+Live at https://trace.trace-money.workers.dev. One environment, production. Merging a ship PR into `main` runs CI, then the Deploy workflow: D1 bookmark, migrations, web build, and `wrangler deploy` with secrets. See [ADR 0010](docs/adr/0010-single-worker-single-environment.md) and [environment.md](docs/environment.md#github-settings-for-deploys).
 
 ## Docs
 
