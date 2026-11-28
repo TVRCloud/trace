@@ -1,8 +1,7 @@
 import { fixed, radii, space } from "@trace/ui-tokens";
 import { Eye, EyeOff, type LucideIcon } from "lucide-react-native";
-import { type ComponentRef, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { type ComponentRef, forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useTheme } from "@/hooks/use-theme";
 import { textStyle } from "@/theme/typography";
 import { withAlpha } from "@/utils/with-alpha";
@@ -12,12 +11,11 @@ import { Text } from "./text";
 export type TextFieldRef = ComponentRef<typeof TextInput>;
 
 const HEIGHT = 56;
-const RING = 4;
 
 /**
  * Text field (Apple / Stripe style): a short label above, a 56-tall
  * continuous-corner box with a hairline border, and on focus an ember border
- * with a soft ring around it (expense colour on error). `glass` is the
+ * (expense colour on error), no glow. `glass` is the
  * see-through version for the dark auth screens. Optional leading icon;
  * secure fields get a show/hide button.
  */
@@ -26,23 +24,17 @@ export const TextField = forwardRef<
   TextInputProps & { label: string; icon?: LucideIcon; error?: string; secure?: boolean; hint?: string; glass?: boolean; hideLabel?: boolean }
 >(function TextField({ label, icon: Icon, error, secure = false, hint, glass = false, hideLabel = false, style, onFocus, onBlur, ...props }, ref) {
   const { c } = useTheme();
-  const reduced = useReducedMotion();
   const input = useRef<TextFieldRef>(null);
   useImperativeHandle(ref, () => input.current!, []);
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
   const active = focused || !!error;
-  const ring = useSharedValue(0);
-  useEffect(() => {
-    ring.value = reduced ? (active ? 1 : 0) : withTiming(active ? 1 : 0, { duration: 160 });
-  }, [active, ring, reduced]);
-  const ringStyle = useAnimatedStyle(() => ({ opacity: ring.value }));
 
   const accent = error ? c.expense : c.hero;
-  // Glass: the dark auth ground's field. A solid fill (the ground's dot grid
-  // must not show through) with a light hairline.
+  // Focus is a clean ember border (expense on error), no glow ring. Glass is the dark auth ground's field: solid (the dot
+  // grid never shows through) with a light hairline.
   const fill = c.card;
-  const border = active ? accent : glass ? withAlpha(fixed.white, 0.12) : c.line2;
+  const border = active ? accent : glass ? withAlpha(fixed.white, 0.14) : c.line2;
 
   return (
     <View style={styles.wrap}>
@@ -53,14 +45,9 @@ export const TextField = forwardRef<
         </Text>
       )}
       <View>
-        {/* The focus ring is a stroke outside the box, never a fill behind it
-            (a fill would tint see-through fields). */}
-        <Animated.View style={[styles.ring, { pointerEvents: "none" }, ringStyle]}>
-          <Squircle radius={radii.md + RING} stroke={withAlpha(accent, 0.25)} strokeWidth={RING} style={styles.fill} />
-        </Animated.View>
         {/* Tapping anywhere on the box (padding, icon) focuses the input. */}
         <Pressable accessible={false} onPress={() => input.current?.focus()}>
-        <Squircle radius={radii.md} fill={fill} stroke={border} strokeWidth={1.5} style={styles.box}>
+        <Squircle radius={radii.md} fill={fill} stroke={border} strokeWidth={active ? 1.5 : 1} style={styles.box}>
           {Icon ? <Icon size={20} color={focused ? c.ink : c.ink3} style={styles.icon} /> : null}
           <TextInput
             ref={input}
@@ -113,8 +100,6 @@ export const TextField = forwardRef<
 const styles = StyleSheet.create({
   wrap: { gap: space.s },
   label: { paddingHorizontal: 2 },
-  ring: { position: "absolute", top: -RING, left: -RING, right: -RING, bottom: -RING },
-  fill: { flex: 1 },
   box: { height: HEIGHT, flexDirection: "row", alignItems: "center", paddingLeft: space.gutter },
   icon: { marginRight: space.m },
   // Inset from the box with its own corners, so Android's square autofill

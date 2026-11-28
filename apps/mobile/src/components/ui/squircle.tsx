@@ -57,15 +57,30 @@ export function Squircle({
   ...props
 }: ViewProps & { radius: number; fill?: string; stroke?: string; strokeWidth?: number; children?: ReactNode }) {
   const { size, onLayout } = useLayoutSize();
-  // The stroke is centred on the path, so the path sits half a stroke inside
-  // the edge, rounded to a pixel so all four sides render the same width.
-  const inset = stroke ? PixelRatio.roundToNearestPixel(strokeWidth / 2) : 0;
-  const d = squirclePath(size.width, size.height, radius, inset);
+  // A border is drawn as two filled shapes, the outer one in the border colour
+  // and the inner one (inset by the border width, radius reduced to match) in
+  // the fill. Filled shapes render the same width on every side; a stroke
+  // centred on the edge renders unevenly on Android. A transparent fill falls
+  // back to a stroke (there's nothing to cover the outer shape with).
+  const width = stroke ? PixelRatio.roundToNearestPixel(strokeWidth) : 0;
+  const layered = !!stroke && width > 0 && fill !== "transparent";
+  const outer = squirclePath(size.width, size.height, radius);
+  const inner = layered ? squirclePath(size.width, size.height, Math.max(0, radius - width), width) : "";
+  const strokeOnly = stroke && !layered ? squirclePath(size.width, size.height, radius, width / 2) : "";
   return (
     <View {...props} style={style} onLayout={onLayout}>
-      {d ? (
+      {outer ? (
         <Svg style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]} width={size.width} height={size.height}>
-          <Path d={d} transform={inset ? `translate(${inset} ${inset})` : undefined} fill={fill} stroke={stroke} strokeWidth={stroke ? strokeWidth : 0} />
+          {layered ? (
+            <>
+              <Path d={outer} fill={stroke} />
+              <Path d={inner} transform={`translate(${width} ${width})`} fill={fill} />
+            </>
+          ) : strokeOnly ? (
+            <Path d={strokeOnly} transform={`translate(${width / 2} ${width / 2})`} fill={fill} stroke={stroke} strokeWidth={width} />
+          ) : (
+            <Path d={outer} fill={fill} />
+          )}
         </Svg>
       ) : null}
       {children}
