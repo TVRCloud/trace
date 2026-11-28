@@ -51,7 +51,9 @@ export const TextField = forwardRef<
           {Icon ? <Icon size={20} color={focused ? c.ink : c.ink3} style={styles.icon} /> : null}
           <TextInput
             ref={input}
-            // No Android underline: the box draws the only border.
+            // No Android underline: the box draws the only border. A
+            // transparent background replaces Android's EditText drawable,
+            // whose focused underline otherwise shows near the bottom edge.
             underlineColorAndroid="transparent"
             accessibilityLabel={label}
             accessibilityHint={error ?? hint}
@@ -104,7 +106,7 @@ const styles = StyleSheet.create({
   icon: { marginRight: space.m },
   // Inset from the box with its own corners, so Android's square autofill
   // highlight (Expo Go; builds turn it off) stays inside the squircle.
-  input: { flex: 1, height: HEIGHT - 16, borderRadius: 10, paddingVertical: 0, paddingRight: space.gutter },
+  input: { flex: 1, height: HEIGHT - 16, borderRadius: 10, paddingVertical: 0, paddingRight: space.gutter, backgroundColor: "transparent" },
   trailing: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   message: { paddingHorizontal: 2 },
 });
