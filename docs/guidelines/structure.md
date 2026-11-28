@@ -1,6 +1,6 @@
 # Project structure
 
-How the repo is laid out, what may import what, and where new code goes. Decision record: [ADR 0013](adr/0013-pnpm-turborepo-feature-folders.md).
+How the repo is laid out, what may import what, and where new code goes. Decision record: [ADR 0013](../adr/0013-pnpm-turborepo-feature-folders.md).
 
 ## Top level
 
@@ -69,7 +69,7 @@ drizzle/                Generated SQL migrations (never edit an applied one)
 
 ## Inside an app (web and mobile)
 
-Both apps use the same layers ([ADR 0018](adr/0018-app-folder-structure.md), after [bulletproof-react](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md) and [Expo's guide](https://expo.dev/blog/expo-app-folder-structure-best-practices)). Code flows one way, **shared → features → routes**, and ESLint enforces it (`eslint.config.js`).
+Both apps use the same layers ([ADR 0018](../adr/0018-app-folder-structure.md), after [bulletproof-react](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md) and [Expo's guide](https://expo.dev/blog/expo-app-folder-structure-best-practices)). Code flows one way, **shared → features → routes**, and ESLint enforces it (`eslint.config.js`).
 
 ```
 src/
@@ -126,7 +126,7 @@ Only create a folder when something goes in it.
 | An API endpoint | `apps/api/src/modules/<feature>/`, mounted in `apps/api/src/index.ts`, plus a request in `bruno/<feature>/` |
 | A schema used by API and a client | `packages/shared/src/schemas/<feature>.ts` |
 | A money or date helper | `packages/shared/src/` |
-| A colour, radius, spacing or font size | `packages/ui-tokens/src/index.ts`, then `pnpm --filter @trace/ui-tokens gen` ([design-system.md](design-system.md)) |
+| A colour, radius, spacing or font size | `packages/ui-tokens/src/index.ts`, then `pnpm --filter @trace/ui-tokens gen` ([design-system.md](design.md)) |
 | A form rule or error message used by web and mobile | `packages/shared/src/schemas/`, `packages/shared/src/auth-errors.ts` |
 | A web page | `apps/web/src/routes/` (URL, thin) + `apps/web/src/features/<feature>/components/` (UI) |
 | A mobile screen | `apps/mobile/src/app/` (route, thin) + `apps/mobile/src/features/<feature>/components/` |

@@ -1,0 +1,181 @@
+# Design guidelines
+
+How Trace looks, reads and moves, on web and mobile. Every UI change follows this file. Decision record: [ADR 0017](../adr/0017-design-tokens-and-ui-stack.md).
+
+- **Mobile** reproduces the original app's screens, layouts and flows (`../expense-tracker-mobile`) unless the owner asks for a change. Read the matching Flutter feature first and note any difference.
+- **Web** is designed fresh in the same visual language, and is fully fluid.
+
+## 1. Principles
+
+1. **Calm and neutral.** Graphite surfaces and one warm accent, so money reads clearly without alarm colours everywhere.
+2. **One bold thing per screen.** A single hero card or figure carries the screen; everything else is quiet.
+3. **Say what the person gets,** not what the system does ("₹230 less than by now last week").
+4. **Fast first.** Design within the performance budgets ([performance.md](../performance.md)). Decoration must not cost first-load JavaScript.
+5. **Accessible by default:** contrast, focus, large text, reduced motion and screen readers aren't optional extras.
+
+## 2. Where it lives
+
+| What | Where |
+|---|---|
+| Tokens: colour, type, spacing, radii, motion (the only source) | `packages/ui-tokens/src/index.ts` |
+| Web CSS variables (generated, never edited) | `packages/ui-tokens/src/tokens.css`: `pnpm --filter @trace/ui-tokens gen` |
+| Web theme (Tailwind and shadcn mapping, type classes, `page` container) | `apps/web/src/index.css` |
+| Web primitives | `apps/web/src/components/ui/` (shadcn, restyled) |
+| Mobile primitives | `apps/mobile/src/components/ui/` (Text, Button, TextField) |
+| Brand pieces (both apps) | `components/brand/` (BrandMark, HeroCard, CategoryTile) |
+| Mobile type helpers | `apps/mobile/src/theme/typography.ts` |
+| Original reference | `../expense-tracker-mobile/lib/theme`, `docs/design-system.md` |
+
+## 3. Colour
+
+**Palette, "Graphite":**
+- Dark mode: a near-black page `bg` (#101011), cards one tone up (`card`, `card2`), and warm off-white text (`ink`).
+- Light mode: a soft grey page (#F4F4F2), white cards, near-black text.
+
+| Role | Use for | Never |
+|---|---|---|
+| `bg`, `card`, `card2` | Page, raised surface, inputs and pressed rows | Stacking a card on a card of the same tone |
+| `ink`, `ink2`, `ink3` | Primary, secondary and tertiary text | `ink3` for anything you must read to act |
+| `primary` / `onPrimary` | The main button fill: black in light, off-white in dark | As a text colour |
+| `link` | The ember accent **as text**: links, text buttons, small highlights | As a button fill |
+| `hero` | The ember **as light**: glows, rings, small fills | As body text |
+| `income` / `expense` | Money direction, always with a sign or icon too | As the only signal |
+| `toast` / `onToast` | Toasts and snackbars | Deriving toasts from `ink` or `bg` |
+| `rowColors` | One solid fill behind a white glyph per category or row icon | Large areas |
+
+Rules:
+- **No raw colours** outside `packages/ui-tokens`. Web uses the token classes (`bg-card`, `text-ink2`, `text-link`) or `var(--t-*)`; mobile uses `useTheme().c` and the token constants.
+- **4.5:1 contrast** for text in both themes. It's tested in `packages/ui-tokens/src/css.test.ts`; add the pair there when you add a text colour.
+- **Never colour alone:** errors, states and direction always carry an icon or words too.
+
+## 4. Typography
+
+- **Fonts:** Bricolage Grotesque for titles and figures from 24pt (its optical sizes handle large text); Inter for everything else. Money uses **tabular figures**.
+- **Web classes** (rem, so they follow the user's font size): `text-large-title`, `text-title1`, `text-title2`, `text-title3`, `text-headline`, `text-body`, `text-callout`, `text-subhead`, `text-body-sm`, `text-footnote`, `text-caption`, `text-caption2`.
+- **Fluid web display sizes** (`clamp()`, no breakpoints): `text-display` (hero headline), `text-section` (section headings), `text-lead` (intro paragraphs), `text-figure` (hero figures).
+- **Mobile:** `<Text variant="body">`, `textStyle("title2")`, and `moneyText(size)` for amounts.
+- Never use a pixel font size (`text-[17px]`); add a step to the tokens instead.
+- Sentence case everywhere; no all-caps labels. Keep line length readable: paragraphs at most about 60ch (`max-w-[60ch]`).
+
+## 5. Space, shape and elevation
+
+- **Spacing:** 4pt grid (`space` tokens: 4, 8, 12, 16 gutter, 24, 32). On web use Tailwind's rem spacing; fluid section spacing uses `clamp()`.
+- **Radii:** `sm` 12, `md` 18, `row` 22, `lg` 26, `xl` 32, `pill`. Buttons and chips are pills; cards use `lg`/`xl`; inputs use `md`.
+- **Elevation:** light mode uses soft, wide shadows; dark mode separates surfaces by tone, with a hairline (`ring-line2`) instead of shadows.
+- **Sizes:**
+  - Minimum touch target 44; main buttons 56 tall (mobile) or `size="lg"` (web).
+  - Icons: 18–20 inline, 24 in tiles.
+
+## 6. Layout and responsiveness
+
+**Web: fully fluid, no fixed pixel widths.**
+- Pages use the `page` container: side margins grow with the window (`clamp(1rem, 6vw, 8rem)`) and content fills the rest, capped only at 120rem.
+- Inside pages, use grids with `fr`, %, `ch` and `clamp()`. Rem widths are fine for forms (`max-w-md`) and readable text measures.
+- Breakpoints are Tailwind's (`sm` 40rem, `md` 48rem, `lg` 64rem), used to change layout (one column to two), not to resize everything.
+- Check at 360, 768, 1024, 1440 and 1920–2560 px: no horizontal scroll, nothing clipped.
+
+**Mobile.**
+- One column with a gutter of 16 (24 on full-screen pages such as the tour and auth); content is capped at `layout.contentMedium` on wide screens.
+- Respect safe areas (`SafeAreaView`), the keyboard (`KeyboardAvoidingView` plus a scrolling form), and 200% text: let it scroll, never clip.
+
+## 7. Components
+
+Use what exists before building something new. Web builds from shadcn primitives (add them with `pnpm exec shadcn add <name>` in `apps/web`, then restyle to tokens).
+
+| Need | Web | Mobile |
+|---|---|---|
+| Button | `Button` (`default` = monochrome pill, `secondary`, `outline`, `ghost`, `link`; `size="lg"` for the main action) | `Button` (`primary`, `secondary`, `text`) |
+| Text field | `Field` + `FieldLabel` + `Input` + `FieldError` (shadcn) | `TextField` (label, error, `secure`) |
+| Password | `PasswordInput` (show/hide) | `TextField secure` |
+| Whole-form error | `FormAlert` (icon + text) | `FormAlert` |
+| Toast | `toast()` from sonner (lazy-loaded) | (later) |
+| The bold surface | `HeroCard` | `HeroCard` |
+| Brand | `BrandMark`, `BrandLockup` | `BrandMark` |
+| Category icon | (later) | `CategoryTile` |
+| Theme switch | `ThemeToggle` | Follows the system |
+
+Adding a component:
+1. Place it per [structure.md](structure.md): shared goes in `components/`, single-feature in `features/<f>/components/`.
+2. Use tokens only.
+3. Give it a label when an icon or colour carries meaning.
+4. Make sure it works in light and dark, at 200% text, and at phone width.
+
+## 8. States
+
+Every data view designs all of these:
+
+| State | Pattern |
+|---|---|
+| Loading | Skeletons shaped like the content, never a lone spinner for a page. Spinners are only for button actions (`loading` / `Spinner`) |
+| Empty | Say what will appear and how to make it appear, with one action |
+| Error | Plain message from the API's `message` (ADR 0016), plus a retry. Never raw error text |
+| Offline (mobile) | Show cached data, with a quiet "offline" note |
+| Disabled | 50% opacity, still readable, with a reason when it isn't obvious |
+| Focus | Visible ring (`ring-ring/40`, the ember) on every interactive element |
+
+## 9. Forms
+
+- Rules come from `@trace/shared` (zod schemas), so web, mobile and server agree.
+- **Validation:**
+  - Validate on blur or submit, not on every keystroke while someone is typing.
+  - Server errors map with `authFormErrors`: per field when the API sends `issues` or a known code, otherwise one `FormAlert`.
+  - Focus moves to the first field with an error.
+- **Labels and inputs:**
+  - Labels sit above fields, and every field has one.
+  - Use the right input type and `autoComplete` (email, new-password, current-password, name).
+- **Submit:** the button shows progress and is disabled while submitting.
+- **Wording:** messages say how to fix the problem ("Use at least 10 characters").
+
+## 10. Motion
+
+- **Tokens:** `fast` 140 ms, `base` 260 ms, `slow` 520 ms. Easing is `settle` (no overshoot) by default; `spring` only after a flick.
+- **Behaviour:**
+  - Respond on touch-down: buttons scale to about 0.97.
+  - Entrances fade and rise slightly. Figures grow or count to their value, and bars grow from the baseline, left to right.
+- **Reduce motion:**
+  - Web: a global `prefers-reduced-motion` rule.
+  - Mobile: `useReducedMotion()`. Loops hold their final frame, and transitions become short fades.
+- **Haptics (mobile):** only on meaningful moments (`Haptics.select`, `success`, `warn`), never on scroll.
+
+## 11. Icons and imagery
+
+- **Lucide** everywhere (`lucide-react`, `lucide-react-native`), stroke 2–2.4.
+- **Decorative icons** get `aria-hidden` (web) or `importantForAccessibility="no"` (mobile). Icon-only buttons need a label.
+- **Brand mark:** drawn in code (SVG), never a bitmap, except the native splash PNG, which is rendered from the same SVG.
+
+## 12. Accessibility checklist
+
+- [ ] Contrast at least 4.5:1 for text (tested tokens only).
+- [ ] Every control is reachable by keyboard (web) and has a visible focus ring.
+- [ ] Touch targets at least 44.
+- [ ] Labels on all inputs and icon buttons; errors announced (`role="alert"` / `accessibilityLiveRegion`).
+- [ ] Works at 200% text (mobile) and with browser zoom (web).
+- [ ] Reduced motion honoured.
+- [ ] Meaning never depends on colour alone.
+
+## 13. Copy and voice
+
+- Plain, short and friendly; second person ("your money").
+- Say what the person gets or should do; no jargon ("session", "token", "API") in the UI.
+- Indian context:
+  - Show money as ₹ with Indian digit grouping (₹1,23,450): `Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })`, through one shared formatter in `@trace/shared` (add it with the first money screen).
+  - Dates are day-first.
+- Errors don't blame: "That email and password don't match", not "Invalid credentials".
+
+## 14. Changing the design system
+
+| I want to… | Edit | Then |
+|---|---|---|
+| Change a colour, radius, spacing or the type scale | `packages/ui-tokens/src/index.ts` | `pnpm --filter @trace/ui-tokens gen`, then `pnpm test` (contrast plus freshness). A new type step also needs its `--text-*` lines in `apps/web/src/index.css`; `cn` picks it up from the tokens |
+| Change how a shadcn role maps | `apps/web/src/index.css` | Check light and dark |
+| Restyle a web primitive | `apps/web/src/components/ui/*` | Check every variant |
+| Add a font weight | Fontsource import (web); `expo-font` list in `app.json` (mobile) | Keep within the bundle budget |
+
+## Before you merge UI
+
+- [ ] Tokens only: no raw colours, no pixel widths or font sizes (web).
+- [ ] Light and dark checked; 360 px and wide screens checked (web); 200% text checked (mobile).
+- [ ] Loading, empty and error states designed.
+- [ ] Accessibility checklist (section 12) passes.
+- [ ] Mobile matches the original screen, or the difference is noted.
+- [ ] First-load JavaScript is within budget (`pnpm --filter @trace/web build`).

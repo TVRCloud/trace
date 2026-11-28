@@ -33,7 +33,7 @@ packages/
 docs/           Architecture, database, features, decisions
 ```
 
-Folder rules and where new code goes: [docs/structure.md](docs/structure.md).
+Folder rules and where new code goes: [docs/guidelines/structure.md](docs/guidelines/structure.md).
 
 ## Getting started
 
@@ -82,5 +82,5 @@ Live at https://app.trace-money.workers.dev (API: https://api.trace-money.worker
 - [Environment and secrets](docs/environment.md)
 - [Conventions](docs/conventions.md): git workflow, code, database changes
 - [Bruno collection](bruno/README.md): every API endpoint, ready to send and test
-- [Design system](docs/design-system.md): tokens, the look, the rules
+- [Guidelines](docs/guidelines/README.md): [design](docs/guidelines/design.md), [structure](docs/guidelines/structure.md) and [coding](docs/guidelines/coding.md) rules every change follows
 - [Decision records](docs/adr/)

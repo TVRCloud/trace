@@ -26,7 +26,7 @@ Two Workers ([ADR 0011](adr/0011-separate-app-and-api-workers.md)): `app` serves
 | `packages/sms-parser` | Indian bank and UPI SMS parser (Phase 2) | |
 | `packages/config` | Shared TypeScript settings | |
 
-Folder layout and import rules: [structure.md](structure.md). Internal packages export TypeScript source directly. `packages/db` holds the Drizzle schema shared by the API and (later) the mobile app. There's no build step between packages; each app's bundler compiles them.
+Folder layout and import rules: [structure.md](guidelines/structure.md). Internal packages export TypeScript source directly. `packages/db` holds the Drizzle schema shared by the API and (later) the mobile app. There's no build step between packages; each app's bundler compiles them.
 
 ## Decisions
 

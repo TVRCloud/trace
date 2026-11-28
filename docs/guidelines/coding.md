@@ -1,0 +1,124 @@
+# Coding guidelines
+
+How code is written in Trace, in every app and package. Pair it with [structure.md](structure.md) (where code goes) and [design.md](design.md) (how UI looks). Lint and typecheck enforce what they can (`pnpm check`); the rest is review.
+
+## 1. Language and types
+
+- **TypeScript in strict mode** everywhere (`noUncheckedIndexedAccess` included). No `any`. Use `unknown` and narrow it.
+- **Types come from the source of truth:**
+  - Request shapes: `z.infer` of the zod schema.
+  - Response shapes: the Hono typed client (`AppType`).
+  - Rows: the Drizzle schema.
+  - Never hand-write a duplicate type.
+- `type` over `interface`, unless you're extending a library's interface (`declare module`).
+- Import types with `import type` (`verbatimModuleSyntax` requires it).
+
+## 2. Naming
+
+| Thing | Convention | Example |
+|---|---|---|
+| Files and folders | kebab-case (lint) | `sign-in-form.tsx`, `use-sign-out.ts` |
+| React components | PascalCase export, one per file | `export function SignInForm` |
+| Hooks | `use` + verb or noun | `useSignOut`, `useLaunchState` |
+| Functions | verb first | `safeRedirect`, `applyAuthErrors`, `capExpiresAt` |
+| Booleans | `is` / `has` / `can` / `should` | `isFresh`, `signedIn` |
+| Constants | UPPER_SNAKE for fixed values | `PASSWORD_MIN`, `SESSION_MAX_AGE_MS` |
+| Query options | `<thing>Query` | `sessionQuery` |
+| Error codes | UPPER_SNAKE in `ErrorCode` | `RATE_LIMITED` |
+
+Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SESSION_IDLE_SECONDS`.
+
+## 3. Functions, hooks and components
+
+- **Pure functions go in `utils/`:** no React, no I/O, deterministic, unit-tested. If two features or both apps need one, move it up (`src/utils/`, then `packages/shared`).
+- **Hooks go in `hooks/`.**
+  - A hook is a function that uses other hooks (state, effects, queries).
+  - Keep business rules out of hooks: a hook calls a pure function.
+- **Components render:** keep logic in hooks and utils, and props small and explicit.
+  - Split a component once it does two jobs, or past ~150 lines; lint warns at 250 per file.
+- **Routes compose** features and hold only route concerns (guards, loaders, params).
+- **Prefer:**
+  - early returns over nesting;
+  - small functions over flags;
+  - plain objects over classes.
+
+## 4. Data and state
+
+| Kind | Where |
+|---|---|
+| Server data | TanStack Query. `queryOptions` live in `features/<f>/api/` and are reused by loaders, guards and components. Query keys start with the feature: `["session"]`, `["transactions", { month }]` |
+| Writes | `useMutation`, then invalidate or set the affected queries. After auth changes, refetch the session (`fetchQuery`, staleTime 0) |
+| UI state | `useState` / `useReducer` in the component that owns it |
+| Shared client state | Context (small) or a tiny external store (`useSyncExternalStore`, as in `lib/theme-store.ts`). No global state library until one is needed |
+| Persistent device state (mobile) | `expo-sqlite` (data), `expo-sqlite/kv-store` (flags), `expo-secure-store` (secrets only) |
+
+- Web routes prefetch in loaders. Screens read the cache and never wait on a waterfall ([performance.md](../performance.md)).
+- **Money** is integer paise end to end. Convert only for display.
+- **Time:** store Unix ms. `local_date` is the user's calendar day.
+
+## 5. API code (apps/api)
+
+- Routes are thin: validate with zod (`createRoute`), call a service, return.
+- **Responses** follow [ADR 0016](../adr/0016-api-response-format.md):
+  - Errors come only through `apiError()`.
+  - Error statuses are declared with `...errorResponses(…)`.
+  - Never put internal details in `message`.
+- **Every query is scoped by `user_id`;** another user's record returns 404.
+- **CPU budget:** the free plan allows 10 ms per request.
+  - No heavy work per request.
+  - Read the session with the cookie-cache fast path, `requireAuth()` (ADR 0014).
+- **Every new endpoint gets** a Bruno request plus its error cases, and a unit test for its logic.
+
+## 6. Errors
+
+- **Clients:** show `message`, and branch on `code` (never on message text). Map form errors through `authFormErrors` / `applyAuthErrors`.
+- **Expected failures** (validation, auth, not found) are values, not exceptions. Throw only for the truly unexpected; the global handlers turn it into a generic 500 and log it.
+- **Never swallow an error silently.** If ignoring one is right, say why in a short comment.
+
+## 7. Config and secrets
+
+- **Env is read in one place and validated:**
+  - mobile: `config/env.ts` with zod;
+  - api: the `Bindings` type plus `secrets.required`.
+- **Secrets** live only in dotenvx-encrypted env files or Worker secrets. They're never in code, logs, URLs or client bundles (only `VITE_` / `EXPO_PUBLIC_` values are public).
+- **Tokens:**
+  - Session tokens never appear in JSON or JavaScript-reachable storage on web (ADR 0015).
+  - Mobile keeps the session in SecureStore through Better Auth's Expo plugin.
+
+## 8. Imports
+
+- Use `@/` for anything outside the current feature folder; use relative imports inside it. `../../` is a lint error.
+- **No barrel `index.ts` files:** import the file itself.
+- Order: packages, then `@trace/*`, then `@/…`, then relative.
+
+## 9. Comments and docs
+
+- Comment **why**, not what: decisions, constraints, links to ADRs ("Free plan: 10 ms CPU, ADR 0014").
+- **JSDoc** on exported functions and components whose purpose isn't obvious from the name.
+- **Same commit** as the code:
+  - update the docs it touches (`features.md`, `database.md`, the guidelines);
+  - write an ADR for decisions someone will ask "why?" about.
+
+## 10. Tests
+
+- Vitest, with tests colocated: `name.test.ts` next to `name.ts`.
+- **Must be tested:**
+  - every pure function in `utils/` and `packages/*`;
+  - security and session rules;
+  - error mapping;
+  - anything with branches.
+- **API behaviour** is also covered by the Bruno collection (success plus error cases).
+- **Test names describe behaviour:** "caps a refresh at createdAt + 30 days", not "works".
+
+## 11. Performance
+
+[performance.md](../performance.md) rules apply to every change. The ones that bite most often:
+- Watch the web first-load bundle. Lazy-load what first paint doesn't need (toasts, forms, the auth client).
+- No N+1 queries: one request per screen, batch where you can.
+- Lists use keyset paging (`{ items, nextCursor }`).
+
+## 12. Git
+
+- Conventional Commits; the type decides the version ([conventions.md](../conventions.md#releases-and-tags)).
+- Work on `develop`; `main` only through the ship PR.
+- Small, focused commits, and `pnpm check` green before pushing.

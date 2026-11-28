@@ -3,7 +3,7 @@ import js from "@eslint/js";
 import checkFile from "eslint-plugin-check-file";
 import tseslint from "typescript-eslint";
 
-// Folder structure rules (docs/structure.md, ADR 0018), for both apps:
+// Folder structure rules (docs/guidelines/structure.md, ADR 0018), for both apps:
 // shared code → features → routes. Features never import each other, shared
 // code never imports features or routes, and names are kebab-case.
 
@@ -29,7 +29,7 @@ const layerRules = APPS.flatMap((app) => [
         "error",
         {
           patterns: [
-            { group: ["@/features/*", "@/app/*", "@/routes/*"], message: "Shared code can't depend on features or routes (docs/structure.md)." },
+            { group: ["@/features/*", "@/app/*", "@/routes/*"], message: "Shared code can't depend on features or routes (docs/guidelines/structure.md)." },
           ],
         },
       ],
@@ -47,7 +47,7 @@ const layerRules = APPS.flatMap((app) => [
               group: ["@/features/*", `!@/features/${feature}`, `!@/features/${feature}/**`],
               message: "Features don't import each other. Compose them in a route, or move the shared part to components/, hooks/, lib/ or utils/.",
             },
-            { group: ["@/app/*", "@/routes/*"], message: "Features can't depend on routes (docs/structure.md)." },
+            { group: ["@/app/*", "@/routes/*"], message: "Features can't depend on routes (docs/guidelines/structure.md)." },
             { regex: "^\\.\\./\\.\\./", message: "Use @/ for anything outside this feature folder." },
           ],
         },
