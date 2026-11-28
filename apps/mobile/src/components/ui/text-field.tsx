@@ -39,8 +39,9 @@ export const TextField = forwardRef<
   const ringStyle = useAnimatedStyle(() => ({ opacity: ring.value }));
 
   const accent = error ? c.expense : c.hero;
-  // Glass: see-through fill and hairline for fields sitting on the dark auth ground.
-  const fill = glass ? withAlpha(fixed.white, 0.06) : c.card;
+  // Glass: the dark auth ground's field. A solid fill (the ground's dot grid
+  // must not show through) with a light hairline.
+  const fill = c.card;
   const border = active ? accent : glass ? withAlpha(fixed.white, 0.12) : c.line2;
 
   return (
@@ -63,6 +64,8 @@ export const TextField = forwardRef<
           {Icon ? <Icon size={20} color={focused ? c.ink : c.ink3} style={styles.icon} /> : null}
           <TextInput
             ref={input}
+            // No Android underline: the box draws the only border.
+            underlineColorAndroid="transparent"
             accessibilityLabel={label}
             accessibilityHint={error ?? hint}
             placeholderTextColor={c.ink3}

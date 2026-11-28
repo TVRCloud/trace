@@ -1,6 +1,6 @@
 import { getSvgPath } from "figma-squircle";
 import { type ReactNode, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, View, type ViewProps } from "react-native";
+import { type LayoutChangeEvent, PixelRatio, StyleSheet, View, type ViewProps } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 // Apple-style continuous corners on every platform (design.md, Shape). Android
@@ -26,11 +26,16 @@ export function squirclePath(width: number, height: number, radius: number, inse
   });
 }
 
-/** Measures a view so its squircle can be drawn at its size. */
+/**
+ * Measures a view so its squircle can be drawn at its size. Sizes are
+ * snapped to whole device pixels: a fractional size puts an edge between
+ * pixels, and its border then renders thinner on that side.
+ */
 export function useLayoutSize() {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
+    const width = PixelRatio.roundToNearestPixel(e.nativeEvent.layout.width);
+    const height = PixelRatio.roundToNearestPixel(e.nativeEvent.layout.height);
     setSize((s) => (s.width === width && s.height === height ? s : { width, height }));
   };
   return { size, onLayout };
@@ -52,7 +57,9 @@ export function Squircle({
   ...props
 }: ViewProps & { radius: number; fill?: string; stroke?: string; strokeWidth?: number; children?: ReactNode }) {
   const { size, onLayout } = useLayoutSize();
-  const inset = stroke ? strokeWidth / 2 : 0;
+  // The stroke is centred on the path, so the path sits half a stroke inside
+  // the edge, rounded to a pixel so all four sides render the same width.
+  const inset = stroke ? PixelRatio.roundToNearestPixel(strokeWidth / 2) : 0;
   const d = squirclePath(size.width, size.height, radius, inset);
   return (
     <View {...props} style={style} onLayout={onLayout}>
