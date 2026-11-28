@@ -1,0 +1,9 @@
+info:
+  name: app
+  type: folder
+  seq: 5
+
+docs: |-
+  # app
+
+  Endpoints the Android app uses for itself. Public, no session needed.

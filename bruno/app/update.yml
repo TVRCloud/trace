@@ -1,0 +1,48 @@
+info:
+  name: Latest app update
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/app/update"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with latest or null", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.have.property("latest");
+        });
+        test("a release has what the updater needs", function () {
+          const l = res.body.latest;
+          if (l === null) return;
+          expect(l.version).to.match(/^\d+\.\d+\.\d+$/);
+          expect(l.build).to.be.a("number");
+          expect(l.url).to.match(/^https:\/\/github\.com\//);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Latest app update
+
+  `GET /api/app/update` (ADR 0023). The latest GitHub release with a
+  `trace-<version>-<versionCode>.apk` asset, read without a token (the repo is
+  public), with GitHub's answer cached for 5 minutes:
+
+  ```json
+  { "latest": { "version": "0.7.0", "build": 12, "notes": "…", "size": 52000000,
+    "sha256": "…64 hex…", "url": "https://github.com/…/trace-0.7.0-12.apk",
+    "publishedAt": "…" } }
+  ```
+
+  `latest` is null when there's no installable release yet, or GitHub can't
+  be reached (the app then stays quiet). The app compares `build` with its own
+  versionCode and checks the file's SHA-256 before installing.

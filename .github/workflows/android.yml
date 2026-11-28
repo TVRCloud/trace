@@ -171,8 +171,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag }}
           VERSION: ${{ steps.release.outputs.version }}
+          CODE: ${{ github.run_number }}
+        # trace-<version>-<versionCode>.apk: the in-app updater (GET /api/app/update)
+        # reads the build number from this name (ADR 0023).
         run: |
           apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
-          cp "$apk" "trace-$VERSION.apk"
-          gh release upload "$TAG" "trace-$VERSION.apk" --clobber --repo "$GITHUB_REPOSITORY"
-          echo "Attached trace-$VERSION.apk to $TAG" >> "$GITHUB_STEP_SUMMARY"
+          name="trace-$VERSION-$CODE.apk"
+          cp "$apk" "$name"
+          gh release upload "$TAG" "$name" --clobber --repo "$GITHUB_REPOSITORY"
+          echo "Attached $name to $TAG" >> "$GITHUB_STEP_SUMMARY"

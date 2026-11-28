@@ -1,6 +1,7 @@
 import { hero, rowColors, space } from "@trace/ui-tokens";
 import { router } from "expo-router";
 import { ChartPie, ListChecks, Target } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { HeroCard } from "@/components/brand/hero-card";
 import { LargeTitleScreen } from "@/components/layout/large-title-screen";
@@ -9,12 +10,16 @@ import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
 import { authClient } from "@/lib/auth-client";
 
-/** Overview tab (placeholder until the Phase 1 dashboard): the hero card and what's coming. */
-export function OverviewScreen() {
+/**
+ * Overview tab (placeholder until the Phase 1 dashboard): the hero card and
+ * what's coming. `banner` is a slot the route fills (e.g. "Update available").
+ */
+export function OverviewScreen({ banner }: { banner?: ReactNode }) {
   const { data } = authClient.useSession();
   const firstName = data?.user.name.split(" ")[0] || "there";
   return (
     <LargeTitleScreen title="Overview" showProfile>
+      {banner ? <View style={{ marginBottom: space.m }}>{banner}</View> : null}
       <HeroCard padding={space.l}>
         <Text variant="footnote" style={{ color: hero.ink2 }}>
           Hi, {firstName}

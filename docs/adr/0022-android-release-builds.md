@@ -22,7 +22,7 @@ Options:
   2. The app version name is the tag (e.g. `0.6.2`). The version code is the workflow's run number, which only goes up.
   3. It runs `expo prebuild`, then `./gradlew assembleRelease`, signed with the upload key.
   4. JavaScript source maps go to Sentry `trace-android` (release `android@<version>`, dist `<version code>`). The app sends the same release and dist, so Android stack traces are readable.
-  5. `trace-<version>.apk` is attached to the GitHub release.
+  5. `trace-<version>-<versionCode>.apk` is attached to the GitHub release (the in-app updater reads that name, ADR 0023).
   - **Only when needed:** after a release, the build runs only if `apps/mobile`, `packages/shared`, `packages/ui-tokens` or `packages/api-client` changed since the previous release. Web- or API-only releases build nothing.
   - **By hand:** Actions → Android build → Run workflow builds the latest release, or a given tag. The tag must be a published release whose commit is on `main`, so the signing key only ever builds reviewed code. This works only for tags made after this workflow and the signing plugin existed.
 - **Signing:**

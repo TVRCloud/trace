@@ -1,5 +1,5 @@
 import { hero, space } from "@trace/ui-tokens";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { HeroCard } from "@/components/brand/hero-card";
 import { ProfileAvatar } from "@/components/brand/profile-avatar";
@@ -8,8 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { authClient } from "@/lib/auth-client";
 
-/** Profile (pushed from the avatar; the original Settings): who's signed in, and sign out. Settings arrive later. */
-export function ProfileScreen() {
+/**
+ * Profile (pushed from the avatar; the original Settings): who's signed in,
+ * rows the route adds (e.g. "Check for updates"), and sign out.
+ */
+export function ProfileScreen({ rows }: { rows?: ReactNode }) {
   const { data } = authClient.useSession();
   const [signingOut, setSigningOut] = useState(false);
   const name = data?.user.name ?? "";
@@ -28,6 +31,7 @@ export function ProfileScreen() {
           </View>
         </View>
       </HeroCard>
+      {rows ? <View style={styles.rows}>{rows}</View> : null}
       <View style={styles.signOut}>
         <Button
           variant="secondary"
@@ -47,5 +51,6 @@ export function ProfileScreen() {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space.m },
   fill: { flex: 1 },
+  rows: { marginTop: space.l, gap: space.s },
   signOut: { marginTop: space.xl },
 });
