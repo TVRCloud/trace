@@ -12,8 +12,8 @@
   "dependencies": {
     "@shopify/flash-list": "~2.3.2",
     "@tanstack/react-query": "^5.108.4",
-    "@trace/api-client": "*",
-    "@trace/shared": "*",
+    "@trace/api-client": "workspace:*",
+    "@trace/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "expo": "~58.1.0",
     "expo-constants": "~58.0.16",

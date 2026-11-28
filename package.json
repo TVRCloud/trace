@@ -2,22 +2,19 @@
   "name": "trace",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "dev:api": "npm run dev -w @trace/api",
-    "dev:web": "npm run dev -w @trace/web",
-    "dev:mobile": "npm run start -w @trace/mobile",
-    "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "lint": "oxlint && eslint .",
+    "dev:api": "pnpm --filter @trace/api dev",
+    "dev:web": "pnpm --filter @trace/web dev",
+    "dev:mobile": "pnpm --filter @trace/mobile start",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
     "test": "vitest run",
-    "check:env": "sh scripts/check-env-encrypted.sh"
+    "lint": "oxlint && eslint .",
+    "check:env": "sh scripts/check-env-encrypted.sh",
+    "check": "pnpm check:env && pnpm lint && turbo run typecheck && pnpm test"
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
@@ -26,12 +23,10 @@
     "eslint": "^10.16.0",
     "oxlint": "^1.95.0",
     "semantic-release": "^25.0.9",
+    "turbo": "2.11.11",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
   },
-  "overrides": {
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
-  }
+  "packageManager": "pnpm@12.21.0"
 }

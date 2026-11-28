@@ -21,7 +21,8 @@
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
-    "@trace/db": "*",
+    "@trace/db": "workspace:*",
+    "@trace/shared": "workspace:*",
     "better-auth": "^1.7.28",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261128.1",
+    "@trace/config": "workspace:*",
     "drizzle-kit": "^0.31.11",
     "wrangler": "^4.169.0"
   }
