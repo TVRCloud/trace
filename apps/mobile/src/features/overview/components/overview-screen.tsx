@@ -68,7 +68,7 @@ export function OverviewScreen({ banner }: { banner?: ReactNode }) {
         </Section>
         <Section title="Your plan">
           <View style={styles.tiles}>
-            <PlanTile icon={Target} tint={rowColors.green} title="Budgets" detail="Set a monthly budget" />
+            <PlanTile icon={Target} tint={rowColors.green} title="Budgets" detail={budgetDetail(o.budgets)} />
             <PlanTile icon={ChartPie} tint={rowColors.teal} title="Goals" detail="Coming soon" />
             <PlanTile icon={HandCoins} tint={rowColors.indigo} title="Lent and borrowed" detail="Coming soon" />
             <PlanTile icon={LayoutGrid} tint={rowColors.graphite} title="All of Plan" detail="Budgets, goals and bills" />
@@ -134,6 +134,13 @@ export function OverviewScreen({ banner }: { banner?: ReactNode }) {
       {body}
     </LargeTitleScreen>
   );
+}
+
+/** The Budgets tile's line (old Plan tile): "₹X left", "₹X over" or an invitation. */
+function budgetDetail(b: { count: number; limit: number; spent: number }): string {
+  if (!b.count) return "Set a monthly budget";
+  const left = b.limit - b.spent;
+  return left >= 0 ? `${formatMoney(left, { whole: true })} left` : `${formatMoney(-left, { whole: true })} over`;
 }
 
 function Section({ title, action, onAction, children }: { title: string; action?: string; onAction?: () => void; children: ReactNode }) {

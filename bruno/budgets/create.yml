@@ -1,0 +1,44 @@
+info:
+  name: Add a budget
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/budgets"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{budgetId}}",
+        "categoryId": "{{budgetCategoryId}}",
+        "month": "2099-01",
+        "amount": 500000
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("budgetId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("201 with spent and limit", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body).to.include({ amount: 500000, alertPercent: 80, active: true, carried: 0, limit: 500000, spent: 0 });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Add a budget
+  
+  `POST /api/budgets`: app-made `id`, `categoryId` (spending), `month` (YYYY-MM), `amount` (paise), `alertPercent` (50 to 100, default 80), `rollover`, `active`. 409 when the category already has a budget that month.

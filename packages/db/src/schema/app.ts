@@ -211,6 +211,8 @@ export const budgets = sqliteTable(
     amount: integer("amount").notNull(),
     alertPercent: integer("alert_percent").notNull().default(80),
     rollover: integer("rollover", { mode: "boolean" }).notNull().default(false),
+    /** Off pauses the budget: no warnings, left out of the month's totals. */
+    active: integer("active", { mode: "boolean" }).notNull().default(true),
     ...timestamps,
   },
   (t) => [

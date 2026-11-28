@@ -40,7 +40,8 @@ bruno/
 ├── settings/               read and change currency, time zone, week start
 ├── categories/             list, add, rename, archive
 ├── transactions/           add, read, change, search, delete, undo
-└── overview/               the Overview screen in one request
+├── overview/               the Overview screen in one request
+└── budgets/                add, list a month, change, delete, undo
 ```
 
 ## Rules for keeping it in shape

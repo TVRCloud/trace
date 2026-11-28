@@ -17,6 +17,7 @@ const OverviewSchema = z
     month: Period.extend({ usualDay: z.number() }),
     byCategory: z.array(z.object({ categoryId: z.string(), spent: z.number() })),
     recent: z.array(z.record(z.string(), z.unknown())),
+    budgets: z.object({ count: z.number(), limit: z.number(), spent: z.number() }).openapi({ description: "This month's active budgets in total" }),
     reviewCount: z.number(),
   })
   .openapi("Overview");

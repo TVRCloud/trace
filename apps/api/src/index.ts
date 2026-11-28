@@ -9,6 +9,7 @@ import { requestContext } from "./lib/telemetry/middleware";
 import { accountsRoutes } from "./modules/accounts/accounts.routes";
 import { adminRoutes } from "./modules/admin/admin.routes";
 import { appUpdateRoutes } from "./modules/app-update/app-update.routes";
+import { budgetsRoutes } from "./modules/budgets/budgets.routes";
 import { categoriesRoutes } from "./modules/categories/categories.routes";
 import { configRoutes } from "./modules/config/config.routes";
 import { healthRoutes } from "./modules/health/health.routes";
@@ -37,7 +38,8 @@ const app = root
   .route("/", settingsRoutes)
   .route("/", categoriesRoutes)
   .route("/", transactionsRoutes)
-  .route("/", overviewRoutes);
+  .route("/", overviewRoutes)
+  .route("/", budgetsRoutes);
 
 // Better Auth handles /auth/*. Session checks skip it when the signed cookie
 // cache can answer (ADR 0014); responses are hardened on the way out (ADR 0015).

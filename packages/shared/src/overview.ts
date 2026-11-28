@@ -25,6 +25,8 @@ export type Overview = {
   month: Period & { usualDay: Paise };
   byCategory: { categoryId: string; spent: Paise }[];
   recent: Transaction[];
+  /** This month's active budgets in total (count includes paused ones). */
+  budgets: { count: number; limit: Paise; spent: Paise };
   reviewCount: number;
 };
 

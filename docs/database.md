@@ -153,6 +153,7 @@ Indexes:
 | amount | integer | Minor units |
 | alert_percent | integer, default 80 | 1 to 100 |
 | rollover | integer 0/1, default 0 | Carry last month's unspent amount forward |
+| active | integer 0/1, default 1 | Off pauses the budget (no warnings, out of the month's totals). Migration 0005 |
 | created_at, updated_at, deleted_at | integer ms | |
 
 Unique: `(user_id, category_id, month)` for live rows. Checks: `amount > 0`, `month` is `YYYY-MM`.

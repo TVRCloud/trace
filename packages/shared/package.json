@@ -16,7 +16,8 @@
     "./transactions": "./src/transactions.ts",
     "./transaction-form": "./src/transaction-form.ts",
     "./dates": "./src/dates.ts",
-    "./overview": "./src/overview.ts"
+    "./overview": "./src/overview.ts",
+    "./budgets": "./src/budgets.ts"
   },
   "scripts": {
     "typecheck": "tsc"

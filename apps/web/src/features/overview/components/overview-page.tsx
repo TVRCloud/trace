@@ -91,7 +91,7 @@ export function OverviewPage() {
               Your plan
             </h2>
             <div className="grid grid-cols-2 gap-3">
-              <DoorRow to="/plan" icon={Target} title="Budgets" detail="Set a monthly budget" />
+              <DoorRow to="/plan" icon={Target} title="Budgets" detail={budgetDetail(o.budgets)} />
               <DoorRow to="/plan" icon={HandCoins} title="Lent and borrowed" detail="Coming soon" />
               <DoorRow to="/plan" icon={ChartPie} title="Goals" detail="Coming soon" />
               <DoorRow to="/plan" icon={ChevronRight} title="All of Plan" detail="Budgets, goals and bills" />
@@ -134,6 +134,13 @@ export function OverviewPage() {
       </div>
     </>
   );
+}
+
+/** The Budgets tile's line (old Plan tile): "₹X left", "₹X over" or an invitation. */
+function budgetDetail(b: { count: number; limit: number; spent: number }): string {
+  if (!b.count) return "Set a monthly budget";
+  const left = b.limit - b.spent;
+  return left >= 0 ? `${formatMoney(left, { whole: true })} left` : `${formatMoney(-left, { whole: true })} over`;
 }
 
 function DoorRow({ to, icon: Icon, title, detail }: { to: "/review" | "/plan"; icon: typeof Target; title: string; detail: string }) {
