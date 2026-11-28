@@ -57,7 +57,7 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
         </>
       }
     >
-      <AuthTitle title={dark ? "Welcome\nback." : "Welcome back"} subtitle="Your ledger is right where you left it." />
+      <AuthTitle title={dark ? "Welcome\nback." : "Welcome back"} subtitle={dark ? "Your ledger is right where you left it." : undefined} />
       <Shake trigger={shake}>
         <View style={styles.fields}>
           <InlineMessage message={formError} warn />
@@ -67,6 +67,7 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
             render={({ field, fieldState }) => (
               <TextField
                 glass={dark}
+                hideLabel={!dark}
                 label="Email"
                 placeholder="you@example.com"
                 value={field.value}
@@ -92,6 +93,7 @@ export function SignInForm({ email, onEmailChange, onModeChange }: { email: stri
             render={({ field, fieldState }) => (
               <TextField
                 glass={dark}
+                hideLabel={!dark}
                 ref={passwordRef}
                 label="Password"
                 placeholder="Your password"

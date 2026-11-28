@@ -23,8 +23,8 @@ const RING = 4;
  */
 export const TextField = forwardRef<
   TextFieldRef,
-  TextInputProps & { label: string; icon?: LucideIcon; error?: string; secure?: boolean; hint?: string; glass?: boolean }
->(function TextField({ label, icon: Icon, error, secure = false, hint, glass = false, style, onFocus, onBlur, ...props }, ref) {
+  TextInputProps & { label: string; icon?: LucideIcon; error?: string; secure?: boolean; hint?: string; glass?: boolean; hideLabel?: boolean }
+>(function TextField({ label, icon: Icon, error, secure = false, hint, glass = false, hideLabel = false, style, onFocus, onBlur, ...props }, ref) {
   const { c } = useTheme();
   const reduced = useReducedMotion();
   const input = useRef<TextFieldRef>(null);
@@ -45,9 +45,12 @@ export const TextField = forwardRef<
 
   return (
     <View style={styles.wrap}>
-      <Text variant="subhead" tone={error ? "expense" : "ink2"} style={styles.label}>
-        {label}
-      </Text>
+      {/* hideLabel: placeholder-only look; the label still names the field for screen readers. */}
+      {hideLabel ? null : (
+        <Text variant="subhead" tone={error ? "expense" : "ink2"} style={styles.label}>
+          {label}
+        </Text>
+      )}
       <View>
         {/* The focus ring is a stroke outside the box, never a fill behind it
             (a fill would tint see-through fields). */}

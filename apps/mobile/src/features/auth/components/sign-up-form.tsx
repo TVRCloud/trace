@@ -135,6 +135,7 @@ export function SignUpForm({ email, onEmailChange, onModeChange }: { email: stri
               render={({ field, fieldState }) => (
                 <TextField
                   glass={dark}
+                  hideLabel={!dark}
                   label={FIELD_TEXT[current.field].label}
                   placeholder={FIELD_TEXT[current.field].placeholder}
                   value={field.value}

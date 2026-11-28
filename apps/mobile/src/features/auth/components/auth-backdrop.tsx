@@ -3,7 +3,7 @@ import { StyleSheet, useWindowDimensions } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 
 /** Spacing of the dot grid, in points. */
-const GRID = 12;
+const GRID = 10;
 
 /**
  * The auth screens' ground (direction C): graphite in both themes with warm
@@ -29,7 +29,7 @@ export function AuthBackdrop() {
           <Stop offset="1" stopColor={fixed.glowSlate} stopOpacity={0} />
         </RadialGradient>
         <Pattern id="dots" width={GRID} height={GRID} patternUnits="userSpaceOnUse">
-          <Circle cx={GRID / 2} cy={GRID / 2} r={0.9} fill={fixed.white} fillOpacity={0.08} />
+          <Circle cx={GRID / 2} cy={GRID / 2} r={0.8} fill={fixed.white} fillOpacity={0.07} />
         </Pattern>
       </Defs>
       <Rect width={w} height={h} fill="url(#base)" />
