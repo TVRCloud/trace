@@ -27,7 +27,8 @@
 
 The repo is public. These are on, and shouldn't be turned off:
 - Rulesets: `main` takes changes only through a PR with passing CI; no force-push or deletion for anyone. `develop` can't be force-pushed or deleted. Release tags `v*` can't be moved or deleted.
-- Secret scanning with push protection, Dependabot alerts and security updates (weekly update PRs target `develop`), CodeQL code scanning, and private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
+- Secret scanning with push protection, Dependabot alerts and security updates, CodeQL code scanning, and private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
+- No PR per change: work collects on `develop` and goes out in the ship PR. There are no weekly Dependabot version-update PRs; before each ship, check `npm outdated` and apply updates on `develop` (Expo packages with `npx expo install --fix`).
 - GitHub Actions: the default token is read-only; each workflow asks only for the permissions it needs, and every action is pinned to a full commit SHA.
 
 ## Code
