@@ -21,3 +21,4 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0013 | [pnpm, Turborepo and feature folders](0013-pnpm-turborepo-feature-folders.md) | Accepted |
 | 0014 | [Session checks verify the signed cookie cache without Better Auth](0014-fast-session-check.md) | Accepted |
 | 0015 | [Session security rules on top of Better Auth](0015-session-security-rules.md) | Accepted |
+| 0016 | [One response format for every API endpoint](0016-api-response-format.md) | Accepted |

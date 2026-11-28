@@ -40,6 +40,17 @@ The repo is public. These are on, and shouldn't be turned off:
 - API routes are defined with `@hono/zod-openapi`, so `/openapi.json` stays correct.
 - Every database query filters by `user_id`.
 
+## API responses
+
+Every endpoint follows [ADR 0016](adr/0016-api-response-format.md):
+
+- **Success:** the resource itself (200), 201 on create, 204 on delete. Lists return `{ items, nextCursor }`.
+- **Errors:** `{ code, message, issues? }`, sent with `apiError(c, status, code, message?)` from `lib/errors.ts`. Never `c.json({ error })` by hand, and never put internal details in `message`.
+- **Codes:** use `ErrorCode` from `@trace/shared`, and add a new code there first. Clients branch on `code`, never on `message`.
+- **Status:** 400 invalid input, 401 no session, 403 not allowed, 404 unknown or not yours, 409 conflict, 429 rate limited, 500 unexpected.
+- **OpenAPI:** declare each error status with `...errorResponses(400, 401)` in the route's `responses`.
+- **Bruno:** each endpoint has its success request plus a request for each meaningful error.
+
 ## Database changes
 
 1. Edit the schema in `packages/db/src/schema/`.

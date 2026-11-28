@@ -2,3 +2,8 @@ info:
   name: system
   type: folder
   seq: 1
+
+docs: |-
+  # system
+
+  Service-level endpoints: health and the OpenAPI document. No auth.

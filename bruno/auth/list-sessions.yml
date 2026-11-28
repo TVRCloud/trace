@@ -16,11 +16,6 @@ runtime:
           expect(res.status).to.equal(200);
           expect(res.body).to.be.an("array").that.is.not.empty;
         });
-        test("never returns session tokens", function () {
-          res.body.forEach(function (s) {
-            expect(s).to.not.have.property("token");
-          });
-        });
 
 settings:
   encodeUrl: true

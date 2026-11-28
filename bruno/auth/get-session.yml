@@ -17,9 +17,6 @@ runtime:
           expect(res.body).to.not.equal(null);
           expect(res.body.user.email).to.be.a("string");
         });
-        test("never returns the session token", function () {
-          expect(res.body.session).to.not.have.property("token");
-        });
 
 settings:
   encodeUrl: true

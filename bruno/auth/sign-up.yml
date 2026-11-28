@@ -13,7 +13,7 @@ http:
     type: json
     data: |-
       {
-        "name": "Bruno Test",
+        "name": "Amegh",
         "email": "{{email}}",
         "password": "{{password}}"
       }
@@ -26,18 +26,13 @@ runtime:
         test("creates the account (422 if it already exists)", function () {
           expect([200, 422]).to.include(res.status);
         });
-        test("never returns the session token in the body", function () {
-          if (res.status === 200) {
-            expect(res.body).to.not.have.property("token");
-            expect(res.body.user.email).to.be.a("string");
-          }
-        });
 
 settings:
   encodeUrl: true
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true
 
 docs: |-
   # Sign up

@@ -15,6 +15,7 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 - Research before deciding. Record lasting decisions as ADRs in `docs/adr/`.
 - Update `docs/features.md` and `docs/database.md` in the same commit as the change.
 - Every API endpoint has a request (with docs and tests) in `bruno/<feature>/`, added in the same commit. Rules: [bruno/README.md](bruno/README.md).
+- API responses follow [ADR 0016](docs/adr/0016-api-response-format.md): errors are `{ code, message, issues? }` via `apiError()`; see docs/conventions.md#api-responses.
 
 ## Secrets
 

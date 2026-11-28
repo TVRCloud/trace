@@ -14,6 +14,10 @@ Format: OpenCollection YAML (Bruno 3.1+ default). Plain files in git, no Bruno a
    - **Production**: the live app. Creates real rows in the production database, so delete test accounts after use.
 5. Keep **Preferences → General → Store Cookies automatically** on. Auth works through cookies, as in the browser.
 
+## Production guard
+
+Requests that change data (anything but GET) are blocked on **Production** unless `bruno/.env` has `TRACE_ALLOW_PROD_WRITES=true`. Reads still run. Turn it on only while deliberately testing, then delete the test account.
+
 ## Run
 
 - One request: open it and press send. Each request's **Docs** tab explains what it does.
@@ -27,8 +31,9 @@ bruno/
 ├── opencollection.yml      Collection settings; sends Origin on every request
 ├── environments/           Local.yml, Production.yml (no secrets; they read bruno/.env)
 ├── .env.sample             Variable names for bruno/.env
-├── system/                 health, OpenAPI document
+├── system/                 health, OpenAPI document, unknown route
 └── auth/                   Better Auth endpoints, in run order (seq)
+    └── errors/             error cases: wrong password, invalid input, foreign origin, signed out
 ```
 
 ## Rules for keeping it in shape
@@ -36,6 +41,9 @@ bruno/
 - **Every new endpoint gets a request here in the same commit**, in the folder named after its module.
 - One request per file, kebab-case file name, `info.seq` in the order a person would run them.
 - Each request has a `docs` block (what it does, auth needed, notable errors) and a `tests` script (status plus the response's key properties).
+- Each endpoint gets its error cases too (in `<feature>/errors/`), asserting status and `code` (ADR 0016).
+- Checks every response needs (no session token, error shape) live once in `opencollection.yml`'s tests, which run after every request. Don't repeat them per request.
+- Folders get a `docs` block in `folder.yml`.
 - URLs use `{{baseUrl}}`; never hard-code a host.
 - No secrets in any committed file: environments read them from `bruno/.env` as `{{process.env.NAME}}`. Add new names to `.env.sample`.
 - Requests that change state undo it (see `change-password-back`), so folders can run repeatedly.

@@ -51,6 +51,7 @@ src/
 │   ├── password.ts     PBKDF2 hashing (+ password.test.ts)
 │   ├── session.ts      Fast session check, requireAuth middleware (+ session.test.ts)
 │   ├── session-policy.ts  Session rules: timeouts, token stripping (+ test)
+│   ├── errors.ts       Error shape, apiError(), global 404/500 handlers (+ test)
 │   ├── db.ts           Drizzle on D1
 │   └── router.ts       createRouter(): one OpenAPIHono per module, shared 400 error shape
 ├── modules/<feature>/  One folder per feature

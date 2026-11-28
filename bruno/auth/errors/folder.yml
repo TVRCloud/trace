@@ -1,0 +1,14 @@
+info:
+  name: errors
+  type: folder
+  seq: 20
+
+docs: |-
+  # auth / errors
+
+  What clients get when something is wrong. Every error is
+  `{ code, message, issues? }` (ADR 0016); the apps branch on `code` and may
+  show `message`. Runs signed out (after **Sign out**).
+
+  Sign-in is rate limited to 3 attempts per 10 seconds per IP: a quick re-run
+  can return 429 `RATE_LIMITED` with a `Retry-After` header. Wait and retry.

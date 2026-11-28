@@ -1,7 +1,9 @@
 import { getCookieCache } from "better-auth/cookies";
 import type { Context, MiddlewareHandler } from "hono";
 import type { Bindings } from "../env";
+import { ErrorCode } from "@trace/shared";
 import { createAuth } from "./auth";
+import { apiError, normalizeAuthError } from "./errors";
 import { TOKEN_BEARING_PATHS, isFresh, isPastMaxAge, sessionTokenFrom, withoutToken } from "./session-policy";
 
 // Fast session check (ADR 0014). Every signed-in request needs the session,
@@ -75,7 +77,7 @@ type AuthEnv = { Bindings: Bindings; Variables: AuthVariables };
  * Route middleware: 401 without a session, else sets c.var.user and c.var.session.
  * `fresh: true` is for sensitive actions (export, delete data): it checks the
  * database instead of the cache and needs a sign-in within the last day
- * (403 `session_not_fresh` otherwise; the client asks the user to sign in again).
+ * (403 SESSION_NOT_FRESH otherwise; the client asks the user to sign in again).
  */
 export function requireAuth(options: { fresh?: boolean } = {}): MiddlewareHandler<AuthEnv> {
   return async (c, next) => {
@@ -85,8 +87,10 @@ export function requireAuth(options: { fresh?: boolean } = {}): MiddlewareHandle
       authoritative: options.fresh,
     });
     for (const cookie of refreshed.getSetCookie()) c.header("set-cookie", cookie, { append: true });
-    if (!data) return c.json({ error: "unauthorized" }, 401);
-    if (options.fresh && !isFresh(data.session.createdAt)) return c.json({ error: "session_not_fresh" }, 403);
+    if (!data) return apiError(c, 401, ErrorCode.UNAUTHORIZED, "Please sign in.");
+    if (options.fresh && !isFresh(data.session.createdAt)) {
+      return apiError(c, 403, ErrorCode.SESSION_NOT_FRESH, "Please sign in again to continue.");
+    }
     c.set("user", data.user);
     c.set("session", data.session);
     await next();
@@ -106,10 +110,12 @@ export async function fastGetSession(c: Context<{ Bindings: Bindings }>) {
 
 /**
  * Hardens a Better Auth response before it leaves the Worker:
+ * - errors get the shared shape (ADR 0016);
  * - removes the session token from JSON bodies (it lives in the HttpOnly cookie only);
  * - on sign-out, tells the browser to clear cookies and stored data for the site.
  */
 export async function secureAuthResponse(path: string, response: Response): Promise<Response> {
+  if (response.status >= 400) return normalizeAuthError(response);
   const isSignOut = path === "/api/auth/sign-out" && response.ok;
   const stripToken =
     TOKEN_BEARING_PATHS.has(path) && response.headers.get("content-type")?.includes("application/json");
