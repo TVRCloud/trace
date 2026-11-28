@@ -1,0 +1,38 @@
+info:
+  name: Get session (database)
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/get-session?disableCookieCache=true"
+  params:
+    - name: disableCookieCache
+      value: "true"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("returns the session from D1", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.not.equal(null);
+        });
+        test("never returns the session token", function () {
+          expect(res.body.session).to.not.have.property("token");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Get session (database)
+
+  Same as **Get session**, but `disableCookieCache=true` skips the cookie cache
+  and checks D1 through Better Auth. Use it to see a revocation immediately
+  (the cached path can lag up to 5 minutes).

@@ -1,0 +1,18 @@
+name: Production
+
+variables:
+  - name: baseUrl
+    value: https://app.trace-money.workers.dev
+    description: Through the app Worker (same path browsers use). Direct api Worker is https://api.trace-money.workers.dev
+  - name: origin
+    value: https://app.trace-money.workers.dev
+    description: BETTER_AUTH_URL in apps/api/.env.production
+  - name: email
+    value: "{{process.env.TRACE_EMAIL}}"
+    description: Test account email, from bruno/.env. Delete production test accounts after use
+  - name: password
+    value: "{{process.env.TRACE_PASSWORD}}"
+    description: Test account password, from bruno/.env
+  - name: newPassword
+    value: "{{process.env.TRACE_NEW_PASSWORD}}"
+    description: Used by "Change password"; "Change password back" restores the original

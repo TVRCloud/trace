@@ -1,0 +1,51 @@
+info:
+  name: Sign up
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/sign-up/email"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Bruno Test",
+        "email": "{{email}}",
+        "password": "{{password}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("creates the account (422 if it already exists)", function () {
+          expect([200, 422]).to.include(res.status);
+        });
+        test("never returns the session token in the body", function () {
+          if (res.status === 200) {
+            expect(res.body).to.not.have.property("token");
+            expect(res.body.user.email).to.be.a("string");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Sign up
+
+  `POST /api/auth/sign-up/email` (Better Auth). Creates the user and signs in:
+  sets the `session_token` and `session_data` cookies (Bruno keeps them).
+
+  - Password: 10 to 128 characters.
+  - The session token is only in the HttpOnly cookie, never the JSON (ADR 0015).
+  - Returns 422 `USER_ALREADY_EXISTS` on a second run; use **Sign in** then.
+  - Rate limited (stored in D1).

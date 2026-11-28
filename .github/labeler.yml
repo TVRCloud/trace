@@ -1,6 +1,6 @@
 api:
   - changed-files:
-      - any-glob-to-any-file: apps/api/**
+      - any-glob-to-any-file: [apps/api/**, bruno/**]
 web:
   - changed-files:
       - any-glob-to-any-file: apps/web/**

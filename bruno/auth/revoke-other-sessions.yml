@@ -1,0 +1,39 @@
+info:
+  name: Revoke other sessions
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/revoke-other-sessions"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: "{}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("signs out every other device", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.status).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Revoke other sessions
+
+  `POST /api/auth/revoke-other-sessions` (Better Auth): deletes every session of
+  this user except the current one. Checks D1, not the cookie cache.
+
+  Other devices may stay signed in for up to 5 minutes on cached reads (their
+  `session_data` cookie); anything sensitive checks D1 and sees it at once.
