@@ -85,8 +85,13 @@ jobs:
           if [ -z "$SENTRY_AUTH_TOKEN" ]; then
             echo "SENTRY_AUTH_TOKEN not set: skipping source map upload." >> "$GITHUB_STEP_SUMMARY"
           else
-            npx --yes @sentry/cli@2.58.6 sourcemaps inject dist/assets
-            npx --yes @sentry/cli@2.58.6 sourcemaps upload --release "${RELEASE:0:11}" dist/assets
+            # Sentry's official release binary, pinned and checked by SHA-256: no
+            # unlocked npm code runs while secrets are on this runner.
+            curl -fsSL -o "$RUNNER_TEMP/sentry-cli" https://github.com/getsentry/sentry-cli/releases/download/2.58.6/sentry-cli-Linux-x86_64
+            echo "36b689311b399d9332950d84f4299aee682d2d290a770a77372b30a74f7e7add  $RUNNER_TEMP/sentry-cli" | sha256sum -c -
+            chmod +x "$RUNNER_TEMP/sentry-cli"
+            "$RUNNER_TEMP/sentry-cli" sourcemaps inject dist/assets
+            "$RUNNER_TEMP/sentry-cli" sourcemaps upload --release "${RELEASE:0:11}" dist/assets
           fi
           find dist -name "*.map" -delete
 
