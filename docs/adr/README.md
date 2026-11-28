@@ -19,3 +19,4 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0011 | [Separate app and api Workers joined by a service binding](0011-separate-app-and-api-workers.md) | Accepted |
 | 0012 | [Batched capture and sync for the mobile app](0012-batched-capture-sync.md) | Proposed |
 | 0013 | [pnpm, Turborepo and feature folders](0013-pnpm-turborepo-feature-folders.md) | Accepted |
+| 0014 | [Session checks verify the signed cookie cache without Better Auth](0014-fast-session-check.md) | Accepted |

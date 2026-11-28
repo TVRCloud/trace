@@ -48,6 +48,7 @@ src/
 ├── lib/                Cross-cutting code
 │   ├── auth.ts         Better Auth (one instance per isolate)
 │   ├── password.ts     PBKDF2 hashing (+ password.test.ts)
+│   ├── session.ts      Fast session check, requireAuth middleware (+ session.test.ts)
 │   ├── db.ts           Drizzle on D1
 │   └── router.ts       createRouter(): one OpenAPIHono per module, shared 400 error shape
 ├── modules/<feature>/  One folder per feature
