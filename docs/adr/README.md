@@ -20,3 +20,4 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0012 | [Batched capture and sync for the mobile app](0012-batched-capture-sync.md) | Proposed |
 | 0013 | [pnpm, Turborepo and feature folders](0013-pnpm-turborepo-feature-folders.md) | Accepted |
 | 0014 | [Session checks verify the signed cookie cache without Better Auth](0014-fast-session-check.md) | Accepted |
+| 0015 | [Session security rules on top of Better Auth](0015-session-security-rules.md) | Accepted |

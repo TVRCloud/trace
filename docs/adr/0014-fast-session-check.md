@@ -29,6 +29,6 @@ Better Auth's cookie cache (`session.cookieCache`, 5 minutes, default "compact" 
 ## Consequences
 
 - Session checks cost about 1 ms instead of 6–92 ms. Better Auth runs at most once per 5 minutes per signed-in browser for session checks.
-- A revoked session (sign-out elsewhere, password change) stays valid for up to 5 minutes on browsers whose cache has not expired. Better Auth's own cookie cache has the same window.
+- A revoked session (sign-out elsewhere, revoke-sessions, or a password change, which always revokes other sessions per [ADR 0015](0015-session-security-rules.md)) stays valid for up to 5 minutes on cached reads, until that browser's cache expires. Better Auth's own cookie cache has the same window. Sensitive actions check the database (ADR 0015).
 - The check depends on Better Auth's compact cookie format. `session.test.ts` builds cookies in that format, so a Better Auth upgrade that changes it fails the tests.
 - The mobile app sends the same cookies, so it gets the same fast path.
