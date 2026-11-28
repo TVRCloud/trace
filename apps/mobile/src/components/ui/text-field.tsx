@@ -1,6 +1,6 @@
 import { fixed, radii, space } from "@trace/ui-tokens";
 import { Eye, EyeOff, type LucideIcon } from "lucide-react-native";
-import { type ComponentRef, forwardRef, useEffect, useState } from "react";
+import { type ComponentRef, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useTheme } from "@/hooks/use-theme";
@@ -27,6 +27,8 @@ export const TextField = forwardRef<
 >(function TextField({ label, icon: Icon, error, secure = false, hint, glass = false, style, onFocus, onBlur, ...props }, ref) {
   const { c } = useTheme();
   const reduced = useReducedMotion();
+  const input = useRef<TextFieldRef>(null);
+  useImperativeHandle(ref, () => input.current!, []);
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
   const active = focused || !!error;
@@ -47,13 +49,17 @@ export const TextField = forwardRef<
         {label}
       </Text>
       <View>
+        {/* The focus ring is a stroke outside the box, never a fill behind it
+            (a fill would tint see-through fields). */}
         <Animated.View style={[styles.ring, { pointerEvents: "none" }, ringStyle]}>
-          <Squircle radius={radii.md + RING} fill={withAlpha(accent, 0.16)} style={styles.fill} />
+          <Squircle radius={radii.md + RING} stroke={withAlpha(accent, 0.25)} strokeWidth={RING} style={styles.fill} />
         </Animated.View>
-        <Squircle radius={radii.md} fill={fill} stroke={border} strokeWidth={active ? 1.5 : 1} style={styles.box}>
+        {/* Tapping anywhere on the box (padding, icon) focuses the input. */}
+        <Pressable accessible={false} onPress={() => input.current?.focus()}>
+        <Squircle radius={radii.md} fill={fill} stroke={border} strokeWidth={1.5} style={styles.box}>
           {Icon ? <Icon size={20} color={focused ? c.ink : c.ink3} style={styles.icon} /> : null}
           <TextInput
-            ref={ref}
+            ref={input}
             accessibilityLabel={label}
             accessibilityHint={error ?? hint}
             placeholderTextColor={c.ink3}
@@ -83,6 +89,7 @@ export const TextField = forwardRef<
             </Pressable>
           ) : null}
         </Squircle>
+        </Pressable>
       </View>
       {error ? (
         <Text variant="footnote" tone="expense" accessibilityLiveRegion="polite" style={styles.message}>

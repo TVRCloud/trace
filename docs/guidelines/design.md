@@ -170,7 +170,7 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
 
 **Sign-in and sign-up** (the pattern every account form follows):
 - **Look (mobile, direction C "dark premium", picked by the owner from four mock-ups; one direction, never mixed):** always dark, whatever the system setting (`SchemeContext` forced to dark, light status bar).
-  - **Ground:** graphite gradient with ember light top right, slate light bottom left and the hero grain (`AuthBackdrop`). No pictures or cards on top.
+  - **Ground:** smooth graphite gradient with ember light top right and slate light bottom left, no grain (`AuthBackdrop`). No pictures or cards on top.
   - **Head:** brand mark (or a back chevron) top left; segmented step progress on sign-up. Then a big left-aligned greeting or question (`largeTitle` at 38, e.g. "Welcome / back.") with one line under it.
   - **Fields:** `TextField glass` (white 6% fill, 12% hairline) directly on the ground. The main button is the off-white primary, pinned above the keyboard, with the mode link under it.
   - **Sign in:** both fields on one screen, so a password manager fills them together.
