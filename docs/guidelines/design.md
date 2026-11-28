@@ -179,7 +179,7 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
 - **Fields:**
   - Web: a label above an input group with a leading icon (`AuthField`, shadcn InputGroup).
   - Mobile: a short label above a 56-tall `md` squircle box with a hairline border and a placeholder; on focus a 1.5 pt ember border, no glow (expense colour on error). No leading icons on auth fields (`TextField`).
-  - Squircle borders are drawn as two filled shapes (outer in the border colour, inner in the fill), never a centred stroke, so every side renders the same width on Android.
+  - Squircle borders are drawn as two filled shapes (outer in the border colour, inner in the fill), never a centred stroke, so every side renders the same width on Android. Every background SVG uses `viewBox` + `preserveAspectRatio="none"` sized from layout: Android draws SVG into a bitmap of the view's real pixel size, and without a viewBox the last pixel row (the bottom border) can be cut off.
   - Both: show/hide on passwords.
 - **Password rules** are shown before submitting and **tick live** as you type (`passwordChecks` in `@trace/shared`, the same rules as the server). There's no confirm-password field.
 - **A failed attempt:** the form **shakes** (380 ms; not under reduce motion), the email is kept, the password is cleared, and the message is a calm warning (`InlineMessage warn`), not a red box.

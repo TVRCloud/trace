@@ -22,7 +22,7 @@ export function HeroCard({ children, style, padding = space.gutter }: { children
   return (
     <View onLayout={onLayout} style={[styles.card, { padding }, style]}>
       {box.w > 0 && (
-        <Svg style={StyleSheet.absoluteFill} width={box.w} height={box.h}>
+        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox={`0 0 ${box.w} ${box.h}`} preserveAspectRatio="none">
           <Defs>
             <ClipPath id="shape">
               <Path d={squirclePath(box.w, box.h, radii.lg)} />
