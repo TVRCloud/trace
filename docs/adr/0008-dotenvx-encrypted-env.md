@@ -10,7 +10,7 @@ The owner wants env files in git so setup is one step and history shows when a s
 ## Decision
 
 - Encrypt env files with dotenvx (public-key encryption per value) and commit them. Keep `.env.keys` out of git.
-- Decrypt only in tooling: `dotenvx run` for `wrangler dev`, and `dotenvx get | wrangler secret bulk` for production. We don't use dotenvx's runtime decryption inside the Worker: it would add the SDK to the bundle and decryption work to every cold start, against [performance rule 10](../performance.md#rules).
+- Decrypt only in tooling: `dotenvx run` for `wrangler dev`, and `wrangler deploy --secrets-file` with values from `dotenvx get` for production. We don't use dotenvx's runtime decryption inside the Worker: it would add the SDK to the bundle and decryption work to every cold start, against [performance rule 10](../performance.md#rules).
 - A CI check (`scripts/check-env-encrypted.sh`) blocks plaintext values. We don't use `dotenvx protect`, because it writes machine-specific filters into global git config.
 
 ## Consequences

@@ -7,9 +7,8 @@ Env files are encrypted with [dotenvx](https://dotenvx.com) and committed to git
 | File | Committed | What |
 |---|---|---|
 | `apps/api/.env.dev` | Yes, encrypted | Secrets for local `wrangler dev` |
-| `apps/api/.env.production` | Yes, encrypted | Production secrets, uploaded to Cloudflare |
+| `apps/api/.env.production` | Yes, encrypted | Production secrets, uploaded to Cloudflare on deploy |
 | `apps/api/.env.keys` | **Never** (gitignored) | Private keys for dev and production (one per file) |
-| `apps/web/.env`, `apps/web/.env.production` | Yes, plain | Public `VITE_*` values; Vite picks the file by mode |
 | `apps/mobile/.env`, `apps/mobile/.env.production` | Yes, plain | Public `EXPO_PUBLIC_*` values |
 
 ## Variables
@@ -17,27 +16,36 @@ Env files are encrypted with [dotenvx](https://dotenvx.com) and committed to git
 | Name | App | In use | Notes |
 |---|---|---|---|
 | `BETTER_AUTH_SECRET` | api | yes | Random, different per environment |
-| `BETTER_AUTH_URL` | api | yes | API base URL |
-| `WEB_ORIGIN` | api | yes | Web app origin: Better Auth trusted origin and the only CORS origin |
+| `BETTER_AUTH_URL` | api | yes | Public URL users open. Dev: `http://localhost:5173` (Vite, which forwards `/api` to the Worker). Production: the Worker URL |
 | `CAPTURE_ENCRYPTION_KEY` | api | Phase 2 | 32 random bytes, base64. Encrypts captured SMS text |
-| `RESEND_API_KEY` | api | when email is chosen | `REPLACE_ME` until decided; drop it if Cloudflare Email is used |
+| `RESEND_API_KEY` | api | password reset | Resend free tier. `REPLACE_ME` until the account exists |
 | `SENTRY_DSN` | api | first deploy | `REPLACE_ME` until the Sentry project exists |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | api | Phase 5 | P-256 key pair for web push, generated per environment |
 | `VAPID_SUBJECT` | api | Phase 5 | `mailto:` contact for push services; `REPLACE_ME` for now |
-| `VITE_API_URL` | web | yes | API URL |
 | `EXPO_PUBLIC_API_URL` | mobile | yes | API URL. Dev default `10.0.2.2` is the host machine from the Android emulator; on a real phone use your computer's LAN IP |
 
-Production URLs are `REPLACE_ME` until domains are chosen. Only keys listed in `secrets.required` in `wrangler.jsonc` are loaded by Wrangler; add a key there when its feature ships.
+The web app needs no env file: it calls `/api` on its own origin. Production URLs are `REPLACE_ME` until the Worker is first deployed. Only keys listed in `secrets.required` in `wrangler.jsonc` are loaded by Wrangler; add a key there when its feature ships.
 
 Each value in an env file looks like `KEY=encrypted:...`. The `DOTENV_PUBLIC_KEY_*` line at the top is public: anyone can add or change a value, but only a private key holder can read one.
 
-Web and mobile have no secrets. Anything shipped in their bundles (`VITE_*`, `EXPO_PUBLIC_*`) is public by design.
+Web and mobile have no secrets. Anything shipped in a client bundle (`VITE_*`, `EXPO_PUBLIC_*`) is public by design.
 
 ## How the API gets its secrets
 
 The Worker never decrypts anything, so there's no runtime cost:
 - **Local dev:** `npm run dev -w @trace/api` runs `dotenvx run -f .env.dev -- wrangler dev` with `CLOUDFLARE_INCLUDE_PROCESS_ENV=true`, so Wrangler reads the decrypted values from the process environment.
-- **Production:** the decrypted values are uploaded as Cloudflare secrets: `npx dotenvx get -f .env.production --format json | npx wrangler secret bulk`.
+- **Production:** the Deploy workflow decrypts `.env.production` into a temporary JSON file and runs `wrangler deploy --secrets-file`, so code and secrets go live together. The file is deleted at the end of the job.
+
+## GitHub settings for deploys
+
+Stored in the GitHub environment **production**, which only `main` can deploy to:
+
+| Name | Kind | What |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | secret | Token with Workers Scripts Edit, D1 Edit, Account Settings Read |
+| `DOTENV_PRIVATE_KEY_PRODUCTION` | secret | From `apps/api/.env.keys` |
+| `CLOUDFLARE_ACCOUNT_ID` | variable | Not secret |
+| `PRODUCTION_URL` | variable | The Worker URL, shown on each deployment |
 
 `wrangler.jsonc` lists the required secrets under `secrets.required`, so a missing one fails fast.
 

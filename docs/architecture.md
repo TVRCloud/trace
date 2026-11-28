@@ -5,17 +5,19 @@ Trace rebuilds the old `expense-tracker` (Next.js, MongoDB) and `expense-tracker
 ## Shape
 
 ```
-apps/web (React + Vite, Cloudflare Pages)  ─┐
-                                           ├─ HTTPS, typed Hono client ─▶ apps/api (Hono on Cloudflare Workers) ─▶ D1
-apps/mobile (Expo, Android)  ──────────────┘                                │
-   └─ expo-sqlite (offline copy) ◀── sync ──────────────────────────────────┘  Cron Triggers, R2
+Browser ──▶ Worker "trace" (one origin) ──┬─ /api/*  ─▶ Hono API ─▶ D1
+                                          └─ other   ─▶ web app static files (apps/web build)
+Android app ──▶ https://<worker>/api/* ───┘
+   └─ expo-sqlite (offline copy) ◀── sync      Cron Trigger, R2
 ```
+
+One Worker serves both the web app and the API from the same origin ([ADR 0010](adr/0010-single-worker-single-environment.md)). There is one environment, production, deployed from `main`. Local dev runs the same Worker with a local D1 copy.
 
 ## Workspaces
 
 | Path | What | Key tech |
 |---|---|---|
-| `apps/api` | HTTP API, auth, scheduled jobs | Hono, @hono/zod-openapi, Better Auth, Drizzle, D1, Wrangler |
+| `apps/api` | The Worker: HTTP API under `/api`, auth, scheduled jobs, and serving the web build | Hono, @hono/zod-openapi, Better Auth, Drizzle, D1, Wrangler |
 | `apps/web` | Web app | React, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts |
 | `apps/mobile` | Android app | Expo SDK 58 dev build, Expo Router, expo-sqlite, Drizzle, TanStack Query |
 | `packages/shared` | Code used by all apps: Zod schemas, money helpers, budget math | Zod |
@@ -32,13 +34,15 @@ Recorded as ADRs in [adr/](adr/). Summary:
 
 | # | Decision |
 |---|---|
-| [0001](adr/0001-stack-and-monorepo.md) | npm workspaces monorepo on Cloudflare (Workers, D1, Pages, R2) |
+| [0001](adr/0001-stack-and-monorepo.md) | npm workspaces monorepo on Cloudflare (Workers, D1, R2) |
 | [0002](adr/0002-uuidv7-ids.md) | UUIDv7 text ids everywhere |
 | [0003](adr/0003-money-integer-minor-units.md) | Money as integer minor units |
 | [0004](adr/0004-sync-columns-and-soft-delete.md) | `created_at`, `updated_at`, `deleted_at` on every synced table; soft delete |
 | [0005](adr/0005-derived-balances-and-local-date.md) | Account balances derived from transactions; `local_date` stored on each transaction |
 | [0006](adr/0006-categories-table.md) | Categories as a table, not free text |
 | [0007](adr/0007-web-spa-cache-first.md) | Web app as a cache-first SPA |
+| [0009](adr/0009-password-hashing-free-tier.md) | PBKDF2 password hashing sized for the Workers Free plan |
+| [0010](adr/0010-single-worker-single-environment.md) | One Worker for web and API; one environment (production) |
 
 ## Why it should be faster than the old app
 
@@ -52,9 +56,9 @@ Full rules and budgets: [performance.md](performance.md).
 
 ## Auth
 
-Better Auth with email and password. The same endpoints serve web (cookie session) and mobile (`@better-auth/expo`, token kept in expo-secure-store). Sign-up works from either app.
+Better Auth with email and password, mounted at `/api/auth`. The same endpoints serve web (cookie session, same origin, so no CORS) and mobile (`@better-auth/expo`, token kept in expo-secure-store). Sign-up works from either app. Passwords: 10 to 128 characters, hashed with PBKDF2-SHA256 sized for the Workers Free CPU limit ([ADR 0009](adr/0009-password-hashing-free-tier.md)).
 
-D1 bindings exist only inside a request, so the auth object is built per request from `c.env`. Because of that, the rate limit must be stored in the database, not in memory ([database.md open issues](database.md#open-issues)).
+D1 bindings exist only inside a request, so the auth object is built per request from `c.env`. Because of that, the login rate limit is stored in D1, not in memory.
 
 ## Offline sync
 
@@ -74,7 +78,7 @@ One Cron Trigger every 30 minutes calls the Worker's `scheduled` handler, which 
 
 1. **Email:** nodemailer doesn't run on Workers. Password reset needs Cloudflare Email or Resend.
 2. **Web push:** the `web-push` package needs Node crypto. Use a WebCrypto-based library.
-3. **CPU limits:** the Workers free plan allows 10 ms CPU per request, and password hashing can go over that. Plan for the paid plan.
+3. **CPU limits:** the Workers Free plan allows 10 ms CPU per request. Password hashing is sized for it ([ADR 0009](adr/0009-password-hashing-free-tier.md)); measure every heavy endpoint against it.
 4. **Receipts:** need an R2 bucket of their own.
 5. **Capture module:** the Kotlin module needs `NotificationListenerService` as well as the SMS receiver.
 6. **Mobile extras:** home widgets, QR scan, voice entry and APK self-update aren't covered yet.

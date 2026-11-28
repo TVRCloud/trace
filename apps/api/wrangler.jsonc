@@ -1,21 +1,33 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "trace-api",
+  // One Worker, one environment: serves the web app and the API (ADR 0010).
+  // Local `wrangler dev` uses a local D1 copy; only CI deploys touch production.
+  "name": "trace",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
   "secrets": {
-    "required": ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "WEB_ORIGIN"]
+    "required": ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL"]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "trace-db",
+      // Replaced with the real id when the database is created.
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "drizzle"
     }
   ],
   "triggers": {
     "crons": ["*/30 * * * *"]
+  },
+  "observability": {
+    "enabled": true
   }
 }

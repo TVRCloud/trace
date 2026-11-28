@@ -13,7 +13,7 @@ Starter scaffold only. Phase 1 (core money) is being designed. See the [feature 
 | Part | Tech |
 |---|---|
 | API | Hono on Cloudflare Workers, D1, Drizzle ORM, Better Auth, Zod and OpenAPI |
-| Web | React, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts |
+| Web | React, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts. Served by the same Worker as the API |
 | Mobile | Expo SDK 58 (Android dev build), Expo Router, expo-sqlite |
 | Tooling | npm workspaces, TypeScript, Vitest, oxlint, ESLint, GitHub Actions |
 
@@ -40,12 +40,12 @@ Needs Node 24 (see `.nvmrc`). For the mobile app you also need Android Studio an
 ```sh
 npm install
 
-# API on http://localhost:8787
+# API (Worker) on http://localhost:8787, with a local D1 copy
 # Needs apps/api/.env.keys (the dotenvx private key) from the owner. See docs/environment.md
 npm run db:migrate:local -w @trace/api
 npm run dev:api
 
-# Web on http://localhost:5173
+# Web on http://localhost:5173 (open this one; it forwards /api to the Worker)
 npm run dev:web
 
 # Mobile: build and install the dev client once, then start Metro
@@ -62,6 +62,10 @@ npm run dev:mobile
 | `npm test` | Vitest across packages and apps |
 | `npm run build` | Build every workspace that has a build |
 | `npm run check:env` | Fail if a committed `.env` file has a plaintext value |
+
+## Deploy
+
+One environment, production. Merging a ship PR into `main` runs CI, then the Deploy workflow: D1 bookmark, migrations, web build, and `wrangler deploy` with secrets. See [ADR 0010](docs/adr/0010-single-worker-single-environment.md) and [environment.md](docs/environment.md#github-settings-for-deploys).
 
 ## Docs
 

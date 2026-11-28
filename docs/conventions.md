@@ -8,6 +8,12 @@
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`. Add a scope when it helps, e.g. `feat(api): ...`.
 - CI (env check, lint, typecheck, test) runs on pushes to `main` and `develop` and on every pull request. It must pass before a ship PR can merge.
 
+## Deploys
+
+- One environment: production, on Cloudflare's free plan. Deployed automatically after CI passes on `main` (`.github/workflows/deploy.yml`). `develop` never deploys.
+- Migrations must be backward compatible: add columns and tables freely; remove or rename only in a later release, after the code stops using them.
+- If a release breaks data, restore with D1 Time Travel using the bookmark printed in the Deploy run summary.
+
 ## Releases and tags
 
 - Every merge into `main` creates a version tag (`vX.Y.Z`) and a GitHub release automatically ([semantic-release](https://semantic-release.gitbook.io), `.github/workflows/release.yml`).
@@ -40,7 +46,7 @@ The repo is public. These are on, and shouldn't be turned off:
 3. Apply locally with `npm run db:migrate:local -w @trace/api`.
 4. Update [database.md](database.md) in the same commit.
 
-Never edit a migration that has been applied to staging or production. Add a new one.
+Never edit a migration that has been applied to production. Add a new one.
 
 ## Documentation
 

@@ -1,6 +1,6 @@
 # 0001. Stack and monorepo
 
-- Status: Accepted
+- Status: Accepted, amended by [0010](0010-single-worker-single-environment.md)
 - Date: 2026-11-28
 
 ## Context
@@ -11,7 +11,7 @@ The old app (Next.js with a custom Node server, MongoDB, Redis; Flutter mobile a
 
 - One npm workspaces monorepo in TypeScript: `apps/api`, `apps/web`, `apps/mobile`, `packages/*`.
 - API: Hono on Cloudflare Workers, D1 database, Drizzle ORM, Better Auth, Cron Triggers, R2 for files.
-- Web: React and Vite on Cloudflare Pages, with Tailwind, shadcn/ui and TanStack Query.
+- Web: React and Vite, with Tailwind, shadcn/ui and TanStack Query. Served by the API Worker (see 0010).
 - Mobile: Expo (React Native) dev build for Android, with expo-sqlite as the offline store.
 - Tooling: Vitest, oxlint and ESLint, GitHub Actions.
 
