@@ -54,6 +54,9 @@ Stored in the GitHub environment **production**, which only `main` can deploy to
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN` | secret | Token with Workers Scripts Edit, D1 Edit, Account Settings Read |
 | `DOTENV_PRIVATE_KEY_PRODUCTION` | secret | From `apps/api/.env.keys` |
+| `ANDROID_KEYSTORE_BASE64` | secret | The Android upload key (PKCS12), base64 (ADR 0022). Backup kept offline by the owner; losing it means users can't update |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` | secret | Its passwords |
+| `ANDROID_KEY_ALIAS` | secret | `upload` |
 | `SENTRY_AUTH_TOKEN` | secret | Sentry organization token (CI scope) for uploading web source maps in the deploy. Production environment only: never in env files or develop. Without it the deploy skips the upload |
 | `CLOUDFLARE_ACCOUNT_ID` | variable | Not secret |
 | `PRODUCTION_URL` | variable | The Worker URL, shown on each deployment |

@@ -1,0 +1,133 @@
+name: Android build
+
+# After each ship that makes a release (ADR 0022): builds a signed release APK
+# of the version just tagged, uploads its JavaScript source maps to Sentry, and
+# attaches the APK to that GitHub release. A ship with no feat or fix commits
+# makes no release, so nothing is built.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # The signing key and Sentry token are production secrets: only main can use them.
+    environment: production
+    permissions:
+      contents: write # attach the APK to the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the release for this commit
+        id: release
+        run: |
+          tag=$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          if [ -z "$tag" ]; then
+            echo "No release for this commit (no feat or fix): no app build." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - if: steps.release.outputs.tag != ''
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
+      - if: steps.release.outputs.tag != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.release.outputs.tag != ''
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - if: steps.release.outputs.tag != ''
+        run: pnpm install --frozen-lockfile
+
+      # Version name from the tag; version code from this workflow's run number,
+      # which only goes up, as Android requires for updates.
+      - name: Set app version
+        if: steps.release.outputs.tag != ''
+        working-directory: apps/mobile
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          CODE: ${{ github.run_number }}
+        run: |
+          jq --arg v "$VERSION" --argjson c "$CODE" '.expo.version = $v | .expo.android.versionCode = $c' app.json > app.json.tmp
+          mv app.json.tmp app.json
+          echo "Building Trace $VERSION (code $CODE)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate the native project
+        if: steps.release.outputs.tag != ''
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+
+      - name: Build signed release APK
+        if: steps.release.outputs.tag != ''
+        working-directory: apps/mobile/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          NODE_ENV: production
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not set in the production environment."
+            exit 1
+          fi
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.p12"
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Upload source maps to Sentry
+        if: steps.release.outputs.tag != ''
+        working-directory: apps/mobile/android
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: trace-u6
+          SENTRY_PROJECT: trace-android
+          VERSION: ${{ steps.release.outputs.version }}
+          CODE: ${{ github.run_number }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo "SENTRY_AUTH_TOKEN not set: skipping source map upload." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          bundle=$(find app/build -name index.android.bundle -path '*release*' | head -1)
+          map=$(find app/build -name index.android.bundle.map -path '*release*' | head -1)
+          if [ -z "$bundle" ] || [ -z "$map" ]; then
+            echo "::warning::Release bundle or source map not found; skipping upload."
+            exit 0
+          fi
+          npx --yes @sentry/cli@2.58.6 sourcemaps upload \
+            --release "android@$VERSION" --dist "$CODE" \
+            --url-prefix "app:///" --strip-common-prefix \
+            "$bundle" "$map"
+
+      - name: Attach APK to the release
+        if: steps.release.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          cp "$apk" "trace-$VERSION.apk"
+          gh release upload "$TAG" "trace-$VERSION.apk" --clobber --repo "$GITHUB_REPOSITORY"
+          echo "Attached trace-$VERSION.apk to $TAG" >> "$GITHUB_STEP_SUMMARY"

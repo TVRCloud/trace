@@ -7,11 +7,13 @@ import { type ErrorReporter, scrubBreadcrumb, scrubSentryEvent } from "@trace/sh
  * hierarchy (free plan, privacy: screens show balances). In Expo Go the native
  * layer isn't available, so it runs JavaScript-only there.
  */
-export async function loadSentryReporter(options: { dsn: string; release: string; native: boolean }): Promise<ErrorReporter> {
+export async function loadSentryReporter(options: { dsn: string; release: string; dist?: string; native: boolean }): Promise<ErrorReporter> {
   const Sentry = await import("@sentry/react-native");
   Sentry.init({
     dsn: options.dsn,
     release: options.release,
+    // Matches the source maps the Android workflow uploads (ADR 0022).
+    dist: options.dist,
     environment: __DEV__ ? "development" : "production",
     enableNative: options.native,
     sendDefaultPii: false,
