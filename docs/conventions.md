@@ -8,6 +8,12 @@
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`. Add a scope when it helps, e.g. `feat(api): ...`.
 - CI (env check, lint, typecheck, test) runs on pushes to `main` and `develop` and on every pull request. It must pass before a ship PR can merge.
 
+## Deploys
+
+- One environment: production, on Cloudflare's free plan. Deployed automatically after CI passes on `main` (`.github/workflows/deploy.yml`). `develop` never deploys.
+- Migrations must be backward compatible: add columns and tables freely; remove or rename only in a later release, after the code stops using them.
+- If a release breaks data, restore with D1 Time Travel using the bookmark printed in the Deploy run summary.
+
 ## Releases and tags
 
 - Every merge into `main` creates a version tag (`vX.Y.Z`) and a GitHub release automatically ([semantic-release](https://semantic-release.gitbook.io), `.github/workflows/release.yml`).
@@ -21,7 +27,8 @@
 
 The repo is public. These are on, and shouldn't be turned off:
 - Rulesets: `main` takes changes only through a PR with passing CI; no force-push or deletion for anyone. `develop` can't be force-pushed or deleted. Release tags `v*` can't be moved or deleted.
-- Secret scanning with push protection, Dependabot alerts and security updates (weekly update PRs target `develop`), CodeQL code scanning, and private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
+- Secret scanning with push protection, Dependabot alerts and security updates, CodeQL code scanning, and private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
+- No PR per change: work collects on `develop` and goes out in the ship PR. There are no weekly Dependabot version-update PRs; before each ship, check `npm outdated` and apply updates on `develop` (Expo packages with `npx expo install --fix`).
 - GitHub Actions: the default token is read-only; each workflow asks only for the permissions it needs, and every action is pinned to a full commit SHA.
 
 ## Code
@@ -40,7 +47,7 @@ The repo is public. These are on, and shouldn't be turned off:
 3. Apply locally with `npm run db:migrate:local -w @trace/api`.
 4. Update [database.md](database.md) in the same commit.
 
-Never edit a migration that has been applied to staging or production. Add a new one.
+Never edit a migration that has been applied to production. Add a new one.
 
 ## Documentation
 

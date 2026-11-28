@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "deploy": "tsc && vite build && XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler deploy",
+    "wrangler": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

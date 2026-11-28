@@ -5,7 +5,7 @@
 
 ## Context
 
-The old web app fetched each page's data in the browser after its JavaScript loaded, so users saw an empty screen first. Server rendering (SSR) is the usual fix, but Trace's web app is a React + Vite single-page app on Cloudflare Pages, with every screen behind login.
+The old web app fetched each page's data in the browser after its JavaScript loaded, so users saw an empty screen first. Server rendering (SSR) is the usual fix, but Trace's web app is a React + Vite single-page app served as static files by the Worker (ADR 0010), with every screen behind login.
 
 ## Decision
 
@@ -17,7 +17,7 @@ Keep the SPA and make it fast without SSR:
 
 ## Consequences
 
-- No SSR server to run or keep warm. The web app stays static files on Pages, and the API stays the only backend.
+- No SSR server to run or keep warm. The web app stays static files served by the Worker, and the API stays the only backend.
 - The very first visit on a new device still waits for JS and one API call. Repeat visits, the common case for a daily finance app, are instant.
 - Cached data on a shared computer is visible until sign-out. Sign-out must clear the persisted cache.
 - If first-visit speed ever matters more (e.g. a public landing page), that page can be pre-rendered statically on its own.

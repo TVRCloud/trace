@@ -6,7 +6,7 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 
 | # | Title | Status |
 |---|---|---|
-| 0001 | [Stack and monorepo](0001-stack-and-monorepo.md) | Accepted |
+| 0001 | [Stack and monorepo](0001-stack-and-monorepo.md) | Accepted, amended by 0010 |
 | 0002 | [UUIDv7 ids](0002-uuidv7-ids.md) | Accepted |
 | 0003 | [Money as integer minor units](0003-money-integer-minor-units.md) | Accepted |
 | 0004 | [Sync columns and soft delete](0004-sync-columns-and-soft-delete.md) | Accepted |
@@ -14,3 +14,7 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0006 | [Categories table](0006-categories-table.md) | Accepted |
 | 0007 | [Web app as a cache-first SPA](0007-web-spa-cache-first.md) | Accepted |
 | 0008 | [Encrypted env files with dotenvx](0008-dotenvx-encrypted-env.md) | Accepted |
+| 0009 | [Password hashing sized for the Workers Free plan](0009-password-hashing-free-tier.md) | Accepted |
+| 0010 | [One Worker for web and API, one environment](0010-single-worker-single-environment.md) | Partly superseded by 0011 |
+| 0011 | [Separate app and api Workers joined by a service binding](0011-separate-app-and-api-workers.md) | Accepted |
+| 0012 | [Batched capture and sync for the mobile app](0012-batched-capture-sync.md) | Proposed |

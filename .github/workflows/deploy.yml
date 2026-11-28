@@ -1,0 +1,73 @@
+name: Deploy
+
+# Runs after CI passes on main (a "ship"). One environment: production.
+# Order: bookmark the database, apply migrations, deploy the api Worker with its
+# secrets in one step, then build and deploy the app Worker (ADR 0011). Migrations must stay backward compatible, because
+# the old Worker serves traffic until the new one is live.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Bookmark database (D1 Time Travel)
+        working-directory: apps/api
+        run: |
+          echo "### D1 bookmark before deploy" >> "$GITHUB_STEP_SUMMARY"
+          npx wrangler d1 time-travel info trace-db | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply migrations
+        working-directory: apps/api
+        run: npx wrangler d1 migrations apply trace-db --remote
+
+      - name: Decrypt production secrets
+        working-directory: apps/api
+        env:
+          DOTENV_PRIVATE_KEY_PRODUCTION: ${{ secrets.DOTENV_PRIVATE_KEY_PRODUCTION }}
+        run: |
+          npx dotenvx get -f .env.production --format json \
+            | jq 'with_entries(select(.key | startswith("DOTENV_") | not))' > "$RUNNER_TEMP/secrets.json"
+
+      - name: Deploy api Worker
+        working-directory: apps/api
+        run: npx wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
+
+      # After api: the app Worker's service binding points at it.
+      - name: Build and deploy app Worker
+        working-directory: apps/web
+        run: |
+          npx vite build
+          npx wrangler deploy
+
+      - name: Remove decrypted secrets
+        if: always()
+        run: rm -f "$RUNNER_TEMP/secrets.json"

@@ -1,21 +1,27 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "trace-api",
+  // Backend Worker: API, auth and cron jobs (ADR 0011). The web app reaches it
+  // through the `app` Worker's service binding; the phone calls it directly.
+  // One environment: local `wrangler dev` uses a local D1 copy; only CI deploys touch production.
+  "name": "api",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "secrets": {
-    "required": ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "WEB_ORIGIN"]
+    "required": ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL"]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "trace-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "b67255a8-191f-4d5b-8d0d-afb3c097e6d8",
       "migrations_dir": "drizzle"
     }
   ],
   "triggers": {
     "crons": ["*/30 * * * *"]
+  },
+  "observability": {
+    "enabled": true
   }
 }

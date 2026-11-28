@@ -1,7 +1,9 @@
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
-import { cors } from "hono/cors";
 import { createAuth } from "./auth";
 import type { Bindings } from "./env";
+
+// The `api` Worker (ADR 0011). Browsers reach it through the `app` Worker's
+// service binding at /api; the mobile app calls it directly.
 
 const healthRoute = createRoute({
   method: "get",
@@ -14,16 +16,11 @@ const healthRoute = createRoute({
   },
 });
 
-const app = new OpenAPIHono<{ Bindings: Bindings }>();
-
-// Middleware runs in registration order, so CORS goes before every route.
-app.use("*", (c, next) =>
-  cors({ origin: c.env.WEB_ORIGIN, credentials: true, maxAge: 86400 })(c, next),
-);
+const app = new OpenAPIHono<{ Bindings: Bindings }>().basePath("/api");
 
 const routes = app.openapi(healthRoute, (c) => c.json({ ok: true }, 200));
 
-app.on(["GET", "POST"], "/api/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
+app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
 
 app.doc("/openapi.json", {
   openapi: "3.1.0",
