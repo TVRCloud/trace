@@ -32,14 +32,18 @@ Trace's look is the original app's **Graphite** design system: calm and neutral,
 3. **The accent is text or a glow, never a button fill.** Use `link` for accent text.
 4. **Never rely on colour alone.** Errors and states carry an icon or words too (see `FormAlert`).
 5. **Motion respects "reduce motion".** Web disables animations globally under `prefers-reduced-motion`; mobile checks the system setting.
-6. **Layouts survive large text and narrow screens** (320px wide on web, 200% text on mobile).
+6. **Web is fully fluid.**
+   - No fixed pixel widths: use the rem-based containers (`max-w-md`, `max-w-6xl`), %, `fr`, `min()`/`clamp()`.
+   - Text uses the rem type scale (`text-body`, `text-title1`, ...). Display headings use the fluid `clamp()` sizes (`text-display`, `text-section`, `text-lead`, `text-figure`).
+   - Build UI from shadcn components.
+   - Check 360px, a tablet, 1440px and 1920px with no horizontal scroll. Mobile layouts survive 200% text.
 7. **Toasts use their own tokens** (`toast`, `onToast`), never values derived from `ink` or `bg`.
 
 ## Changing something
 
 | I want to… | Edit | Then |
 |---|---|---|
-| Change a colour, radius, spacing or the type scale | `packages/ui-tokens/src/index.ts` | `pnpm --filter @trace/ui-tokens gen`, then `pnpm test` (contrast plus freshness) |
+| Change a colour, radius, spacing or the type scale | `packages/ui-tokens/src/index.ts` | `pnpm --filter @trace/ui-tokens gen`, then `pnpm test` (contrast plus freshness). A new type step also needs its line in `apps/web/src/index.css` (`--text-*`); `cn` (`apps/web/src/lib/utils.ts`) picks it up from the tokens |
 | Change how a shadcn role maps | `apps/web/src/index.css` | Check light and dark |
 | Restyle a web component | `apps/web/src/components/ui/*` | |
 | Add a font weight or family | Fontsource import in `index.css` (web); `expo-font` plugin in `app.json` (mobile) | Keep the first load within budget (performance.md) |

@@ -177,21 +177,41 @@ const t = (size: number, weight: TextStyleToken["weight"], tracking: number, lea
   display,
 });
 
-/** The app's type scale (iOS-like): Bricolage for display sizes, Inter for the rest. */
+/**
+ * The app's type scale (iOS-like, from the original app_theme.dart):
+ * Bricolage for display sizes, Inter for the rest. Web turns it into rem
+ * classes (text-title1, text-body, ...), so text follows the user's font size.
+ */
 export const type = {
   largeTitle: t(34, 700, -0.8, 1.08, true),
   title1: t(28, 700, -0.6, 1.12, true),
   title2: t(22, 600, -0.4, 1.2, true),
   title3: t(20, 600, -0.3, 1.2, true),
   headline: t(17, 600, -0.4, 1.25),
+  body: t(17, 400, -0.4, 1.45),
+  callout: t(16, 400, -0.3, 1.5),
   subhead: t(15, 600, -0.2, 1.3),
-  body: t(17, 400, -0.4, 1.4),
-  callout: t(15, 400, -0.2, 1.4),
-  footnote: t(13, 400, -0.1, 1.4),
+  bodySm: t(15, 400, -0.2, 1.45),
   label: t(17, 600, -0.4, 1.25),
+  footnote: t(13, 400, -0.1, 1.4),
   caption: t(13, 500, 0, 1.3),
   caption2: t(12, 500, 0, 1.3),
 } as const satisfies Record<string, TextStyleToken>;
+
+/**
+ * Web display sizes that grow with the window (min px at a 360px window, max
+ * px at 1280px), turned into CSS clamp() so headings scale without breakpoints.
+ */
+export const fluidType = {
+  /** Landing hero headline. */
+  display: { min: 44, max: 72, weight: 700, tracking: -0.035, leading: 1.02 },
+  /** Section headings. */
+  section: { min: 30, max: 44, weight: 700, tracking: -0.025, leading: 1.1 },
+  /** Intro paragraph under a display heading. */
+  lead: { min: 17, max: 20, weight: 400, tracking: -0.015, leading: 1.5 },
+  /** The hero card's figure. */
+  figure: { min: 36, max: 44, weight: 700, tracking: -0.03, leading: 1.05 },
+} as const;
 
 /** Money: Inter under 24, Bricolage from 24; tighter as it grows; tabular figures always. */
 export function moneyStyle(size: number): { family: "text" | "display"; leading: number; tracking: number } {

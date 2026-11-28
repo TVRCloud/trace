@@ -86,7 +86,7 @@ export function SignInForm({ redirect }: { redirect?: string }) {
           "Sign in"
         )}
       </Button>
-      <p className="text-center text-[15px] text-ink2">
+      <p className="text-center text-body-sm text-ink2">
         New to Trace?{" "}
         <Link to="/sign-up" search={redirect ? { redirect } : {}} className="font-semibold text-link underline-offset-4 hover:underline">
           Create an account

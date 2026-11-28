@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 // The hero card from the mobile app (HeroCard + OverviewHero): graphite in
 // both themes, fine grain, warm ember light low in one corner and cool slate
@@ -35,41 +35,43 @@ export function HeroCard({ className }: { className?: string }) {
           backgroundImage: `radial-gradient(70% 60% at 100% 105%, color-mix(in srgb, var(--t-fixed-glow-ember) 42%, transparent), transparent 70%), radial-gradient(60% 50% at -5% -10%, color-mix(in srgb, var(--t-fixed-glow-slate) 40%, transparent), transparent 70%), ${grain}`,
         }}
       />
-      <figcaption className="flex items-baseline justify-between text-[13px] font-medium text-hero-ink2">
+      <figcaption className="flex items-baseline justify-between text-caption text-hero-ink2">
         <span>Spent this week</span>
         <span>Nov 22 – 28</span>
       </figcaption>
-      <p className="tabular mt-2 font-display text-[44px] leading-[1.05] font-bold tracking-[-0.03em]">
+      <p className="tabular mt-2 font-display text-figure">
         ₹8,420
       </p>
-      <p className="mt-1 text-[14px] text-hero-ink2">
+      <p className="mt-1 text-footnote text-hero-ink2">
         <span className="text-[var(--t-fixed-glow-gold)]">₹1,230 less</span> than by now last week
       </p>
 
-      <div className="mt-6 flex h-24 items-end gap-2" aria-hidden="true">
+      <div className="mt-6 flex h-28 gap-2" aria-hidden="true">
         {days.map((day, i) => (
-          <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
-            <div
-              className={cn(
-                "w-full origin-bottom animate-[grow_700ms_var(--ease-settle)_both] rounded-[4px]",
-                day.v === 1 ? "bg-hero-ink shadow-[0_0_18px_color-mix(in_srgb,var(--t-fixed-glow-ember)_70%,transparent)]" : "bg-white/16",
-              )}
-              style={{ height: `${Math.round(day.v * 72)}px`, animationDelay: `${i * 45}ms` }}
-            />
-            <span className={cn("text-[11px] font-medium", day.v === 1 ? "text-hero-ink" : "text-hero-ink2/70")}>{day.d}</span>
+          <div key={i} className="flex h-full flex-1 flex-col items-center gap-1.5">
+            <div className="flex w-full flex-1 items-end">
+              <div
+                className={cn(
+                  "w-full origin-bottom animate-[grow_700ms_var(--ease-settle)_both] rounded-[0.25rem]",
+                  day.v === 1 ? "bg-hero-ink shadow-[0_0_1.125rem_color-mix(in_srgb,var(--t-fixed-glow-ember)_70%,transparent)]" : "bg-white/16",
+                )}
+                style={{ height: `${Math.round(day.v * 100)}%`, animationDelay: `${i * 45}ms` }}
+              />
+            </div>
+            <span className={cn("text-caption2", day.v === 1 ? "text-hero-ink" : "text-hero-ink2/70")}>{day.d}</span>
           </div>
         ))}
       </div>
 
       <div className="mt-6 flex items-center gap-3 rounded-lg bg-white/6 p-3 ring-1 ring-white/8 backdrop-blur-sm">
-        <span className="grid size-10 place-items-center rounded-full bg-[var(--t-row-amber)] text-[15px] font-bold text-white" aria-hidden="true">
+        <span className="grid size-10 place-items-center rounded-full bg-[var(--t-row-amber)] text-subhead font-bold text-white" aria-hidden="true">
           S
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold">Swiggy</p>
-          <p className="truncate text-[13px] text-hero-ink2">From an HDFC SMS · just now</p>
+          <p className="truncate text-subhead">Swiggy</p>
+          <p className="truncate text-footnote text-hero-ink2">From an HDFC SMS · just now</p>
         </div>
-        <p className="tabular text-[15px] font-semibold">−₹412</p>
+        <p className="tabular text-subhead">−₹412</p>
       </div>
     </figure>
   );

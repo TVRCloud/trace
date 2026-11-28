@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { brandGradient, fixed } from "@trace/ui-tokens";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 // The Trace mark: a brand-gradient squircle holding an open ring (a spending
 // ring that's never quite full) and a centre dot. Same geometry as the mobile
@@ -61,7 +61,7 @@ export function BrandLockup({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <BrandMark className="size-8" />
-      <span className="font-display text-[22px] font-bold tracking-[-0.03em] text-ink">Trace</span>
+      <span className="font-display text-title2 font-bold text-ink">Trace</span>
     </span>
   );
 }

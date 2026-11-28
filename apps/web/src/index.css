@@ -60,6 +60,76 @@
   --radius-2xl: var(--t-radius-xl);
 
   --ease-settle: var(--t-ease-settle);
+
+  /* Type scale from the tokens (rem, so it follows the user's font size). */
+  --text-large-title: var(--t-text-large-title);
+  --text-large-title--line-height: var(--t-text-large-title-leading);
+  --text-large-title--letter-spacing: var(--t-text-large-title-tracking);
+  --text-large-title--font-weight: var(--t-text-large-title-weight);
+  --text-title1: var(--t-text-title1);
+  --text-title1--line-height: var(--t-text-title1-leading);
+  --text-title1--letter-spacing: var(--t-text-title1-tracking);
+  --text-title1--font-weight: var(--t-text-title1-weight);
+  --text-title2: var(--t-text-title2);
+  --text-title2--line-height: var(--t-text-title2-leading);
+  --text-title2--letter-spacing: var(--t-text-title2-tracking);
+  --text-title2--font-weight: var(--t-text-title2-weight);
+  --text-title3: var(--t-text-title3);
+  --text-title3--line-height: var(--t-text-title3-leading);
+  --text-title3--letter-spacing: var(--t-text-title3-tracking);
+  --text-title3--font-weight: var(--t-text-title3-weight);
+  --text-headline: var(--t-text-headline);
+  --text-headline--line-height: var(--t-text-headline-leading);
+  --text-headline--letter-spacing: var(--t-text-headline-tracking);
+  --text-headline--font-weight: var(--t-text-headline-weight);
+  --text-body: var(--t-text-body);
+  --text-body--line-height: var(--t-text-body-leading);
+  --text-body--letter-spacing: var(--t-text-body-tracking);
+  --text-body--font-weight: var(--t-text-body-weight);
+  --text-callout: var(--t-text-callout);
+  --text-callout--line-height: var(--t-text-callout-leading);
+  --text-callout--letter-spacing: var(--t-text-callout-tracking);
+  --text-callout--font-weight: var(--t-text-callout-weight);
+  --text-subhead: var(--t-text-subhead);
+  --text-subhead--line-height: var(--t-text-subhead-leading);
+  --text-subhead--letter-spacing: var(--t-text-subhead-tracking);
+  --text-subhead--font-weight: var(--t-text-subhead-weight);
+  --text-body-sm: var(--t-text-body-sm);
+  --text-body-sm--line-height: var(--t-text-body-sm-leading);
+  --text-body-sm--letter-spacing: var(--t-text-body-sm-tracking);
+  --text-body-sm--font-weight: var(--t-text-body-sm-weight);
+  --text-label: var(--t-text-label);
+  --text-label--line-height: var(--t-text-label-leading);
+  --text-label--letter-spacing: var(--t-text-label-tracking);
+  --text-label--font-weight: var(--t-text-label-weight);
+  --text-footnote: var(--t-text-footnote);
+  --text-footnote--line-height: var(--t-text-footnote-leading);
+  --text-footnote--letter-spacing: var(--t-text-footnote-tracking);
+  --text-footnote--font-weight: var(--t-text-footnote-weight);
+  --text-caption: var(--t-text-caption);
+  --text-caption--line-height: var(--t-text-caption-leading);
+  --text-caption--letter-spacing: var(--t-text-caption-tracking);
+  --text-caption--font-weight: var(--t-text-caption-weight);
+  --text-caption2: var(--t-text-caption2);
+  --text-caption2--line-height: var(--t-text-caption2-leading);
+  --text-caption2--letter-spacing: var(--t-text-caption2-tracking);
+  --text-caption2--font-weight: var(--t-text-caption2-weight);
+  --text-display: var(--t-text-display);
+  --text-display--line-height: var(--t-text-display-leading);
+  --text-display--letter-spacing: var(--t-text-display-tracking);
+  --text-display--font-weight: var(--t-text-display-weight);
+  --text-section: var(--t-text-section);
+  --text-section--line-height: var(--t-text-section-leading);
+  --text-section--letter-spacing: var(--t-text-section-tracking);
+  --text-section--font-weight: var(--t-text-section-weight);
+  --text-lead: var(--t-text-lead);
+  --text-lead--line-height: var(--t-text-lead-leading);
+  --text-lead--letter-spacing: var(--t-text-lead-tracking);
+  --text-lead--font-weight: var(--t-text-lead-weight);
+  --text-figure: var(--t-text-figure);
+  --text-figure--line-height: var(--t-text-figure-leading);
+  --text-figure--letter-spacing: var(--t-text-figure-tracking);
+  --text-figure--font-weight: var(--t-text-figure-weight);
 }
 
 :root,
@@ -97,8 +167,9 @@
   }
   body {
     @apply bg-background font-sans text-foreground;
-    font-size: 15px;
-    letter-spacing: -0.01em;
+    font-size: var(--t-text-body-sm);
+    line-height: var(--t-text-body-sm-leading);
+    letter-spacing: var(--t-text-body-sm-tracking);
     font-feature-settings: "cv11", "ss01";
   }
   h1,

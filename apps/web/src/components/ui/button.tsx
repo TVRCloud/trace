@@ -1,13 +1,13 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 // Trace buttons (design system): pill shape; primary is monochrome (black in
 // light, off-white in dark); the ember accent is only ever text (`link`).
 // Heights: 44 minimum tap target, 56 for the main action (sizes.button).
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-transparent font-semibold tracking-[-0.01em] whitespace-nowrap transition-[transform,background-color,color,opacity] duration-150 ease-settle outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/40 active:not-aria-[haspopup]:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-transparent whitespace-nowrap transition-[transform,background-color,color,opacity] duration-150 ease-settle outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/40 active:not-aria-[haspopup]:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
   {
     variants: {
       variant: {
@@ -19,9 +19,9 @@ const buttonVariants = cva(
         link: "h-auto rounded-sm px-0 text-link underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-11 px-5 text-[15px]",
-        sm: "h-9 px-4 text-[14px]",
-        lg: "h-14 px-7 text-[17px]",
+        default: "h-11 px-5 text-subhead",
+        sm: "h-9 px-4 text-footnote font-semibold",
+        lg: "h-14 px-7 text-label",
         icon: "size-11",
         "icon-sm": "size-9",
       },

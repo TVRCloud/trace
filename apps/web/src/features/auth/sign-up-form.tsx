@@ -107,7 +107,7 @@ export function SignUpForm({ redirect }: { redirect?: string }) {
           "Create account"
         )}
       </Button>
-      <p className="text-center text-[15px] text-ink2">
+      <p className="text-center text-body-sm text-ink2">
         Already have an account?{" "}
         <Link to="/sign-in" search={redirect ? { redirect } : {}} className="font-semibold text-link underline-offset-4 hover:underline">
           Sign in

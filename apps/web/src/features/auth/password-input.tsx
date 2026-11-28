@@ -15,7 +15,7 @@ export function PasswordInput(props: ComponentProps<typeof Input>) {
         aria-label={visible ? "Hide password" : "Show password"}
         aria-pressed={visible}
       >
-        {visible ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
+        {visible ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
       </button>
     </div>
   );
