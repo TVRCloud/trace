@@ -1,0 +1,30 @@
+info:
+  name: Health
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/health"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("API is up", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.ok).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Health
+
+  `GET /api/health` → `{ "ok": true }`. No auth. Costs ~0 ms CPU; use it to
+  check the Worker (and, on Production, the app → api service binding) is up.

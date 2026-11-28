@@ -9,6 +9,18 @@
     "typecheck": {
       "dependsOn": ["^typecheck"],
       "outputs": []
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "@trace/api#dev": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["db:migrate:local"]
+    },
+    "db:migrate:local": {
+      "cache": false
     }
   }
 }

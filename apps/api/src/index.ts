@@ -1,6 +1,7 @@
 import { runScheduledJobs } from "./jobs";
 import { createAuth } from "./lib/auth";
 import { createRouter } from "./lib/router";
+import { fastGetSession, secureAuthResponse } from "./lib/session";
 import { healthRoutes } from "./modules/health/health.routes";
 
 // The `api` Worker (ADR 0011). Browsers reach it through the `app` Worker's
@@ -14,7 +15,15 @@ const app = createRouter()
   .basePath("/api")
   .route("/", healthRoutes);
 
-app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
+// Better Auth handles /auth/*. Session checks skip it when the signed cookie
+// cache can answer (ADR 0014); responses are hardened on the way out (ADR 0015).
+app.on(["GET", "POST"], "/auth/*", async (c) => {
+  if (c.req.method === "GET" && c.req.path === "/api/auth/get-session") {
+    const fast = await fastGetSession(c);
+    if (fast) return fast;
+  }
+  return secureAuthResponse(c.req.path, await createAuth(c.env).handler(c.req.raw));
+});
 
 app.doc("/openapi.json", {
   openapi: "3.1.0",

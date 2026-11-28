@@ -1,0 +1,15 @@
+opencollection: "1.0.0"
+info:
+  name: Trace API
+
+request:
+  headers:
+    # Better Auth rejects POSTs whose Origin isn't the app's origin (CSRF check).
+    # Bruno doesn't send Origin by itself, so every request carries it.
+    - name: Origin
+      value: "{{origin}}"
+      description: Must match BETTER_AUTH_URL for the selected environment
+
+extensions:
+  bruno:
+    defaultEnvironment: Local

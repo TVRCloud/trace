@@ -17,6 +17,7 @@ trace/
 │   ├── sms-parser/          Bank SMS parser (Phase 2)
 │   └── config/              Shared tsconfig
 ├── docs/                    Architecture, database, decisions (adr/), features
+├── bruno/                   Bruno collection: every API endpoint, with tests (bruno/README.md)
 ├── scripts/                 Repo scripts (e.g. env encryption check)
 ├── .github/                 CI, deploy, release, labeler
 ├── package.json             Root scripts and dev tools
@@ -48,6 +49,8 @@ src/
 ├── lib/                Cross-cutting code
 │   ├── auth.ts         Better Auth (one instance per isolate)
 │   ├── password.ts     PBKDF2 hashing (+ password.test.ts)
+│   ├── session.ts      Fast session check, requireAuth middleware (+ session.test.ts)
+│   ├── session-policy.ts  Session rules: timeouts, token stripping (+ test)
 │   ├── db.ts           Drizzle on D1
 │   └── router.ts       createRouter(): one OpenAPIHono per module, shared 400 error shape
 ├── modules/<feature>/  One folder per feature
@@ -98,7 +101,7 @@ modules/                Custom native Expo modules (Phase 2: SMS + notification 
 | I'm adding… | Put it in |
 |---|---|
 | A table or column | `packages/db/src/schema/`, then `pnpm --filter @trace/api db:generate` |
-| An API endpoint | `apps/api/src/modules/<feature>/`, mounted in `apps/api/src/index.ts` |
+| An API endpoint | `apps/api/src/modules/<feature>/`, mounted in `apps/api/src/index.ts`, plus a request in `bruno/<feature>/` |
 | A schema used by API and a client | `packages/shared/src/schemas/<feature>.ts` |
 | A money or date helper | `packages/shared/src/` |
 | A web page | `apps/web/src/routes/` (URL) + `apps/web/src/features/<feature>/` (UI) |

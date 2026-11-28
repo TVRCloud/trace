@@ -14,6 +14,7 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 - Speed is the top goal. Every change follows [docs/performance.md](docs/performance.md).
 - Research before deciding. Record lasting decisions as ADRs in `docs/adr/`.
 - Update `docs/features.md` and `docs/database.md` in the same commit as the change.
+- Every API endpoint has a request (with docs and tests) in `bruno/<feature>/`, added in the same commit. Rules: [bruno/README.md](bruno/README.md).
 
 ## Secrets
 
@@ -33,4 +34,4 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 
 ## Commands
 
-`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:mobile`. Schema: `packages/db/src/schema/`. Database: `pnpm --filter @trace/api db:generate`, `pnpm --filter @trace/api db:migrate:local`.
+`pnpm dev` (api + web), `pnpm dev:all` (+ mobile), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:mobile`. Schema: `packages/db/src/schema/`. Database: `pnpm --filter @trace/api db:generate`, `pnpm --filter @trace/api db:migrate:local`.

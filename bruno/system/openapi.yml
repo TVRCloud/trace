@@ -1,0 +1,31 @@
+info:
+  name: OpenAPI document
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/openapi.json"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("returns the OpenAPI 3.1 document", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.openapi).to.equal("3.1.0");
+          expect(res.body.paths).to.have.property("/api/health");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # OpenAPI document
+
+  `GET /api/openapi.json`: every route defined with zod-openapi. Auth routes
+  (Better Auth) are not in it; they're in the `auth` folder here.

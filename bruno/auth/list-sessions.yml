@@ -1,0 +1,40 @@
+info:
+  name: List sessions
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/list-sessions"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("lists this user's sessions", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.be.an("array").that.is.not.empty;
+        });
+        test("never returns session tokens", function () {
+          res.body.forEach(function (s) {
+            expect(s).to.not.have.property("token");
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # List sessions
+
+  `GET /api/auth/list-sessions` (Better Auth): every active session for the
+  signed-in user (id, user agent, IP, created/expires). Basis for a future
+  "devices" screen.
+
+  Tokens are stripped (ADR 0015): an injected script could otherwise read every
+  session's token here. So Better Auth's `revoke-session` (which takes a token)
+  can't be used from clients; the devices screen will revoke by session id.

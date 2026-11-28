@@ -12,7 +12,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 
 | Feature | Status | Notes |
 |---|---|---|
-| Sign-up, sign-in, sign-out, password reset | planned | Better Auth email and password. Works from web or mobile. Password reset needs an email provider (open: Cloudflare Email or Resend) |
+| Sign-up, sign-in, sign-out, password reset | in progress | Better Auth email and password. Works from web or mobile. API done and hardened (ADR 0014, 0015; Bruno `auth/`); UI pending. Password reset needs an email provider (open: Cloudflare Email or Resend) |
 | User settings | planned | Base currency, time zone, week start |
 | Accounts | planned | cash, bank, credit card, wallet; archive; opening balance |
 | Categories | planned | **New:** a real table with defaults at sign-up (old app used free text) |

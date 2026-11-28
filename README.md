@@ -42,23 +42,26 @@ Needs Node 24 (see `.nvmrc`) and pnpm: run `corepack enable pnpm` once (the vers
 ```sh
 pnpm install
 
-# API (Worker) on http://localhost:8787, with a local D1 copy
+# API + web together, in one terminal (Turborepo's split view).
+# Applies local database migrations first, then starts:
+#   API (Worker) on http://localhost:8787, with a local D1 copy
+#   Web on http://localhost:5173 (open this one; it forwards /api to the API)
 # Needs apps/api/.env.keys (the dotenvx private key) from the owner. See docs/environment.md
-pnpm --filter @trace/api db:migrate:local
-pnpm dev:api
+pnpm dev
 
-# Web on http://localhost:5173 (open this one; it forwards /api to the Worker)
-pnpm dev:web
-
-# Mobile: build and install the dev client once, then start Metro
+# API + web + mobile (Expo). Build and install the dev client once first:
 pnpm --filter @trace/mobile android
-pnpm dev:mobile
+pnpm dev:all
 ```
+
+In the split view: arrow keys (or j/k) pick a service, `i` types into it (e.g. Expo's `a` and `r` keys), `Ctrl+z` stops typing, `Ctrl+c` stops everything. One service alone: `pnpm dev:api`, `pnpm dev:web` or `pnpm dev:mobile`.
 
 ## Scripts (from the repo root)
 
 | Command | What it does |
 |---|---|
+| `pnpm dev` | API + web in one terminal (migrates the local database first) |
+| `pnpm dev:all` | API + web + mobile |
 | `pnpm lint` | oxlint, then ESLint |
 | `pnpm typecheck` | TypeScript in every workspace (Turborepo, cached) |
 | `pnpm test` | Vitest across packages and apps |
@@ -78,4 +81,5 @@ Live at https://app.trace-money.workers.dev (API: https://api.trace-money.worker
 - [Feature tracker](docs/features.md)
 - [Environment and secrets](docs/environment.md)
 - [Conventions](docs/conventions.md): git workflow, code, database changes
+- [Bruno collection](bruno/README.md): every API endpoint, ready to send and test
 - [Decision records](docs/adr/)

@@ -5,6 +5,8 @@ coverage/
 .DS_Store
 # dotenvx: encrypted .env files are committed; the private keys never are
 .env.keys
+# Bruno test-account credentials (bruno/.env.sample lists the names)
+bruno/.env
 
 # Cloudflare
 .wrangler/

@@ -1,0 +1,54 @@
+info:
+  name: Sign in
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/sign-in/email"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{email}}",
+        "password": "{{password}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("signs in", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.user.email).to.be.a("string");
+        });
+        test("never returns the session token in the body", function () {
+          expect(res.body).to.not.have.property("token");
+        });
+        test("sets the session cookie", function () {
+          const cookies = [].concat(res.headers["set-cookie"] || []).join("\n");
+          expect(cookies).to.include("session_token");
+          expect(cookies.toLowerCase()).to.include("httponly");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Sign in
+
+  `POST /api/auth/sign-in/email` (Better Auth). Every sign-in creates a new
+  session with a new random token (no session fixation).
+
+  Cookies set:
+  - `session_token`: token + HMAC signature. HttpOnly, SameSite=Lax, Secure on https.
+  - `session_data`: signed 5-minute session cache read by the fast path (ADR 0014).
+
+  Wrong password → 401 `INVALID_EMAIL_OR_PASSWORD`. Rate limited.

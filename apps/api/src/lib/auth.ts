@@ -2,27 +2,71 @@ import * as schema from "@trace/db";
 import { newId } from "@trace/shared";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createAuthMiddleware } from "better-auth/api";
+import { eq } from "drizzle-orm";
 import { createDb } from "./db";
 import type { Bindings } from "../env";
 import { hashPassword, verifyPassword } from "./password";
+import {
+  SESSION_FRESH_SECONDS,
+  SESSION_IDLE_SECONDS,
+  capExpiresAt,
+  forceRevokeOtherSessions,
+  sessionTokenFrom,
+} from "./session-policy";
 
 function buildAuth(env: Bindings) {
+  const db = createDb(env.DB);
   return betterAuth({
     secret: env.BETTER_AUTH_SECRET,
     // Browsers use the `app` origin, which forwards /api here (ADR 0011), so baseURL is that origin.
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/api/auth",
-    database: drizzleAdapter(createDb(env.DB), { provider: "sqlite", schema }),
+    database: drizzleAdapter(db, { provider: "sqlite", schema }),
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 10,
       maxPasswordLength: 128,
       // PBKDF2 via WebCrypto fits the Workers Free CPU limit; scrypt doesn't (ADR 0009).
       password: { hash: (password) => hashPassword(password), verify: verifyPassword },
+      // OWASP: a password reset ends every existing session.
+      revokeSessionsOnPasswordReset: true,
     },
-    // Signed session cookie, re-checked against D1 at most every 5 minutes,
-    // so most requests skip the session lookup (old app did one per request).
-    session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
+    session: {
+      // Sliding 7-day idle timeout; the 30-day absolute cap is the databaseHook below (ADR 0015).
+      expiresIn: SESSION_IDLE_SECONDS,
+      freshAge: SESSION_FRESH_SECONDS,
+      // Signed session cookie, re-checked against D1 at most every 5 minutes;
+      // lib/session.ts verifies it without running Better Auth (ADR 0014).
+      cookieCache: { enabled: true, maxAge: 5 * 60 },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        const forced = forceRevokeOtherSessions(ctx.path, ctx.body);
+        if (forced) return { context: { ...ctx, ...forced } };
+      }),
+    },
+    databaseHooks: {
+      session: {
+        update: {
+          // A refresh never pushes expiry past createdAt + 30 days (absolute
+          // timeout). Refreshes happen at most daily per session, so the extra
+          // row read is rare.
+          before: async (data, ctx) => {
+            if (!(data.expiresAt instanceof Date)) return;
+            const token = sessionTokenFrom(ctx?.headers ?? ctx?.request?.headers);
+            if (!token) return;
+            const row = await db
+              .select({ createdAt: schema.session.createdAt })
+              .from(schema.session)
+              .where(eq(schema.session.token, token))
+              .get();
+            if (!row) return;
+            return { data: { ...data, expiresAt: capExpiresAt(row.createdAt, data.expiresAt) } };
+          },
+        },
+      },
+    },
     // The auth object is built per request (D1 is only bound inside a request),
     // so in-memory rate limits would reset every time. Keep them in D1.
     rateLimit: { enabled: true, storage: "database" },
