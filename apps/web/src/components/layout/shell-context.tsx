@@ -3,7 +3,8 @@ import { createContext, useContext } from "react";
 // What the signed-in shell needs from features, passed in by the `_app` route
 // (shared components can't import features: docs/guidelines/structure.md).
 export type ShellContextValue = {
-  user: { name: string; email: string };
+  /** `role` comes from the database (ADR 0020); it only decides what to show. The API checks it again. */
+  user: { name: string; email: string; role?: string };
   signOut: () => void;
   signingOut: boolean;
   openNewEntry: () => void;

@@ -17,7 +17,8 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { type NavItem, TAB_ITEMS, TOOL_ITEMS } from "./nav-items";
+import { isAdminRole } from "@trace/shared/admin";
+import { ADMIN_ITEMS, type NavItem, TAB_ITEMS, TOOL_ITEMS } from "./nav-items";
 import { UserMenuTrigger } from "./user-menu-trigger";
 
 function NavGroup({ label, items, badges }: { label: string; items: readonly NavItem[]; badges?: Partial<Record<string, number>> }) {
@@ -78,6 +79,7 @@ export function AppSidebar() {
       <SidebarContent>
         <NavGroup label="Money" items={TAB_ITEMS} />
         <NavGroup label="Tools" items={TOOL_ITEMS} badges={{ "/review": reviewCount }} />
+        {isAdminRole(user.role) ? <NavGroup label="Admin" items={ADMIN_ITEMS} /> : null}
       </SidebarContent>
       <SidebarFooter className="p-2">
         <SidebarMenu>

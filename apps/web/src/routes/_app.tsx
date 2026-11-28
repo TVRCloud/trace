@@ -21,7 +21,7 @@ function SignedInLayout() {
   const { signOut, pending } = useSignOut();
   return (
     <AppShell
-      user={{ name: session.user.name, email: session.user.email }}
+      user={{ name: session.user.name, email: session.user.email, role: (session.user as { role?: string }).role }}
       signOut={signOut}
       signingOut={pending}
       newEntry={<NewEntryPanel />}
