@@ -1,5 +1,6 @@
 import * as schema from "@trace/db";
 import { newId } from "@trace/shared";
+import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
@@ -22,6 +23,13 @@ function buildAuth(env: Bindings) {
     // Browsers use the `app` origin, which forwards /api here (ADR 0011), so baseURL is that origin.
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/api/auth",
+    // The Android app (scheme trace://) signs in through Better Auth's Expo
+    // plugin, which sends its origin in an expo-origin header. Expo Go and dev
+    // clients use exp:// origins: trusted only against a local API.
+    plugins: [expo()],
+    trustedOrigins: env.BETTER_AUTH_URL.startsWith("http://localhost")
+      ? ["trace://", "exp://", "exp://**"]
+      : ["trace://"],
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
     emailAndPassword: {
       enabled: true,

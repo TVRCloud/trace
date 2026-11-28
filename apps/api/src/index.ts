@@ -1,5 +1,6 @@
 import { runScheduledJobs } from "./jobs";
 import { createAuth } from "./lib/auth";
+import { notFound, onError } from "./lib/errors";
 import { createRouter } from "./lib/router";
 import { fastGetSession, secureAuthResponse } from "./lib/session";
 import { healthRoutes } from "./modules/health/health.routes";
@@ -24,6 +25,9 @@ app.on(["GET", "POST"], "/auth/*", async (c) => {
   }
   return secureAuthResponse(c.req.path, await createAuth(c.env).handler(c.req.raw));
 });
+
+app.notFound(notFound);
+app.onError(onError);
 
 app.doc("/openapi.json", {
   openapi: "3.1.0",

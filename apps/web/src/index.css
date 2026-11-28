@@ -1,130 +1,219 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@trace/ui-tokens/tokens.css";
+/* Self-hosted variable fonts, no font CDN. unicode-range means browsers fetch only the subsets a page uses. */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
 
 @custom-variant dark (&:is(.dark *));
 
+/* Tailwind utilities from the Trace tokens (packages/ui-tokens, ADR 0017).
+   shadcn's role names map onto the Graphite palette below. */
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+  --font-sans: var(--t-font-text);
+  --font-heading: var(--t-font-display);
+  --font-display: var(--t-font-display);
+  --font-mono: var(--t-font-mono);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Trace roles beyond shadcn's */
+  --color-card2: var(--t-card2);
+  --color-ink: var(--t-ink);
+  --color-ink2: var(--t-ink2);
+  --color-ink3: var(--t-ink3);
+  --color-line: var(--t-line);
+  --color-line2: var(--t-line2);
+  --color-link: var(--t-link);
+  --color-hero: var(--t-hero);
+  --color-income: var(--t-income);
+  --color-expense: var(--t-expense);
+  --color-amber: var(--t-amber);
+  --color-warning: var(--t-warning-surface);
+  --color-on-warning: var(--t-on-warning-surface);
+  --color-hero-ink: var(--t-hero-ink);
+  --color-hero-ink2: var(--t-hero-ink2);
+
+  --radius-sm: var(--t-radius-sm);
+  --radius-md: var(--t-radius-md);
+  --radius-lg: var(--t-radius-lg);
+  --radius-xl: var(--t-radius-xl);
+  --radius-row: var(--t-radius-row);
+  --radius-2xl: var(--t-radius-xl);
+
+  --ease-settle: var(--t-ease-settle);
+
+  /* Type scale from the tokens (rem, so it follows the user's font size). */
+  --text-large-title: var(--t-text-large-title);
+  --text-large-title--line-height: var(--t-text-large-title-leading);
+  --text-large-title--letter-spacing: var(--t-text-large-title-tracking);
+  --text-large-title--font-weight: var(--t-text-large-title-weight);
+  --text-title1: var(--t-text-title1);
+  --text-title1--line-height: var(--t-text-title1-leading);
+  --text-title1--letter-spacing: var(--t-text-title1-tracking);
+  --text-title1--font-weight: var(--t-text-title1-weight);
+  --text-title2: var(--t-text-title2);
+  --text-title2--line-height: var(--t-text-title2-leading);
+  --text-title2--letter-spacing: var(--t-text-title2-tracking);
+  --text-title2--font-weight: var(--t-text-title2-weight);
+  --text-title3: var(--t-text-title3);
+  --text-title3--line-height: var(--t-text-title3-leading);
+  --text-title3--letter-spacing: var(--t-text-title3-tracking);
+  --text-title3--font-weight: var(--t-text-title3-weight);
+  --text-headline: var(--t-text-headline);
+  --text-headline--line-height: var(--t-text-headline-leading);
+  --text-headline--letter-spacing: var(--t-text-headline-tracking);
+  --text-headline--font-weight: var(--t-text-headline-weight);
+  --text-body: var(--t-text-body);
+  --text-body--line-height: var(--t-text-body-leading);
+  --text-body--letter-spacing: var(--t-text-body-tracking);
+  --text-body--font-weight: var(--t-text-body-weight);
+  --text-callout: var(--t-text-callout);
+  --text-callout--line-height: var(--t-text-callout-leading);
+  --text-callout--letter-spacing: var(--t-text-callout-tracking);
+  --text-callout--font-weight: var(--t-text-callout-weight);
+  --text-subhead: var(--t-text-subhead);
+  --text-subhead--line-height: var(--t-text-subhead-leading);
+  --text-subhead--letter-spacing: var(--t-text-subhead-tracking);
+  --text-subhead--font-weight: var(--t-text-subhead-weight);
+  --text-body-sm: var(--t-text-body-sm);
+  --text-body-sm--line-height: var(--t-text-body-sm-leading);
+  --text-body-sm--letter-spacing: var(--t-text-body-sm-tracking);
+  --text-body-sm--font-weight: var(--t-text-body-sm-weight);
+  --text-label: var(--t-text-label);
+  --text-label--line-height: var(--t-text-label-leading);
+  --text-label--letter-spacing: var(--t-text-label-tracking);
+  --text-label--font-weight: var(--t-text-label-weight);
+  --text-footnote: var(--t-text-footnote);
+  --text-footnote--line-height: var(--t-text-footnote-leading);
+  --text-footnote--letter-spacing: var(--t-text-footnote-tracking);
+  --text-footnote--font-weight: var(--t-text-footnote-weight);
+  --text-caption: var(--t-text-caption);
+  --text-caption--line-height: var(--t-text-caption-leading);
+  --text-caption--letter-spacing: var(--t-text-caption-tracking);
+  --text-caption--font-weight: var(--t-text-caption-weight);
+  --text-caption2: var(--t-text-caption2);
+  --text-caption2--line-height: var(--t-text-caption2-leading);
+  --text-caption2--letter-spacing: var(--t-text-caption2-tracking);
+  --text-caption2--font-weight: var(--t-text-caption2-weight);
+  --text-display: var(--t-text-display);
+  --text-display--line-height: var(--t-text-display-leading);
+  --text-display--letter-spacing: var(--t-text-display-tracking);
+  --text-display--font-weight: var(--t-text-display-weight);
+  --text-section: var(--t-text-section);
+  --text-section--line-height: var(--t-text-section-leading);
+  --text-section--letter-spacing: var(--t-text-section-tracking);
+  --text-section--font-weight: var(--t-text-section-weight);
+  --text-lead: var(--t-text-lead);
+  --text-lead--line-height: var(--t-text-lead-leading);
+  --text-lead--letter-spacing: var(--t-text-lead-tracking);
+  --text-lead--font-weight: var(--t-text-lead-weight);
+  --text-figure: var(--t-text-figure);
+  --text-figure--line-height: var(--t-text-figure-leading);
+  --text-figure--letter-spacing: var(--t-text-figure-tracking);
+  --text-figure--font-weight: var(--t-text-figure-weight);
 }
 
-:root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
-}
-
+:root,
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+  --background: var(--t-bg);
+  --foreground: var(--t-ink);
+  --card: var(--t-card);
+  --card-foreground: var(--t-ink);
+  --popover: var(--t-card);
+  --popover-foreground: var(--t-ink);
+  --primary: var(--t-primary);
+  --primary-foreground: var(--t-on-primary);
+  --secondary: var(--t-card2);
+  --secondary-foreground: var(--t-ink);
+  --muted: var(--t-card2);
+  --muted-foreground: var(--t-ink2);
+  --accent: var(--t-card2);
+  --accent-foreground: var(--t-ink);
+  --destructive: var(--t-expense);
+  --border: var(--t-line);
+  --input: var(--t-line);
+  --ring: var(--t-link);
+  --radius: var(--t-radius-sm);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
-  body {
-    @apply bg-background text-foreground;
-    }
+  }
   html {
-    @apply font-sans;
-    }
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+    font-size: var(--t-text-body-sm);
+    line-height: var(--t-text-body-sm-leading);
+    letter-spacing: var(--t-text-body-sm-tracking);
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-ink;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* Money and other figures line up. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Respect "reduce motion" everywhere (design rule 7). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Hero card day bars grow from the baseline, left to right. */
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Fluid page container: side margins grow with the window, content fills the
+   rest (capped only on very wide monitors). No fixed widths (design rule 6). */
+@utility page {
+  width: 100%;
+  max-width: 120rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 6vw, 8rem);
 }

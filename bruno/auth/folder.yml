@@ -2,3 +2,14 @@ info:
   name: auth
   type: folder
   seq: 2
+
+docs: |-
+  # auth
+
+  Better Auth email and password endpoints, hardened by ADR 0014 and 0015.
+  Run the folder in order: it signs up (or sees the account exists), signs in,
+  checks the session, changes the password and back, signs out, then runs the
+  error cases in `errors/`. The account ends as it started.
+
+  Sessions: 7 days idle, 30 days absolute. Tokens live only in HttpOnly
+  cookies; Bruno keeps them like a browser does.

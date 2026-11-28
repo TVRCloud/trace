@@ -12,9 +12,11 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 - Free tiers only (no paid Cloudflare plan): respect the 10 ms CPU limit per request. Two Workers: `app` (web, forwards /api over a service binding) and `api` (backend, secrets, D1). One environment (production from `main`), one D1 database.
 - No feature code until the owner says go. Docs and research are fine.
 - Speed is the top goal. Every change follows [docs/performance.md](docs/performance.md).
+- UI follows [docs/design-system.md](docs/design-system.md): tokens only from `packages/ui-tokens`. Web is fully fluid: no fixed px widths or px font sizes; shadcn components; import `cn` from `@/lib/utils`. Mobile reproduces the old Flutter app's screens and flows; web is designed to match its look.
 - Research before deciding. Record lasting decisions as ADRs in `docs/adr/`.
 - Update `docs/features.md` and `docs/database.md` in the same commit as the change.
 - Every API endpoint has a request (with docs and tests) in `bruno/<feature>/`, added in the same commit. Rules: [bruno/README.md](bruno/README.md).
+- API responses follow [ADR 0016](docs/adr/0016-api-response-format.md): errors are `{ code, message, issues? }` via `apiError()`; see docs/conventions.md#api-responses.
 
 ## Secrets
 
@@ -24,7 +26,7 @@ Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better A
 
 ## Structure
 
-- pnpm workspaces + Turborepo. Follow [docs/structure.md](docs/structure.md): feature folders, import rules, where new code goes. Declare every dependency in the package that uses it.
+- pnpm workspaces + Turborepo. Follow [docs/structure.md](docs/structure.md) (ADR 0018): shared → features → routes; features never import each other; thin routes; one component per file; hooks in `hooks/`, pure functions in `utils/`, API calls in `api/`; kebab-case; no barrel files. ESLint enforces the layers. Declare every dependency in the package that uses it.
 
 ## Key conventions
 

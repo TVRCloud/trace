@@ -9,7 +9,50 @@ request:
     - name: Origin
       value: "{{origin}}"
       description: Must match BETTER_AUTH_URL for the selected environment
+  scripts:
+    - type: before-request
+      code: |-
+        // Production guard: requests that change data are blocked on Production
+        // unless bruno/.env sets TRACE_ALLOW_PROD_WRITES=true. Reads still run.
+        const method = req.getMethod().toUpperCase();
+        if (
+          bru.getEnvName() === "Production" &&
+          method !== "GET" &&
+          bru.getProcessEnv("TRACE_ALLOW_PROD_WRITES") !== "true"
+        ) {
+          throw new Error(
+            "Blocked: " + method + " on Production changes live data. " +
+            "Set TRACE_ALLOW_PROD_WRITES=true in bruno/.env to allow it, and delete test accounts afterwards."
+          );
+        }
+    - type: tests
+      code: |-
+        // Runs after every request (ADR 0015, ADR 0016).
+        function hasToken(value) {
+          if (Array.isArray(value)) return value.some(hasToken);
+          if (!value || typeof value !== "object") return false;
+          return "token" in value || hasToken(value.session);
+        }
+        test("[all] no session token in the body", function () {
+          expect(hasToken(res.body)).to.equal(false);
+        });
+        if (res.status >= 400) {
+          test("[all] error uses { code, message }", function () {
+            expect(res.body.code).to.be.a("string");
+            expect(res.body.message).to.be.a("string");
+          });
+        }
 
 extensions:
   bruno:
     defaultEnvironment: Local
+
+docs: |-
+  # Trace API
+
+  Every endpoint of the `api` Worker, grouped by feature module. Setup and
+  rules: `bruno/README.md`.
+
+  Runs on every request:
+  - **Before:** the Production guard (writes need `TRACE_ALLOW_PROD_WRITES=true`).
+  - **After:** no session token in any body; errors are `{ code, message, issues? }`.

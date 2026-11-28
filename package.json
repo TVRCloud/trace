@@ -23,6 +23,7 @@
     "@eslint/js": "^10.0.1",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "eslint": "^10.16.0",
+    "eslint-plugin-check-file": "^3.3.2",
     "oxlint": "^1.95.0",
     "semantic-release": "^25.0.9",
     "turbo": "2.11.11",

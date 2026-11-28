@@ -1,0 +1,48 @@
+info:
+  name: Sign up (invalid input)
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/sign-up/email"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Bruno Test",
+        "email": "not-an-email",
+        "password": "{{password}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+        });
+        test("points at the email field", function () {
+          expect(res.body.issues).to.be.an("array");
+          expect(res.body.issues[0].path).to.equal("email");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Sign up (invalid input)
+
+  400 `VALIDATION_ERROR` with `issues: [{ path, message }]`, one per field, so
+  forms can show each message next to its field. (Better Auth sends one
+  combined message; the API splits it, ADR 0016.)
+
+  A too-short password instead gives 400 `PASSWORD_TOO_SHORT`.

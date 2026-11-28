@@ -1,0 +1,30 @@
+info:
+  name: List sessions (signed out)
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/list-sessions"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("401 UNAUTHORIZED", function () {
+          expect(res.status).to.equal(401);
+          expect(res.body.code).to.equal("UNAUTHORIZED");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # List sessions (signed out)
+
+  Any endpoint that needs a session answers 401 `UNAUTHORIZED` without one.
+  (`get-session` is the exception: it answers 200 `null`.)
