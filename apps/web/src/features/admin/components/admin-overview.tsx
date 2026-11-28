@@ -8,6 +8,7 @@ const PERMISSION_LABELS: Record<string, string> = {
   "config.read": "See app controls",
   "config.write": "Change app controls",
   "audit.read": "See admin activity",
+  "users.read": "See the user list",
 };
 
 const time = new Intl.DateTimeFormat("en-IN", { timeStyle: "short" });

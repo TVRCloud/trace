@@ -6,6 +6,7 @@ import { errorBody, errorResponses } from "../../lib/errors";
 import { createRouter } from "../../lib/router";
 import { log } from "../../lib/telemetry/log";
 import { currentContext } from "../../lib/telemetry/request-context";
+import { listUsers } from "./admin-users.service";
 import { listAudit } from "./admin.service";
 
 // The admin area's API (ADR 0021). Every route sits behind requireAdmin
@@ -102,11 +103,52 @@ const getAudit = createRoute({
   },
 });
 
+const getUsers = createRoute({
+  method: "get",
+  path: "/admin/users",
+  summary: "Every user: name, email, role, joined, last active (users.read). No account or money data.",
+  request: {
+    query: z.object({
+      limit: z.coerce.number().int().min(1).max(100).default(50),
+      before: z.coerce.number().int().positive().optional().openapi({ description: "nextBefore from the previous page" }),
+      q: z.string().trim().max(100).optional().openapi({ description: "Search name or email" }),
+    }),
+  },
+  responses: {
+    200: {
+      description: "One page of users, newest first, and how many match",
+      content: {
+        "application/json": {
+          schema: z.object({
+            users: z.array(
+              z.object({
+                id: z.string(),
+                name: z.string(),
+                email: z.string(),
+                role: z.string(),
+                emailVerified: z.boolean(),
+                createdAt: z.number(),
+                lastActiveAt: z.number().nullable(),
+              }),
+            ),
+            nextBefore: z.number().nullable(),
+            total: z.number(),
+          }),
+        },
+      },
+    },
+    ...errorResponses(400, 401, 403, 428),
+  },
+});
+
 const router = createRouter();
 router.use("/admin/*", requireAdmin);
 router.on("GET", "/admin/config", requirePermission("config.read"));
 router.on("PUT", "/admin/config/*", requirePermission("config.write"), requireSameOrigin, requireStepUp, limitAdminWrites);
 router.on("GET", "/admin/audit", requirePermission("audit.read"));
+// Everyone's email: the permission, a password confirmed in the last 10
+// minutes, and a permanent activity-log row for every view.
+router.on("GET", "/admin/users", requirePermission("users.read"), requireStepUp);
 
 export const adminRoutes = router
   .openapi(getMe, async (c) => {
@@ -138,4 +180,11 @@ export const adminRoutes = router
     log("info", "admin.config_change", { control: key, setting: parsed.data });
     return c.json({ key, value: parsed.data, updatedAt }, 200);
   })
-  .openapi(getAudit, async (c) => c.json(await listAudit(c.env.DB, c.req.valid("query")), 200));
+  .openapi(getAudit, async (c) => c.json(await listAudit(c.env.DB, c.req.valid("query")), 200))
+  .openapi(getUsers, async (c) => {
+    const query = c.req.valid("query");
+    // Recorded permanently (who, when), without the search text.
+    await recordAudit(c.env, { action: "users.view", after: { searched: !!query.q, page: query.before ? "more" : "first" } });
+    log("info", "admin.users_list", { searched: !!query.q });
+    return c.json(await listUsers(c.env.DB, query), 200);
+  });

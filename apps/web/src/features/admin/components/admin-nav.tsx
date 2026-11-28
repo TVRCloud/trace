@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { Activity, LayoutDashboard, SlidersHorizontal } from "lucide-react";
+import { Activity, LayoutDashboard, SlidersHorizontal, Users } from "lucide-react";
 
 const LINKS = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { to: "/admin/controls", label: "App controls", icon: SlidersHorizontal, exact: false },
+  { to: "/admin/users", label: "Users", icon: Users, exact: false },
   { to: "/admin/activity", label: "Activity", icon: Activity, exact: false },
 ] as const;
 
