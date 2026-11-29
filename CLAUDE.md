@@ -18,6 +18,7 @@ When a guideline and the code disagree, fix one of them in the same commit; neve
 - Use the owner's personal GitHub account for every git and `gh` action, never the work account. Repo-local git config already sets this; never change global git or `gh` state.
 - Keep personal names out of project identifiers (package ids, app names).
 - The old repos `../expense-tracker` and `../expense-tracker-mobile` are the reference for behaviour. Don't copy their structure.
+- The Android app (`apps/mobile`) is the old Flutter app made to work with Trace: audit it for security and quality whenever you work on it (checklist in `apps/mobile/CLAUDE.md`, "Inherited code"). A finding you can't fix now goes in `docs/progress.md`.
 - Free tiers only (no paid Cloudflare plan): respect the 10 ms CPU limit per request. Two Workers: `app` (web, forwards /api over a service binding) and `api` (backend, secrets, D1). One environment (production from `main`), one D1 database.
 - No feature code until the owner says go. Docs and research are fine.
 - Speed is the top goal. Every change follows [docs/performance.md](docs/performance.md).
