@@ -279,6 +279,9 @@ importers:
       '@trace/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@trace/sms-parser':
+        specifier: workspace:*
+        version: link:../../packages/sms-parser
       '@trace/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens

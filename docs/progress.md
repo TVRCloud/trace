@@ -41,7 +41,7 @@ Last updated: 2026-11-29. `main` is at release **v0.9.0** (`55f1f4d`, deployed).
 | SMS parser (#24) | On `develop`: v6 port, 645 fixtures, compiles under Hermes | `packages/sms-parser` |
 | UI states guideline (empty, loading, error, offline...) | Written; applied as pages get built | `docs/guidelines/states.md` |
 
-Not yet checked by hand: none of the Phase 1 screens have been opened in a browser or on a phone yet, and Bruno hasn't run against them. The native capture module (Kotlin, #25) isn't built yet, so nothing on the phone reads SMS yet.
+Not yet checked by hand: none of the Phase 1 screens have been opened in a browser or on a phone yet, and Bruno hasn't run against them. The native capture module (#25) is written but has never been compiled or run on a device.
 
 ## Production
 
@@ -65,7 +65,7 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 ## Open items and next steps
 
 0. **Before or right after shipping Phase 1:** open each new screen (web: Overview, Transactions, New entry, Accounts, Plan, Review, Settings → Categories; mobile: the same in Expo Go) and run the Bruno folders on Local. Migrations 0004–0006 run on deploy.
-0b. **Native capture module (#25, phone side):** a local Expo module (`apps/mobile/modules/trace-capture`, Kotlin) porting the old SmsReceiver, BankNotificationListener, CaptureFilter and encrypted outbox; a Headless JS task that parses with `@trace/sms-parser` and calls `POST /api/captures/sync`; a capture setup screen (SMS permission, notification access, "Allow restricted settings", battery). Can only be tested on a CI-built APK or a local dev build, not Expo Go. Plan in ADR 0025.
+0b. **Capture on a phone (#25):** the native module is built but has never compiled or run (no Java locally; Expo Go can't load it). The next APK build compiles it: if Gradle fails there, fix it first. Then on the phone: Profile → Bank messages, turn on SMS (allow restricted settings if asked), send yourself a test bank-style SMS or wait for a real one, check Review.
 1. **Check on a phone:** the latest mobile UI fixes (field borders, auth looks, background height) were made without a device. Confirm on the next APK or in Expo Go.
 2. **First real in-app update:** the next app-changing release will be the first time the update flow (download, check, install) runs for real. Watch it.
 3. **Responsive pass (mobile):** write "no fixed widths" rules into `design.md` and fix the fixed-width decorative pieces (spend card, donut, onboarding visuals). The owner asked for this; it waits until the screens are confirmed good.

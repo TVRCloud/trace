@@ -10,7 +10,7 @@ Issues #23 and #25. The old app caught bank SMS and bank-app notifications with 
 ## Decision
 
 - **Distribution (#23):** the sideloaded APK keeps SMS and notification capture. The capture setup screen walks people through "Allow restricted settings" once. A future Play Store build will ship notification capture only.
-- **Native catch, JavaScript parse:** a local Expo module (`apps/mobile/modules/trace-capture`, Kotlin) ports the old receivers, the privacy filter (OTP drop, bank sender or chosen bank app, a money word) and an encrypted outbox (Android Keystore AES-GCM). WorkManager starts a Headless JS task that reads the outbox, parses with `@trace/sms-parser` (the same TypeScript the tests cover), and sends one batch. One parser, no Kotlin copy.
+- **Native catch, JavaScript parse:** a local Expo module (`apps/mobile/modules/trace-capture`, Kotlin) ports the old receivers, the privacy filter (OTP drop, bank sender or chosen bank app, a money word) and an encrypted outbox (Android Keystore AES-GCM). The receivers start a Headless JS task (`TraceCaptureSync`, registered in `apps/mobile/index.ts`) that reads the outbox, parses with `@trace/sms-parser` (the same TypeScript the tests cover), and sends one batch; the app also syncs whenever it opens, which covers any background start Android refuses. No WorkManager. One parser, no Kotlin copy.
 - **Raw text stays on the phone:** the outbox keeps it encrypted for 30 days so Review can show it; the server gets parsed fields and a SHA-256 content hash for duplicate detection (ADR 0012), never the text.
 - **Server rules (from the old ingest):**
   - duplicates are dropped by `(user_id, content_hash)`;
