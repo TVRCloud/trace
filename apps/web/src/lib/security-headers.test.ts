@@ -9,9 +9,10 @@ describe("security headers", () => {
 
   it("allows the inline theme script in index.html by hash", () => {
     const html = read("../../index.html");
-    const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    // Case-insensitive and attribute-tolerant, so a second inline script can't slip past; files loaded by src don't count.
+    const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter((m) => !/\bsrc\s*=/i.test(m[1]!));
     expect(inline).toHaveLength(1);
-    const hash = createHash("sha256").update(inline[0]![1]!).digest("base64");
+    const hash = createHash("sha256").update(inline[0]![2]!).digest("base64");
     expect(headers).toContain(`'sha256-${hash}'`);
   });
 
