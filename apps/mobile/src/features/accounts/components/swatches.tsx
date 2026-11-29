@@ -22,9 +22,7 @@ export function Swatches({ value, onChange }: { value: AccountColor | null; onCh
   const { c } = useTheme();
   return (
     <View style={styles.wrap}>
-      <Text variant="subhead" tone="ink2">
-        Colour
-      </Text>
+      <Text variant="subhead">Colour</Text>
       <View accessibilityRole="radiogroup" style={styles.row}>
         {ACCOUNT_SWATCHES.map((color) => {
           const selected = color === value;
@@ -50,8 +48,12 @@ export function Swatches({ value, onChange }: { value: AccountColor | null; onCh
                   backgroundColor: rowColors[color],
                   alignItems: "center",
                   justifyContent: "center",
-                  borderWidth: selected ? 2 : 0,
-                  borderColor: c.bg,
+                  borderWidth: selected ? 2.5 : 0,
+                  borderColor: c.ink,
+                  shadowColor: rowColors[color],
+                  shadowOpacity: selected ? 0.5 : 0,
+                  shadowRadius: 12,
+                  elevation: selected ? 4 : 0,
                 }}
               >
                 {selected ? <Check size={18} color={fixed.white} strokeWidth={3} /> : null}

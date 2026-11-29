@@ -3,9 +3,9 @@ import { CURRENCIES, CURRENCY_NAMES, WEEK_STARTS, timeZoneLabel, timeZones } fro
 import { radii, space } from "@trace/ui-tokens";
 import { Check, Search } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { LargeTitleScreen } from "@/components/layout/large-title-screen";
+import { AppSheet } from "@/components/ui/app-sheet";
 import { Button } from "@/components/ui/button";
 import { InlineMessage } from "@/components/ui/inline-message";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -111,17 +111,12 @@ export function PreferencesScreen() {
 
 function ZonePicker({ open, current, onClose, onPick }: { open: boolean; current: string; onClose: () => void; onPick: (zone: string) => void }) {
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState("");
   const zones = useMemo(() => timeZones([current]), [current]);
   const shown = zones.filter((z) => timeZoneLabel(z).toLowerCase().includes(search.trim().toLowerCase()));
   return (
-    <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.flex, { backgroundColor: c.bg, paddingTop: space.l, paddingBottom: insets.bottom }]}>
-        <View style={styles.modalHeader}>
-          <Text variant="headline">Time zone</Text>
-          <Button variant="text" label="Done" onPress={onClose} />
-        </View>
+    <AppSheet open={open} onClose={onClose} title="Time zone" right={{ label: "Done", onPress: onClose, strong: true }}>
+      <View style={styles.flex}>
         <View style={styles.searchWrap}>
           <TextField label="Search" hideLabel icon={Search} placeholder="Search cities" value={search} onChangeText={setSearch} autoCorrect={false} />
         </View>
@@ -139,7 +134,7 @@ function ZonePicker({ open, current, onClose, onPick }: { open: boolean; current
           )}
         />
       </View>
-    </Modal>
+    </AppSheet>
   );
 }
 

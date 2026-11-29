@@ -4,10 +4,11 @@ import { newId } from "@trace/shared/id";
 import { fixed, rowColors, space } from "@trace/ui-tokens";
 import { Check } from "lucide-react-native";
 import { useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { CATEGORY_ICON_COMPONENTS, CategoryToken } from "@/components/brand/category-token";
+import { AppSheet } from "@/components/ui/app-sheet";
 import { Button } from "@/components/ui/button";
+import { SheetPrimaryButton } from "@/components/ui/sheet-primary-button";
 import { InlineMessage } from "@/components/ui/inline-message";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
@@ -20,15 +21,12 @@ export type EditorState = { mode: "create"; kind: CategoryKind } | { mode: "edit
 /** Add or edit a category in a sheet: token preview, name, icon grid, colour dots; archive or restore when editing. */
 export function CategoryEditor({ state, onClose }: { state: EditorState; onClose: () => void }) {
   return (
-    <Modal visible={!!state} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      {state ? <Body key={state.mode === "edit" ? state.category.id : state.kind} state={state} onClose={onClose} /> : null}
-    </Modal>
+    <>{state ? <Body key={state.mode === "edit" ? state.category.id : state.kind} state={state} onClose={onClose} /> : null}</>
   );
 }
 
 function Body({ state, onClose }: { state: NonNullable<EditorState>; onClose: () => void }) {
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const editing = state.mode === "edit" ? state.category : null;
   const [name, setName] = useState(editing?.name ?? "");
   const [icon, setIcon] = useState<CategoryIcon>(editing?.icon ?? "tag");
@@ -61,12 +59,17 @@ function Body({ state, onClose }: { state: NonNullable<EditorState>; onClose: ()
   }
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.bg, paddingBottom: Math.max(insets.bottom, space.gutter) }]}>
-      <View style={styles.header}>
-        <Button variant="text" label="Cancel" onPress={onClose} />
-        <Text variant="headline">{editing ? "Edit category" : "New category"}</Text>
-        <View style={styles.side} />
-      </View>
+    <AppSheet
+      open
+      onClose={onClose}
+      title={editing ? "Edit category" : "New category"}
+      left={{ label: "Cancel", onPress: onClose }}
+      footer={
+        <View style={styles.actions}>
+          <SheetPrimaryButton label={editing ? "Save changes" : "Add category"} busy={pending} onPress={() => void save()} />
+        </View>
+      }
+    >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.preview}>
           <CategoryToken category={{ icon, color }} size={64} />
@@ -101,10 +104,7 @@ function Body({ state, onClose }: { state: NonNullable<EditorState>; onClose: ()
           <Button variant="text" label={editing.archivedAt ? "Restore category" : "Archive category"} onPress={() => void save({ archived: !editing.archivedAt })} />
         ) : null}
       </ScrollView>
-      <View style={styles.actions}>
-        <Button label={editing ? "Save changes" : "Add category"} loading={pending} onPress={() => void save()} />
-      </View>
-    </View>
+    </AppSheet>
   );
 }
 
@@ -117,5 +117,5 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: space.s },
   iconCell: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   swatch: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", margin: 4 },
-  actions: { paddingHorizontal: space.gutter },
+  actions: { paddingHorizontal: space.gutter, paddingTop: 12 },
 });

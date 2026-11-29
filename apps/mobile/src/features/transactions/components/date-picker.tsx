@@ -1,16 +1,15 @@
 import { addDays, localDate } from "@trace/shared/accounts";
 import { addMonths, daysInMonth, weekday } from "@trace/shared/dates";
 import { monthName } from "@trace/shared/transactions";
-import { radii, space } from "@trace/ui-tokens";
+import { space } from "@trace/ui-tokens";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useState } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, View } from "react-native";
+import { AppSheet } from "@/components/ui/app-sheet";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { Haptics } from "@/lib/haptics";
-import { withAlpha } from "@/utils/with-alpha";
 
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
@@ -29,7 +28,6 @@ export function DatePicker({
   onClose: () => void;
 }) {
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const today = localDate();
   const [month, setMonth] = useState(value.slice(0, 7));
   const first = `${month}-01`;
@@ -39,9 +37,8 @@ export function DatePicker({
   const [y, m] = month.split("-").map(Number);
 
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" style={[styles.scrim, { backgroundColor: withAlpha(c.bg, 0.7) }]} onPress={onClose} />
-      <View style={[styles.card, { backgroundColor: c.card, paddingBottom: Math.max(insets.bottom, space.gutter) }]}>
+    <AppSheet open={open} onClose={onClose} title="Date" size="content">
+      <View style={styles.card}>
         <View style={styles.bar}>
           <Pressable accessibilityRole="button" accessibilityLabel="Previous month" hitSlop={8} onPress={() => setMonth(addMonths(month, -1))} style={styles.nav}>
             <ChevronLeft size={22} color={c.ink} />
@@ -96,13 +93,12 @@ export function DatePicker({
           <Button variant="secondary" label="Yesterday" onPress={() => { onPick(addDays(today, -1)); onClose(); }} style={styles.flex} />
         </View>
       </View>
-    </Modal>
+    </AppSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1 },
-  card: { borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, padding: space.gutter, gap: space.m },
+  card: { paddingHorizontal: space.gutter, paddingBottom: space.gutter, gap: space.m },
   bar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   nav: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   dim: { opacity: 0.3 },

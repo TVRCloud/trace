@@ -1,10 +1,9 @@
 import { radii, space } from "@trace/ui-tokens";
 import { Download, ShieldCheck } from "lucide-react-native";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { InlineMessage } from "@/components/ui/inline-message";
-import { Squircle } from "@/components/ui/squircle";
+import { AppSheet } from "@/components/ui/app-sheet";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { useAppUpdate } from "../hooks/use-app-update";
@@ -17,17 +16,14 @@ import { formatSize } from "../utils/update-rules";
  */
 export function UpdateSheet() {
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const { latest, phase, sheetOpen, closeSheet, dismiss, download, cancel, openPermission } = useAppUpdate();
   if (!latest) return null;
   const busy = phase.kind === "downloading" || phase.kind === "installing";
   const size = formatSize(latest.size);
 
   return (
-    <Modal visible={sheetOpen} transparent animationType="slide" onRequestClose={busy ? cancel : closeSheet} statusBarTranslucent>
-      <Pressable style={[styles.scrim, { backgroundColor: c.bg }]} onPress={busy ? undefined : closeSheet} accessibilityLabel="Close" />
-      <Squircle radius={radii.xl} fill={c.card} style={[styles.sheet, { paddingBottom: insets.bottom + space.l + radii.xl, marginBottom: -radii.xl }]}>
-        <View style={[styles.grab, { backgroundColor: c.card2 }]} />
+    <AppSheet open={sheetOpen} onClose={busy ? cancel : closeSheet} canClose={() => !busy} size="content">
+      <View style={styles.sheet}>
         <View style={styles.head}>
           <View style={[styles.icon, { backgroundColor: c.card2 }]}>
             <Download size={22} color={c.link} />
@@ -90,15 +86,13 @@ export function UpdateSheet() {
             </>
           )}
         </View>
-      </Squircle>
-    </Modal>
+      </View>
+    </AppSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: { ...StyleSheet.absoluteFill, opacity: 0.6 },
-  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.l, paddingTop: space.m, gap: space.m },
-  grab: { width: 36, height: 4, borderRadius: 2, alignSelf: "center" },
+  sheet: { paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.l, gap: space.m },
   head: { flexDirection: "row", alignItems: "center", gap: space.m },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   fill: { flex: 1 },

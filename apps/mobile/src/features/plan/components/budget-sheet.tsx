@@ -7,10 +7,11 @@ import { monthName } from "@trace/shared/transactions";
 import { radii, space } from "@trace/ui-tokens";
 import { Minus, Plus } from "lucide-react-native";
 import { useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { CategoryToken } from "@/components/brand/category-token";
+import { AppSheet } from "@/components/ui/app-sheet";
 import { Button } from "@/components/ui/button";
+import { SheetPrimaryButton } from "@/components/ui/sheet-primary-button";
 import { InlineMessage } from "@/components/ui/inline-message";
 import { Squircle } from "@/components/ui/squircle";
 import { Text } from "@/components/ui/text";
@@ -25,15 +26,12 @@ export type SheetState = { mode: "create"; month: string; taken: string[] } | { 
 /** Add or edit a budget (old budget sheet): limit, category grid, "Warn me at", carry over, Active; delete when editing. */
 export function BudgetSheet({ state, onClose }: { state: SheetState; onClose: () => void }) {
   return (
-    <Modal visible={!!state} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      {state ? <Body key={state.mode === "edit" ? state.budget.id : state.month} state={state} onClose={onClose} /> : null}
-    </Modal>
+    <>{state ? <Body key={state.mode === "edit" ? state.budget.id : state.month} state={state} onClose={onClose} /> : null}</>
   );
 }
 
 function Body({ state, onClose }: { state: NonNullable<SheetState>; onClose: () => void }) {
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const editing = state.mode === "edit" ? state.budget : null;
   const month = editing?.month ?? (state.mode === "create" ? state.month : "");
   const categories = useQuery(categoriesQuery);
@@ -75,23 +73,27 @@ function Body({ state, onClose }: { state: NonNullable<SheetState>; onClose: () 
   };
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.bg, paddingBottom: Math.max(insets.bottom, space.gutter) }]}>
-      <View style={styles.header}>
-        <Button variant="text" label="Cancel" onPress={onClose} />
-        <Text variant="headline">{editing ? `Edit ${category?.name ?? "budget"}` : "New budget"}</Text>
-        {editing ? (
-          <Button
-            variant="text"
-            label="Delete"
-            onPress={() => {
-              remove.mutate(editing);
-              onClose();
-            }}
-          />
-        ) : (
-          <View style={styles.side} />
-        )}
-      </View>
+    <AppSheet
+      open
+      onClose={onClose}
+      title={editing ? `Edit ${category?.name ?? "budget"}` : "New budget"}
+      left={{ label: "Cancel", onPress: onClose }}
+      footer={
+        <View style={styles.actions}>
+          <SheetPrimaryButton label={editing ? "Save changes" : "Add budget"} busy={create.isPending || update.isPending} onPress={() => void save()} />
+          {editing ? (
+            <Button
+              variant="text"
+              label="Delete budget"
+              onPress={() => {
+                remove.mutate(editing);
+                onClose();
+              }}
+            />
+          ) : null}
+        </View>
+      }
+    >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
           <CategoryToken category={category} size={56} />
@@ -146,10 +148,7 @@ function Body({ state, onClose }: { state: NonNullable<SheetState>; onClose: () 
         </Squircle>
         <InlineMessage warn message={error} />
       </ScrollView>
-      <View style={styles.actions}>
-        <Button label={editing ? "Save changes" : "Add budget"} loading={create.isPending || update.isPending} onPress={() => void save()} />
-      </View>
-    </View>
+    </AppSheet>
   );
 }
 
@@ -166,5 +165,5 @@ const styles = StyleSheet.create({
   well: { padding: space.gutter, gap: space.m },
   row: { flexDirection: "row", alignItems: "center", gap: space.s, minHeight: 44 },
   stepper: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  actions: { paddingHorizontal: space.gutter },
+  actions: { paddingHorizontal: space.gutter, paddingTop: 12, gap: 4 },
 });

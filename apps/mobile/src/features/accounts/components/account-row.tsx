@@ -1,7 +1,8 @@
 import { type Account, accountOwes, accountSubtitle } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
-import { fixed, space } from "@trace/ui-tokens";
+import { space } from "@trace/ui-tokens";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { RowIcon } from "@/components/ui/row-icon";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { moneyText } from "@/theme/typography";
@@ -48,14 +49,12 @@ export function AccountRow({
       onLongPress={onLongPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.card2 }]}
     >
-      <View style={[styles.icon, { backgroundColor: accountHex(account) }]}>
-        <Icon size={20} color={fixed.white} strokeWidth={2.2} />
-      </View>
+      <RowIcon icon={Icon} color={accountHex(account)} />
       <View style={styles.text}>
         <Text variant="body" numberOfLines={1} style={styles.name}>
           {account.name}
         </Text>
-        <Text variant="footnote" tone="ink2" numberOfLines={1}>
+        <Text variant="footnote" tone="ink3" numberOfLines={1}>
           {subtitle}
         </Text>
         {stacked ? balance : null}
@@ -66,8 +65,8 @@ export function AccountRow({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 60, paddingHorizontal: space.gutter, paddingVertical: space.s },
-  icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  text: { flex: 1, gap: 1 },
+  // Old _AccountRow: min 60, padding 16 × 10, 32 tinted icon, 14 gap.
+  row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingHorizontal: space.gutter, paddingVertical: 10 },
+  text: { flex: 1, gap: 2 },
   name: { fontFamily: "Inter-Medium" },
 });

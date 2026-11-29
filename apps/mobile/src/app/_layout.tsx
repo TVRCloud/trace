@@ -66,8 +66,9 @@ export default function RootLayout() {
                 <Stack.Screen name="categories" />
                 <Stack.Screen name="capture" />
                 <Stack.Screen name="alerts" />
-                <Stack.Screen name="new-entry" options={{ presentation: "formSheet", sheetAllowedDetents: [0.94], sheetGrabberVisible: true, animation: "slide_from_bottom" }} />
-                <Stack.Screen name="account" options={{ presentation: "formSheet", sheetAllowedDetents: [0.94], sheetGrabberVisible: true, animation: "slide_from_bottom" }} />
+                {/* Drawn by AppSheet (the old app's sheet), so the route itself is a see-through layer. */}
+                <Stack.Screen name="new-entry" options={{ presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } }} />
+                <Stack.Screen name="account" options={{ presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } }} />
               </Stack.Protected>
             </Stack>
             <GlobalSnackbar />

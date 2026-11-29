@@ -10,7 +10,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { InlineMessage } from "@/components/ui/inline-message";
 import { ListRow } from "@/components/ui/list-row";
 import { Snackbar } from "@/components/ui/snackbar";
-import { Squircle } from "@/components/ui/squircle";
+import { GroupedSection as Section } from "@/components/ui/grouped-section";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Slab } from "@/components/ui/slab";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { useWindowClass } from "@/hooks/use-window-class";
@@ -30,6 +32,7 @@ import { WalletPager } from "./wallet-pager";
  */
 export function AccountsScreen() {
   const s = useAccountsScreen();
+  const { c } = useTheme();
   const { windowClass } = useWindowClass();
   const [walletIndex, setWalletIndex] = useState(0);
   const [ordering, setOrdering] = useState(false);
@@ -51,7 +54,13 @@ export function AccountsScreen() {
   );
 
   const lists = (
-    <View style={styles.stack}>
+    <View>
+      <GroupedSection title="What you own" addLabel="Add an account" onAdd={() => s.add("bank")}>
+        {own.map(row)}
+      </GroupedSection>
+      <GroupedSection title="What you owe" addLabel="Add a card or loan" onAdd={() => s.add("credit_card")}>
+        {owe.map(row)}
+      </GroupedSection>
       {live.length > 1 ? (
         <Pressable accessibilityRole="button" onPress={() => setOrdering((v) => !v)} style={styles.orderToggle} hitSlop={8}>
           <Text variant="subhead" tone="link">
@@ -59,28 +68,21 @@ export function AccountsScreen() {
           </Text>
         </Pressable>
       ) : null}
-      <GroupedSection title="What you own" addLabel="Add an account" onAdd={() => s.add("bank")}>
-        {own.map(row)}
-      </GroupedSection>
-      <GroupedSection title="What you owe" addLabel="Add a card or loan" onAdd={() => s.add("credit_card")}>
-        {owe.map(row)}
-      </GroupedSection>
-      <ListRow
-        icon={HandCoins}
-        tint={rowColors.indigo}
-        title="Lent and borrowed"
-        detail="Money you lent or borrowed · coming soon"
-        onPress={() => Alert.alert("Coming soon", "Lent and borrowed arrives with a later update.")}
-      />
+      <View style={styles.top24}>
+        <Section>
+          <ListRow icon={HandCoins} tint={rowColors.indigo} title="Lent and borrowed" detail="Money you lent or borrowed · coming soon" onPress={() => Alert.alert("Coming soon", "Lent and borrowed arrives with a later update.")} />
+        </Section>
+      </View>
     </View>
   );
 
   const wallet = front ? (
-    <View style={styles.stack}>
-      <Text variant="headline" accessibilityRole="header" style={styles.heading}>
+    <View>
+      <Text variant="subhead" tone="ink2" accessibilityRole="header" style={styles.heading}>
         Wallet
       </Text>
       <WalletPager accounts={live} index={walletIndex} onIndex={setWalletIndex} onEdit={s.open} onArchive={s.archive} />
+      <View style={styles.top8} />
       <WalletDetail
         account={front}
         own={worth.own}
@@ -109,12 +111,14 @@ export function AccountsScreen() {
           </View>
         ) : live.length === 0 ? (
           <View style={styles.stack}>
-            <EmptyState
-              icon={Wallet}
-              title="Your wallet is empty"
-              body="No accounts yet. Add a bank account, cash or a card to see where your money is."
-              action={<Button label="Add account" onPress={() => s.add()} />}
-            />
+            <Slab tint={c.hero}>
+              <EmptyState
+                icon={Wallet}
+                title="Your wallet is empty"
+                body="No accounts yet. Add a bank account, cash or a card to see where your money is."
+                action={<Button label="Add account" onPress={() => s.add()} />}
+              />
+            </Slab>
             <ArchivedGroup accounts={archived} onOpen={s.open} startOpen />
           </View>
         ) : wide ? (
@@ -129,11 +133,13 @@ export function AccountsScreen() {
             </View>
           </View>
         ) : (
-          <View style={styles.stack}>
+          <View>
             <AccountsHero worth={worth} />
             {lists}
             {wallet}
-            <ArchivedGroup accounts={archived} onOpen={s.open} />
+            <View style={styles.top24}>
+              <ArchivedGroup accounts={archived} onOpen={s.open} />
+            </View>
           </View>
         )}
       </LargeTitleScreen>
@@ -158,12 +164,11 @@ function MoveButtons({ onUp, onDown, name }: { onUp: () => void; onDown: () => v
 
 /** Skeleton blocks shaped like the hero, a list and the wallet (old _Loading). */
 function Loading() {
-  const { c } = useTheme();
   return (
-    <View style={styles.stack} accessibilityLabel="Loading accounts" accessibilityState={{ busy: true }}>
-      {[280, 180, 120].map((h) => (
-        <Squircle key={h} radius={radii.lg} fill={c.card} style={{ height: h }} />
-      ))}
+    <View accessibilityLabel="Loading accounts" accessibilityState={{ busy: true }}>
+      <Skeleton height={280} radius={radii.xl} />
+      <Skeleton height={180} radius={radii.lg} style={{ marginTop: 32 }} />
+      <Skeleton height={120} radius={radii.lg} style={{ marginTop: 24 }} />
     </View>
   );
 }
@@ -173,9 +178,11 @@ const styles = StyleSheet.create({
   stack: { gap: space.l },
   columns: { flexDirection: "row", gap: space.l, alignItems: "flex-start" },
   left: { width: 400, gap: space.l },
-  heading: { paddingHorizontal: space.xs },
+  heading: { paddingLeft: 16, paddingRight: 16, paddingTop: 24, paddingBottom: 8 },
+  top24: { marginTop: 24 },
+  top8: { marginTop: 8 },
   rowWrap: { flexDirection: "row", alignItems: "center" },
-  orderToggle: { alignSelf: "flex-end", minHeight: 32, justifyContent: "center" },
+  orderToggle: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
   move: { flexDirection: "row", paddingRight: space.s },
   moveButton: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
 });

@@ -2,10 +2,10 @@ import { ACCOUNT_NAME_MAX, ACCOUNT_TYPE_LABELS } from "@trace/shared/accounts";
 import { parseAmount } from "@trace/shared/money";
 import { layout, space } from "@trace/ui-tokens";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check } from "lucide-react-native";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { AppSheet } from "@/components/ui/app-sheet";
 import { Button } from "@/components/ui/button";
+import { SheetPrimaryButton } from "@/components/ui/sheet-primary-button";
 import { InlineMessage } from "@/components/ui/inline-message";
 import { TextField } from "@/components/ui/text-field";
 import { Text } from "@/components/ui/text";
@@ -26,7 +26,6 @@ export function AccountSheet() {
   const params = useLocalSearchParams<{ id?: string; type?: string }>();
   const sheet = useAccountSheet(params);
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const { values, errors, set, account } = sheet;
   const isCard = values.type === "credit_card";
   const archived = !!account?.archivedAt;
@@ -42,19 +41,30 @@ export function AccountSheet() {
   const title = account ? (archived ? "Archived account" : "Edit account") : "New account";
   const disabled = account ? !sheet.dirty : values.name.trim() === "";
 
+  const canClose = () => {
+    if (!sheet.dirty || sheet.done) return true;
+    router.back(); // asks "Discard changes?" (usePreventRemove)
+    return false;
+  };
+
   return (
-    <View style={[styles.fill, { backgroundColor: c.bg }]}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} style={styles.headerSide}>
-          <Text variant="body" tone="link">
-            Cancel
-          </Text>
-        </Pressable>
-        <Text variant="headline" accessibilityRole="header">
-          {title}
-        </Text>
-        <View style={styles.headerSide} />
-      </View>
+    <AppSheet
+      route
+      open
+      onClose={() => router.back()}
+      canClose={canClose}
+      title={title}
+      left={{ label: "Cancel", onPress: () => router.back() }}
+      footer={
+        <View style={[styles.actions, styles.column]}>
+          {archived ? (
+            <SheetPrimaryButton label="Restore account" onPress={sheet.restore} />
+          ) : (
+            <SheetPrimaryButton label={account ? "Save changes" : "Create account"} busyLabel="Saving…" busy={sheet.saving} done={sheet.done} disabled={disabled} onPress={() => void sheet.submit()} />
+          )}
+        </View>
+      }
+    >
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.column}>
@@ -120,21 +130,8 @@ export function AccountSheet() {
             ) : null}
           </View>
         </ScrollView>
-        <View style={[styles.actions, styles.column, { paddingBottom: Math.max(insets.bottom, space.gutter) }]}>
-          {archived ? (
-            <Button label="Restore account" onPress={sheet.restore} />
-          ) : (
-            <Button
-              label={sheet.done ? "Saved" : account ? "Save changes" : "Create account"}
-              loading={sheet.saving}
-              disabled={disabled || sheet.done}
-              icon={sheet.done ? <Check size={18} color={c.onPrimary} /> : undefined}
-              onPress={() => void sheet.submit()}
-            />
-          )}
-        </View>
       </KeyboardAvoidingView>
-    </View>
+    </AppSheet>
   );
 }
 
@@ -142,11 +139,11 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.gutter, paddingTop: space.l, paddingBottom: space.s },
   headerSide: { minWidth: 64, minHeight: 44, justifyContent: "center" },
-  content: { paddingBottom: space.l },
+  content: { paddingTop: 8, paddingBottom: space.l },
   column: { width: "100%", maxWidth: layout.sheetMaxWidth, alignSelf: "center", paddingHorizontal: space.gutter, gap: space.l },
   preview: { width: "83%", alignSelf: "center", marginVertical: space.m, shadowOpacity: 0.35, shadowRadius: 28, shadowOffset: { width: 0, height: 16 }, elevation: 12 },
   fixedType: { gap: 2 },
   danger: { alignItems: "center", gap: space.xs },
   center: { textAlign: "center" },
-  actions: { paddingTop: space.s },
+  actions: { paddingTop: 12 },
 });

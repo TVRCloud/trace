@@ -6,6 +6,7 @@ import { TextField } from "@/components/ui/text-field";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { Haptics } from "@/lib/haptics";
+import { withAlpha } from "@/utils/with-alpha";
 
 type Props = {
   values: AccountFormValues;
@@ -35,9 +36,9 @@ export function CardDetailFields({ values, errors, set }: Props) {
                 Haptics.select();
                 set("network", selected ? null : network);
               }}
-              style={[styles.pill, { backgroundColor: selected ? c.primary : c.card2 }]}
+              style={[styles.pill, { backgroundColor: selected ? withAlpha(c.link, 0.16) : c.card2, borderColor: selected ? c.link : "transparent" }]}
             >
-              <Text variant="footnote" style={{ color: selected ? c.onPrimary : c.ink, fontFamily: "Inter-SemiBold" }}>
+              <Text variant="label" style={{ color: selected ? c.link : c.ink }}>
                 {CARD_NETWORK_LABELS[network]}
               </Text>
             </Pressable>
@@ -85,7 +86,7 @@ export function CardDetailFields({ values, errors, set }: Props) {
 const styles = StyleSheet.create({
   wrap: { gap: space.m },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: space.s },
-  pill: { minHeight: 36, paddingHorizontal: space.gutter, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
+  pill: { minHeight: 44, paddingHorizontal: space.gutter, borderRadius: radii.pill, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   days: { flexDirection: "row", gap: space.m },
   flex: { flex: 1 },
 });

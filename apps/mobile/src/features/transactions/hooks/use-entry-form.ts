@@ -138,6 +138,8 @@ export function useEntryForm(editId?: string) {
 
   return {
     editing,
+    /** Unsaved edits: closing asks first. */
+    guarded: dirty && !done,
     loadingEdit: !!editId && !editing,
     accounts: live,
     accountsLoaded: accounts.isSuccess,

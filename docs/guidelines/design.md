@@ -123,11 +123,13 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Text field | `AuthField` (InputGroup) | `TextField` (label above, optional `icon`, ember focus border) |
 | Segmented switch | shadcn `Tabs`, pill-styled (`AuthModeSwitch`) | `SegmentedControl` |
 | Form with pinned button | — | `PinnedActions` |
+| Bottom sheet (every drawer) | Dialog (bottom sheet on phones) | `AppSheet` (old `showAppSheet`: card colour, top radius 32, 36×5 grabber, 48 header with Cancel / title / action, black 54% scrim, 94% tall or sized to content, drag down to close). Route sheets (New entry, account form) are transparent-modal routes drawing `AppSheet` |
+| Grouped rows, section titles, raised cards | — | `GroupedSection`, `ListRow`, `RowIcon` (tinted 32 circle), `SectionHeader`, `DayHeader`, `Slab`, `LedgerRow` (old app's measurements) |
 | Shake on error | `animate-[shake_380ms_…]` | `Shake` |
 | Toast | `toast()` from sonner (lazy-loaded) | `Snackbar` (one action, like Undo) |
 | The bold surface | `HeroCard` | `HeroCard` |
 | Brand | `BrandMark`, `BrandLockup` | `BrandMark` |
-| Category icon | (later) | `CategoryTile` |
+| Category icon | `CategoryToken` | `CategoryToken`: tinted like the old app (colour at 15%, glyph in the colour), circle on rows, rounded square as a tile |
 | Account card (drawn) | `CardFace` (`features/accounts`), colours from `cardFaces` tokens | `CardFace`, `WalletPager` |
 | Money | `formatMoney` from `@trace/shared/money` | `formatMoney` |
 | Theme switch | `ThemeToggle` (landing, auth); account menu and Settings in the app | Follows the system |

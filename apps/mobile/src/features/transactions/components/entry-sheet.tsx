@@ -8,9 +8,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, HandCoins, NotebookPen, Wallet } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { AmountKeypad } from "@/components/ui/amount-keypad";
+import { AppSheet } from "@/components/ui/app-sheet";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineMessage } from "@/components/ui/inline-message";
@@ -43,7 +43,6 @@ export function EntrySheet() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const f = useEntryForm(id);
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const settings = useSettings();
   const categories = useQuery(categoriesQuery);
   const [keypad, setKeypad] = useState(!id);
@@ -58,23 +57,46 @@ export function EntrySheet() {
   const today = localDate();
   const kind: EntryKind = lent ? "lent" : values.type;
 
+  const canClose = () => {
+    if (!f.guarded) return true;
+    router.back(); // asks "Discard this entry?" (usePreventRemove)
+    return false;
+  };
+
   if (f.accountsLoaded && f.accounts.length === 0) {
     return (
-      <View style={[styles.fill, styles.center, { backgroundColor: c.card }]}>
+      <AppSheet route open onClose={() => router.back()} title="New entry" left={{ label: "Cancel", onPress: () => router.back() }} size="content">
         <EmptyState icon={Wallet} title="Add an account first" body="Every payment comes out of an account. Add one on the Accounts tab." action={<Button label="Go to Accounts" onPress={() => { router.back(); router.navigate("/accounts"); }} />} />
-      </View>
+      </AppSheet>
     );
   }
 
+  const footer = (
+    <View style={[styles.pinned, styles.column]}>
+      {keypad && !lent ? <AmountKeypad onKey={f.key} onClear={f.clearAmount} /> : null}
+      <InlineMessage warn message={errors.form} />
+      <SheetPrimaryButton
+        label={f.editing ? "Save changes" : lent ? "Coming soon" : ACTION[values.type]}
+        busyLabel={f.editing ? "Saving…" : BUSY[values.type]}
+        busy={f.saving}
+        done={f.done}
+        disabled={f.loadingEdit || lent}
+        onPress={() => void f.save()}
+      />
+    </View>
+  );
+
   return (
-    <View style={[styles.fill, { backgroundColor: c.card }]}>
-      <View style={styles.header}>
-        <SheetAction label="Cancel" onPress={() => router.back()} />
-        <Text variant="headline" style={styles.title}>
-          {f.editing ? "Edit entry" : "New entry"}
-        </Text>
-        {f.editing ? <SheetAction label="Delete" danger onPress={f.destroy} /> : <View style={styles.side} />}
-      </View>
+    <AppSheet
+      route
+      open
+      onClose={() => router.back()}
+      canClose={canClose}
+      title={f.editing ? "Edit entry" : "New entry"}
+      left={{ label: "Cancel", onPress: () => router.back() }}
+      right={f.editing ? { label: "Delete", danger: true, onPress: f.destroy } : undefined}
+      footer={footer}
+    >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.column}>
           <EntryPanel tint={tint}>
@@ -151,19 +173,6 @@ export function EntrySheet() {
         </View>
       </ScrollView>
 
-      <View style={[styles.pinned, styles.column, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        {keypad && !lent ? <AmountKeypad onKey={f.key} onClear={f.clearAmount} /> : null}
-        <InlineMessage warn message={errors.form} />
-        <SheetPrimaryButton
-          label={f.editing ? "Save changes" : lent ? "Coming soon" : ACTION[values.type]}
-          busyLabel={f.editing ? "Saving…" : BUSY[values.type]}
-          busy={f.saving}
-          done={f.done}
-          disabled={f.loadingEdit || lent}
-          onPress={() => void f.save()}
-        />
-      </View>
-
       <AccountPicker
         open={!!picker}
         title={picker === "toAccountId" ? "Move to" : values.type === "transfer" ? "Move from" : "Account"}
@@ -173,7 +182,7 @@ export function EntrySheet() {
         onClose={() => setPicker(null)}
       />
       <DatePicker open={dating} value={values.date} weekStartsOn={settings.weekStartsOn} onPick={(d) => f.set("date", d)} onClose={() => setDating(false)} />
-    </View>
+    </AppSheet>
   );
 }
 
@@ -208,15 +217,6 @@ function InfoChip({ icon, label, onPress, error = false }: { icon: ReactNode; la
       <Text style={[textStyle("label"), { color: c.ink, flexShrink: 1 }]} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
-  );
-}
-
-function SheetAction({ label, onPress, danger = false }: { label: string; onPress: () => void; danger?: boolean }) {
-  const { c } = useTheme();
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={6} style={styles.action}>
-      <Text style={[textStyle("body"), { color: danger ? c.expense : c.ink, fontFamily: "Inter-Medium" }]}>{label}</Text>
     </Pressable>
   );
 }
