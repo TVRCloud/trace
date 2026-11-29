@@ -40,7 +40,7 @@ function balanceRows(db: Db, userId: string) {
 /** Every live account (archived ones too) with its balance: one round trip to D1. */
 export async function listAccounts(d1: D1Database, userId: string): Promise<Account[]> {
   const db = createDb(d1);
-  const [rows, balances, cards, digits] = await db.batch([
+  const [rows, balances, cards, digits] = await Promise.all([
     db
       .select()
       .from(accounts)
@@ -187,7 +187,7 @@ export async function reorderAccounts(d1: D1Database, userId: string, ids: strin
 export async function netWorthDeltas(d1: D1Database, userId: string, from: string | undefined) {
   const db = createDb(d1);
   const since = from ? sql`and t.local_date > ${from}` : sql``;
-  const [deltas, first] = await db.batch([
+  const [deltas, first] = await Promise.all([
     db.all<{ date: string; delta: number }>(sql`
       select t.local_date as date,
              sum(case when a.id is not null then (case t.type when 'income' then t.amount else -t.amount end) else 0 end

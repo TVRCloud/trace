@@ -28,7 +28,7 @@ export async function listBudgets(d1: D1Database, userId: string, month: string)
   const db = createDb(d1);
   const prev = addMonths(month, -1);
   const live = (m: string) => and(eq(budgets.userId, userId), isNull(budgets.deletedAt), eq(budgets.month, m));
-  const [rows, prevRows, spent, prevSpent] = await db.batch([
+  const [rows, prevRows, spent, prevSpent] = await Promise.all([
     db.select().from(budgets).where(live(month)),
     db.select().from(budgets).where(live(prev)),
     spentByCategory(db, userId, month),
