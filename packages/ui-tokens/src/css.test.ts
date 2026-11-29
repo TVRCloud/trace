@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { tokensCss } from "./css.ts";
-import { colors } from "./index.ts";
+import { cardFaces, colors, fixed } from "./index.ts";
 
 describe("tokens.css", () => {
   it("is up to date with index.ts (run: pnpm --filter @trace/ui-tokens gen)", () => {
@@ -53,4 +53,13 @@ describe("avatarGradientFor", () => {
     expect(avatarGradientFor("Asha")).toEqual(avatarGradientFor("Asha"));
     expect(avatarGradientFor("")).toHaveLength(2);
   });
+});
+
+describe("card faces keep white text readable", () => {
+  const faces = { ...cardFaces.type, ...cardFaces.network };
+  for (const [name, stops] of Object.entries(faces)) {
+    it(name, () => {
+      for (const stop of stops) expect(contrast(fixed.white, stop)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
 });

@@ -21,10 +21,8 @@ How Trace looks, reads and moves, on web and mobile. Every UI change follows thi
 | Web CSS variables (generated, never edited) | `packages/ui-tokens/src/tokens.css`: `pnpm --filter @trace/ui-tokens gen` |
 | Web theme (Tailwind and shadcn mapping, type classes, `page` container) | `apps/web/src/index.css` |
 | Web primitives | `apps/web/src/components/ui/` (shadcn, restyled) |
-| Mobile primitives | `apps/mobile/src/components/ui/` (Text, Button, TextField) |
+| Mobile tokens and components | `apps/mobile/lib/theme/tokens.dart`, `apps/mobile/lib/shared/`; rules in `apps/mobile/docs/design-system.md` |
 | Brand pieces (both apps) | `components/brand/` (BrandMark, HeroCard, CategoryTile) |
-| Mobile type helpers | `apps/mobile/src/theme/typography.ts` |
-| Original reference | `../expense-tracker-mobile/lib/theme`, `docs/design-system.md` |
 
 ## 3. Colour
 
@@ -123,11 +121,15 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Text field | `AuthField` (InputGroup) | `TextField` (label above, optional `icon`, ember focus border) |
 | Segmented switch | shadcn `Tabs`, pill-styled (`AuthModeSwitch`) | `SegmentedControl` |
 | Form with pinned button | — | `PinnedActions` |
+| Bottom sheet (every drawer) | Dialog (bottom sheet on phones) | `AppSheet` (old `showAppSheet`: card colour, top radius 32, 36×5 grabber, 48 header with Cancel / title / action, black 54% scrim, 94% tall or sized to content, drag down to close). Route sheets (New entry, account form) are transparent-modal routes drawing `AppSheet` |
+| Grouped rows, section titles, raised cards | — | `GroupedSection`, `ListRow`, `RowIcon` (tinted 32 circle), `SectionHeader`, `DayHeader`, `Slab`, `LedgerRow` (old app's measurements) |
 | Shake on error | `animate-[shake_380ms_…]` | `Shake` |
-| Toast | `toast()` from sonner (lazy-loaded) | (later) |
+| Toast | `toast()` from sonner (lazy-loaded) | `Snackbar` (one action, like Undo) |
 | The bold surface | `HeroCard` | `HeroCard` |
 | Brand | `BrandMark`, `BrandLockup` | `BrandMark` |
-| Category icon | (later) | `CategoryTile` |
+| Category icon | `CategoryToken` | `CategoryToken`: tinted like the old app (colour at 15%, glyph in the colour), circle on rows, rounded square as a tile |
+| Account card (drawn) | `CardFace` (`features/accounts`), colours from `cardFaces` tokens | `CardFace`, `WalletPager` |
+| Money | `formatMoney` from `@trace/shared/money` | `formatMoney` |
 | Theme switch | `ThemeToggle` (landing, auth); account menu and Settings in the app | Follows the system |
 | Page frame | `AppShell` + `PageHeader` | `TabShell` + `LargeTitleScreen` |
 | Empty state | `EmptyState` (`components/feedback`) | `EmptyState` (`components/ui`) |
@@ -220,7 +222,7 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
 - Plain, short and friendly; second person ("your money").
 - Say what the person gets or should do; no jargon ("session", "token", "API") in the UI.
 - Indian context:
-  - Show money as ₹ with Indian digit grouping (₹1,23,450): `Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })`, through one shared formatter in `@trace/shared` (add it with the first money screen).
+  - Show money as ₹ with Indian digit grouping (₹1,23,450): `Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })`, through one shared formatter: `formatMoney` in `@trace/shared/money` (`whole: true` for hero figures).
   - Dates are day-first.
 - Errors don't blame: "That email and password don't match", not "Invalid credentials".
 

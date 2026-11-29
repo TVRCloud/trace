@@ -1,0 +1,49 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import { ErrorCode } from "@trace/shared";
+import { CURRENCIES, updateSettingsSchema } from "@trace/shared/settings";
+import { errorBody, errorResponses } from "../../lib/errors";
+import { rejectCrossOrigin } from "../../lib/origin";
+import { createRouter } from "../../lib/router";
+import { type AuthVariables, requireAuth } from "../../lib/session";
+import { getSettings, updateSettings } from "./settings.service";
+
+// Your preferences (issue #17): base currency, time zone, week start.
+
+const SettingsSchema = z
+  .object({
+    baseCurrency: z.enum(CURRENCIES),
+    timezone: z.string(),
+    weekStartsOn: z.number(),
+    currencyLocked: z.boolean().openapi({ description: "True once any money is in the app: the currency can't change" }),
+  })
+  .openapi("Settings");
+
+const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
+
+const get = createRoute({
+  method: "get",
+  path: "/settings",
+  summary: "Your settings (made with defaults the first time)",
+  responses: { 200: { description: "Settings", ...json(SettingsSchema) }, ...errorResponses(401) },
+});
+
+const patch = createRoute({
+  method: "patch",
+  path: "/settings",
+  summary: "Change currency, time zone or week start",
+  request: { body: json(updateSettingsSchema) },
+  responses: { 200: { description: "Saved", ...json(SettingsSchema) }, ...errorResponses(400, 401, 403, 409) },
+});
+
+const router = createRouter<AuthVariables>();
+router.use("/settings", requireAuth(), rejectCrossOrigin);
+
+export const settingsRoutes = router
+  .openapi(get, async (c) => c.json(await getSettings(c.env.DB, c.var.user.id), 200))
+  .openapi(patch, async (c) => {
+    const result = await updateSettings(c.env.DB, c.var.user.id, c.req.valid("json"));
+    if (!result.ok) {
+      return c.json(errorBody(ErrorCode.CONFLICT, "Your currency is fixed once you have money in the app."), 409);
+    }
+    return c.json(result.value, 200);
+  });

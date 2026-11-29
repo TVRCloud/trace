@@ -1,0 +1,36 @@
+info:
+  name: Get the overview
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/overview"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with week, month and categories", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.week.days).to.have.length(7);
+          expect(res.body.month).to.have.property("usualDay");
+          expect(res.body.byCategory).to.be.an("array");
+          expect(res.body.recent.length).to.be.at.most(3);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Get the overview
+
+  `GET /api/overview`: `today` in your time zone; `week` and `month` with
+  spent, income, `previousSpent` (the same stretch last week or month) and
+  daily `days`; the month's `usualDay`; this month's spending `byCategory`;
+  the latest 3 transactions; `reviewCount`. Weeks start on your setting.
+  401 when signed out.

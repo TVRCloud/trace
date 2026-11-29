@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { createDb } from "./db";
 import { emailCheck } from "./email-check";
 import { setRequestUser } from "./telemetry/request-context";
+import { ensureUserSetup } from "./user-setup";
 import type { Bindings } from "../env";
 import { hashPassword, verifyPassword } from "./password";
 import {
@@ -65,6 +66,8 @@ function buildAuth(env: Bindings) {
       }),
     },
     databaseHooks: {
+      // Settings and default categories for every new person (issues #17, #19).
+      user: { create: { after: async (user) => ensureUserSetup(env.DB, user.id) } },
       session: {
         update: {
           // A refresh never pushes expiry past createdAt + 30 days (absolute

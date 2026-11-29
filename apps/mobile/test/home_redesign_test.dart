@@ -1,0 +1,116 @@
+import 'dart:math' as math;
+
+import 'package:trace_money/features/home/home_screen.dart';
+import 'package:trace_money/features/home/overview_hero.dart';
+import 'package:trace_money/theme/tokens.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers/fake_native.dart';
+import 'helpers/harness.dart';
+
+double _lum(Color c) {
+  double ch(double v) => v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+}
+
+double _onWhite(Color c) => 1.05 / (_lum(c) + 0.05);
+
+/// Dominant blue: the old palette's mistake. A card may be teal (green and
+/// blue together) but not a blue metal.
+bool _isBlue(Color c) => c.b > c.r * 1.25 && c.b > c.g * 1.25;
+
+void main() {
+  group('card palette', () {
+    const types = ['bank', 'credit_card', 'cash', 'wallet', 'loan', 'investment', 'savings', 'other'];
+    const networks = ['visa', 'mastercard', 'amex', 'rupay', 'diners', 'discover'];
+
+    test('white text keeps 4.5:1 on both ends of every card colour', () {
+      final all = <String, List<Color>>{
+        for (final t in types) 'type $t': AppGradients.account(t),
+        for (final n in networks) 'network $n': AppGradients.network(n)!,
+        'hero': AppGradients.hero,
+      };
+      for (final e in all.entries) {
+        for (final c in e.value) {
+          expect(_onWhite(c), greaterThanOrEqualTo(4.5), reason: '${e.key} $c');
+        }
+      }
+    });
+
+    test('no card is a blue metal', () {
+      for (final t in types) {
+        for (final c in AppGradients.account(t)) {
+          expect(_isBlue(c), isFalse, reason: 'type $t $c');
+        }
+      }
+      for (final n in networks) {
+        for (final c in AppGradients.network(n)!) {
+          expect(_isBlue(c), isFalse, reason: 'network $n $c');
+        }
+      }
+    });
+
+    test('an unknown network falls back to the account type', () {
+      expect(AppGradients.network('unknown'), isNull);
+      expect(AppGradients.network(null), isNull);
+    });
+  });
+
+  group('Overview', () {
+    for (final b in Brightness.values) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('hero, review card and plan tiles fit in ${b.name} at ${scale}x text', (tester) async {
+          usePhone(tester, logical: const Size(360, 2800));
+          await tester.pumpWidget(
+            harness(screen: const HomeScreen(), brightness: b, textScale: scale, native: FakeNative()),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final hero = find.byType(OverviewHero);
+          expect(find.descendant(of: hero, matching: find.text('Spent this week')), findsOneWidget);
+          expect(find.descendant(of: hero, matching: find.text('Came in')), findsOneWidget);
+          expect(find.descendant(of: hero, matching: find.text('Balance')), findsOneWidget);
+          expect(find.text('5 payments to review'), findsOneWidget);
+          // Lower down at 2x text: scroll to it, then the page must come to rest (a fling to the end once never did).
+          await tester.scrollUntilVisible(find.text('All of Plan'), 400, scrollable: find.byType(Scrollable).first);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.text('All of Plan'), findsOneWidget);
+          // Adding is the New entry button beside the tabs, not a button on the page.
+          expect(find.text('Add transaction'), findsNothing);
+        });
+      }
+    }
+
+    testWidgets('payments to review show as a card with a count that opens Review', (tester) async {
+      final handle = tester.ensureSemantics();
+      usePhone(tester, logical: const Size(400, 1400));
+      await tester.pumpWidget(harness(screen: const HomeScreen(), brightness: Brightness.light, native: FakeNative()));
+      await tester.pumpAndSettle();
+      expect(find.text('5 payments to review'), findsOneWidget);
+      expect(find.bySemanticsLabel('5 payments to review. Opens Review'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('the hero fits above the tab bar on a small phone at 1x text', (tester) async {
+      usePhone(tester);
+      await tester.pumpWidget(harness(screen: const HomeScreen(), brightness: Brightness.light, native: FakeNative()));
+      await tester.pumpAndSettle();
+      final hero = tester.getRect(find.byType(OverviewHero));
+      expect(hero.bottom, lessThanOrEqualTo(800 - AppSpace.tabBarClearance));
+    });
+
+    testWidgets('a fling to the end at 200% text comes to rest', (tester) async {
+      usePhone(tester);
+      await tester.pumpWidget(
+        harness(screen: const HomeScreen(), brightness: Brightness.dark, textScale: 2, native: FakeNative()),
+      );
+      await tester.pumpAndSettle();
+      await tester.fling(find.byType(Scrollable).first, const Offset(0, -6000), 8000);
+      await tester.pumpAndSettle();
+      final pos = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      expect(pos.pixels, closeTo(pos.maxScrollExtent, 1));
+    });
+  });
+}

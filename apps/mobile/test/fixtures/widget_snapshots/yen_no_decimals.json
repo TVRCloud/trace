@@ -1,0 +1,100 @@
+{
+  "name": "yen_no_decimals",
+  "description": "JPY has no digits after the point.",
+  "nowMillis": 1792929600000,
+  "currency": "JPY",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 150000,
+      "net": -150000
+    },
+    "latest": [
+      {
+        "_id": "t1",
+        "account": "a1",
+        "type": "expense",
+        "amount": 1200,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "transport",
+        "description": "Train"
+      }
+    ],
+    "reviewCounts": {},
+    "spendLimit": {
+      "settings": {
+        "dailyAmount": 5000,
+        "alertAt": 80
+      },
+      "paused": false,
+      "today": {
+        "spent": 2000,
+        "limit": 5000,
+        "left": 3000,
+        "percent": 40
+      },
+      "week": {
+        "spent": 2000
+      }
+    }
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": 3000,
+      "dailyLimitMinor": 5000,
+      "spentMonthMinor": 150000,
+      "currencyCode": "JPY",
+      "currencyExponent": 0,
+      "alertAtPercent": 80,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [
+        {
+          "title": "Train",
+          "category": "Transport",
+          "dayKey": "2026-10-25",
+          "amountMinor": 1200,
+          "kind": "expense"
+        }
+      ],
+      "currencyCode": "JPY",
+      "currencyExponent": 0,
+      "updatedAtMillis": 1792929600000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": 2000,
+      "spentMonthMinor": 150000,
+      "currencyCode": "JPY",
+      "currencyExponent": 0,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": 3000,
+      "dailyLimitMinor": 5000,
+      "alertAtPercent": 80,
+      "rows": [
+        {
+          "title": "Train",
+          "category": "Transport",
+          "amountMinor": 1200
+        }
+      ],
+      "rowsComplete": true,
+      "week": []
+    }
+  }
+}

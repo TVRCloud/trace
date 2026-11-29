@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker sketch of Spent for launchers before Android 12: caption, figure, month line. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><solid android:color="@color/widget_bg" /><stroke android:width="1dp" android:color="@color/widget_line" /><corners android:radius="22dp" /></shape></item>
+    <item android:left="16dp" android:right="100dp" android:top="14dp" android:bottom="78dp"><shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape></item>
+    <item android:left="16dp" android:right="60dp" android:top="32dp" android:bottom="48dp"><shape android:shape="rectangle"><solid android:color="@color/widget_ink" /><corners android:radius="5dp" /></shape></item>
+    <item android:left="16dp" android:right="80dp" android:top="68dp" android:bottom="22dp"><shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape></item>
+</layer-list>

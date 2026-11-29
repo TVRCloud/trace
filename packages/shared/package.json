@@ -6,7 +6,19 @@
   "exports": {
     ".": "./src/index.ts",
     "./telemetry": "./src/telemetry.ts",
-    "./admin": "./src/admin.ts"
+    "./admin": "./src/admin.ts",
+    "./accounts": "./src/accounts.ts",
+    "./money": "./src/money.ts",
+    "./account-form": "./src/account-form.ts",
+    "./id": "./src/id.ts",
+    "./settings": "./src/settings.ts",
+    "./categories": "./src/categories.ts",
+    "./transactions": "./src/transactions.ts",
+    "./transaction-form": "./src/transaction-form.ts",
+    "./dates": "./src/dates.ts",
+    "./overview": "./src/overview.ts",
+    "./budgets": "./src/budgets.ts",
+    "./captures": "./src/captures.ts"
   },
   "scripts": {
     "typecheck": "tsc"

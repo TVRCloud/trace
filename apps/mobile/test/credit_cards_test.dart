@@ -1,0 +1,256 @@
+import 'package:trace_money/core/accounts.dart';
+import 'package:trace_money/core/api/models.dart';
+import 'package:trace_money/core/credit_cards.dart';
+import 'package:trace_money/core/providers.dart';
+import 'package:trace_money/features/credit_cards/card_detail_screen.dart';
+import 'package:trace_money/features/credit_cards/credit_cards_screen.dart';
+import 'package:trace_money/features/credit_cards/due_labels.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers/fake_native.dart';
+import 'helpers/harness.dart';
+
+Account card({
+  String id = 'c1',
+  String name = 'Axis Magnus',
+  int balance = -5400000,
+  int? limit = 15000000,
+  int? bill = 5,
+  int? due = 25,
+  bool archived = false,
+}) => Account(
+  id: id,
+  name: name,
+  type: 'credit_card',
+  balance: balance,
+  archivedAt: archived ? 1700000000000 : null,
+  card: CardDetails(
+    network: 'visa',
+    lastFour: '4242',
+    creditLimit: limit,
+    billDay: bill,
+    dueDay: due,
+  ),
+);
+
+final today = DateTime(2026, 11, 20);
+CardSummary summaryOf(Account a) => CardSummary(account: a, today: today);
+
+Widget cards(
+  List<Account> accounts, {
+  Brightness brightness = Brightness.light,
+  double scale = 1,
+  Widget screen = const CreditCardsScreen(),
+}) => harness(
+  screen: screen,
+  brightness: brightness,
+  textScale: scale,
+  native: FakeNative(),
+  extra: [managedAccountsProvider.overrideWith((ref) async => accounts)],
+);
+
+void main() {
+  group('card figures from the account', () {
+    test(
+      'what is owed is the balance below zero; a card in credit owes nothing',
+      () {
+        expect(summaryOf(card()).owed, 5400000);
+        expect(summaryOf(card(balance: 20000)).owed, 0);
+        expect(summaryOf(card(balance: 20000)).hasOwed, isFalse);
+      },
+    );
+
+    test('utilisation and what is available come from the limit', () {
+      final c = summaryOf(card());
+      expect(c.utilization, closeTo(36, 0.001));
+      expect(c.available, 9600000);
+      expect(summaryOf(card(limit: null)).utilization, 0);
+      expect(
+        summaryOf(card(balance: -20000000)).available,
+        0,
+        reason: 'over the limit',
+      );
+    });
+
+    test('the next due date is the due day this month, or next month once it has passed', () {
+      expect(summaryOf(card(due: 25)).nextDueDate, DateTime(2026, 11, 25));
+      expect(summaryOf(card(due: 25)).daysUntilDue, 5);
+      expect(
+        summaryOf(card(due: 20)).nextDueDate,
+        DateTime(2026, 11, 20),
+        reason: 'today counts',
+      );
+      expect(summaryOf(card(due: 5)).nextDueDate, DateTime(2026, 12, 5));
+      expect(
+        summaryOf(card(due: 31)).nextDueDate,
+        DateTime(2026, 11, 30),
+        reason: 'a short month ends on its last day',
+      );
+      expect(summaryOf(card(due: null)).nextDueDate, isNull);
+      expect(summaryOf(card(due: null)).configured, isFalse);
+    });
+
+    test('the words about when it is due', () {
+      expect(dueLine(summaryOf(card(due: 25))), 'Due in 5 days, the 25th');
+      expect(dueLine(summaryOf(card(due: 21))), 'Due tomorrow, the 21st');
+      expect(dueLine(summaryOf(card(due: 20))), 'Due today, the 20th');
+      expect(dueLine(summaryOf(card(balance: 0, due: 22))), 'Due on the 22nd');
+      expect(dueLine(summaryOf(card(due: null))), 'Due day not set');
+      expect(ordinalDay(11), '11th');
+      expect(ordinalDay(23), '23rd');
+    });
+
+    test(
+      'totals count every card; the next due is the soonest card that owes',
+      () {
+        final s = CreditSummary([
+          summaryOf(card(id: 'a', due: 28)),
+          summaryOf(card(id: 'b', balance: -1000000, limit: 5000000, due: 22)),
+          summaryOf(card(id: 'c', balance: 0, due: 21)),
+        ]);
+        expect(s.totalOwed, 6400000);
+        expect(s.totalLimit, 35000000);
+        expect(s.nextDue!.accountId, 'b', reason: 'c owes nothing');
+      },
+    );
+  });
+
+  group('the summary provider', () {
+    test('lists the live credit cards only', () async {
+      final c = ProviderContainer(
+        overrides: [
+          managedAccountsProvider.overrideWith(
+            (ref) async => [
+              card(),
+              card(id: 'old', archived: true),
+              const Account(id: 'b', name: 'Bank', type: 'bank'),
+            ],
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      final s = await c.read(creditSummaryProvider.future);
+      expect(s.cards.map((x) => x.accountId), ['c1']);
+    });
+  });
+
+  group('Credit cards screen', () {
+    testWidgets('shows what is owed, the limit used and the due day per card', (
+      tester,
+    ) async {
+      usePhone(tester, logical: const Size(360, 1400));
+      await tester.pumpWidget(cards([card()]));
+      await tester.pumpAndSettle();
+      expect(find.text('Owed on your cards'), findsOneWidget);
+      expect(find.text('Axis Magnus'), findsOneWidget);
+      expect(find.text('•••• 4242'), findsOneWidget);
+      expect(find.textContaining('36% of ₹1,50,000 used'), findsOneWidget);
+      expect(find.textContaining('the 25th'), findsWidgets);
+    });
+
+    testWidgets('Hide balance masks the amounts', (tester) async {
+      usePhone(tester, logical: const Size(360, 1400));
+      await tester.pumpWidget(cards([card()]));
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(tester.element(find.byType(CreditCardsScreen)))
+          .read(balanceHiddenProvider.notifier)
+          .toggle();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('••••'), findsWidgets);
+      expect(find.textContaining('54,000'), findsNothing);
+    });
+
+    testWidgets('no cards: says so and offers Add a card', (tester) async {
+      usePhone(tester, logical: const Size(360, 1000));
+      await tester.pumpWidget(cards([]));
+      await tester.pumpAndSettle();
+      expect(find.text('No credit cards yet'), findsOneWidget);
+      expect(find.text('Add a card'), findsOneWidget);
+    });
+
+    for (final (b, scale) in variants) {
+      testWidgets('fits at ${scale}x text in ${b.name}', (tester) async {
+        usePhone(tester);
+        await tester.pumpWidget(
+          cards(
+            [
+              card(),
+              card(
+                id: 'c2',
+                name: 'A card with a rather long name',
+                due: null,
+                limit: null,
+              ),
+            ],
+            brightness: b,
+            scale: scale,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.drag(
+          find.byType(Scrollable).first,
+          const Offset(0, -2000),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('Card detail', () {
+    testWidgets(
+      'shows owed now, the limit, the bill and due days and Edit card',
+      (tester) async {
+        usePhone(tester, logical: const Size(360, 1400));
+        await tester.pumpWidget(
+          cards([card()], screen: const CardDetailScreen(accountId: 'c1')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Owed now'), findsOneWidget);
+        expect(find.text('₹54,000.00'), findsWidgets);
+        expect(find.text('The 5th'), findsOneWidget);
+        expect(find.text('The 25th'), findsOneWidget);
+        expect(find.text('Edit card'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a card without a due day says how to add it', (tester) async {
+      usePhone(tester, logical: const Size(360, 1400));
+      await tester.pumpWidget(
+        cards([
+          card(due: null, bill: null),
+        ], screen: const CardDetailScreen(accountId: 'c1')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('no due day yet'), findsOneWidget);
+    });
+
+    testWidgets('a card that is gone says so', (tester) async {
+      usePhone(tester, logical: const Size(360, 1000));
+      await tester.pumpWidget(
+        cards([], screen: const CardDetailScreen(accountId: 'zzz')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Card not found'), findsOneWidget);
+    });
+
+    for (final (b, scale) in variants) {
+      testWidgets('detail fits at ${scale}x text in ${b.name}', (tester) async {
+        usePhone(tester);
+        await tester.pumpWidget(
+          cards(
+            [card()],
+            brightness: b,
+            scale: scale,
+            screen: const CardDetailScreen(accountId: 'c1'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+}

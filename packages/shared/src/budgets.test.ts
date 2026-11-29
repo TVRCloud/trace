@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { type Budget, budgetLevel, carriedOver, dailyPace, monthTotals, sortBudgets } from "./budgets";
+
+const b = (over: Partial<Budget>): Budget => ({
+  id: "x", categoryId: "c", month: "2026-11", amount: 1000, alertPercent: 80, rollover: false, active: true, carried: 0, limit: 1000, spent: 0, ...over,
+});
+
+describe("budgets", () => {
+  it("carries over only what was left, and only with rollover", () => {
+    expect(carriedOver({ amount: 1000, spent: 300 }, true)).toBe(700);
+    expect(carriedOver({ amount: 1000, spent: 1300 }, true)).toBe(0);
+    expect(carriedOver({ amount: 1000, spent: 300 }, false)).toBe(0);
+    expect(carriedOver(undefined, true)).toBe(0);
+  });
+
+  it("grades a budget", () => {
+    expect(budgetLevel(b({ spent: 100 }))).toBe("ok");
+    expect(budgetLevel(b({ spent: 800 }))).toBe("near");
+    expect(budgetLevel(b({ spent: 1001 }))).toBe("over");
+    expect(budgetLevel(b({ spent: 5000, active: false }))).toBe("paused");
+  });
+
+  it("sorts active first, then by share used", () => {
+    const list = [b({ id: "p", active: false, spent: 999 }), b({ id: "low", spent: 100 }), b({ id: "high", spent: 900 })];
+    expect(sortBudgets(list).map((x) => x.id)).toEqual(["high", "low", "p"]);
+  });
+
+  it("totals the month from active budgets", () => {
+    expect(monthTotals([b({ spent: 500 }), b({ spent: 400 }), b({ active: false, spent: 9999 })])).toEqual({ limit: 2000, spent: 900, left: 1100, level: "ok" });
+    expect(monthTotals([b({ spent: 850 })]).level).toBe("near");
+  });
+
+  it("spreads what's left over the remaining days", () => {
+    expect(dailyPace(1000, 3)).toBe(333);
+    expect(dailyPace(0, 3)).toBeNull();
+  });
+});

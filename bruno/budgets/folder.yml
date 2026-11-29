@@ -1,0 +1,11 @@
+info:
+  name: budgets
+  type: folder
+  seq: 11
+
+docs: |-
+  # budgets
+
+  A monthly limit per spending category (issue #22). Run signed in. Uses a
+  far-future month so it never clashes with real budgets: find Food, add a
+  budget, list the month, change it, delete it, undo, delete again.

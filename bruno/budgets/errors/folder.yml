@@ -1,0 +1,9 @@
+info:
+  name: errors
+  type: folder
+  seq: 8
+
+docs: |-
+  # budgets errors
+
+  Run signed in, after the main folder.

@@ -1,0 +1,237 @@
+package com.trace.app.capture
+
+import java.security.MessageDigest
+import java.util.UUID
+import kotlin.math.abs
+
+/**
+ * Outbox state machine. All device-side rules live here so they run the same
+ * in JVM tests (in-memory store, fake cipher) and on the phone (Room,
+ * Keystore).
+ *
+ *   SMS           -> READY (upload now)
+ *   notification  -> HELD for [holdMs]; if a matching SMS lands in that
+ *                    window the notification becomes MERGED_INTO_SMS (never
+ *                    uploaded) and the SMS carries alsoSeenIn=["notification"].
+ *   HELD past holdUntil -> uploaded like READY.
+ *   upload 2xx    -> ACKED (text wiped)
+ *   upload 4xx    -> FAILED (kept, not retried; text wiped after 7 days)
+ *
+ * Callers must not run these on the main thread (Room).
+ */
+class OutboxRepository(
+    private val store: OutboxStore,
+    private val cipher: TextCipher,
+    private val clock: () -> Long = System::currentTimeMillis,
+    val holdMs: Long = NOTIFICATION_HOLD_MS,
+    private val newId: () -> String = { UUID.randomUUID().toString() },
+) {
+    companion object {
+        const val NOTIFICATION_HOLD_MS = 5 * 60 * 1000L
+        const val LOG_RETENTION_MS = 30L * 24 * 60 * 60 * 1000
+        const val FAILED_TEXT_RETENTION_MS = 7L * 24 * 60 * 60 * 1000
+        const val MAX_TEXT = 2000
+
+        fun textHash(text: String): String {
+            val normalized = text.replace(Regex("\\s+"), " ").trim().lowercase()
+            val digest = MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
+            return digest.joinToString("") { "%02x".format(it) }
+        }
+    }
+
+    private val lock = Any()
+
+    /** Returns the new row id. */
+    fun captureSms(sender: String, text: String, receivedAt: Long): String = synchronized(lock) {
+        val parsed = DeviceMatcher.parse(text)
+        val id = newId()
+        val merged = findHeldMatch(parsed, receivedAt)
+        if (merged != null) {
+            store.update(
+                merged.copy(
+                    status = OutboxStatus.MERGED_INTO_SMS,
+                    encryptedText = null,
+                    mergedInto = id,
+                    holdUntil = null,
+                ),
+            )
+        }
+        store.insert(
+            newRow(
+                id = id,
+                channel = "sms",
+                sender = sender,
+                packageName = null,
+                text = text,
+                receivedAt = receivedAt,
+                parsed = parsed,
+                status = OutboxStatus.READY,
+                holdUntil = null,
+                alsoSeenIn = if (merged != null) "notification" else null,
+            ),
+        )
+        id
+    }
+
+    /**
+     * Returns the new row id, or null when the same notification text was
+     * already captured inside the hold window (apps re-post/update the same
+     * notification).
+     */
+    fun captureNotification(packageName: String, appLabel: String, text: String, receivedAt: Long): String? =
+        synchronized(lock) {
+            val hash = textHash(text)
+            if (store.existsSince(hash, receivedAt - holdMs)) return null
+            val id = newId()
+            store.insert(
+                newRow(
+                    id = id,
+                    channel = "notification",
+                    sender = appLabel,
+                    packageName = packageName,
+                    text = text,
+                    receivedAt = receivedAt,
+                    parsed = DeviceMatcher.parse(text),
+                    status = OutboxStatus.HELD,
+                    holdUntil = clock() + holdMs,
+                    alsoSeenIn = null,
+                    hash = hash,
+                ),
+            )
+            id
+        }
+
+    private fun findHeldMatch(sms: DeviceMatcher.Parsed, smsReceivedAt: Long): OutboxRow? =
+        store.byStatus(OutboxStatus.HELD)
+            .filter { abs(smsReceivedAt - it.receivedAt) <= holdMs }
+            .filter { DeviceMatcher.sameEvent(sms, DeviceMatcher.Parsed(it.amountPaise, it.last4, it.direction)) }
+            .minByOrNull { it.receivedAt }
+
+    private fun newRow(
+        id: String,
+        channel: String,
+        sender: String,
+        packageName: String?,
+        text: String,
+        receivedAt: Long,
+        parsed: DeviceMatcher.Parsed,
+        status: String,
+        holdUntil: Long?,
+        alsoSeenIn: String?,
+        hash: String = textHash(text),
+    ) = OutboxRow(
+        id = id,
+        channel = channel,
+        sender = sender.take(64),
+        packageName = packageName,
+        encryptedText = cipher.encrypt(text.take(MAX_TEXT)),
+        textHash = hash,
+        receivedAt = receivedAt,
+        holdUntil = holdUntil,
+        amountPaise = parsed.amountPaise,
+        last4 = parsed.last4,
+        direction = parsed.direction,
+        alsoSeenIn = alsoSeenIn,
+        status = status,
+        serverStatus = null,
+        serverReason = null,
+        transactionId = null,
+        captureId = null,
+        attempts = 0,
+        nextAttemptAt = null,
+        ackedAt = null,
+        mergedInto = null,
+        createdAt = clock(),
+    )
+
+    /** Rows to upload now, oldest first. Uploads are sequential. */
+    fun dueForUpload(now: Long = clock()): List<OutboxRow> {
+        val ready = store.byStatus(OutboxStatus.READY)
+        val heldDone = store.byStatus(OutboxStatus.HELD).filter { (it.holdUntil ?: 0L) <= now }
+        return (ready + heldDone)
+            .filter { (it.nextAttemptAt ?: 0L) <= now }
+            .sortedWith(compareBy<OutboxRow> { it.receivedAt }.thenBy { it.createdAt })
+    }
+
+    /**
+     * While any pending row is waiting out a Retry-After / backoff, the whole
+     * queue waits (uploads stay strictly oldest-first and a 429 is not
+     * hammered by the next row). Returns when the wait ends, or null.
+     */
+    fun blockedUntil(now: Long = clock()): Long? =
+        (store.byStatus(OutboxStatus.READY) + store.byStatus(OutboxStatus.HELD))
+            .mapNotNull { it.nextAttemptAt }
+            .filter { it > now }
+            .maxOrNull()
+
+    /** Earliest time a held notification becomes due, for scheduling. */
+    fun nextHoldExpiry(): Long? = store.byStatus(OutboxStatus.HELD).mapNotNull { it.holdUntil }.minOrNull()
+
+    fun plainText(row: OutboxRow): String? = row.encryptedText?.let { runCatching { cipher.decrypt(it) }.getOrNull() }
+
+    fun markAcked(row: OutboxRow, ack: UploadPolicy.Decision.Ack) = synchronized(lock) {
+        val current = store.get(row.id) ?: return
+        store.update(
+            current.copy(
+                status = OutboxStatus.ACKED,
+                encryptedText = null,
+                holdUntil = null,
+                serverStatus = ack.status,
+                serverReason = ack.reason,
+                transactionId = ack.transactionId,
+                captureId = ack.captureId,
+                attempts = current.attempts + 1,
+                nextAttemptAt = null,
+                ackedAt = clock(),
+            ),
+        )
+    }
+
+    fun markFailed(row: OutboxRow, httpCode: Int, errorCode: String?) = synchronized(lock) {
+        val current = store.get(row.id) ?: return
+        store.update(
+            current.copy(
+                status = OutboxStatus.FAILED,
+                holdUntil = null,
+                serverStatus = null,
+                serverReason = errorCode ?: "http_$httpCode",
+                attempts = current.attempts + 1,
+                nextAttemptAt = null,
+            ),
+        )
+    }
+
+    /** A decrypt failure (Keystore key lost) can never succeed: fail the row. */
+    fun markUnreadable(row: OutboxRow) = synchronized(lock) {
+        val current = store.get(row.id) ?: return
+        store.update(current.copy(status = OutboxStatus.FAILED, encryptedText = null, serverReason = "unreadable"))
+    }
+
+    fun markRetry(row: OutboxRow, delayMs: Long) = synchronized(lock) {
+        val current = store.get(row.id) ?: return
+        store.update(current.copy(attempts = current.attempts + 1, nextAttemptAt = clock() + delayMs))
+    }
+
+    fun markRetryAll(rows: List<OutboxRow>, delayMs: Long) = rows.forEach { markRetry(it, delayMs) }
+
+    fun pendingCount(): Int = store.countByStatuses(listOf(OutboxStatus.HELD, OutboxStatus.READY))
+
+    fun recent(limit: Int): List<OutboxRow> = store.recent(limit)
+
+    fun get(id: String): OutboxRow? = store.get(id)
+
+    fun prune(now: Long = clock()) {
+        store.deleteFinishedBefore(now - LOG_RETENTION_MS)
+        store.wipeFailedTextBefore(now - FAILED_TEXT_RETENTION_MS)
+    }
+
+    /** Removes every row, text included. Used when the phone is disconnected or pointed at another server. */
+    fun clearAll(): Int = synchronized(lock) { store.deleteAll() }
+
+    /** Clear per-row retry timers, e.g. after the user reconnects. */
+    fun resetRetryTimers() = synchronized(lock) {
+        (store.byStatus(OutboxStatus.READY) + store.byStatus(OutboxStatus.HELD))
+            .filter { it.nextAttemptAt != null }
+            .forEach { store.update(it.copy(nextAttemptAt = null)) }
+    }
+}

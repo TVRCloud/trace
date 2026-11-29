@@ -1,0 +1,192 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../shared/account_reset.dart';
+import '../alerts.dart';
+import '../api/api_error.dart';
+import '../home.dart';
+import '../native/capture_native.dart';
+import '../prefs.dart';
+import '../private_files.dart';
+import '../providers.dart';
+import 'auth_api.dart';
+import 'trace_config.dart';
+
+const _kUser = 'pref.user.v1';
+
+/// What Profile shows about the person: remembered on the phone from the last sign-in or session check, so it is there
+/// offline. Never holds the cookie.
+class SignedInUserState extends Notifier<SignedInUser?> {
+  @override
+  SignedInUser? build() {
+    final raw = ref.read(prefsProvider)?.getString(_kUser);
+    if (raw == null) return null;
+    try {
+      final j = jsonDecode(raw);
+      return j is Map<String, dynamic> ? SignedInUser.fromJson(j) : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  void set(SignedInUser? u) {
+    state = u;
+    final prefs = ref.read(prefsProvider);
+    if (u == null) {
+      unawaited(prefs?.remove(_kUser));
+    } else {
+      unawaited(
+        prefs?.setString(
+          _kUser,
+          jsonEncode({
+            'id': u.id,
+            'name': u.name,
+            'email': u.email,
+            'role': u.role,
+          }),
+        ),
+      );
+    }
+  }
+}
+
+final signedInUserProvider = NotifierProvider<SignedInUserState, SignedInUser?>(
+  SignedInUserState.new,
+);
+
+/// Test seam: the Better Auth client (sign-in, sign-up, email check, session check, sign-out).
+final authApiProvider = Provider<AuthApi>((ref) => AuthApi(baseUrl: apiUrl));
+
+/// A plain line the sign-in screen shows once ("Your session ended. Sign in again."), then forgets.
+class SessionNotice extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String? v) => state = v;
+}
+
+final sessionNoticeProvider = NotifierProvider<SessionNotice, String?>(
+  SessionNotice.new,
+);
+
+/// Bumped when any API call answers 401 while signed in; the app root reacts by signing out (see `ExpenseCompanionApp`).
+class UnauthorizedTick extends Notifier<int> {
+  @override
+  int build() => 0;
+  void bump() => state++;
+}
+
+final unauthorizedTickProvider = NotifierProvider<UnauthorizedTick, int>(
+  UnauthorizedTick.new,
+);
+
+const sessionEndedNotice = 'Your session ended. Sign in again.';
+
+/// A finished sign-in or sign-up: keep the cookie in native encrypted storage, start over for this account (nothing of
+/// a previous one stays), remember who it is and open the app (the router leaves the auth screens when the session
+/// turns true).
+///
+/// Takes the [ProviderContainer] (taken before the first await): ending the auth screen must not stop the clean-up.
+Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
+  final native = container.read(captureNativeProvider);
+  final homeCache = container.read(homeCacheProvider);
+  await native.setCredentials(apiUrl, result.cookie);
+  // Right away: the old cookie header is cached in `authSourceProvider` and the client is built on it.
+  container.invalidate(authSourceProvider);
+  container.invalidate(reviewApiProvider);
+  await homeCache.clear();
+  resetAccountData(container);
+  container.read(signedInUserProvider.notifier).set(result.user);
+  container.read(sessionNoticeProvider.notifier).set(null);
+  container.read(sessionProvider.notifier).set(true);
+  // Never holds the screen up.
+  unawaited(container.read(privateFilesWiperProvider)());
+}
+
+/// Ends the session on this phone: no request goes out with the old cookie from the first step, capture is switched
+/// off, the cookie is removed from native storage, everything held about the account is dropped and the server is told
+/// (best effort, short wait). Returns false when the phone could not clear the cookie; the app is then put back as it
+/// was. [notice] is shown once on the sign-in screen. Same order as the old Disconnect (see `docs/feature-map.md`).
+Future<bool> endSession(
+  ProviderContainer container, {
+  String? notice,
+  bool tellServer = true,
+}) async {
+  final native = container.read(captureNativeProvider);
+  final alerts = container.read(alertsProvider.notifier);
+  final homeCache = container.read(homeCacheProvider);
+  final api = container.read(authApiProvider);
+  // The cookie for the server's sign-out, read before the auth source goes quiet.
+  String? cookie;
+  if (tellServer) {
+    try {
+      cookie =
+          (await container.read(authSourceProvider).header())?.authorization;
+    } on Object {
+      cookie = null;
+    }
+  }
+  container.read(disconnectingProvider.notifier).set(true);
+  container.read(sessionProvider.notifier).set(false);
+  container.invalidate(authSourceProvider);
+  container.invalidate(reviewApiProvider);
+  try {
+    await native.toggleChannel(CaptureChannel.sms, false);
+    await native.toggleChannel(CaptureChannel.notification, false);
+    await native.clearCredentials();
+    await alerts.turnOff();
+  } on Object {
+    container.read(disconnectingProvider.notifier).set(false);
+    container.read(sessionProvider.notifier).set(true);
+    container.invalidate(authSourceProvider);
+    container.invalidate(reviewApiProvider);
+    return false;
+  }
+  container.read(disconnectingProvider.notifier).set(false);
+  container.read(sessionNoticeProvider.notifier).set(notice);
+  container.read(signedInUserProvider.notifier).set(null);
+  if (cookie != null && cookie.isNotEmpty) {
+    unawaited(
+      api
+          .signOut(cookie)
+          .timeout(const Duration(seconds: 5))
+          .then((_) {}, onError: (_) {}),
+    );
+  }
+  await homeCache.clear();
+  resetAccountData(container);
+  await container.read(privateFilesWiperProvider)();
+  return true;
+}
+
+/// At start-up with a stored cookie: ask the server whether it is still good. A network failure or a server problem
+/// keeps the session (the person may be offline); a clear "no session" signs out with a plain note.
+Future<void> validateStoredSession(ProviderContainer container) async {
+  try {
+    final h = await container.read(authSourceProvider).header();
+    if (h == null) return;
+    final user = await container
+        .read(authApiProvider)
+        .currentUser(h.authorization)
+        .timeout(const Duration(seconds: 6));
+    if (user == null) {
+      await endSession(
+        container,
+        notice: sessionEndedNotice,
+        tellServer: false,
+      );
+    } else {
+      container.read(signedInUserProvider.notifier).set(user);
+    }
+  } on ApiException catch (e) {
+    if (e.isUnauthorized)
+      await endSession(
+        container,
+        notice: sessionEndedNotice,
+        tellServer: false,
+      );
+  } on Object {
+    // Offline, slow, or anything else: keep the session.
+  }
+}

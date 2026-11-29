@@ -1,0 +1,274 @@
+{
+  "name": "recent_eight_rows",
+  "description": "More than eight rows keep the newest eight, in the server's order.",
+  "nowMillis": 1792929600000,
+  "currency": "INR",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 0,
+      "net": 0
+    },
+    "latest": [
+      {
+        "_id": "t1",
+        "account": "a1",
+        "type": "expense",
+        "amount": 100,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "Shop 1"
+      },
+      {
+        "_id": "t2",
+        "account": "a1",
+        "type": "expense",
+        "amount": 200,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "Shop 2"
+      },
+      {
+        "_id": "t3",
+        "account": "a1",
+        "type": "expense",
+        "amount": 300,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "Shop 3"
+      },
+      {
+        "_id": "t4",
+        "account": "a1",
+        "type": "expense",
+        "amount": 400,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "Shop 4"
+      },
+      {
+        "_id": "t5",
+        "account": "a1",
+        "type": "expense",
+        "amount": 500,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "Shop 5"
+      },
+      {
+        "_id": "t6",
+        "account": "a1",
+        "type": "expense",
+        "amount": 600,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "Shop 6"
+      },
+      {
+        "_id": "t7",
+        "account": "a1",
+        "type": "expense",
+        "amount": 700,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "Shop 7"
+      },
+      {
+        "_id": "t8",
+        "account": "a1",
+        "type": "expense",
+        "amount": 800,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "Shop 8"
+      },
+      {
+        "_id": "t9",
+        "account": "a1",
+        "type": "expense",
+        "amount": 900,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "Shop 9"
+      },
+      {
+        "_id": "t10",
+        "account": "a1",
+        "type": "expense",
+        "amount": 1000,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "Shop 10"
+      },
+      {
+        "_id": "t11",
+        "account": "a1",
+        "type": "expense",
+        "amount": 1100,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "Shop 11"
+      }
+    ],
+    "reviewCounts": {},
+    "spendLimit": null
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": null,
+      "dailyLimitMinor": null,
+      "spentMonthMinor": 0,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 80,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [
+        {
+          "title": "Shop 1",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 100,
+          "kind": "expense"
+        },
+        {
+          "title": "Shop 2",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 200,
+          "kind": "expense"
+        },
+        {
+          "title": "Shop 3",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 300,
+          "kind": "expense"
+        },
+        {
+          "title": "Shop 4",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 400,
+          "kind": "expense"
+        },
+        {
+          "title": "Shop 5",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 500,
+          "kind": "expense"
+        },
+        {
+          "title": "Shop 6",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 600,
+          "kind": "expense"
+        },
+        {
+          "title": "Shop 7",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 700,
+          "kind": "expense"
+        },
+        {
+          "title": "Shop 8",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 800,
+          "kind": "expense"
+        }
+      ],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": null,
+      "spentMonthMinor": 0,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": null,
+      "dailyLimitMinor": null,
+      "alertAtPercent": 80,
+      "rows": [
+        {
+          "title": "Shop 1",
+          "category": "Food",
+          "amountMinor": 100
+        },
+        {
+          "title": "Shop 2",
+          "category": "Food",
+          "amountMinor": 200
+        },
+        {
+          "title": "Shop 3",
+          "category": "Food",
+          "amountMinor": 300
+        },
+        {
+          "title": "Shop 4",
+          "category": "Food",
+          "amountMinor": 400
+        },
+        {
+          "title": "Shop 5",
+          "category": "Food",
+          "amountMinor": 500
+        },
+        {
+          "title": "Shop 6",
+          "category": "Food",
+          "amountMinor": 600
+        },
+        {
+          "title": "Shop 7",
+          "category": "Food",
+          "amountMinor": 700
+        },
+        {
+          "title": "Shop 8",
+          "category": "Food",
+          "amountMinor": 800
+        },
+        {
+          "title": "Shop 9",
+          "category": "Food",
+          "amountMinor": 900
+        },
+        {
+          "title": "Shop 10",
+          "category": "Food",
+          "amountMinor": 1000
+        },
+        {
+          "title": "Shop 11",
+          "category": "Food",
+          "amountMinor": 1100
+        }
+      ],
+      "rowsComplete": false,
+      "week": []
+    }
+  }
+}

@@ -1,0 +1,31 @@
+info:
+  name: List categories
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/categories"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with the defaults", function () {
+          expect(res.status).to.equal(200);
+          const names = res.body.categories.map(function (c) { return c.name; });
+          expect(names).to.include("Food");
+          expect(names).to.include("Salary");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # List categories
+  
+  `GET /api/categories`: all of yours, archived ones included (`archivedAt`).

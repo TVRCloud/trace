@@ -27,7 +27,8 @@ export function AppShell({
   signOut: () => void;
   signingOut: boolean;
   reviewCount?: number;
-  newEntry: ReactNode;
+  /** The New entry form; `close` shuts the dialog after saving. */
+  newEntry: (close: () => void) => ReactNode;
   children: ReactNode;
 }) {
   const [entryOpen, setEntryOpen] = useState(false);
@@ -54,7 +55,7 @@ export function AppShell({
         {entryLoaded ? (
           <Suspense>
             <NewEntryDialog open={entryOpen} onOpenChange={setEntryOpen}>
-              {newEntry}
+              {newEntry(() => setEntryOpen(false))}
             </NewEntryDialog>
           </Suspense>
         ) : null}

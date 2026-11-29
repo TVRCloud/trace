@@ -1,0 +1,30 @@
+info:
+  name: Search
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/transactions?q=bruno%20cafe&accountId={{txAccountId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 finds it", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.items.map(function (t) { return t.id; })).to.include(bru.getVar("txId"));
+          expect(res.body).to.have.property("nextCursor");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Search
+  
+  `GET /api/transactions` with `q` (payee or note), `from`/`to`, `type`, `accountId` (includes money moved in), `categoryId`, `limit`, `cursor` (from `nextCursor`).

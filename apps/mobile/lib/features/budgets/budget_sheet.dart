@@ -1,0 +1,527 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/api/api_error.dart';
+import '../../core/api/budgets_api.dart';
+import '../../core/api/models.dart' show Category, CategoryX;
+import '../../core/api/uuid.dart';
+import '../../core/budgets.dart';
+import '../../core/category_style.dart';
+import '../../core/categories.dart';
+import '../../core/money.dart';
+import '../../shared/haptics.dart';
+import '../../shared/motion.dart';
+import '../../shared/sheet_kit.dart';
+import '../../shared/sheets.dart';
+import '../../shared/widgets.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
+
+/// Category words other screens still offer as tiles (envelopes, rules); budgets themselves offer the person's own.
+const budgetCategories = [
+  'food',
+  'groceries',
+  'shopping',
+  'transport',
+  'fuel',
+  'travel',
+  'entertainment',
+  'subscriptions',
+  'bills',
+  'rent',
+  'health',
+  'education',
+];
+
+/// Add a budget for [month] (when [budget] is null) or edit one. Returns true
+/// when something changed, so the list can refresh.
+Future<bool?> showBudgetSheet(
+  BuildContext context, {
+  required DateTime month,
+  Budget? budget,
+  Set<String> taken = const {},
+}) => showAppSheet<bool>(
+  context,
+  detents: false,
+  builder: (_) => BudgetSheet(month: month, budget: budget, taken: taken),
+);
+
+class BudgetSheet extends ConsumerStatefulWidget {
+  const BudgetSheet({super.key, required this.month, this.budget, this.taken = const {}});
+  final DateTime month;
+  final Budget? budget;
+
+  /// Categories that already have a budget this month (lower case).
+  final Set<String> taken;
+
+  @override
+  ConsumerState<BudgetSheet> createState() => _BudgetSheetState();
+}
+
+class _BudgetSheetState extends ConsumerState<BudgetSheet> {
+  /// The chosen category's name (a tile of the person's own expense categories).
+  late String _categoryName = widget.budget?.category ?? '';
+  late final TextEditingController _limit = TextEditingController(
+    text: widget.budget == null ? '' : paiseToInput(widget.budget!.amount),
+  );
+  final _limitFocus = FocusNode();
+  late double _alertAt = (widget.budget?.alertPercent ?? 80).toDouble();
+  late bool _active = widget.budget?.active ?? true;
+  late bool _rollover = widget.budget?.rollover ?? false;
+  String? _error;
+  int _shake = 0;
+  SavePhase _phase = SavePhase.idle;
+
+  /// The new budget's id, made once per sheet: a retry of the same save returns the same budget, never a second.
+  final String _budgetId = newUuidV7();
+
+  bool get _editing => widget.budget != null;
+  bool get _busy => _phase != SavePhase.idle;
+
+  @override
+  void initState() {
+    super.initState();
+    _limit.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _limit.dispose();
+    _limitFocus.dispose();
+    super.dispose();
+  }
+
+  String? _validate() {
+    final category = _categoryName.trim();
+    if (!_editing) {
+      if (category.isEmpty) return 'Pick a category';
+      if (widget.taken.contains(category.toLowerCase())) {
+        return 'There is already a $category budget this month';
+      }
+    }
+    if (parseRupeesToPaise(_limit.text) == null) {
+      return 'Enter an amount greater than 0, like 5000';
+    }
+    return null;
+  }
+
+  void _fail(String message) {
+    Haptics.warn();
+    setState(() {
+      _phase = SavePhase.idle;
+      _error = message;
+      _shake++;
+    });
+  }
+
+  /// Show the check on the button for a beat, then close.
+  Future<void> _finish() async {
+    Haptics.success();
+    setState(() => _phase = SavePhase.done);
+    await Future<void>.delayed(Motion.of(context, const Duration(milliseconds: 420)));
+    if (mounted) Navigator.of(context).pop(true);
+  }
+
+  Future<void> _save() async {
+    final problem = _validate();
+    if (problem != null) {
+      _fail(problem);
+      return;
+    }
+    setState(() {
+      _phase = SavePhase.busy;
+      _error = null;
+    });
+    final api = ref.read(budgetsApiProvider);
+    final limit = parseRupeesToPaise(_limit.text)!;
+    try {
+      if (_editing) {
+        await api.update(
+          widget.budget!.id,
+          amount: limit,
+          alertPercent: _alertAt.round(),
+          active: _active,
+          rollover: _rollover,
+        );
+      } else {
+        final id = ref
+            .read(categoriesProvider)
+            .value
+            ?.where((c) => c.kind == 'expense' && c.name.toLowerCase() == _categoryName.trim().toLowerCase())
+            .firstOrNull
+            ?.id;
+        if (id == null) {
+          _fail('Pick a category');
+          return;
+        }
+        await api.create(
+          id: _budgetId,
+          categoryId: id,
+          year: widget.month.year,
+          month: widget.month.month,
+          amount: limit,
+          alertPercent: _alertAt.round(),
+          rollover: _rollover,
+          active: _active,
+        );
+      }
+      if (mounted) await _finish();
+    } catch (e) {
+      if (mounted) _fail(_messageFor(e));
+    }
+  }
+
+  String _messageFor(Object e) {
+    if (isOldServer(e)) {
+      return 'This server is too old to change budgets. Update the server first.';
+    }
+    if (e is ApiException) {
+      if (e.code == 'CONFLICT') {
+        return 'There is already a budget for that category this month.';
+      }
+      return e.userMessage;
+    }
+    return 'Something went wrong. Try again.';
+  }
+
+  /// Deleting is undoable: creating the budget again with its id restores it, so there is no "are you sure" step.
+  Future<void> _delete() async {
+    final b = widget.budget!;
+    final api = ref.read(budgetsApiProvider);
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final month = widget.month;
+    setState(() {
+      _phase = SavePhase.busy;
+      _error = null;
+    });
+    try {
+      await api.delete(b.id);
+    } catch (e) {
+      if (mounted) _fail(_messageFor(e));
+      return;
+    }
+    Haptics.success();
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('${categoryLabel(b.category)} budget deleted'),
+        action: SnackBarAction(label: 'Undo', onPressed: () => _undoDelete(b, month, api, container, messenger)),
+      ),
+    );
+    if (mounted) Navigator.of(context).pop(true);
+  }
+
+  static Future<void> _undoDelete(
+    Budget b,
+    DateTime month,
+    BudgetsApi api,
+    ProviderContainer container,
+    ScaffoldMessengerState messenger,
+  ) async {
+    try {
+      await api.restore(b);
+      Haptics.success();
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text("Couldn't bring the budget back. Add it again.")));
+    }
+    container.invalidate(budgetsProvider);
+  }
+
+  void _pick(String category) {
+    Haptics.select();
+    setState(() {
+      _categoryName = category;
+      _error = null;
+    });
+    // The next thing to give is the amount.
+    if (_limit.text.isEmpty) _limitFocus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final suggestions = [
+      for (final cat in ref.watch(categoriesProvider).value ?? const <Category>[])
+        if (cat.kind == 'expense' && !cat.isArchived && !widget.taken.contains(cat.name.toLowerCase())) cat.name,
+    ];
+    final typed = _categoryName.trim();
+    final category = _editing ? widget.budget!.category : typed;
+    final limitPaise = parseRupeesToPaise(_limit.text);
+    final alert = _alertAt.round();
+    final monthLabel = DateFormat('MMMM yyyy').format(widget.month);
+
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SheetHeader(
+            title: _editing ? 'Edit ${categoryLabel(widget.budget!.category)}' : 'New budget',
+            leading: SheetAction('Cancel', onPressed: _busy ? null : () => Navigator.of(context).pop(false)),
+          ),
+          Flexible(
+            child: ScrollFade(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.m),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // The figure is the point of the sheet, so it comes first.
+                    Column(
+                      children: [
+                        AnimatedSwitcher(
+                          duration: Motion.of(context, Motion.base),
+                          switchInCurve: Motion.settle,
+                          transitionBuilder: (child, a) => FadeTransition(
+                            opacity: a,
+                            child: ScaleTransition(scale: Tween(begin: 0.8, end: 1.0).animate(a), child: child),
+                          ),
+                          child: category.isEmpty
+                              ? Container(
+                                  key: const ValueKey('none'),
+                                  width: 56,
+                                  height: 56,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(56 * 0.32),
+                                    color: c.ink.withValues(alpha: 0.07),
+                                  ),
+                                  child: Icon(Icons.donut_large_rounded, color: c.ink3),
+                                )
+                              : CategoryTile(key: ValueKey(category), category: category, size: 56),
+                        ),
+                        const SizedBox(height: AppSpace.s),
+                        Text(
+                          category.isEmpty ? 'Choose a category' : categoryLabel(category),
+                          style: t.titleMedium,
+                          textAlign: TextAlign.center,
+                        ),
+                        if (_editing)
+                          Text('The category cannot change', style: t.bodySmall, textAlign: TextAlign.center),
+                        const SizedBox(height: AppSpace.m),
+                        HeroAmountField(
+                          fieldKey: const ValueKey('budget-limit'),
+                          controller: _limit,
+                          focusNode: _limitFocus,
+                          semanticLabel: 'Monthly limit',
+                          enabled: !_busy,
+                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
+                          onChanged: (_) => setState(() => _error = null),
+                        ),
+                        const SizedBox(height: AppSpace.xs),
+                        Text('Monthly limit for $monthLabel', style: t.bodySmall, textAlign: TextAlign.center),
+                      ],
+                    ),
+                    if (!_editing) ...[
+                      const SizedBox(height: AppSpace.l),
+                      _CategoryGrid(categories: suggestions, selected: typed, enabled: !_busy, onPick: _pick),
+                    ],
+                    const SizedBox(height: AppSpace.l),
+                    _Well(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              LiveRing(
+                                value: alert / 100,
+                                color: RowColors.amber,
+                                size: 64,
+                                child: Text('$alert%', style: moneyStyle(context, size: 15, weight: FontWeight.w600)),
+                              ),
+                              const SizedBox(width: AppSpace.m),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Warn me at $alert% of the limit', style: t.titleSmall),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      limitPaise == null
+                                          ? 'You get a nudge before the budget runs out.'
+                                          : 'That is ${formatPaise((limitPaise * alert / 100).round())} of ${formatPaise(limitPaise)}.',
+                                      style: t.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          Slider(
+                            value: _alertAt,
+                            min: 50,
+                            max: 100,
+                            divisions: 10,
+                            label: '$alert%',
+                            semanticFormatterCallback: (v) => '${v.round()} percent',
+                            onChanged: _busy
+                                ? null
+                                : (v) {
+                                    if (v.round() != alert) Haptics.select();
+                                    setState(() => _alertAt = v);
+                                  },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.m),
+                    GroupedSection(
+                      children: [
+                        ListRow(
+                          title: 'Carry over what is left',
+                          subtitle: 'Unspent money from last month raises this limit',
+                          trailing: Switch(
+                            value: _rollover,
+                            onChanged: _busy ? null : (v) => setState(() => _rollover = v),
+                          ),
+                        ),
+                        if (_editing)
+                          ListRow(
+                            title: 'Active',
+                            subtitle: 'Off pauses alerts for this budget',
+                            trailing: Switch(
+                              value: _active,
+                              onChanged: _busy ? null : (v) => setState(() => _active = v),
+                            ),
+                          ),
+                      ],
+                    ),
+                    AnimatedSize(
+                      duration: Motion.of(context, Motion.base),
+                      curve: Motion.settle,
+                      alignment: Alignment.topCenter,
+                      child: _error == null
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(top: AppSpace.m),
+                              child: Shake(
+                                trigger: _shake,
+                                child: InlineMessage(message: _error!, icon: Icons.error_outline_rounded, warn: true),
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.s),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ProgressButton(label: _editing ? 'Save' : 'Add budget', phase: _phase, onPressed: _save),
+                if (_editing) ...[
+                  const SizedBox(height: AppSpace.xs),
+                  TextButton(
+                    onPressed: _busy ? null : _delete,
+                    style: TextButton.styleFrom(foregroundColor: c.expense),
+                    child: const Text('Delete budget'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A recessed panel inside a sheet: the page colour on the sheet colour, so
+/// grouped controls read as one object without a border.
+class _Well extends StatelessWidget {
+  const _Well({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: context.colors.bg, borderRadius: BorderRadius.circular(AppRadii.row)),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.gutter, AppSpace.gutter, AppSpace.xs),
+      child: child,
+    ),
+  );
+}
+
+/// Four-across grid of category tiles. The chosen one lifts and gets a ring;
+/// the press answers on touch-down.
+class _CategoryGrid extends StatelessWidget {
+  const _CategoryGrid({required this.categories, required this.selected, required this.enabled, required this.onPick});
+  final List<String> categories;
+  final String selected;
+  final bool enabled;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = AppSpace.s;
+        final w = (box.maxWidth - gap * 3) / 4;
+        return Wrap(
+          spacing: gap,
+          runSpacing: AppSpace.m,
+          children: [
+            for (final s in categories)
+              SizedBox(
+                key: ValueKey('cat-$s'),
+                width: w,
+                child: Semantics(
+                  button: true,
+                  selected: s == selected,
+                  label: categoryLabel(s),
+                  excludeSemantics: true,
+                  onTap: enabled ? () => onPick(s) : null,
+                  child: Pressable(
+                    scale: 0.92,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: enabled ? () => onPick(s) : null,
+                      child: Column(
+                        children: [
+                          AnimatedScale(
+                            scale: s == selected ? 1.08 : 1,
+                            duration: Motion.of(context, Motion.base),
+                            curve: Motion.settle,
+                            child: AnimatedContainer(
+                              duration: Motion.of(context, Motion.base),
+                              curve: Motion.settle,
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(52 * 0.32 + 3),
+                                border: Border.all(color: s == selected ? c.ink : Colors.transparent, width: 2),
+                              ),
+                              child: CategoryTile(category: s, size: 46),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.xs),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              categoryLabel(s),
+                              style: t.bodySmall?.copyWith(
+                                color: s == selected ? c.ink : c.ink2,
+                                fontWeight: s == selected ? FontWeight.w600 : FontWeight.w400,
+                              ),
+                              maxLines: 1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

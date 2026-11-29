@@ -1,0 +1,271 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/accounts.dart';
+import '../../core/api/api_error.dart';
+import '../../core/credit_cards.dart';
+import '../../core/money.dart';
+import '../../core/providers.dart';
+import '../../shared/motion.dart';
+import '../../shared/premium.dart';
+import '../../shared/widgets.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
+import '../accounts/account_sheet.dart';
+import '../home/account_card.dart';
+import 'due_labels.dart';
+
+String _money(int paise, bool hidden) => hidden ? '••••' : formatPaise(paise);
+
+/// One credit card: its face, what is owed and when it is due, the limit used and the billing and due days. Change
+/// the card (limit, days, digits) from Edit card.
+class CardDetailScreen extends ConsumerWidget {
+  const CardDetailScreen({super.key, required this.accountId});
+  final String accountId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summary = ref.watch(creditSummaryProvider);
+    final hidden = ref.watch(balanceHiddenProvider);
+    final card = summary.hasValue
+        ? summary.requireValue.cards.where((c) => c.accountId == accountId).firstOrNull
+        : null;
+
+    Future<void> refresh() async {
+      ref.invalidate(managedAccountsProvider);
+      await ref.read(creditSummaryProvider.future).then<void>((_) {}).catchError((_) {});
+    }
+
+    final Widget body;
+    if (card == null && summary.isLoading && !summary.hasError) {
+      body = const Skeleton(height: 220, radius: AppRadii.xl);
+    } else if (card == null) {
+      body = summary.hasError
+          ? ErrorState(
+              message: summary.error is ApiException
+                  ? (summary.error! as ApiException).plainMessage
+                  : "Couldn't load this card.",
+              onRetry: refresh,
+            )
+          : const EmptyState(
+              icon: LucideIcons.creditCard,
+              title: 'Card not found',
+              message: 'It may have been archived or removed. Pull back to the list.',
+            );
+    } else {
+      body = _Loaded(card: card, hidden: hidden);
+    }
+    return DetailScaffold(
+      title: card?.name ?? 'Credit card',
+      onRefresh: refresh,
+      children: [body, const SizedBox(height: AppSpace.l)],
+    );
+  }
+}
+
+class _Loaded extends StatelessWidget {
+  const _Loaded({required this.card, required this.hidden});
+  final CardSummary card;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Entrance(child: _Top(card: card, hidden: hidden)),
+        const SizedBox(height: AppSpace.l),
+        Entrance(index: 1, child: _Dues(card: card, hidden: hidden)),
+        if (!card.configured) ...[
+          const SizedBox(height: AppSpace.l),
+          const Entrance(
+            index: 2,
+            child: InlineMessage(
+              warn: true,
+              icon: LucideIcons.calendarX,
+              message: 'This card has no due day yet. Add it in Edit card to see when it is due.',
+            ),
+          ),
+        ],
+        const SizedBox(height: AppSpace.l),
+        OutlinedButton.icon(
+          onPressed: () => showAccountSheet(context, account: card.account),
+          icon: const Icon(LucideIcons.pencil, size: 16),
+          label: const Text('Edit card'),
+        ),
+      ],
+    );
+  }
+}
+
+/// The card as the real object, the same art as Home and Accounts, with the
+/// limit used beside it so the card and its headroom read together.
+class _Top extends StatelessWidget {
+  const _Top({required this.card, required this.hidden});
+  final CardSummary card;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final account = card.account;
+    final face = SizedBox(
+      width: AccountCard.width,
+      height: AccountCard.heightOf(context),
+      child: AccountCard(account: account, hidden: hidden),
+    );
+    if (card.creditLimit <= 0) {
+      return Align(alignment: Alignment.centerLeft, child: face);
+    }
+    final percent = card.utilization.round();
+    final ring = ProgressRing(
+      value: card.utilization / 100,
+      color: utilTone(context, card.utilization),
+      size: 60,
+      stroke: 7,
+      semanticLabel: '$percent percent of the limit used',
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.2,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            '$percent%',
+            style: t.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+    );
+    final headroom = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            _money(card.available, hidden),
+            style: moneyStyle(context, size: 16),
+          ),
+        ),
+        Text('available', style: t.bodySmall),
+      ],
+    );
+    final big = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    if (big) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          face,
+          const SizedBox(height: AppSpace.m),
+          Row(
+            children: [
+              ring,
+              const SizedBox(width: AppSpace.m),
+              Flexible(child: headroom),
+            ],
+          ),
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        face,
+        const SizedBox(width: AppSpace.m),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ring,
+              const SizedBox(height: AppSpace.s),
+              headroom,
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// What is owed and by when, how much of the limit is used, the billing day.
+class _Dues extends StatelessWidget {
+  const _Dues({required this.card, required this.hidden});
+  final CardSummary card;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final owed = card.owed;
+    final soon = card.hasOwed && (card.daysUntilDue ?? 99) <= 5;
+    final tone = owed == 0 ? c.income : (soon ? c.amber : c.hero);
+    final figure = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(owed == 0 ? 'Nothing owed' : 'Owed now', style: t.bodyMedium),
+        const SizedBox(height: AppSpace.xs),
+        HeroFigure(
+          text: _money(owed, hidden),
+          paise: hidden ? null : owed,
+          format: formatPaise,
+          style: displayMoney(context, size: 34, color: c.ink),
+        ),
+        const SizedBox(height: AppSpace.s),
+        if (card.configured)
+          StatusPill(
+            icon: card.hasOwed ? LucideIcons.calendarClock : LucideIcons.circleCheck,
+            label: dueLine(card),
+            tone: dueTone(card),
+          ),
+      ],
+    );
+    final bill = card.billDay;
+    return Slab(
+      tint: tone,
+      radius: AppRadii.xl,
+      padding: const EdgeInsets.all(AppSpace.l - 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          figure,
+          const SizedBox(height: AppSpace.l - 4),
+          Divider(height: 1, color: c.line2),
+          const SizedBox(height: AppSpace.m),
+          Wrap(
+            spacing: AppSpace.l,
+            runSpacing: AppSpace.m,
+            children: [
+              _Fact(label: 'Limit', value: card.creditLimit > 0 ? _money(card.creditLimit, hidden) : 'No limit set'),
+              if (bill != null) _Fact(label: 'Bill day', value: 'The ${ordinalDay(bill)}'),
+              if (card.dueDay != null) _Fact(label: 'Due day', value: 'The ${ordinalDay(card.dueDay!)}'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: t.bodySmall),
+        const SizedBox(height: 2),
+        Text(value, style: moneyStyle(context, size: 16)),
+      ],
+    );
+  }
+}
+

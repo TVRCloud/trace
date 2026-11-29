@@ -8,7 +8,7 @@ Trace rebuilds the old `expense-tracker` (Next.js, MongoDB) and `expense-tracker
 Browser ──▶ app.trace-money.workers.dev  (Worker "app": static web build)
                └─ /api/* ──service binding──▶ Worker "api" ─▶ D1
 Android app ──▶ api.trace-money.workers.dev/api/* ──▶ ┘        Cron Trigger, R2
-   └─ expo-sqlite (offline copy) ◀── batched sync
+   └─ local cache ◀── batched sync (Phase 2)
 ```
 
 Two Workers ([ADR 0011](adr/0011-separate-app-and-api-workers.md)): `app` serves the web app and forwards `/api` to `api` over a service binding, so the browser sees one origin; `api` holds the API, secrets and database. One environment, production, deployed from `main` ([ADR 0010](adr/0010-single-worker-single-environment.md)). Local dev uses a local D1 copy.
@@ -19,7 +19,7 @@ Two Workers ([ADR 0011](adr/0011-separate-app-and-api-workers.md)): `app` serves
 |---|---|---|
 | `apps/api` | Worker `api`: HTTP API under `/api`, auth, scheduled jobs | Hono, @hono/zod-openapi, Better Auth, Drizzle, D1, Wrangler |
 | `apps/web` | Worker `app`: web app, plus `/api` forwarding to `api` | React, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts |
-| `apps/mobile` | Android app | Expo SDK 58 dev build, Expo Router, expo-sqlite, Drizzle, TanStack Query |
+| `apps/mobile` | Android app | Flutter (ADR 0026): Riverpod, go_router, Dio, native Kotlin capture |
 | `packages/shared` | Code used by all apps: Zod schemas, money helpers, budget math | Zod |
 | `packages/db` | Drizzle schema for D1 and the phone's SQLite copy | Drizzle |
 | `packages/api-client` | Typed client for the API, built from the API's own route types | Hono client |
@@ -59,7 +59,7 @@ Full rules and budgets: [performance.md](performance.md).
 
 ## Auth
 
-Better Auth with email and password, mounted at `/api/auth`. The same endpoints serve web (cookie session, same origin, so no CORS) and mobile (`@better-auth/expo`, token kept in expo-secure-store). Sign-up works from either app. Passwords: 10 to 128 characters, hashed with PBKDF2-SHA256 sized for the Workers Free CPU limit ([ADR 0009](adr/0009-password-hashing-free-tier.md)).
+Better Auth with email and password, mounted at `/api/auth`. The same endpoints serve web (cookie session, same origin, so no CORS) and mobile (the Flutter app reads the session cookie from `Set-Cookie`, keeps it in encrypted native storage and sends it as a `Cookie` header with `expo-origin: trace://`, ADR 0026). Sign-up works from either app. Passwords: 10 to 128 characters, hashed with PBKDF2-SHA256 sized for the Workers Free CPU limit ([ADR 0009](adr/0009-password-hashing-free-tier.md)).
 
 D1 bindings exist only inside a request, so the auth object is built per request from `c.env`. Because of that, the login rate limit is stored in D1, not in memory.
 
@@ -71,6 +71,7 @@ Design before any mobile screens. Direction so far (from research, to confirm in
 - Conflicts: last write wins per row by `updated_at`. A delete (`deleted_at`) wins over a later edit.
 - Ids are made on the phone (UUIDv7), so pushing the same change twice is harmless.
 - Captured SMS are parsed on the phone and synced in batches, never one call per message ([ADR 0012](adr/0012-batched-capture-sync.md)).
+- The Kotlin capture module (`apps/mobile/android/.../capture`) keeps an encrypted outbox and uploads up to 50 parsed items per `POST /api/captures/sync`, authenticated with the stored session cookie (`Cookie`, `expo-origin: trace://`, `x-trace-client`). A 401 stops uploads and flags reconnect with the outbox kept. Raw message text never leaves the phone. Until the TypeScript parser is ported, the phone sends a cheap amount/direction/last-four parse at low confidence, so every capture waits in Review.
 
 Sources: [Expo: build offline-first apps](https://expo.dev/blog/build-offline-first-mobile-apps), [Turso: local-first sync guide](https://turso.tech/blog/building-local-first-apps-the-complete-guide-to-offline-first-database-sync), [conflict-safe SQLite sync in React Native](https://dev.to/sathish_daggula/react-native-offline-first-conflict-safe-sqlite-sync-549a).
 

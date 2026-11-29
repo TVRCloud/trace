@@ -1,0 +1,94 @@
+{
+  "name": "spent_today_none_complete",
+  "description": "Fewer rows than asked and none from today: complete and empty.",
+  "nowMillis": 1792929600000,
+  "currency": "INR",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 1234500,
+      "net": -1234500
+    },
+    "latest": [
+      {
+        "_id": "t1",
+        "account": "a1",
+        "type": "expense",
+        "amount": -3000,
+        "category": "food",
+        "description": "Old",
+        "date": "2026-10-24T12:00:00.000Z"
+      }
+    ],
+    "reviewCounts": {},
+    "spendLimit": {
+      "settings": {
+        "dailyAmount": 100000,
+        "alertAt": 80
+      },
+      "paused": false,
+      "today": {
+        "spent": 40000,
+        "limit": 100000,
+        "left": 60000,
+        "percent": 40
+      },
+      "week": {
+        "spent": 40000
+      }
+    }
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 80,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [
+        {
+          "title": "Old",
+          "category": "Food",
+          "dayKey": "2026-10-24",
+          "amountMinor": 3000,
+          "kind": "expense"
+        }
+      ],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": 40000,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "alertAtPercent": 80,
+      "rows": [],
+      "rowsComplete": true,
+      "week": []
+    }
+  }
+}

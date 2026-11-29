@@ -1,0 +1,43 @@
+info:
+  name: Add a name you already use
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/categories"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{dupId}}",
+        "kind": "expense",
+        "name": "Food"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("dupId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("409 CONFLICT", function () {
+          expect(res.status).to.equal(409);
+          expect(res.body.code).to.equal("CONFLICT");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Add a name you already use
+  
+  "Food" exists by default: 409 "You already have a category with that name."

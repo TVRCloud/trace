@@ -1,0 +1,76 @@
+{
+  "name": "limit_over",
+  "description": "Spent past the daily limit: left is negative, the widget says over by.",
+  "nowMillis": 1792929600000,
+  "currency": "INR",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 500000,
+      "net": -500000
+    },
+    "latest": [],
+    "reviewCounts": {},
+    "spendLimit": {
+      "settings": {
+        "dailyAmount": 100000,
+        "alertAt": 90
+      },
+      "paused": false,
+      "today": {
+        "spent": 125000,
+        "limit": 100000,
+        "left": -25000,
+        "percent": 40
+      },
+      "week": {
+        "spent": 125000
+      }
+    }
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": -25000,
+      "dailyLimitMinor": 100000,
+      "spentMonthMinor": 500000,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 90,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": 125000,
+      "spentMonthMinor": 500000,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": -25000,
+      "dailyLimitMinor": 100000,
+      "alertAtPercent": 90,
+      "rows": [],
+      "rowsComplete": true,
+      "week": []
+    }
+  }
+}

@@ -1,0 +1,73 @@
+import { z } from "zod";
+
+// Your preferences (issue #17): base currency, time zone, week start. Shared
+// by the API and both apps so they agree on options and messages.
+
+/** Currencies the app can count in (the old web app's list). */
+export const CURRENCIES = ["INR", "USD", "EUR", "GBP", "JPY", "CAD", "AUD"] as const;
+export type Currency = (typeof CURRENCIES)[number];
+export const CURRENCY_NAMES: Record<Currency, string> = {
+  INR: "Indian rupee",
+  USD: "US dollar",
+  EUR: "Euro",
+  GBP: "British pound",
+  JPY: "Japanese yen",
+  CAD: "Canadian dollar",
+  AUD: "Australian dollar",
+};
+
+/** Week start choices offered (0 Sunday … 6 Saturday). */
+export const WEEK_STARTS = [
+  { value: 1, label: "Monday" },
+  { value: 0, label: "Sunday" },
+  { value: 6, label: "Saturday" },
+] as const;
+
+export const DEFAULT_SETTINGS = { baseCurrency: "INR", timezone: "Asia/Kolkata", weekStartsOn: 1 } as const;
+
+/** Whether a name is a real IANA time zone this runtime knows. */
+export function isTimeZone(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const updateSettingsSchema = z
+  .object({
+    baseCurrency: z.enum(CURRENCIES, { message: "Pick one of the listed currencies." }),
+    timezone: z.string().max(64).refine(isTimeZone, "Pick a time zone from the list."),
+    weekStartsOn: z.number().int().min(0, "Pick a day of the week.").max(6, "Pick a day of the week."),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, "Send at least one change.");
+export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
+
+export type Settings = {
+  baseCurrency: Currency;
+  timezone: string;
+  weekStartsOn: number;
+  /** True once any money is in the app: the currency can't change after that. */
+  currencyLocked: boolean;
+};
+
+/** "Asia/Kolkata" → "Kolkata (Asia)", for pickers. */
+export function timeZoneLabel(zone: string): string {
+  const parts = zone.split("/");
+  const city = (parts.at(-1) ?? zone).replace(/_/g, " ");
+  return parts.length > 1 ? `${city} (${parts[0]})` : city;
+}
+
+/**
+ * The time zones this runtime knows, sorted by label, always including
+ * `extra` (the saved one) and the default; some runtimes list old names
+ * (Asia/Calcutta) or can't list at all.
+ */
+export function timeZones(extra: string[] = []): string[] {
+  const intl = Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] };
+  const listed = intl.supportedValuesOf?.("timeZone") ?? ["Asia/Dubai", "Asia/Singapore", "Europe/London", "America/New_York", "UTC"];
+  const zones = new Set([...listed, DEFAULT_SETTINGS.timezone, ...extra]);
+  return [...zones].sort((a, b) => timeZoneLabel(a).localeCompare(timeZoneLabel(b)));
+}

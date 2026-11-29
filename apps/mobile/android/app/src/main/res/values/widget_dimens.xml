@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Corner radii for the newer widgets. Android 12+ launchers set the system's own radii (values-v31); the older
+     values match the first widget's look. Inner elements use the inner radius so nested corners stay concentric. -->
+<resources>
+    <dimen name="widget_corner">22dp</dimen>
+    <dimen name="widget_inner_radius">14dp</dimen>
+</resources>

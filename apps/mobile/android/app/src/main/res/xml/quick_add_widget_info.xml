@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quick add. One row of buttons: it stretches wider (to about five columns, where the labelled chips already fit) and not taller. Shows no numbers, so nothing to refresh on a timer: updatePeriodMillis is 0 and the app redraws it. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="56dp"
+    android:minResizeWidth="160dp"
+    android:minResizeHeight="56dp"
+    android:maxResizeWidth="330dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_quick_add"
+    android:previewImage="@drawable/widget_quick_add_preview"
+    android:previewLayout="@layout/widget_quick_add"
+    android:resizeMode="horizontal"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_quick_add_description" />

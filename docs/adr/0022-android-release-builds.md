@@ -1,6 +1,6 @@
 # 0022. Android release builds in GitHub Actions
 
-- Status: Accepted
+- Status: Accepted (build steps superseded by [0026](0026-flutter-android-app.md): Flutter instead of Expo; triggers, signing and release assets are unchanged)
 - Date: 2026-11-28
 
 ## Context

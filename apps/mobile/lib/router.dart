@@ -1,0 +1,165 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'core/platform_capabilities.dart';
+import 'core/providers.dart';
+import 'features/activity/activity_screen.dart';
+import 'features/accounts/accounts_screen.dart';
+import 'features/auth/auth_screen.dart';
+import 'features/design_system/design_system_screen.dart';
+import 'features/credit_cards/card_detail_screen.dart';
+import 'features/credit_cards/credit_cards_screen.dart';
+import 'features/home/home_screen.dart';
+import 'features/budgets/budgets_screen.dart';
+import 'features/onboarding/onboarding_screen.dart';
+import 'features/plan/plan_screen.dart';
+import 'features/review/review_screen.dart';
+import 'features/settings/bank_apps_screen.dart';
+import 'features/settings/battery_screen.dart';
+import 'features/settings/categories_screen.dart';
+import 'features/settings/check_capture_screen.dart';
+import 'features/settings/rationale_screen.dart';
+import 'features/settings/sender_allowlist_screen.dart';
+import 'features/settings/settings_screen.dart';
+import 'shared/app_shell.dart';
+
+final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// The root navigator's context (below the MaterialApp), for opening a sheet from outside any screen: the widget's
+/// quick-add button. Null before the first frame.
+BuildContext? get rootNavigatorContext => _rootKey.currentContext;
+
+/// Bridges the Riverpod session into go_router's refreshListenable.
+class _SessionListenable extends ChangeNotifier {
+  void ping() => notifyListeners();
+}
+
+/// False for a page that needs something this phone cannot do (capture setup, the battery page):
+/// a deep link or a future entry lands on Settings instead of running native calls that are not there.
+bool _phoneCanOpen(String loc, PlatformCapabilities caps) {
+  if (loc.startsWith('/settings/rationale/alerts')) return caps.phoneAlerts;
+  if (loc.startsWith('/settings/rationale/')) return caps.autoCapture;
+  if (loc.startsWith('/settings/bank-apps')) return caps.notificationCapture;
+  if (loc.startsWith('/settings/senders')) return caps.smsCapture;
+  if (loc.startsWith('/settings/battery')) return caps.batteryHelp;
+  if (loc.startsWith('/settings/check')) return caps.autoCapture;
+  return true;
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = _SessionListenable();
+  ref.listen<bool>(sessionProvider, (_, _) => refresh.ping());
+  ref.listen<bool>(onboardingDoneProvider, (_, _) => refresh.ping());
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    navigatorKey: _rootKey,
+    initialLocation: '/home',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final signedIn = ref.read(sessionProvider);
+      final seenTour = ref.read(onboardingDoneProvider);
+      final loc = state.matchedLocation;
+      final atAuth = loc == '/sign-in' || loc == '/sign-up';
+      final atWelcome = loc == '/welcome';
+      // The style guide is a developer tool: reachable in debug builds only.
+      if (kDebugMode && loc == '/design-system') return null;
+      // Lands on Overview: Profile is pushed over the tabs, so a redirect straight to it would leave no tabs under it.
+      if (signedIn && !_phoneCanOpen(loc, ref.read(platformCapabilitiesProvider))) return '/home';
+      // Accounts became a tab; an old link to the Plan page lands there.
+      if (signedIn && loc == '/plan/accounts') return '/accounts';
+      if (signedIn) {
+        if (atWelcome) return '/home';
+        // Signed in: the auth screens are not for you, unless asked to sign in again (`?again=1`, from a rejected session).
+        if (atAuth && state.uri.queryParameters['again'] != '1') return '/home';
+        return null;
+      }
+      // First run: the welcome tour, once, then sign in or create an account.
+      if (!seenTour) return atWelcome ? null : '/welcome';
+      if (atWelcome) return '/sign-in';
+      return atAuth ? null : '/sign-in';
+    },
+    routes: [
+      if (kDebugMode)
+        GoRoute(path: '/design-system', parentNavigatorKey: _rootKey, builder: (_, _) => const DesignSystemScreen()),
+      GoRoute(path: '/welcome', parentNavigatorKey: _rootKey, builder: (_, _) => const OnboardingScreen()),
+      GoRoute(
+        path: '/sign-in',
+        parentNavigatorKey: _rootKey,
+        builder: (_, state) =>
+            AuthScreen(initialMode: AuthMode.signIn, again: state.uri.queryParameters['again'] == '1'),
+      ),
+      GoRoute(
+        path: '/sign-up',
+        parentNavigatorKey: _rootKey,
+        builder: (_, state) =>
+            AuthScreen(initialMode: AuthMode.signUp, again: state.uri.queryParameters['again'] == '1'),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/activity', builder: (_, _) => const ActivityScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen(asTab: true))],
+          ),
+        ],
+      ),
+      // Pushed over the tabs: Review (from Overview and Transactions), Plan (from Overview) and Profile (the avatar).
+      GoRoute(
+        path: '/review',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const ReviewScreen(),
+      ),
+      GoRoute(
+        path: '/plan',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const PlanScreen(),
+        routes: [
+          GoRoute(path: 'budgets', parentNavigatorKey: _rootKey, builder: (_, _) => const BudgetsScreen()),
+          GoRoute(
+            path: 'credit-cards',
+            parentNavigatorKey: _rootKey,
+            builder: (_, _) => const CreditCardsScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                parentNavigatorKey: _rootKey,
+                builder: (_, state) => CardDetailScreen(accountId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/settings',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+            path: 'rationale/:channel',
+            parentNavigatorKey: _rootKey,
+            builder: (_, s) => RationaleScreen(
+              channel: switch (s.pathParameters['channel']) {
+                'sms' => RationaleChannel.sms,
+                'alerts' => RationaleChannel.alerts,
+                _ => RationaleChannel.notification,
+              },
+            ),
+          ),
+          GoRoute(path: 'bank-apps', parentNavigatorKey: _rootKey, builder: (_, _) => const BankAppsScreen()),
+          GoRoute(path: 'senders', parentNavigatorKey: _rootKey, builder: (_, _) => const SenderAllowlistScreen()),
+          GoRoute(path: 'categories', parentNavigatorKey: _rootKey, builder: (_, _) => const CategoriesScreen()),
+          GoRoute(path: 'battery', parentNavigatorKey: _rootKey, builder: (_, _) => const BatteryScreen()),
+          GoRoute(path: 'check', parentNavigatorKey: _rootKey, builder: (_, _) => const CheckCaptureScreen()),
+        ],
+      ),
+    ],
+  );
+});

@@ -1,0 +1,31 @@
+info:
+  name: Undo the delete
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/transactions/{{txId}}/restore"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 restored", function () {
+          expect(res.status).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Undo the delete
+  
+  `POST /api/transactions/{id}/restore`.

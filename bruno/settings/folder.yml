@@ -1,0 +1,11 @@
+info:
+  name: settings
+  type: folder
+  seq: 7
+
+docs: |-
+  # settings
+
+  Your preferences: base currency, time zone, week start (issue #17). Run
+  signed in. Made with defaults (INR, Asia/Kolkata, Monday) the first time.
+  The currency is fixed once any money is in the app (409).

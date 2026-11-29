@@ -8,9 +8,11 @@ export type AppEnv = { Bindings: Bindings };
 /**
  * A router for one feature module. Invalid input gets the shared error shape
  * (ADR 0016) across every route instead of each handler formatting its own.
+ * Pass `Variables` when the module's middleware sets some (requireAuth sets
+ * `user` and `session`: `createRouter<AuthVariables>()`).
  */
-export function createRouter() {
-  return new OpenAPIHono<AppEnv>({
+export function createRouter<Variables extends object = never>() {
+  return new OpenAPIHono<[Variables] extends [never] ? AppEnv : { Bindings: Bindings; Variables: Variables }>({
     defaultHook: (result, c) => {
       if (!result.success) {
         return apiError(

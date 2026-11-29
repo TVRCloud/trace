@@ -2,7 +2,7 @@
 
 Status: **Phase 1 tables approved (2026-11-28) and in the schema.** Source: `packages/db/src/schema/` (`auth.ts` for Better Auth, `app.ts` for app tables). Migration: `apps/api/drizzle/0000_init.sql`.
 
-The server database is Cloudflare D1 (SQLite). The phone keeps a copy of the user's rows in expo-sqlite with the same table shapes, so the schema lives once in `packages/db` and both apps import it.
+The server database is Cloudflare D1 (SQLite). The phone may keep a copy of the user's rows (Flutter app, Phase 2) with the same table shapes, so the schema lives once in `packages/db` and both apps import it.
 
 ## Rules for every table
 
@@ -33,7 +33,7 @@ Owned by Better Auth. We don't add product fields to them; user preferences live
 | `verification` | id, identifier, value, expires_at, created_at, updated_at (email verification and password reset) |
 | `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates |
 
-Sign-up works the same from web and mobile: both call Better Auth's email and password endpoints. The mobile app uses the `@better-auth/expo` plugin and keeps the session in expo-secure-store.
+Sign-up works the same from web and mobile: both call Better Auth's email and password endpoints. The Flutter app reads the session cookie from `Set-Cookie` and keeps it in encrypted native storage (ADR 0026).
 
 ### `user_settings` (one row per user)
 
@@ -45,6 +45,8 @@ Sign-up works the same from web and mobile: both call Better Auth's email and pa
 | week_starts_on | integer, default `1` | 0 Sunday to 6 Saturday |
 | updated_at | integer ms | |
 
+Created with these defaults at sign-up, together with the default categories (`lib/user-setup.ts`); people who signed up earlier get them on their first read. `base_currency` can't change once an account has a balance or any transaction exists.
+
 Theme, language and other display choices stay on the device, not in the database.
 
 ### `accounts`
@@ -54,17 +56,42 @@ Theme, language and other display choices stay on the device, not in the databas
 | id | text PK | UUIDv7 |
 | user_id | text → user | |
 | name | text | |
-| type | text: `cash`, `bank`, `credit_card`, `wallet` | Old `savings` is a bank account; old `investment` moves to holdings (later phase) |
-| opening_balance | integer | Minor units. Balance shown = opening balance + transactions ([0005](adr/0005-derived-balances-and-local-date.md)) |
-| color | text, nullable | |
-| icon | text, nullable | |
-| sort_order | integer, default 0 | |
-| archived_at | integer ms, nullable | Hidden from pickers, kept in history |
+| type | text: `bank`, `cash`, `wallet`, `savings`, `investment`, `credit_card` | All six old types ([0024](adr/0024-accounts.md)). Fixed once created |
+| opening_balance | integer | Minor units, can be negative (owed). Balance shown = opening balance + transactions ([0005](adr/0005-derived-balances-and-local-date.md)); editable |
+| color | text, nullable | A `rowColors` token key (`ACCOUNT_COLORS`), never hex; empty uses the type's colour |
+| icon | text, nullable | Unused for now: the icon follows the type |
+| sort_order | integer, default 0 | The person's order (drag to reorder) |
+| archived_at | integer ms, nullable | Hidden from pickers and net worth, kept in history |
 | created_at, updated_at, deleted_at | integer ms | |
 
-Index: `(user_id, deleted_at, sort_order)`.
+Index: `(user_id, deleted_at, sort_order)`. Delete (soft) only when no transaction uses the account; otherwise archive ([0024](adr/0024-accounts.md)). At most 100 per user.
 
-Credit card details (limit, statement day, due day) come in Phase 3 as their own table.
+### `account_cards`
+
+Card details for a `credit_card` account, one row per card. Statements, dues and rewards come in Phase 3.
+
+| Field | Type | Notes |
+|---|---|---|
+| account_id | text PK → accounts, cascade | |
+| user_id | text → user | |
+| network | text, nullable | `visa`, `mastercard`, `amex`, `rupay`, `discover`, `diners` |
+| name_on_card | text, nullable | Up to 60 characters |
+| last_four | text, nullable | 4 digits (check) |
+| credit_limit | integer, nullable | Minor units, > 0 |
+| bill_day, due_day | integer, nullable | Day of the month, 1 to 31 |
+| updated_at | integer ms | |
+
+### `account_match_digits`
+
+Last 4 digits that bank messages use for an account (Phase 2 SMS capture matches on them). Up to 10 per account.
+
+| Field | Type | Notes |
+|---|---|---|
+| account_id | text → accounts, cascade | Primary key with `digits` |
+| user_id | text → user | |
+| digits | text | 4 digits (check) |
+
+Index: `(user_id, digits)` for matching a message to an account.
 
 ### `categories`
 
@@ -77,10 +104,10 @@ Credit card details (limit, statement day, due day) come in Phase 3 as their own
 | kind | text: `expense`, `income` | |
 | name | text | |
 | parent_id | text → categories, nullable | One level of subcategory |
-| icon | text, nullable | |
-| color | text, nullable | |
+| icon | text, nullable | An icon key (`CATEGORY_ICONS`); each app maps it to Lucide |
+| color | text, nullable | A `rowColors` token key |
 | sort_order | integer, default 0 | |
-| archived_at | integer ms, nullable | |
+| archived_at | integer ms, nullable | Out of pickers, kept for history; never deleted |
 | created_at, updated_at, deleted_at | integer ms | |
 
 Unique names among live rows: `(user_id, kind, name)` for top-level categories and `(user_id, parent_id, name)` for subcategories. Two indexes because SQLite treats NULL parent ids as all different. A default set is created at sign-up (Phase 1 feature work).
@@ -126,6 +153,7 @@ Indexes:
 | amount | integer | Minor units |
 | alert_percent | integer, default 80 | 1 to 100 |
 | rollover | integer 0/1, default 0 | Carry last month's unspent amount forward |
+| active | integer 0/1, default 1 | Off pauses the budget (no warnings, out of the month's totals). Migration 0005 |
 | created_at, updated_at, deleted_at | integer ms | |
 
 Unique: `(user_id, category_id, month)` for live rows. Checks: `amount > 0`, `month` is `YYYY-MM`.
@@ -165,3 +193,15 @@ See [features.md](features.md) for the phase each one belongs to. In short:
 ## Open issues
 
 1. **Sync cursor.** Pulling changes by `updated_at` alone can miss rows written in the same millisecond. Decide before mobile sync (Phase 2): either `(updated_at, id)` as the cursor, or a per-user change counter.
+
+### `captures` (ADR 0025)
+
+A captured bank message's parsed fields; never the raw text, which stays on the phone. Unique `(user_id, content_hash)` drops duplicates. `status`: `pending` (waiting in Review, with a `reason`), `resolved` (a transaction exists: `transaction_id`), `discarded`. Columns: channel, sender, package_name, content_hash, received_at, local_date, parser_id, parser_version, confidence, type, amount (minor units), currency, last4, instrument, merchant, ref, bank_name, balance, reason, account_id (matched by digits), transaction_id, status, created_at, updated_at. Index `(user_id, status, received_at)`.
+
+### `category_rules`
+
+"Always do this for {merchant}": `match` (lower-case merchant text) → `category_id`, unique per user. A captured payment whose merchant contains `match` gets that category.
+
+### Review columns on `transactions`
+
+`source` is `manual`, `sms` or `notification`. `review_status` is `unreviewed` for captured rows until confirmed (`confirmed`), null for manual rows; partial index `(user_id, review_status)`. `capture_id` points at the capture. Migration 0006.

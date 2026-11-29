@@ -1,0 +1,39 @@
+info:
+  name: Unknown time zone
+  type: http
+  seq: 1
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/settings"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "timezone": "Mars/Olympus", "weekStartsOn": 9 }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR per field", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          const paths = res.body.issues.map(function (i) { return i.path; });
+          expect(paths).to.include("timezone");
+          expect(paths).to.include("weekStartsOn");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Unknown time zone
+
+  A zone that doesn't exist and a day out of range: 400 with an issue per field.

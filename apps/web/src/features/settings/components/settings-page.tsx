@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { isAdminRole } from "@trace/shared/admin";
-import { ChevronRight, LogOut, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
+import { ChevronRight, LogOut, Monitor, Moon, ShieldCheck, Sun, Tags } from "lucide-react";
 import { UserAvatar } from "@/components/brand/user-avatar";
 import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
 import type { ThemeChoice } from "@/lib/theme-store";
 import { cn } from "@/lib/utils";
+import { PreferencesSection } from "./preferences-section";
 
 const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "system", label: "System", icon: Monitor },
@@ -15,7 +16,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "dark", label: "Dark", icon: Moon },
 ];
 
-/** Settings (the mobile app's Profile): who's signed in, appearance, a link to the admin area (admins only), sign out. */
+/** Settings (the mobile app's Profile): who's signed in, currency and region, appearance, a link to the admin area (admins only), sign out. */
 export function SettingsPage() {
   const { user, signOut, signingOut } = useShell();
   const { choice, setTheme } = useTheme();
@@ -30,6 +31,18 @@ export function SettingsPage() {
             <p className="truncate text-body-sm text-ink2">{user.email}</p>
           </div>
         </section>
+        <PreferencesSection />
+        <Link
+          to="/categories"
+          className="flex items-center gap-3 rounded-xl bg-card p-5 outline-none ring-1 ring-line2 transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40"
+        >
+          <Tags className="size-5 text-link" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-headline">Categories</span>
+            <span className="block text-footnote text-ink2">Add, rename, recolour or archive</span>
+          </span>
+          <ChevronRight className="size-5 text-ink3" aria-hidden="true" />
+        </Link>
         <section className="rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="appearance">
           <h2 id="appearance" className="text-headline">Appearance</h2>
           <div role="radiogroup" aria-labelledby="appearance" className="mt-3 grid grid-cols-3 gap-2">

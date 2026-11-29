@@ -1,0 +1,76 @@
+{
+  "name": "spent_limit_paused",
+  "description": "A paused limit has no bar.",
+  "nowMillis": 1792929600000,
+  "currency": "INR",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 1234500,
+      "net": -1234500
+    },
+    "latest": [],
+    "reviewCounts": {},
+    "spendLimit": {
+      "settings": {
+        "dailyAmount": 100000,
+        "alertAt": 80
+      },
+      "paused": true,
+      "today": {
+        "spent": 40000,
+        "limit": 100000,
+        "left": 60000,
+        "percent": 40
+      },
+      "week": {
+        "spent": 40000
+      }
+    }
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": null,
+      "dailyLimitMinor": null,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 80,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": 40000,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": null,
+      "dailyLimitMinor": null,
+      "alertAtPercent": 80,
+      "rows": [],
+      "rowsComplete": true,
+      "week": []
+    }
+  }
+}

@@ -10,6 +10,10 @@ export const ErrorCode = {
   FORBIDDEN: "FORBIDDEN",
   NOT_FOUND: "NOT_FOUND",
   CONFLICT: "CONFLICT",
+  /** The record is used elsewhere (an account with transactions); archive it instead. */
+  IN_USE: "IN_USE",
+  /** A per-user limit is reached (ACCOUNTS_MAX). */
+  LIMIT_REACHED: "LIMIT_REACHED",
   RATE_LIMITED: "RATE_LIMITED",
   INTERNAL_ERROR: "INTERNAL_ERROR",
 } as const;

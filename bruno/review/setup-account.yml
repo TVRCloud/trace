@@ -1,0 +1,41 @@
+info:
+  name: Set up: account with digits 4321
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/accounts"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{reviewAccountId}}",
+        "name": "Bruno HDFC",
+        "type": "bank",
+        "matchDigits": ["4321"]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("reviewAccountId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("201", function () {
+          expect(res.status).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Set up: account with digits 4321

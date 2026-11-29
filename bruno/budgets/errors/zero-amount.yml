@@ -1,0 +1,41 @@
+info:
+  name: Add a zero budget
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/budgets"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "0195f3a0-0000-7000-8000-0000000000b1",
+        "categoryId": "{{budgetCategoryId}}",
+        "month": "2099-01",
+        "amount": 0
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 with an amount issue", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.issues[0].path).to.equal("amount");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Add a zero budget
+  
+  "Enter an amount greater than 0, like 5000."

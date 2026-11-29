@@ -12,7 +12,7 @@ The old app (Next.js with a custom Node server, MongoDB, Redis; Flutter mobile a
 - One npm workspaces monorepo in TypeScript: `apps/api`, `apps/web`, `apps/mobile`, `packages/*`.
 - API: Hono on Cloudflare Workers, D1 database, Drizzle ORM, Better Auth, Cron Triggers, R2 for files.
 - Web: React and Vite, with Tailwind, shadcn/ui and TanStack Query. Served by the API Worker (see 0010).
-- Mobile: Expo (React Native) dev build for Android, with expo-sqlite as the offline store.
+- Mobile: Expo (React Native) dev build for Android, with expo-sqlite as the offline store. **Superseded by [0026](0026-flutter-android-app.md): the app is Flutter.**
 - Tooling: Vitest, oxlint and ESLint, GitHub Actions.
 
 ## Consequences

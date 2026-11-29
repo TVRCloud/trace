@@ -1,0 +1,205 @@
+{
+  "name": "spent_today_rows_complete",
+  "description": "Today expenses only: transfers, income, recurring payments, excluded categories and yesterday are left out; complete (an older row proves it), biggest first, an empty description falls back to the category.",
+  "nowMillis": 1792929600000,
+  "currency": "INR",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 1234500,
+      "net": -1234500
+    },
+    "latest": [
+      {
+        "_id": "t1",
+        "account": "a1",
+        "type": "expense",
+        "amount": -2000,
+        "category": "food",
+        "description": "Tea stall",
+        "date": "2026-10-25T12:59:00.000Z"
+      },
+      {
+        "_id": "t2",
+        "account": "a1",
+        "type": "transfer",
+        "amount": 50000,
+        "category": "other",
+        "description": "",
+        "date": "2026-10-25T12:58:00.000Z"
+      },
+      {
+        "_id": "t3",
+        "account": "a1",
+        "type": "income",
+        "amount": 90000,
+        "category": "salary",
+        "description": "Pay",
+        "date": "2026-10-25T12:57:00.000Z"
+      },
+      {
+        "_id": "t4",
+        "account": "a1",
+        "type": "expense",
+        "amount": -9000,
+        "category": "bills",
+        "description": "Rent",
+        "date": "2026-10-25T12:56:00.000Z",
+        "recurringId": "r1"
+      },
+      {
+        "_id": "t5",
+        "account": "a1",
+        "type": "expense",
+        "amount": -7000,
+        "category": "tax",
+        "description": "Fee",
+        "date": "2026-10-25T12:55:00.000Z"
+      },
+      {
+        "_id": "t6",
+        "account": "a1",
+        "type": "expense",
+        "amount": -4000,
+        "category": "personal_care",
+        "description": "",
+        "date": "2026-10-25T12:54:00.000Z"
+      },
+      {
+        "_id": "t7",
+        "account": "a1",
+        "type": "expense",
+        "amount": -3000,
+        "category": "food",
+        "description": "Yesterday",
+        "date": "2026-10-24T12:00:00.000Z"
+      }
+    ],
+    "reviewCounts": {},
+    "spendLimit": {
+      "settings": {
+        "dailyAmount": 100000,
+        "alertAt": 80,
+        "excludeCategories": [
+          "tax"
+        ]
+      },
+      "paused": false,
+      "today": {
+        "spent": 40000,
+        "limit": 100000,
+        "left": 60000,
+        "percent": 40
+      },
+      "week": {
+        "spent": 40000
+      }
+    }
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 80,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [
+        {
+          "title": "Tea stall",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 2000,
+          "kind": "expense"
+        },
+        {
+          "title": "Transfer",
+          "category": "Transfer",
+          "dayKey": "2026-10-25",
+          "amountMinor": 50000,
+          "kind": "transfer"
+        },
+        {
+          "title": "Pay",
+          "category": "Salary",
+          "dayKey": "2026-10-25",
+          "amountMinor": 90000,
+          "kind": "income"
+        },
+        {
+          "title": "Rent",
+          "category": "Bills",
+          "dayKey": "2026-10-25",
+          "amountMinor": 9000,
+          "kind": "expense"
+        },
+        {
+          "title": "Fee",
+          "category": "Tax",
+          "dayKey": "2026-10-25",
+          "amountMinor": 7000,
+          "kind": "expense"
+        },
+        {
+          "title": "Personal care",
+          "category": "Personal care",
+          "dayKey": "2026-10-25",
+          "amountMinor": 4000,
+          "kind": "expense"
+        },
+        {
+          "title": "Yesterday",
+          "category": "Food",
+          "dayKey": "2026-10-24",
+          "amountMinor": 3000,
+          "kind": "expense"
+        }
+      ],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": 40000,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "alertAtPercent": 80,
+      "rows": [
+        {
+          "title": "Personal care",
+          "category": "Personal care",
+          "amountMinor": 4000
+        },
+        {
+          "title": "Tea stall",
+          "category": "Food",
+          "amountMinor": 2000
+        }
+      ],
+      "rowsComplete": true,
+      "week": []
+    }
+  }
+}

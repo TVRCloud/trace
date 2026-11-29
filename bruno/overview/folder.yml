@@ -1,0 +1,9 @@
+info:
+  name: overview
+  type: folder
+  seq: 10
+
+docs: |-
+  # overview
+
+  Everything the Overview screen shows in one request (issue #21). Run signed in.

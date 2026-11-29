@@ -6,10 +6,17 @@ import { fastGetSession, secureAuthResponse } from "./lib/session";
 import { auditEventFor } from "./lib/telemetry/audit";
 import { log } from "./lib/telemetry/log";
 import { requestContext } from "./lib/telemetry/middleware";
+import { accountsRoutes } from "./modules/accounts/accounts.routes";
 import { adminRoutes } from "./modules/admin/admin.routes";
 import { appUpdateRoutes } from "./modules/app-update/app-update.routes";
+import { budgetsRoutes } from "./modules/budgets/budgets.routes";
+import { categoriesRoutes } from "./modules/categories/categories.routes";
 import { configRoutes } from "./modules/config/config.routes";
 import { healthRoutes } from "./modules/health/health.routes";
+import { overviewRoutes } from "./modules/overview/overview.routes";
+import { reviewRoutes } from "./modules/review/review.routes";
+import { settingsRoutes } from "./modules/settings/settings.routes";
+import { transactionsRoutes } from "./modules/transactions/transactions.routes";
 
 // The `api` Worker (ADR 0011). Browsers reach it through the `app` Worker's
 // service binding at /api; the mobile app calls it directly.
@@ -27,7 +34,14 @@ const app = root
   .route("/", healthRoutes)
   .route("/", configRoutes)
   .route("/", adminRoutes)
-  .route("/", appUpdateRoutes);
+  .route("/", appUpdateRoutes)
+  .route("/", accountsRoutes)
+  .route("/", settingsRoutes)
+  .route("/", categoriesRoutes)
+  .route("/", transactionsRoutes)
+  .route("/", overviewRoutes)
+  .route("/", budgetsRoutes)
+  .route("/", reviewRoutes);
 
 // Better Auth handles /auth/*. Session checks skip it when the signed cookie
 // cache can answer (ADR 0014); responses are hardened on the way out (ADR 0015).

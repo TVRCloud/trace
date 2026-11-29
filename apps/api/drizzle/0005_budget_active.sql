@@ -1,0 +1,1 @@
+ALTER TABLE `budgets` ADD `active` integer DEFAULT true NOT NULL;

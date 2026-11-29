@@ -2,11 +2,10 @@ name: Android build
 
 # Builds a signed release APK only when it's needed (ADR 0022):
 # - automatically after a release whose changes since the previous release
-#   touch the app (apps/mobile or the packages it uses); web- or API-only
-#   releases build nothing;
+#   touch the Flutter app (apps/mobile); web- or API-only releases build nothing;
 # - by hand: Actions → Android build → Run workflow (latest release, or a tag).
-# Uploads the JavaScript source maps to Sentry and attaches the APK to the
-# GitHub release.
+# Attaches the APK to the GitHub release and keeps the Dart symbols and R8
+# mapping as a workflow artifact for reading crash traces.
 on:
   workflow_run:
     workflows: [Release]
@@ -77,7 +76,7 @@ jobs:
             else
               # Only when the app changed since the previous release.
               prev=$(git tag --list 'v*' --sort=-v:refname --merged "$tag^" | grep -E "$semver" | head -1 || true)
-              if [ -n "$prev" ] && git diff --quiet "$prev" "$tag" -- apps/mobile packages/shared packages/ui-tokens packages/api-client; then
+              if [ -n "$prev" ] && git diff --quiet "$prev" "$tag" -- apps/mobile; then
                 echo "$tag has no app changes since $prev: no app build. Run it by hand if needed." >> "$GITHUB_STEP_SUMMARY"
                 tag=""
               fi
@@ -89,37 +88,16 @@ jobs:
           if [ -n "$tag" ]; then echo "Building $tag ($reason)" >> "$GITHUB_STEP_SUMMARY"; fi
 
       - if: steps.release.outputs.tag != ''
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
-      - if: steps.release.outputs.tag != ''
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - if: steps.release.outputs.tag != ''
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
       - if: steps.release.outputs.tag != ''
-        run: pnpm install --frozen-lockfile
-
-      # Version name from the tag; version code from this workflow's run number,
-      # which only goes up, as Android requires for updates.
-      - name: Set app version
-        if: steps.release.outputs.tag != ''
-        working-directory: apps/mobile
-        env:
-          VERSION: ${{ steps.release.outputs.version }}
-          CODE: ${{ github.run_number }}
-        run: |
-          jq --arg v "$VERSION" --argjson c "$CODE" '.expo.version = $v | .expo.android.versionCode = $c' app.json > app.json.tmp
-          mv app.json.tmp app.json
-          echo "Building Trace $VERSION (code $CODE)" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Generate the native project
-        if: steps.release.outputs.tag != ''
-        working-directory: apps/mobile
-        run: pnpm exec expo prebuild --platform android --no-install
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: "3.47.0"
+          channel: stable
+          cache: true
 
       # Caches Gradle's downloads and build cache between runs (ADR 0022).
       # Read-only except on main, so other branches can't poison it.
@@ -128,58 +106,58 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      # Version name from the tag; build number from this workflow's run number,
+      # which only goes up, as Android requires for updates.
+      - name: Set app version
+        if: steps.release.outputs.tag != ''
+        working-directory: apps/mobile
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          CODE: ${{ github.run_number }}
+        run: |
+          sed -i "s/^version: .*/version: $VERSION+$CODE/" pubspec.yaml
+          printf "/// Written by CI from the release tag and run number.\nconst appVersion = '%s+%s';\n" "$VERSION" "$CODE" > lib/core/version.dart
+          echo "Building Trace $VERSION (code $CODE)" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Build signed release APK
         if: steps.release.outputs.tag != ''
-        working-directory: apps/mobile/android
+        working-directory: apps/mobile
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          NODE_ENV: production
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "::error::ANDROID_KEYSTORE_BASE64 is not set in the production environment."
             exit 1
           fi
-          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.p12"
-          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
-          # Real phones only (64-bit ARM, every phone from the last ~8 years):
-          # about half the build time and a smaller APK than all four CPU types.
-          ./gradlew assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=arm64-v8a
+          store="$RUNNER_TEMP/upload.p12"
+          trap 'rm -f "$store" android/key.properties' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$store"
+          {
+            echo "storeFile=$store"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+          flutter pub get
+          flutter build apk --release --config-only
+          # Real phones only (64-bit ARM): about half the build time and a smaller APK.
+          flutter build apk --release --target-platform android-arm64 \
+            --obfuscate --split-debug-info=build/symbols
 
-      # Never blocks the release: a Sentry problem must not stop the APK.
-      - name: Upload source maps to Sentry
+      # Needed to read an obfuscated crash trace; kept 30 days, never in the release.
+      - name: Keep the Dart symbols
         if: steps.release.outputs.tag != ''
-        continue-on-error: true
-        working-directory: apps/mobile/android
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: trace-u6
-          SENTRY_PROJECT: trace-android
-          VERSION: ${{ steps.release.outputs.version }}
-          CODE: ${{ github.run_number }}
-        run: |
-          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
-            echo "SENTRY_AUTH_TOKEN not set: skipping source map upload." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          bundle=$(find "$PWD/app/build" -name index.android.bundle -path '*release*' | head -1)
-          map=$(find "$PWD/app/build" -name index.android.bundle.map -path '*release*' | head -1)
-          if [ -z "$bundle" ] || [ -z "$map" ]; then
-            echo "::warning::Release bundle or source map not found; skipping upload."
-            exit 0
-          fi
-          # Sentry's official release binary, pinned and checked by SHA-256: no
-          # unlocked npm code runs while secrets are on this runner.
-          curl -fsSL -o "$RUNNER_TEMP/sentry-cli" https://github.com/getsentry/sentry-cli/releases/download/2.58.6/sentry-cli-Linux-x86_64
-          echo "36b689311b399d9332950d84f4299aee682d2d290a770a77372b30a74f7e7add  $RUNNER_TEMP/sentry-cli" | sha256sum -c -
-          chmod +x "$RUNNER_TEMP/sentry-cli"
-          "$RUNNER_TEMP/sentry-cli" sourcemaps upload \
-            --release "android@$VERSION" --dist "$CODE" \
-            --url-prefix "app:///" --strip-common-prefix \
-            "$bundle" "$map"
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: symbols-${{ steps.release.outputs.version }}-${{ github.run_number }}
+          path: |
+            apps/mobile/build/symbols
+            apps/mobile/build/app/outputs/mapping/release/mapping.txt
+          retention-days: 30
+          if-no-files-found: warn
 
       - name: Attach APK to the release
         if: steps.release.outputs.tag != ''
@@ -191,7 +169,7 @@ jobs:
         # trace-<version>-<versionCode>.apk: the in-app updater (GET /api/app/update)
         # reads the build number from this name (ADR 0023).
         run: |
-          apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          apk=apps/mobile/build/app/outputs/flutter-apk/app-release.apk
           name="trace-$VERSION-$CODE.apk"
           cp "$apk" "$name"
           gh release upload "$TAG" "$name" --clobber --repo "$GITHUB_REPOSITORY"

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mirrors AppColors.dark in lib/theme/tokens.dart; see values/widget_colors.xml. -->
+<resources>
+    <color name="widget_bg">#1C1C1F</color>
+    <color name="widget_line">#242428</color>
+    <color name="widget_track">#29292D</color>
+    <color name="widget_ink">#F2F1EE</color>
+    <color name="widget_ink2">#A6A6AC</color>
+    <color name="widget_ok">#3DD68C</color>
+    <color name="widget_warn">#FFB547</color>
+    <color name="widget_over">#FF7B6E</color>
+    <color name="widget_accent">#EEEDE8</color>
+    <color name="widget_on_accent">#111113</color>
+</resources>

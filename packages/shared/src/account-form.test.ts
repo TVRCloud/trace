@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import type { Account } from "./accounts";
+import { accountFormFrom, emptyAccountForm, fieldForIssue, toCreateInput, toUpdateInput } from "./account-form";
+
+const ID = "0195f3a0-0000-7000-8000-000000000000";
+
+const card: Account = {
+  id: ID,
+  name: "HDFC Regalia",
+  type: "credit_card",
+  openingBalance: -250_000,
+  balance: -250_000,
+  color: "purple",
+  sortOrder: 0,
+  archivedAt: null,
+  createdAt: 1,
+  updatedAt: 1,
+  hasTransactions: false,
+  card: { network: "visa", nameOnCard: null, lastFour: "4242", creditLimit: 15_000_000, billDay: 5, dueDay: 25 },
+  matchDigits: [],
+};
+
+describe("toCreateInput", () => {
+  it("stores what a card owes below zero", () => {
+    const values = { ...emptyAccountForm("credit_card"), name: "Card", balance: "2,500", creditLimit: "150000", billDay: "5" };
+    const result = toCreateInput(values, ID);
+    expect(result.ok && result.input).toMatchObject({
+      openingBalance: -250_000,
+      card: { creditLimit: 15_000_000, billDay: 5, dueDay: null, lastFour: null },
+      matchDigits: [],
+    });
+  });
+
+  it("keeps digits for other accounts and drops card details", () => {
+    const values = { ...emptyAccountForm("bank"), name: "SBI", balance: "-40", matchDigits: "1234, 5678" };
+    const result = toCreateInput(values, ID);
+    expect(result.ok && result.input).toMatchObject({ openingBalance: -4_000, card: null, matchDigits: ["1234", "5678"] });
+  });
+
+  it("puts each problem on its field", () => {
+    const values = { ...emptyAccountForm("credit_card"), balance: "abc" };
+    expect(toCreateInput(values, ID)).toEqual({ ok: false, errors: { balance: "Enter an amount, like 2500 or 2500.50." } });
+    const named = { ...emptyAccountForm("credit_card"), lastFour: "12", billDay: "40" };
+    const result = toCreateInput(named, ID);
+    expect(result.ok ? null : result.errors).toEqual({
+      name: "Give the account a name.",
+      lastFour: "Use exactly 4 digits for the last digits, like 1234.",
+      billDay: "The billing day is a day of the month, 1 to 31.",
+    });
+  });
+});
+
+describe("toUpdateInput", () => {
+  it("round-trips an account with no changes", () => {
+    expect(toUpdateInput(accountFormFrom(card), card)).toEqual({ ok: true, input: null });
+  });
+
+  it("sends only what changed", () => {
+    const values = { ...accountFormFrom(card), name: "Regalia", balance: "3000" };
+    expect(toUpdateInput(values, card)).toEqual({ ok: true, input: { name: "Regalia", openingBalance: -300_000 } });
+  });
+
+  it("sends the whole card when a detail changes", () => {
+    const values = { ...accountFormFrom(card), dueDay: "20" };
+    const result = toUpdateInput(values, card);
+    expect(result.ok && result.input).toEqual({ card: { ...card.card, dueDay: 20 } });
+  });
+});
+
+describe("fieldForIssue", () => {
+  it("maps API paths to fields", () => {
+    expect(fieldForIssue("card.lastFour")).toBe("lastFour");
+    expect(fieldForIssue("matchDigits.2")).toBe("matchDigits");
+    expect(fieldForIssue("openingBalance")).toBe("balance");
+    expect(fieldForIssue("id")).toBeNull();
+  });
+});

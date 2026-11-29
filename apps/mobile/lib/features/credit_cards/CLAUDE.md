@@ -1,0 +1,28 @@
+# Credit cards
+Purpose: credit card dues and limits. A list of cards with what is owed, when the due day falls and how much of each limit is used; a card detail with the same and the billing and due days. Everything is worked out from the card accounts (ADR 0024: card details are part of an account). Opened from Plan > Credit cards.
+
+## Files
+- credit_cards_screen.dart: `CreditCardsScreen` (`DetailScaffold`; the card with something owed and the soonest due day first; empty, error and loading states; pull to refresh), `CardsHero` (what is owed across all cards, counting up, a ring of every limit in use), `CardTile` (a `Slab` per card: drawn mini card, what is owed, a due pill, a glow bar for the limit used), `MiniCard`, `CardsSkeleton`.
+- card_detail_screen.dart: `CardDetailScreen` (the card art with the limit ring and what is available, an "Owed now" slab with the due pill, the limit, bill day and due day, and Edit card which opens the account sheet).
+- due_labels.dart: pure helpers: `ordinalDay`, `dueWords`, `dueLine`, `utilTone` (under 30% green, under 70% amber, above red), `dueTone`.
+
+## Talks to
+- `creditSummaryProvider` (`lib/core/credit_cards.dart`): the live `credit_card` accounts from `managedAccountsProvider`, as `CardSummary` and `CreditSummary`. No API of its own; Trace has no statements or rewards endpoints.
+- Realtime: `transactions` and `accounts` refresh the summary if the cards screen was opened (`lib/core/realtime/realtime_dispatcher.dart`).
+- Plan tile: `lib/features/plan/plan_screen.dart` shows what is owed on cards.
+- Routes: `/plan/credit-cards` and `/plan/credit-cards/:id`, pushed on the root navigator.
+
+## Rules and gotchas
+- Owed is the balance below zero (`CardSummary.owed`); a card in credit owes nothing. Utilisation is owed over the limit and can pass 100%.
+- The due date is the next time the due day of the month falls (today counts; a day past the month's end lands on its last day). Trace keeps no statements, so there is no "statement due", minimum payment, overdue state or closed-cycle history: do not invent them.
+- A card with no due day says "Due day not set" and points to Edit card; one with no limit shows no bar.
+- Rewards (cashback and points rules) are not part of Trace and were removed.
+- Hide balance applies (`balanceHiddenProvider`): amounts show as dots and the spoken labels say "amount hidden".
+- Amber is for icons and fills only; text that carries a state uses the pills, which keep 4.5:1 contrast.
+
+## Tests
+- `test/credit_cards_test.dart` (the figures and due dates, the provider, list states, hidden balances, empty, detail, no due day, missing card, 1x and 2x text in both themes), `test/plan_test.dart` (the Credit cards tile).
+- `docs/qa-matrix.md` rows 101 and 114.
+
+## Last changed
+Trace conversion: dues and limits from the card accounts; statements and rewards removed.

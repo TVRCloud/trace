@@ -1,0 +1,18 @@
+# Plan
+Purpose: a pushed page (`/plan`, opened with `context.push` from Overview): the home of money tools beyond the daily view. Today three tools have a Trace backend: Accounts, Budgets, Credit cards. The rest of the old Plan list was removed (ADR 0026) and returns as each backend ships.
+
+## Files
+- plan_screen.dart: `PlanScreen`, `PlanEntry` (with its `PlanSection`: accounts, budgets, cards) and the `planGroups` list. A big card leads with what is left to spend this month (falls back to the accounts total, then to an invitation to set a budget); each entry is a `Slab` tile with a live figure (Accounts total, Budgets ring and amount left, Credit cards total owed and a ring of limits in use). Accounts goes to `/accounts` (`context.go`, the tab), the others `push`.
+- plan_figures.dart: `BudgetTotals`, `AccountTotals`: the sums behind the hero and tiles (pure, tested).
+
+## Talks to
+- Router: `/plan`, `/plan/budgets`, `/plan/credit-cards` (+ `:id`) in `lib/router.dart`.
+- Reads `budgetsProvider` (this month, same key as the Budgets screen), `accountsProvider`, `creditSummaryProvider` and `balanceHiddenProvider`; pull to refresh invalidates them.
+
+## Rules and gotchas
+- To add a tool: build it in its own `lib/features/<name>/` against a real Trace endpoint, add its route in `lib/router.dart`, then add an entry here. No "Soon" rows and no mock data.
+- Tiles stack to one column above 130% text; ring labels stop growing at 120%. Hidden balances (`balanceHiddenProvider`) show dots and never count up. A loading tile shows `Skeleton`s; an error or no data shows the plain subtitle.
+- Built from `Slab`, `ProgressRing` and `HeroFigure` in `lib/shared/premium.dart`.
+
+## Tests
+- `test/plan_test.dart`, `test/wide_screens_test.dart`, `test/app_test.dart`.

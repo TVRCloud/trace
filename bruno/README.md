@@ -32,8 +32,17 @@ bruno/
 ├── environments/           Local.yml, Production.yml (no secrets; they read bruno/.env)
 ├── .env.sample             Variable names for bruno/.env
 ├── system/                 health, OpenAPI document, unknown route
-└── auth/                   Better Auth endpoints, in run order (seq)
-    └── errors/             error cases: wrong password, invalid input, foreign origin, signed out
+├── auth/                   Better Auth endpoints, in run order (seq)
+│   └── errors/             error cases: wrong password, invalid input, foreign origin, signed out
+├── config/, admin/, app/   app controls, the admin area, in-app updates
+├── accounts/               list, add, change, archive, reorder, net worth, delete
+│   └── errors/             invalid input, not found, foreign origin, signed out
+├── settings/               read and change currency, time zone, week start
+├── categories/             list, add, rename, archive
+├── transactions/           add, read, change, search, delete, undo
+├── overview/               the Overview screen in one request
+├── budgets/                add, list a month, change, delete, undo
+└── review/                 send captured messages, confirm, resolve, discard
 ```
 
 ## Rules for keeping it in shape

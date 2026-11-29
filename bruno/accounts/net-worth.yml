@@ -1,0 +1,33 @@
+info:
+  name: Net worth trend
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/accounts/net-worth?from=2026-01-01"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with daily changes", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.deltas).to.be.an("array");
+          expect(res.body).to.have.property("firstDate");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Net worth trend
+
+  `GET /api/accounts/net-worth?from=YYYY-MM-DD`: net change per day after
+  `from` (all days when left out), only for accounts that aren't archived, and
+  the first day with any transaction. The apps walk back from today's total
+  to draw the trend. 400 for a bad date.

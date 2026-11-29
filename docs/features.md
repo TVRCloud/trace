@@ -18,31 +18,31 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 | App navigation shell | done | Mobile: original tab shell (glass tab bar with scrubbing, side rail, large-title pages, New entry). Web: sidebar from 1024 px, app-style bottom tab bar below. Placeholder pages for every section |
 | Landing page (web) | done | `/`: hero, how it works, features, privacy, call to action; light and dark (ADR 0017) |
 | Sign-up, sign-in, sign-out, password reset | in progress | Better Auth email and password. API done and hardened (ADR 0014–0016; Bruno `auth/`). Web UI done (`/sign-up`, `/sign-in`, guarded `/app`). Mobile UI built (splash, first-run tour, stepped sign-up with an email-taken check at the email step via `POST /api/auth/sign-up/check-email`, sign-in, home placeholder); bundles and the API side is verified, on-device run pending (emulator image broken). Password reset needs an email provider (open: Cloudflare Email or Resend) |
-| User settings | planned | Base currency, time zone, week start |
-| Accounts | planned | cash, bank, credit card, wallet; archive; opening balance |
-| Categories | planned | **New:** a real table with defaults at sign-up (old app used free text) |
-| Transactions | planned | Expense, income, transfer; list, filter by month, account, category |
-| Budgets | planned | Monthly per category, alert percent, rollover |
-| Dashboard | planned | Month totals, account balances, recent transactions |
+| User settings | done | Issue #17. Made with defaults at sign-up (and on first read for earlier accounts). `GET`/`PATCH /api/settings`; currency fixed once money is in the app. Web: Settings → Currency and region. Mobile: Profile → Preferences. Every amount shows in the base currency (`setDefaultCurrency`). Bruno `settings/` |
+| Accounts | in progress | ADR 0024, issue #18. Bank, cash, wallet, savings, investment, credit card; settable opening balance; card details (network, name, last 4, limit, bill and due day); bank-message digits; archive with Undo; delete only when unused; drag to reorder; net worth hero with 1M/3M/1Y/All trend from daily changes. API `/api/accounts` (list, create, update, archive, reorder, net-worth, delete); Bruno `accounts/`. Web: `/accounts` (hero, totals, filters, own/owe lists, archived, add/edit dialog with card preview) and `/accounts/:id`. Mobile: Accounts tab (hero, own/owe, Lent and borrowed, Wallet pager with detail panel, Archived; long press archives with Undo; change order; pull to refresh) and the account form sheet. Phone check in Expo Go pending |
+| Categories | done | Issue #19. A real table (the old app used free text and three lists). 14 expense and 2 income defaults from the old style map, made at sign-up. Add, rename, recolour, icon, archive and restore; no delete. `GET`/`POST /api/categories`, `PATCH /api/categories/{id}`. Web `/categories` (from Settings); mobile Profile → Categories. Shared `CategoryToken` in both apps. Bruno `categories/` |
+| Transactions | done | Issue #20. Expense, income, transfer. `GET`/`POST /api/transactions` (keyset pages, filters by dates, type, account incl. money moved in, category, payee/note search), `GET`/`PATCH`/`DELETE /api/transactions/{id}`, `POST .../restore` (Undo). Every field editable (balances are derived; the old app locked amount, type and account). Web: `/transactions` (search, type, account, category, date filters, days with net, endless list, edit dialog) and the New entry dialog. Mobile: Transactions tab and the New entry sheet (account and date chips, big amount, keypad with shake, Spent/Received/Moved, category grid with Custom, From/To with swap, done tick, discard guard, last account remembered), delete with Undo. Bruno `transactions/` |
+| Budgets | done | Issue #22. Monthly limit per spending category, "Warn me at" 50–100% (default 80), rollover of last month's leftover, Active switch (migration 0005), delete with Undo. `GET /api/budgets?month=`, `POST`, `PATCH`/`DELETE /api/budgets/{id}`. Web `/plan` and mobile Plan: month bar, ring hero with what's left and "About ₹X a day", tiles sorted by use with the warning tick, other plans as coming soon. Overview Budgets tile shows left or over. Alerts and notifications come with push (Phase 5). Bruno `budgets/` |
+| Dashboard (Overview) | done | Issue #21. `GET /api/overview`: this week and month (your week start and time zone), the same stretch last week or month, daily bars, a usual day, spending by category, the latest 3, review count, in one D1 batch. Web and mobile: "Hi, name", spending hero with Week/Month (remembered), bars you can hover or scrub, Came in / A usual day / Balance; payments to review; accounts strip; Your plan tiles; latest transactions; Spending by category. Bruno `overview/` |
 
 ## Phase 2 — Mobile capture and sync
 
 | Feature | Status | Notes |
 |---|---|---|
-| Offline storage and sync | planned | expo-sqlite mirror of the user's rows; design first ([architecture](architecture.md#offline-sync)) |
-| Biometric lock | planned | expo-local-authentication |
-| SMS capture | planned | Custom Kotlin Expo module (SMS receiver) |
-| Bank-app notification capture | planned | Same module, `NotificationListenerService` |
-| SMS parser | planned | Move `indian-bank-sms-parser` into `packages/sms-parser` |
-| Review inbox (reconcile) | planned | Confirm, correct or void captured transactions |
-| Categorise rules | planned | Merchant, UPI id or text → category |
+| Offline storage and sync | planned | local mirror of the user's rows (Flutter app); design first ([architecture](architecture.md#offline-sync)) |
+| Biometric lock | planned | The Flutter app already has an app lock (local_auth); keep it |
+| SMS capture | done (needs a device check) | ADR 0025. Native Kotlin in the Flutter app (`apps/mobile/android/.../capture`): SMS receiver, privacy filter ported from the old app, Keystore-encrypted outbox (30 days, 5-minute repeat check), Headless JS task `TraceCaptureSync` that parses with `@trace/sms-parser` and sends batches, plus a sync whenever the app opens. Profile → Bank messages: switches, SMS permission, "Allow restricted settings" help, notification access, bank apps, battery, Send now. Only in the APK, not Expo Go |
+| Bank-app notification capture | done (needs a device check) | Same module: `NotificationListenerService` for the picked bank apps (old list of 16), text from every notification field |
+| SMS parser | done | `packages/sms-parser`: port of the old app's production parser (v6): 50 bank and app parsers, OTP/promo/reminder ignore rules, mandate and fund-house notices, confidence with auto-create at 0.8; 645 fixtures. Pure TS, runs on the phone (Hermes) and Workers ([README](../packages/sms-parser/README.md)) |
+| Review inbox (reconcile) | done | ADR 0025. Web `/review` and mobile Review: "Needs review" (confirm, change category, "Always do this for {merchant}", Not mine, Mark duplicate, Confirm all) and "Couldn't match" (pick account and category to add the payment, digits remembered on the account; or discard). Badge on Transactions (web) and a card on Overview. API: `POST /api/captures/sync`, `/api/review/*`. Bruno `review/` |
+| Categorise rules | in progress | "Always do this for {merchant}" from Review saves a rule (`category_rules`); captured payments use it. A rules manager comes later |
 | Correction history | planned | Old `transaction_corrections` |
 
 ## Phase 3 — Planning
 
 | Feature | Status | Notes |
 |---|---|---|
-| Credit cards and statements | planned | Limit, billing cycle, due date, statements, pay |
+| Credit cards and statements | planned | Card details (limit, bill and due day) are done with Accounts (ADR 0024); this adds statements, dues, pay, rewards |
 | Recurring transactions and bills | planned | Own table for series (the old app mixed series into transaction rows) |
 | Bill reminders | planned | |
 | Goals | planned | |

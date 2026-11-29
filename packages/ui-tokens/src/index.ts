@@ -103,6 +103,8 @@ export const fixed = {
   glowEmber: "#E58A4B",
   /** Cool light in the opposite corner. */
   glowSlate: "#6E7380",
+  /** The segmented switch's thumb in dark mode (old AppFixed.segmentThumbDark). */
+  segmentThumbDark: "#3A3A3F",
 } as const;
 
 /** Brand gradient (onboarding, splash, the brand mark). Same in both themes. */
@@ -144,6 +146,32 @@ export const rowColors = {
   purple: "#AF52DE",
   pink: "#FF2D55",
   yellow: "#FFCC00",
+} as const;
+
+/**
+ * Drawn account card faces (the old app's AppGradients.account / .network):
+ * dark metals and jewel tones, light end first. White text holds 4.5:1 on
+ * every stop (css.test.ts). A card network's colour wins over its type's.
+ */
+export const cardFaces = {
+  type: {
+    bank: ["#3A3A40", "#151518"],
+    cash: ["#55723A", "#28401F"],
+    wallet: ["#A8481F", "#5C2210"],
+    savings: ["#1F6B57", "#0A3A33"],
+    investment: ["#8F6418", "#4A320A"],
+    credit_card: ["#7A3566", "#34163A"],
+  },
+  network: {
+    visa: ["#2F6B73", "#0F2F36"],
+    mastercard: ["#5A3A3A", "#211416"],
+    amex: ["#7C5E2E", "#3A2A12"],
+    rupay: ["#2E6B45", "#123322"],
+    diners: ["#5E4A52", "#2A1C22"],
+    discover: ["#A8501C", "#5A2A0C"],
+  },
+  /** Chip on plastic cards. */
+  chip: ["#F1D58A", "#B8903A"],
 } as const;
 
 /** Corner radii (Apple's continuous corners read rounder, so values run high). */
