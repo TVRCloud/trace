@@ -7,6 +7,9 @@ The Trace Android app (Flutter UI, native Kotlin capture), part of the Trace mon
 - Run `dart run pigeon --input pigeons/<file>.dart` after editing a Pigeon file; never edit `*.g.dart` / `*.g.kt` by hand.
 - Add or update tests with the change, and a row in `docs/qa-matrix.md` for anything that needs a real phone.
 
+## No admin in the app
+Admin features exist only on the web (ADR 0021). Never add an admin badge, role row, admin-only screen or test row to the app; the app treats an admin like any other user. The admin switches (sign-in look, screenshots) are changed on the web and only read by the app through `GET /api/config`.
+
 ## Docs and feature context
 - Read `docs/feature-map.md` first to locate a feature, then that feature directory's `CLAUDE.md`, before opening code. `docs/README.md` indexes the rest.
 - On every edit in a feature directory, update that directory's `CLAUDE.md` (Files list, gotchas) and its row in `docs/feature-map.md` in the same change.

@@ -2,7 +2,7 @@
 
 > Trace conversion (ADR 0026): the Settings screen no longer has Sources and rules (Bank sync, Categorise rules, Unusual spending), Data and sharing (Your data, Backup, Household), the Munshi switch or the day streak. Those features were removed until Trace has their backends. Entries below that mention them are history, not current behaviour. Current groups: Capture, Alerts, Appearance, Preferences (Trace currency, time zone, week start, Categories), Privacy, Account, About, Sign out.
 
-Purpose: Profile (route `/settings`, opened by the avatar at the end of every tab's top bar; it was the Settings tab): who is signed in (name, email, admin badge), capture switches, bank apps, sender allowlist, battery help, privacy and appearance, update check, Sign out.
+Purpose: Profile (route `/settings`, opened by the avatar at the end of every tab's top bar; it was the Settings tab): who is signed in (name, email), capture switches, bank apps, sender allowlist, battery help, privacy and appearance, update check, Sign out.
 
 ## Files
 - A Munshi voice orb switch sits first in the Privacy section (`munshiEnabledProvider`); its footer says the phone's speech service may send audio to its maker without an offline speech pack. The orb itself is `lib/features/munshi/`.
