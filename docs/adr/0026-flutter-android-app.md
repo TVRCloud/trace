@@ -22,5 +22,5 @@ The owner already had a mature Flutter app (`expense-tracker-mobile`): about 40 
 - The most complete mobile code is reused; design and native capture are not rebuilt.
 - Two languages in the repo. Mobile no longer shares TypeScript types with the API: request and response shapes are mirrored by hand in Dart, so a contract change needs a matching Dart change (Bruno requests stay the contract reference).
 - Design tokens exist twice (`packages/ui-tokens` for web, `lib/theme/tokens.dart` for mobile). Keep them in step by hand.
-- Sentry for the Android app needs the Flutter SDK; until it is set up the phone sends no crash reports.
+- Error tracking for the Android app is `sentry_flutter` (`lib/core/telemetry/`): release builds only, events redacted (a Dart port of the shared `redact` rules; keep the two in step), only the user id attached, no tracing or screenshots, DSN of project `trace-android` overridable with `--dart-define=SENTRY_DSN`. CI uploads the Dart symbols with the pinned `sentry-cli` so obfuscated traces are readable. Admins get a Profile row, "Send a test error", to check the whole path from a phone. The R8 `mapping.txt` is only kept as a workflow artifact, so native Kotlin crashes may show obfuscated frames.
 - The Expo SQLite/offline-sync plans (ADR 0012) are replaced by whatever the Flutter app's own cache does; revisit when Phase 2 starts.

@@ -53,7 +53,7 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
     if (s.notification.permissionGranted) {
       context.pop();
     } else {
-      setState(() => _status = 'Notification access is still off. Turn on "Expense Companion" in the list to finish.');
+      setState(() => _status = 'Notification access is still off. Turn on "Trace" in the list to finish.');
     }
   }
 
@@ -73,7 +73,7 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
           setState(
             () => _status =
                 'Notifications are off for this app in Android settings, so alerts stay off. You can allow them in '
-                'system Settings > Apps > Expense Companion > Notifications.',
+                'system Settings > Apps > Trace > Notifications.',
           );
         }
       } else if (_sms) {
@@ -86,7 +86,7 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
           setState(
             () => _status =
                 'SMS access was not allowed, so SMS capture stays off. You can allow it later in '
-                'system Settings > Apps > Expense Companion > Permissions.',
+                'system Settings > Apps > Trace > Permissions.',
           );
         }
       } else {
@@ -139,7 +139,7 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
                 ? 'Next, Android may ask whether to allow notifications.'
                 : _sms
                 ? 'Next, Android asks whether to allow SMS access.'
-                : 'Next, Android opens Notification access. Turn on Expense Companion there, then come back.',
+                : 'Next, Android opens Notification access. Turn on Trace there, then come back.',
             style: t.bodySmall,
             textAlign: TextAlign.center,
           ),
@@ -163,10 +163,10 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
             Text(
               textAlign: TextAlign.center,
               _alerts
-                  ? 'Expense Companion shows your budget, bill and weekly review alerts as phone notifications.'
+                  ? 'Trace shows your budget, bill and weekly review alerts as phone notifications.'
                   : _sms
-                  ? 'Expense Companion reads incoming bank SMS to add your payments automatically.'
-                  : 'Expense Companion reads notifications from your bank apps as a backup when an SMS doesn’t arrive.',
+                  ? 'Trace reads incoming bank SMS to add your payments automatically.'
+                  : 'Trace reads notifications from your bank apps as a backup when an SMS doesn’t arrive.',
               style: t.titleLarge,
             ),
             const SizedBox(height: AppSpace.l),

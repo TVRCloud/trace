@@ -11,7 +11,7 @@ not in the app (see `docs/feature-map.md` and the root `docs/progress.md`).
   (`pigeons/capture_api.dart`).
 - API address: `--dart-define=API_URL=...` (default production). Local API from the emulator:
   `flutter run --dart-define=API_URL=http://10.0.2.2:8787` (debug builds only allow that cleartext host).
-- No analytics SDK. Raw SMS text and the session cookie are never logged.
+- No analytics. Crash reports go to Sentry (`lib/core/telemetry/`, release builds only, redacted, ADR 0019). Raw SMS text and the session cookie are never logged or sent.
 
 ## Build and test
 

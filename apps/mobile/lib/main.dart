@@ -19,6 +19,7 @@ import 'core/alerts.dart';
 import 'core/native/alerts_native.dart';
 import 'core/native/widget_native.dart';
 import 'core/widget_sync.dart';
+import 'core/telemetry/reporter.dart';
 import 'core/version.dart';
 import 'core/providers.dart';
 import 'core/realtime/realtime_dispatcher.dart';
@@ -26,6 +27,8 @@ import 'features/onboarding/onboarding_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // First, so an error while the app starts is reported too (release builds only).
+  await initTelemetry();
   final caps = PlatformCapabilities.forPlatform(defaultTargetPlatform);
   final native = PigeonCaptureNative();
   // Read the saved home data now so the first frame can show it; runs
@@ -122,5 +125,5 @@ Future<void> main() async {
 
   // A stored cookie is checked with the server in the background: never holds the first frame.
   if (connected) unawaited(validateStoredSession(container));
-  runApp(UncontrolledProviderScope(container: container, child: const ExpenseCompanionApp(showSplash: true)));
+  runApp(UncontrolledProviderScope(container: container, child: const TraceApp(showSplash: true)));
 }

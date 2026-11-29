@@ -26,7 +26,7 @@ Widget app(FakeNative native, {required bool connected}) => ProviderScope(
     sessionProvider.overrideWith(() => Session(connected)),
   ],
   retry: (_, _) => null,
-  child: const ExpenseCompanionApp(),
+  child: const TraceApp(),
 );
 
 /// Pushes [path] over the tabs, the way the app opens Review, Plan and Profile.
@@ -365,7 +365,7 @@ void main() {
             appAuthProvider.overrideWithValue(_NeverAuth()),
           ],
           retry: (_, _) => null,
-          child: const ExpenseCompanionApp(),
+          child: const TraceApp(),
         ),
       );
       await tester.pump(const Duration(milliseconds: 500));

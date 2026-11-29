@@ -71,7 +71,7 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
                         child: Transform.translate(
                           offset: Offset(0, (1 - name) * 10),
                           child: Text(
-                            'Expense Companion',
+                            'Trace',
                             style: t.titleLarge?.copyWith(
                               fontSize: 22,
                               letterSpacing: -0.5,

@@ -30,7 +30,7 @@ Last updated: 2026-11-29, at release **v0.10.0** (`main` at `7706824`). v0.10.0 
 | Web landing, sign-in/up, navigation shell | Live | `apps/web` |
 | Mobile (Flutter, ADR 0026): splash, tour, sign-in/up (two looks, admin switch), Overview, Transactions, Accounts, Budgets, credit cards, Review, Settings and categories, in-app update | Shipped in v0.10.0; never run on a phone | `apps/mobile` |
 | Squircle corners (web CSS; mobile has its own Flutter shapes) | Done | `docs/guidelines/design.md` |
-| Logging, audit events, Sentry (api, web) | Live. Android Sentry went with Expo; the Flutter SDK is not set up yet | ADR 0019 |
+| Logging, audit events, Sentry (api, web) | Live for api and web. Android: `sentry_flutter` built in, awaiting the first phone test (item 0d) | ADR 0019 |
 | App controls (sign-in look, screenshots) | Live | ADR 0020 |
 | Admin area (role in DB, permissions, users list, activity log) | Live | ADR 0021, `docs/admin.md` |
 | Android release APK after each app-changing release, or by hand | Live | ADR 0022, `.github/workflows/android.yml` |
@@ -67,7 +67,7 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 0. **Flutter app on a phone (blocks shipping):** the conversion has only been checked by `flutter analyze`, `flutter test` and Kotlin unit tests. Before "ship": build a debug APK against the local API (`flutter run --dart-define=API_URL=http://10.0.2.2:8787`), sign in, and walk Overview, Transactions (add, edit, delete, undo), Accounts, Budgets, credit cards, Review, Settings, categories, sign out. Then run the Bruno folders on Local. The first Flutter release build ran green (v0.10.0). Install `trace-0.10.0-8.apk` (or update from the Expo app through Check for updates) and walk the screens.
 0b. **Package id and update path:** the Flutter APK uses `com.trace.app` with the same signing key as the Expo APK, so the installed app should update in place (sign in again). Confirm on the first update.
 0c. **Removed for lack of a Trace backend** (come back as each backend ships, in this order of likely value): on-device SMS parser (port `packages/sms-parser` to Kotlin or Dart: until then every capture lands in Review as low confidence), recurring and subscriptions, bills, goals, loans, envelopes, tax, forecast, net worth page, investments, sinking funds, analytics, weekly review, rules (auto-category), notifications and phone alerts, Left today and Spent widgets, spend limit and streak, CSV export and import, backup, household, bank sync, Munshi. The old code is in git history (commit before `f58da24`) and in `../expense-tracker-mobile`.
-0d. **Sentry for Android:** add `sentry_flutter` (ADR 0019 adapter) and upload Dart symbols; the CI keeps symbols 30 days as an artifact meanwhile.
+0d. **Sentry for Android (built, not yet proven):** `sentry_flutter` is in the app and CI uploads Dart symbols. Proof needs the release APK on a phone: sign in as admin, Profile > Send a test error, then `sentry issue list trace-u6/trace-android` must show it with a readable stack. R8 mapping for Kotlin frames is not uploaded yet.
 1. **Check on a phone:** see 0.
 2. **First real in-app update:** the next app-changing release will be the first time the update flow (download, check, install) runs for real. Watch it.
 3. **Responsive pass (mobile):** (Flutter app: layouts are already tested at 200% text; this item is mostly resolved, confirm on a phone)  write "no fixed widths" rules into `design.md` and fix the fixed-width decorative pieces (spend card, donut, onboarding visuals). The owner asked for this; it waits until the screens are confirmed good.
@@ -81,6 +81,9 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
    - optional GitHub tag protection for `v*`.
 
 ## Gotchas learned the hard way
+
+- **D1:** at most 100 bound values per statement (seed category rows in chunks), and no raw `db.all/get/run` inside `db.batch` (use `Promise.all` for reads). Both broke v0.10.0 in production; Sentry showed them within minutes. Check Sentry after every deploy: `sentry issue list trace-u6/trace-api --period 1d`.
+- **R2:** not used. No binding exists; receipts and weekly backup are only planned.
 
 - **Flutter app auth:** the API strips the session token from JSON bodies, so the app takes the session cookie from `Set-Cookie`, stores it as the native "credential" string and sends it as `Cookie` with `expo-origin: trace://` (Better Auth's Expo plugin is what makes the API accept a non-browser origin; do not remove it from `apps/api` while the app depends on it).
 - **Two languages:** the Dart clients in `apps/mobile/lib/core/api/` mirror the API by hand. Change an endpoint shape and the Dart client and its tests in the same change.

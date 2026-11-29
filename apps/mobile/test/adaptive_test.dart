@@ -15,7 +15,7 @@ import 'helpers/harness.dart';
 Widget app(FakeNative native) => ProviderScope(
   overrides: [...defaultOverrides(native), sessionProvider.overrideWith(() => Session(true))],
   retry: (_, _) => null,
-  child: const ExpenseCompanionApp(),
+  child: const TraceApp(),
 );
 
 void main() {

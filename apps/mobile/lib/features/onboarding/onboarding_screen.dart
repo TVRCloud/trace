@@ -50,8 +50,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       (
         title: 'Private by design',
         body: captures
-            ? 'Only real bank messages are kept. One-time passwords are dropped, and everything is encrypted on your phone.'
-            : 'Your key stays in this phone\'s secure storage, and what the app saves here is encrypted. Nothing goes anywhere but your own server.',
+            ? 'Only real bank messages are kept. One-time passwords are dropped, and your sign-in stays in this phone\'s secure storage.'
+            : 'Your sign-in stays in this phone\'s secure storage, and what the app saves here is encrypted. Nothing goes anywhere but your Trace account.',
         visual: _PrivacyVisual(captures: captures),
       ),
       (

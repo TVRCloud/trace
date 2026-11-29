@@ -17,7 +17,7 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <application
-        android:label="Expense Companion"
+        android:label="Trace"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
@@ -63,7 +63,7 @@
             android:name=".capture.BankNotificationListener"
             android:enabled="false"
             android:exported="true"
-            android:label="Expense Companion bank notifications"
+            android:label="Trace bank notifications"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

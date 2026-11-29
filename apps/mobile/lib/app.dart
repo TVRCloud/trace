@@ -38,15 +38,15 @@ class _AppScrollBehavior extends MaterialScrollBehavior {
 /// Follows the system light/dark setting unless the user picked one in
 /// Settings > Appearance. [showSplash] draws the launch
 /// splash over the first screen (main turns it on; tests leave it off).
-class ExpenseCompanionApp extends ConsumerStatefulWidget {
-  const ExpenseCompanionApp({super.key, this.showSplash = false});
+class TraceApp extends ConsumerStatefulWidget {
+  const TraceApp({super.key, this.showSplash = false});
   final bool showSplash;
 
   @override
-  ConsumerState<ExpenseCompanionApp> createState() => _ExpenseCompanionAppState();
+  ConsumerState<TraceApp> createState() => _TraceAppState();
 }
 
-class _ExpenseCompanionAppState extends ConsumerState<ExpenseCompanionApp> {
+class _TraceAppState extends ConsumerState<TraceApp> {
   late final AppLifecycleListener _lifecycle;
   late bool _splash = widget.showSplash;
 

@@ -13,28 +13,28 @@ List<String> oemSteps(String manufacturer) {
   final m = manufacturer.toLowerCase();
   if (m.contains('xiaomi') || m.contains('redmi') || m.contains('poco')) {
     return const [
-      'Settings > Apps > Manage apps > Expense Companion > Autostart: turn on.',
+      'Settings > Apps > Manage apps > Trace > Autostart: turn on.',
       'Same screen > Battery saver: choose "No restrictions".',
-      'In Recents, pull down on Expense Companion to lock it.',
+      'In Recents, pull down on Trace to lock it.',
     ];
   }
   if (m.contains('samsung')) {
     return const [
-      'Settings > Battery > Background usage limits: remove Expense Companion from "Sleeping apps" and "Deep sleeping apps".',
+      'Settings > Battery > Background usage limits: remove Trace from "Sleeping apps" and "Deep sleeping apps".',
       'Add it to "Never sleeping apps".',
-      'Settings > Apps > Expense Companion > Battery: choose "Unrestricted".',
+      'Settings > Apps > Trace > Battery: choose "Unrestricted".',
     ];
   }
   if (m.contains('oneplus') || m.contains('oppo') || m.contains('realme')) {
     return const [
-      'Settings > Apps > Expense Companion > Battery usage: allow background activity.',
-      'Turn off "Optimise battery use" for Expense Companion.',
+      'Settings > Apps > Trace > Battery usage: allow background activity.',
+      'Turn off "Optimise battery use" for Trace.',
     ];
   }
   if (m.contains('vivo') || m.contains('iqoo')) {
-    return const ['Settings > Battery > Background power consumption: allow Expense Companion high background power use.'];
+    return const ['Settings > Battery > Background power consumption: allow Trace high background power use.'];
   }
-  return const ['Settings > Apps > Expense Companion > Battery: choose "Unrestricted".'];
+  return const ['Settings > Apps > Trace > Battery: choose "Unrestricted".'];
 }
 
 class BatteryScreen extends ConsumerWidget {
