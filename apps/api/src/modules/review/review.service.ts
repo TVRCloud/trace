@@ -86,9 +86,18 @@ export async function resolveCapture(d1: D1Database, userId: string, id: string,
     note: null,
   });
   if (!created.ok) return created;
+  // Only a newly made transaction: an existing id (even your own) would skip the
+  // account checks in createTransaction and relink a row that isn't this one.
+  if (!created.created) return { ok: false as const, error: { kind: "ID_TAKEN" as const } };
   await db.batch([
-    db.update(transactions).set({ source: capture.channel, reviewStatus: "confirmed", captureId: capture.id }).where(eq(transactions.id, created.value.id)),
-    db.update(captures).set({ status: "resolved", transactionId: created.value.id, accountId: input.accountId, updatedAt: Date.now() }).where(eq(captures.id, id)),
+    db
+      .update(transactions)
+      .set({ source: capture.channel, reviewStatus: "confirmed", captureId: capture.id })
+      .where(and(eq(transactions.id, created.value.id), eq(transactions.userId, userId))),
+    db
+      .update(captures)
+      .set({ status: "resolved", transactionId: created.value.id, accountId: input.accountId, updatedAt: Date.now() })
+      .where(and(eq(captures.id, id), eq(captures.userId, userId))),
     ...(input.rememberDigits && capture.last4?.length === 4
       ? [db.insert(accountMatchDigits).values({ accountId: input.accountId, userId, digits: capture.last4 }).onConflictDoNothing()]
       : []),

@@ -63,7 +63,7 @@ const resolve = createRoute({
   path: "/review/captures/{id}/resolve",
   summary: "Make the transaction for a message that couldn't be matched",
   request: { params: idParam, body: json(resolveCaptureSchema) },
-  responses: { 200: { description: "Created", ...json(anyObject) }, ...errorResponses(400, 401, 403, 404) },
+  responses: { 200: { description: "Created", ...json(anyObject) }, ...errorResponses(400, 401, 403, 404, 409) },
 });
 
 const discard = createRoute({
@@ -100,6 +100,7 @@ export const reviewRoutes = router
     if (result.ok) return c.json(result.value as Record<string, unknown>, 200);
     if (result.error === "NOT_FOUND") return c.json(notFound("message"), 404);
     if (result.error.kind === "INVALID") return c.json(errorBody(ErrorCode.VALIDATION_ERROR, "Some details are missing or not valid.", result.error.issues), 400);
+    if (result.error.kind === "ID_TAKEN") return c.json(errorBody(ErrorCode.CONFLICT, "Something went wrong saving this. Please try again."), 409);
     return c.json(notFound("message"), 404);
   })
   .openapi(discard, async (c) => {
