@@ -1,0 +1,24 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+describe("security headers", () => {
+  const headers = read("../../public/_headers");
+
+  it("allows the inline theme script in index.html by hash", () => {
+    const html = read("../../index.html");
+    const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    expect(inline).toHaveLength(1);
+    const hash = createHash("sha256").update(inline[0]![1]!).digest("base64");
+    expect(headers).toContain(`'sha256-${hash}'`);
+  });
+
+  it("sets the baseline headers", () => {
+    for (const name of ["Content-Security-Policy", "X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Strict-Transport-Security"]) {
+      expect(headers).toContain(`${name}:`);
+    }
+    expect(headers).toContain("frame-ancestors 'none'");
+  });
+});
