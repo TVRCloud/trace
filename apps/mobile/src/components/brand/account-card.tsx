@@ -20,7 +20,7 @@ const NETWORK_MARK = { visa: "VISA", mastercard: "mastercard", amex: "AMEX", rup
  * icon otherwise; name and balance at the foot. Fills the width it's given,
  * at a bank card's proportions.
  */
-export function CardFace({ account, style }: { account: Face; style?: ViewStyle }) {
+export function AccountCard({ account, style }: { account: Face; style?: ViewStyle }) {
   const { size, onLayout } = useLayoutSize();
   const [from, to] = faceColors(account);
   const plastic = isPlastic(account.type);
@@ -94,7 +94,7 @@ export function CardFace({ account, style }: { account: Face; style?: ViewStyle 
 }
 
 const styles = StyleSheet.create({
-  card: { width: "100%", aspectRatio: 1.586, padding: space.gutter, justifyContent: "space-between" },
+  card: { width: "100%", aspectRatio: 188 / 120, padding: space.gutter, justifyContent: "space-between" },
   top: { flexDirection: "row", alignItems: "center", gap: space.s },
   spacer: { flex: 1 },
   foot: { gap: 2 },

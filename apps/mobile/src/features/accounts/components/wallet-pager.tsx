@@ -5,7 +5,7 @@ import { type LayoutChangeEvent, Pressable, StyleSheet, View } from "react-nativ
 import Animated, { type SharedValue, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useTheme } from "@/hooks/use-theme";
 import { Haptics } from "@/lib/haptics";
-import { CardFace } from "./card-face";
+import { AccountCard } from "@/components/brand/account-card";
 
 const PEEK = 0.86;
 
@@ -111,7 +111,7 @@ function WalletCard({
         onPress={onPress}
         onLongPress={onLongPress}
       >
-        <CardFace account={account} />
+        <AccountCard account={account} />
       </Pressable>
     </Animated.View>
   );

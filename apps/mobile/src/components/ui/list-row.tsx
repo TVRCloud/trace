@@ -1,42 +1,70 @@
-import { radii, sizes, space } from "@trace/ui-tokens";
+import { space } from "@trace/ui-tokens";
 import { ChevronRight, type LucideIcon } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "@/hooks/use-theme";
-import { withAlpha } from "@/utils/with-alpha";
-import { Squircle } from "./squircle";
+import { RowIcon } from "./row-icon";
 import { Text } from "./text";
 
-/** A tappable row: round tinted icon, title, optional detail, chevron (original ListRow / RowIcon). */
-export function ListRow({ icon: Icon, tint, title, detail, onPress }: { icon: LucideIcon; tint: string; title: string; detail?: string; onPress: () => void }) {
-  const { c } = useTheme();
+/**
+ * A row inside a GroupedSection (old ListRow): round tinted icon, title
+ * (17/500), optional subtitle, optional value, chevron. Min height 52.
+ */
+export function ListRow({
+  icon,
+  tint,
+  title,
+  detail,
+  value,
+  trailing,
+  destructive = false,
+  chevron = true,
+  onPress,
+}: {
+  icon?: LucideIcon;
+  tint?: string;
+  title: string;
+  detail?: string;
+  value?: string;
+  trailing?: ReactNode;
+  destructive?: boolean;
+  chevron?: boolean;
+  onPress?: () => void;
+}) {
+  const { c, dark } = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={detail ? `${title}, ${detail}` : title}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={[title, detail, value].filter(Boolean).join(", ")}
       onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: dark ? "#FFFFFF14" : "#1111130D" }]}
     >
-      {({ pressed }) => (
-        <Squircle radius={radii.row} fill={pressed ? c.card2 : c.card} style={styles.row}>
-      <View style={[styles.icon, { backgroundColor: withAlpha(tint, 0.15) }]}>
-        <Icon size={20} color={tint} strokeWidth={2.2} />
-      </View>
+      {icon ? <RowIcon icon={icon} color={tint ?? c.ink3} /> : null}
       <View style={styles.text}>
-        <Text variant="headline">{title}</Text>
+        <Text variant="body" numberOfLines={2} style={[styles.title, destructive && { color: c.expense, textAlign: "center" }]}>
+          {title}
+        </Text>
         {detail ? (
-          <Text variant="footnote" tone="ink2">
+          <Text variant="footnote" tone="ink3" numberOfLines={2}>
             {detail}
           </Text>
         ) : null}
       </View>
-      <ChevronRight size={20} color={c.ink3} />
-        </Squircle>
-      )}
+      {value ? (
+        <Text variant="body" tone="ink3" numberOfLines={1} style={styles.value}>
+          {value}
+        </Text>
+      ) : null}
+      {trailing}
+      {onPress && chevron && !destructive ? <ChevronRight size={22} color={c.ink3} /> : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: space.m, padding: space.gutter, minHeight: sizes.tile + space.gutter * 2 },
-  icon: { width: sizes.tile, height: sizes.tile, borderRadius: sizes.tile / 2, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 52, paddingHorizontal: space.gutter, paddingVertical: space.s },
   text: { flex: 1, gap: 2 },
+  title: { fontFamily: "Inter-Medium" },
+  value: { maxWidth: 180 },
 });

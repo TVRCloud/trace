@@ -30,14 +30,14 @@ export function SegmentedControl<T extends string>({
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.track, { backgroundColor: c.card2 }]}
-      onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width - 8)}
+      style={[styles.track, { backgroundColor: dark ? c.card : c.card2 }]}
+      onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width - 6)}
     >
       {width > 0 && (
         <Animated.View
           style={[
             styles.thumb,
-            { width: segment, backgroundColor: dark ? c.toast : c.card },
+            { width: segment, backgroundColor: dark ? fixed.segmentThumbDark : c.card },
             !dark && styles.thumbShadow,
             thumb,
           ]}
@@ -56,7 +56,7 @@ export function SegmentedControl<T extends string>({
               onChange(o.value);
             }}
           >
-            <Text variant={selected ? "subhead" : "bodySm"} tone={selected ? "ink" : "ink2"}>
+            <Text variant="caption" tone={selected ? "ink" : "ink2"} style={styles.label} numberOfLines={1}>
               {o.label}
             </Text>
           </Pressable>
@@ -67,8 +67,10 @@ export function SegmentedControl<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: "row", padding: 4, borderRadius: radii.pill, minHeight: 48 },
-  thumb: { position: "absolute", top: 4, bottom: 4, left: 4, borderRadius: radii.pill },
-  thumbShadow: { shadowColor: fixed.nearBlack, shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  option: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 40 },
+  // Old SegmentedPills: track padding 3, segments 40 tall, 13/700 labels.
+  track: { flexDirection: "row", padding: 3, borderRadius: radii.pill },
+  thumb: { position: "absolute", top: 3, bottom: 3, left: 3, borderRadius: radii.pill },
+  thumbShadow: { shadowColor: "#000000", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  option: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 40, paddingHorizontal: 10, paddingVertical: 8 },
+  label: { fontFamily: "Inter-Bold" },
 });

@@ -103,6 +103,8 @@ export const fixed = {
   glowEmber: "#E58A4B",
   /** Cool light in the opposite corner. */
   glowSlate: "#6E7380",
+  /** The segmented switch's thumb in dark mode (old AppFixed.segmentThumbDark). */
+  segmentThumbDark: "#3A3A3F",
 } as const;
 
 /** Brand gradient (onboarding, splash, the brand mark). Same in both themes. */

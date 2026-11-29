@@ -1,14 +1,17 @@
 import { formatMoney } from "@trace/shared/money";
 import { type Overview, comparisonText } from "@trace/shared/overview";
-import { fixed, hero, radii, space } from "@trace/ui-tokens";
-import { TrendingDown, TrendingUp } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { space } from "@trace/ui-tokens";
+import { Eye, EyeOff, TrendingDown, TrendingUp } from "lucide-react-native";
+import { useState } from "react";
 import { type GestureResponderEvent, type LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
 import { HeroCard } from "@/components/brand/hero-card";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/text";
+import { useTheme } from "@/hooks/use-theme";
 import { Haptics } from "@/lib/haptics";
-import { moneyText } from "@/theme/typography";
+import { moneyText, textStyle } from "@/theme/typography";
 import { withAlpha } from "@/utils/with-alpha";
+import { useHideAmounts } from "../hooks/use-hide-amounts";
 import { usePeriodChoice } from "../hooks/use-period-choice";
 
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -18,25 +21,38 @@ const dayName = (date: string) => {
   const d = new Date(`${date}T00:00:00Z`);
   return `${SHORT_DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${SHORT_MONTHS[d.getUTCMonth()]}`;
 };
+const BARS_H = 92;
 
-/**
- * The Overview hero (old OverviewHero): spent this week or month with the
- * switch, the comparison in words, 92-tall day bars you can scrub (a tick per
- * new bar, "Sat 28 Nov: ₹X spent"), then Came in, A usual day and Balance.
- */
+/** The Overview hero (old OverviewHero), measured from the old app. */
 export function OverviewHero({ overview, balance }: { overview: Overview; balance: number }) {
+  return (
+    <HeroCard>
+      <Body overview={overview} balance={balance} />
+    </HeroCard>
+  );
+}
+
+function Body({ overview, balance }: { overview: Overview; balance: number }) {
+  const { c } = useTheme(); // dark: the hero always uses the dark colours
   const [period, setPeriod] = usePeriodChoice();
+  const [hidden, toggleHidden] = useHideAmounts();
   const [picked, setPicked] = useState<number | null>(null);
-  const width = useRef(0);
+  const [chartW, setChartW] = useState(0);
   const p = period === "week" ? overview.week : overview.month;
   const max = Math.max(1, ...p.days.map((d) => d.spent));
   const less = p.spent < p.previousSpent;
-  const caption = comparisonText(p, period, (x) => formatMoney(x, { whole: true }));
+  const money = (x: number) => (hidden ? "••••" : formatMoney(x, { whole: true }));
   const pickedDay = picked === null ? undefined : p.days[picked];
+  const caption = pickedDay ? `${dayName(pickedDay.date)}: ${money(pickedDay.spent)} spent` : hidden ? "Amounts hidden" : comparisonText(p, period, (x) => formatMoney(x, { whole: true }));
+  const gap = period === "week" ? 14 : 3;
+  const n = p.days.length;
+  const slot = chartW / n;
+  const barW = Math.max(3, Math.min(40, slot - gap));
+  const ink = c.ink.slice(0, 7);
 
   const scrub = (e: GestureResponderEvent) => {
-    if (!width.current) return;
-    const i = Math.max(0, Math.min(p.days.length - 1, Math.floor((e.nativeEvent.locationX / width.current) * p.days.length)));
+    if (!chartW) return;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((e.nativeEvent.locationX / chartW) * n)));
     if (i !== picked) {
       Haptics.select();
       setPicked(i);
@@ -44,101 +60,124 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
   };
 
   return (
-    <HeroCard padding={space.l}>
-      <View style={styles.top}>
-        <Text variant="footnote" style={{ color: hero.ink2 }}>
-          {period === "week" ? "Spent this week" : "Spent this month"}
-        </Text>
-        <View accessibilityRole="radiogroup" style={[styles.switch, { backgroundColor: withAlpha(fixed.white, 0.08) }]}>
-          {(["week", "month"] as const).map((x) => (
-            <Pressable
-              key={x}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: period === x }}
-              onPress={() => {
-                Haptics.select();
-                setPicked(null);
-                setPeriod(x);
-              }}
-              style={[styles.option, period === x && { backgroundColor: hero.ink }]}
-            >
-              <Text variant="caption" style={{ color: period === x ? hero.gradient[1] : hero.ink2, fontFamily: "Inter-SemiBold" }}>
-                {x === "week" ? "Week" : "Month"}
-              </Text>
-            </Pressable>
-          ))}
+    <View>
+      <View style={styles.header}>
+        <Text style={[textStyle("subhead"), { color: c.ink2, flex: 1 }]}>{period === "week" ? "Spent this week" : "Spent this month"}</Text>
+        <View style={styles.pills}>
+          <SegmentedControl
+            options={[
+              { value: "week", label: "Week" },
+              { value: "month", label: "Month" },
+            ]}
+            value={period}
+            onChange={(v) => {
+              setPicked(null);
+              setPeriod(v);
+            }}
+          />
         </View>
       </View>
-      <Text style={[moneyText(52), { color: hero.ink, marginTop: space.s }]} numberOfLines={1} adjustsFontSizeToFit>
-        {formatMoney(p.spent, { whole: true })}
-      </Text>
-      <View style={styles.caption} accessibilityLiveRegion="polite">
-        {!pickedDay && p.spent !== p.previousSpent && (p.spent || p.previousSpent) ? (
-          less ? <TrendingDown size={16} color={fixed.glowGold} /> : <TrendingUp size={16} color={hero.ink2} />
-        ) : null}
-        <Text variant="footnote" style={{ color: pickedDay ? hero.ink : less ? fixed.glowGold : hero.ink2, flexShrink: 1 }}>
-          {pickedDay ? `${dayName(pickedDay.date)}: ${formatMoney(pickedDay.spent, { whole: true })} spent` : caption}
+
+      <View style={styles.figureRow}>
+        <Text style={[moneyText(52), { color: c.ink, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={hidden ? "Amount hidden" : undefined}>
+          {money(p.spent)}
         </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={hidden ? "Show amounts" : "Hide amounts"}
+          onPress={() => {
+            Haptics.select();
+            toggleHidden();
+          }}
+          style={[styles.eye, { backgroundColor: withAlpha(ink, 0.1) }]}
+        >
+          {hidden ? <EyeOff size={20} color={c.ink} /> : <Eye size={20} color={c.ink} />}
+        </Pressable>
+      </View>
+
+      <View style={styles.caption} accessibilityLiveRegion="polite">
+        {!pickedDay && !hidden && p.spent !== p.previousSpent && (p.spent || p.previousSpent) ? (
+          less ? <TrendingDown size={16} color={c.income} /> : <TrendingUp size={16} color={c.expense} />
+        ) : null}
+        <Text style={[textStyle("bodySm"), { color: pickedDay ? c.ink : c.ink2, fontFamily: pickedDay ? "Inter-SemiBold" : undefined, flexShrink: 1 }]}>{caption}</Text>
       </View>
 
       <View
         accessible
-        accessibilityLabel={`Daily spending, ${p.days.length} days. Touch and drag to hear each day.`}
-        onLayout={(e: LayoutChangeEvent) => (width.current = e.nativeEvent.layout.width)}
+        accessibilityLabel="Daily spending. Touch and drag to hear each day."
+        onLayout={(e: LayoutChangeEvent) => setChartW(e.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
         onResponderGrant={scrub}
         onResponderMove={scrub}
         onResponderRelease={() => setPicked(null)}
         onResponderTerminate={() => setPicked(null)}
-        style={styles.bars}
+        style={styles.chart}
       >
-        {p.days.map((d, i) => {
-          const isToday = d.date === overview.today;
-          const day = Number(d.date.slice(8));
-          const label = period === "week" ? LETTERS[new Date(`${d.date}T00:00:00Z`).getUTCDay()] : [1, 8, 15, 22, 29].includes(day) ? String(day) : "";
-          const fill = isToday ? hero.ink : picked === i ? withAlpha(fixed.white, 0.45) : withAlpha(fixed.white, 0.16);
-          return (
-            <View key={d.date} style={styles.barCol} pointerEvents="none">
-              <View style={styles.barTrack}>
-                <View style={{ height: d.future ? 4 : `${Math.max(4, (d.spent / max) * 100)}%`, backgroundColor: fill, borderRadius: 3 }} />
+        <View style={[styles.bars, { borderBottomColor: withAlpha(ink, 0.14) }]}>
+          {p.days.map((d, i) => {
+            const isToday = d.date === overview.today;
+            const lit = picked === null ? isToday : picked === i;
+            const stub = d.future || d.spent === 0;
+            const color = lit ? c.hero : stub ? withAlpha(ink, 0.14) : picked === null ? withAlpha(ink, 0.5) : withAlpha(ink, 0.14);
+            const h = stub ? 3 : Math.max(4, (d.spent / max) * (BARS_H - 4));
+            return (
+              <View key={d.date} style={styles.slot} pointerEvents="none">
+                <View style={{ width: slot ? barW : 3, height: h, backgroundColor: color, borderTopLeftRadius: Math.min(4, barW / 2), borderTopRightRadius: Math.min(4, barW / 2) }} />
               </View>
-              <Text variant="caption2" style={{ color: isToday ? hero.ink : withAlpha(hero.ink2, 0.7) }}>
+            );
+          })}
+        </View>
+        <View style={styles.labels} pointerEvents="none">
+          {p.days.map((d, i) => {
+            const isToday = d.date === overview.today;
+            const day = Number(d.date.slice(8));
+            const label = period === "week" ? LETTERS[new Date(`${d.date}T00:00:00Z`).getUTCDay()] : [1, 8, 15, 22, 29].includes(day) ? String(day) : "";
+            const strong = isToday || picked === i;
+            return (
+              <Text key={d.date} numberOfLines={1} style={[textStyle("caption2"), styles.label, { color: strong ? c.ink : c.ink3, fontFamily: isToday ? "Inter-Bold" : undefined }]}>
                 {label}
               </Text>
-            </View>
-          );
-        })}
+            );
+          })}
+        </View>
       </View>
 
-      <View style={[styles.stats, { borderTopColor: withAlpha(fixed.white, 0.1) }]}>
-        {[
-          ["Came in", p.income],
-          ["A usual day", overview.month.usualDay],
-          ["Balance", balance],
-        ].map(([label, value]) => (
-          <View key={label as string} style={styles.stat}>
-            <Text variant="caption" style={{ color: hero.ink2 }}>
+      <View style={[styles.divider, { backgroundColor: withAlpha(ink, 0.12) }]} />
+      <View style={styles.stats}>
+        {(
+          [
+            ["Came in", p.income, c.income],
+            ["A usual day", overview.month.usualDay, overview.month.usualDay ? c.ink : c.ink3],
+            ["Balance", balance, c.ink],
+          ] as const
+        ).map(([label, value, color], i) => (
+          <View key={label} style={[styles.stat, i > 0 && { borderLeftWidth: 1, borderLeftColor: withAlpha(ink, 0.12), paddingLeft: 12 }, i < 2 && { paddingRight: 12 }]}>
+            <Text variant="footnote" tone="ink2" numberOfLines={1}>
               {label}
             </Text>
-            <Text style={[moneyText(16, 600), { color: hero.ink }]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(value as number, { whole: true })}
+            <Text style={[moneyText(17), { color, marginTop: 2 }]} numberOfLines={1} adjustsFontSizeToFit>
+              {money(value)}
             </Text>
           </View>
         ))}
       </View>
-    </HeroCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  switch: { flexDirection: "row", borderRadius: radii.pill, padding: 2 },
-  option: { minHeight: 32, paddingHorizontal: space.m, borderRadius: radii.pill, justifyContent: "center" },
-  caption: { flexDirection: "row", alignItems: "center", gap: space.xs, marginTop: space.xs },
-  bars: { flexDirection: "row", height: 92 + 18, gap: 3, marginTop: space.l },
-  barCol: { flex: 1, alignItems: "center", gap: 4 },
-  barTrack: { flex: 1, width: "100%", justifyContent: "flex-end" },
-  stats: { flexDirection: "row", gap: space.m, marginTop: space.l, paddingTop: space.m, borderTopWidth: StyleSheet.hairlineWidth },
-  stat: { flex: 1, gap: 2 },
+  header: { flexDirection: "row", alignItems: "center", gap: space.s },
+  pills: { width: 160 },
+  figureRow: { flexDirection: "row", alignItems: "center", gap: space.s, marginTop: space.m },
+  eye: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  caption: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: space.xs },
+  chart: { marginTop: space.l },
+  bars: { height: BARS_H, flexDirection: "row", alignItems: "flex-end", borderBottomWidth: 1 },
+  slot: { flex: 1, alignItems: "center", justifyContent: "flex-end" },
+  labels: { flexDirection: "row", marginTop: space.s },
+  label: { flex: 1, textAlign: "center" },
+  divider: { height: 1, marginTop: 16, marginBottom: 16 },
+  stats: { flexDirection: "row" },
+  stat: { flex: 1 },
 });

@@ -12,7 +12,7 @@ import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { useAccountSheet } from "../hooks/use-account-sheet";
 import { CardDetailFields } from "./card-detail-fields";
-import { CardFace } from "./card-face";
+import { AccountCard } from "@/components/brand/account-card";
 import { Swatches } from "./swatches";
 import { TypeTiles } from "./type-tiles";
 
@@ -59,7 +59,7 @@ export function AccountSheet() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.column}>
             <View style={[styles.preview, { shadowColor: preview.color ? undefined : c.ink }]}>
-              <CardFace account={preview} />
+              <AccountCard account={preview} />
             </View>
             <InlineMessage warn message={sheet.formError} />
             <TextField

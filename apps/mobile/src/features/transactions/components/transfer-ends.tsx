@@ -1,16 +1,15 @@
 import type { Account } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
-import { radii, space } from "@trace/ui-tokens";
-import { ArrowLeftRight } from "lucide-react-native";
+import { ArrowUpDown, ChevronsUpDown, Wallet } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
-import { Squircle } from "@/components/ui/squircle";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { Haptics } from "@/lib/haptics";
+import { textStyle } from "@/theme/typography";
 
-/** From and To cards with a swap button that turns half a circle each time (old TransferEnds). */
+/** From and To stacked (old TransferEnds): radius 18 cards, the swap button over the gap turning half a circle each time. */
 export function TransferEnds({
   accounts,
   from,
@@ -26,53 +25,64 @@ export function TransferEnds({
   onSwap: () => void;
   error?: string;
 }) {
-  const { c } = useTheme();
+  const { c, dark } = useTheme();
   const [turns, setTurns] = useState(0);
   const spin = useAnimatedStyle(() => ({ transform: [{ rotate: withTiming(`${turns * 180}deg`, { duration: 260 }) }] }));
   const card = (label: string, id: string, end: "accountId" | "toAccountId") => {
     const account = accounts.get(id);
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${account?.name ?? "choose account"}`} onPress={() => onPick(end)} style={styles.flex}>
-        {({ pressed }) => (
-          <Squircle radius={radii.lg} fill={pressed ? c.card2 : c.card} stroke={end === "toAccountId" && error ? c.expense : undefined} strokeWidth={1.5} style={styles.card}>
-            <Text variant="caption" tone="ink2">
-              {label}
-            </Text>
-            <Text variant="headline" numberOfLines={1}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${account?.name ?? "choose account"}`}
+        onPress={() => onPick(end)}
+        style={({ pressed }) => [styles.card, { backgroundColor: dark ? c.card2 : c.card, borderColor: end === "toAccountId" && error ? c.expense : c.line2, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+      >
+        <Wallet size={20} color={c.ink2} />
+        <View style={styles.flex}>
+          <Text variant="footnote" tone="ink3">
+            {label}
+          </Text>
+          <View style={styles.nameRow}>
+            <Text style={[textStyle("subhead"), { color: c.ink, flexShrink: 1 }]} numberOfLines={1}>
               {account?.name ?? "Choose account"}
             </Text>
             {account ? (
-              <Text variant="footnote" tone="ink2">
+              <Text variant="footnote" tone="ink3">
                 {formatMoney(account.balance)}
               </Text>
             ) : null}
-          </Squircle>
-        )}
+          </View>
+        </View>
+        <ChevronsUpDown size={16} color={c.ink3} />
       </Pressable>
     );
   };
   return (
-    <View style={styles.wrap}>
-      <View style={styles.row}>
+    <View>
+      <View style={styles.stack}>
         {card("From", from, "accountId")}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Swap accounts"
-          onPress={() => {
-            Haptics.select();
-            setTurns((t) => t + 1);
-            onSwap();
-          }}
-          style={[styles.swap, { backgroundColor: c.card2 }]}
-        >
-          <Animated.View style={spin}>
-            <ArrowLeftRight size={20} color={c.ink} />
-          </Animated.View>
-        </Pressable>
         {card("To", to, "toAccountId")}
+        <View style={styles.swapLayer} pointerEvents="box-none">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Swap accounts"
+            onPress={() => {
+              Haptics.select();
+              setTurns((t) => t + 1);
+              onSwap();
+            }}
+            style={styles.swapTap}
+          >
+            <View style={[styles.swap, { backgroundColor: c.bg, borderColor: c.line2 }]}>
+              <Animated.View style={spin}>
+                <ArrowUpDown size={18} color={c.ink} />
+              </Animated.View>
+            </View>
+          </Pressable>
+        </View>
       </View>
       {error ? (
-        <Text variant="footnote" tone="expense">
+        <Text variant="footnote" tone="expense" style={{ marginTop: 8 }}>
           {error}
         </Text>
       ) : null}
@@ -81,9 +91,11 @@ export function TransferEnds({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space.s },
-  row: { flexDirection: "row", alignItems: "center", gap: space.s },
+  stack: { gap: 8 },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18, borderWidth: 1, minHeight: 60 },
   flex: { flex: 1 },
-  card: { padding: space.gutter, gap: 2, minHeight: 88 },
-  swap: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  nameRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
+  swapLayer: { position: "absolute", top: 0, bottom: 0, right: 56, justifyContent: "center" },
+  swapTap: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  swap: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center" },
 });

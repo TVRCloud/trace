@@ -5,7 +5,7 @@ import { Squircle } from "@/components/ui/squircle";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { Haptics } from "@/lib/haptics";
-import { ACCOUNT_ICONS } from "./account-visuals";
+import { ACCOUNT_ICONS } from "@/components/brand/account-visuals";
 
 /** Type tiles (old sheet): three across, two at large text. */
 export function TypeTiles({ value, onChange }: { value: AccountType; onChange: (type: AccountType) => void }) {

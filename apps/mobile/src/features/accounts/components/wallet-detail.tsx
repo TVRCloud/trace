@@ -7,7 +7,7 @@ import { Squircle } from "@/components/ui/squircle";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { withAlpha } from "@/utils/with-alpha";
-import { accountHex } from "./account-visuals";
+import { accountHex } from "@/components/brand/account-visuals";
 import { CardUsageBar } from "./card-usage-bar";
 
 const comingSoon = (what: string) => Alert.alert("Coming soon", `${what} arrives with a later update.`);

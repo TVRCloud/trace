@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/hooks/use-theme";
 import { moneyText } from "@/theme/typography";
-import { ACCOUNT_ICONS, accountHex } from "./account-visuals";
+import { ACCOUNT_ICONS, accountHex } from "@/components/brand/account-visuals";
 
 /**
  * One account (old _AccountRow): round tinted icon, name, type with last

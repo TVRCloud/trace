@@ -6,6 +6,7 @@ import { capture } from "trace-capture";
 import { LargeTitleScreen } from "@/components/layout/large-title-screen";
 import { Button } from "@/components/ui/button";
 import { InlineMessage } from "@/components/ui/inline-message";
+import { GroupedSection } from "@/components/ui/grouped-section";
 import { ListRow } from "@/components/ui/list-row";
 import { Squircle } from "@/components/ui/squircle";
 import { Text } from "@/components/ui/text";
@@ -144,7 +145,9 @@ export function CaptureScreen() {
         ) : null}
 
         {!s.batteryUnrestricted && (s.smsEnabled || s.notificationEnabled) ? (
-          <ListRow icon={BatteryCharging} tint={rowColors.amber} title="Let Trace run in the background" detail="So payments arrive even when the app is closed" onPress={module.openBatterySettings} />
+          <GroupedSection>
+            <ListRow icon={BatteryCharging} tint={rowColors.amber} title="Let Trace run in the background" detail="So payments arrive even when the app is closed" onPress={module.openBatterySettings} />
+          </GroupedSection>
         ) : null}
 
         <Squircle radius={radii.lg} fill={c.card} style={styles.card}>
