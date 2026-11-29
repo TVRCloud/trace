@@ -2,7 +2,7 @@
 
 Where Trace stands and what's next. Written so a new Claude session (or person) can pick up the work without the old chat. Read this after `CLAUDE.md`, then the guidelines in `docs/guidelines/`.
 
-Last updated: 2026-11-29. **The Android app is now Flutter** (ADR 0026): the Expo app is deleted and `apps/mobile` is the Flutter app, converted to the Trace API on `develop` (not shipped yet). Production still runs release v0.9.0 and the old Expo APK.
+Last updated: 2026-11-29, at release **v0.10.0** (`main` at `7706824`). v0.10.0 is deployed (Phase 1 money features, migrations 0004 to 0006) and the first Flutter APK is built: `trace-0.10.0-8.apk` (24 MB, build 8, above the Expo build 6, so an installed Expo app can update in place). The Flutter app has still never been run on a phone.
 
 **Keep this file current:** update it in the same commit as any change that moves the project, and before every ship (`CLAUDE.md` rule).
 
@@ -28,7 +28,7 @@ Last updated: 2026-11-29. **The Android app is now Flutter** (ADR 0026): the Exp
 | Monorepo, CI, deploy, releases | Live | ADR 0001, 0011, 0013; `.github/workflows/` |
 | Auth (email + password), hardened sessions | Live | ADR 0014–0016; Bruno `auth/` |
 | Web landing, sign-in/up, navigation shell | Live | `apps/web` |
-| Mobile (Flutter, ADR 0026): splash, tour, sign-in/up (two looks, admin switch), Overview, Transactions, Accounts, Budgets, credit cards, Review, Settings and categories, in-app update | On `develop`, not shipped, never run on a phone | `apps/mobile` |
+| Mobile (Flutter, ADR 0026): splash, tour, sign-in/up (two looks, admin switch), Overview, Transactions, Accounts, Budgets, credit cards, Review, Settings and categories, in-app update | Shipped in v0.10.0; never run on a phone | `apps/mobile` |
 | Squircle corners (web CSS; mobile has its own Flutter shapes) | Done | `docs/guidelines/design.md` |
 | Logging, audit events, Sentry (api, web) | Live. Android Sentry went with Expo; the Flutter SDK is not set up yet | ADR 0019 |
 | App controls (sign-in look, screenshots) | Live | ADR 0020 |
@@ -64,7 +64,7 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 
 ## Open items and next steps
 
-0. **Flutter app on a phone (blocks shipping):** the conversion has only been checked by `flutter analyze`, `flutter test` and Kotlin unit tests. Before "ship": build a debug APK against the local API (`flutter run --dart-define=API_URL=http://10.0.2.2:8787`), sign in, and walk Overview, Transactions (add, edit, delete, undo), Accounts, Budgets, credit cards, Review, Settings, categories, sign out. Then run the Bruno folders on Local. Watch the first release build: the Flutter CI workflow has never run.
+0. **Flutter app on a phone (blocks shipping):** the conversion has only been checked by `flutter analyze`, `flutter test` and Kotlin unit tests. Before "ship": build a debug APK against the local API (`flutter run --dart-define=API_URL=http://10.0.2.2:8787`), sign in, and walk Overview, Transactions (add, edit, delete, undo), Accounts, Budgets, credit cards, Review, Settings, categories, sign out. Then run the Bruno folders on Local. The first Flutter release build ran green (v0.10.0). Install `trace-0.10.0-8.apk` (or update from the Expo app through Check for updates) and walk the screens.
 0b. **Package id and update path:** the Flutter APK uses `com.trace.app` with the same signing key as the Expo APK, so the installed app should update in place (sign in again). Confirm on the first update.
 0c. **Removed for lack of a Trace backend** (come back as each backend ships, in this order of likely value): on-device SMS parser (port `packages/sms-parser` to Kotlin or Dart: until then every capture lands in Review as low confidence), recurring and subscriptions, bills, goals, loans, envelopes, tax, forecast, net worth page, investments, sinking funds, analytics, weekly review, rules (auto-category), notifications and phone alerts, Left today and Spent widgets, spend limit and streak, CSV export and import, backup, household, bank sync, Munshi. The old code is in git history (commit before `f58da24`) and in `../expense-tracker-mobile`.
 0d. **Sentry for Android:** add `sentry_flutter` (ADR 0019 adapter) and upload Dart symbols; the CI keeps symbols 30 days as an artifact meanwhile.
