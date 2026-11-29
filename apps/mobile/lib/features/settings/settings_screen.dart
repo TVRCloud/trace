@@ -26,7 +26,6 @@ import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import 'preference_rows.dart';
 import '../update/update_sheet.dart';
-import '../../core/telemetry/reporter.dart';
 
 /// Counts shown as row values; refreshed when a sub-screen closes.
 final bankAppsCountProvider = FutureProvider.autoDispose<int>(
@@ -357,8 +356,6 @@ class SettingsScreen extends ConsumerWidget {
           children: [
             ListRow(leading: const RowIcon(Icons.person_rounded), title: 'Name', value: user?.name ?? '—'),
             ListRow(leading: const RowIcon(Icons.alternate_email_rounded), title: 'Email', value: user?.email ?? '—'),
-            if (user?.isAdmin ?? false)
-              ListRow(leading: const RowIcon(Icons.shield_rounded, color: RowColors.indigo), title: 'Role', value: 'Admin'),
             ListRow(leading: const RowIcon(Icons.dns_rounded), title: 'Server', value: creds?.host ?? 'Not signed in'),
           ],
         ),
@@ -370,18 +367,6 @@ class SettingsScreen extends ConsumerWidget {
               : 'No analytics. If the app crashes, a report with no personal data is sent so the bug can be fixed.',
           children: [
             if (caps.apkUpdate) _UpdateRow(onOpen: () => showUpdateSheet(context)),
-            if (ref.watch(signedInUserProvider)?.isAdmin ?? false)
-              ListRow(
-                leading: const RowIcon(Icons.bug_report_rounded, color: RowColors.amber),
-                title: 'Send a test error',
-                subtitle: 'Admin only: checks that crash reports reach Sentry',
-                onTap: () {
-                  reportError(StateError('Test error from the admin row'), StackTrace.current, where: 'settings.test_error');
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(telemetryOn ? 'Test error sent.' : 'Not sent: only release builds report.')),
-                  );
-                },
-              ),
             if (kDebugMode)
               ListRow(
                 leading: const RowIcon(Icons.palette_rounded, color: RowColors.purple),
@@ -465,11 +450,6 @@ class _ProfileHeader extends ConsumerWidget {
                   maxLines: big ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (user?.isAdmin ?? false)
-                  const Padding(
-                    padding: EdgeInsets.only(top: AppSpace.s),
-                    child: StatusPill(icon: Icons.shield_rounded, label: 'Admin'),
-                  ),
               ],
             );
             final figures = <Widget>[

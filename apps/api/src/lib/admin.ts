@@ -51,11 +51,31 @@ export function appOrigin(betterAuthUrl: string): string {
   return new URL(betterAuthUrl).origin;
 }
 
+/**
+ * True when [origin] is the web app's origin. Against a local API (a
+ * BETTER_AUTH_URL on localhost) any localhost port counts, because Vite moves
+ * to the next port when 5173 is busy; production accepts the one exact origin.
+ */
+export function isAppOrigin(origin: string | undefined, betterAuthUrl: string): boolean {
+  if (!origin) return false;
+  const expected = appOrigin(betterAuthUrl);
+  if (origin === expected) return true;
+  try {
+    const want = new URL(expected);
+    const got = new URL(origin);
+    const local = (h: string) => h === "localhost" || h === "127.0.0.1";
+    return want.protocol === "http:" && local(want.hostname) && got.protocol === "http:" && local(got.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export const requireSameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
   const origin = c.req.header("origin");
   const json = c.req.header("content-type")?.startsWith("application/json");
-  if (origin !== appOrigin(c.env.BETTER_AUTH_URL) || !json) {
-    log("warn", "admin.bad_origin", { path: c.req.path });
+  if (!isAppOrigin(origin, c.env.BETTER_AUTH_URL) || !json) {
+    // The origin is public information (a browser header); it says which address the request came from.
+    log("warn", "admin.bad_origin", { path: c.req.path, origin: origin ?? "none", expected: appOrigin(c.env.BETTER_AUTH_URL), json: !!json });
     return apiError(c, 403, ErrorCode.FORBIDDEN, "Admin changes can only be made from the Trace web app.");
   }
   await next();
