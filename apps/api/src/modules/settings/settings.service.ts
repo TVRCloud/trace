@@ -9,7 +9,7 @@ import { ensureUserSetup } from "../../lib/user-setup";
 export async function getSettings(d1: D1Database, userId: string): Promise<Settings> {
   await ensureUserSetup(d1, userId);
   const db = createDb(d1);
-  const [row, money] = await db.batch([
+  const [row, money] = await Promise.all([
     db.select().from(userSettings).where(eq(userSettings.userId, userId)),
     // Any money in the app locks the currency: an account with a balance, or any transaction.
     db.all<{ n: number }>(sql`

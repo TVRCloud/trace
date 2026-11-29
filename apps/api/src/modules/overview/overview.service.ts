@@ -17,7 +17,7 @@ export async function getOverview(d1: D1Database, userId: string): Promise<Overv
   const from = overviewStart(today, settings.weekStartsOn);
   const monthFrom = `${today.slice(0, 7)}-01`;
   const db = createDb(d1);
-  const [daily, byCategory, recent] = await db.batch([
+  const [daily, byCategory, recent] = await Promise.all([
     db.all<DailyTotal>(sql`
       select local_date as date,
              sum(case when type = 'expense' then amount else 0 end) as spent,
