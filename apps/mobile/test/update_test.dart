@@ -21,9 +21,19 @@ import 'helpers/harness.dart';
 final apkBytes = utf8.encode('pretend this is an apk');
 final apkSha = sha256.convert(apkBytes).toString();
 
-AppRelease release({int build = 11, String? sha, int size = 25 * 1024 * 1024}) =>
-    AppRelease(version: '1.1.0', build: build, notes: 'Faster Home.', sizeBytes: size, sha256: sha ?? apkSha);
-
+AppRelease release({
+  int build = 11,
+  String? sha,
+  int size = 25 * 1024 * 1024,
+}) => AppRelease(
+  version: '1.1.0',
+  build: build,
+  url:
+      'https://github.com/TVRCloud/trace/releases/download/v1.1.0/trace-1.1.0-$build.apk',
+  notes: 'Faster Home.',
+  sizeBytes: size,
+  sha256: sha ?? apkSha,
+);
 
 Future<SharedPreferences> prefs([Map<String, Object> v = const {}]) async {
   SharedPreferences.setMockInitialValues(v);
@@ -52,7 +62,8 @@ Future<Rig> rig({
 }) async {
   final dir = Directory.systemTemp.createTempSync('update_test');
   addTearDown(() => dir.deleteSync(recursive: true));
-  final native = FakeUpdateNative(canInstall: canInstall)..path = '${dir.path}/update.apk';
+  final native = FakeUpdateNative(canInstall: canInstall)
+    ..path = '${dir.path}/update.apk';
   final calls = <String>[];
   final c = ProviderContainer(
     overrides: [
@@ -65,12 +76,13 @@ Future<Rig> rig({
         if (sourceError != null) throw sourceError;
         return latest;
       }),
-      releaseUrlProvider.overrideWithValue(() async {
-        calls.add('url');
-        return 'https://objects.example.com/signed';
-      }),
-      downloaderProvider.overrideWithValue((url, path, onProgress, cancel) async {
-        calls.add('download');
+      downloaderProvider.overrideWithValue((
+        url,
+        path,
+        onProgress,
+        cancel,
+      ) async {
+        calls.add('download:$url');
         if (downloadError != null) throw downloadError;
         onProgress(0.5);
         File(path).writeAsBytesSync(downloaded ?? apkBytes);
@@ -90,7 +102,11 @@ class _Hops implements HttpClientAdapter {
   final seen = <String>[];
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<List<int>>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
     seen.add(options.uri.toString());
     final r = routes[options.uri.toString()];
     if (r == null) throw StateError('unexpected request ${options.uri}');
@@ -101,29 +117,68 @@ class _Hops implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-ResponseBody _redirect(String to) => ResponseBody.fromBytes(const [], 302, headers: {'location': [to]});
-ResponseBody _file() => ResponseBody.fromBytes(const [1, 2, 3], 200, headers: {'content-length': ['3']});
+ResponseBody _redirect(String to) => ResponseBody.fromBytes(
+  const [],
+  302,
+  headers: {
+    'location': [to],
+  },
+);
+ResponseBody _file() => ResponseBody.fromBytes(
+  const [1, 2, 3],
+  200,
+  headers: {
+    'content-length': ['3'],
+  },
+);
 
 void main() {
   group('download link checks', () {
-    bool ok(String u, {String? host}) => isAllowedDownloadUri(Uri.parse(u), serverHost: host);
+    bool ok(String u) => isAllowedDownloadUri(Uri.parse(u));
 
-    test('only https on the person\'s server or GitHub', () {
-      expect(ok('https://release-assets.githubusercontent.com/x?sig=1'), isTrue);
+    test('only https on GitHub', () {
+      expect(
+        ok('https://release-assets.githubusercontent.com/x?sig=1'),
+        isTrue,
+      );
       expect(ok('https://objects.githubusercontent.com/x'), isTrue);
       expect(ok('https://github.com/o/r/releases/download/v1/a.apk'), isTrue);
-      expect(ok('https://money.example.com/dl', host: 'money.example.com'), isTrue);
-      expect(ok('https://MONEY.example.com/dl', host: 'money.example.com'), isTrue);
+      expect(ok('https://GITHUB.com/o/r/releases/download/v1/a.apk'), isTrue);
     });
 
     test('everything else is refused', () {
-      expect(ok('http://objects.githubusercontent.com/x'), isFalse, reason: 'cleartext');
-      expect(ok('https://evil.example.org/a.apk'), isFalse, reason: 'unknown host');
-      expect(ok('https://githubusercontent.com.evil.org/a'), isFalse, reason: 'look-alike suffix');
+      expect(
+        ok('http://objects.githubusercontent.com/x'),
+        isFalse,
+        reason: 'cleartext',
+      );
+      expect(
+        ok('https://evil.example.org/a.apk'),
+        isFalse,
+        reason: 'unknown host',
+      );
+      expect(
+        ok('https://githubusercontent.com.evil.org/a'),
+        isFalse,
+        reason: 'look-alike suffix',
+      );
       expect(ok('https://notgithub.com/a'), isFalse, reason: 'look-alike');
-      expect(ok('https://user:pw@objects.githubusercontent.com/x'), isFalse, reason: 'credentials in link');
-      expect(ok('https://objects.githubusercontent.com:8443/x'), isFalse, reason: 'odd port');
-      expect(ok('https://10.0.0.5/a.apk', host: '10.0.0.5'), isFalse, reason: 'raw IP');
+      expect(
+        ok('https://user:pw@objects.githubusercontent.com/x'),
+        isFalse,
+        reason: 'credentials in link',
+      );
+      expect(
+        ok('https://objects.githubusercontent.com:8443/x'),
+        isFalse,
+        reason: 'odd port',
+      );
+      expect(ok('https://10.0.0.5/a.apk'), isFalse, reason: 'raw IP');
+      expect(
+        ok('https://api.trace.example.com/dl'),
+        isFalse,
+        reason: 'not the API either: the link is direct',
+      );
       expect(ok('file:///data/a.apk'), isFalse);
     });
 
@@ -131,38 +186,69 @@ void main() {
       final dir = Directory.systemTemp.createTempSync('dl');
       addTearDown(() => dir.deleteSync(recursive: true));
       final hops = _Hops({
-        'https://money.example.com/dl': () => _redirect('https://objects.githubusercontent.com/a?sig=1'),
+        'https://github.com/o/r/releases/download/v1/a.apk': () =>
+            _redirect('https://objects.githubusercontent.com/a?sig=1'),
         'https://objects.githubusercontent.com/a?sig=1': _file,
       });
       final dio = Dio()..httpClientAdapter = hops;
-      await downloadChecked(dio, 'https://money.example.com/dl', '${dir.path}/u.apk',
-          allowed: (u) => isAllowedDownloadUri(u, serverHost: 'money.example.com'), onProgress: (_) {});
-      expect(hops.seen, ['https://money.example.com/dl', 'https://objects.githubusercontent.com/a?sig=1']);
+      await downloadChecked(
+        dio,
+        'https://github.com/o/r/releases/download/v1/a.apk',
+        '${dir.path}/u.apk',
+        allowed: isAllowedDownloadUri,
+        onProgress: (_) {},
+      );
+      expect(hops.seen, [
+        'https://github.com/o/r/releases/download/v1/a.apk',
+        'https://objects.githubusercontent.com/a?sig=1',
+      ]);
       expect(File('${dir.path}/u.apk').readAsBytesSync(), [1, 2, 3]);
     });
 
     test('a redirect to cleartext or an unknown host is refused before it is requested', () async {
       final dir = Directory.systemTemp.createTempSync('dl');
       addTearDown(() => dir.deleteSync(recursive: true));
-      for (final bad in ['http://objects.githubusercontent.com/a', 'https://evil.example.org/a']) {
-        final hops = _Hops({'https://money.example.com/dl': () => _redirect(bad)});
+      for (final bad in [
+        'http://objects.githubusercontent.com/a',
+        'https://evil.example.org/a',
+      ]) {
+        final hops = _Hops({
+          'https://github.com/o/r/releases/download/v1/a.apk': () =>
+              _redirect(bad),
+        });
         final dio = Dio()..httpClientAdapter = hops;
         await expectLater(
-          downloadChecked(dio, 'https://money.example.com/dl', '${dir.path}/u.apk',
-              allowed: (u) => isAllowedDownloadUri(u, serverHost: 'money.example.com'), onProgress: (_) {}),
+          downloadChecked(
+            dio,
+            'https://github.com/o/r/releases/download/v1/a.apk',
+            '${dir.path}/u.apk',
+            allowed: isAllowedDownloadUri,
+            onProgress: (_) {},
+          ),
           throwsA(isA<UnsafeDownloadException>()),
         );
-        expect(hops.seen, ['https://money.example.com/dl'], reason: 'the bad hop was never fetched');
+        expect(hops.seen, [
+          'https://github.com/o/r/releases/download/v1/a.apk',
+        ], reason: 'the bad hop was never fetched');
       }
     });
 
     test('a redirect loop stops after a few hops', () async {
       final dir = Directory.systemTemp.createTempSync('dl');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final hops = _Hops({'https://money.example.com/dl': () => _redirect('https://money.example.com/dl')});
+      final hops = _Hops({
+        'https://money.example.com/dl': () =>
+            _redirect('https://money.example.com/dl'),
+      });
       final dio = Dio()..httpClientAdapter = hops;
       await expectLater(
-        downloadChecked(dio, 'https://money.example.com/dl', '${dir.path}/u.apk', allowed: (_) => true, onProgress: (_) {}),
+        downloadChecked(
+          dio,
+          'https://money.example.com/dl',
+          '${dir.path}/u.apk',
+          allowed: (_) => true,
+          onProgress: (_) {},
+        ),
         throwsA(isA<UnsafeDownloadException>()),
       );
       expect(hops.seen.length, 4);
@@ -192,14 +278,17 @@ void main() {
       }
     });
 
-    test('asked by the person: up to date says so, a failure says so', () async {
-      final r = await rig(latest: release(build: 10));
-      await r.update.check(force: true);
-      expect(r.state.phase, UpdatePhase.upToDate);
-      final bad = await rig(sourceError: Exception('offline'));
-      await bad.update.check(force: true);
-      expect(bad.state.phase, UpdatePhase.failed);
-    });
+    test(
+      'asked by the person: up to date says so, a failure says so',
+      () async {
+        final r = await rig(latest: release(build: 10));
+        await r.update.check(force: true);
+        expect(r.state.phase, UpdatePhase.upToDate);
+        final bad = await rig(sourceError: Exception('offline'));
+        await bad.update.check(force: true);
+        expect(bad.state.phase, UpdatePhase.failed);
+      },
+    );
 
     test('the automatic check is silent when it fails', () async {
       final r = await rig(sourceError: Exception('offline'));
@@ -215,7 +304,10 @@ void main() {
       expect(r.calls.where((c) => c == 'latest').length, 1);
       await r.update.check(now: t.add(const Duration(hours: 13)));
       expect(r.calls.where((c) => c == 'latest').length, 2);
-      await r.update.check(force: true, now: t.add(const Duration(hours: 13, minutes: 1)));
+      await r.update.check(
+        force: true,
+        now: t.add(const Duration(hours: 13, minutes: 1)),
+      );
       expect(r.calls.where((c) => c == 'latest').length, 3);
     });
 
@@ -231,23 +323,28 @@ void main() {
       final r = await rig(latest: release());
       await r.update.check();
       await r.update.install();
-      expect(r.calls, containsAllInOrder(['url', 'download']));
+      expect(r.calls.where((c) => c.startsWith('download')), [
+        'download:${release().url}',
+      ], reason: 'straight from the release link');
       expect(r.native.calls, ['prepare', 'install:${r.native.path}']);
       expect(r.state.phase, UpdatePhase.installing);
     });
 
-    test('an update with no hash from the server is never installed', () async {
-      final r = await rig(latest: const AppRelease(version: '1.1.0', build: 11));
+    test('an update with no hash is installed unverified (Android still checks the signing key)', () async {
+      final r = await rig(
+        latest: AppRelease(version: '1.1.0', build: 11, url: release().url),
+      );
       await r.update.check();
       await r.update.install();
-      expect(r.state.phase, UpdatePhase.failed);
-      expect(r.state.message, contains("couldn't be verified"));
-      expect(r.native.calls, isNot(contains('install:${r.native.path}')));
-      expect(r.native.calls, contains('clear'));
+      expect(r.state.phase, UpdatePhase.installing);
+      expect(r.native.calls, contains('install:${r.native.path}'));
     });
 
     test('a damaged download is never installed and is deleted', () async {
-      final r = await rig(latest: release(), downloaded: utf8.encode('tampered'));
+      final r = await rig(
+        latest: release(),
+        downloaded: utf8.encode('tampered'),
+      );
       await r.update.check();
       await r.update.install();
       expect(r.state.phase, UpdatePhase.failed);
@@ -256,20 +353,26 @@ void main() {
       expect(r.native.calls, contains('clear'));
     });
 
-    test('without install permission it asks for it first and downloads nothing', () async {
-      final r = await rig(latest: release(), canInstall: false);
-      await r.update.check();
-      await r.update.install();
-      expect(r.state.phase, UpdatePhase.needsPermission);
-      expect(r.calls.where((c) => c == 'download'), isEmpty);
-      // Allowed in system Settings, then back in the app.
-      r.native.canInstall = true;
-      await r.update.onResume();
-      expect(r.state.phase, UpdatePhase.available);
-    });
+    test(
+      'without install permission it asks for it first and downloads nothing',
+      () async {
+        final r = await rig(latest: release(), canInstall: false);
+        await r.update.check();
+        await r.update.install();
+        expect(r.state.phase, UpdatePhase.needsPermission);
+        expect(r.calls.where((c) => c.startsWith('download')), isEmpty);
+        // Allowed in system Settings, then back in the app.
+        r.native.canInstall = true;
+        await r.update.onResume();
+        expect(r.state.phase, UpdatePhase.available);
+      },
+    );
 
     test('a download failure keeps the update offered and cleans up', () async {
-      final r = await rig(latest: release(), downloadError: DioException(requestOptions: RequestOptions()));
+      final r = await rig(
+        latest: release(),
+        downloadError: DioException(requestOptions: RequestOptions()),
+      );
       await r.update.check();
       await r.update.install();
       expect(r.state.phase, UpdatePhase.failed);
@@ -278,15 +381,19 @@ void main() {
       expect(r.native.calls.where((c) => c.startsWith('install')), isEmpty);
     });
 
-    test('a failed install reported by Android is shown after returning', () async {
-      final r = await rig(latest: release());
-      await r.update.check();
-      await r.update.install();
-      r.native.error = 'Android could not install this update over the current app.';
-      await r.update.onResume();
-      expect(r.state.phase, UpdatePhase.failed);
-      expect(r.state.message, contains('could not install'));
-    });
+    test(
+      'a failed install reported by Android is shown after returning',
+      () async {
+        final r = await rig(latest: release());
+        await r.update.check();
+        await r.update.install();
+        r.native.error =
+            'Android could not install this update over the current app.';
+        await r.update.onResume();
+        expect(r.state.phase, UpdatePhase.failed);
+        expect(r.state.message, contains('could not install'));
+      },
+    );
 
     test('closing the install prompt returns to the offer', () async {
       final r = await rig(latest: release());
@@ -298,34 +405,58 @@ void main() {
   });
 
   group('banner', () {
-    test('shows for a new build, hides after Not now, returns for a newer build', () async {
-      final r = await rig(latest: release(build: 11));
-      await r.update.check();
-      expect(r.container.read(updateBannerProvider), isTrue);
-      r.update.dismiss();
-      expect(r.container.read(updateBannerProvider), isFalse);
-      final r2 = await rig(latest: release(build: 12), prefValues: {'update.dismissedBuild.v1': 11});
-      await r2.update.check();
-      expect(r2.container.read(updateBannerProvider), isTrue);
-    });
+    test(
+      'shows for a new build, hides after Not now, returns for a newer build',
+      () async {
+        final r = await rig(latest: release(build: 11));
+        await r.update.check();
+        expect(r.container.read(updateBannerProvider), isTrue);
+        r.update.dismiss();
+        expect(r.container.read(updateBannerProvider), isFalse);
+        final r2 = await rig(
+          latest: release(build: 12),
+          prefValues: {'update.dismissedBuild.v1': 11},
+        );
+        await r2.update.check();
+        expect(r2.container.read(updateBannerProvider), isTrue);
+      },
+    );
   });
 
   group('cleanup after an update', () {
     test('a new build removes leftovers and leaves a one-time note', () async {
-      final p = await prefs({'update.lastRunBuild.v1': 9, 'update.lastCheck.v1': 1, 'update.dismissedBuild.v1': 10});
+      final p = await prefs({
+        'update.lastRunBuild.v1': 9,
+        'update.lastCheck.v1': 1,
+        'update.dismissedBuild.v1': 10,
+      });
       final native = FakeUpdateNative();
-      await runUpdateCleanup(prefs: p, native: native, currentBuild: 10, currentVersion: '1.0.0');
+      await runUpdateCleanup(
+        prefs: p,
+        native: native,
+        currentBuild: 10,
+        currentVersion: '1.0.0',
+      );
       expect(native.calls, ['clear']);
       expect(p.getInt('update.lastRunBuild.v1'), 10);
       expect(p.getString('update.justUpdated.v1'), '1.0.0');
       expect(p.getInt('update.lastCheck.v1'), isNull);
-      expect(p.getInt('update.dismissedBuild.v1'), isNull, reason: 'the dismissed build is now the current one');
+      expect(
+        p.getInt('update.dismissedBuild.v1'),
+        isNull,
+        reason: 'the dismissed build is now the current one',
+      );
     });
 
     test('the very first launch records the build without a note', () async {
       final p = await prefs();
       final native = FakeUpdateNative();
-      await runUpdateCleanup(prefs: p, native: native, currentBuild: 10, currentVersion: '1.0.0');
+      await runUpdateCleanup(
+        prefs: p,
+        native: native,
+        currentBuild: 10,
+        currentVersion: '1.0.0',
+      );
       expect(p.getString('update.justUpdated.v1'), isNull);
       expect(p.getInt('update.lastRunBuild.v1'), 10);
     });
@@ -333,13 +464,23 @@ void main() {
     test('the same build does nothing', () async {
       final p = await prefs({'update.lastRunBuild.v1': 10});
       final native = FakeUpdateNative();
-      await runUpdateCleanup(prefs: p, native: native, currentBuild: 10, currentVersion: '1.0.0');
+      await runUpdateCleanup(
+        prefs: p,
+        native: native,
+        currentBuild: 10,
+        currentVersion: '1.0.0',
+      );
       expect(native.calls, isEmpty);
     });
 
     test('a failing platform call never stops the app opening', () async {
       final p = await prefs({'update.lastRunBuild.v1': 9});
-      await runUpdateCleanup(prefs: p, native: _Throws(), currentBuild: 10, currentVersion: '1.0.0');
+      await runUpdateCleanup(
+        prefs: p,
+        native: _Throws(),
+        currentBuild: 10,
+        currentVersion: '1.0.0',
+      );
     });
   });
 
@@ -347,8 +488,13 @@ void main() {
     final long = AppRelease(
       version: '1.12.0',
       build: 20,
+      url: 'https://github.com/TVRCloud/trace/releases/download/v1.12.0/trace-1.12.0-20.apk',
       sizeBytes: 31 * 1024 * 1024,
-      notes: List.generate(8, (i) => 'Line ${i + 1}: a longer note about what changed in this version of the app.').join('\n'),
+      notes: List.generate(
+        8,
+        (i) =>
+            'Line ${i + 1}: a longer note about what changed in this version of the app.',
+      ).join('\n'),
     );
     for (final phase in [
       UpdatePhase.available,
@@ -367,7 +513,14 @@ void main() {
               textScale: scale,
               extra: [
                 appUpdateProvider.overrideWith(
-                  () => _Fixed(UpdateState(phase: phase, release: long, progress: 0.4, message: 'The download was damaged, so it was not installed. Try again.')),
+                  () => _Fixed(
+                    UpdateState(
+                      phase: phase,
+                      release: long,
+                      progress: 0.4,
+                      message: 'The download was damaged, so it was not installed. Try again.',
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -380,7 +533,11 @@ void main() {
   });
 
   group('screens', () {
-    Future<ProviderContainer> open(WidgetTester tester, Widget screen, {AppRelease? latest}) async {
+    Future<ProviderContainer> open(
+      WidgetTester tester,
+      Widget screen, {
+      AppRelease? latest,
+    }) async {
       usePhone(tester, logical: const Size(400, 2000));
       final dir = Directory.systemTemp.createTempSync('update_ui');
       addTearDown(() => dir.deleteSync(recursive: true));
@@ -394,18 +551,24 @@ void main() {
             sessionProvider.overrideWith(() => Session(true)),
             currentBuildProvider.overrideWithValue(10),
             releaseSourceProvider.overrideWithValue(() async => latest),
-            releaseUrlProvider.overrideWithValue(() async => 'https://objects.example.com/signed'),
             updateNativeProvider.overrideWithValue(native),
-            downloaderProvider.overrideWithValue((u, path, onProgress, c) async => File(path).writeAsBytesSync(apkBytes)),
+            downloaderProvider.overrideWithValue(
+              (u, path, onProgress, c) async =>
+                  File(path).writeAsBytesSync(apkBytes),
+            ),
             fileHasherProvider.overrideWithValue((_) async => apkSha),
           ],
         ),
       );
       await tester.pumpAndSettle();
-      return ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+      return ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      );
     }
 
-    testWidgets('Home shows the banner, and the sheet runs the whole flow', (tester) async {
+    testWidgets('Home shows the banner, and the sheet runs the whole flow', (
+      tester,
+    ) async {
       final c = await open(tester, const HomeScreen(), latest: release());
       expect(find.text('Update available'), findsNothing);
       await c.read(appUpdateProvider.notifier).check();
@@ -418,7 +581,10 @@ void main() {
       expect(find.text('Faster Home.'), findsOneWidget);
       await tester.tap(find.text('Download and install'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Waiting for Android to confirm'), findsOneWidget);
+      expect(
+        find.textContaining('Waiting for Android to confirm'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Not now hides the banner', (tester) async {
@@ -434,7 +600,11 @@ void main() {
 
     testWidgets('Settings: Check for updates says up to date', (tester) async {
       await open(tester, const SettingsScreen(), latest: release(build: 10));
-      await tester.scrollUntilVisible(find.text('Check for updates'), 300, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.text('Check for updates'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       // The row sits at the very bottom now that Settings has more sections: lift it clear of the floating tab bar.
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
       await tester.pumpAndSettle();
@@ -443,11 +613,17 @@ void main() {
       expect(find.text("You're up to date"), findsOneWidget);
     });
 
-    testWidgets('Settings: an available update is flagged in the row', (tester) async {
+    testWidgets('Settings: an available update is flagged in the row', (
+      tester,
+    ) async {
       final c = await open(tester, const SettingsScreen(), latest: release());
       await c.read(appUpdateProvider.notifier).check();
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Update available'), 300, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.text('Update available'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Version 1.1.0'), findsOneWidget);
     });
   });

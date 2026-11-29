@@ -1,5 +1,5 @@
 # Onboarding
-Purpose: three-page welcome tour shown once before Connect.
+Purpose: three-page welcome tour shown once before sign-in.
 
 ## Files
 - onboarding_screen.dart: the tour pages and their animated visuals; skippable and swipeable. Graphite look: warm ember light (`hero`) from the top that drifts with the swipe and cool slate light from below (`glowSlate`), left-set Bricolage titles, the primary `FilledButton` (off-white in dark, black in light); page one writes the captured payment onto a `HeroCard` (the tour's one hero card), page two's lock sits on a graphite tile with ember rings (`glowEmber`). `_tour()` builds the pages from `platformCapabilitiesProvider`: a phone with no capture (iOS) has two pages, without the bank alert page, and the privacy page talks about the key and the server instead of OTPs and bank senders.

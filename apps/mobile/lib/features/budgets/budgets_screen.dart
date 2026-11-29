@@ -252,12 +252,12 @@ class _Budgets extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final active = budgets.where((b) => b.isActive).toList();
+    final active = budgets.where((b) => b.active).toList();
     final planned = active.fold<int>(0, (s, b) => s + b.limit);
     final spent = active.fold<int>(0, (s, b) => s + b.spent);
     final sorted = [...budgets]
       ..sort((a, b) {
-        if (a.isActive != b.isActive) return a.isActive ? -1 : 1;
+        if (a.active != b.active) return a.active ? -1 : 1;
         return b.percent.compareTo(a.percent);
       });
     final firstOver = sorted.indexWhere((b) => b.level == BudgetLevel.over);
@@ -420,7 +420,7 @@ class _BudgetTile extends StatelessWidget {
     final summary =
         '$name, ${money(b.spent)} spent of ${money(b.limit)}, '
         '${over ? 'over by ${money(-b.left)}' : '${money(b.left)} left'}'
-        '${b.isActive ? '' : ', paused'}';
+        '${b.active ? '' : ', paused'}';
     final tint = switch (b.level) {
       BudgetLevel.near || BudgetLevel.over => color,
       _ => null,
@@ -430,7 +430,7 @@ class _BudgetTile extends StatelessWidget {
       warn: warn,
       color: c.expense,
       child: Opacity(
-        opacity: b.isActive ? 1 : 0.7,
+        opacity: b.active ? 1 : 0.7,
         child: Slab(
           onTap: onTap,
           semanticLabel: summary,
@@ -466,8 +466,8 @@ class _BudgetTile extends StatelessWidget {
                 GlowBar(
                   value: b.limit <= 0 ? 0 : b.spent / b.limit,
                   color: color,
-                  marks: b.isActive && b.alertAt < 100
-                      ? [b.alertAt / 100]
+                  marks: b.active && b.alertPercent < 100
+                      ? [b.alertPercent / 100]
                       : const [],
                 ),
                 const SizedBox(height: AppSpace.s + 2),

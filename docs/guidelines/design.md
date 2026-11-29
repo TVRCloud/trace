@@ -21,10 +21,8 @@ How Trace looks, reads and moves, on web and mobile. Every UI change follows thi
 | Web CSS variables (generated, never edited) | `packages/ui-tokens/src/tokens.css`: `pnpm --filter @trace/ui-tokens gen` |
 | Web theme (Tailwind and shadcn mapping, type classes, `page` container) | `apps/web/src/index.css` |
 | Web primitives | `apps/web/src/components/ui/` (shadcn, restyled) |
-| Mobile primitives | `apps/mobile/src/components/ui/` (Text, Button, TextField) |
+| Mobile tokens and components | `apps/mobile/lib/theme/tokens.dart`, `apps/mobile/lib/shared/`; rules in `apps/mobile/docs/design-system.md` |
 | Brand pieces (both apps) | `components/brand/` (BrandMark, HeroCard, CategoryTile) |
-| Mobile type helpers | `apps/mobile/src/theme/typography.ts` |
-| Original reference | `../expense-tracker-mobile/lib/theme`, `docs/design-system.md` |
 
 ## 3. Colour
 

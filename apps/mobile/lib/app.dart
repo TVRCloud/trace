@@ -1,17 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/alerts.dart';
+import 'core/auth/auth_look.dart';
+import 'core/auth/session.dart';
 import 'core/app_lock.dart';
 import 'core/currencies.dart';
-import 'core/notifications.dart';
 import 'core/prefs.dart';
 import 'core/update.dart';
 import 'core/widget_sync.dart';
 import 'features/activity/add_transaction_sheet.dart';
 import 'core/providers.dart';
 import 'core/screen_events.dart';
-import 'core/realtime/realtime_service.dart';
+import 'core/realtime/realtime_dispatcher.dart';
 import 'shared/brand_mark.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/splash/splash_overlay.dart';
@@ -51,13 +54,7 @@ class _ExpenseCompanionAppState extends ConsumerState<ExpenseCompanionApp> {
   /// balances, so a cover is drawn (Settings > Privacy).
   bool _away = false;
 
-  /// Realtime runs only while in the foreground (battery) and signed in.
   bool _foreground = true;
-
-  void _syncRealtime() {
-    if (!mounted) return;
-    ref.read(realtimeServiceProvider).update(session: ref.read(sessionProvider), foreground: _foreground);
-  }
 
   @override
   void initState() {
@@ -67,7 +64,7 @@ class _ExpenseCompanionAppState extends ConsumerState<ExpenseCompanionApp> {
     // Quiet check for a newer version shortly after launch.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(appUpdateProvider.notifier).check();
-      _syncRealtime();
+      unawaited(ref.read(authLookProvider.notifier).refresh());
       // The home screen widget: keep it in step, and see whether its Add button opened the app.
       ref.read(widgetSyncProvider);
       ref.read(widgetLaunchProvider.notifier).check();
@@ -80,9 +77,10 @@ class _ExpenseCompanionAppState extends ConsumerState<ExpenseCompanionApp> {
         ref.read(widgetLaunchProvider.notifier).check();
         ref.read(alertsLaunchProvider.notifier).check();
         ref.read(alertsProvider.notifier).refresh();
+        unawaited(ref.read(authLookProvider.notifier).refresh());
         // Whatever happened while away (web edits, delivered captures).
         _foreground = true;
-        ref.read(realtimeServiceProvider).resumed();
+        if (ref.read(sessionProvider)) ref.read(realtimeDispatcherProvider).requestFull();
         final update = ref.read(appUpdateProvider.notifier);
         update.onResume().then((_) => update.check());
       },
@@ -92,8 +90,7 @@ class _ExpenseCompanionAppState extends ConsumerState<ExpenseCompanionApp> {
             state == AppLifecycleState.hidden ||
             state == AppLifecycleState.detached) {
           _foreground = false;
-          _syncRealtime();
-        }
+            }
         final away = state != AppLifecycleState.resumed;
         if (away != _away && mounted) setState(() => _away = away);
       },
@@ -149,8 +146,8 @@ class _ExpenseCompanionAppState extends ConsumerState<ExpenseCompanionApp> {
     }
     if (ref.read(appLockedProvider) && ref.read(appLockEnabledProvider)) return;
     if (ref.read(alertsLaunchProvider.notifier).expired()) return;
+    // Trace has no alerts inbox yet: a tapped phone alert just opens the app.
     ref.read(alertsLaunchProvider.notifier).consume();
-    ref.read(routerProvider).push('/plan/notifications');
   }
 
   /// Marks every element dirty (state is kept) so each amount is drawn again with the new currency sign.
@@ -164,6 +161,17 @@ class _ExpenseCompanionAppState extends ConsumerState<ExpenseCompanionApp> {
     WidgetsBinding.instance.scheduleFrame();
   }
 
+  bool _signingOut = false;
+
+  /// Any API call answered 401: the session is gone. Sign out once, with a plain note on the sign-in screen.
+  void _onUnauthorized() {
+    if (_signingOut || !ref.read(sessionProvider) || ref.read(disconnectingProvider)) return;
+    _signingOut = true;
+    endSession(ProviderScope.containerOf(context), notice: sessionEndedNotice, tellServer: false)
+        .whenComplete(() => _signingOut = false)
+        .ignore();
+  }
+
   @override
   void dispose() {
     _lifecycle.dispose();
@@ -174,11 +182,7 @@ class _ExpenseCompanionAppState extends ConsumerState<ExpenseCompanionApp> {
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
-    // The Alerts bell is on most screens, so the unread count is kept loaded app-wide while signed in (the
-    // `notifications` realtime event and resume then refresh it); Disconnect drops it with the other account data.
-    if (ref.watch(sessionProvider)) ref.listen(unreadNotificationsProvider, (_, _) {});
     ref.listen(sessionProvider, (_, _) {
-      _syncRealtime();
       _openAddIfReady();
       _openAlertsIfReady();
     });
@@ -186,6 +190,7 @@ class _ExpenseCompanionAppState extends ConsumerState<ExpenseCompanionApp> {
       _openAddIfReady();
       _openAlertsIfReady();
     });
+    ref.listen(unauthorizedTickProvider, (_, _) => _onUnauthorized());
     ref.listen(widgetLaunchProvider, (_, _) => _openAddIfReady());
     ref.listen(alertsLaunchProvider, (_, _) => _openAlertsIfReady());
     ref.listen(appLockedProvider, (_, _) {
@@ -203,7 +208,7 @@ class _ExpenseCompanionAppState extends ConsumerState<ExpenseCompanionApp> {
     // Locked only matters once there is data to protect.
     final locked = ref.watch(appLockedProvider) && ref.watch(appLockEnabledProvider) && ref.watch(sessionProvider);
     return MaterialApp.router(
-      title: 'Expense Companion',
+      title: 'Trace',
       debugShowCheckedModeBanner: false,
       theme: _light,
       darkTheme: _dark,

@@ -1,8 +1,9 @@
-import 'package:trace_money/core/api/models.dart';
-import 'package:trace_money/core/currencies.dart';
-import 'package:trace_money/core/api/notifications_api.dart';
+import 'package:trace_money/core/api/overview_api.dart';
+import 'package:trace_money/core/api/review_models.dart';
+import 'package:trace_money/core/auth/auth_api.dart';
+import 'package:trace_money/core/auth/session.dart';
+import 'package:trace_money/core/categories.dart';
 import 'package:trace_money/core/home.dart';
-import 'package:trace_money/core/notifications.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/core/spend_trend.dart';
 import 'package:trace_money/core/update.dart';
@@ -24,26 +25,45 @@ void usePhone(WidgetTester tester, {Size logical = const Size(360, 800)}) {
   addTearDown(tester.view.reset);
 }
 
+/// The person signed in during most tests (Home greets them by first name).
+class _TestUser extends SignedInUserState {
+  @override
+  SignedInUser? build() => const SignedInUser(
+    id: 'u1',
+    name: 'Amegh',
+    email: 'a@example.com',
+    role: 'user',
+  );
+}
+
 List<Override> defaultOverrides(
   FakeNative native, {
   TransactionFetcher? fetcher,
   bool defaultInbox = true,
   bool defaultUpdate = true,
-  bool defaultCurrencies = true,
   bool defaultTrend = true,
+  bool defaultCategories = true,
+  bool defaultAccounts = true,
   HomeData? home,
 }) => [
   captureNativeProvider.overrideWithValue(native),
-  homeFetcherProvider.overrideWithValue(() async => home ?? HomeData.fromJson(homeJson())),
-  if (defaultInbox) reviewInboxProvider.overrideWith((ref) async => ReviewInbox.fromJson(inboxJson())),
-  accountsProvider.overrideWith((ref) async => accountsFixture),
-  // One currency (an older server) unless a test supplies a table.
-  if (defaultCurrencies) currenciesProvider.overrideWith((ref) async => null),
+  signedInUserProvider.overrideWith(_TestUser.new),
+  homeFetcherProvider.overrideWithValue(
+    () async => home ?? HomeData.fromJson(homeJson()),
+  ),
+  if (defaultInbox)
+    reviewInboxProvider.overrideWith(
+      (ref) async => Inbox.fromJson(inboxJson()),
+    ),
+  if (defaultAccounts)
+    accountsProvider.overrideWith((ref) async => accountsFixture),
+  if (defaultCategories)
+    categoriesProvider.overrideWith((ref) async => categoriesFixture),
   transactionFetcherProvider.overrideWithValue(fetcher ?? fakeFetch),
   // Overview's spending bars: no network unless a test supplies a stats API (bars from an empty month).
   if (defaultTrend)
     spendTrendProvider.overrideWith(
-      (ref) async => buildSpendTrend(now: DateTime.now(), thisMonth: const [], lastMonth: const []),
+      (ref) async => SpendTrend.fromOverview(Overview.fromJson(overviewJson())),
     ),
   // No network or platform bridge for updates unless a test supplies one.
   if (defaultUpdate) ...[
@@ -68,9 +88,6 @@ Widget harness({
   /// False when [extra] supplies its own update overrides.
   bool defaultUpdate = true,
 
-  /// False when [extra] supplies its own currenciesProvider override.
-  bool defaultCurrencies = true,
-
   /// What Home loads; the standard fixture when null.
   HomeData? home,
 }) {
@@ -92,15 +109,11 @@ Widget harness({
         fetcher: fetcher,
         defaultInbox: defaultInbox,
         defaultUpdate: defaultUpdate,
-        defaultCurrencies: defaultCurrencies,
         defaultTrend: !extra.any((e) => e.origin == spendTrendProvider),
+        defaultCategories: !extra.any((e) => e.origin == categoriesProvider),
+        defaultAccounts: !extra.any((e) => e.origin == accountsProvider),
         home: home,
       ),
-      // The Alerts bell is on most screens and reads the inbox: an empty one, no network, unless a test supplies its own.
-      if (!extra.any((e) => e.origin == notificationsApiProvider))
-        notificationsApiProvider.overrideWithValue(
-          NotificationsApi((method, path, {body, idempotencyKey}) async => {'items': [], 'total': 0, 'unreadCount': 0}),
-        ),
       ...extra,
     ],
     retry: (_, _) => null,
@@ -108,8 +121,10 @@ Widget harness({
       theme: buildTheme(brightness),
       routerConfig: router,
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(textScale), disableAnimations: disableAnimations),
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+          disableAnimations: disableAnimations,
+        ),
         child: child!,
       ),
     ),
@@ -117,7 +132,15 @@ Widget harness({
 }
 
 /// Every screen is checked in light + dark at 100% and 200% text.
-const variants = [(Brightness.light, 1.0), (Brightness.light, 2.0), (Brightness.dark, 1.0), (Brightness.dark, 2.0)];
+const variants = [
+  (Brightness.light, 1.0),
+  (Brightness.light, 2.0),
+  (Brightness.dark, 1.0),
+  (Brightness.dark, 2.0),
+];
 
 /// Confirm dialogs are `AlertDialog.adaptive`, a subclass, so match by `is`.
-final findDialog = find.byWidgetPredicate((w) => w is AlertDialog, description: 'AlertDialog');
+final findDialog = find.byWidgetPredicate(
+  (w) => w is AlertDialog,
+  description: 'AlertDialog',
+);

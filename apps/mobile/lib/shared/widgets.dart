@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../core/api/api_error.dart' show ApiException;
+import '../core/api/models.dart' show Category;
 import '../core/category_style.dart';
 import '../core/mask.dart';
 import '../core/money.dart';
@@ -146,8 +147,14 @@ class TileIcon extends StatelessWidget {
 /// (Apple Wallet / Health style). Decorative: the row's text names the
 /// category, so it is hidden from TalkBack.
 class CategoryTile extends StatelessWidget {
-  const CategoryTile({super.key, required this.category, this.size = 44, this.icon, this.color});
+  const CategoryTile({super.key, required this.category, this.size = 44, this.icon, this.color}) : styled = null;
+
+  /// A tile for a stored Trace category (null: the neutral tile, as for a transfer).
+  CategoryTile.of(Category? category, {super.key, this.size = 44, this.icon, this.color})
+      : category = category?.name ?? '',
+        styled = categoryStyleOf(category);
   final String category;
+  final CategoryStyle? styled;
   final double size;
 
   /// Overrides the category glyph/colour (e.g. income arrow, transfer).
@@ -156,7 +163,7 @@ class CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final st = categoryStyle(category);
+    final st = styled ?? categoryStyle(category);
     final tone = color ?? st.color;
     final light = context.brightness == Brightness.light;
     return ExcludeSemantics(

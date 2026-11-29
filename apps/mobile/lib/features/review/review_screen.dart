@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_error.dart';
 import '../../core/api/idempotency.dart';
 import '../../core/api/models.dart';
+import '../../core/api/review_models.dart';
 import '../../core/home.dart';
-import '../../core/category_style.dart';
 import '../../core/providers.dart';
-import '../../core/refunds.dart';
+import '../../core/categories.dart';
+import '../../core/review.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
@@ -17,7 +17,6 @@ import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import 'capture_resolve_sheet.dart';
-import 'refund_widgets.dart';
 import 'review_widgets.dart';
 import 'txn_review_sheet.dart';
 
@@ -55,10 +54,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   /// once, so these skip the collapse animation the check button uses.
   final Set<String> _swiped = {};
 
-  /// For the Yes and No under a refund row. Holds the container, so an Undo
-  /// from the snackbar still works after this screen is left.
-  late final RefundActions _refunds = RefundActions(ProviderScope.containerOf(context, listen: false));
-
   void _reload() {
     ref.invalidate(reviewInboxProvider);
     ref.read(homeProvider.notifier).refresh();
@@ -73,13 +68,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   /// Confirms or removes optimistically: the rows leave at once and the
   /// server calls wait until the Undo snackbar closes, so Undo needs no
   /// server undo.
-  void _confirm(ReviewTransaction t, {bool swiped = false}) => _commit([t], _Act.confirm, swiped: swiped);
+  void _confirm(InboxItem t, {bool swiped = false}) => _commit([t], _Act.confirm, swiped: swiped);
 
-  void _confirmMany(List<ReviewTransaction> items) => _commit(items, _Act.confirm);
+  void _confirmMany(List<InboxItem> items) => _commit(items, _Act.confirm);
 
-  void _remove(ReviewTransaction t, {bool swiped = false}) => _commit([t], _Act.remove, swiped: swiped);
+  void _remove(InboxItem t, {bool swiped = false}) => _commit([t], _Act.remove, swiped: swiped);
 
-  void _commit(List<ReviewTransaction> items, _Act act, {bool swiped = false}) {
+  void _commit(List<InboxItem> items, _Act act, {bool swiped = false}) {
     final fresh = items.where((t) => !_pending.contains(t.id)).toList();
     if (fresh.isEmpty) return;
     act == _Act.confirm ? Haptics.success() : Haptics.warn();
@@ -93,7 +88,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     messenger.hideCurrentSnackBar();
     final verb = act == _Act.confirm ? 'Confirmed' : 'Removed';
     final label = fresh.length == 1
-        ? '$verb ${fresh.first.description.isNotEmpty ? fresh.first.description : 'payment'}'
+        ? '$verb ${fresh.first.title.isNotEmpty ? fresh.first.title : 'payment'}'
         : '$verb ${fresh.length} payments';
     messenger
         .showSnackBar(
@@ -125,7 +120,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               if (act == _Act.confirm) {
                 await api.confirm(t.id, idempotencyKey: keys[t.id]);
               } else {
-                await api.correct(t.id, changes: const {}, reason: 'not_a_transaction', idempotencyKey: keys[t.id]);
+                await api.removeCaptured(t.id, idempotencyKey: keys[t.id]);
               }
               if (mounted) {
                 _gone.add(t.id);
@@ -152,71 +147,60 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         });
   }
 
-  /// What a Yes or No under a row did. A yes can be undone (that is a "not a
-  /// refund" on the server, which unlinks it again).
-  void _refundSettled(ReviewTransaction t, RefundOutcome outcome) {
-    final original = t.refundSuggestion;
-    if (!mounted) return;
-    if (outcome == RefundOutcome.rejected || original == null) {
-      _say('Got it. This counts as income.');
-      return;
-    }
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('Counted against ${categoryLabel(original.category)}, not as income'),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () async {
-              try {
-                await _refunds.reject(t.id);
-                Haptics.select();
-              } catch (e) {
-                messenger.showSnackBar(SnackBar(content: Text(refundErrorMessage(e))));
-              }
-            },
-          ),
-        ),
-      );
-  }
-
-  Future<void> _openTxn(ReviewTransaction t) async {
+  Future<void> _openTxn(InboxItem t) async {
     final r = await showAppSheet<ReviewSheetResult>(
       context,
       guardDiscard: true,
-      builder: (_) => TxnReviewSheet(txn: t),
+      builder: (_) => TxnReviewSheet(item: t),
     );
     if (!mounted || r == null) return;
     setState(() => _gone.add(t.id));
-    _say(switch (r) {
-      ReviewSheetResult.confirmed => 'Confirmed',
-      ReviewSheetResult.corrected => 'Correction saved',
-      ReviewSheetResult.voided => 'Removed',
-    });
+    if (r == ReviewSheetResult.voided) {
+      // The sheet already deleted it; Undo brings it back (POST /api/transactions/{id}/restore).
+      final api = ref.read(reviewApiProvider);
+      final messenger = ScaffoldMessenger.of(context);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('Removed'),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () async {
+                try {
+                  await api.restoreCaptured(t.id);
+                  Haptics.select();
+                  if (mounted) setState(() => _gone.remove(t.id));
+                  _reload();
+                } catch (e) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(e is ApiException ? e.userMessage : "Couldn't undo. Try again.")),
+                  );
+                }
+              },
+            ),
+          ),
+        );
+    } else {
+      _say(r == ReviewSheetResult.confirmed ? 'Confirmed' : 'Correction saved');
+    }
     _reload();
   }
 
-  Future<void> _openCapture(Capture c) async {
+  Future<void> _openCapture(InboxCapture c) async {
     final r = await showAppSheet<ResolveSheetResult>(context, builder: (_) => CaptureResolveSheet(capture: c));
     if (!mounted || r == null) return;
     setState(() => _gone.add(c.id));
     _say(switch (r) {
       ResolveSheetResult.created => 'Added as a transaction',
-      ResolveSheetResult.linked => 'Linked to the existing payment',
-      ResolveSheetResult.keptMine => 'Kept your values',
-      ResolveSheetResult.usedSms => 'Updated from SMS',
       ResolveSheetResult.discarded => 'Discarded',
     });
     _reload();
   }
 
-  /// Long-press: peek at the original message, then the same actions as
-  /// swipe and tap, plus remove.
-  Future<void> _menu(ReviewTransaction t) async {
+  /// Long-press: the same actions as swipe and tap.
+  Future<void> _menu(InboxItem t) async {
     Haptics.select();
-    final original = t.sourceCapture?.text;
     final action = await showAppSheet<String>(
       context,
       detents: false,
@@ -227,10 +211,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (original != null && original.trim().isNotEmpty) ...[
-                  RawTextBlock(text: original, label: 'Original message', mask: true),
-                  const SizedBox(height: AppSpace.m),
-                ],
                 GroupedSection(
                   children: [
                     ListRow(
@@ -266,14 +246,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   Widget build(BuildContext context) {
     final inbox = ref.watch(reviewInboxProvider);
     ref.listen(reviewInboxProvider, (_, next) {
-      if (next is AsyncData<ReviewInbox>) {
+      if (next is AsyncData<Inbox>) {
         // Forget a hidden row only once the server stops listing it. A reply
         // that still has it (read before the confirm landed) must not bring
         // it back.
         final listed = {...next.value.needsReview.map((t) => t.id), ...next.value.couldntMatch.map((c) => c.id)};
         _gone.removeWhere((id) => !listed.contains(id));
         // The full inbox is fresher than home's counts: keep badges in step.
-        ref.read(homeProvider.notifier).setCounts(next.value.counts);
+        ref.read(homeProvider.notifier).setReviewCount(next.value.counts.total);
       }
     });
 
@@ -306,14 +286,16 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
   /// Needs-review rows still on screen (swiped rows are gone at once; rows
   /// confirmed with the check collapse while their Undo is open).
-  List<ReviewTransaction> _visibleNeeds(ReviewInbox inbox) =>
+  List<InboxItem> _visibleNeeds(Inbox inbox) =>
       inbox.needsReview.where((t) => !_gone.contains(t.id) && !_swiped.contains(t.id)).toList();
 
-  List<Widget> _buildList(BuildContext context, ReviewInbox inbox) {
+  List<Widget> _buildList(BuildContext context, Inbox inbox) {
     final needs = _visibleNeeds(inbox);
     final open = needs.where((t) => !_pending.contains(t.id)).length;
     final queued = inbox.couldntMatch.where((c) => !_gone.contains(c.id)).toList();
     final t = Theme.of(context).textTheme;
+    final accountNames = {for (final a in ref.watch(accountsProvider).value ?? const <Account>[]) a.id: a.name};
+    final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
 
     return [
       SegmentedPills<_Section>(
@@ -323,22 +305,15 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         countOf: (s) => s == _Section.needsReview ? open : queued.length,
         onChanged: (s) => setState(() => _section = s),
       ),
-      if (inbox.counts.waitingForSms > 0)
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpace.m),
-          child: InlineMessage(
-            icon: Icons.hourglass_top,
-            message:
-                '${inbox.counts.waitingForSms} app notification${inbox.counts.waitingForSms == 1 ? ' is' : 's are'} '
-                'waiting for the matching SMS. They appear here if none arrives.',
-          ),
-        ),
       if (_section == _Section.needsReview) ...[
-        _MoreRefunds(shownHere: needs.where((n) => n.refundSuggestion != null).length),
         if (needs.isEmpty)
-          const EmptyState(icon: Icons.done_all_rounded, title: 'All caught up', message: 'New captures that need a look show up here.')
+          const EmptyState(
+            icon: Icons.done_all_rounded,
+            title: 'All caught up',
+            message: 'New captures that need a look show up here.',
+          )
         else
-          for (final (n, d) in groupByDay(needs, (x) => x.date).indexed) ...[
+          for (final (n, d) in groupByDay(needs, (x) => x.occurredAt).indexed) ...[
             // "Confirm all" sits on the first day's header, like an iOS
             // section action, only when there is more than one row.
             DayHeader(
@@ -347,7 +322,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   ? TextButton(
                       onPressed: () => _confirmMany(needs.where((t) => !_pending.contains(t.id)).toList()),
                       style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: AppSpace.s)),
-                      child: Text('Confirm all', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: context.colors.link, fontSize: 15)),
+                      child: Text(
+                        'Confirm all',
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: context.colors.link, fontSize: 15),
+                      ),
                     )
                   : null,
             ),
@@ -371,26 +350,26 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                             id: txn.id,
                             onConfirm: () => _confirm(txn, swiped: true),
                             onRemove: () => _remove(txn, swiped: true),
-                            child: ReviewTxnTile(txn: txn, onTap: () => _openTxn(txn), onLongPress: () => _menu(txn)),
+                            child: ReviewTxnTile(
+                              item: txn,
+                              accountName: accountNames[txn.accountId],
+                              categoryName: categoryNameOf(categories, txn.categoryId),
+                              onTap: () => _openTxn(txn),
+                              onLongPress: () => _menu(txn),
+                            ),
                           ),
                         ),
                       ),
-                      if (txn.type == 'income' && txn.refundSuggestion != null)
-                        RefundHint(
-                          key: ValueKey('refund-${txn.id}'),
-                          creditId: txn.id,
-                          creditAmount: txn.amount,
-                          original: txn.refundSuggestion!,
-                          actions: _refunds,
-                          onSettled: (o) => _refundSettled(txn, o),
-                        ),
                     ],
                   ),
                 ),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.xs, AppSpace.gutter, 0),
-              child: Text('Swipe right to confirm, left if it is not a payment, or tap to check and fix.', style: t.bodySmall),
+              child: Text(
+                'Swipe right to confirm, left if it is not a payment, or tap to check and fix.',
+                style: t.bodySmall,
+              ),
             ),
           ],
       ] else ...[
@@ -398,7 +377,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           const EmptyState(
             icon: Icons.inbox_outlined,
             title: 'Nothing waiting',
-            message: "Messages the server couldn't place show up here.",
+            message: "Messages that couldn't be matched to an account show up here.",
           )
         else
           for (final d in groupByDay(queued, (x) => x.receivedAt)) ...[
@@ -415,41 +394,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           ],
       ],
     ];
-  }
-}
-
-/// A way into the Refunds list when more credits look like refunds than the
-/// inbox shows (ones already confirmed as payments). Shows nothing, and costs
-/// nothing, when the server is old or there are none.
-class _MoreRefunds extends ConsumerWidget {
-  const _MoreRefunds({required this.shownHere});
-  final int shownHere;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(refundSuggestionsProvider).value?.length ?? 0;
-    final more = count - shownHere;
-    if (more <= 0) return const SizedBox.shrink();
-    final t = Theme.of(context).textTheme;
-    final c = context.colors;
-    final label = more == 1 ? 'One more credit may be a refund' : '$more more credits may be refunds';
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpace.m),
-      child: Slab(
-        tint: c.income,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
-        semanticLabel: '$label. Open refunds.',
-        onTap: () => context.push('/review/refunds'),
-        child: Row(
-          children: [
-            Icon(Icons.undo_rounded, size: 20, color: c.income),
-            const SizedBox(width: AppSpace.m),
-            Expanded(child: Text(label, style: t.titleSmall)),
-            Icon(Icons.chevron_right_rounded, color: c.ink2),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -508,7 +452,13 @@ class _SwipeToConfirmState extends State<_SwipeToConfirm> {
     final ink = context.brightness == Brightness.light ? AppFixed.white : AppFixed.nearBlack;
     final grow = (_progress / reviewSwipeThreshold).clamp(0.0, 1.0);
 
-    Widget field({required Color color, required IconData icon, required IconData done, required String label, required bool start}) {
+    Widget field({
+      required Color color,
+      required IconData icon,
+      required IconData done,
+      required String label,
+      required bool start,
+    }) {
       final iconW = AnimatedScale(
         scale: 0.6 + 0.4 * grow + (_reached ? 0.15 : 0),
         duration: Motion.of(context, Motion.fast),
@@ -528,7 +478,9 @@ class _SwipeToConfirmState extends State<_SwipeToConfirm> {
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: start ? [iconW, const SizedBox(width: AppSpace.s), text] : [text, const SizedBox(width: AppSpace.s), iconW],
+          children: start
+              ? [iconW, const SizedBox(width: AppSpace.s), text]
+              : [text, const SizedBox(width: AppSpace.s), iconW],
         ),
       );
     }
@@ -543,8 +495,20 @@ class _SwipeToConfirmState extends State<_SwipeToConfirm> {
         if (_progress > 0)
           Positioned.fill(
             child: right
-                ? field(color: c.income, icon: Icons.check_rounded, done: Icons.check_circle_rounded, label: 'Confirm', start: true)
-                : field(color: c.expense, icon: Icons.block_rounded, done: Icons.block_rounded, label: 'Not mine', start: false),
+                ? field(
+                    color: c.income,
+                    icon: Icons.check_rounded,
+                    done: Icons.check_circle_rounded,
+                    label: 'Confirm',
+                    start: true,
+                  )
+                : field(
+                    color: c.expense,
+                    icon: Icons.block_rounded,
+                    done: Icons.block_rounded,
+                    label: 'Not mine',
+                    start: false,
+                  ),
           ),
         Dismissible(
           key: ValueKey('txn-${widget.id}'),

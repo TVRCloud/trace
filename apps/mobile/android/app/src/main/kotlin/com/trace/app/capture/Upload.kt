@@ -22,32 +22,67 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Instant
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
-/** Builds the POST /api/integrations/captures body. */
+/**
+ * Builds the `POST /api/captures/sync` body (`syncCapturesSchema` in `packages/shared/src/captures.ts`).
+ * The server never gets the message text: only parsed fields and a content hash. The on-device parse is the cheap
+ * [DeviceMatcher] one (amount, direction, last four digits), sent at confidence 0.5 so Trace queues it in Review for
+ * a tap instead of auto-creating it. The full `@trace/sms-parser` has no Kotlin port yet.
+ */
 object UploadPayload {
-    fun build(row: OutboxRow, text: String): String = JSONObject().apply {
-        put("text", text.take(OutboxRepository.MAX_TEXT))
-        put("channel", row.channel)
-        if (row.sender.isNotBlank()) put("sender", row.sender.take(64))
-        row.packageName?.let { put("packageName", it.take(200)) }
-        // zod .datetime() wants UTC with a Z suffix.
-        put("receivedAt", Instant.ofEpochMilli(row.receivedAt).toString())
-        row.alsoSeenIn?.split(',')?.map { it.trim() }?.filter { it == "sms" || it == "notification" }
-            ?.takeIf { it.isNotEmpty() }
-            ?.let { put("alsoSeenIn", JSONArray(it)) }
-    }.toString()
+    const val BATCH_MAX = 50
+    const val PARSER_ID = "device-lite"
+    const val PARSER_VERSION = 1
+    const val LITE_CONFIDENCE = 0.5
+
+    fun build(rows: List<Pair<OutboxRow, String>>, zone: ZoneId = ZoneId.systemDefault()): String =
+        JSONObject().put("items", JSONArray().apply { rows.forEach { (row, text) -> put(item(row, text, zone)) } }).toString()
+
+    fun item(row: OutboxRow, text: String, zone: ZoneId = ZoneId.systemDefault()): JSONObject {
+        val p = DeviceMatcher.parse(text)
+        val money = p.amountPaise != null && p.direction != null
+        val parse = JSONObject().apply {
+            put("kind", if (money) "money" else "unknown")
+            put("parserId", PARSER_ID)
+            put("parserVersion", PARSER_VERSION)
+            put("confidence", if (money) LITE_CONFIDENCE else 0.0)
+            put("type", if (money) (if (p.direction == "debit") "expense" else "income") else JSONObject.NULL)
+            put("amount", if (money) p.amountPaise else JSONObject.NULL)
+            put("currency", if (money) "INR" else JSONObject.NULL)
+            put("last4", p.last4 ?: JSONObject.NULL)
+            put("instrument", JSONObject.NULL)
+            put("merchant", JSONObject.NULL)
+            put("ref", JSONObject.NULL)
+            put("bankName", JSONObject.NULL)
+            put("occurredAt", JSONObject.NULL)
+            put("atm", false)
+            put("cardPayment", false)
+            put("balance", JSONObject.NULL)
+        }
+        return JSONObject().apply {
+            put("id", row.id)
+            put("channel", row.channel)
+            put("sender", row.sender.trim().take(40).ifEmpty { null } ?: JSONObject.NULL)
+            put("packageName", row.packageName?.take(120) ?: JSONObject.NULL)
+            put("contentHash", row.textHash)
+            put("receivedAt", row.receivedAt)
+            put("localDate", Instant.ofEpochMilli(row.receivedAt).atZone(zone).toLocalDate().toString())
+            put("parse", parse)
+        }
+    }
 }
 
 data class HttpResult(val code: Int, val body: String?, val retryAfter: String?)
 
 fun interface CaptureHttp {
-    /** Throws IOException on network failure. */
-    fun post(url: String, authorization: String, idempotencyKey: String, json: String): HttpResult
+    /** [cookie] is the session cookie string for the `Cookie` header. Throws IOException on network failure. */
+    fun post(url: String, cookie: String, json: String): HttpResult
 }
 
-object UrlConnectionHttp : CaptureHttp {
-    override fun post(url: String, authorization: String, idempotencyKey: String, json: String): HttpResult {
+class UrlConnectionHttp(private val clientVersion: String) : CaptureHttp {
+    override fun post(url: String, cookie: String, json: String): HttpResult {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
@@ -57,8 +92,9 @@ object UrlConnectionHttp : CaptureHttp {
             conn.instanceFollowRedirects = false
             conn.setRequestProperty("Content-Type", "application/json")
             conn.setRequestProperty("Accept", "application/json")
-            conn.setRequestProperty("Authorization", authorization)
-            conn.setRequestProperty("Idempotency-Key", idempotencyKey)
+            conn.setRequestProperty("Cookie", cookie)
+            conn.setRequestProperty("expo-origin", "trace://")
+            conn.setRequestProperty("x-trace-client", "android/$clientVersion")
             conn.outputStream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             val stream = if (code >= 400) conn.errorStream else conn.inputStream
@@ -72,8 +108,9 @@ object UrlConnectionHttp : CaptureHttp {
 
 /**
  * Sequential upload loop, independent of WorkManager so it is unit-tested.
- * Oldest row first, one request at a time. Stops at the first retryable
- * failure (the network or server is the problem, not the row) or at a 401.
+ * Oldest rows first, up to [UploadPayload.BATCH_MAX] per request, one request at a time. Stops at the first
+ * retryable failure (the network or server is the problem, not the rows) or at a 401. A 400 on a batch is retried
+ * one row at a time so one bad row cannot drop its neighbours.
  */
 class UploadRunner(
     private val repo: OutboxRepository,
@@ -87,46 +124,94 @@ class UploadRunner(
         data object NoCredentials : Result()
     }
 
+    private sealed class Step {
+        data class Progress(val uploaded: Int) : Step()
+        data class Stop(val result: Result) : Step()
+    }
+
     fun run(creds: SecureCreds.Creds?, reconnectNeeded: Boolean, onChange: () -> Unit = {}): Result {
         if (creds == null) return Result.NoCredentials
         if (reconnectNeeded) return Result.Reconnect
         val now = clock()
         repo.blockedUntil(now)?.let { return Result.RetryLater(it - now) }
-        val url = creds.baseUrl.trimEnd('/') + "/api/integrations/captures"
+        val url = creds.baseUrl.trimEnd('/') + "/api/captures/sync"
         var uploaded = 0
+        val readable = mutableListOf<Pair<OutboxRow, String>>()
         for (row in repo.dueForUpload(now)) {
             val text = repo.plainText(row)
             if (text == null) {
                 repo.markUnreadable(row)
                 onChange()
-                continue
+            } else {
+                readable += row to text
             }
-            val attempt = row.attempts + 1
-            val response = try {
-                http.post(url, "Bearer ${creds.apiKey}", row.id, UploadPayload.build(row, text))
-            } catch (_: IOException) {
-                val delay = UploadPolicy.backoffMs(attempt)
-                repo.markRetry(row, delay)
-                return Result.RetryLater(delay)
-            }
-            when (val d = UploadPolicy.decide(response.code, response.body, response.retryAfter, attempt, clock())) {
-                is UploadPolicy.Decision.Ack -> {
-                    repo.markAcked(row, d)
-                    uploaded++
-                    onChange()
-                }
-                is UploadPolicy.Decision.Failed -> {
-                    repo.markFailed(row, d.httpCode, d.errorCode)
-                    onChange()
-                }
-                UploadPolicy.Decision.Reconnect -> return Result.Reconnect
-                is UploadPolicy.Decision.Retry -> {
-                    repo.markRetry(row, d.delayMs)
-                    return Result.RetryLater(d.delayMs)
-                }
+        }
+        for (chunk in readable.chunked(UploadPayload.BATCH_MAX)) {
+            when (val step = send(url, creds, chunk, onChange)) {
+                is Step.Progress -> uploaded += step.uploaded
+                is Step.Stop -> return step.result
             }
         }
         return Result.Done(uploaded)
+    }
+
+    private fun send(url: String, creds: SecureCreds.Creds, chunk: List<Pair<OutboxRow, String>>, onChange: () -> Unit): Step {
+        val attempt = chunk.maxOf { it.first.attempts } + 1
+        val response = try {
+            http.post(url, creds.apiKey, UploadPayload.build(chunk))
+        } catch (_: IOException) {
+            return retry(chunk, UploadPolicy.backoffMs(attempt))
+        }
+        return when (val d = UploadPolicy.decide(response.code, response.body, response.retryAfter, attempt, clock())) {
+            is UploadPolicy.Decision.Results -> {
+                var done = 0
+                var missing = false
+                for ((row, _) in chunk) {
+                    when (val r = d.byId[row.id]) {
+                        is UploadPolicy.Decision.Ack -> {
+                            repo.markAcked(row, r)
+                            done++
+                        }
+                        is UploadPolicy.Decision.Failed -> repo.markFailed(row, r.httpCode, r.errorCode)
+                        else -> missing = true // the server skipped it: ask again later
+                    }
+                }
+                onChange()
+                if (missing) {
+                    val missed = chunk.filter { d.byId[it.first.id] == null }
+                    repo.markRetryAll(missed.map { it.first }, UploadPolicy.backoffMs(attempt))
+                    Step.Stop(Result.RetryLater(UploadPolicy.backoffMs(attempt)))
+                } else {
+                    Step.Progress(done)
+                }
+            }
+            is UploadPolicy.Decision.Failed ->
+                if (chunk.size > 1) sendOneByOne(url, creds, chunk, onChange)
+                else {
+                    repo.markFailed(chunk[0].first, d.httpCode, d.errorCode)
+                    onChange()
+                    Step.Progress(0)
+                }
+            UploadPolicy.Decision.Reconnect -> Step.Stop(Result.Reconnect)
+            is UploadPolicy.Decision.Retry -> retry(chunk, d.delayMs)
+            is UploadPolicy.Decision.Ack -> retry(chunk, UploadPolicy.backoffMs(attempt)) // decide() never returns this alone
+        }
+    }
+
+    private fun sendOneByOne(url: String, creds: SecureCreds.Creds, chunk: List<Pair<OutboxRow, String>>, onChange: () -> Unit): Step {
+        var uploaded = 0
+        for (one in chunk) {
+            when (val step = send(url, creds, listOf(one), onChange)) {
+                is Step.Progress -> uploaded += step.uploaded
+                is Step.Stop -> return step
+            }
+        }
+        return Step.Progress(uploaded)
+    }
+
+    private fun retry(chunk: List<Pair<OutboxRow, String>>, delayMs: Long): Step {
+        repo.markRetryAll(chunk.map { it.first }, delayMs)
+        return Step.Stop(Result.RetryLater(delayMs))
     }
 }
 
@@ -137,7 +222,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         // The user tapped "Send now": they are asking to retry immediately,
         // so drop any backoff left over from earlier failures.
         if (inputData.getBoolean(UploadScheduler.KEY_MANUAL, false)) graph.repo.resetRetryTimers()
-        val runner = UploadRunner(graph.repo, UrlConnectionHttp)
+        val runner = UploadRunner(graph.repo, UrlConnectionHttp(clientVersion(applicationContext)))
         val result = runner.run(graph.creds.get(), graph.settings.reconnectNeeded) { CaptureEvents.notifyChanged() }
         when (result) {
             is UploadRunner.Result.Done -> {
@@ -145,7 +230,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 UploadScheduler.scheduleHeld(applicationContext, graph.repo.nextHoldExpiry())
             }
             UploadRunner.Result.Reconnect -> {
-                // Stop: no retries with a dead key. setCredentials re-kicks us.
+                // Stop: no retries with a dead session. setCredentials re-kicks us.
                 graph.settings.reconnectNeeded = true
             }
             is UploadRunner.Result.RetryLater -> UploadScheduler.scheduleRetry(applicationContext, result.delayMs)
@@ -154,6 +239,12 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         CaptureEvents.notifyChanged()
         Result.success()
     }
+}
+
+private fun clientVersion(context: Context): String = try {
+    context.packageManager.getPackageInfo(context.packageName, 0).versionName?.substringBefore('+').orEmpty().ifEmpty { "0" }
+} catch (_: Exception) {
+    "0"
 }
 
 object UploadScheduler {

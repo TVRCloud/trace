@@ -5,27 +5,11 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/accounts.dart';
-import '../../core/anomalies.dart';
-import '../../core/api/bills_api.dart' show BillsResult;
-import '../../core/api/tax_api.dart' show TaxSummary;
-import '../../core/api/weekly_review_api.dart';
-import '../../core/weekly_review.dart';
-import '../../core/bills.dart';
 import '../../core/budgets.dart';
-import '../../core/cash.dart';
-import '../../core/net_worth.dart';
 import '../../core/credit_cards.dart';
-import '../../core/forecast.dart';
-import '../../core/goals.dart';
-import '../../core/holdings.dart';
 import '../../core/home.dart';
-import '../../core/loans.dart';
 import '../../core/money.dart';
 import '../../core/providers.dart';
-import '../../core/sinking_funds.dart';
-import '../../core/spend_limit.dart';
-import '../../core/subscriptions.dart';
-import '../../core/tax.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/window_class.dart';
@@ -36,7 +20,7 @@ import 'plan_figures.dart';
 
 /// The tools behind the Plan page. [PlanEntry.section] picks the live figure a
 /// ready tile shows.
-enum PlanSection { accounts, budgets, envelopes, goals, spendLimit, loans, cards, recurring, subscriptions, analytics, bills, cash, forecast, sinkingFunds, investments, weeklyReview, netWorth, tax, bankSync, anomalies, household }
+enum PlanSection { accounts, budgets, cards }
 
 /// One tool on the Plan page. A section with no [route] yet is shown under
 /// "Soon" and does nothing; the ticket that builds the screen adds its route
@@ -78,168 +62,20 @@ const planGroups = [
       route: '/accounts',
     ),
     PlanEntry(
-      section: PlanSection.bankSync,
-      title: 'Bank sync',
-      subtitle: 'Pull transactions from your bank',
-      icon: LucideIcons.landmark,
-      color: RowColors.indigo,
-      route: '/settings/bank-sync',
-    ),
-    PlanEntry(
       section: PlanSection.budgets,
       title: 'Budgets',
-      subtitle: 'Monthly limits by category',
-      icon: LucideIcons.chartPie,
+      subtitle: 'Monthly limits per category',
+      icon: LucideIcons.wallet,
       color: RowColors.green,
       route: '/plan/budgets',
     ),
     PlanEntry(
-      section: PlanSection.envelopes,
-      title: 'Envelopes',
-      subtitle: 'Give every rupee a job',
-      icon: LucideIcons.mailOpen,
-      color: RowColors.teal,
-      route: '/plan/envelopes',
-    ),
-    PlanEntry(
-      section: PlanSection.goals,
-      title: 'Goals',
-      subtitle: 'Save toward something',
-      icon: LucideIcons.flag,
-      color: RowColors.purple,
-      route: '/plan/goals',
-    ),
-    PlanEntry(
-      section: PlanSection.sinkingFunds,
-      title: 'Sinking funds',
-      subtitle: 'Set money aside for yearly costs',
-      icon: LucideIcons.piggyBank,
-      color: RowColors.indigo,
-      route: '/plan/funds',
-    ),
-    PlanEntry(
-      section: PlanSection.investments,
-      title: 'Investments',
-      subtitle: 'Holdings, SIPs, gold and deposits',
-      icon: LucideIcons.chartNoAxesCombined,
-      color: RowColors.green,
-      route: '/plan/investments',
-    ),
-    PlanEntry(
-      section: PlanSection.spendLimit,
-      title: 'Spend limit',
-      subtitle: 'A daily and weekly limit that warns you',
-      icon: LucideIcons.gauge,
-      color: RowColors.teal,
-      route: '/plan/spend-limit',
-    ),
-    PlanEntry(
-      section: PlanSection.cash,
-      title: 'Cash',
-      subtitle: 'In hand and ATM withdrawals',
-      icon: LucideIcons.banknote,
-      color: RowColors.yellow,
-      route: '/plan/cash',
-    ),
-  ]),
-  PlanGroup('Credit and repeating', [
-    PlanEntry(
-      section: PlanSection.loans,
-      title: 'Loans',
-      subtitle: 'Money lent and borrowed',
-      icon: LucideIcons.handshake,
-      color: RowColors.amber,
-      route: '/plan/loans',
-    ),
-    PlanEntry(
       section: PlanSection.cards,
       title: 'Credit cards',
-      subtitle: 'Dues, limits and statements',
+      subtitle: 'What you owe and when it is due',
       icon: LucideIcons.creditCard,
       color: RowColors.indigo,
       route: '/plan/credit-cards',
-    ),
-    PlanEntry(
-      section: PlanSection.recurring,
-      title: 'Recurring',
-      subtitle: 'Salary, rent and EMIs',
-      icon: LucideIcons.repeat,
-      color: RowColors.teal,
-      route: '/plan/recurring',
-    ),
-    PlanEntry(
-      section: PlanSection.subscriptions,
-      title: 'Subscriptions',
-      subtitle: 'What repeats, and what it costs a year',
-      icon: LucideIcons.layers,
-      color: RowColors.purple,
-      route: '/plan/subscriptions',
-    ),
-    PlanEntry(
-      section: PlanSection.bills,
-      title: 'Bills',
-      subtitle: 'Due dates and reminders',
-      icon: LucideIcons.calendarClock,
-      color: RowColors.yellow,
-      route: '/plan/bills',
-    ),
-  ]),
-  PlanGroup('Insights', [
-    PlanEntry(
-      section: PlanSection.netWorth,
-      title: 'Net worth',
-      subtitle: 'What you own minus what you owe',
-      icon: LucideIcons.chartNoAxesCombined,
-      color: RowColors.green,
-      route: '/plan/net-worth',
-    ),
-    PlanEntry(
-      section: PlanSection.analytics,
-      title: 'Analytics',
-      subtitle: 'Where your money went',
-      icon: LucideIcons.chartLine,
-      color: RowColors.pink,
-      route: '/plan/analytics',
-    ),
-    PlanEntry(
-      section: PlanSection.forecast,
-      title: 'Forecast',
-      subtitle: 'Where your balance is heading',
-      icon: LucideIcons.chartSpline,
-      color: RowColors.teal,
-      route: '/plan/forecast',
-    ),
-    PlanEntry(
-      section: PlanSection.weeklyReview,
-      title: 'Weekly review',
-      subtitle: 'Last week, in a few lines',
-      icon: LucideIcons.calendarRange,
-      color: RowColors.blue,
-      route: '/plan/weekly-review',
-    ),
-    PlanEntry(
-      section: PlanSection.anomalies,
-      title: 'Unusual spending',
-      subtitle: 'Large spends and double charges, flagged',
-      icon: LucideIcons.shieldAlert,
-      color: RowColors.amber,
-      route: '/plan/anomalies',
-    ),
-    PlanEntry(
-      section: PlanSection.tax,
-      title: 'Tax year',
-      subtitle: 'Deductible spending and totals',
-      icon: LucideIcons.fileText,
-      color: RowColors.indigo,
-      route: '/plan/tax',
-    ),
-    PlanEntry(
-      section: PlanSection.household,
-      title: 'Household',
-      subtitle: 'Share accounts with family',
-      icon: LucideIcons.users,
-      color: RowColors.teal,
-      route: '/plan/household',
     ),
   ]),
 ];
@@ -258,17 +94,12 @@ class PlanScreen extends ConsumerWidget {
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(budgetsProvider);
-    ref.invalidate(managedAccountsProvider);
+    ref.invalidate(accountsProvider);
+    ref.invalidate(creditSummaryProvider);
     await Future.wait([
       ref.read(budgetsProvider(_thisMonth()).future).then<void>((_) {}).catchError((_) {}),
-      ref.read(managedAccountsProvider.future).then<void>((_) {}).catchError((_) {}),
-      ref.read(goalsProvider.notifier).refresh().catchError((_) {}),
-      ref.read(loansProvider.notifier).refresh().catchError((_) {}),
+      ref.read(accountsProvider.future).then<void>((_) {}).catchError((_) {}),
     ]);
-    ref.invalidate(billsProvider);
-    ref.invalidate(taxSummaryProvider);
-    ref.invalidate(anomalyOpenCountProvider);
-    ref.invalidate(holdingsProvider);
   }
 
   @override
@@ -290,7 +121,6 @@ class PlanScreen extends ConsumerWidget {
           ),
         ),
         if (ready.isNotEmpty) _Tiles(entries: ready, firstIndex: at),
-        if (soon.isNotEmpty) staggered(at, _Soon(entries: soon)),
       ]);
       at += g.entries.length;
     }
@@ -330,7 +160,7 @@ class _Hero extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final month = _thisMonth();
     final budgets = ref.watch(budgetsProvider(month));
-    final accounts = ref.watch(managedAccountsProvider);
+    final accounts = ref.watch(accountsProvider);
     final hidden = ref.watch(balanceHiddenProvider);
 
     final totals = budgets.hasValue ? BudgetTotals.of(budgets.requireValue) : null;
@@ -573,7 +403,7 @@ class _Tile extends ConsumerWidget {
     final c = ref.context.colors;
     switch (entry.section) {
       case PlanSection.accounts:
-        final a = ref.watch(managedAccountsProvider);
+        final a = ref.watch(accountsProvider);
         if (a.isLoading && !a.hasValue) return (null, true);
         final w = a.hasValue ? AccountTotals.of(a.requireValue) : null;
         if (w == null) return (const _Live(), false);
@@ -605,269 +435,24 @@ class _Tile extends ConsumerWidget {
           ),
           false,
         );
-      case PlanSection.goals:
-        final g = ref.watch(goalsProvider);
-        if (g.isLoading && !g.hasValue) return (null, true);
-        final goals = g.hasValue ? g.requireValue : const [];
-        final near = nearestGoal([...goals]);
-        if (near == null) {
-          final done = goals.where((x) => x.reached).length;
-          return (
-            _Live(caption: done > 0 ? '$done reached' : null, spoken: done > 0 ? '$done goals reached' : null),
-            false,
-          );
-        }
-        return (
-          _Live(
-            caption: '${near.icon ?? '🎯'} ${near.name}',
-            ring: near.progress,
-            ringLabel: '${(near.progress * 100).floor()}%',
-            tone: RowColors.purple,
-            spoken: '${near.name}, ${(near.progress * 100).floor()} percent saved',
-          ),
-          false,
-        );
-      case PlanSection.sinkingFunds:
-        final sf = ref.watch(sinkingFundsProvider);
-        if (sf.isLoading && !sf.hasValue) return (null, true);
-        final res = sf.hasValue ? sf.requireValue : null;
-        if (res == null || res.funds.isEmpty) return (const _Live(), false);
-        final tot = res.totals;
-        final allFull = tot.remaining <= 0;
-        return (
-          _Live(
-            figure: hidden ? null : (allFull ? tot.savedAmount : tot.monthlyNeeded),
-            figureText: hidden ? '••••' : null,
-            caption: allFull ? 'saved, all full' : 'a month to set aside',
-            ring: tot.progress,
-            ringLabel: '${(tot.progress * 100).floor()}%',
-            tone: allFull ? RowColors.yellow : c.hero,
-            spoken:
-                '${tot.count} ${tot.count == 1 ? 'fund' : 'funds'}, ${hidden ? 'hidden' : '${spokenPaise(allFull ? tot.savedAmount : tot.monthlyNeeded)} ${allFull ? 'saved' : 'a month to set aside'}'}',
-          ),
-          false,
-        );
-      case PlanSection.investments:
-        final hv = ref.watch(holdingsProvider);
-        if (hv.isLoading && !hv.hasValue) return (null, true);
-        final hr = hv.hasValue ? hv.requireValue : null;
-        if (hr == null || hr.isEmpty) return (const _Live(), false);
-        final ht = hr.totals;
-        final hUp = ht.gain > 0;
-        final hDown = ht.gain < 0;
-        final hWord = hUp ? 'up' : (hDown ? 'down' : 'no change');
-        final hPct = ht.gainPercent == null
-            ? ''
-            : ' ${ht.gainPercent!.abs().toStringAsFixed(ht.gainPercent!.abs() == ht.gainPercent!.abs().roundToDouble() ? 0 : 1)}%';
-        return (
-          _Live(
-            figure: hidden ? null : ht.value,
-            figureText: hidden ? '••••' : null,
-            caption: hUp || hDown ? '$hWord$hPct' : 'worth now',
-            tone: hDown ? c.expense : (hUp ? c.income : null),
-            spoken:
-                '${ht.count} ${ht.count == 1 ? 'investment' : 'investments'}, ${hidden ? 'hidden' : '${spokenPaise(ht.value)} now'}, $hWord${hPct.isEmpty ? '' : hPct.replaceFirst('%', ' percent')}',
-          ),
-          false,
-        );
-      case PlanSection.spendLimit:
-        final home = ref.watch(homeProvider);
-        if (home.isLoading && !home.hasValue) return (null, true);
-        final lim = home.value?.spendLimit;
-        final lead = lim?.lead;
-        if (lim == null || lead == null) {
-          final paused = lim != null && lim.paused;
-          return (_Live(caption: paused ? 'paused' : 'not set', spoken: paused ? 'paused' : 'not set'), false);
-        }
-        final bar = lead.bar;
-        final over = bar.over;
-        final fraction = (bar.limit ?? 0) == 0 ? 0.0 : (bar.spent / bar.limit!).clamp(0.0, 1.0);
-        final tone = over ? c.expense : ((bar.percent ?? 0) >= lim.alertAt ? c.amber : c.income);
-        final left = bar.left ?? 0;
-        return (
-          _Live(
-            figure: hidden ? null : left.abs(),
-            figureText: hidden ? '••••' : null,
-            caption: over ? 'over ${lead.window}' : 'left ${lead.window}',
-            ring: fraction,
-            ringLabel: '${bar.percent ?? 0}%',
-            tone: tone,
-            spoken:
-                '${hidden ? 'amount hidden' : '${spokenPaise(left.abs())} ${over ? 'over' : 'left'}'} ${lead.window}, ${bar.percent ?? 0} percent used',
-          ),
-          false,
-        );
       case PlanSection.cards:
         final cc = ref.watch(creditSummaryProvider);
         if (cc.isLoading && !cc.hasValue) return (null, true);
         final sum = cc.hasValue ? cc.requireValue : null;
         if (sum == null || sum.cards.isEmpty) return (const _Live(), false);
-        final due = sum.totalPayableStatementDue;
-        final tone = sum.anyOverdue ? c.expense : (due > 0 ? c.amber : c.income);
+        final due = sum.totalOwed;
+        final tone = due > 0 ? c.amber : c.income;
         return (
           _Live(
             figure: due > 0 && !hidden ? due : null,
             figureText: due > 0 ? (hidden ? '••••' : null) : null,
-            caption: due > 0 ? (sum.anyOverdue ? 'overdue' : 'due on cards') : 'nothing due',
+            caption: due > 0 ? 'owed on cards' : 'nothing owed',
             ring: sum.used,
             ringLabel: '${(sum.used * 100).round()}%',
             tone: tone,
             spoken: due > 0
-                ? '${hidden ? 'amount hidden' : spokenPaise(due)} due on cards${sum.anyOverdue ? ', overdue' : ''}'
-                : 'nothing due on cards',
-          ),
-          false,
-        );
-      case PlanSection.cash:
-        final cs = ref.watch(cashProvider);
-        if (cs.isLoading && !cs.hasValue) return (null, true);
-        final sum = cs.hasValue ? cs.requireValue : null;
-        final acct = sum?.account;
-        if (sum == null || acct == null) return (const _Live(), false);
-        return (
-          _Live(
-            figure: hidden ? null : acct.balance,
-            figureText: hidden ? '••••' : null,
-            caption: sum.isLow ? 'running low' : 'in hand',
-            tone: sum.isLow ? c.amber : null,
-            spoken:
-                '${hidden ? 'amount hidden' : spokenPaise(acct.balance)} in cash${sum.isLow ? ', running low' : ''}',
-          ),
-          false,
-        );
-      case PlanSection.netWorth:
-        final nw = ref.watch(netWorthProvider);
-        if (nw.isLoading && !nw.hasValue) return (null, true);
-        final worth = nw.hasValue ? nw.requireValue : null;
-        if (worth == null || worth.isEmpty) return (const _Live(), false);
-        final up = worth.change.amount > 0;
-        final down = worth.change.amount < 0 && worth.change.since != null;
-        final negative = worth.netWorth < 0;
-        return (
-          _Live(
-            figure: hidden ? null : worth.netWorth.abs(),
-            figureText: hidden ? '••••' : null,
-            caption: negative
-                ? 'more owed than owned'
-                : (up || down ? '${up ? 'up' : 'down'} ${ref.watch(netWorthRangeProvider).since}' : 'net worth'),
-            tone: down || negative ? c.expense : (up ? c.income : null),
-            spoken:
-                '${negative ? 'minus ' : ''}${hidden ? 'amount hidden' : spokenPaise(worth.netWorth.abs())} net worth${up ? ', up' : (down ? ', down' : '')}',
-          ),
-          false,
-        );
-      case PlanSection.loans:
-        final l = ref.watch(loansProvider);
-        if (l.isLoading && !l.hasValue) return (null, true);
-        final tot = l.hasValue ? LoanTotals.of(l.requireValue) : null;
-        if (tot == null || tot.open == 0) return (const _Live(), false);
-        return (
-          _Live(
-            figure: hidden ? null : tot.net.abs(),
-            figureText: hidden ? '••••' : null,
-            caption: tot.net >= 0 ? 'owed to you' : 'you owe',
-            spoken:
-                '${tot.open} open ${tot.open == 1 ? 'loan' : 'loans'}, ${hidden ? 'hidden' : '${spokenPaise(tot.net.abs())} ${tot.net >= 0 ? 'owed to you' : 'you owe'}'}',
-          ),
-          false,
-        );
-      case PlanSection.subscriptions:
-        final sub = ref.watch(subscriptionsProvider);
-        if (sub.isLoading && !sub.hasValue) return (null, true);
-        final g = sub.hasValue ? SubscriptionGroups.of(sub.requireValue) : null;
-        if (g == null || g.counted.isEmpty) return (const _Live(), false);
-        final n = g.counted.length;
-        return (
-          _Live(
-            figure: hidden ? null : g.monthly,
-            figureText: hidden ? '••••' : null,
-            caption: 'a month, $n active',
-            spoken:
-                '$n ${n == 1 ? 'subscription' : 'subscriptions'}, ${hidden ? 'hidden' : '${spokenPaise(g.monthly)} a month'}',
-          ),
-          false,
-        );
-      case PlanSection.bills:
-        final bl = ref.watch(billsProvider);
-        if (bl.isLoading && !bl.hasValue) return (null, true);
-        final BillsResult? res = bl.hasValue ? bl.requireValue : null;
-        if (res == null) return (const _Live(), false);
-        if (res.bills.isEmpty) {
-          return (_Live(caption: 'nothing due soon', spoken: 'nothing due in the next ${res.days} days'), false);
-        }
-        final tot = BillTotals.of(res.bills);
-        final tone = tot.overdue > 0 ? c.expense : (tot.soon > 0 ? c.amber : RowColors.yellow);
-        final what = tot.overdue > 0 ? '${tot.overdue} overdue' : 'due in ${res.days} days';
-        return (
-          _Live(
-            figure: hidden ? null : tot.total,
-            figureText: hidden ? '••••' : null,
-            caption: what,
-            tone: tone,
-            spoken:
-                '${tot.count} ${tot.count == 1 ? 'bill' : 'bills'}, ${hidden ? 'hidden' : spokenPaise(tot.total)}, $what',
-          ),
-          false,
-        );
-      case PlanSection.forecast:
-        final f = ref.watch(forecastProvider(30));
-        if (f.isLoading && !f.hasValue) return (null, true);
-        final tile = f.hasValue ? tileOf(f.requireValue) : null;
-        if (tile == null) return (const _Live(), false);
-        return (
-          _Live(
-            figure: hidden ? null : tile.paise,
-            figureText: hidden ? '••••' : null,
-            caption: tile.caption,
-            tone: tile.short ? c.expense : null,
-            spoken: '${hidden ? 'amount hidden' : spokenPaise(tile.paise)} ${tile.caption}',
-          ),
-          false,
-        );
-      case PlanSection.tax:
-        // Plain until the Tax screen has been opened once: the figure is a whole year's summary, not worth a request
-        // on every Plan visit. After that this reuses the same provider the screen shows (this financial year).
-        if (!ref.watch(taxOpenedProvider)) return (const _Live(), false);
-        final tx = ref.watch(taxSummaryProvider(null));
-        if (tx.isLoading && !tx.hasValue) return (null, true);
-        final TaxSummary? year = tx.hasValue ? tx.requireValue : null;
-        if (year == null || year.isEmpty) return (const _Live(), false);
-        return (
-          _Live(
-            figure: hidden ? null : year.deductible,
-            figureText: hidden ? '••••' : null,
-            caption: 'deductible in ${year.label}',
-            spoken: '${hidden ? 'amount hidden' : spokenPaise(year.deductible)} deductible in ${year.label}',
-          ),
-          false,
-        );
-      case PlanSection.anomalies:
-        final an = ref.watch(anomalyOpenCountProvider);
-        if (an.isLoading && !an.hasValue) return (null, true);
-        final n = an.hasValue ? an.requireValue : null;
-        if (n == null) return (const _Live(), false);
-        if (n == 0) return (const _Live(caption: 'nothing to check', spoken: 'nothing to check'), false);
-        return (_Live(figureText: '$n', caption: 'to check', tone: c.amber, spoken: '$n to check'), false);
-      case PlanSection.weeklyReview:
-        final wr = ref.watch(weeklyReviewProvider(null));
-        if (wr.isLoading && !wr.hasValue) return (null, true);
-        final WeeklyReview? rev = wr.hasValue ? wr.requireValue : null;
-        if (rev == null) return (const _Live(), false);
-        if (rev.quiet) return (const _Live(caption: 'a quiet week', spoken: 'a quiet week'), false);
-        final ch = WeekChange.of(rev.totals);
-        final word = switch (ch.trend) {
-          Trend.down => 'down ${ch.percent}%',
-          Trend.up => 'up ${ch.percent}%',
-          Trend.same => 'same as before',
-          Trend.none => 'spent last week',
-        };
-        return (
-          _Live(
-            figure: hidden ? null : rev.totals.spent,
-            figureText: hidden ? '••••' : null,
-            caption: word,
-            tone: ch.trend == Trend.up ? c.amber : (ch.trend == Trend.down ? c.income : null),
-            spoken: 'last week, ${hidden ? 'hidden' : '${spokenPaise(rev.totals.spent)} spent'}, $word',
+                ? '${hidden ? 'amount hidden' : spokenPaise(due)} owed on cards'
+                : 'nothing owed on cards',
           ),
           false,
         );
@@ -961,52 +546,6 @@ class _Tile extends ConsumerWidget {
                 body,
               ],
             ),
-    );
-  }
-}
-
-/// Tools not built yet, in one quiet block. They do nothing when tapped.
-class _Soon extends StatelessWidget {
-  const _Soon({required this.entries});
-  final List<PlanEntry> entries;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    return Slab(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.xs, horizontal: AppSpace.m + 2),
-      child: Column(
-        children: [
-          for (final (i, e) in entries.indexed) ...[
-            if (i > 0) Divider(height: 1, indent: AppSpace.xl + AppSpace.m, color: c.line2),
-            Semantics(
-              label: '${e.title}, coming soon',
-              excludeSemantics: true,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpace.m),
-                child: Row(
-                  children: [
-                    RowIcon(e.icon, color: c.ink3),
-                    const SizedBox(width: AppSpace.m),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(e.title, style: t.titleSmall?.copyWith(color: c.ink2)),
-                          Text(e.subtitle, style: t.bodySmall),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.s),
-                    const StatusPill(icon: LucideIcons.clock, label: 'Soon'),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

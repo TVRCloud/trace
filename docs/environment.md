@@ -9,7 +9,6 @@ Env files are encrypted with [dotenvx](https://dotenvx.com) and committed to git
 | `apps/api/.env.dev` | Yes, encrypted | Secrets for local `wrangler dev` |
 | `apps/api/.env.production` | Yes, encrypted | Production secrets, uploaded to Cloudflare on deploy |
 | `apps/api/.env.keys` | **Never** (gitignored) | Private keys for dev and production (one per file) |
-| `apps/mobile/.env`, `apps/mobile/.env.production` | Yes, plain | Public `EXPO_PUBLIC_*` values |
 
 ## Variables
 
@@ -22,15 +21,14 @@ Env files are encrypted with [dotenvx](https://dotenvx.com) and committed to git
 | `SENTRY_DSN` | api | yes (ADR 0019) | API error tracking, Sentry project `trace-api` (org `trace-u6`). Set in `.env.production` only; not loaded by local `wrangler dev`, so development sends nothing |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | api | Phase 5 | P-256 key pair for web push, generated per environment |
 | `VAPID_SUBJECT` | api | Phase 5 | `mailto:` contact for push services; `REPLACE_ME` for now |
-| `EXPO_PUBLIC_SENTRY_DSN` | mobile | yes (ADR 0019) | Android error tracking, Sentry project `trace-android`, in `.env.production`. Empty turns it off. Public by design |
 | `VITE_SENTRY_DSN` | web | yes (ADR 0019) | Web error tracking, Sentry project `trace-web`, in `apps/web/.env.production` (plain). Empty turns it off. Public by design |
-| `EXPO_PUBLIC_API_URL` | mobile | yes | API URL. Dev default `10.0.2.2` is the host machine from the Android emulator; on a real phone use your computer's LAN IP |
+| `API_URL` | mobile | yes | Not an env file: a build setting, `flutter run --dart-define=API_URL=http://10.0.2.2:8787` (`10.0.2.2` is the computer from the Android emulator; on a real phone use its LAN IP). Release builds default to production. Public by design |
 
 The web app calls `/api` on its own origin; its only env value is the public Sentry DSN. Production: web app `https://app.trace-money.workers.dev`, API `https://api.trace-money.workers.dev` (Trace account subdomain `trace-money`). Only keys listed in `secrets.required` in `wrangler.jsonc` are loaded by Wrangler; add a key there when its feature ships.
 
 Each value in an env file looks like `KEY=encrypted:...`. The `DOTENV_PUBLIC_KEY_*` line at the top is public: anyone can add or change a value, but only a private key holder can read one.
 
-Web and mobile have no secrets. Anything shipped in a client bundle (`VITE_*`, `EXPO_PUBLIC_*`) is public by design.
+Web and mobile have no secrets. Anything shipped in a client bundle (`VITE_*`, `--dart-define`) is public by design.
 
 ## How the API gets its secrets
 
@@ -79,7 +77,7 @@ pnpm exec dotenvx encrypt -f apps/api/.env.production
 ## Rules
 
 - **Back up `.env.keys`** in a password manager. If it's lost, the encrypted files can't be read and every secret must be recreated.
-- `pnpm check:env` (also run in CI) fails if any committed `.env*` file holds a plaintext value. Public `VITE_*` and `EXPO_PUBLIC_*` values are allowed in plain text.
+- `pnpm check:env` (also run in CI) fails if any committed `.env*` file holds a plaintext value. Public `VITE_*` and `--dart-define` values are allowed in plain text.
 - Don't run `dotenvx protect`. It installs git filters into your **global** git config, which affects every repo on the machine.
 - The repo is public, so the encrypted files are public too. If a private key ever leaks, rotate every secret in that file. Git history can't be cleaned of the old values.
 - Use a separate key per environment (dev, production), so a leaked dev key exposes nothing in production.

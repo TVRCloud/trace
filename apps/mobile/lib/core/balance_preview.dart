@@ -6,7 +6,10 @@ class BalanceChange {
   final int delta;
 
   @override
-  bool operator ==(Object other) => other is BalanceChange && other.accountId == accountId && other.delta == delta;
+  bool operator ==(Object other) =>
+      other is BalanceChange &&
+      other.accountId == accountId &&
+      other.delta == delta;
   @override
   int get hashCode => Object.hash(accountId, delta);
   @override

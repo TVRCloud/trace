@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-    List<Object?>? replyList,
-    String channelName, {
-    required bool isNullValid,
+  List<Object?>? replyList,
+  String channelName, {
+  required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -46,8 +46,9 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed
-            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
+        a.indexed.every(
+          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
+        );
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -95,7 +96,6 @@ int _deepHash(Object? value) {
   }
   return value.hashCode;
 }
-
 
 /// What the widget draws. Amounts are minor units (paise, cents, yen) of [currencyCode], with [currencyExponent] digits after the point.
 class WidgetData {
@@ -150,7 +150,8 @@ class WidgetData {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static WidgetData decode(Object result) {
     result as List<Object?>;
@@ -176,7 +177,15 @@ class WidgetData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(leftTodayMinor, other.leftTodayMinor) && _deepEquals(dailyLimitMinor, other.dailyLimitMinor) && _deepEquals(spentMonthMinor, other.spentMonthMinor) && _deepEquals(currencyCode, other.currencyCode) && _deepEquals(currencyExponent, other.currencyExponent) && _deepEquals(alertAtPercent, other.alertAtPercent) && _deepEquals(updatedAtMillis, other.updatedAtMillis) && _deepEquals(dayKey, other.dayKey) && _deepEquals(hidden, other.hidden);
+    return _deepEquals(leftTodayMinor, other.leftTodayMinor) &&
+        _deepEquals(dailyLimitMinor, other.dailyLimitMinor) &&
+        _deepEquals(spentMonthMinor, other.spentMonthMinor) &&
+        _deepEquals(currencyCode, other.currencyCode) &&
+        _deepEquals(currencyExponent, other.currencyExponent) &&
+        _deepEquals(alertAtPercent, other.alertAtPercent) &&
+        _deepEquals(updatedAtMillis, other.updatedAtMillis) &&
+        _deepEquals(dayKey, other.dayKey) &&
+        _deepEquals(hidden, other.hidden);
   }
 
   @override
@@ -211,17 +220,12 @@ class WidgetRecentRow {
   String kind;
 
   List<Object?> _toList() {
-    return <Object?>[
-      title,
-      category,
-      dayKey,
-      amountMinor,
-      kind,
-    ];
+    return <Object?>[title, category, dayKey, amountMinor, kind];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static WidgetRecentRow decode(Object result) {
     result as List<Object?>;
@@ -243,7 +247,11 @@ class WidgetRecentRow {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(title, other.title) && _deepEquals(category, other.category) && _deepEquals(dayKey, other.dayKey) && _deepEquals(amountMinor, other.amountMinor) && _deepEquals(kind, other.kind);
+    return _deepEquals(title, other.title) &&
+        _deepEquals(category, other.category) &&
+        _deepEquals(dayKey, other.dayKey) &&
+        _deepEquals(amountMinor, other.amountMinor) &&
+        _deepEquals(kind, other.kind);
   }
 
   @override
@@ -287,7 +295,8 @@ class WidgetRecentData {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static WidgetRecentData decode(Object result) {
     result as List<Object?>;
@@ -309,7 +318,11 @@ class WidgetRecentData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(rows, other.rows) && _deepEquals(currencyCode, other.currencyCode) && _deepEquals(currencyExponent, other.currencyExponent) && _deepEquals(updatedAtMillis, other.updatedAtMillis) && _deepEquals(hidden, other.hidden);
+    return _deepEquals(rows, other.rows) &&
+        _deepEquals(currencyCode, other.currencyCode) &&
+        _deepEquals(currencyExponent, other.currencyExponent) &&
+        _deepEquals(updatedAtMillis, other.updatedAtMillis) &&
+        _deepEquals(hidden, other.hidden);
   }
 
   @override
@@ -337,15 +350,12 @@ class WidgetMonthRow {
   int amountMinor;
 
   List<Object?> _toList() {
-    return <Object?>[
-      title,
-      category,
-      amountMinor,
-    ];
+    return <Object?>[title, category, amountMinor];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static WidgetMonthRow decode(Object result) {
     result as List<Object?>;
@@ -365,7 +375,9 @@ class WidgetMonthRow {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(title, other.title) && _deepEquals(category, other.category) && _deepEquals(amountMinor, other.amountMinor);
+    return _deepEquals(title, other.title) &&
+        _deepEquals(category, other.category) &&
+        _deepEquals(amountMinor, other.amountMinor);
   }
 
   @override
@@ -454,7 +466,8 @@ class WidgetMonthData {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static WidgetMonthData decode(Object result) {
     result as List<Object?>;
@@ -485,7 +498,20 @@ class WidgetMonthData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(spentTodayMinor, other.spentTodayMinor) && _deepEquals(spentMonthMinor, other.spentMonthMinor) && _deepEquals(currencyCode, other.currencyCode) && _deepEquals(currencyExponent, other.currencyExponent) && _deepEquals(updatedAtMillis, other.updatedAtMillis) && _deepEquals(dayKey, other.dayKey) && _deepEquals(monthKey, other.monthKey) && _deepEquals(hidden, other.hidden) && _deepEquals(leftTodayMinor, other.leftTodayMinor) && _deepEquals(dailyLimitMinor, other.dailyLimitMinor) && _deepEquals(alertAtPercent, other.alertAtPercent) && _deepEquals(rows, other.rows) && _deepEquals(rowsComplete, other.rowsComplete) && _deepEquals(week, other.week);
+    return _deepEquals(spentTodayMinor, other.spentTodayMinor) &&
+        _deepEquals(spentMonthMinor, other.spentMonthMinor) &&
+        _deepEquals(currencyCode, other.currencyCode) &&
+        _deepEquals(currencyExponent, other.currencyExponent) &&
+        _deepEquals(updatedAtMillis, other.updatedAtMillis) &&
+        _deepEquals(dayKey, other.dayKey) &&
+        _deepEquals(monthKey, other.monthKey) &&
+        _deepEquals(hidden, other.hidden) &&
+        _deepEquals(leftTodayMinor, other.leftTodayMinor) &&
+        _deepEquals(dailyLimitMinor, other.dailyLimitMinor) &&
+        _deepEquals(alertAtPercent, other.alertAtPercent) &&
+        _deepEquals(rows, other.rows) &&
+        _deepEquals(rowsComplete, other.rowsComplete) &&
+        _deepEquals(week, other.week);
   }
 
   @override
@@ -498,7 +524,6 @@ class WidgetMonthData {
   }
 }
 
-
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -506,19 +531,19 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is WidgetData) {
+    } else if (value is WidgetData) {
       buffer.putUint8(129);
       writeValue(buffer, value.encode());
-    }    else if (value is WidgetRecentRow) {
+    } else if (value is WidgetRecentRow) {
       buffer.putUint8(130);
       writeValue(buffer, value.encode());
-    }    else if (value is WidgetRecentData) {
+    } else if (value is WidgetRecentData) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    }    else if (value is WidgetMonthRow) {
+    } else if (value is WidgetMonthRow) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    }    else if (value is WidgetMonthData) {
+    } else if (value is WidgetMonthData) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
     } else {
@@ -550,79 +575,86 @@ class WidgetHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   WidgetHostApi({
-      BinaryMessenger? binaryMessenger, 
-      String messageChannelSuffix = '', 
-      })
-      : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-
   /// Stores [data] (encrypted) and redraws the widgets.
   Future<void> update(WidgetData data) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.WidgetHostApi.update$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.WidgetHostApi.update$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[data]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[data],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Stores the Recent activity rows (encrypted) and redraws that widget. Skipped with no such widget placed.
   Future<void> updateRecent(WidgetRecentData data) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.WidgetHostApi.updateRecent$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.WidgetHostApi.updateRecent$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[data]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[data],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Stores the Spent figures (today and this month) (encrypted) and redraws that widget. Skipped with no such widget placed.
   Future<void> updateMonth(WidgetMonthData data) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.WidgetHostApi.updateMonth$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.WidgetHostApi.updateMonth$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[data]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[data],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// The biggest Spent layout placed (0 none, 1 to 4). From tier 3 the app also fetches the last days, so the strip is
   /// filled; the background job reads the same value.
   Future<int> spentTier() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.WidgetHostApi.spentTier$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.WidgetHostApi.spentTier$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -632,36 +664,38 @@ class WidgetHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as int;
   }
 
   /// Changes only the privacy flag (Hide balance) of everything stored and redraws. Does nothing without stored numbers.
   Future<void> setFlags(bool hidden) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.WidgetHostApi.setFlags$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.WidgetHostApi.setFlags$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[hidden]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[hidden],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Deletes every widget's numbers (Disconnect): the widgets then say "Not connected".
   Future<void> clear() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.WidgetHostApi.clear$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.WidgetHostApi.clear$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -671,17 +705,17 @@ class WidgetHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// The action the widget's button opened the app with ("add", "income", "transfer", "activity" or "budgets"),
   /// once, or null.
   Future<String?> takeLaunchAction() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.WidgetHostApi.takeLaunchAction$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.WidgetHostApi.takeLaunchAction$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -691,11 +725,10 @@ class WidgetHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 }

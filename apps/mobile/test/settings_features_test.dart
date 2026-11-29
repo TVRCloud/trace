@@ -12,44 +12,69 @@ import 'helpers/fake_native.dart';
 import 'helpers/harness.dart';
 
 void main() {
-  testWidgets('Home: the setup checklist shows, and Hide removes it for good', (tester) async {
+  testWidgets('Home: the setup checklist shows, and Hide removes it for good', (
+    tester,
+  ) async {
     usePhone(tester, logical: const Size(400, 1400));
-    await tester.pumpWidget(harness(screen: const HomeScreen(), brightness: Brightness.light));
+    await tester.pumpWidget(
+      harness(screen: const HomeScreen(), brightness: Brightness.light),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('Finish setup'), findsOneWidget);
     expect(find.text('Turn on capture'), findsOneWidget);
     await tester.tap(find.text('Hide'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Finish setup'), findsNothing);
-    final c = ProviderScope.containerOf(tester.element(find.byType(HomeScreen)));
+    final c = ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+    );
     expect(c.read(checklistDoneProvider), isTrue);
   });
 
-  testWidgets('Home: tapping the balance card opens the month breakdown', (tester) async {
+  testWidgets('Home: tapping the balance card opens the month breakdown', (
+    tester,
+  ) async {
     usePhone(tester, logical: const Size(400, 1400));
-    await tester.pumpWidget(harness(screen: const HomeScreen(), brightness: Brightness.light));
+    await tester.pumpWidget(
+      harness(screen: const HomeScreen(), brightness: Brightness.light),
+    );
     await tester.pumpAndSettle();
     // The Overview hero (a ledger page) opens the sheet when the page itself is tapped; its day bars keep their taps
     // for reading one day, so tap the label at the top.
-    expect(find.bySemanticsLabel("Opens this month's breakdown"), findsOneWidget);
+    expect(
+      find.bySemanticsLabel("Opens this month's breakdown"),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Spent this week'));
     await tester.pumpAndSettle();
     expect(find.text('Income'), findsWidgets);
     expect(find.text('Net'), findsOneWidget);
   });
 
-  testWidgets('Settings: choosing Dark changes the theme mode and is saved', (tester) async {
+  testWidgets('Settings: choosing Dark changes the theme mode and is saved', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     usePhone(tester, logical: const Size(400, 1600));
     await tester.pumpWidget(
-      harness(screen: const SettingsScreen(), brightness: Brightness.light, extra: [prefsProvider.overrideWithValue(prefs)]),
+      harness(
+        screen: const SettingsScreen(),
+        brightness: Brightness.light,
+        extra: [prefsProvider.overrideWithValue(prefs)],
+      ),
     );
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Dark'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Dark'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
-    final c = ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)));
+    final c = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsScreen)),
+    );
     expect(c.read(themeModeProvider), ThemeMode.dark);
     expect(prefs.getString('pref.theme.v1'), 'dark');
   });
@@ -57,17 +82,24 @@ void main() {
   test('hide balance on open starts the balance hidden', () {
     SharedPreferences.setMockInitialValues({'pref.hideBalance.v1': true});
     return SharedPreferences.getInstance().then((prefs) {
-      final c = ProviderContainer(overrides: [prefsProvider.overrideWithValue(prefs)]);
+      final c = ProviderContainer(
+        overrides: [prefsProvider.overrideWithValue(prefs)],
+      );
       addTearDown(c.dispose);
       expect(c.read(balanceHiddenProvider), isTrue);
     });
   });
 
-  testWidgets('the privacy cover hides the app while it is in the background', (tester) async {
+  testWidgets('the privacy cover hides the app while it is in the background', (
+    tester,
+  ) async {
     usePhone(tester);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [...defaultOverrides(FakeNative()), sessionProvider.overrideWith(() => Session(true))],
+        overrides: [
+          ...defaultOverrides(FakeNative()),
+          sessionProvider.overrideWith(() => Session(true)),
+        ],
         retry: (_, _) => null,
         child: const ExpenseCompanionApp(),
       ),
@@ -77,10 +109,14 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pump();
     expect(find.byType(Positioned), findsWidgets);
-    final cover = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PrivacyCover');
+    final cover = find.byWidgetPredicate(
+      (w) => w.runtimeType.toString() == '_PrivacyCover',
+    );
     expect(cover, findsOneWidget);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(cover, findsNothing);
+    // Coming back asks for a refresh, which waits a moment before it runs.
+    await tester.pump(const Duration(seconds: 1));
   });
 }

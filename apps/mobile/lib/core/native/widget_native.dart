@@ -1,6 +1,12 @@
 import 'widget_api.g.dart';
 
-export 'widget_api.g.dart' show WidgetData, WidgetMonthData, WidgetMonthRow, WidgetRecentData, WidgetRecentRow;
+export 'widget_api.g.dart'
+    show
+        WidgetData,
+        WidgetMonthData,
+        WidgetMonthRow,
+        WidgetRecentData,
+        WidgetRecentRow;
 
 /// Seam over the Pigeon widget API so the app and its tests never touch the platform channel directly. Every call
 /// is best effort: the widget is a convenience and must never break the app.

@@ -31,3 +31,4 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0023 | [In-app updates for the sideloaded Android app](0023-in-app-updates.md) | Accepted |
 | 0024 | [Accounts: parity with the old app, plus safer rules](0024-accounts.md) | Accepted |
 | 0025 | [SMS and notification capture, and the Review inbox](0025-sms-capture-and-review.md) | Accepted |
+| 0026 | [The Android app is Flutter, not Expo](0026-flutter-android-app.md) | Accepted |

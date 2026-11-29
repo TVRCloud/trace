@@ -7,5 +7,9 @@ Rect shareOrigin({FlutterView? view}) {
   view ??= PlatformDispatcher.instance.views.firstOrNull;
   if (view == null) return const Rect.fromLTWH(0, 0, 1, 1);
   final size = view.physicalSize / view.devicePixelRatio;
-  return Rect.fromCenter(center: Offset(size.width / 2, size.height / 2), width: 1, height: 1);
+  return Rect.fromCenter(
+    center: Offset(size.width / 2, size.height / 2),
+    width: 1,
+    height: 1,
+  );
 }

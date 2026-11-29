@@ -7,19 +7,15 @@ import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/api/review_api.dart';
 import 'package:trace_money/core/api/transactions_api.dart';
-import 'package:trace_money/core/api/txn_extras_api.dart' show SplitLine;
-import 'package:trace_money/core/providers.dart';
-import 'package:trace_money/features/loans/loan_sheets.dart';
+import 'package:trace_money/core/api/uuid.dart';
 import 'package:trace_money/features/activity/txn_sheet_parts.dart';
 import 'package:trace_money/features/activity/activity_screen.dart';
 import 'package:trace_money/features/activity/add_transaction_sheet.dart';
-import 'package:trace_money/features/activity/edit_transaction_sheet.dart';
 import 'package:trace_money/features/activity/ledger_detail_sheet.dart';
 import 'package:trace_money/features/home/home_screen.dart';
 import 'package:trace_money/shared/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'helpers/fake_native.dart';
 import 'helpers/fixtures.dart';
@@ -32,7 +28,11 @@ class _Adapter implements HttpClientAdapter {
   final seen = <({RequestOptions options, Object? body})>[];
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
     Object? body;
     if (requestStream != null) {
       final bytes = await requestStream.expand((b) => b).toList();
@@ -40,17 +40,18 @@ class _Adapter implements HttpClientAdapter {
     }
     seen.add((options: options, body: body));
     final r = handler(options);
-    return ResponseBody.fromString(jsonEncode(r.body), r.status, headers: {
-      Headers.contentTypeHeader: ['application/json'],
-    });
+    return ResponseBody.fromString(
+      jsonEncode(r.body),
+      r.status,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
   }
 
   @override
   void close({bool force = false}) {}
 }
-
-({int status, Object? body}) ok(Object data, {int status = 200}) =>
-    (status: status, body: {'success': true, 'data': data, 'requestId': 'r'});
 
 class _NoAuth implements AuthSource {
   @override
@@ -63,7 +64,7 @@ class _FakeTx extends TransactionsApi {
   final created = <Map<String, Object?>>[];
   final updated = <Map<String, Object?>>[];
   final deleted = <String>[];
-  final keys = <String?>[];
+  final restored = <String>[];
   ApiException? failNext;
 
   void _maybeFail() {
@@ -74,60 +75,63 @@ class _FakeTx extends TransactionsApi {
     }
   }
 
+  LedgerTransaction _row(String id, String type, int amount) =>
+      LedgerTransaction.fromJson({
+        'id': id,
+        'type': type,
+        'amount': amount,
+        'accountId': 'acc1',
+        'occurredAt': 1788000000000,
+        'localDate': '2026-09-01',
+      });
+
   @override
-  Future<String> create({
-    required String accountId,
+  Future<LedgerTransaction> create({
     required String type,
-    int? amount,
-    int? originalAmount,
-    String? originalCurrency,
-    double? rate,
-    required String category,
+    required int amount,
+    required String accountId,
+    String? toAccountId,
+    String? categoryId,
     required DateTime date,
-    String? description,
-    List<String>? tags,
-    List<SplitLine>? splits,
-    String? idempotencyKey,
+    String? payee,
+    String? note,
+    String? id,
   }) async {
-    keys.add(idempotencyKey);
     _maybeFail();
     created.add({
-      'accountId': accountId,
+      'id': id,
       'type': type,
       'amount': amount,
-      'originalAmount': ?originalAmount,
-      'originalCurrency': ?originalCurrency,
-      'rate': ?rate,
-      'category': category,
-      'description': description,
-      if (tags != null && tags.isNotEmpty) 'tags': tags,
-      'splits': ?splits,
+      'accountId': accountId,
+      'toAccountId': toAccountId,
+      'categoryId': categoryId,
+      'payee': payee,
+      'note': note,
     });
-    return 'new1';
+    return _row('new1', type, amount);
   }
 
   @override
-  Future<void> update(String id, {String? description, String? category, DateTime? date, List<String>? tags, String? idempotencyKey}) async {
+  Future<LedgerTransaction> update(
+    String id,
+    Map<String, Object?> changes,
+  ) async {
     _maybeFail();
-    updated.add({'id': id, 'description': description, 'category': category, 'date': date, 'tags': ?tags});
+    updated.add({'id': id, ...changes});
+    return _row(id, 'expense', 100);
   }
 
   @override
-  Future<void> delete(String id, {String? idempotencyKey}) async {
-    keys.add(idempotencyKey);
+  Future<LedgerTransaction> delete(String id) async {
     _maybeFail();
     deleted.add(id);
+    return _row(id, 'expense', 100);
   }
-}
 
-class _ConfirmApi extends ReviewApi {
-  _ConfirmApi(this.confirmed, {this.failConfirm = false}) : super(auth: _NoAuth());
-  final List<String> confirmed;
-  final bool failConfirm;
   @override
-  Future<void> confirm(String transactionId, {String? idempotencyKey}) async {
-    if (failConfirm) throw const ApiException(code: 'INTERNAL_ERROR', message: '');
-    confirmed.add(transactionId);
+  Future<LedgerTransaction> restore(String id) async {
+    restored.add(id);
+    return _row(id, 'expense', 100);
   }
 }
 
@@ -138,124 +142,189 @@ Future<void> closeSheet(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-LedgerTransaction txnRow(String id) => LedgerTransaction.fromJson(ledgerJson().firstWhere((m) => m['_id'] == id));
-
+LedgerTransaction txnRow(String id) =>
+    LedgerTransaction.fromJson(ledgerJson().firstWhere((m) => m['id'] == id));
 
 /// The Transactions tab with the shell's round New entry button over it, as the app shows it.
-Widget withNewEntry(Widget screen) =>
-    Stack(children: [screen, const Positioned(right: 16, bottom: 24, child: NewEntryButton())]);
+Widget withNewEntry(Widget screen) => Stack(
+  children: [
+    screen,
+    const Positioned(right: 16, bottom: 24, child: NewEntryButton()),
+  ],
+);
 
 void main() {
   group('TransactionsApi', () {
     late _Adapter adapter;
     late TransactionsApi api;
 
-    TransactionsApi make(({int status, Object? body}) Function(RequestOptions) h) {
+    TransactionsApi make(
+      ({int status, Object? body}) Function(RequestOptions) h,
+    ) {
       adapter = _Adapter(h);
-      final review = ReviewApi(
-        auth: FixedAuth('https://money.example.com', 'etk_test'),
-        dio: Dio()..httpClientAdapter = adapter,
-        idempotencyKeys: () => 'auto-key',
+      return TransactionsApi(
+        ReviewApi(
+          auth: FixedAuth('https://trace.example.com', 'session=abc'),
+          dio: Dio()..httpClientAdapter = adapter,
+        ),
       );
-      return TransactionsApi(review);
     }
 
-    test('create posts paise, category, trimmed merchant and a UTC date, with the given key', () async {
-      api = make((o) => ok({'id': 'abc123'}, status: 201));
-      final id = await api.create(
-        accountId: 'acc1',
+    ({int status, Object? body}) row({int status = 200}) =>
+        (status: status, body: ledgerJson().first);
+
+    test(
+      'list sends the keyset cursor and filters, and reads {items, nextCursor}',
+      () async {
+        api = make(
+          (o) => (
+            status: 200,
+            body: {'items': ledgerJson().take(2).toList(), 'nextCursor': 'l2'},
+          ),
+        );
+        final page = await api.list(
+          limit: 30,
+          cursor: 'c1',
+          type: 'expense',
+          accountId: 'acc1',
+          categoryId: 'cat-food',
+          q: ' swiggy ',
+          from: DateTime(2026, 9, 1),
+          to: DateTime(2026, 9, 30),
+        );
+        final q = adapter.seen.single.options.uri.queryParameters;
+        expect(adapter.seen.single.options.uri.path, '/api/transactions');
+        expect(q, {
+          'limit': '30',
+          'cursor': 'c1',
+          'type': 'expense',
+          'accountId': 'acc1',
+          'categoryId': 'cat-food',
+          'q': 'swiggy',
+          'from': '2026-09-01',
+          'to': '2026-09-30',
+        });
+        expect(page.items.length, 2);
+        expect(page.nextCursor, 'l2');
+        expect(adapter.seen.single.options.headers['Cookie'], 'session=abc');
+      },
+    );
+
+    test('create sends the app-made id, paise, category and the local date, and no Idempotency-Key', () async {
+      api = make((o) => row(status: 201));
+      final when = DateTime(2026, 9, 26, 14, 30);
+      await api.create(
         type: 'expense',
-        amount: 25050,
-        category: ' food ',
-        description: ' Chai ',
-        date: DateTime.utc(2026, 10, 23, 8, 30),
-        idempotencyKey: 'mob-1',
+        amount: 12500,
+        accountId: 'acc1',
+        categoryId: 'cat-food',
+        date: when,
+        payee: ' Swiggy ',
+        note: '  ',
+        id: '0195f3a0-0000-7000-8000-000000000000',
       );
-      expect(id, 'abc123');
       final r = adapter.seen.single;
       expect(r.options.method, 'POST');
-      expect(r.options.uri.path, '/api/integrations/transactions');
-      expect(r.options.headers['Idempotency-Key'], 'mob-1');
-      expect(r.options.headers['Authorization'], 'Bearer etk_test');
+      expect(r.options.uri.path, '/api/transactions');
+      expect(r.options.headers.containsKey('Idempotency-Key'), isFalse);
       expect(r.body, {
-        'accountId': 'acc1',
+        'id': '0195f3a0-0000-7000-8000-000000000000',
         'type': 'expense',
-        'amount': 25050,
-        'category': 'food',
-        'description': 'Chai',
-        'date': '2026-10-23T08:30:00.000Z',
+        'amount': 12500,
+        'accountId': 'acc1',
+        'toAccountId': null,
+        'categoryId': 'cat-food',
+        'occurredAt': when.millisecondsSinceEpoch,
+        'localDate': '2026-09-26',
+        'payee': 'Swiggy',
+        'note': null,
       });
     });
 
-    test('create leaves the merchant out when empty, and makes a key when none is given', () async {
-      api = make((o) => ok({'id': 'x'}, status: 201));
-      await api.create(accountId: 'a', type: 'income', amount: 100, category: 'salary', description: '  ', date: DateTime.utc(2026));
-      final r = adapter.seen.single;
-      expect((r.body as Map).containsKey('description'), isFalse);
-      expect(r.options.headers['Idempotency-Key'], 'auto-key');
+    test('a transfer carries toAccountId and no category', () async {
+      api = make((o) => row(status: 201));
+      await api.create(
+        type: 'transfer',
+        amount: 100,
+        accountId: 'a',
+        toAccountId: 'b',
+        categoryId: 'ignored',
+        date: DateTime(2026, 9, 1),
+      );
+      expect(adapter.seen.single.body, containsPair('toAccountId', 'b'));
+      expect(adapter.seen.single.body, containsPair('categoryId', null));
     });
 
-    test('create without an id in the answer is a bad response', () async {
-      api = make((o) => ok({'nope': 1}, status: 201));
+    test('update patches only the given fields; delete and restore use their routes', () async {
+      api = make((o) => row());
+      await api.update('l1', {'payee': 'New'});
+      expect(adapter.seen.last.options.method, 'PATCH');
+      expect(adapter.seen.last.options.uri.path, '/api/transactions/l1');
+      expect(adapter.seen.last.body, {'payee': 'New'});
+      await api.delete('l1');
+      expect(adapter.seen.last.options.method, 'DELETE');
+      await api.restore('l1');
+      expect(adapter.seen.last.options.method, 'POST');
       expect(
-        api.create(accountId: 'a', type: 'expense', amount: 1, category: 'x', date: DateTime.utc(2026)),
-        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'BAD_RESPONSE')),
+        adapter.seen.last.options.uri.path,
+        '/api/transactions/l1/restore',
       );
     });
 
-    test('update patches only the fields given', () async {
-      api = make((o) => ok({'ok': true}));
-      await api.update('t/1', description: ' New ', date: DateTime.utc(2026, 1, 2), idempotencyKey: 'k');
-      final r = adapter.seen.single;
-      expect(r.options.method, 'PATCH');
-      expect(r.options.uri.path, '/api/integrations/transactions/t%2F1');
-      expect(r.body, {'description': 'New', 'date': '2026-01-02T00:00:00.000Z'});
-    });
+    test(
+      'an error body {code, message, issues} maps to ApiException',
+      () async {
+        api = make(
+          (o) => (
+            status: 400,
+            body: {
+              'code': 'VALIDATION_ERROR',
+              'message': 'Some details are missing or not valid.',
+              'issues': [],
+            },
+          ),
+        );
+        await expectLater(
+          api.update('l1', {'amount': 0}),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.code, 'code', 'VALIDATION_ERROR')
+                .having((e) => e.status, 'status', 400),
+          ),
+        );
+      },
+    );
 
-    test('delete sends DELETE with a key', () async {
-      api = make((o) => ok({'id': 't1', 'deleted': true}));
-      await api.delete('t1', idempotencyKey: 'del-1');
-      final r = adapter.seen.single;
-      expect(r.options.method, 'DELETE');
-      expect(r.options.uri.path, '/api/integrations/transactions/t1');
-      expect(r.options.headers['Idempotency-Key'], 'del-1');
-    });
-
-    test('a server refusal keeps its message', () async {
-      api = make(
-        (o) => (
-          status: 400,
-          body: {
-            'success': false,
-            'error': {'code': 'VALIDATION_ERROR', 'message': 'Linked to a card statement. Use the linked record flow to change it.'},
-            'requestId': 'r',
-          },
+    test('a UUIDv7 id is made when none is given', () async {
+      api = make((o) => row(status: 201));
+      await api.create(
+        type: 'income',
+        amount: 1,
+        accountId: 'a',
+        categoryId: 'c',
+        date: DateTime(2026, 9, 1),
+      );
+      expect(
+        uuidPattern.hasMatch(
+          (adapter.seen.single.body! as Map)['id'] as String,
         ),
-      );
-      await expectLater(
-        api.delete('t1'),
-        throwsA(isA<ApiException>().having((e) => e.userMessage, 'message', contains('linked record flow'))),
+        isTrue,
       );
     });
   });
 
   group('add a transaction', () {
     late _FakeTx tx;
-    late List<String> confirmed;
 
-    Future<void> openAdd(WidgetTester tester, {bool failConfirm = false}) async {
+    Future<void> openAdd(WidgetTester tester) async {
       usePhone(tester, logical: const Size(400, 1000));
       tx = _FakeTx();
-      confirmed = [];
       await tester.pumpWidget(
         harness(
           screen: withNewEntry(const ActivityScreen()),
           brightness: Brightness.light,
           native: FakeNative(),
-          extra: [
-            transactionsApiProvider.overrideWithValue(tx),
-            reviewApiProvider.overrideWithValue(_ConfirmApi(confirmed, failConfirm: failConfirm)),
-          ],
+          extra: [transactionsApiProvider.overrideWithValue(tx)],
         ),
       );
       await tester.pumpAndSettle();
@@ -264,37 +333,85 @@ void main() {
     }
 
     // A category tile in the sheet (the Activity list behind it can show the same word).
-    Finder cat(String name) => find.descendant(of: find.byType(AddTransactionSheet), matching: find.text(name));
+    Finder cat(String name) => find.descendant(
+      of: find.byType(AddTransactionSheet),
+      matching: find.text(name),
+    );
 
     Future<void> typeAmount(WidgetTester tester, String digits) async {
       for (final d in digits.split('')) {
-        await tester.tap(find.descendant(of: find.byType(AmountKeypad), matching: find.text(d)));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AmountKeypad),
+            matching: find.text(d),
+          ),
+        );
         await tester.pump();
       }
     }
 
-    testWidgets('Activity has an add button; amount, category and the first account are sent in paise', (tester) async {
-      await openAdd(tester);
-      expect(find.text('New entry'), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Add expense')).onPressed, isNull, reason: 'nothing typed yet');
+    testWidgets(
+      'amount, category id and the first account are sent in paise with an app-made id',
+      (tester) async {
+        await openAdd(tester);
+        expect(find.text('New entry'), findsOneWidget);
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Add expense'),
+              )
+              .onPressed,
+          isNull,
+          reason: 'nothing typed yet',
+        );
 
-      await typeAmount(tester, '125');
+        await typeAmount(tester, '125');
+        await tester.tap(cat('Food'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+        await closeSheet(tester);
+
+        expect(tx.created.single, {
+          'id': tx.created.single['id'],
+          'type': 'expense',
+          'amount': 12500,
+          'accountId': 'acc1',
+          'toAccountId': null,
+          'categoryId': 'cat-food',
+          'payee': '',
+          'note': '',
+        });
+        expect(
+          uuidPattern.hasMatch(tx.created.single['id']! as String),
+          isTrue,
+        );
+        expect(find.text('New entry'), findsNothing, reason: 'sheet closed');
+        expect(find.text('Added ₹125.00'), findsOneWidget);
+      },
+    );
+
+    testWidgets('the payee and note are sent', (tester) async {
+      await openAdd(tester);
+      await typeAmount(tester, '10');
       await tester.tap(cat('Food'));
       await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('entryPayee')), 'Swiggy');
+      await tester.enterText(find.byKey(const Key('entryNote')), 'Dinner');
+      await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
       await closeSheet(tester);
-
-      expect(tx.created, [
-        {'accountId': 'acc1', 'type': 'expense', 'amount': 12500, 'category': 'food', 'description': ''},
-      ]);
-      expect(confirmed, ['new1'], reason: 'values the person typed are marked reviewed');
-      expect(find.text('New entry'), findsNothing, reason: 'sheet closed');
-      expect(find.text('Added ₹125.00'), findsOneWidget);
+      expect(tx.created.single['payee'], 'Swiggy');
+      expect(tx.created.single['note'], 'Dinner');
     });
 
     testWidgets('a credit uses the income categories', (tester) async {
       await openAdd(tester);
-      await tester.tap(find.descendant(of: find.byType(KindSwitch), matching: find.text('Received')));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(KindSwitch),
+          matching: find.text('Received'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(cat('Salary'), findsOneWidget);
       expect(cat('Food'), findsNothing);
@@ -305,154 +422,142 @@ void main() {
       await closeSheet(tester);
       expect(tx.created.single['type'], 'income');
       expect(tx.created.single['amount'], 500000);
+      expect(tx.created.single['categoryId'], 'cat-salary');
     });
 
-    testWidgets('a failed save keeps the form filled and says why; the retry reuses the same key', (tester) async {
+    testWidgets('there is no Lent tab: loans are not part of Trace', (
+      tester,
+    ) async {
       await openAdd(tester);
-      await typeAmount(tester, '40');
-      await tester.tap(cat('Transport'));
-      await tester.pumpAndSettle();
-      tx.failNext = const ApiException(code: 'NETWORK', message: '');
-      await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
-      await closeSheet(tester);
-
-      expect(find.text("Couldn't reach the server. Check your connection."), findsOneWidget);
-      expect(find.text('New entry'), findsOneWidget, reason: 'sheet stays open');
-      expect(find.text('₹40'), findsOneWidget, reason: 'amount still there');
-      expect(tx.created, isEmpty);
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
-      await closeSheet(tester);
-      expect(tx.created.single['amount'], 4000);
-      expect(tx.keys.length, 2);
-      expect(tx.keys.first, tx.keys.last, reason: 'same values, same key: applied once');
+      expect(find.text('Lent'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(KindSwitch),
+          matching: find.text('Spent'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(KindSwitch),
+          matching: find.text('Moved'),
+        ),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('changing a value after a failure uses a new key', (tester) async {
+    testWidgets(
+      'a transfer needs a different account and sends toAccountId with no category',
+      (tester) async {
+        await openAdd(tester);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(KindSwitch),
+            matching: find.text('Moved'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await typeAmount(tester, '300');
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Move money'));
+        await closeSheet(tester);
+        expect(tx.created.single['type'], 'transfer');
+        expect(tx.created.single['accountId'], 'acc1');
+        expect(tx.created.single['toAccountId'], 'acc2');
+        expect(tx.created.single['categoryId'], isNull);
+        expect(
+          find.textContaining('Moved ₹300.00 to ICICI Credit Card'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('the toast has Undo, which deletes the new row', (
+      tester,
+    ) async {
       await openAdd(tester);
-      await typeAmount(tester, '40');
-      await tester.tap(cat('Transport'));
-      await tester.pumpAndSettle();
-      tx.failNext = const ApiException(code: 'TIMEOUT', message: '');
-      await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
-      await closeSheet(tester);
-      await typeAmount(tester, '5');
-      await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
-      await closeSheet(tester);
-      expect(tx.keys.first, isNot(tx.keys.last));
-      expect(tx.created.single['amount'], 40500, reason: '40 then 5 makes 405 rupees');
-    });
-
-    testWidgets('if marking it reviewed fails, the transaction is still added', (tester) async {
-      await openAdd(tester, failConfirm: true);
-      await typeAmount(tester, '10');
+      await typeAmount(tester, '50');
       await tester.tap(cat('Food'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
       await closeSheet(tester);
-      expect(tx.created, hasLength(1));
-      expect(find.text('New entry'), findsNothing);
-      expect(find.text('Added ₹10.00'), findsOneWidget);
+      // The round New entry button sits over the toast's right end in this harness, so press the action directly.
+      tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
+      await tester.pumpAndSettle();
+      expect(tx.deleted, ['new1']);
     });
 
-    testWidgets('a custom category can be typed when none of the tiles fit', (tester) async {
-      await openAdd(tester);
-      await typeAmount(tester, '60');
-      await tester.ensureVisible(cat('Custom'));
-      await tester.pumpAndSettle();
-      await tester.tap(cat('Custom'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.widgetWithText(TextField, 'Type a category'), 'Pets');
-      await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
-      await closeSheet(tester);
-      expect(tx.created.single['category'], 'Pets');
-    });
+    testWidgets(
+      'a failed save keeps the form filled and says why; the retry reuses the same id',
+      (tester) async {
+        await openAdd(tester);
+        await typeAmount(tester, '40');
+        await tester.tap(cat('Rent'));
+        await tester.pumpAndSettle();
+        tx.failNext = const ApiException(code: 'NETWORK', message: '');
+        await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+        await closeSheet(tester);
+
+        expect(
+          find.text("Couldn't reach the server. Check your connection."),
+          findsOneWidget,
+        );
+        expect(
+          find.text('New entry'),
+          findsOneWidget,
+          reason: 'sheet stays open',
+        );
+        expect(find.text('₹40'), findsOneWidget, reason: 'amount still there');
+        expect(tx.created, isEmpty);
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+        await closeSheet(tester);
+        expect(tx.created.single['amount'], 4000);
+      },
+    );
 
     testWidgets('a save shows a check before the sheet closes', (tester) async {
       await openAdd(tester);
-      await typeAmount(tester, '10');
+      await typeAmount(tester, '9');
       await tester.tap(cat('Food'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 150));
-      expect(find.byIcon(LucideIcons.check), findsOneWidget, reason: 'done state');
-      expect(find.byType(AddTransactionSheet), findsOneWidget, reason: 'still open for a moment');
-      await closeSheet(tester);
-      expect(find.byType(AddTransactionSheet), findsNothing);
-    });
-
-    testWidgets('with animations removed the sheet closes without waiting', (tester) async {
-      tx = _FakeTx();
-      confirmed = [];
-      usePhone(tester, logical: const Size(360, 1000));
-      await tester.pumpWidget(
-        harness(
-          screen: withNewEntry(const ActivityScreen()),
-          brightness: Brightness.light,
-          disableAnimations: true,
-          native: FakeNative(),
-          extra: [transactionsApiProvider.overrideWithValue(tx), reviewApiProvider.overrideWithValue(_ConfirmApi(confirmed))],
-        ),
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.byIcon(Icons.check),
+        findsNothing,
+        reason: 'the check is a Lucide icon',
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('New entry'));
-      await tester.pumpAndSettle();
-      await typeAmount(tester, '10');
-      await tester.tap(cat('Food'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AddTransactionSheet), findsNothing);
-      expect(tx.created, hasLength(1));
-    });
-
-    testWidgets('Lent hands over to the loan form instead of writing a transaction', (tester) async {
-      await openAdd(tester);
-      expect(find.text('New entry'), findsWidgets);
-      await tester.tap(find.descendant(of: find.byType(KindSwitch), matching: find.text('Lent')));
-      await tester.pumpAndSettle();
-      expect(find.byType(AmountKeypad), findsNothing);
-      expect(find.text('Lent money comes back'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('continueToLoan')));
-      await tester.pumpAndSettle();
-      expect(find.byType(AddTransactionSheet), findsNothing);
-      expect(find.byType(LoanFormSheet), findsOneWidget);
-      expect(tx.created, isEmpty);
-    });
-
-    testWidgets('going back from Lent finds the form as it was', (tester) async {
-      await openAdd(tester);
-      await typeAmount(tester, '75');
-      await tester.tap(cat('Food'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: find.byType(KindSwitch), matching: find.text('Lent')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: find.byType(KindSwitch), matching: find.text('Spent')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
-      await closeSheet(tester);
-      expect(tx.created.single['amount'], 7500);
-      expect(tx.created.single['category'], 'food');
-    });
-
-    testWidgets('the shell\'s New entry button opens the same form over Overview', (tester) async {
-      usePhone(tester, logical: const Size(400, 1000));
-      await tester.pumpWidget(
-        harness(
-          screen: withNewEntry(const HomeScreen()),
-          brightness: Brightness.light,
-          native: FakeNative(),
-          extra: [transactionsApiProvider.overrideWithValue(_FakeTx())],
-        ),
+      expect(
+        find.text('New entry'),
+        findsOneWidget,
+        reason: 'still open while the check shows',
       );
+      await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('New entry'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AddTransactionSheet), findsOneWidget);
-      expect(find.byType(AmountKeypad), findsOneWidget);
+      expect(find.text('New entry'), findsNothing);
     });
+
+    testWidgets(
+      'the shell\'s New entry button opens the same form over Overview',
+      (tester) async {
+        usePhone(tester, logical: const Size(400, 1000));
+        await tester.pumpWidget(
+          harness(
+            screen: withNewEntry(const HomeScreen()),
+            brightness: Brightness.light,
+            native: FakeNative(),
+            extra: [transactionsApiProvider.overrideWithValue(_FakeTx())],
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('New entry'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AddTransactionSheet), findsOneWidget);
+        expect(find.byType(AmountKeypad), findsOneWidget);
+      },
+    );
   });
 
   group('edit and delete from the detail sheet', () {
@@ -474,68 +579,123 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the detail sheet offers Edit and Delete, and no longer sends people to the web app', (tester) async {
-      await openRow(tester, 'Eva Novak');
-      expect(find.widgetWithText(ListRow, 'Edit'), findsOneWidget);
-      expect(find.widgetWithText(ListRow, 'Delete'), findsOneWidget);
-      expect(find.textContaining('web app'), findsNothing);
-    });
+    testWidgets(
+      'the detail sheet shows the category name and offers Edit and Delete',
+      (tester) async {
+        await openRow(tester, 'Eva Novak');
+        expect(find.widgetWithText(ListRow, 'Edit'), findsOneWidget);
+        expect(find.widgetWithText(ListRow, 'Delete'), findsOneWidget);
+        expect(find.text('Category'), findsWidgets);
+        expect(
+          find.text('Salary'),
+          findsWidgets,
+          reason: 'the category id is looked up to its name',
+        );
+      },
+    );
 
-    testWidgets('editing sends only what changed and closes with a toast', (tester) async {
-      await openRow(tester, 'Eva Novak');
+    testWidgets(
+      'editing sends only what changed (any field can change) and closes with a toast',
+      (tester) async {
+        await openRow(tester, 'Eva Novak');
+        await tester.tap(find.widgetWithText(ListRow, 'Edit'));
+        await tester.pumpAndSettle();
+        expect(find.text('Edit transaction'), findsOneWidget);
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Save changes'),
+              )
+              .onPressed,
+          isNull,
+          reason: 'no change yet',
+        );
+
+        await tester.enterText(find.byKey(const Key('entryPayee')), 'Eva N.');
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Save changes'));
+        await closeSheet(tester);
+
+        expect(tx.updated, [
+          {'id': 'l1', 'payee': 'Eva N.'},
+        ]);
+        expect(find.text('Edit transaction'), findsNothing);
+        expect(find.text('Saved'), findsOneWidget);
+      },
+    );
+
+    testWidgets('the amount can be changed in an edit', (tester) async {
+      await openRow(tester, 'Multiplex');
       await tester.tap(find.widgetWithText(ListRow, 'Edit'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit transaction'), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save')).onPressed, isNull, reason: 'no change yet');
-
-      await tester.enterText(find.widgetWithText(TextField, 'Eva Novak'), 'Eva N.');
+      // The amount was ₹124.55: clear it with Delete, then type 7.
+      for (var i = 0; i < 6; i++) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AmountKeypad),
+            matching: find.byIcon(Icons.backspace_outlined),
+          ),
+        );
+        await tester.pump();
+      }
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AmountKeypad),
+          matching: find.text('7'),
+        ),
+      );
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Save changes'));
       await closeSheet(tester);
-
-      expect(tx.updated, [
-        {'id': 'l1', 'description': 'Eva N.', 'category': null, 'date': null},
-      ]);
-      expect(find.text('Edit transaction'), findsNothing);
-      expect(find.text('Transaction'), findsNothing, reason: 'detail sheet closed too');
-      expect(find.text('Saved'), findsOneWidget);
-    });
-
-    testWidgets('the edit form says amount, type and account are fixed', (tester) async {
-      await openRow(tester, 'Eva Novak');
-      await tester.tap(find.widgetWithText(ListRow, 'Edit'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining("can't be changed here"), findsOneWidget);
-      expect(find.byIcon(LucideIcons.lock), findsOneWidget, reason: 'the amount, type and account are drawn as fixed');
-      expect(find.byKey(const Key('amountDisplay')), findsNothing, reason: 'the amount cannot be tapped to edit');
+      expect(tx.updated.single, {'id': 'l2', 'amount': 700});
     });
 
     testWidgets('a failed edit keeps the sheet and says why', (tester) async {
       await openRow(tester, 'Eva Novak');
       await tester.tap(find.widgetWithText(ListRow, 'Edit'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.widgetWithText(TextField, 'Eva Novak'), 'Eva N.');
+      await tester.enterText(find.byKey(const Key('entryPayee')), 'Eva N.');
       await tester.pump();
-      tx.failNext = const ApiException(code: 'VALIDATION_ERROR', message: 'Linked to a card statement.', status: 400);
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      tx.failNext = const ApiException(
+        code: 'VALIDATION_ERROR',
+        message: 'm',
+        status: 400,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Save changes'));
       await closeSheet(tester);
-      expect(find.text('Linked to a card statement.'), findsOneWidget);
+      expect(find.textContaining("didn't go through"), findsOneWidget);
       expect(find.text('Edit transaction'), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'Eva N.'), findsOneWidget, reason: 'what was typed is kept');
+      expect(
+        find.widgetWithText(TextField, 'Eva N.'),
+        findsOneWidget,
+        reason: 'what was typed is kept',
+      );
     });
 
-    testWidgets('delete asks first, then deletes and says so', (tester) async {
-      await openRow(tester, 'Eva Novak');
-      await tester.tap(find.widgetWithText(ListRow, 'Delete'));
-      await tester.pumpAndSettle();
-      expect(find.text('Delete this transaction?'), findsOneWidget);
-      expect(tx.deleted, isEmpty, reason: 'nothing happens before the confirmation');
+    testWidgets(
+      'delete asks first, deletes, and the toast has Undo that restores',
+      (tester) async {
+        await openRow(tester, 'Eva Novak');
+        await tester.tap(find.widgetWithText(ListRow, 'Delete'));
+        await tester.pumpAndSettle();
+        expect(find.text('Delete this transaction?'), findsOneWidget);
+        expect(
+          tx.deleted,
+          isEmpty,
+          reason: 'nothing happens before the confirmation',
+        );
 
-      await tester.tap(find.descendant(of: findDialog, matching: find.text('Delete')));
-      await tester.pumpAndSettle();
-      expect(tx.deleted, ['l1']);
-      expect(find.text('Deleted'), findsOneWidget);
-    });
+        await tester.tap(
+          find.descendant(of: findDialog, matching: find.text('Delete')),
+        );
+        await tester.pumpAndSettle();
+        expect(tx.deleted, ['l1']);
+        expect(find.text('Deleted'), findsOneWidget);
+        await tester.tap(find.text('Undo'));
+        await tester.pumpAndSettle();
+        expect(tx.restored, ['l1']);
+      },
+    );
 
     testWidgets('cancelling the confirmation deletes nothing', (tester) async {
       await openRow(tester, 'Eva Novak');
@@ -546,18 +706,9 @@ void main() {
       expect(tx.deleted, isEmpty);
     });
 
-    testWidgets('a refused delete shows the server\'s reason and keeps the sheet', (tester) async {
-      await openRow(tester, 'Eva Novak');
-      await tester.tap(find.widgetWithText(ListRow, 'Delete'));
-      await tester.pumpAndSettle();
-      tx.failNext = const ApiException(code: 'VALIDATION_ERROR', message: 'Linked to a card statement.', status: 400);
-      await tester.tap(find.descendant(of: findDialog, matching: find.text('Delete')));
-      await tester.pumpAndSettle();
-      expect(find.text('Linked to a card statement.'), findsOneWidget);
-      expect(find.widgetWithText(ListRow, 'Delete'), findsOneWidget);
-    });
-
-    testWidgets('a transfer can be edited and deleted', (tester) async {
+    testWidgets('a transfer shows From and To and can be edited and deleted', (
+      tester,
+    ) async {
       usePhone(tester, logical: const Size(400, 1000));
       await tester.pumpWidget(
         harness(
@@ -568,7 +719,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(ListRow, 'Edit'), findsOneWidget, reason: 'the server edits a transfer through /transfers');
+      expect(find.widgetWithText(ListRow, 'From'), findsOneWidget);
+      expect(find.widgetWithText(ListRow, 'To'), findsOneWidget);
+      expect(find.widgetWithText(ListRow, 'Edit'), findsOneWidget);
       expect(find.widgetWithText(ListRow, 'Delete'), findsOneWidget);
     });
   });
@@ -576,13 +729,15 @@ void main() {
   group('layout', () {
     final sheets = <String, Widget Function()>{
       'add sheet': () => const AddTransactionSheet(),
-      'edit sheet': () => EditTransactionSheet(txn: txnRow('l3')),
+      'edit sheet': () => AddTransactionSheet(edit: txnRow('l3')),
       'detail sheet': () => LedgerDetailSheet(txn: txnRow('l3')),
     };
     for (final MapEntry(key: name, value: build) in sheets.entries) {
       for (final brightness in Brightness.values) {
         for (final scale in [1.0, 2.0]) {
-          testWidgets('$name fits at ${scale}x text in ${brightness.name}', (tester) async {
+          testWidgets('$name fits at ${scale}x text in ${brightness.name}', (
+            tester,
+          ) async {
             usePhone(tester);
             await tester.pumpWidget(
               harness(

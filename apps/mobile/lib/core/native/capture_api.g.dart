@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-    List<Object?>? replyList,
-    String channelName, {
-    required bool isNullValid,
+  List<Object?>? replyList,
+  String channelName, {
+  required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -34,8 +34,11 @@ Object? _extractReplyValueOrThrow(
   return replyList.firstOrNull;
 }
 
-
-List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
+List<Object?> wrapResponse({
+  Object? result,
+  PlatformException? error,
+  bool empty = false,
+}) {
   if (empty) {
     return <Object?>[];
   }
@@ -44,6 +47,7 @@ List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty
   }
   return <Object?>[error.code, error.message, error.details];
 }
+
 bool _deepEquals(Object? a, Object? b) {
   if (identical(a, b)) {
     return true;
@@ -56,8 +60,9 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed
-            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
+        a.indexed.every(
+          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
+        );
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -106,11 +111,7 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-
-enum CaptureChannel {
-  sms,
-  notification;
-}
+enum CaptureChannel { sms, notification }
 
 class CredentialStatus {
   CredentialStatus({
@@ -134,17 +135,12 @@ class CredentialStatus {
   String? serverUrl;
 
   List<Object?> _toList() {
-    return <Object?>[
-      connected,
-      reconnectNeeded,
-      keyLast4,
-      host,
-      serverUrl,
-    ];
+    return <Object?>[connected, reconnectNeeded, keyLast4, host, serverUrl];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static CredentialStatus decode(Object result) {
     result as List<Object?>;
@@ -166,7 +162,11 @@ class CredentialStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(connected, other.connected) && _deepEquals(reconnectNeeded, other.reconnectNeeded) && _deepEquals(keyLast4, other.keyLast4) && _deepEquals(host, other.host) && _deepEquals(serverUrl, other.serverUrl);
+    return _deepEquals(connected, other.connected) &&
+        _deepEquals(reconnectNeeded, other.reconnectNeeded) &&
+        _deepEquals(keyLast4, other.keyLast4) &&
+        _deepEquals(host, other.host) &&
+        _deepEquals(serverUrl, other.serverUrl);
   }
 
   @override
@@ -180,10 +180,7 @@ class CredentialStatus {
 }
 
 class ChannelStatus {
-  ChannelStatus({
-    required this.enabled,
-    required this.permissionGranted,
-  });
+  ChannelStatus({required this.enabled, required this.permissionGranted});
 
   /// The user switched this channel on in Settings.
   bool enabled;
@@ -192,14 +189,12 @@ class ChannelStatus {
   bool permissionGranted;
 
   List<Object?> _toList() {
-    return <Object?>[
-      enabled,
-      permissionGranted,
-    ];
+    return <Object?>[enabled, permissionGranted];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static ChannelStatus decode(Object result) {
     result as List<Object?>;
@@ -218,7 +213,8 @@ class ChannelStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(enabled, other.enabled) && _deepEquals(permissionGranted, other.permissionGranted);
+    return _deepEquals(enabled, other.enabled) &&
+        _deepEquals(permissionGranted, other.permissionGranted);
   }
 
   @override
@@ -285,7 +281,8 @@ class CaptureStatus {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static CaptureStatus decode(Object result) {
     result as List<Object?>;
@@ -312,7 +309,19 @@ class CaptureStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(sms, other.sms) && _deepEquals(notification, other.notification) && _deepEquals(pendingCount, other.pendingCount) && _deepEquals(lastSyncMillis, other.lastSyncMillis) && _deepEquals(reconnectNeeded, other.reconnectNeeded) && _deepEquals(batteryOptimizationIgnored, other.batteryOptimizationIgnored) && _deepEquals(manufacturer, other.manufacturer) && _deepEquals(skippedNotPayment, other.skippedNotPayment) && _deepEquals(skippedOtp, other.skippedOtp) && _deepEquals(skippedSender, other.skippedSender);
+    return _deepEquals(sms, other.sms) &&
+        _deepEquals(notification, other.notification) &&
+        _deepEquals(pendingCount, other.pendingCount) &&
+        _deepEquals(lastSyncMillis, other.lastSyncMillis) &&
+        _deepEquals(reconnectNeeded, other.reconnectNeeded) &&
+        _deepEquals(
+          batteryOptimizationIgnored,
+          other.batteryOptimizationIgnored,
+        ) &&
+        _deepEquals(manufacturer, other.manufacturer) &&
+        _deepEquals(skippedNotPayment, other.skippedNotPayment) &&
+        _deepEquals(skippedOtp, other.skippedOtp) &&
+        _deepEquals(skippedSender, other.skippedSender);
   }
 
   @override
@@ -392,7 +401,8 @@ class OutboxEntry {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static OutboxEntry decode(Object result) {
     result as List<Object?>;
@@ -422,7 +432,19 @@ class OutboxEntry {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) && _deepEquals(channel, other.channel) && _deepEquals(sender, other.sender) && _deepEquals(localStatus, other.localStatus) && _deepEquals(receivedAtMillis, other.receivedAtMillis) && _deepEquals(attempts, other.attempts) && _deepEquals(amountPaise, other.amountPaise) && _deepEquals(direction, other.direction) && _deepEquals(serverStatus, other.serverStatus) && _deepEquals(serverReason, other.serverReason) && _deepEquals(transactionId, other.transactionId) && _deepEquals(captureId, other.captureId) && _deepEquals(ackedAtMillis, other.ackedAtMillis);
+    return _deepEquals(id, other.id) &&
+        _deepEquals(channel, other.channel) &&
+        _deepEquals(sender, other.sender) &&
+        _deepEquals(localStatus, other.localStatus) &&
+        _deepEquals(receivedAtMillis, other.receivedAtMillis) &&
+        _deepEquals(attempts, other.attempts) &&
+        _deepEquals(amountPaise, other.amountPaise) &&
+        _deepEquals(direction, other.direction) &&
+        _deepEquals(serverStatus, other.serverStatus) &&
+        _deepEquals(serverReason, other.serverReason) &&
+        _deepEquals(transactionId, other.transactionId) &&
+        _deepEquals(captureId, other.captureId) &&
+        _deepEquals(ackedAtMillis, other.ackedAtMillis);
   }
 
   @override
@@ -449,15 +471,12 @@ class InstalledApp {
   bool selected;
 
   List<Object?> _toList() {
-    return <Object?>[
-      packageName,
-      label,
-      selected,
-    ];
+    return <Object?>[packageName, label, selected];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static InstalledApp decode(Object result) {
     result as List<Object?>;
@@ -477,7 +496,9 @@ class InstalledApp {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageName, other.packageName) && _deepEquals(label, other.label) && _deepEquals(selected, other.selected);
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(selected, other.selected);
   }
 
   @override
@@ -491,10 +512,7 @@ class InstalledApp {
 }
 
 class AuthHeader {
-  AuthHeader({
-    required this.baseUrl,
-    required this.authorization,
-  });
+  AuthHeader({required this.baseUrl, required this.authorization});
 
   String baseUrl;
 
@@ -502,14 +520,12 @@ class AuthHeader {
   String authorization;
 
   List<Object?> _toList() {
-    return <Object?>[
-      baseUrl,
-      authorization,
-    ];
+    return <Object?>[baseUrl, authorization];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static AuthHeader decode(Object result) {
     result as List<Object?>;
@@ -528,7 +544,8 @@ class AuthHeader {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(baseUrl, other.baseUrl) && _deepEquals(authorization, other.authorization);
+    return _deepEquals(baseUrl, other.baseUrl) &&
+        _deepEquals(authorization, other.authorization);
   }
 
   @override
@@ -541,7 +558,6 @@ class AuthHeader {
   }
 }
 
-
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -549,25 +565,25 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is CaptureChannel) {
+    } else if (value is CaptureChannel) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    }    else if (value is CredentialStatus) {
+    } else if (value is CredentialStatus) {
       buffer.putUint8(130);
       writeValue(buffer, value.encode());
-    }    else if (value is ChannelStatus) {
+    } else if (value is ChannelStatus) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    }    else if (value is CaptureStatus) {
+    } else if (value is CaptureStatus) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    }    else if (value is OutboxEntry) {
+    } else if (value is OutboxEntry) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    }    else if (value is InstalledApp) {
+    } else if (value is InstalledApp) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    }    else if (value is AuthHeader) {
+    } else if (value is AuthHeader) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
     } else {
@@ -604,41 +620,44 @@ class CaptureHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   CaptureHostApi({
-      BinaryMessenger? binaryMessenger, 
-      String messageChannelSuffix = '', 
-      })
-      : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-
   /// Stores URL + key in Keystore-backed encrypted prefs and clears any
   /// "reconnect needed" state. Throws if the URL is not https (debug builds
   /// also accept http://10.0.2.2).
   Future<void> setCredentials(String serverUrl, String apiKey) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.setCredentials$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.setCredentials$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[serverUrl, apiKey]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[serverUrl, apiKey],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> clearCredentials() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.clearCredentials$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.clearCredentials$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -648,15 +667,15 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<CredentialStatus> credentialStatus() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.credentialStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.credentialStatus$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -666,16 +685,16 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as CredentialStatus;
   }
 
   Future<AuthHeader?> authHeader() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.authHeader$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.authHeader$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -685,16 +704,16 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as AuthHeader?;
   }
 
   Future<CaptureStatus> captureStatus() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.captureStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.captureStatus$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -704,56 +723,60 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as CaptureStatus;
   }
 
   Future<List<OutboxEntry>> outboxLog(int limit) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.outboxLog$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.outboxLog$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[limit]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[limit],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return (pigeonVar_replyValue! as List<Object?>).cast<OutboxEntry>();
   }
 
   /// Enables/disables the receiver/listener component. Does not request any
   /// permission itself.
   Future<void> toggleChannel(CaptureChannel channel, bool enabled) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.toggleChannel$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.toggleChannel$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[channel, enabled]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[channel, enabled],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Shows the OS RECEIVE_SMS prompt. Returns whether it was granted.
   Future<bool> requestSmsPermission() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.requestSmsPermission$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.requestSmsPermission$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -763,17 +786,17 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 
   /// Opens the system "Notification access" screen for this app.
   Future<void> openNotificationListenerSettings() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.openNotificationListenerSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.openNotificationListenerSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -783,15 +806,15 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<List<InstalledApp>> listInstalledApps() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.listInstalledApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.listInstalledApps$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -801,16 +824,16 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return (pigeonVar_replyValue! as List<Object?>).cast<InstalledApp>();
   }
 
   Future<List<String>> bankApps() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.bankApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.bankApps$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -820,34 +843,36 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return (pigeonVar_replyValue! as List<Object?>).cast<String>();
   }
 
   Future<void> setBankApps(List<String> packageNames) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.setBankApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.setBankApps$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[packageNames]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageNames],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<List<String>> senderAllowlist() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.senderAllowlist$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.senderAllowlist$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -857,36 +882,38 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return (pigeonVar_replyValue! as List<Object?>).cast<String>();
   }
 
   Future<void> setSenderAllowlist(List<String> senders) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.setSenderAllowlist$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.setSenderAllowlist$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[senders]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[senders],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Whether any "XX-NAME" header is accepted, not only known banks and the
   /// allowlist. Off by default: a header is trivial to spoof.
   Future<bool> senderGenericEnabled() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.senderGenericEnabled$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.senderGenericEnabled$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -896,76 +923,82 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> setSenderGenericEnabled(bool enabled) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.setSenderGenericEnabled$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.setSenderGenericEnabled$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[enabled]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[enabled],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Encrypts [plain] with a non-exportable Keystore key kept for the Home
   /// cache (separate from the capture key). Returns base64.
   Future<String> encryptCache(String plain) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.encryptCache$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.encryptCache$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[plain]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[plain],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as String;
   }
 
   /// Reverse of [encryptCache]. Throws if the blob is damaged or the key is
   /// gone; callers treat that as "nothing cached".
   Future<String> decryptCache(String blob) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.decryptCache$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.decryptCache$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[blob]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[blob],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as String;
   }
 
   Future<void> openBatteryOptimizationSettings() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.openBatteryOptimizationSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.openBatteryOptimizationSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -975,16 +1008,16 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Kicks the upload worker (network constraint still applies).
   Future<void> syncNow() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.expense_companion.CaptureHostApi.syncNow$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.expense_companion.CaptureHostApi.syncNow$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -994,11 +1027,10 @@ class CaptureHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 }
 
@@ -1009,16 +1041,20 @@ abstract class CaptureEventsApi {
   /// refreshes its log; only acked rows animate in.
   void onOutboxChanged();
 
-  static void setUp(CaptureEventsApi? api, {
-    BinaryMessenger? binaryMessenger, 
+  static void setUp(
+    CaptureEventsApi? api, {
+    BinaryMessenger? binaryMessenger,
     String messageChannelSuffix = '',
-  }) 
-{
-    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+  }) {
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty
+        ? '.$messageChannelSuffix'
+        : '';
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.expense_companion.CaptureEventsApi.onOutboxChanged$messageChannelSuffix', pigeonChannelCodec,
-          binaryMessenger: binaryMessenger);
+        'dev.flutter.pigeon.expense_companion.CaptureEventsApi.onOutboxChanged$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1028,8 +1064,10 @@ abstract class CaptureEventsApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
           }
         });
       }

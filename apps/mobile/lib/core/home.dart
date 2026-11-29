@@ -5,63 +5,73 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api/models.dart';
+import 'api/overview_api.dart';
 import 'native/capture_native.dart';
 import 'providers.dart';
+import 'review.dart';
 
-/// What the home screen shows, parsed from one JSON map (see
-/// ReviewApi.homeJson). The raw map is kept so it can be cached as is.
+/// What the home screen shows: one `GET /api/overview`, plus the accounts (for the balance and the cards) and the
+/// categories (to name the spending rows), parsed from one JSON map (see [homeFetcherProvider]). The raw map is
+/// kept so it can be cached as is.
 class HomeData {
-  HomeData._(this.raw, this.summary, this.latest, this.counts);
+  HomeData._(this.raw, this.overview, this.accounts, this.categories, this.latest);
 
   factory HomeData.fromJson(Map<String, dynamic> m) {
-    final user = m['user'];
-    final summary = Summary.fromJson({...m, if (user is Map && user['name'] is String) 'userName': user['name']});
-    final latest = [
-      for (final e in (m['latest'] as List? ?? const []))
-        LedgerTransaction.fromJson(Map<String, dynamic>.from(e as Map)),
+    final overview = Overview.fromJson(m['overview']);
+    List<T> list<T>(Object? v, T Function(Map<String, dynamic>) f) => [
+      for (final e in (v as List? ?? const [])) f(Map<String, dynamic>.from(e as Map)),
     ];
-    final c = m['reviewCounts'];
-    final counts = c is Map ? ReviewCounts.fromJson(Map<String, dynamic>.from(c)) : const ReviewCounts();
-    return HomeData._(m, summary, latest, counts);
+    final accounts = list(m['accounts'], Account.fromJson).where((a) => !a.isArchived).toList();
+    final categories = list(m['categories'], Category.fromJson);
+    final latest = list(m['latest'] ?? overview.recent, LedgerTransaction.fromJson);
+    return HomeData._(m, overview, accounts, categories, latest);
   }
 
   final Map<String, dynamic> raw;
-  final Summary summary;
+  final Overview overview;
+
+  /// Live (not archived) accounts.
+  final List<Account> accounts;
+  final List<Category> categories;
+
+  /// The newest transactions: 3 from the overview, more when a widget wants them.
   final List<LedgerTransaction> latest;
-  final ReviewCounts counts;
+
+  /// The month's money and the balance, in the shape the cards read.
+  late final Summary summary = Summary(
+    accounts: accounts,
+    stats: MonthlyStats(
+      income: overview.month.income,
+      expense: overview.month.spent,
+      net: overview.month.income - overview.month.spent,
+    ),
+  );
 
   /// How many newest transactions the request that made this data asked for (0 when unknown, say a copy cached before
   /// this was kept). Tells the Spent widget whether [latest] holds all of today's.
   int get asked => raw['_asked'] is int ? raw['_asked'] as int : 0;
 
-  int get toReview => counts.needsReview + counts.couldntMatch;
+  /// Captured payments to confirm plus messages that could not be matched.
+  int get toReview => overview.reviewCount;
 
-  /// This month's spending per category, biggest first. Older servers may
-  /// not send it; then the list is empty and the card is simply not shown.
+  /// This month's spending per category, biggest first, named. Empty when nothing was spent.
   List<({String category, int total})> get byCategory {
-    final stats = raw['stats'];
-    final list = stats is Map ? stats['byCategory'] : null;
-    if (list is! List) return const [];
     final out = <({String category, int total})>[];
-    for (final e in list) {
-      if (e is! Map) continue;
-      final cat = e['category'];
-      final total = e['total'];
-      if (cat is String && total is num && total > 0) out.add((category: cat, total: total.round()));
+    for (final e in overview.byCategory) {
+      if (e.spent <= 0) continue;
+      final name = categoryNameOf(categories, e.categoryId);
+      out.add((category: name.isEmpty ? 'Other' : name, total: e.spent));
     }
     out.sort((a, b) => b.total.compareTo(a.total));
     return out;
   }
 
-  HomeData withCounts(ReviewCounts c) => HomeData._(
-    {
-      ...raw,
-      'reviewCounts': {'needsReview': c.needsReview, 'couldntMatch': c.couldntMatch, 'waitingForSms': c.waitingForSms},
-    },
-    summary,
-    latest,
-    c,
-  );
+  /// The same data with a fresher review count (from the Review screen or its counts call).
+  HomeData withReviewCount(int count) {
+    final o = Map<String, dynamic>.from(raw['overview'] as Map);
+    o['reviewCount'] = count;
+    return HomeData.fromJson({...raw, 'overview': o});
+  }
 }
 
 /// The last home data seen, kept on the device so launch can show it at
@@ -85,7 +95,7 @@ class PrefsHomeCache implements HomeCache {
   final CaptureNative _native;
   HomeData? _data;
 
-  static const _key = 'home.v2';
+  static const _key = 'home.v3';
 
   /// Plain-text copy written by builds before the cache was encrypted.
   static const legacyKey = 'home.v1';
@@ -187,10 +197,28 @@ typedef HomeFetcher = Future<HomeData> Function();
 
 final homeFetcherProvider = Provider<HomeFetcher>((ref) {
   final api = ref.watch(reviewApiProvider);
-  // More than Home shows (3): the Recent activity widget lists the newest 8 from the same request (20 for the largest Spent layout).
+  // The overview carries 3 latest rows; the Recent activity widget lists the newest 8 (20 for the largest Spent
+  // layout), so more are read from the list when it asks.
   return () async {
     final n = ref.read(homeLatestWantedProvider);
-    return HomeData.fromJson({...await api.homeJson(latest: n), '_asked': n});
+    final results = await Future.wait([
+      api.getJson('/api/overview'),
+      api.getJson('/api/accounts'),
+      api.getJson('/api/categories'),
+      if (n > homeRecentShown) api.getJson('/api/transactions?limit=$n'),
+    ]);
+    List<Object?> field(Object? body, String key) {
+      final v = body is Map ? body[key] : null;
+      return v is List ? v : const [];
+    }
+
+    return HomeData.fromJson({
+      'overview': results[0],
+      'accounts': field(results[1], 'accounts'),
+      'categories': field(results[2], 'categories'),
+      if (results.length > 3) 'latest': field(results[3], 'items'),
+      '_asked': n,
+    });
   };
 });
 
@@ -230,10 +258,10 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
     }
   }
 
-  /// Fresher counts from the full review inbox, for the badges.
-  void setCounts(ReviewCounts c) {
+  /// Fresher review count from the Review screen, for the badges.
+  void setReviewCount(int count) {
     final d = state.value;
-    if (d != null) state = AsyncData(d.withCounts(c));
+    if (d != null) state = AsyncData(d.withReviewCount(count));
   }
 }
 

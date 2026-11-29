@@ -7,42 +7,41 @@ import 'package:dio/dio.dart';
 import 'api_error.dart';
 import 'idempotency.dart';
 import '../offload.dart';
+import '../version.dart';
 import '../update_models.dart';
 import 'models.dart';
+import 'review_models.dart';
 
 /// Where the per-request credentials come from: the native side in the app,
 /// a fixed pair while verifying a key on the Connect screen, a fake in tests.
 abstract class AuthSource {
-  /// Returns (baseUrl, "Bearer ...") or null when not connected.
+  /// Returns (baseUrl, the session cookie as sent in a Cookie header) or null when signed out. The field keeps its
+  /// old name `authorization`: native storage and the capture uploader hold it as one opaque string.
   Future<({String baseUrl, String authorization})?> header();
 }
 
 class FixedAuth implements AuthSource {
-  FixedAuth(this.baseUrl, String apiKey) : _auth = 'Bearer $apiKey';
+  FixedAuth(this.baseUrl, this._cookie);
   final String baseUrl;
-  final String _auth;
+  final String _cookie;
   @override
-  Future<({String baseUrl, String authorization})?> header() async => (baseUrl: baseUrl, authorization: _auth);
+  Future<({String baseUrl, String authorization})?> header() async => (baseUrl: baseUrl, authorization: _cookie);
 }
 
-const _reviewReasons = {
-  'wrong_amount',
-  'wrong_type',
-  'wrong_account',
-  'wrong_date',
-  'wrong_category',
-  'wrong_merchant',
-  'duplicate',
-  'not_a_transaction',
-  'other',
+/// Headers every signed-in call carries. `expo-origin` is how Better Auth's Expo plugin (still the API's mobile
+/// door) learns the origin of a non-browser client; `x-trace-client` says which app and version made the call.
+Map<String, Object> traceHeaders(String cookie) => {
+  'Cookie': cookie,
+  'expo-origin': 'trace://',
+  'x-trace-client': 'android/${appVersion.split('+').first}',
 };
 
 /// Typed client for /api/integrations/{summary,accounts,transactions,review/...}.
 /// Every mutation sends an Idempotency-Key (required by the backend).
 class ReviewApi {
   ReviewApi({required this._auth, Dio? dio, String Function()? idempotencyKeys})
-      : _dio = dio ?? Dio(),
-        _newKey = idempotencyKeys ?? newIdempotencyKey {
+    : _dio = dio ?? Dio(),
+      _newKey = idempotencyKeys ?? newIdempotencyKey {
     _dio.options
       ..connectTimeout = const Duration(seconds: 15)
       ..receiveTimeout = const Duration(seconds: 30)
@@ -66,7 +65,7 @@ class ReviewApi {
   }) async {
     final h = await _auth.header();
     if (h == null) throw const ApiException(code: 'NOT_CONNECTED', message: '');
-    final headers = <String, Object>{'Authorization': h.authorization, 'Accept': 'application/json'};
+    final headers = <String, Object>{...traceHeaders(h.authorization), 'Accept': 'application/json'};
     if (idempotencyKey != null) headers['Idempotency-Key'] = idempotencyKey;
     try {
       final res = await _dio.request<String>(
@@ -79,7 +78,7 @@ class ReviewApi {
           receiveTimeout: receiveTimeout,
         ),
       );
-      return unwrapEnvelope(await _decodeBig(res.data), res.statusCode);
+      return unwrapEnvelope(await _decodeBig(res.data), res.statusCode, retryAfter: retryAfterOf(res.headers));
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
@@ -95,7 +94,7 @@ class ReviewApi {
         '${h.baseUrl}$path',
         options: Options(
           method: 'GET',
-          headers: {'Authorization': h.authorization, 'Accept': 'text/csv, application/json'},
+          headers: {...traceHeaders(h.authorization), 'Accept': 'text/csv, application/json'},
           receiveTimeout: receiveTimeout ?? const Duration(seconds: 90),
         ),
       );
@@ -148,7 +147,7 @@ class ReviewApi {
           method: 'POST',
           contentType: 'application/octet-stream',
           headers: {
-            'Authorization': h.authorization,
+            ...traceHeaders(h.authorization),
             'Accept': 'application/json',
             'Idempotency-Key': idempotencyKey ?? _newKey(),
           },
@@ -175,7 +174,7 @@ class ReviewApi {
         options: Options(
           method: 'GET',
           responseType: ResponseType.bytes,
-          headers: {'Authorization': h.authorization},
+          headers: traceHeaders(h.authorization),
           receiveTimeout: const Duration(seconds: 60),
         ),
       );
@@ -193,7 +192,8 @@ class ReviewApi {
     }
   }
 
-  static Object? _decodeBytes(List<int>? bytes) => bytes == null ? null : _decode(utf8.decode(bytes, allowMalformed: true));
+  static Object? _decodeBytes(List<int>? bytes) =>
+      bytes == null ? null : _decode(utf8.decode(bytes, allowMalformed: true));
 
   static Object? _decode(String? raw) {
     if (raw == null || raw.isEmpty) return null;
@@ -212,7 +212,13 @@ class ReviewApi {
     final now = m['now'];
     final changed = m['changed'];
     if (now is! num) throw const ApiException(code: 'BAD_RESPONSE', message: '');
-    return (now: now.toInt(), changed: [if (changed is List) for (final c in changed) c.toString()]);
+    return (
+      now: now.toInt(),
+      changed: [
+        if (changed is List)
+          for (final c in changed) c.toString(),
+      ],
+    );
   }
 
   /// GET /api/integrations/events as decoded text chunks (Server-Sent
@@ -232,7 +238,7 @@ class ReviewApi {
             method: 'GET',
             responseType: ResponseType.stream,
             receiveTimeout: Duration.zero, // long-lived: no idle cut-off here
-            headers: {'Authorization': h.authorization, 'Accept': 'text/event-stream', 'Cache-Control': 'no-cache'},
+            headers: {...traceHeaders(h.authorization), 'Accept': 'text/event-stream', 'Cache-Control': 'no-cache'},
           ),
         );
       } on DioException catch (e) {
@@ -290,186 +296,99 @@ class ReviewApi {
     throw const ApiException(code: 'BAD_RESPONSE', message: '');
   }
 
-  Future<Summary> summary() async {
-    final m = _map(await _send('GET', '/api/integrations/summary'));
-    final user = m['user'];
-    return Summary.fromJson({
-      ...m,
-      if (user is Map && user['name'] is String) 'userName': user['name'],
-    });
-  }
-
-  Future<List<Account>> accounts() async {
-    final data = await _send('GET', '/api/integrations/accounts');
-    if (data is! List) throw const ApiException(code: 'BAD_RESPONSE', message: '');
-    return data.map((e) => Account.fromJson(_map(e))).toList();
-  }
-
-  /// Newest first. [type] is income | expense | transfer; null for all.
-  Future<TransactionPage> transactions({
-    int skip = 0,
-    int limit = 30,
-    String? type,
-    String? accountId,
-    String? search,
-    String? category,
-    DateTime? dateFrom,
-    DateTime? dateTo,
-    String? tag,
-  }) async {
-    // Whole local days, sent as UTC instants.
-    String day(DateTime d, {required bool end}) => (end ? DateTime(d.year, d.month, d.day, 23, 59, 59, 999) : DateTime(d.year, d.month, d.day))
-        .toUtc()
-        .toIso8601String();
-    final q = <String, String>{
-      'skip': '$skip',
-      'limit': '$limit',
-      'hideFuture': 'true',
-      'type': ?type,
-      'accountId': ?accountId,
-      // An account's list also shows transfers INTO it (older servers ignore this).
-      if (accountId != null) 'includeIncomingTransfers': 'true',
-      'category': ?category,
-      'tag': ?tag,
-      if (dateFrom != null) 'dateFrom': day(dateFrom, end: false),
-      if (dateTo != null) 'dateTo': day(dateTo, end: true),
-      if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
-    };
-    final path = Uri(path: '/api/integrations/transactions', queryParameters: q).toString();
-    return TransactionPage.fromJson(_map(await _send('GET', path)));
-  }
-
-  /// Set once the server answered 404 for /home (an older server): the
-  /// app then goes straight to the separate calls for this session.
-  bool _noHomeEndpoint = false;
-
-  /// Everything the home screen shows, as the raw JSON map of
-  /// GET /api/integrations/home: summary fields plus `latest` and
-  /// `reviewCounts`. Older servers without that endpoint get the same map
-  /// assembled from summary + transactions + review.
-  Future<Map<String, dynamic>> homeJson({int latest = 3}) async {
-    if (!_noHomeEndpoint) {
-      try {
-        return _map(await _send('GET', '/api/integrations/home?latest=$latest'));
-      } on ApiException catch (e) {
-        if (e.status != 404) rethrow;
-        _noHomeEndpoint = true;
-      }
-    }
-    final results = await Future.wait([
-      _send('GET', '/api/integrations/summary'),
-      _send('GET', '/api/integrations/transactions?skip=0&limit=$latest&hideFuture=true&total=false'),
-      _send('GET', '/api/integrations/review'),
-    ]);
-    final summary = _map(results[0]);
-    final page = _map(results[1]);
-    final review = _map(results[2]);
-    return {...summary, 'latest': page['data'] ?? const [], 'reviewCounts': review['counts'] ?? const {}};
-  }
-
-  /// The newest app release the server knows about, or null when updates
-  /// are not set up there (an older server answers 404, which is the same).
+  /// `GET /api/app/update` (public): the newest installable release, or null when there is none or GitHub could not
+  /// be reached (the API answers `latest: null` then).
   Future<AppRelease?> latestRelease() async {
-    try {
-      final data = _map(await _send('GET', '/api/integrations/app-update'));
-      final latest = data['latest'];
-      return latest is Map ? AppRelease.fromJson(Map<String, dynamic>.from(latest)) : null;
-    } on ApiException catch (e) {
-      if (e.status == 404) return null;
-      rethrow;
-    }
+    final data = _map(await _send('GET', '/api/app/update'));
+    final latest = data['latest'];
+    if (latest is! Map) return null;
+    final r = AppRelease.fromJson(Map<String, dynamic>.from(latest));
+    return r.url.startsWith('https://') ? r : null;
   }
 
-  /// A short-lived signed URL for the APK of the latest release.
-  Future<String> releaseDownloadUrl() async {
-    final data = _map(await _send('GET', '/api/integrations/app-update/download'));
-    final url = data['url'];
-    if (url is! String || !url.startsWith('https://')) {
-      throw const ApiException(code: 'BAD_RESPONSE', message: '');
-    }
-    return url;
-  }
+  // ---- Review (ADR 0025): GET /api/review, /api/review/counts and the actions on what waits there. ----
 
-  Future<ReviewInbox> inbox() async => ReviewInbox.fromJson(_map(await _send('GET', '/api/integrations/review')));
+  /// Captured payments to confirm, and messages that could not be matched.
+  Future<Inbox> inbox() async => Inbox.fromJson(await _send('GET', '/api/review'));
 
-  Future<List<Correction>> history() async {
-    final m = _map(await _send('GET', '/api/integrations/review/history'));
-    final list = m['corrections'];
-    if (list is! List) return const [];
-    return list.map((e) => Correction.fromJson(_map(e))).toList();
-  }
+  /// The numbers for the Review tab badge.
+  Future<InboxCounts> reviewCounts() async => InboxCounts.fromJson(await _send('GET', '/api/review/counts'));
 
-  Future<Provenance> provenance(String transactionId) async =>
-      Provenance.fromJson(_map(await _send('GET', '/api/integrations/review/transactions/${Uri.encodeComponent(transactionId)}')));
-
-  /// The daily and weekly spend limit, with today's and this week's progress.
-  Future<Map<String, dynamic>> spendLimitJson() async => _map(await _send('GET', '/api/integrations/spend-limit'));
-
-  /// Change spend limit settings. Send only what changes; a null value clears
-  /// a limit (or resumes a paused one). Returns the new status.
-  Future<Map<String, dynamic>> saveSpendLimit(Map<String, Object?> changes, {String? idempotencyKey}) async =>
-      _map(await _mutate('PUT', '/api/integrations/spend-limit', body: changes, idempotencyKey: idempotencyKey));
-
-  Future<void> confirm(String transactionId, {String? idempotencyKey}) async {
-    await _mutate('POST', '/api/integrations/review/transactions/${Uri.encodeComponent(transactionId)}/confirm',
-        idempotencyKey: idempotencyKey);
-  }
-
-  /// [changes] keys: amount (paise), type (income|expense), accountId, date
-  /// (ISO UTC), category, description.
-  Future<String?> correct(
-    String transactionId, {
-    required Map<String, Object> changes,
-    required String reason,
-    String? note,
-    String? idempotencyKey,
-  }) async {
-    assert(_reviewReasons.contains(reason), 'unknown correction reason $reason');
-    final data = await _mutate(
+  /// Confirms one captured payment. [remember] also files every later payment to this merchant under the
+  /// payment's category (a category rule).
+  Future<void> confirm(String transactionId, {bool remember = false, String? idempotencyKey}) async {
+    await _mutate(
       'POST',
-      '/api/integrations/review/transactions/${Uri.encodeComponent(transactionId)}/corrections',
-      body: {'changes': changes, 'reason': reason, if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
+      '/api/review/transactions/${Uri.encodeComponent(transactionId)}/confirm',
+      body: {'remember': remember},
       idempotencyKey: idempotencyKey,
     );
-    return data is Map ? data['correctionId']?.toString() : null;
   }
 
-  Future<String?> resolveCapture(String captureId, Map<String, Object> action, {String? idempotencyKey}) async {
-    final data = await _mutate('POST', '/api/integrations/review/captures/${Uri.encodeComponent(captureId)}/resolve',
-        body: action, idempotencyKey: idempotencyKey);
-    return data is Map ? data['transactionId']?.toString() : null;
+  /// Confirms every captured payment waiting in Review; answers how many.
+  Future<int> confirmAll({String? idempotencyKey}) async {
+    final data = await _mutate('POST', '/api/review/confirm-all', idempotencyKey: idempotencyKey);
+    final n = data is Map ? data['confirmed'] : null;
+    return n is num ? n.toInt() : 0;
   }
 
-  Future<void> discardCapture(String captureId, {String? idempotencyKey}) async {
-    await _mutate('DELETE', '/api/integrations/review/captures/${Uri.encodeComponent(captureId)}',
-        idempotencyKey: idempotencyKey);
+  /// A correction is an ordinary edit of the transaction (`PATCH /api/transactions/{id}`). [changes] keys: type,
+  /// amount (paise), accountId, categoryId, localDate (YYYY-MM-DD), occurredAt (ms), payee. Confirm afterwards.
+  Future<void> correct(String transactionId, Map<String, Object?> changes, {String? idempotencyKey}) async {
+    await _mutate(
+      'PATCH',
+      '/api/transactions/${Uri.encodeComponent(transactionId)}',
+      body: changes,
+      idempotencyKey: idempotencyKey,
+    );
   }
-}
 
-/// Resolve bodies (src/lib/reconcile/inbox.ts resolveCaptureSchema).
-abstract final class ResolveAction {
-  static Map<String, Object> create({
+  /// "Not mine" and "Duplicate": delete the captured transaction (soft delete; [restore] is the Undo).
+  Future<void> removeCaptured(String transactionId, {String? idempotencyKey}) async {
+    await _mutate('DELETE', '/api/transactions/${Uri.encodeComponent(transactionId)}', idempotencyKey: idempotencyKey);
+  }
+
+  /// Undo of [removeCaptured].
+  Future<void> restoreCaptured(String transactionId, {String? idempotencyKey}) async {
+    await _mutate(
+      'POST',
+      '/api/transactions/${Uri.encodeComponent(transactionId)}/restore',
+      idempotencyKey: idempotencyKey,
+    );
+  }
+
+  /// Makes the transaction for a message that could not be matched; the app picks [transactionId] (a UUIDv7) so a
+  /// retry cannot add it twice. Answers the created transaction's id.
+  Future<String?> resolveCapture(
+    String captureId, {
+    required String transactionId,
     required String accountId,
+    required String categoryId,
     required String type,
     required int amount,
-    String category = 'other',
-    String? description,
-    DateTime? date,
-    bool rememberDigits = false,
-  }) =>
-      {
-        'action': 'create',
+    String? payee,
+    bool rememberDigits = true,
+    String? idempotencyKey,
+  }) async {
+    final data = await _mutate(
+      'POST',
+      '/api/review/captures/${Uri.encodeComponent(captureId)}/resolve',
+      body: {
+        'transactionId': transactionId,
         'accountId': accountId,
+        'categoryId': categoryId,
         'type': type,
         'amount': amount,
-        'category': category.trim().isEmpty ? 'other' : category.trim(),
-        if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
-        if (date != null) 'date': date.toUtc().toIso8601String(),
+        'payee': (payee == null || payee.trim().isEmpty) ? null : payee.trim(),
         'rememberDigits': rememberDigits,
-      };
+      },
+      idempotencyKey: idempotencyKey,
+    );
+    return data is Map ? data['id']?.toString() : null;
+  }
 
-  static const Map<String, Object> link = {'action': 'link'};
-  static Map<String, Object> keepMine({String? note}) =>
-      {'action': 'keep_mine', if (note != null && note.trim().isNotEmpty) 'note': note.trim()};
-  static const Map<String, Object> useSms = {'action': 'use_sms'};
+  /// "Not a payment": the message leaves Review.
+  Future<void> discardCapture(String captureId, {String? idempotencyKey}) async {
+    await _mutate('DELETE', '/api/review/captures/${Uri.encodeComponent(captureId)}', idempotencyKey: idempotencyKey);
+  }
 }

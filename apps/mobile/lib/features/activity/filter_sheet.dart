@@ -4,30 +4,11 @@ import 'package:intl/intl.dart';
 
 import '../../core/category_style.dart';
 import '../../core/providers.dart';
-import '../../core/txn_extras.dart';
+import '../../core/api/models.dart';
+import '../../core/categories.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../theme/tokens.dart';
-
-/// Categories offered in the filter, in the order people think of them.
-const filterCategories = [
-  'food',
-  'groceries',
-  'shopping',
-  'transport',
-  'fuel',
-  'travel',
-  'entertainment',
-  'subscriptions',
-  'bills',
-  'utilities',
-  'rent',
-  'health',
-  'education',
-  'salary',
-  'transfer',
-  'other',
-];
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -70,7 +51,7 @@ DatePreset? presetOf(DateTime? from, DateTime? to, [DateTime? now]) {
 }
 
 /// Which part of the filter a sheet offers: everything, only the dates (the round date button on Transactions) or
-/// only category and tag (the category pill).
+/// only category (the category pill).
 enum FilterSection { all, dates, categories }
 
 /// Opens the filter sheet; null if dismissed, else the chosen filter. [section] limits it to the dates or to category
@@ -95,8 +76,7 @@ class ActivityFilterSheet extends ConsumerStatefulWidget {
 }
 
 class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
-  late String? _tag = widget.current.tag;
-  late String? _category = widget.current.category;
+  late String? _category = widget.current.categoryId;
   late DateTime? _from = widget.current.dateFrom;
   late DateTime? _to = widget.current.dateTo;
 
@@ -116,7 +96,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
   }
 
   ActivityFilter get _result =>
-      widget.current.copyWith(category: () => _category, tag: () => _tag, dateFrom: () => _from, dateTo: () => _to);
+      widget.current.copyWith(categoryId: () => _category, dateFrom: () => _from, dateTo: () => _to);
 
   @override
   Widget build(BuildContext context) {
@@ -125,8 +105,11 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
     final custom = _from != null && _to != null && preset == null;
     final dates = widget.section != FilterSection.categories;
     final cats = widget.section != FilterSection.dates;
-    final empty = (!cats || (_category == null && _tag == null)) && (!dates || (_from == null && _to == null));
-    final tags = ref.watch(tagSuggestionsProvider).value ?? const <String>[];
+    final empty = (!cats || _category == null) && (!dates || (_from == null && _to == null));
+    final categories = (ref.watch(categoriesProvider).value ?? const <Category>[])
+        .where((c) => !c.isArchived || c.id == _category)
+        .toList()
+      ..sort((a, b) => a.kind == b.kind ? a.sortOrder.compareTo(b.sortOrder) : a.kind.compareTo(b.kind));
 
     Widget chips(List<Widget> items) => Wrap(spacing: AppSpace.s, runSpacing: AppSpace.s, children: items);
 
@@ -137,7 +120,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
           title: switch (widget.section) {
             FilterSection.all => 'Filters',
             FilterSection.dates => 'Dates',
-            FilterSection.categories => 'Category and tag',
+            FilterSection.categories => 'Category',
           },
           leading: SheetAction(
             'Reset',
@@ -146,7 +129,6 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                 : () => setState(() {
                     if (cats) {
                       _category = null;
-                      _tag = null;
                     }
                     if (dates) {
                       _from = null;
@@ -207,33 +189,14 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                     selected: _category == null,
                     onSelected: (_) => setState(() => _category = null),
                   ),
-                  for (final c in filterCategories)
+                  for (final c in categories)
                     ChoiceChip(
-                      avatar: Icon(categoryStyle(c).icon, size: 18, color: categoryStyle(c).color),
-                      label: Text(categoryLabel(c)),
-                      selected: _category == c,
-                      onSelected: (_) => setState(() => _category = _category == c ? null : c),
+                      avatar: Icon(categoryStyleOf(c).icon, size: 18, color: categoryStyleOf(c).color),
+                      label: Text(c.name),
+                      selected: _category == c.id,
+                      onSelected: (_) => setState(() => _category = _category == c.id ? null : c.id),
                     ),
                 ]),
-                if (tags.isNotEmpty || _tag != null) ...[
-                  const SizedBox(height: AppSpace.l),
-                  Text('Tag', style: t.titleSmall),
-                  const SizedBox(height: AppSpace.s),
-                  chips([
-                    ChoiceChip(
-                      label: const Text('All'),
-                      selected: _tag == null,
-                      onSelected: (_) => setState(() => _tag = null),
-                    ),
-                    for (final tag in {?_tag, ...tags})
-                      ChoiceChip(
-                        avatar: const Icon(Icons.sell_outlined, size: 18),
-                        label: Text(tag),
-                        selected: _tag == tag,
-                        onSelected: (_) => setState(() => _tag = _tag == tag ? null : tag),
-                      ),
-                  ]),
-                ],
               ],
             ],
           ),

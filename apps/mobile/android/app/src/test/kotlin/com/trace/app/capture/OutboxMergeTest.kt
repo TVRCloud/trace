@@ -2,6 +2,7 @@ package com.trace.app.capture
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -10,7 +11,7 @@ import org.junit.Test
 class OutboxMergeTest {
     private val sms = "Rs 250.00 debited from A/c XX1234 on 26-09-26 to VPA swiggy@icici. UPI Ref 426912345678"
     private val notif = "Paid ₹250.00 to Swiggy from A/c XX1234"
-    private val creds = SecureCreds.Creds("https://money.example.com", "etk_" + "a".repeat(64))
+    private val creds = SecureCreds.Creds("https://money.example.com", "better-auth.session_token=" + "a".repeat(40) + ".sig")
 
     @Test fun smsInsideHoldMergesAndUploadsOnce() {
         val clock = Clock()
@@ -33,13 +34,22 @@ class OutboxMergeTest {
         assertEquals(UploadRunner.Result.Done(1), result)
         assertEquals(1, http.calls.size)
         val body = JSONObject(http.calls[0].third)
-        assertEquals("sms", body.getString("channel"))
-        assertEquals("notification", body.getJSONArray("alsoSeenIn").getString(0))
-        assertEquals(sms, body.getString("text"))
-        assertEquals("VM-HDFCBK", body.getString("sender"))
-        assertTrue(body.getString("receivedAt").endsWith("Z"))
-        assertEquals("Idempotency-Key is the outbox row id", sId, http.calls[0].second)
-        assertEquals("https://money.example.com/api/integrations/captures", http.calls[0].first)
+        val item = body.getJSONArray("items").getJSONObject(0)
+        assertEquals("the outbox row id is the item id", sId, item.getString("id"))
+        assertEquals("sms", item.getString("channel"))
+        assertEquals("VM-HDFCBK", item.getString("sender"))
+        assertEquals(OutboxRepository.textHash(sms), item.getString("contentHash"))
+        assertTrue(item.getLong("receivedAt") > 0)
+        assertTrue(item.getString("localDate").matches(Regex("\\d{4}-\\d{2}-\\d{2}")))
+        val parse = item.getJSONObject("parse")
+        assertEquals("money", parse.getString("kind"))
+        assertEquals("expense", parse.getString("type"))
+        assertEquals(25_000L, parse.getLong("amount"))
+        assertEquals("1234", parse.getString("last4"))
+        assertFalse("raw text never leaves the phone", body.toString().contains("swiggy@icici"))
+        assertFalse(body.toString().contains("426912345678"))
+        assertEquals("https://money.example.com/api/captures/sync", http.calls[0].first)
+        assertEquals(creds.apiKey, http.calls[0].second)
 
         val s = store.get(sId)!!
         assertEquals(OutboxStatus.ACKED, s.status)
@@ -62,15 +72,15 @@ class OutboxMergeTest {
         val (repo, store) = newRepo(clock)
         val nId = repo.captureNotification("com.snapwork.hdfc", "HDFC Bank", notif, clock.now)!!
         clock.advance(6 * 60 * 1000)
-        val http = ScriptedHttp(ScriptedHttp.ok("pending", 202, "waiting_for_sms"), ScriptedHttp.ok("updated", 200))
+        val http = ScriptedHttp(ScriptedHttp.ok("queued", "low_confidence"), ScriptedHttp.ok("created"))
         UploadRunner(repo, http) { clock.now }.run(creds, false)
-        assertEquals("pending", store.get(nId)!!.serverStatus)
+        assertEquals("queued", store.get(nId)!!.serverStatus)
 
         val sId = repo.captureSms("VM-HDFCBK", sms, clock.now)
         assertNull(store.get(sId)!!.alsoSeenIn)
         UploadRunner(repo, http) { clock.now }.run(creds, false)
         assertEquals(2, http.calls.size)
-        assertEquals("updated", store.get(sId)!!.serverStatus)
+        assertEquals("created", store.get(sId)!!.serverStatus)
     }
 
     @Test fun differentAmountDoesNotMerge() {
@@ -107,9 +117,9 @@ class OutboxMergeTest {
         val (repo, _) = newRepo(clock)
         val first = repo.captureSms("VM-HDFCBK", "Rs 200.00 debited from A/c XX1234 to VPA a@upi Ref 1", clock.now)
         val second = repo.captureSms("VM-HDFCBK", "Rs 200.00 debited from A/c XX1234 to VPA b@upi Ref 2", clock.now)
-        val http = ScriptedHttp(ScriptedHttp.ok("created"), ScriptedHttp.ok("created"))
+        val http = ScriptedHttp(ScriptedHttp.ok("created"))
         assertEquals(UploadRunner.Result.Done(2), UploadRunner(repo, http) { clock.now }.run(creds, false))
-        assertEquals(listOf(first, second), http.calls.map { it.second })
+        assertEquals("one batch, oldest first", listOf(listOf(first, second)), http.batches)
     }
 
     @Test fun heldNotificationNotUploadedBeforeHoldEnds() {

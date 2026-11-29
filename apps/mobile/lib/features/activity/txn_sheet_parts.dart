@@ -10,20 +10,6 @@ import '../../shared/motion.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 
-/// The quick categories offered for a debit and for a credit.
-const expenseCategories = [
-  'food',
-  'groceries',
-  'transport',
-  'shopping',
-  'bills',
-  'entertainment',
-  'health',
-  'rent',
-  'other',
-];
-const incomeCategories = ['salary', 'income', 'other'];
-
 /// Colour of a debit (red) or a credit (green). Drives the figure, the glow,
 /// the type switch and the primary button, so the form says what it is
 /// before anything is read.
@@ -269,133 +255,52 @@ class AmountHero extends StatelessWidget {
 /// and a small lift on the chosen one, a haptic tick. A last "Custom" tile
 /// opens a text field for anything not in [options]. [controller] holds the
 /// category (the same value the server stores).
-class CategoryGrid extends StatefulWidget {
-  const CategoryGrid({super.key, required this.options, required this.controller, this.enabled = true});
-  final List<String> options;
-  final TextEditingController controller;
+class CategoryGrid extends StatelessWidget {
+  const CategoryGrid({
+    super.key,
+    required this.categories,
+    required this.selectedId,
+    required this.onChanged,
+    this.enabled = true,
+  });
+  final List<Category> categories;
+  final String? selectedId;
+  final ValueChanged<Category> onChanged;
   final bool enabled;
 
   @override
-  State<CategoryGrid> createState() => _CategoryGridState();
-}
-
-class _CategoryGridState extends State<CategoryGrid> {
-  late bool _custom = _isCustom();
-  final _focus = FocusNode();
-
-  bool _isCustom() {
-    final v = widget.controller.text.trim().toLowerCase();
-    return v.isNotEmpty && !widget.options.contains(v);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_changed);
-  }
-
-  @override
-  void didUpdateWidget(CategoryGrid old) {
-    super.didUpdateWidget(old);
-    if (old.controller != widget.controller) {
-      old.controller.removeListener(_changed);
-      widget.controller.addListener(_changed);
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_changed);
-    _focus.dispose();
-    super.dispose();
-  }
-
-  void _changed() {
-    if (mounted) setState(() {});
-  }
-
-  void _pick(String cat) {
-    Haptics.select();
-    setState(() => _custom = false);
-    widget.controller.text = cat;
-  }
-
-  void _openCustom() {
-    Haptics.select();
-    setState(() => _custom = true);
-    if (widget.options.contains(widget.controller.text.trim().toLowerCase())) {
-      widget.controller.clear();
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focus.requestFocus();
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final typed = widget.controller.text.trim().toLowerCase();
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final cols = large ? 3 : 4;
     const gap = AppSpace.s;
-    final customOn = _custom || (typed.isNotEmpty && !widget.options.contains(typed));
     return Semantics(
       container: true,
       label: 'Category',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LayoutBuilder(
-            builder: (_, box) {
-              final w = (box.maxWidth - gap * (cols - 1)) / cols;
-              return Wrap(
-                spacing: gap,
-                runSpacing: AppSpace.m,
-                children: [
-                  for (final cat in widget.options)
-                    SizedBox(
-                      width: w,
-                      child: _CategoryTileButton(
-                        label: categoryLabel(cat),
-                        style: categoryStyle(cat),
-                        selected: !customOn && typed == cat,
-                        onTap: widget.enabled ? () => _pick(cat) : null,
-                      ),
-                    ),
-                  SizedBox(
-                    width: w,
-                    child: _CategoryTileButton(
-                      label: 'Custom',
-                      style: CategoryStyle(LucideIcons.pencil, context.colors.ink2),
-                      selected: customOn,
-                      onTap: widget.enabled ? _openCustom : null,
-                    ),
+      child: LayoutBuilder(
+        builder: (_, box) {
+          final w = (box.maxWidth - gap * (cols - 1)) / cols;
+          return Wrap(
+            spacing: gap,
+            runSpacing: AppSpace.m,
+            children: [
+              for (final cat in categories)
+                SizedBox(
+                  width: w,
+                  child: _CategoryTileButton(
+                    label: cat.name,
+                    style: categoryStyleOf(cat),
+                    selected: cat.id == selectedId,
+                    onTap: enabled
+                        ? () {
+                            Haptics.select();
+                            onChanged(cat);
+                          }
+                        : null,
                   ),
-                ],
-              );
-            },
-          ),
-          AnimatedSize(
-            duration: Motion.of(context, Motion.base),
-            curve: Motion.settle,
-            alignment: Alignment.topCenter,
-            child: customOn
-                ? Padding(
-                    padding: const EdgeInsets.only(top: AppSpace.m),
-                    child: TextField(
-                      controller: widget.controller,
-                      focusNode: _focus,
-                      enabled: widget.enabled,
-                      textCapitalization: TextCapitalization.sentences,
-                      textInputAction: TextInputAction.done,
-                      decoration: const InputDecoration(
-                        hintText: 'Type a category',
-                        prefixIcon: Icon(LucideIcons.tag, size: 18),
-                      ),
-                    ),
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
-        ],
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -616,7 +521,7 @@ Duration doneHold(BuildContext context) => Motion.of(context, const Duration(mil
 /// graphite, ember). Touch-down responds; the thumb never overshoots. [kind] is `expense`, `income`, `transfer` or
 /// `lend`. Lent is not a ledger write: the sheet hands it to the loan form. Set [showLend] false to offer three.
 class KindSwitch extends StatelessWidget {
-  const KindSwitch({super.key, required this.kind, required this.onChanged, this.enabled = true, this.showLend = true});
+  const KindSwitch({super.key, required this.kind, required this.onChanged, this.enabled = true, this.showLend = false});
   final String kind;
   final ValueChanged<String> onChanged;
   final bool enabled;
@@ -882,56 +787,6 @@ class _SlideSwapState extends State<SlideSwap> {
           );
         },
         child: widget.child,
-      ),
-    );
-  }
-}
-
-/// What Lent shows instead of the form: money lent comes back, so it lives as a loan with a person, a due date and
-/// repayments. The sheet's button hands over to the loan form.
-class LendHandOff extends StatelessWidget {
-  const LendHandOff({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    Widget line(IconData icon, String text) => Padding(
-      padding: const EdgeInsets.only(top: AppSpace.m),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: c.ink2),
-          const SizedBox(width: AppSpace.m),
-          Expanded(child: Text(text, style: t.bodyMedium)),
-        ],
-      ),
-    );
-    return Card(
-      margin: EdgeInsets.zero,
-      color: Color.alphaBlend(c.hero.withValues(alpha: 0.08), context.brightness == Brightness.light ? c.bg : c.card2),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.gutter),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: c.hero.withValues(alpha: 0.2)),
-                  child: Icon(LucideIcons.handCoins, size: 20, color: c.link),
-                ),
-                const SizedBox(width: AppSpace.m),
-                Expanded(child: Text('Lent money comes back', style: t.titleMedium)),
-              ],
-            ),
-            line(LucideIcons.user, 'It is kept as a loan, with who has it.'),
-            line(LucideIcons.calendarClock, 'Add when it is due, so you are reminded.'),
-            line(LucideIcons.listChecks, 'Note each repayment as it arrives.'),
-          ],
-        ),
       ),
     );
   }

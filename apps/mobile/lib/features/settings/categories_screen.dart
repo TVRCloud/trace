@@ -1,0 +1,387 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/api/api_error.dart';
+import '../../core/api/categories_api.dart';
+import '../../core/api/models.dart';
+import '../../core/api/uuid.dart';
+import '../../core/categories.dart';
+import '../../core/category_style.dart';
+import '../../shared/haptics.dart';
+import '../../shared/premium.dart';
+import '../../shared/sheets.dart';
+import '../../shared/widgets.dart';
+import '../../theme/tokens.dart';
+import '../accounts/account_style.dart' show accountSwatches;
+import '../activity/txn_sheet_parts.dart' show SheetPrimaryButton, SubmitPhase, doneHold;
+
+/// Settings > Categories: the categories transactions are filed under (spending and income), add one, rename it,
+/// change its icon and colour, archive it and bring it back. There is no delete: transactions keep pointing at a
+/// category, so an unwanted one is archived (it leaves the pickers, its rows keep the name).
+class CategoriesScreen extends ConsumerStatefulWidget {
+  const CategoriesScreen({super.key});
+
+  @override
+  ConsumerState<CategoriesScreen> createState() => _CategoriesScreenState();
+}
+
+class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
+  bool _showArchived = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(categoriesProvider);
+    return DetailScaffold(
+      title: 'Categories',
+      onRefresh: () async {
+        ref.invalidate(categoriesProvider);
+        await ref.read(categoriesProvider.future).then<void>((_) {}).catchError((_) {});
+      },
+      actions: [
+        RoundIconButton(
+          tooltip: 'Add category',
+          icon: LucideIcons.plus,
+          onPressed: () {
+            Haptics.select();
+            showCategorySheet(context);
+          },
+        ),
+      ],
+      children: [
+        switch (async) {
+          AsyncData(:final value) => _Lists(
+            categories: value,
+            showArchived: _showArchived,
+            onToggleArchived: () => setState(() => _showArchived = !_showArchived),
+          ),
+          AsyncError(:final error) => ErrorState(
+            message: error is ApiException ? error.plainMessage : "Couldn't load your categories.",
+            onRetry: () => ref.invalidate(categoriesProvider),
+          ),
+          _ => const Column(children: [Skeleton(height: 200), SizedBox(height: AppSpace.m), Skeleton(height: 120)]),
+        },
+        const SizedBox(height: AppSpace.l),
+      ],
+    );
+  }
+}
+
+class _Lists extends StatelessWidget {
+  const _Lists({required this.categories, required this.showArchived, required this.onToggleArchived});
+  final List<Category> categories;
+  final bool showArchived;
+  final VoidCallback onToggleArchived;
+
+  Widget _row(BuildContext context, Category c) => ListRow(
+    leading: CategoryTile.of(c, size: 36),
+    title: c.name,
+    subtitle: c.isArchived ? 'Archived' : null,
+    chevron: true,
+    onTap: () => showCategorySheet(context, category: c),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final spending = pickableCategories(categories, 'expense');
+    final income = pickableCategories(categories, 'income');
+    final archived = categories.where((c) => c.isArchived).toList()..sort((a, b) => a.name.compareTo(b.name));
+    if (categories.isEmpty) {
+      return const EmptyState(icon: LucideIcons.shapes, title: 'No categories yet', message: 'Add one with the plus button.');
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GroupedSection(header: 'Spending', children: [for (final c in spending) _row(context, c)]),
+        const SizedBox(height: AppSpace.l),
+        GroupedSection(header: 'Income', children: [for (final c in income) _row(context, c)]),
+        if (archived.isNotEmpty) ...[
+          const SizedBox(height: AppSpace.l),
+          GroupedSection(
+            children: [
+              ListRow(
+                title: 'Archived categories',
+                value: '${archived.length}',
+                chevron: true,
+                onTap: onToggleArchived,
+              ),
+              if (showArchived) for (final c in archived) _row(context, c),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Add a category, or edit one. True when something changed.
+Future<bool?> showCategorySheet(BuildContext context, {Category? category}) => showAppSheet<bool>(
+  context,
+  guardDiscard: true,
+  discardMessage: 'Your edits to this category will be lost.',
+  builder: (_) => CategoryForm(category: category),
+);
+
+class CategoryForm extends ConsumerStatefulWidget {
+  const CategoryForm({super.key, this.category});
+  final Category? category;
+
+  @override
+  ConsumerState<CategoryForm> createState() => _CategoryFormState();
+}
+
+class _CategoryFormState extends ConsumerState<CategoryForm> {
+  late final Category? c = widget.category;
+  late final _name = TextEditingController(text: c?.name ?? '');
+  late String _kind = c?.kind ?? 'expense';
+  late String _icon = c?.icon ?? 'tag';
+  late String _color = c?.color ?? 'graphite';
+  SubmitPhase _phase = SubmitPhase.idle;
+  String? _error;
+  String _createId = newUuidV7();
+  String? _lastFingerprint;
+
+  bool get _busy => _phase != SubmitPhase.idle;
+  bool get _editing => c != null;
+  bool get _archived => c?.isArchived ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(_touched);
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Map<String, Object?> _changes() {
+    final out = <String, Object?>{};
+    if (_name.text.trim() != c!.name) out['name'] = _name.text.trim();
+    if (_icon != c!.icon) out['icon'] = _icon;
+    if (_color != c!.color) out['color'] = _color;
+    return out;
+  }
+
+  bool get _dirty => _editing ? _changes().isNotEmpty : _name.text.trim().isNotEmpty;
+
+  void _touched() {
+    if (!mounted) return;
+    SheetDiscardGuard.setDirty(context, _dirty);
+    setState(() => _error = null);
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _phase = SubmitPhase.busy;
+      _error = null;
+    });
+    try {
+      await action();
+      Haptics.success();
+      ref.invalidate(categoriesProvider);
+      if (!mounted) return;
+      SheetDiscardGuard.setDirty(context, false);
+      setState(() => _phase = SubmitPhase.done);
+      await Future<void>.delayed(doneHold(context));
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      Haptics.warn();
+      if (mounted) {
+        setState(() {
+          _phase = SubmitPhase.idle;
+          // The API's own sentence for a name already used or the 200 category limit.
+          _error = e.status == 409 && e.message.isNotEmpty ? e.message : e.plainMessage;
+        });
+      }
+    }
+  }
+
+  Future<void> _save() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = 'Give the category a name.');
+      return;
+    }
+    final api = ref.read(categoriesApiProvider);
+    if (_editing) {
+      final changes = _changes();
+      if (changes.isEmpty) {
+        Navigator.of(context).pop(false);
+        return;
+      }
+      await _run(() => api.update(c!.id, changes));
+      return;
+    }
+    final f = '$_kind|$name|$_icon|$_color';
+    if (f != _lastFingerprint) {
+      _lastFingerprint = f;
+      _createId = newUuidV7();
+    }
+    await _run(() => api.create(id: _createId, kind: _kind, name: name, icon: _icon, color: _color));
+  }
+
+  Widget _heading(String text) => Padding(
+    padding: const EdgeInsets.only(top: AppSpace.l, bottom: AppSpace.s),
+    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final cc = context.colors;
+    final t = Theme.of(context).textTheme;
+    final tone = rowColorOf(_color);
+    final canSave = !_busy && !_archived && (_editing ? _changes().isNotEmpty : _name.text.trim().isNotEmpty);
+    return Column(
+      children: [
+        SheetHeader(
+          title: _editing ? 'Edit category' : 'New category',
+          leading: SheetAction('Cancel', onPressed: _busy ? null : () => Navigator.of(context).maybePop()),
+        ),
+        Expanded(
+          child: PinnedActions(
+            inSheet: true,
+            actions: [
+              if (_error != null) InlineMessage(warn: true, message: _error!),
+              if (_archived)
+                SheetPrimaryButton(
+                  label: 'Restore category',
+                  busyLabel: 'Restoring…',
+                  phase: _phase,
+                  onPressed: () => _run(() => ref.read(categoriesApiProvider).update(c!.id, {'archived': false})),
+                )
+              else
+                SheetPrimaryButton(
+                  label: _editing ? 'Save changes' : 'Add category',
+                  busyLabel: 'Saving…',
+                  phase: _phase,
+                  onPressed: canSave ? _save : null,
+                ),
+            ],
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
+              children: [
+                Center(child: CategoryTile(category: _name.text, size: 64, icon: categoryIconOf(_icon), color: tone)),
+                const SizedBox(height: AppSpace.m),
+                if (_archived)
+                  const InlineMessage(message: 'This category is archived. Rows that use it keep its name. Restore it to pick it again.')
+                else ...[
+                  TextField(
+                    key: const Key('categoryName'),
+                    controller: _name,
+                    enabled: !_busy,
+                    textCapitalization: TextCapitalization.sentences,
+                    maxLength: categoryNameMax,
+                    decoration: const InputDecoration(labelText: 'Name', counterText: ''),
+                  ),
+                  if (!_editing) ...[
+                    _heading('Kind'),
+                    SegmentedPills<String>(
+                      values: const ['expense', 'income'],
+                      labelOf: (k) => k == 'expense' ? 'Spending' : 'Income',
+                      selected: _kind,
+                      onChanged: (k) => setState(() => _kind = k),
+                    ),
+                  ],
+                  _heading('Icon'),
+                  Wrap(
+                    spacing: AppSpace.s,
+                    runSpacing: AppSpace.s,
+                    children: [
+                      for (final key in categoryIconKeys)
+                        Semantics(
+                          button: true,
+                          selected: _icon == key,
+                          label: key,
+                          child: InkResponse(
+                            radius: 24,
+                            onTap: _busy
+                                ? null
+                                : () {
+                                    Haptics.select();
+                                    setState(() => _icon = key);
+                                    _touched();
+                                  },
+                            child: Container(
+                              width: AppSizes.tapTarget,
+                              height: AppSizes.tapTarget,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: _icon == key ? tone.withValues(alpha: 0.2) : cc.card2,
+                                border: Border.all(color: _icon == key ? tone : Colors.transparent, width: 2),
+                              ),
+                              child: Icon(categoryIconOf(key), size: 22, color: _icon == key ? tone : cc.ink2),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  _heading('Colour'),
+                  Wrap(
+                    children: [
+                      for (final w in accountSwatches)
+                        Semantics(
+                          button: true,
+                          selected: _color == w.key,
+                          label: w.name,
+                          excludeSemantics: true,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _busy
+                                ? null
+                                : () {
+                                    Haptics.select();
+                                    setState(() => _color = w.key);
+                                    _touched();
+                                  },
+                            child: SizedBox(
+                              width: AppSizes.tapTarget,
+                              height: AppSizes.tapTarget,
+                              child: Center(
+                                child: Container(
+                                  width: _color == w.key ? 36 : 28,
+                                  height: _color == w.key ? 36 : 28,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: w.color,
+                                    border: Border.all(color: _color == w.key ? cc.ink : Colors.transparent, width: 2.5),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (_editing) ...[
+                    const SizedBox(height: AppSpace.l),
+                    GroupedSection(
+                      children: [
+                        ListRow(
+                          title: 'Archive category',
+                          destructive: true,
+                          onTap: _busy
+                              ? null
+                              : () => _run(() => ref.read(categoriesApiProvider).update(c!.id, {'archived': true})),
+                        ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpace.s),
+                      child: Text(
+                        'A category cannot be deleted: its transactions keep it. Archiving hides it from the pickers.',
+                        style: t.bodySmall?.copyWith(color: cc.ink3),
+                      ),
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

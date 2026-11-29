@@ -330,7 +330,6 @@ class DetailScaffold extends StatelessWidget {
     this.actions = const [],
     this.onRefresh,
     this.bottomBar,
-    this.showAlertsBell = true,
   });
   final String title;
   final List<Widget>? children;
@@ -339,8 +338,6 @@ class DetailScaffold extends StatelessWidget {
   final Future<void> Function()? onRefresh;
   final Widget? bottomBar;
 
-  /// See [LargeTitleScaffold.showAlertsBell]. Pass false on Settings pages and Alerts.
-  final bool showAlertsBell;
 
   @override
   Widget build(BuildContext context) {
@@ -350,7 +347,6 @@ class DetailScaffold extends StatelessWidget {
       actions: actions,
       onRefresh: onRefresh,
       bottomBar: bottomBar,
-      showAlertsBell: showAlertsBell,
       leading: RoundIconButton(
         tooltip: 'Back',
         icon: LucideIcons.chevronLeft,

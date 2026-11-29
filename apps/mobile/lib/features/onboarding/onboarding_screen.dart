@@ -78,7 +78,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     Haptics.success();
     ref.read(onboardingDoneProvider.notifier).set(true);
     await saveOnboardingDone();
-    if (mounted) context.go('/connect');
+    if (mounted) context.go('/sign-in');
   }
 
   void _next() {

@@ -2,7 +2,7 @@
 
 Status: **Phase 1 tables approved (2026-11-28) and in the schema.** Source: `packages/db/src/schema/` (`auth.ts` for Better Auth, `app.ts` for app tables). Migration: `apps/api/drizzle/0000_init.sql`.
 
-The server database is Cloudflare D1 (SQLite). The phone keeps a copy of the user's rows in expo-sqlite with the same table shapes, so the schema lives once in `packages/db` and both apps import it.
+The server database is Cloudflare D1 (SQLite). The phone may keep a copy of the user's rows (Flutter app, Phase 2) with the same table shapes, so the schema lives once in `packages/db` and both apps import it.
 
 ## Rules for every table
 
@@ -33,7 +33,7 @@ Owned by Better Auth. We don't add product fields to them; user preferences live
 | `verification` | id, identifier, value, expires_at, created_at, updated_at (email verification and password reset) |
 | `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates |
 
-Sign-up works the same from web and mobile: both call Better Auth's email and password endpoints. The mobile app uses the `@better-auth/expo` plugin and keeps the session in expo-secure-store.
+Sign-up works the same from web and mobile: both call Better Auth's email and password endpoints. The Flutter app reads the session cookie from `Set-Cookie` and keeps it in encrypted native storage (ADR 0026).
 
 ### `user_settings` (one row per user)
 

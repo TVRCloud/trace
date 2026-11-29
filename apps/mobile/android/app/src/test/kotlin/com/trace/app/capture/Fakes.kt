@@ -1,6 +1,7 @@
 package com.trace.app.capture
 
 import java.io.IOException
+import org.json.JSONObject
 
 /** Reversible stand-in for the Keystore cipher (the JVM has no AndroidKeyStore). */
 class FakeCipher : TextCipher {
@@ -42,28 +43,42 @@ fun newRepo(clock: Clock, store: MemoryStore = MemoryStore()): Pair<OutboxReposi
     return OutboxRepository(store, FakeCipher(), { clock.now }, newId = { "row-${++n}" }) to store
 }
 
+/** Answers one request from the items it carries, so batches get one result per item. */
+class Reply(val build: (JSONObject) -> HttpResult)
+
 /** Records every request; answers from a queue of canned responses. */
 class ScriptedHttp(vararg responses: Any) : CaptureHttp {
     private val queue = ArrayDeque(responses.toList())
-    val calls = mutableListOf<Triple<String, String, String>>() // url, idempotency key, body
-    val auths = mutableListOf<String>()
-    override fun post(url: String, authorization: String, idempotencyKey: String, json: String): HttpResult {
-        calls += Triple(url, idempotencyKey, json)
-        auths += authorization
+    val calls = mutableListOf<Triple<String, String, String>>() // url, cookie, body
+    val cookies get() = calls.map { it.second }
+
+    /** Item ids of every request, in order. */
+    val batches get() = calls.map { c ->
+        val items = JSONObject(c.third).getJSONArray("items")
+        (0 until items.length()).map { items.getJSONObject(it).getString("id") }
+    }
+
+    override fun post(url: String, cookie: String, json: String): HttpResult {
+        calls += Triple(url, cookie, json)
         val next = queue.removeFirstOrNull() ?: ok("created")
         if (next is IOException) throw next
+        if (next is Reply) return next.build(JSONObject(json))
         return next as HttpResult
     }
 
     companion object {
-        fun ok(status: String, code: Int = 201, reason: String? = null) = HttpResult(
+        fun ok(outcome: String, reason: String? = null, transactionId: String? = "tx1") = Reply { body ->
+            val items = body.getJSONArray("items")
+            val results = (0 until items.length()).joinToString(",") { i ->
+                val id = items.getJSONObject(i).getString("id")
+                """{"id":"$id","outcome":"$outcome","reason":${reason?.let { "\"$it\"" } ?: "null"},"transactionId":${transactionId?.let { "\"$it\"" } ?: "null"}}"""
+            }
+            HttpResult(200, """{"results":[$results]}""", null)
+        }
+
+        fun error(code: Int, errorCode: String, header: String? = null) = HttpResult(
             code,
-            """{"success":true,"data":{"status":"$status","captureId":"cap1","transactionId":"tx1"${reason?.let { ",\"reason\":\"$it\"" } ?: ""}},"requestId":"r"}""",
-            null,
-        )
-        fun error(code: Int, errorCode: String, retryAfterSeconds: Int? = null, header: String? = null) = HttpResult(
-            code,
-            """{"success":false,"error":{"code":"$errorCode","message":"x"${retryAfterSeconds?.let { ",\"retryAfterSeconds\":$it" } ?: ""}},"requestId":"r"}""",
+            """{"code":"$errorCode","message":"x"}""",
             header,
         )
     }

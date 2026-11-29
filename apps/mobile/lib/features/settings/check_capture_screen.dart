@@ -33,7 +33,7 @@ class CaptureCheck {
 /// transaction data is fetched.
 final serverReachableProvider = FutureProvider.autoDispose<bool>((ref) async {
   try {
-    await ref.watch(reviewApiProvider).summary();
+    await ref.watch(reviewApiProvider).reviewCounts();
     return true;
   } catch (_) {
     return false;
@@ -55,11 +55,11 @@ List<CaptureCheck> computeCaptureChecks({
   final anyEnabled = status.sms.enabled || status.notification.enabled;
   return [
     CaptureCheck(
-      title: 'Connected with a working key',
+      title: 'Signed in',
       ok: creds.connected && !creds.reconnectNeeded,
-      detail: creds.reconnectNeeded ? 'The server rejected this key.' : (creds.connected ? 'Key ending ${creds.keyLast4 ?? '····'}.' : 'No key on this phone.'),
-      fixLabel: 'Replace key',
-      route: '/connect?replace=1',
+      detail: creds.reconnectNeeded ? 'Your session ended.' : (creds.connected ? 'Signed in on ${creds.host ?? 'this phone'}.' : 'Not signed in.'),
+      fixLabel: 'Sign in again',
+      route: '/sign-in?again=1',
     ),
     CaptureCheck(
       title: 'Server reachable',

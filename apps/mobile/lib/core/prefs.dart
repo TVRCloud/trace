@@ -24,7 +24,8 @@ class ThemeModeState extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     final s = ref.read(prefsProvider)?.getString(_kTheme);
-    return ThemeMode.values.where((m) => m.name == s).firstOrNull ?? ThemeMode.system;
+    return ThemeMode.values.where((m) => m.name == s).firstOrNull ??
+        ThemeMode.system;
   }
 
   void set(ThemeMode m) {
@@ -33,7 +34,9 @@ class ThemeModeState extends Notifier<ThemeMode> {
   }
 }
 
-final themeModeProvider = NotifierProvider<ThemeModeState, ThemeMode>(ThemeModeState.new);
+final themeModeProvider = NotifierProvider<ThemeModeState, ThemeMode>(
+  ThemeModeState.new,
+);
 
 /// A saved on/off preference with a default.
 class BoolPref extends Notifier<bool> {
@@ -51,14 +54,20 @@ class BoolPref extends Notifier<bool> {
 }
 
 /// Start with the balance hidden each time the app opens.
-final hideBalanceOnOpenProvider = NotifierProvider<BoolPref, bool>(() => BoolPref(_kHideBalance, false));
+final hideBalanceOnOpenProvider = NotifierProvider<BoolPref, bool>(
+  () => BoolPref(_kHideBalance, false),
+);
 
 /// Cover the screen in the recent-apps switcher. On by default: this is a
 /// money app.
-final privacyCoverProvider = NotifierProvider<BoolPref, bool>(() => BoolPref(_kPrivacyBlur, true));
+final privacyCoverProvider = NotifierProvider<BoolPref, bool>(
+  () => BoolPref(_kPrivacyBlur, true),
+);
 
 /// Ask for the screen lock (fingerprint, face or PIN) to open the app.
-final appLockEnabledProvider = NotifierProvider<BoolPref, bool>(() => BoolPref(_kAppLock, false));
+final appLockEnabledProvider = NotifierProvider<BoolPref, bool>(
+  () => BoolPref(_kAppLock, false),
+);
 
 /// Minutes in the background before the lock asks again. 0 is immediately.
 class IntPref extends Notifier<int> {
@@ -75,25 +84,35 @@ class IntPref extends Notifier<int> {
   }
 }
 
-final appLockDelayProvider = NotifierProvider<IntPref, int>(() => IntPref(_kAppLockDelay, 1));
+final appLockDelayProvider = NotifierProvider<IntPref, int>(
+  () => IntPref(_kAppLockDelay, 1),
+);
 
 /// The first-run checklist on Home was finished or dismissed.
-final checklistDoneProvider = NotifierProvider<BoolPref, bool>(() => BoolPref(_kChecklistDone, false));
+final checklistDoneProvider = NotifierProvider<BoolPref, bool>(
+  () => BoolPref(_kChecklistDone, false),
+);
 
 /// The person ran Check capture and it passed once.
-final captureCheckedProvider = NotifierProvider<BoolPref, bool>(() => BoolPref(_kCaptureChecked, false));
+final captureCheckedProvider = NotifierProvider<BoolPref, bool>(
+  () => BoolPref(_kCaptureChecked, false),
+);
 
 /// Recent Activity searches, newest first, at most [max].
 class SearchHistory extends Notifier<List<String>> {
   static const max = 6;
 
   @override
-  List<String> build() => ref.read(prefsProvider)?.getStringList(_kSearches) ?? const [];
+  List<String> build() =>
+      ref.read(prefsProvider)?.getStringList(_kSearches) ?? const [];
 
   void add(String q) {
     final t = q.trim();
     if (t.length < 2) return;
-    state = [t, ...state.where((e) => e.toLowerCase() != t.toLowerCase())].take(max).toList();
+    state = [
+      t,
+      ...state.where((e) => e.toLowerCase() != t.toLowerCase()),
+    ].take(max).toList();
     ref.read(prefsProvider)?.setStringList(_kSearches, state);
   }
 
@@ -103,13 +122,19 @@ class SearchHistory extends Notifier<List<String>> {
   }
 }
 
-final searchHistoryProvider = NotifierProvider<SearchHistory, List<String>>(SearchHistory.new);
+final searchHistoryProvider = NotifierProvider<SearchHistory, List<String>>(
+  SearchHistory.new,
+);
 
 /// Munshi's floating orb is shown. Off hides it everywhere (Settings brings it back).
-final munshiEnabledProvider = NotifierProvider<BoolPref, bool>(() => BoolPref(_kMunshiOn, true));
+final munshiEnabledProvider = NotifierProvider<BoolPref, bool>(
+  () => BoolPref(_kMunshiOn, true),
+);
 
 /// The person has read why Munshi needs the microphone.
-final munshiRationaleProvider = NotifierProvider<BoolPref, bool>(() => BoolPref(_kMunshiRationale, false));
+final munshiRationaleProvider = NotifierProvider<BoolPref, bool>(
+  () => BoolPref(_kMunshiRationale, false),
+);
 
 /// Where the orb rests: on the right or left edge, and how far down the free
 /// height it sits (0 top, 1 bottom).
@@ -120,7 +145,8 @@ class OrbSpot {
   final double y;
 
   @override
-  bool operator ==(Object other) => other is OrbSpot && other.right == right && other.y == y;
+  bool operator ==(Object other) =>
+      other is OrbSpot && other.right == right && other.y == y;
   @override
   int get hashCode => Object.hash(right, y);
 }
@@ -129,7 +155,10 @@ class OrbSpotState extends Notifier<OrbSpot> {
   @override
   OrbSpot build() {
     final p = ref.read(prefsProvider);
-    return OrbSpot(right: p?.getBool(_kMunshiRight) ?? true, y: (p?.getDouble(_kMunshiY) ?? 1).clamp(0.0, 1.0));
+    return OrbSpot(
+      right: p?.getBool(_kMunshiRight) ?? true,
+      y: (p?.getDouble(_kMunshiY) ?? 1).clamp(0.0, 1.0),
+    );
   }
 
   void set(OrbSpot v) {
@@ -140,4 +169,6 @@ class OrbSpotState extends Notifier<OrbSpot> {
   }
 }
 
-final orbSpotProvider = NotifierProvider<OrbSpotState, OrbSpot>(OrbSpotState.new);
+final orbSpotProvider = NotifierProvider<OrbSpotState, OrbSpot>(
+  OrbSpotState.new,
+);

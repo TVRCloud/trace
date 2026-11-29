@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/home.dart';
+import '../core/auth/session.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'haptics.dart';
@@ -17,7 +17,7 @@ class ProfileButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final name = ref.watch(homeProvider.select((h) => h.value?.summary.userName?.trim() ?? ''));
+    final name = ref.watch(signedInUserProvider.select((u) => u?.name.trim() ?? ''));
     return Semantics(
       button: true,
       label: 'Profile',

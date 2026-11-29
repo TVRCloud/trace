@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'native/alerts_native.dart';
 
 /// Overridden in `main()` with the real bridge; tests and previews get one that does nothing.
-final alertsNativeProvider = Provider<AlertsNative>((ref) => const NoopAlertsNative());
+final alertsNativeProvider = Provider<AlertsNative>(
+  (ref) => const NoopAlertsNative(),
+);
 
 /// Phone notifications for alerts (Settings > Alerts on this phone). Native keeps the switch and does the polling;
 /// this holds what the row shows.
@@ -17,8 +19,11 @@ class AlertsState {
   final bool denied;
   final bool busy;
 
-  AlertsState copyWith({bool? on, bool? denied, bool? busy}) =>
-      AlertsState(on: on ?? this.on, denied: denied ?? this.denied, busy: busy ?? this.busy);
+  AlertsState copyWith({bool? on, bool? denied, bool? busy}) => AlertsState(
+    on: on ?? this.on,
+    denied: denied ?? this.denied,
+    busy: busy ?? this.busy,
+  );
 }
 
 class AlertsController extends Notifier<AlertsState> {
@@ -58,7 +63,9 @@ class AlertsController extends Notifier<AlertsState> {
   }
 }
 
-final alertsProvider = NotifierProvider<AlertsController, AlertsState>(AlertsController.new);
+final alertsProvider = NotifierProvider<AlertsController, AlertsState>(
+  AlertsController.new,
+);
 
 /// True once a tapped alert notification opened the app and the Alerts screen has not been shown yet. The app
 /// opens it when it is unlocked and signed in, so a locked phone shows the lock screen first.
@@ -73,7 +80,10 @@ class AlertsLaunchPending extends Notifier<bool> {
 
   bool expired({DateTime? now}) {
     final since = _since;
-    if (!state || since == null || (now ?? DateTime.now()).difference(since) <= maxAge) return false;
+    if (!state ||
+        since == null ||
+        (now ?? DateTime.now()).difference(since) <= maxAge)
+      return false;
     consume();
     return true;
   }
@@ -98,4 +108,6 @@ class AlertsLaunchPending extends Notifier<bool> {
   }
 }
 
-final alertsLaunchProvider = NotifierProvider<AlertsLaunchPending, bool>(AlertsLaunchPending.new);
+final alertsLaunchProvider = NotifierProvider<AlertsLaunchPending, bool>(
+  AlertsLaunchPending.new,
+);

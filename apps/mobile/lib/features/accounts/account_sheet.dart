@@ -6,7 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/accounts.dart';
 import '../../core/api/accounts_api.dart';
 import '../../core/api/api_error.dart';
-import '../../core/api/idempotency.dart';
+import '../../core/api/uuid.dart';
 import '../../core/api/models.dart';
 import '../../core/home.dart';
 import '../../core/labels.dart';
@@ -28,7 +28,7 @@ import 'account_style.dart';
 /// loan"); it is ignored when editing.
 Future<bool?> showAccountSheet(
   BuildContext context, {
-  ManagedAccount? account,
+  Account? account,
   String? type,
 }) => showAppSheet<bool>(
   context,
@@ -39,7 +39,7 @@ Future<bool?> showAccountSheet(
 
 class AccountForm extends ConsumerStatefulWidget {
   const AccountForm({super.key, this.account, this.initialType});
-  final ManagedAccount? account;
+  final Account? account;
 
   /// The type a new account starts on; null is a bank account.
   final String? initialType;
@@ -49,58 +49,57 @@ class AccountForm extends ConsumerStatefulWidget {
 }
 
 class _AccountFormState extends ConsumerState<AccountForm> {
-  late final ManagedAccount? a = widget.account;
+  late final Account? a = widget.account;
   late final _name = TextEditingController(text: a?.name ?? '');
-  late final _last4 = TextEditingController(
-    text:
-        a?.card?.lastFourDigits ??
-        (a?.smsLastFour.isEmpty ?? true ? '' : a!.smsLastFour.first),
+  late final _opening = TextEditingController(
+    text: a == null || a!.openingBalance == 0 ? '' : _signedInput(a!.openingBalance),
   );
-  late final _holder = TextEditingController(
-    text: a?.card?.cardholderName ?? '',
-  );
+  late final _last4 = TextEditingController(text: a?.card?.lastFour ?? '');
+  late final _digits = TextEditingController(text: a?.matchDigits.join(', ') ?? '');
+  late final _holder = TextEditingController(text: a?.card?.nameOnCard ?? '');
   late final _limit = TextEditingController(
-    text: a?.card?.creditLimit == null
-        ? ''
-        : paiseToInput(a!.card!.creditLimit!),
+    text: a?.card?.creditLimit == null ? '' : paiseToInput(a!.card!.creditLimit!),
   );
-  late final _billing = TextEditingController(
-    text: a?.card?.billingCycleDay?.toString() ?? '',
-  );
-  late final _due = TextEditingController(
-    text: a?.card?.paymentDueDay?.toString() ?? '',
-  );
+  late final _billing = TextEditingController(text: a?.card?.billDay?.toString() ?? '');
+  late final _due = TextEditingController(text: a?.card?.dueDay?.toString() ?? '');
   late String _type = a?.type ?? widget.initialType ?? 'bank';
   late String? _network = a?.card?.network;
   late String? _color = a?.color;
   SubmitPhase _phase = SubmitPhase.idle;
   String? _error;
   String? _lastFingerprint;
-  String? _lastKey;
+
+  // The id a new account is created with: one per distinct set of values, so a retry after a dropped connection
+  // returns the same account instead of adding a second.
+  String _createId = newUuidV7();
 
   bool get _busy => _phase != SubmitPhase.idle;
   bool get _editing => a != null;
   bool get _archived => a?.isArchived ?? false;
   bool get _credit => _type == 'credit_card';
 
-  /// Card details can be edited when it is a new card, or the server told us
-  /// the current ones (writing them back without seeing them would wipe them).
-  bool get _cardEditable => _credit && (!_editing || a!.cardKnown);
+  static String _signedInput(int paise) => paise < 0 ? '-${paiseToInput(-paise)}' : paiseToInput(paise);
 
-  /// Same for the bank-SMS digits of a non-card account.
-  bool get _smsEditable => !_credit && (!_editing || a!.smsKnown);
+  /// "1500", "-1500.50" as paise; empty is 0; null when it is not an amount.
+  static int? _parseSigned(String text) {
+    final t = text.trim();
+    if (t.isEmpty) return 0;
+    final neg = t.startsWith('-');
+    final v = parseRupeesToPaise(neg ? t.substring(1) : t);
+    return v == null ? null : (neg ? -v : v);
+  }
 
   @override
   void initState() {
     super.initState();
-    for (final c in [_name, _last4, _holder, _limit, _billing, _due]) {
+    for (final c in [_name, _opening, _last4, _digits, _holder, _limit, _billing, _due]) {
       c.addListener(_touched);
     }
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _last4, _holder, _limit, _billing, _due]) {
+    for (final c in [_name, _opening, _last4, _digits, _holder, _limit, _billing, _due]) {
       c.dispose();
     }
     super.dispose();
@@ -108,10 +107,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
 
   void _touched() {
     if (!mounted) return;
-    SheetDiscardGuard.setDirty(
-      context,
-      _changes().isNotEmpty || (!_editing && _name.text.trim().isNotEmpty),
-    );
+    SheetDiscardGuard.setDirty(context, _changes().isNotEmpty || (!_editing && _name.text.trim().isNotEmpty));
     setState(() => _error = null);
   }
 
@@ -120,58 +116,50 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     return v != null && v >= 1 && v <= 31 ? v : null;
   }
 
-  /// Card details as typed, keeping the fields this form has no box for.
-  CardDetails _cardNow() {
-    final old = a?.card;
-    final limit = _limit.text.trim().isEmpty
-        ? null
-        : parseRupeesToPaise(_limit.text);
-    return CardDetails(
-      creditLimit: limit,
-      billingCycleDay: _day(_billing.text),
-      paymentDueDay: _day(_due.text),
-      apr: old?.apr,
-      network: _network,
-      lastFourDigits: RegExp(r'^\d{4}$').hasMatch(_last4.text.trim())
-          ? _last4.text.trim()
-          : null,
-      cardholderName: _holder.text.trim().isEmpty ? null : _holder.text.trim(),
-      minPaymentPct: old?.minPaymentPct,
-    );
-  }
+  static final _fourDigits = RegExp(r'^\d{4}$');
 
-  List<String> _smsNow() => RegExp(r'^\d{4}$').hasMatch(_last4.text.trim())
-      ? [_last4.text.trim()]
-      : const [];
+  /// Card details as typed.
+  CardDetails _cardNow() => CardDetails(
+    creditLimit: _limit.text.trim().isEmpty ? null : parseRupeesToPaise(_limit.text),
+    billDay: _day(_billing.text),
+    dueDay: _day(_due.text),
+    network: _network,
+    lastFour: _fourDigits.hasMatch(_last4.text.trim()) ? _last4.text.trim() : null,
+    nameOnCard: _holder.text.trim().isEmpty ? null : _holder.text.trim(),
+  );
+
+  /// Digit groups typed for matching bank messages ("1234, 5678").
+  List<String> _digitsNow() => [
+    for (final d in _digits.text.split(RegExp(r'[\s,]+')))
+      if (d.trim().isNotEmpty) d.trim(),
+  ];
 
   /// What differs from the saved account (edit), as the PATCH body.
-  Map<String, Object> _changes() {
+  Map<String, Object?> _changes() {
     if (!_editing) return const {};
-    final out = <String, Object>{};
+    final out = <String, Object?>{};
     if (_name.text.trim() != a!.name) out['name'] = _name.text.trim();
-    if (_color != a!.color && _color != null) out['color'] = _color!;
-    if (_cardEditable && _cardNow() != (a!.card ?? const CardDetails())) {
-      out['creditMeta'] = _cardNow().toJson();
-    }
-    if (_smsEditable) {
-      final was = a!.smsLastFour.isEmpty ? '' : a!.smsLastFour.first;
-      final now = _last4.text.trim();
-      if (now != was && (now.isEmpty || RegExp(r'^\d{4}$').hasMatch(now))) {
-        out['smsLastFour'] = _smsNow();
-      }
-    }
+    if (_color != a!.color && _color != null) out['color'] = _color;
+    final opening = _parseSigned(_opening.text);
+    if (opening != null && opening != a!.openingBalance) out['openingBalance'] = opening;
+    if (_credit && _cardNow() != (a!.card ?? const CardDetails())) out['card'] = cardToJson(_cardNow());
+    final digits = _digitsNow();
+    if (digits.join(',') != a!.matchDigits.join(',')) out['matchDigits'] = digits;
     return out;
   }
 
   String? _validate() {
     if (_name.text.trim().isEmpty) return 'Give the account a name.';
+    if (_parseSigned(_opening.text) == null) return 'Enter the opening balance as an amount, like 5000.';
     final last = _last4.text.trim();
-    if (last.isNotEmpty && !RegExp(r'^\d{4}$').hasMatch(last)) {
+    if (_credit && last.isNotEmpty && !_fourDigits.hasMatch(last)) {
       return 'Use exactly 4 digits for the last digits, like 1234.';
     }
-    if (_cardEditable) {
-      if (_limit.text.trim().isNotEmpty &&
-          parseRupeesToPaise(_limit.text) == null) {
+    final digits = _digitsNow();
+    if (digits.any((d) => !_fourDigits.hasMatch(d))) return 'Use exactly 4 digits for each of the message digits, like 1234.';
+    if (digits.length > 10) return 'Add at most 10.';
+    if (_credit) {
+      if (_limit.text.trim().isNotEmpty && parseRupeesToPaise(_limit.text) == null) {
         return 'Enter the credit limit as an amount, like 150000.';
       }
       for (final (label, c) in [('billing', _billing), ('due', _due)]) {
@@ -181,16 +169,6 @@ class _AccountFormState extends ConsumerState<AccountForm> {
       }
     }
     return null;
-  }
-
-  /// One key per distinct attempt, so a retry of the same save is applied once.
-  String _key(String what, Object? body) {
-    final f = '$what|$body';
-    if (f != _lastFingerprint) {
-      _lastFingerprint = f;
-      _lastKey = newIdempotencyKey();
-    }
-    return _lastKey!;
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -215,8 +193,10 @@ class _AccountFormState extends ConsumerState<AccountForm> {
         setState(() {
           _phase = SubmitPhase.idle;
           _error = e.status == 404 || e.code == 'NOT_FOUND'
-              ? 'The server could not find this account. Pull to refresh and try again.'
-              : e.userMessage;
+              ? 'That account no longer exists. Pull to refresh and try again.'
+              : e.plainMessage;
+          // The API's own sentence for a rule it enforces (the 100 account limit, "has transactions").
+          if (e.status == 409 && e.message.isNotEmpty) _error = e.message;
         });
       }
     }
@@ -231,23 +211,22 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     }
     final api = ref.read(accountsApiProvider);
     if (!_editing) {
-      final card = _cardEditable ? _cardNow() : null;
-      final sms = _smsEditable ? _smsNow() : const <String>[];
-      final key = _key('create', [
-        _name.text.trim(),
-        _type,
-        _color,
-        card?.toJson(),
-        sms,
-      ]);
+      final card = _credit ? _cardNow() : null;
+      final digits = _digitsNow();
+      final f = '${_name.text.trim()}|$_type|$_color|${_parseSigned(_opening.text)}|${card == null ? null : cardToJson(card)}|$digits';
+      if (f != _lastFingerprint) {
+        _lastFingerprint = f;
+        _createId = newUuidV7();
+      }
       await _run(
         () => api.create(
+          id: _createId,
           name: _name.text.trim(),
           type: _type,
+          openingBalance: _parseSigned(_opening.text) ?? 0,
           color: _color,
           card: card,
-          smsLastFour: sms,
-          idempotencyKey: key,
+          matchDigits: digits,
         ),
       );
       return;
@@ -257,9 +236,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
       Navigator.of(context).pop(false);
       return;
     }
-    await _run(
-      () => api.update(a!.id, changes, idempotencyKey: _key('update', changes)),
-    );
+    await _run(() => api.update(a!.id, changes));
   }
 
   Future<void> _archive() async {
@@ -270,18 +247,21 @@ class _AccountFormState extends ConsumerState<AccountForm> {
       action: 'Archive',
     );
     if (!ok || !mounted) return;
-    await _run(
-      () => ref
-          .read(accountsApiProvider)
-          .archive(a!.id, idempotencyKey: _key('archive', a!.id)),
-    );
+    await _run(() => ref.read(accountsApiProvider).archive(a!.id));
   }
 
-  Future<void> _restore() => _run(
-    () => ref
-        .read(accountsApiProvider)
-        .restore(a!.id, idempotencyKey: _key('restore', a!.id)),
-  );
+  Future<void> _restore() => _run(() => ref.read(accountsApiProvider).restore(a!.id));
+
+  Future<void> _delete() async {
+    final ok = await confirmDestructive(
+      context,
+      title: 'Delete ${a!.name}?',
+      body: 'No transaction uses this account, so it is removed for good.',
+      action: 'Delete',
+    );
+    if (!ok || !mounted) return;
+    await _run(() => ref.read(accountsApiProvider).delete(a!.id));
+  }
 
   /// The colour being picked, or the type's own when none is chosen.
   Color get _glow =>
@@ -290,25 +270,17 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   Widget _preview() {
     final shown = Account(
       id: a?.id ?? 'preview',
-      name: _name.text.trim().isEmpty
-          ? (_editing ? a!.name : 'New account')
-          : _name.text.trim(),
+      name: _name.text.trim().isEmpty ? (_editing ? a!.name : 'New account') : _name.text.trim(),
       type: _type,
       balance: a?.balance ?? 0,
-      creditMeta: _credit
-          ? CreditMeta(
+      card: _credit
+          ? CardDetails(
               network: _network,
-              lastFourDigits: RegExp(r'^\d{4}$').hasMatch(_last4.text.trim())
-                  ? _last4.text.trim()
-                  : null,
-              cardholderName: _holder.text.trim().isEmpty
-                  ? null
-                  : _holder.text.trim(),
+              lastFour: _fourDigits.hasMatch(_last4.text.trim()) ? _last4.text.trim() : null,
+              nameOnCard: _holder.text.trim().isEmpty ? null : _holder.text.trim(),
             )
           : null,
-      smsLastFour: !_credit && RegExp(r'^\d{4}$').hasMatch(_last4.text.trim())
-          ? [_last4.text.trim()]
-          : const [],
+      matchDigits: !_credit ? _digitsNow().where(_fourDigits.hasMatch).toList() : const [],
     );
     const lift = 1.2;
     return ExcludeSemantics(
@@ -437,11 +409,11 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   Widget _swatches() {
     final c = context.colors;
     Widget dot({
-      required String? hex,
+      required String? key,
       required Color fill,
       required String label,
     }) {
-      final on = (_color ?? '').toLowerCase() == (hex ?? '').toLowerCase();
+      final on = _color == key;
       return Semantics(
         button: true,
         selected: on,
@@ -455,7 +427,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                 ? null
                 : () {
                     Haptics.select();
-                    setState(() => _color = hex);
+                    setState(() => _color = key);
                     _touched();
                   },
             child: SizedBox(
@@ -503,7 +475,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     return Wrap(
       children: [
         for (final w in accountSwatches)
-          dot(hex: w.hex, fill: w.color, label: w.name),
+          dot(key: w.key, fill: w.color, label: w.name),
       ],
     );
   }
@@ -573,6 +545,18 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                       counterText: '',
                     ),
                   ),
+                  const SizedBox(height: AppSpace.m),
+                  TextField(
+                    key: const Key('openingBalance'),
+                    controller: _opening,
+                    enabled: !_busy,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                    decoration: InputDecoration(
+                      labelText: 'Opening balance',
+                      helperText: _credit ? 'Use a minus for what you already owe' : 'What the account holds today',
+                      prefixText: '${currencySymbol(baseCurrencyCode).trim()} ',
+                    ),
+                  ),
                   _heading('Type'),
                   _typeTiles(),
                   if (_editing)
@@ -585,7 +569,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                     ),
                   _heading('Colour'),
                   _swatches(),
-                  if (_cardEditable) ...[
+                  if (_credit) ...[
                     _heading('Card'),
                     _networkPills(),
                     const SizedBox(height: AppSpace.m),
@@ -661,28 +645,16 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                       ],
                     ),
                   ],
-                  if (_credit && _editing && !a!.cardKnown) ...[
-                    const SizedBox(height: AppSpace.m),
-                    const InlineMessage(
-                      message: "Card details can't be edited from the phone until the server is updated. Name and colour still can.",
+                  _heading('Bank messages'),
+                  TextField(
+                    controller: _digits,
+                    enabled: !_busy,
+                    keyboardType: TextInputType.text,
+                    decoration: const InputDecoration(
+                      labelText: 'Last 4 digits in bank messages',
+                      helperText: 'Optional. Up to 10, like 1234, 5678. Matches captured messages to this account',
                     ),
-                  ],
-                  if (_smsEditable) ...[
-                    _heading('Bank messages'),
-                    TextField(
-                      controller: _last4,
-                      enabled: !_busy,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(4),
-                      ],
-                      decoration: const InputDecoration(
-                        labelText: 'Last 4 digits in bank messages',
-                        helperText: 'Optional. Matches captured messages to this account',
-                      ),
-                    ),
-                  ],
+                  ),
                 ],
                 if (_editing) ...[
                   if (!_archived) ...[
@@ -697,13 +669,21 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                       ],
                     ),
                   ],
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpace.s),
-                    child: Text(
-                      'The balance changes only through transactions, so it is not edited here.',
-                      style: t.bodySmall?.copyWith(color: c.ink3),
+                  if (a!.hasTransactions == false)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpace.m),
+                      child: GroupedSection(
+                        children: [ListRow(title: 'Delete account', destructive: true, onTap: _busy ? null : _delete)],
+                      ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpace.s),
+                      child: Text(
+                        'This account has transactions, so it can only be archived.',
+                        style: t.bodySmall?.copyWith(color: c.ink3),
+                      ),
                     ),
-                  ),
                 ],
               ],
             ),

@@ -15,7 +15,8 @@ abstract class SourceInfo with _$SourceInfo {
     required String priority,
   }) = _SourceInfo;
 
-  factory SourceInfo.fromJson(Map<String, dynamic> json) => _$SourceInfoFromJson(json);
+  factory SourceInfo.fromJson(Map<String, dynamic> json) =>
+      _$SourceInfoFromJson(json);
 }
 
 @freezed
@@ -32,7 +33,8 @@ abstract class ParsedFields with _$ParsedFields {
     String? date,
   }) = _ParsedFields;
 
-  factory ParsedFields.fromJson(Map<String, dynamic> json) => _$ParsedFieldsFromJson(json);
+  factory ParsedFields.fromJson(Map<String, dynamic> json) =>
+      _$ParsedFieldsFromJson(json);
 }
 
 @freezed
@@ -63,7 +65,8 @@ abstract class Capture with _$Capture {
     String? suggestedAccountId,
   }) = _Capture;
 
-  factory Capture.fromJson(Map<String, dynamic> json) => _$CaptureFromJson(json);
+  factory Capture.fromJson(Map<String, dynamic> json) =>
+      _$CaptureFromJson(json);
 }
 
 /// An earlier expense a credit probably refunds, as the server sends it in
@@ -81,7 +84,8 @@ abstract class RefundOriginal with _$RefundOriginal {
     required DateTime date,
   }) = _RefundOriginal;
 
-  factory RefundOriginal.fromJson(Map<String, dynamic> json) => _$RefundOriginalFromJson(json);
+  factory RefundOriginal.fromJson(Map<String, dynamic> json) =>
+      _$RefundOriginalFromJson(json);
 }
 
 @freezed
@@ -108,7 +112,8 @@ abstract class ReviewTransaction with _$ReviewTransaction {
     RefundOriginal? refundSuggestion,
   }) = _ReviewTransaction;
 
-  factory ReviewTransaction.fromJson(Map<String, dynamic> json) => _$ReviewTransactionFromJson(json);
+  factory ReviewTransaction.fromJson(Map<String, dynamic> json) =>
+      _$ReviewTransactionFromJson(json);
 }
 
 @freezed
@@ -119,7 +124,8 @@ abstract class ReviewCounts with _$ReviewCounts {
     @Default(0) int waitingForSms,
   }) = _ReviewCounts;
 
-  factory ReviewCounts.fromJson(Map<String, dynamic> json) => _$ReviewCountsFromJson(json);
+  factory ReviewCounts.fromJson(Map<String, dynamic> json) =>
+      _$ReviewCountsFromJson(json);
 }
 
 @freezed
@@ -130,7 +136,8 @@ abstract class ReviewInbox with _$ReviewInbox {
     @Default(<Capture>[]) List<Capture> couldntMatch,
   }) = _ReviewInbox;
 
-  factory ReviewInbox.fromJson(Map<String, dynamic> json) => _$ReviewInboxFromJson(json);
+  factory ReviewInbox.fromJson(Map<String, dynamic> json) =>
+      _$ReviewInboxFromJson(json);
 }
 
 @freezed
@@ -145,14 +152,17 @@ abstract class CorrectionSnapshot with _$CorrectionSnapshot {
     String? description,
   }) = _CorrectionSnapshot;
 
-  factory CorrectionSnapshot.fromJson(Map<String, dynamic> json) => _$CorrectionSnapshotFromJson(json);
+  factory CorrectionSnapshot.fromJson(Map<String, dynamic> json) =>
+      _$CorrectionSnapshotFromJson(json);
 }
 
 @freezed
 abstract class BalanceEffect with _$BalanceEffect {
-  const factory BalanceEffect({required String accountId, required int delta}) = _BalanceEffect;
+  const factory BalanceEffect({required String accountId, required int delta}) =
+      _BalanceEffect;
 
-  factory BalanceEffect.fromJson(Map<String, dynamic> json) => _$BalanceEffectFromJson(json);
+  factory BalanceEffect.fromJson(Map<String, dynamic> json) =>
+      _$BalanceEffectFromJson(json);
 }
 
 @freezed
@@ -172,7 +182,8 @@ abstract class Correction with _$Correction {
     String? transactionLabel,
   }) = _Correction;
 
-  factory Correction.fromJson(Map<String, dynamic> json) => _$CorrectionFromJson(json);
+  factory Correction.fromJson(Map<String, dynamic> json) =>
+      _$CorrectionFromJson(json);
 }
 
 @freezed
@@ -184,48 +195,102 @@ abstract class Provenance with _$Provenance {
     @Default(<Correction>[]) List<Correction> corrections,
   }) = _Provenance;
 
-  factory Provenance.fromJson(Map<String, dynamic> json) => _$ProvenanceFromJson(json);
+  factory Provenance.fromJson(Map<String, dynamic> json) =>
+      _$ProvenanceFromJson(json);
 }
 
+/// Card details of a credit card account (Trace `card`). Amounts are paise.
+@freezed
+abstract class CardDetails with _$CardDetails {
+  const factory CardDetails({
+    String? network,
+    String? nameOnCard,
+    String? lastFour,
+    int? creditLimit,
+    int? billDay,
+    int? dueDay,
+  }) = _CardDetails;
+
+  factory CardDetails.fromJson(Map<String, dynamic> json) =>
+      _$CardDetailsFromJson(json);
+}
+
+/// An account as GET /api/accounts returns it (ADR 0024): the balance is opening balance plus transactions.
 @freezed
 abstract class Account with _$Account {
   const factory Account({
-    @JsonKey(name: '_id') required String id,
+    required String id,
     required String name,
     required String type,
+    @Default(0) int openingBalance,
     @Default(0) int balance,
-    @Default('INR') String currency,
-    // Not in every summary response yet; the card face falls back without them.
-    CreditMeta? creditMeta,
-    @Default(<String>[]) List<String> smsLastFour,
+    // A key of the shared colour list (blue, green, ...), null for the type's own.
+    String? color,
+    @Default(0) int sortOrder,
+    // Unix ms; null while the account is live.
+    int? archivedAt,
+    @Default(0) int createdAt,
+    @Default(0) int updatedAt,
+    @Default(false) bool hasTransactions,
+    CardDetails? card,
+    @Default(<String>[]) List<String> matchDigits,
   }) = _Account;
 
-  factory Account.fromJson(Map<String, dynamic> json) => _$AccountFromJson(json);
-}
-
-/// Card details the server keeps on credit cards (the web's `creditMeta`).
-@freezed
-abstract class CreditMeta with _$CreditMeta {
-  const factory CreditMeta({
-    String? network,
-    String? lastFourDigits,
-    String? cardholderName,
-    int? creditLimit,
-  }) = _CreditMeta;
-
-  factory CreditMeta.fromJson(Map<String, dynamic> json) => _$CreditMetaFromJson(json);
+  factory Account.fromJson(Map<String, dynamic> json) =>
+      _$AccountFromJson(json);
 }
 
 extension AccountX on Account {
-  /// Last four digits to show on the card face, if the server sent any.
+  bool get isArchived => archivedAt != null;
+  bool get isCredit => type == 'credit_card';
+
+  /// Last four digits to show on the card face, if any: the card's own, else the first match digits.
   String? get lastFour {
-    final own = creditMeta?.lastFourDigits;
+    final own = card?.lastFour;
     if (own != null && own.length == 4) return own;
-    return smsLastFour.isEmpty ? null : smsLastFour.first;
+    return matchDigits.isEmpty ? null : matchDigits.first;
   }
 
-  String? get network => creditMeta?.network;
-  String? get cardholder => creditMeta?.cardholderName;
+  String? get network => card?.network;
+  String? get cardholder => card?.nameOnCard;
+}
+
+/// A transaction category (Trace `/api/categories`). `icon` and `color` are keys, drawn by `category_style.dart`.
+@freezed
+abstract class Category with _$Category {
+  const factory Category({
+    required String id,
+    // expense | income
+    required String kind,
+    required String name,
+    @Default('tag') String icon,
+    @Default('graphite') String color,
+    @Default(0) int sortOrder,
+    int? archivedAt,
+  }) = _Category;
+
+  factory Category.fromJson(Map<String, dynamic> json) =>
+      _$CategoryFromJson(json);
+}
+
+extension CategoryX on Category {
+  bool get isArchived => archivedAt != null;
+}
+
+/// Preferences (Trace `/api/settings`).
+@freezed
+abstract class Settings with _$Settings {
+  const factory Settings({
+    @Default('INR') String baseCurrency,
+    @Default('Asia/Kolkata') String timezone,
+    // 0 Sunday ... 6 Saturday.
+    @Default(1) int weekStartsOn,
+    // True once any money is in the app: the currency can no longer change.
+    @Default(false) bool currencyLocked,
+  }) = _Settings;
+
+  factory Settings.fromJson(Map<String, dynamic> json) =>
+      _$SettingsFromJson(json);
 }
 
 @freezed
@@ -236,7 +301,8 @@ abstract class MonthlyStats with _$MonthlyStats {
     @Default(0) int net,
   }) = _MonthlyStats;
 
-  factory MonthlyStats.fromJson(Map<String, dynamic> json) => _$MonthlyStatsFromJson(json);
+  factory MonthlyStats.fromJson(Map<String, dynamic> json) =>
+      _$MonthlyStatsFromJson(json);
 }
 
 @freezed
@@ -248,70 +314,58 @@ abstract class Summary with _$Summary {
     String? userName,
   }) = _Summary;
 
-  factory Summary.fromJson(Map<String, dynamic> json) => _$SummaryFromJson(json);
+  factory Summary.fromJson(Map<String, dynamic> json) =>
+      _$SummaryFromJson(json);
 }
 
 extension SummaryX on Summary {
   int get totalBalance => accounts.fold(0, (s, a) => s + a.balance);
 }
 
-/// One row of GET /api/integrations/transactions (the raw ledger document,
-/// shared with the web's GET /api/transactions). Read-only on the phone.
+/// One transaction as Trace sends it (GET /api/transactions). Amounts are positive paise, the type says which
+/// way the money moved; a transfer has `toAccountId` and no category.
 @freezed
 abstract class LedgerTransaction with _$LedgerTransaction {
   const factory LedgerTransaction({
-    @JsonKey(name: '_id') required String id,
-    // Account ObjectId.
-    required String account,
+    required String id,
     // income | expense | transfer
     required String type,
     required int amount,
-    @Default('INR') String currency,
-    @Default('other') String category,
-    @Default('') String description,
-    required DateTime date,
-    // manual | sms | notification | n8n | ...
+    required String accountId,
+    String? toAccountId,
+    String? categoryId,
+    // Unix ms, and the local day (YYYY-MM-DD) in the person's time zone.
+    required int occurredAt,
+    required String localDate,
+    String? payee,
+    String? note,
+    // manual | sms | notification | ...
     @Default('manual') String source,
-    String? transferTo,
-    // Tax: true or false overrides the deductible category list for this expense, null follows the list.
-    bool? deductible,
-    // Free tags, including server-owned link tags (`loan:...`); show only
-    // `userTags(tags)` from `txn_extras.dart`.
-    @Default(<String>[]) List<String> tags,
-    // Receipt ids on this row (an older server sends none).
-    @Default(<String>[]) List<String> attachments,
-    // Shared by the rows of one split purchase; null for a plain row.
-    String? splitGroupId,
-    // Set on an instalment of a recurring series (the server cannot split these).
-    String? recurringId,
-    // A spend in another currency (server Phase 6): `amount` is then our
-    // conversion into the base currency and these say what was actually paid.
-    // All null on a plain row and on an older server.
-    int? originalAmount,
-    String? originalCurrency,
-    int? originalExponent,
-    num? rate,
-    DateTime? rateDate,
-    // provider | client
-    String? rateSource,
+    // unreviewed | confirmed, null for a row the person added.
+    String? reviewStatus,
+    @Default(0) int createdAt,
+    @Default(0) int updatedAt,
   }) = _LedgerTransaction;
 
-  factory LedgerTransaction.fromJson(Map<String, dynamic> json) => _$LedgerTransactionFromJson(json);
+  factory LedgerTransaction.fromJson(Map<String, dynamic> json) =>
+      _$LedgerTransactionFromJson(json);
 }
 
-extension LedgerForeignX on LedgerTransaction {
-  /// Paid in a currency other than the base one: the row has both figures.
-  bool get isForeign => originalAmount != null && originalCurrency != null;
+extension LedgerTransactionX on LedgerTransaction {
+  DateTime get date => DateTime.fromMillisecondsSinceEpoch(occurredAt);
+
+  /// What the row is called: the payee, else the note, else empty.
+  String get description => (payee ?? note ?? '').trim();
 }
 
+/// One page of the keyset-paged list: `nextCursor` is null on the last page.
 @freezed
 abstract class TransactionPage with _$TransactionPage {
   const factory TransactionPage({
-    @Default(<LedgerTransaction>[]) List<LedgerTransaction> data,
-    @Default(0) int total,
-    @Default(0) int skip,
-    @Default(20) int limit,
+    @Default(<LedgerTransaction>[]) List<LedgerTransaction> items,
+    String? nextCursor,
   }) = _TransactionPage;
 
-  factory TransactionPage.fromJson(Map<String, dynamic> json) => _$TransactionPageFromJson(json);
+  factory TransactionPage.fromJson(Map<String, dynamic> json) =>
+      _$TransactionPageFromJson(json);
 }

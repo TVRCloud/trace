@@ -42,6 +42,7 @@ class WidgetRefresher(
     private val onDeadKey: () -> Unit,
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
+    private val backendAvailable: Boolean = com.trace.app.alerts.LegacyBackend.AVAILABLE,
 ) {
     enum class Outcome { DONE, RETRY, STOP }
 
@@ -53,6 +54,7 @@ class WidgetRefresher(
 
     fun run(creds: SecureCreds.Creds?): Outcome {
         if (creds == null) return Outcome.STOP
+        if (!backendAvailable) return Outcome.STOP // no Trace route for these figures yet: see LegacyBackend
         val kinds = placed()
         var wiped = false
         if (!kinds.needsData) return Outcome.DONE
@@ -75,7 +77,7 @@ class WidgetRefresher(
         if (stale) return Outcome.STOP
         if (wiped) redraw()
         val base = creds.baseUrl.trimEnd('/')
-        val auth = "Bearer ${creds.apiKey}"
+        val auth = creds.apiKey
 
         // The base currency is asked every run (one small request): it can be changed on the server, and a wrong
         // code or digits would make every figure wrong. When the answer cannot be had, the last known one is used for

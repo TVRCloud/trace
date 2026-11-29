@@ -2,7 +2,7 @@
 
 Where Trace stands and what's next. Written so a new Claude session (or person) can pick up the work without the old chat. Read this after `CLAUDE.md`, then the guidelines in `docs/guidelines/`.
 
-Last updated: 2026-11-29. `main` is at release **v0.9.0** (`55f1f4d`, deployed). `develop` holds Phase 1 (accounts, settings, categories, transactions, Overview, budgets, Review and the capture API, the SMS parser), ready to ship: migrations 0004–0006 run on deploy.
+Last updated: 2026-11-29. **The Android app is now Flutter** (ADR 0026): the Expo app is deleted and `apps/mobile` is the Flutter app, converted to the Trace API on `develop` (not shipped yet). Production still runs release v0.9.0 and the old Expo APK.
 
 **Keep this file current:** update it in the same commit as any change that moves the project, and before every ship (`CLAUDE.md` rule).
 
@@ -15,7 +15,7 @@ Last updated: 2026-11-29. `main` is at release **v0.9.0** (`55f1f4d`, deployed).
   - Merge only when the owner says "merge" (or "merge #N"), after its checks pass. Use a merge commit, never squash.
 - **GitHub:** use only the personal account: `GH_TOKEN=$(gh auth token --user amegh-ts) gh ...`. Never the work account.
 - **Attribution:** no Claude attribution anywhere: commits, PRs, comments.
-- **Local servers:** don't start dev servers, the emulator or a browser unless the owner asks. The owner runs `pnpm dev:all` and tests on a real phone with Expo Go.
+- **Local servers:** don't start dev servers, the emulator or a browser unless the owner asks. The owner runs `pnpm dev:all`.
 - **Wrangler:** only through `pnpm --filter @trace/api wrangler <args>`, with no `--` (pnpm 12 passes it on). Never bare `npx wrangler`.
 - **Cost:** free tiers only. The Workers Free limit is 10 ms CPU per request.
 - **Style:** replies are short and plain. UI must use tokens only. Web is fluid, with no fixed px widths. Mobile keeps the old Flutter app's layout.
@@ -28,9 +28,9 @@ Last updated: 2026-11-29. `main` is at release **v0.9.0** (`55f1f4d`, deployed).
 | Monorepo, CI, deploy, releases | Live | ADR 0001, 0011, 0013; `.github/workflows/` |
 | Auth (email + password), hardened sessions | Live | ADR 0014–0016; Bruno `auth/` |
 | Web landing, sign-in/up, navigation shell | Live | `apps/web` |
-| Mobile: splash, onboarding tour, sign-in/up (two looks: dark and sheet), tab shell | Built; runs in Expo Go and as an APK | `apps/mobile` |
-| Squircle corners (web CSS, mobile SVG) | Done | `docs/guidelines/design.md` |
-| Logging, audit events, Sentry (api, web, android), source maps | Live | ADR 0019 |
+| Mobile (Flutter, ADR 0026): splash, tour, sign-in/up (two looks, admin switch), Overview, Transactions, Accounts, Budgets, credit cards, Review, Settings and categories, in-app update | On `develop`, not shipped, never run on a phone | `apps/mobile` |
+| Squircle corners (web CSS; mobile has its own Flutter shapes) | Done | `docs/guidelines/design.md` |
+| Logging, audit events, Sentry (api, web) | Live. Android Sentry went with Expo; the Flutter SDK is not set up yet | ADR 0019 |
 | App controls (sign-in look, screenshots) | Live | ADR 0020 |
 | Admin area (role in DB, permissions, users list, activity log) | Live | ADR 0021, `docs/admin.md` |
 | Android release APK after each app-changing release, or by hand | Live | ADR 0022, `.github/workflows/android.yml` |
@@ -64,11 +64,13 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 
 ## Open items and next steps
 
-0. **Before or right after shipping Phase 1:** open each new screen (web: Overview, Transactions, New entry, Accounts, Plan, Review, Settings → Categories; mobile: the same in Expo Go) and run the Bruno folders on Local. Migrations 0004–0006 run on deploy.
-0b. **Capture on a phone (#25):** the native module is built but has never compiled or run (no Java locally; Expo Go can't load it). The next APK build compiles it: if Gradle fails there, fix it first. Then on the phone: Profile → Bank messages, turn on SMS (allow restricted settings if asked), send yourself a test bank-style SMS or wait for a real one, check Review.
-1. **Check on a phone:** the latest mobile UI fixes (field borders, auth looks, background height) were made without a device. Confirm on the next APK or in Expo Go.
+0. **Flutter app on a phone (blocks shipping):** the conversion has only been checked by `flutter analyze`, `flutter test` and Kotlin unit tests. Before "ship": build a debug APK against the local API (`flutter run --dart-define=API_URL=http://10.0.2.2:8787`), sign in, and walk Overview, Transactions (add, edit, delete, undo), Accounts, Budgets, credit cards, Review, Settings, categories, sign out. Then run the Bruno folders on Local. Watch the first release build: the Flutter CI workflow has never run.
+0b. **Package id and update path:** the Flutter APK uses `com.trace.app` with the same signing key as the Expo APK, so the installed app should update in place (sign in again). Confirm on the first update.
+0c. **Removed for lack of a Trace backend** (come back as each backend ships, in this order of likely value): on-device SMS parser (port `packages/sms-parser` to Kotlin or Dart: until then every capture lands in Review as low confidence), recurring and subscriptions, bills, goals, loans, envelopes, tax, forecast, net worth page, investments, sinking funds, analytics, weekly review, rules (auto-category), notifications and phone alerts, Left today and Spent widgets, spend limit and streak, CSV export and import, backup, household, bank sync, Munshi. The old code is in git history (commit before `f58da24`) and in `../expense-tracker-mobile`.
+0d. **Sentry for Android:** add `sentry_flutter` (ADR 0019 adapter) and upload Dart symbols; the CI keeps symbols 30 days as an artifact meanwhile.
+1. **Check on a phone:** see 0.
 2. **First real in-app update:** the next app-changing release will be the first time the update flow (download, check, install) runs for real. Watch it.
-3. **Responsive pass (mobile):** write "no fixed widths" rules into `design.md` and fix the fixed-width decorative pieces (spend card, donut, onboarding visuals). The owner asked for this; it waits until the screens are confirmed good.
+3. **Responsive pass (mobile):** (Flutter app: layouts are already tested at 200% text; this item is mostly resolved, confirm on a phone)  write "no fixed widths" rules into `design.md` and fix the fixed-width decorative pieces (spend card, donut, onboarding visuals). The owner asked for this; it waits until the screens are confirmed good.
 4. **Sentry end-to-end test:** never done. The owner chose to rely on real errors. If wanted: a temporary admin-only test endpoint, confirm the error in Sentry, then remove the endpoint.
 5. **Phase 1 issues:** #17–#24 are built on `develop` (#23 is answered by ADR 0025: sideloaded APK keeps SMS capture). #25 has its server side and Review screens; the phone's capture module is item 0b. Close the issues after the ship.
 6. **Later:**
@@ -79,9 +81,8 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 
 ## Gotchas learned the hard way
 
-- **react-native-svg on Android:** drawings must use measured numeric `width`/`height` plus a `viewBox` with `preserveAspectRatio="none"`. Percentage sizes broke layouts. No viewBox cut off the bottom pixel row.
-- **Squircle borders:** draw them as two filled shapes, never a centred stroke (uneven on Android).
-- **Reanimated worklets:** call only `"worklet"` functions or Math inside them.
+- **Flutter app auth:** the API strips the session token from JSON bodies, so the app takes the session cookie from `Set-Cookie`, stores it as the native "credential" string and sends it as `Cookie` with `expo-origin: trace://` (Better Auth's Expo plugin is what makes the API accept a non-browser origin; do not remove it from `apps/api` while the app depends on it).
+- **Two languages:** the Dart clients in `apps/mobile/lib/core/api/` mirror the API by hand. Change an endpoint shape and the Dart client and its tests in the same change.
 - **pnpm blocks install scripts** (`allowBuilds`). `@sentry/cli` has no binary in the repo, so CI downloads the pinned, checksum-verified sentry-cli binary.
 - **Shared queries:** data queries (accounts, categories, settings, transactions) live in each app's `lib/`, because features can't import each other.
 - **`@trace/shared`:** import its root only where zod is fine. In the web's first-load code, use the subpath exports (`@trace/shared/telemetry`, `@trace/shared/admin`) to keep the bundle small.

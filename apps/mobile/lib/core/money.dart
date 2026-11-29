@@ -2,7 +2,11 @@ import 'package:intl/intl.dart';
 
 /// All amounts on the wire are integer paise. These helpers never go
 /// through floating point for the value itself.
-final NumberFormat _inr = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 2);
+final NumberFormat _inr = NumberFormat.currency(
+  locale: 'en_IN',
+  symbol: '₹',
+  decimalDigits: 2,
+);
 final NumberFormat _group = NumberFormat.decimalPattern('en_IN');
 
 /// The user's base currency, which every plain amount in the app is in. INR
@@ -20,15 +24,19 @@ void useBaseCurrency(String code) {
 
 /// A sentence with the base currency's sign read out for TalkBack: "₹5,000" becomes "rupees 5,000" (for
 /// another base, "USD $5,000" style: the code, then the figure).
-String speakBaseSign(String text) =>
-    text.replaceAll(currencySymbol(_baseCode), _baseCode == 'INR' ? 'rupees ' : '$_baseCode ');
+String speakBaseSign(String text) => text.replaceAll(
+  currencySymbol(_baseCode),
+  _baseCode == 'INR' ? 'rupees ' : '$_baseCode ',
+);
 
 /// The base currency in words for spoken text: "rupees", or the code ("USD") on another base.
 String baseCurrencyWord() => _baseCode == 'INR' ? 'rupees' : _baseCode;
 
 /// Digit grouping for a whole number in the base currency's style: lakhs (1,00,000) for rupees, thousands
 /// (100,000) otherwise.
-String groupWhole(num n) => NumberFormat.decimalPattern(_baseCode == 'INR' ? 'en_IN' : 'en_US').format(n);
+String groupWhole(num n) =>
+    NumberFormat.decimalPattern(_baseCode == 'INR' ? 'en_IN' : 'en_US')
+        .format(n);
 
 /// Grouping for an amount being typed: "125050.5" shows as "1,25,050.5" in rupees and "125,050.5" in another
 /// currency. The decimals and a trailing dot stay as typed.
@@ -49,7 +57,9 @@ String groupTypedAmount(String typed) {
 
 /// 125050 -> "₹1,250.50"; -25000 -> "-₹250.00". On another base currency the
 /// same figure reads in that currency ("$1,250.50").
-String formatPaise(int paise) => _baseCode == 'INR' ? _formatInr(paise) : formatMinor(paise, _baseCode, exponent: 2);
+String formatPaise(int paise) => _baseCode == 'INR'
+    ? _formatInr(paise)
+    : formatMinor(paise, _baseCode, exponent: 2);
 
 String _formatInr(int paise) {
   final negative = paise < 0;
@@ -70,7 +80,9 @@ String formatSignedPaise(int paise, {required bool isCredit}) {
 }
 
 /// Words for TalkBack: 25000 -> "250 rupees", 25050 -> "250 rupees 50 paise".
-String spokenPaise(int paise) => _baseCode == 'INR' ? _spokenInr(paise) : spokenMinor(paise, _baseCode, exponent: 2);
+String spokenPaise(int paise) => _baseCode == 'INR'
+    ? _spokenInr(paise)
+    : spokenMinor(paise, _baseCode, exponent: 2);
 
 String _spokenInr(int paise) {
   final abs = paise.abs();
@@ -82,9 +94,14 @@ String _spokenInr(int paise) {
 }
 
 /// "Debit, 250 rupees, Swiggy"
-String amountSemantics({required int paise, required bool isCredit, String? counterparty}) {
+String amountSemantics({
+  required int paise,
+  required bool isCredit,
+  String? counterparty,
+}) {
   final parts = [isCredit ? 'Credit' : 'Debit', spokenPaise(paise)];
-  if (counterparty != null && counterparty.trim().isNotEmpty) parts.add(counterparty.trim());
+  if (counterparty != null && counterparty.trim().isNotEmpty)
+    parts.add(counterparty.trim());
   return parts.join(', ');
 }
 
@@ -123,7 +140,8 @@ String formatRupees(int paise) {
 }
 
 /// The ".50" part of [formatPaise], for a smaller trailing fragment.
-String paiseFraction(int paise) => '.${(paise.abs() % 100).toString().padLeft(2, '0')}';
+String paiseFraction(int paise) =>
+    '.${(paise.abs() % 100).toString().padLeft(2, '0')}';
 
 // ---- Other currencies ------------------------------------------------------
 // Rupees stay in paise above. A foreign amount is integer minor units of its
@@ -176,7 +194,8 @@ const _symbols = <String, String>{
 
 /// The sign that goes in front of an amount: "$", "€", "₹"; "KWD " (with its
 /// space) where there is no short sign. Unknown codes read "XYZ ".
-String currencySymbol(String code) => _symbols[code.toUpperCase()] ?? '${code.toUpperCase()} ';
+String currencySymbol(String code) =>
+    _symbols[code.toUpperCase()] ?? '${code.toUpperCase()} ';
 
 /// Digits after the point for the codes the server supports (JPY, KRW, VND
 /// and CLP have none; KWD, BHD, OMR and JOD have three; the rest two). The
@@ -205,12 +224,19 @@ String formatMinor(int minor, String code, {int? exponent}) {
   final abs = minor.abs();
   final unit = _pow10(exp);
   final whole = NumberFormat.decimalPattern('en_US').format(abs ~/ unit);
-  final body = exp == 0 ? whole : '$whole.${(abs % unit).toString().padLeft(exp, '0')}';
+  final body = exp == 0
+      ? whole
+      : '$whole.${(abs % unit).toString().padLeft(exp, '0')}';
   return '${minor < 0 ? '-' : ''}${currencySymbol(upper)}$body';
 }
 
 /// Signed with a leading + or − (U+2212), like [formatSignedPaise].
-String formatSignedMinor(int minor, String code, {required bool isCredit, int? exponent}) =>
+String formatSignedMinor(
+  int minor,
+  String code, {
+  required bool isCredit,
+  int? exponent,
+}) =>
     '${isCredit ? '+' : '−'}${formatMinor(minor.abs(), code, exponent: exponent)}';
 
 /// "25 dollars"-style words are not worth a table: TalkBack reads the figure
@@ -222,7 +248,9 @@ String spokenMinor(int minor, String code, {int? exponent}) {
   final abs = minor.abs();
   final unit = _pow10(exp);
   final whole = NumberFormat.decimalPattern('en_US').format(abs ~/ unit);
-  final body = exp == 0 ? whole : '$whole.${(abs % unit).toString().padLeft(exp, '0')}';
+  final body = exp == 0
+      ? whole
+      : '$whole.${(abs % unit).toString().padLeft(exp, '0')}';
   return '${minor < 0 ? 'minus ' : ''}$body $upper';
 }
 
@@ -241,7 +269,9 @@ int? parseToMinor(String input, int exponent, {bool capped = true}) {
       : RegExp('^(\\d{1,14})(?:\\.(\\d{1,$exponent}))?\$').firstMatch(s);
   if (m == null) return null;
   final whole = int.parse(m.group(1)!);
-  final frac = exponent == 0 ? 0 : int.parse((m.group(2) ?? '').padRight(exponent, '0'));
+  final frac = exponent == 0
+      ? 0
+      : int.parse((m.group(2) ?? '').padRight(exponent, '0'));
   final minor = whole * _pow10(exponent) + frac;
   if (capped && minor > maxMinorUnits) return null;
   return minor > 0 ? minor : null;
@@ -252,7 +282,9 @@ String minorToInput(int minor, int exponent) {
   if (exponent == 0) return '$minor';
   final unit = _pow10(exponent);
   final rest = minor % unit;
-  return rest == 0 ? '${minor ~/ unit}' : '${minor ~/ unit}.${rest.toString().padLeft(exponent, '0')}';
+  return rest == 0
+      ? '${minor ~/ unit}'
+      : '${minor ~/ unit}.${rest.toString().padLeft(exponent, '0')}';
 }
 
 /// What an [originalMinor] amount comes to in base paise at [rate] (base
@@ -264,7 +296,8 @@ int? convertToPaise({
   required int exponent,
   required num? rate,
 }) {
-  if (rate == null || !rate.isFinite || rate <= 0 || originalMinor <= 0) return null;
+  if (rate == null || !rate.isFinite || rate <= 0 || originalMinor <= 0)
+    return null;
   final paise = originalMinor / _pow10(exponent) * rate * 100;
   if (!paise.isFinite || paise > 1e13) return null;
   final rounded = paise.round();

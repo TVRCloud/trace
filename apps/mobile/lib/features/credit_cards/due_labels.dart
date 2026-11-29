@@ -1,36 +1,31 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
-import '../../core/api/credit_cards_api.dart';
+import '../../core/credit_cards.dart';
 import '../../shared/widgets.dart' show PillTone;
 import '../../theme/tokens.dart';
 
-final _day = DateFormat('d MMM');
-final _month = DateFormat('MMM yyyy');
+/// "5th", "22nd": for "Due on the 5th".
+String ordinalDay(int day) {
+  final tens = day % 100;
+  if (tens >= 11 && tens <= 13) return '${day}th';
+  final suffix = switch (day % 10) { 1 => 'st', 2 => 'nd', 3 => 'rd', _ => 'th' };
+  return '$day$suffix';
+}
 
-String shortDay(DateTime d) => _day.format(d);
-String shortMonth(DateTime d) => _month.format(d);
-
-/// "Due in 6 days", "Due today", "Overdue by 3 days". [days] is what the
-/// server counted (negative once overdue).
-String dueWords(int? days, {required bool overdue}) {
-  if (days == null) return '';
-  if (overdue || days < 0) {
-    final n = days.abs();
-    return 'Overdue by $n ${n == 1 ? 'day' : 'days'}';
-  }
-  if (days == 0) return 'Due today';
+/// "Due today", "Due tomorrow", "Due in 6 days".
+String dueWords(int days) {
+  if (days <= 0) return 'Due today';
   if (days == 1) return 'Due tomorrow';
   return 'Due in $days days';
 }
 
-/// The one line a card shows about what is owed and when.
+/// The one line a card shows about when it is due.
 String dueLine(CardSummary c) {
-  if (!c.configured) return 'Billing dates not set';
-  if (!c.hasDue) return 'Nothing due';
-  final words = dueWords(c.daysUntilDue, overdue: c.isOverdue);
-  final date = c.nextDueDate;
-  return date == null || c.isOverdue ? words : '$words, ${shortDay(date)}';
+  final day = c.dueDay;
+  if (day == null) return 'Due day not set';
+  final days = c.daysUntilDue;
+  if (!c.hasOwed || days == null) return 'Due on the ${ordinalDay(day)}';
+  return '${dueWords(days)}, the ${ordinalDay(day)}';
 }
 
 /// Colour of a utilisation reading, the same bands as the web: under 30% is
@@ -42,14 +37,8 @@ Color utilTone(BuildContext context, double percent) {
   return c.expense;
 }
 
-/// How loud a due date is: overdue is red, within five days is amber.
-PillTone dueTone({
-  required int? days,
-  required bool overdue,
-  required bool hasDue,
-}) {
-  if (!hasDue) return PillTone.neutral;
-  if (overdue || (days ?? 99) < 0) return PillTone.bad;
-  if ((days ?? 99) <= 5) return PillTone.warn;
-  return PillTone.neutral;
+/// How loud a due date is: within five days with something owed is amber.
+PillTone dueTone(CardSummary c) {
+  if (!c.hasOwed || c.daysUntilDue == null) return PillTone.neutral;
+  return c.daysUntilDue! <= 5 ? PillTone.warn : PillTone.neutral;
 }

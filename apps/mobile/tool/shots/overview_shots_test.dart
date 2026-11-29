@@ -6,7 +6,7 @@
 // Pictures land in build/shots/ (git-ignored): overview_<light|dark>_<scale>x.png.
 import 'dart:io';
 
-import 'package:trace_money/core/api/stats_api.dart';
+import 'package:trace_money/core/api/overview_api.dart';
 import 'package:trace_money/core/offload.dart';
 import 'package:trace_money/core/prefs.dart';
 import 'package:trace_money/core/spend_trend.dart';
@@ -39,12 +39,30 @@ Future<void> _loadFonts() async {
 }
 
 SpendTrend _trend() {
-  final now = DateTime(2026, 11, 20);
+  // Friday 20 November 2026; the week began on Monday 16.
   final spends = [0, 42000, 18000, 96000, 0, 31000, 12000, 54000, 8000, 0, 22000, 160000, 47000, 9000, 0, 36000, 71000, 15000, 28000, 64000];
-  return buildSpendTrend(
-    now: now,
-    thisMonth: [for (var i = 0; i < spends.length; i++) DayTotal(day: i + 1, income: i == 0 ? 8000000 : 0, expense: spends[i])],
-    lastMonth: [for (var i = 1; i <= 31; i++) DayTotal(day: i, income: 0, expense: 30000 + (i % 5) * 9000)],
+  String d(int day) => '2026-11-${day.toString().padLeft(2, '0')}';
+  return SpendTrend.fromOverview(
+    Overview.fromJson({
+      'today': d(20),
+      'week': {
+        'from': d(16),
+        'spent': 15000 + 36000 + 71000 + 15000 + 28000 + 64000 - 15000,
+        'income': 0,
+        'previousSpent': 180000,
+        'days': [
+          for (var i = 16; i <= 22; i++) {'date': d(i), 'spent': i <= 20 ? spends[i - 1] : 0, 'future': i > 20},
+        ],
+      },
+      'month': {
+        'from': d(1),
+        'spent': spends.fold<int>(0, (a, b) => a + b),
+        'income': 8000000,
+        'previousSpent': 900000,
+        'usualDay': spends.fold<int>(0, (a, b) => a + b) ~/ 20,
+        'days': [for (var i = 1; i <= 20; i++) {'date': d(i), 'spent': spends[i - 1], 'future': false}],
+      },
+    }),
   );
 }
 

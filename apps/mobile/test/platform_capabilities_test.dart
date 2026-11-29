@@ -15,16 +15,36 @@ void main() {
   group('PlatformCapabilities', () {
     test('Android gets everything', () {
       final c = PlatformCapabilities.forPlatform(TargetPlatform.android);
-      expect(c.smsCapture && c.notificationCapture && c.apkUpdate && c.batteryHelp, isTrue);
-      expect(c.quickWindow && c.secureWindow && c.widgets && c.phoneAlerts, isTrue);
+      expect(
+        c.smsCapture && c.notificationCapture && c.apkUpdate && c.batteryHelp,
+        isTrue,
+      );
+      expect(
+        c.quickWindow && c.secureWindow && c.widgets && c.phoneAlerts,
+        isTrue,
+      );
       expect(c.autoCapture, isTrue);
     });
 
     test('every other platform starts with none of the native extras', () {
-      for (final p in [TargetPlatform.iOS, TargetPlatform.macOS, TargetPlatform.windows, TargetPlatform.linux]) {
+      for (final p in [
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+      ]) {
         final c = PlatformCapabilities.forPlatform(p);
         expect(c.autoCapture, isFalse, reason: '$p');
-        expect(c.apkUpdate || c.batteryHelp || c.quickWindow || c.widgets || c.phoneAlerts || c.secureWindow, isFalse, reason: '$p');
+        expect(
+          c.apkUpdate ||
+              c.batteryHelp ||
+              c.quickWindow ||
+              c.widgets ||
+              c.phoneAlerts ||
+              c.secureWindow,
+          isFalse,
+          reason: '$p',
+        );
       }
     });
 
@@ -38,61 +58,106 @@ void main() {
   const basic = PlatformCapabilities.basic();
   final basicOverride = platformCapabilitiesProvider.overrideWithValue(basic);
 
-  testWidgets('Settings without capture: no capture, alerts, bank app, battery or update rows', (tester) async {
+  testWidgets(
+    'Settings without capture: no capture, alerts, bank app, battery or update rows',
+    (tester) async {
+      usePhone(tester, logical: const Size(400, 2400));
+      await tester.pumpWidget(
+        harness(
+          screen: const SettingsScreen(),
+          brightness: Brightness.light,
+          extra: [basicOverride],
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final gone in [
+        'Capture',
+        'Bank SMS',
+        'Bank-app notifications',
+        'Alerts on this phone',
+        'Bank apps',
+        'Extra SMS senders',
+        'Check capture',
+        'Keep capture running',
+        'Check for updates',
+      ]) {
+        expect(
+          find.text(gone, skipOffstage: false),
+          findsNothing,
+          reason: gone,
+        );
+      }
+      // What a server does for you is still here.
+      expect(find.text('Categories', skipOffstage: false), findsOneWidget);
+      expect(find.text('Connected'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Settings with capture keeps every Android row', (tester) async {
     usePhone(tester, logical: const Size(400, 2400));
-    await tester.pumpWidget(harness(screen: const SettingsScreen(), brightness: Brightness.light, extra: [basicOverride]));
+    await tester.pumpWidget(
+      harness(screen: const SettingsScreen(), brightness: Brightness.light),
+    );
     await tester.pumpAndSettle();
-    for (final gone in [
-      'Capture',
+    for (final here in [
       'Bank SMS',
       'Bank-app notifications',
       'Alerts on this phone',
       'Bank apps',
-      'Extra SMS senders',
-      'Check capture',
       'Keep capture running',
       'Check for updates',
     ]) {
-      expect(find.text(gone, skipOffstage: false), findsNothing, reason: gone);
-    }
-    // What a server does for you is still here.
-    expect(find.text('Bank sync'), findsOneWidget);
-    expect(find.text('Categorise rules'), findsOneWidget);
-    expect(find.text('Your data'), findsOneWidget);
-    expect(find.text('Connected'), findsOneWidget);
-  });
-
-  testWidgets('Settings with capture keeps every Android row', (tester) async {
-    usePhone(tester, logical: const Size(400, 2400));
-    await tester.pumpWidget(harness(screen: const SettingsScreen(), brightness: Brightness.light));
-    await tester.pumpAndSettle();
-    for (final here in ['Bank SMS', 'Bank-app notifications', 'Alerts on this phone', 'Bank apps', 'Keep capture running', 'Check for updates']) {
-      expect(find.text(here, skipOffstage: false), findsOneWidget, reason: here);
+      expect(
+        find.text(here, skipOffstage: false),
+        findsOneWidget,
+        reason: here,
+      );
     }
   });
 
-  testWidgets('Home without capture: no setup checklist, no capture section, a plain empty state', (tester) async {
-    usePhone(tester, logical: const Size(400, 1800));
-    await tester.pumpWidget(harness(screen: const HomeScreen(), brightness: Brightness.light, extra: [basicOverride]));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Finish setup'), findsNothing);
-    expect(find.text('Turn on capture'), findsNothing);
-    expect(find.text('Capture'), findsNothing);
-    // The list does render, with the words for a phone that cannot capture.
-    expect(find.text('Latest transactions'), findsOneWidget);
-  });
+  testWidgets(
+    'Home without capture: no setup checklist, no capture section, a plain empty state',
+    (tester) async {
+      usePhone(tester, logical: const Size(400, 1800));
+      await tester.pumpWidget(
+        harness(
+          screen: const HomeScreen(),
+          brightness: Brightness.light,
+          extra: [basicOverride],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Finish setup'), findsNothing);
+      expect(find.text('Turn on capture'), findsNothing);
+      expect(find.text('Capture'), findsNothing);
+      // The list does render, with the words for a phone that cannot capture.
+      expect(find.text('Latest transactions'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Activity without capture has no Captures segment', (tester) async {
+  testWidgets('Activity without capture has no Captures segment', (
+    tester,
+  ) async {
     usePhone(tester, logical: const Size(400, 1000));
-    await tester.pumpWidget(harness(screen: const ActivityScreen(), brightness: Brightness.light, extra: [basicOverride]));
+    await tester.pumpWidget(
+      harness(
+        screen: const ActivityScreen(),
+        brightness: Brightness.light,
+        extra: [basicOverride],
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Spent'), findsWidgets);
     expect(find.text('Captures'), findsNothing);
   });
 
-  testWidgets('Activity with capture keeps the Captures segment', (tester) async {
+  testWidgets('Activity with capture keeps the Captures segment', (
+    tester,
+  ) async {
     usePhone(tester, logical: const Size(400, 1000));
-    await tester.pumpWidget(harness(screen: const ActivityScreen(), brightness: Brightness.light));
+    await tester.pumpWidget(
+      harness(screen: const ActivityScreen(), brightness: Brightness.light),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Captures'), findsOneWidget);
   });

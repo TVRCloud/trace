@@ -75,11 +75,20 @@ interface AlertsStore {
     var keyFingerprint: String?
 }
 
-/** A short one-way mark of the API key (never the key). Equal marks mean the same key. */
+/** A short one-way mark of the session cookie (never the key). Equal marks mean the same key. */
 object KeyFingerprint {
     fun of(apiKey: String): String =
         java.security.MessageDigest.getInstance("SHA-256").digest(apiKey.toByteArray(Charsets.UTF_8))
             .take(8).joinToString("") { "%02x".format(it) }
+}
+
+/**
+ * Trace's API has no notifications feed and no widget "home" answer yet (only /overview, /budgets, /transactions with
+ * other shapes). Until those are mapped, the alert poll and widget refresh make no request: they stop quietly.
+ * Tests switch it on to keep covering the parsing and decision rules.
+ */
+object LegacyBackend {
+    const val AVAILABLE = false
 }
 
 fun interface AlertsHttp {
@@ -98,10 +107,12 @@ class AlertsRunner(
     private val store: AlertsStore,
     private val notifier: AlertsNotifier,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val backendAvailable: Boolean = LegacyBackend.AVAILABLE,
 ) {
     enum class Outcome { DONE, RETRY, STOP }
 
     fun run(creds: SecureCreds.Creds?): Outcome {
+        if (!backendAvailable) return Outcome.STOP
         val mark = store.watermark
         if (creds == null || !store.enabled || mark == null) return Outcome.STOP
         val fingerprint = KeyFingerprint.of(creds.apiKey)
@@ -114,7 +125,7 @@ class AlertsRunner(
         }
         val url = creds.baseUrl.trimEnd('/') + "/api/integrations/notifications?unread=true&skip=0&limit=50"
         val response = try {
-            http.get(url, "Bearer ${creds.apiKey}")
+            http.get(url, creds.apiKey)
         } catch (_: IOException) {
             return Outcome.RETRY
         }

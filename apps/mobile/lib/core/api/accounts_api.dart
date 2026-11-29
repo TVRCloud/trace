@@ -1,9 +1,17 @@
 import 'api_error.dart';
-import 'idempotency.dart';
+import 'models.dart';
 import 'review_api.dart';
+import 'uuid.dart';
 
-/// The account types the server knows, in the order the picker shows them.
-const accountTypes = ['bank', 'cash', 'wallet', 'savings', 'investment', 'credit_card'];
+/// The account types Trace knows, in the order the picker shows them.
+const accountTypes = [
+  'bank',
+  'cash',
+  'wallet',
+  'savings',
+  'investment',
+  'credit_card',
+];
 
 String accountTypeLabel(String type) => switch (type) {
   'bank' => 'Bank account',
@@ -15,7 +23,14 @@ String accountTypeLabel(String type) => switch (type) {
   _ => 'Account',
 };
 
-const cardNetworks = ['visa', 'mastercard', 'amex', 'rupay', 'discover', 'diners'];
+const cardNetworks = [
+  'visa',
+  'mastercard',
+  'amex',
+  'rupay',
+  'discover',
+  'diners',
+];
 
 String cardNetworkLabel(String network) => switch (network) {
   'visa' => 'Visa',
@@ -27,189 +42,143 @@ String cardNetworkLabel(String network) => switch (network) {
   _ => network,
 };
 
-/// What the server keeps about a credit card (`creditMeta`). Amounts are paise.
-/// The server replaces the whole object on update, so an edit sends every
-/// field that was loaded, including ones this app has no field for.
-class CardDetails {
-  const CardDetails({
-    this.creditLimit,
-    this.billingCycleDay,
-    this.paymentDueDay,
-    this.apr,
-    this.network,
-    this.lastFourDigits,
-    this.cardholderName,
-    this.minPaymentPct,
-  });
+/// The colour keys an account or category can wear (Trace `ACCOUNT_COLORS`).
+const accountColorKeys = [
+  'blue',
+  'green',
+  'indigo',
+  'teal',
+  'amber',
+  'red',
+  'purple',
+  'pink',
+  'graphite',
+  'yellow',
+];
 
-  final int? creditLimit;
-  final int? billingCycleDay;
-  final int? paymentDueDay;
-  final num? apr;
-  final String? network;
-  final String? lastFourDigits;
-  final String? cardholderName;
-  final num? minPaymentPct;
+/// The eight swatches the account form offers.
+const accountSwatchKeys = [
+  'blue',
+  'green',
+  'indigo',
+  'teal',
+  'amber',
+  'red',
+  'purple',
+  'pink',
+];
 
-  factory CardDetails.fromJson(Map<String, dynamic> j) {
-    int? i(Object? v) => v is num ? v.toInt() : null;
-    String? s(Object? v) => v is String && v.isNotEmpty ? v : null;
-    return CardDetails(
-      creditLimit: i(j['creditLimit']),
-      billingCycleDay: i(j['billingCycleDay']),
-      paymentDueDay: i(j['paymentDueDay']),
-      apr: j['apr'] is num ? j['apr'] as num : null,
-      network: s(j['network']),
-      lastFourDigits: s(j['lastFourDigits']),
-      cardholderName: s(j['cardholderName']),
-      minPaymentPct: j['minPaymentPct'] is num ? j['minPaymentPct'] as num : null,
-    );
-  }
+/// Card details as the API takes them: every key present, null for what is not set (the API replaces the whole
+/// object on an edit).
+Map<String, Object?> cardToJson(CardDetails c) => {
+  'network': c.network,
+  'nameOnCard': c.nameOnCard,
+  'lastFour': c.lastFour,
+  'creditLimit': c.creditLimit,
+  'billDay': c.billDay,
+  'dueDay': c.dueDay,
+};
 
-  Map<String, Object> toJson() => {
-    'creditLimit': ?creditLimit,
-    'billingCycleDay': ?billingCycleDay,
-    'paymentDueDay': ?paymentDueDay,
-    'apr': ?apr,
-    'network': ?network,
-    'lastFourDigits': ?lastFourDigits,
-    'cardholderName': ?cardholderName,
-    'minPaymentPct': ?minPaymentPct,
-  };
-
-  @override
-  bool operator ==(Object other) => other is CardDetails && _same(toJson(), other.toJson());
-
-  @override
-  int get hashCode => Object.hashAll(toJson().entries.map((e) => Object.hash(e.key, e.value)));
-
-  static bool _same(Map<String, Object> a, Map<String, Object> b) =>
-      a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
-}
-
-/// An account as the manager shows it. [cardKnown] and [smsKnown] say whether
-/// the server sent the card details and SMS digits at all: an older server
-/// leaves them out, and then the app must not write them back (it would wipe
-/// what it could not see).
-class ManagedAccount {
-  const ManagedAccount({
-    required this.id,
-    required this.name,
-    required this.type,
-    required this.balance,
-    this.currency = 'INR',
-    this.color,
-    this.icon,
-    this.isArchived = false,
-    this.card,
-    this.smsLastFour = const [],
-    this.cardKnown = false,
-    this.smsKnown = false,
-  });
-
-  final String id;
-  final String name;
-  final String type;
-  final int balance;
-  final String currency;
-  final String? color;
-  final String? icon;
-  final bool isArchived;
-  final CardDetails? card;
-  final List<String> smsLastFour;
-  final bool cardKnown;
-  final bool smsKnown;
-
-  bool get isCredit => type == 'credit_card';
-
-  factory ManagedAccount.fromJson(Map<String, dynamic> j) {
-    final meta = j['creditMeta'];
-    final sms = j['smsLastFour'];
-    return ManagedAccount(
-      id: j['_id']?.toString() ?? '',
-      name: j['name']?.toString() ?? '',
-      type: j['type']?.toString() ?? 'bank',
-      balance: (j['balance'] as num?)?.toInt() ?? 0,
-      currency: j['currency']?.toString() ?? 'INR',
-      color: j['color'] is String && (j['color'] as String).isNotEmpty ? j['color'] as String : null,
-      icon: j['icon'] is String && (j['icon'] as String).isNotEmpty ? j['icon'] as String : null,
-      isArchived: j['isArchived'] == true,
-      card: meta is Map<String, dynamic> ? CardDetails.fromJson(meta) : null,
-      smsLastFour: [if (sms is List) for (final d in sms) d.toString()],
-      cardKnown: j.containsKey('creditMeta'),
-      smsKnown: j.containsKey('smsLastFour'),
-    );
-  }
-}
-
-/// Accounts calls: list (with archived ones), add, edit, archive and restore.
-/// Writes send an Idempotency-Key; the caller passes one per user action so a
-/// retry is applied once.
+/// Accounts calls (`/api/accounts`, ADR 0024): list (archived included), add, edit, archive and restore, delete
+/// an account no transaction uses, reorder, and the net worth trend. Creates carry an id made by the app, so a
+/// retry with the same id returns the same account; the caller passes one per user action.
 class AccountsApi {
   AccountsApi(this._api);
   final ReviewApi _api;
 
-  /// GET /api/integrations/accounts. `includeArchived` is ignored by a server
-  /// that does not know it, which then simply returns the active accounts.
-  Future<List<ManagedAccount>> list() async {
-    final data = await _api.request('GET', '/api/integrations/accounts?includeArchived=1');
-    if (data is! List) throw const ApiException(code: 'BAD_RESPONSE', message: '');
+  /// GET /api/accounts: every account in the person's order, archived ones included.
+  Future<List<Account>> list() async {
+    final data = _api.asMap(await _api.request('GET', '/api/accounts'));
+    final accounts = data['accounts'];
+    if (accounts is! List)
+      throw const ApiException(code: 'BAD_RESPONSE', message: '');
     return [
-      for (final a in data)
-        if (a is Map<String, dynamic>) ManagedAccount.fromJson(a),
+      for (final a in accounts)
+        if (a is Map) Account.fromJson(Map<String, dynamic>.from(a)),
     ];
   }
 
-  /// POST /api/integrations/accounts. [openingBalance] is paise and only counts
-  /// now: afterwards the balance moves through transactions.
-  Future<ManagedAccount> create({
+  /// POST /api/accounts. [openingBalance] is paise; afterwards the balance moves through transactions.
+  Future<Account> create({
     required String name,
     required String type,
     int openingBalance = 0,
     String? color,
     CardDetails? card,
-    List<String> smsLastFour = const [],
-    String? idempotencyKey,
+    List<String> matchDigits = const [],
+    String? id,
   }) async {
     final data = await _api.request(
       'POST',
-      '/api/integrations/accounts',
-      body: <String, Object>{
+      '/api/accounts',
+      body: <String, Object?>{
+        'id': id ?? newUuidV7(),
         'name': name,
         'type': type,
-        'balance': openingBalance,
-        'color': ?color,
-        if (card != null && card.toJson().isNotEmpty) 'creditMeta': card.toJson(),
-        if (smsLastFour.isNotEmpty) 'smsLastFour': smsLastFour,
+        'openingBalance': openingBalance,
+        'color': color,
+        'card': card == null ? null : cardToJson(card),
+        'matchDigits': matchDigits,
       },
-      idempotencyKey: idempotencyKey ?? newIdempotencyKey(),
     );
     return _one(data);
   }
 
-  /// PATCH /api/integrations/accounts/{id} with only what changed. The balance
-  /// is never part of an edit.
-  Future<ManagedAccount> update(String id, Map<String, Object> changes, {String? idempotencyKey}) async {
+  /// PATCH /api/accounts/{id} with only what changed (name, openingBalance, color, card, matchDigits, archived).
+  Future<Account> update(String id, Map<String, Object?> changes) async {
     final data = await _api.request(
       'PATCH',
-      '/api/integrations/accounts/$id',
+      '/api/accounts/$id',
       body: changes,
-      idempotencyKey: idempotencyKey ?? newIdempotencyKey(),
     );
     return _one(data);
   }
 
-  /// DELETE /api/integrations/accounts/{id}: archives, nothing is lost.
-  Future<void> archive(String id, {String? idempotencyKey}) async {
-    await _api.request('DELETE', '/api/integrations/accounts/$id', idempotencyKey: idempotencyKey ?? newIdempotencyKey());
+  /// PATCH `archived: true`: the history stays.
+  Future<Account> archive(String id) => update(id, {'archived': true});
+
+  /// PATCH `archived: false`.
+  Future<Account> restore(String id) => update(id, {'archived': false});
+
+  /// DELETE /api/accounts/{id}: only for an account no transaction uses (409 IN_USE otherwise).
+  Future<void> delete(String id) async {
+    await _api.request('DELETE', '/api/accounts/$id');
   }
 
-  /// PATCH `isArchived: false`.
-  Future<ManagedAccount> restore(String id, {String? idempotencyKey}) =>
-      update(id, {'isArchived': false}, idempotencyKey: idempotencyKey);
-
-  ManagedAccount _one(Object? data) {
-    if (data is! Map<String, dynamic>) throw const ApiException(code: 'BAD_RESPONSE', message: '');
-    return ManagedAccount.fromJson(data);
+  /// PUT /api/accounts/order: the ids in the order to keep.
+  Future<void> reorder(List<String> ids) async {
+    await _api.request('PUT', '/api/accounts/order', body: {'ids': ids});
   }
+
+  /// GET /api/accounts/net-worth?from=YYYY-MM-DD: the days with a change, oldest first, and the first day with
+  /// any transaction.
+  Future<NetWorthDeltas> netWorth({String? from}) async {
+    final path = from == null
+        ? '/api/accounts/net-worth'
+        : '/api/accounts/net-worth?from=$from';
+    final m = _api.asMap(await _api.request('GET', path));
+    final deltas = m['deltas'];
+    return NetWorthDeltas(
+      deltas: [
+        if (deltas is List)
+          for (final d in deltas)
+            if (d is Map && d['date'] is String && d['delta'] is num)
+              (date: d['date'] as String, delta: (d['delta'] as num).toInt()),
+      ],
+      firstDate: m['firstDate'] as String?,
+    );
+  }
+
+  Account _one(Object? data) {
+    if (data is! Map)
+      throw const ApiException(code: 'BAD_RESPONSE', message: '');
+    return Account.fromJson(Map<String, dynamic>.from(data));
+  }
+}
+
+/// Days with a net worth change (paise, signed) and the first day with any transaction.
+class NetWorthDeltas {
+  const NetWorthDeltas({required this.deltas, this.firstDate});
+  final List<({String date, int delta})> deltas;
+  final String? firstDate;
 }

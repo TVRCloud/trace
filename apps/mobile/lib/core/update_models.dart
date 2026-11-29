@@ -1,8 +1,9 @@
-/// The newest app release, as /api/integrations/app-update reports it.
+/// The newest app release, as `GET /api/app/update` reports it (`latest`).
 class AppRelease {
   const AppRelease({
     required this.version,
     required this.build,
+    this.url = '',
     this.notes = '',
     this.publishedAt,
     this.sizeBytes,
@@ -14,7 +15,11 @@ class AppRelease {
     build: (j['build'] as num).toInt(),
     notes: (j['notes'] as String?)?.trim() ?? '',
     publishedAt: DateTime.tryParse('${j['publishedAt']}'),
-    sizeBytes: (j['sizeBytes'] as num?)?.toInt(),
+    url: (j['url'] as String?) ?? '',
+    sizeBytes: switch (j['size']) {
+      final num n when n > 0 => n.toInt(),
+      _ => null,
+    },
     sha256: (j['sha256'] as String?)?.toLowerCase(),
   );
 
@@ -23,11 +28,14 @@ class AppRelease {
 
   /// Android's versionCode, the number after "+".
   final int build;
+
+  /// Direct public download address of the APK (a github.com release asset).
+  final String url;
   final String notes;
   final DateTime? publishedAt;
   final int? sizeBytes;
 
-  /// Lower-case hex SHA-256 of the APK, when the server knows it.
+  /// Lower-case hex SHA-256 of the APK, when GitHub reports it (null: the download is not checksum-verified).
   final String? sha256;
 }
 

@@ -29,9 +29,9 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 
 | Feature | Status | Notes |
 |---|---|---|
-| Offline storage and sync | planned | expo-sqlite mirror of the user's rows; design first ([architecture](architecture.md#offline-sync)) |
-| Biometric lock | planned | expo-local-authentication |
-| SMS capture | done (needs a device check) | ADR 0025. Local Expo module `apps/mobile/modules/trace-capture` (Kotlin): SMS receiver, privacy filter ported from the old app, Keystore-encrypted outbox (30 days, 5-minute repeat check), Headless JS task `TraceCaptureSync` that parses with `@trace/sms-parser` and sends batches, plus a sync whenever the app opens. Profile → Bank messages: switches, SMS permission, "Allow restricted settings" help, notification access, bank apps, battery, Send now. Only in the APK, not Expo Go |
+| Offline storage and sync | planned | local mirror of the user's rows (Flutter app); design first ([architecture](architecture.md#offline-sync)) |
+| Biometric lock | planned | The Flutter app already has an app lock (local_auth); keep it |
+| SMS capture | done (needs a device check) | ADR 0025. Native Kotlin in the Flutter app (`apps/mobile/android/.../capture`): SMS receiver, privacy filter ported from the old app, Keystore-encrypted outbox (30 days, 5-minute repeat check), Headless JS task `TraceCaptureSync` that parses with `@trace/sms-parser` and sends batches, plus a sync whenever the app opens. Profile → Bank messages: switches, SMS permission, "Allow restricted settings" help, notification access, bank apps, battery, Send now. Only in the APK, not Expo Go |
 | Bank-app notification capture | done (needs a device check) | Same module: `NotificationListenerService` for the picked bank apps (old list of 16), text from every notification field |
 | SMS parser | done | `packages/sms-parser`: port of the old app's production parser (v6): 50 bank and app parsers, OTP/promo/reminder ignore rules, mandate and fund-house notices, confidence with auto-create at 0.8; 645 fixtures. Pure TS, runs on the phone (Hermes) and Workers ([README](../packages/sms-parser/README.md)) |
 | Review inbox (reconcile) | done | ADR 0025. Web `/review` and mobile Review: "Needs review" (confirm, change category, "Always do this for {merchant}", Not mine, Mark duplicate, Confirm all) and "Couldn't match" (pick account and category to add the payment, digits remembered on the account; or discard). Badge on Transactions (web) and a card on Overview. API: `POST /api/captures/sync`, `/api/review/*`. Bruno `review/` |

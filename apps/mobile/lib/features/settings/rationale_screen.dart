@@ -107,7 +107,7 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
             (Icons.notifications_active_outlined, 'These are the same alerts you already see in the app, nothing more.'),
             (Icons.lock_outline, 'On the lock screen a notification only says "New alert". The details show once you unlock.'),
             (Icons.schedule_rounded, 'The phone checks your server every 15 minutes or so, only on a network.'),
-            (Icons.toggle_off_outlined, 'Switch it off here any time. Disconnect turns it off too.'),
+            (Icons.toggle_off_outlined, 'Switch it off here any time. Signing out turns it off too.'),
           ]
         : _sms
         ? const [

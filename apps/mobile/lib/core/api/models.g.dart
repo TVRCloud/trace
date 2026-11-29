@@ -304,46 +304,96 @@ Map<String, dynamic> _$ProvenanceToJson(_Provenance instance) =>
       'corrections': instance.corrections,
     };
 
+_CardDetails _$CardDetailsFromJson(Map<String, dynamic> json) => _CardDetails(
+  network: json['network'] as String?,
+  nameOnCard: json['nameOnCard'] as String?,
+  lastFour: json['lastFour'] as String?,
+  creditLimit: (json['creditLimit'] as num?)?.toInt(),
+  billDay: (json['billDay'] as num?)?.toInt(),
+  dueDay: (json['dueDay'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$CardDetailsToJson(_CardDetails instance) =>
+    <String, dynamic>{
+      'network': instance.network,
+      'nameOnCard': instance.nameOnCard,
+      'lastFour': instance.lastFour,
+      'creditLimit': instance.creditLimit,
+      'billDay': instance.billDay,
+      'dueDay': instance.dueDay,
+    };
+
 _Account _$AccountFromJson(Map<String, dynamic> json) => _Account(
-  id: json['_id'] as String,
+  id: json['id'] as String,
   name: json['name'] as String,
   type: json['type'] as String,
+  openingBalance: (json['openingBalance'] as num?)?.toInt() ?? 0,
   balance: (json['balance'] as num?)?.toInt() ?? 0,
-  currency: json['currency'] as String? ?? 'INR',
-  creditMeta: json['creditMeta'] == null
+  color: json['color'] as String?,
+  sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+  archivedAt: (json['archivedAt'] as num?)?.toInt(),
+  createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
+  updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
+  hasTransactions: json['hasTransactions'] as bool? ?? false,
+  card: json['card'] == null
       ? null
-      : CreditMeta.fromJson(json['creditMeta'] as Map<String, dynamic>),
-  smsLastFour:
-      (json['smsLastFour'] as List<dynamic>?)
+      : CardDetails.fromJson(json['card'] as Map<String, dynamic>),
+  matchDigits:
+      (json['matchDigits'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList() ??
       const <String>[],
 );
 
 Map<String, dynamic> _$AccountToJson(_Account instance) => <String, dynamic>{
-  '_id': instance.id,
+  'id': instance.id,
   'name': instance.name,
   'type': instance.type,
+  'openingBalance': instance.openingBalance,
   'balance': instance.balance,
-  'currency': instance.currency,
-  'creditMeta': instance.creditMeta,
-  'smsLastFour': instance.smsLastFour,
+  'color': instance.color,
+  'sortOrder': instance.sortOrder,
+  'archivedAt': instance.archivedAt,
+  'createdAt': instance.createdAt,
+  'updatedAt': instance.updatedAt,
+  'hasTransactions': instance.hasTransactions,
+  'card': instance.card,
+  'matchDigits': instance.matchDigits,
 };
 
-_CreditMeta _$CreditMetaFromJson(Map<String, dynamic> json) => _CreditMeta(
-  network: json['network'] as String?,
-  lastFourDigits: json['lastFourDigits'] as String?,
-  cardholderName: json['cardholderName'] as String?,
-  creditLimit: (json['creditLimit'] as num?)?.toInt(),
+_Category _$CategoryFromJson(Map<String, dynamic> json) => _Category(
+  id: json['id'] as String,
+  kind: json['kind'] as String,
+  name: json['name'] as String,
+  icon: json['icon'] as String? ?? 'tag',
+  color: json['color'] as String? ?? 'graphite',
+  sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+  archivedAt: (json['archivedAt'] as num?)?.toInt(),
 );
 
-Map<String, dynamic> _$CreditMetaToJson(_CreditMeta instance) =>
-    <String, dynamic>{
-      'network': instance.network,
-      'lastFourDigits': instance.lastFourDigits,
-      'cardholderName': instance.cardholderName,
-      'creditLimit': instance.creditLimit,
-    };
+Map<String, dynamic> _$CategoryToJson(_Category instance) => <String, dynamic>{
+  'id': instance.id,
+  'kind': instance.kind,
+  'name': instance.name,
+  'icon': instance.icon,
+  'color': instance.color,
+  'sortOrder': instance.sortOrder,
+  'archivedAt': instance.archivedAt,
+};
+
+_Settings _$SettingsFromJson(Map<String, dynamic> json) => _Settings(
+  baseCurrency: json['baseCurrency'] as String? ?? 'INR',
+  timezone: json['timezone'] as String? ?? 'Asia/Kolkata',
+  weekStartsOn: (json['weekStartsOn'] as num?)?.toInt() ?? 1,
+  currencyLocked: json['currencyLocked'] as bool? ?? false,
+);
+
+Map<String, dynamic> _$SettingsToJson(_Settings instance) => <String, dynamic>{
+  'baseCurrency': instance.baseCurrency,
+  'timezone': instance.timezone,
+  'weekStartsOn': instance.weekStartsOn,
+  'currencyLocked': instance.currencyLocked,
+};
 
 _MonthlyStats _$MonthlyStatsFromJson(Map<String, dynamic> json) =>
     _MonthlyStats(
@@ -379,80 +429,54 @@ Map<String, dynamic> _$SummaryToJson(_Summary instance) => <String, dynamic>{
 
 _LedgerTransaction _$LedgerTransactionFromJson(Map<String, dynamic> json) =>
     _LedgerTransaction(
-      id: json['_id'] as String,
-      account: json['account'] as String,
+      id: json['id'] as String,
       type: json['type'] as String,
       amount: (json['amount'] as num).toInt(),
-      currency: json['currency'] as String? ?? 'INR',
-      category: json['category'] as String? ?? 'other',
-      description: json['description'] as String? ?? '',
-      date: DateTime.parse(json['date'] as String),
+      accountId: json['accountId'] as String,
+      toAccountId: json['toAccountId'] as String?,
+      categoryId: json['categoryId'] as String?,
+      occurredAt: (json['occurredAt'] as num).toInt(),
+      localDate: json['localDate'] as String,
+      payee: json['payee'] as String?,
+      note: json['note'] as String?,
       source: json['source'] as String? ?? 'manual',
-      transferTo: json['transferTo'] as String?,
-      deductible: json['deductible'] as bool?,
-      tags:
-          (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList() ??
-          const <String>[],
-      attachments:
-          (json['attachments'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          const <String>[],
-      splitGroupId: json['splitGroupId'] as String?,
-      recurringId: json['recurringId'] as String?,
-      originalAmount: (json['originalAmount'] as num?)?.toInt(),
-      originalCurrency: json['originalCurrency'] as String?,
-      originalExponent: (json['originalExponent'] as num?)?.toInt(),
-      rate: json['rate'] as num?,
-      rateDate: json['rateDate'] == null
-          ? null
-          : DateTime.parse(json['rateDate'] as String),
-      rateSource: json['rateSource'] as String?,
+      reviewStatus: json['reviewStatus'] as String?,
+      createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
+      updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
     );
 
 Map<String, dynamic> _$LedgerTransactionToJson(_LedgerTransaction instance) =>
     <String, dynamic>{
-      '_id': instance.id,
-      'account': instance.account,
+      'id': instance.id,
       'type': instance.type,
       'amount': instance.amount,
-      'currency': instance.currency,
-      'category': instance.category,
-      'description': instance.description,
-      'date': instance.date.toIso8601String(),
+      'accountId': instance.accountId,
+      'toAccountId': instance.toAccountId,
+      'categoryId': instance.categoryId,
+      'occurredAt': instance.occurredAt,
+      'localDate': instance.localDate,
+      'payee': instance.payee,
+      'note': instance.note,
       'source': instance.source,
-      'transferTo': instance.transferTo,
-      'deductible': instance.deductible,
-      'tags': instance.tags,
-      'attachments': instance.attachments,
-      'splitGroupId': instance.splitGroupId,
-      'recurringId': instance.recurringId,
-      'originalAmount': instance.originalAmount,
-      'originalCurrency': instance.originalCurrency,
-      'originalExponent': instance.originalExponent,
-      'rate': instance.rate,
-      'rateDate': instance.rateDate?.toIso8601String(),
-      'rateSource': instance.rateSource,
+      'reviewStatus': instance.reviewStatus,
+      'createdAt': instance.createdAt,
+      'updatedAt': instance.updatedAt,
     };
 
 _TransactionPage _$TransactionPageFromJson(Map<String, dynamic> json) =>
     _TransactionPage(
-      data:
-          (json['data'] as List<dynamic>?)
+      items:
+          (json['items'] as List<dynamic>?)
               ?.map(
                 (e) => LedgerTransaction.fromJson(e as Map<String, dynamic>),
               )
               .toList() ??
           const <LedgerTransaction>[],
-      total: (json['total'] as num?)?.toInt() ?? 0,
-      skip: (json['skip'] as num?)?.toInt() ?? 0,
-      limit: (json['limit'] as num?)?.toInt() ?? 20,
+      nextCursor: json['nextCursor'] as String?,
     );
 
 Map<String, dynamic> _$TransactionPageToJson(_TransactionPage instance) =>
     <String, dynamic>{
-      'data': instance.data,
-      'total': instance.total,
-      'skip': instance.skip,
-      'limit': instance.limit,
+      'items': instance.items,
+      'nextCursor': instance.nextCursor,
     };

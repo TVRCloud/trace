@@ -212,6 +212,8 @@ class OutboxRepository(
         store.update(current.copy(attempts = current.attempts + 1, nextAttemptAt = clock() + delayMs))
     }
 
+    fun markRetryAll(rows: List<OutboxRow>, delayMs: Long) = rows.forEach { markRetry(it, delayMs) }
+
     fun pendingCount(): Int = store.countByStatuses(listOf(OutboxStatus.HELD, OutboxStatus.READY))
 
     fun recent(limit: Int): List<OutboxRow> = store.recent(limit)

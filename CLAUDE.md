@@ -1,6 +1,6 @@
 # Trace
 
-Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better Auth), React web app, Expo Android app. Start with [README.md](README.md) and [docs/](docs/). **Continuing the work? Read [docs/progress.md](docs/progress.md) first:** current state, open items, how the owner works.
+Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better Auth), React web app, Flutter Android app (`apps/mobile`, ADR 0026). Start with [README.md](README.md) and [docs/](docs/). **Continuing the work? Read [docs/progress.md](docs/progress.md) first:** current state, open items, how the owner works.
 
 ## Guidelines (read before every change)
 
@@ -46,4 +46,4 @@ When a guideline and the code disagree, fix one of them in the same commit; neve
 
 ## Commands
 
-`pnpm dev` (api + web), `pnpm dev:all` (+ mobile in Expo Go), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:mobile`. Schema: `packages/db/src/schema/`. Database: `pnpm --filter @trace/api db:generate`, `pnpm --filter @trace/api db:migrate:local`.
+`pnpm dev` (api + web), `pnpm dev:all` (api + web), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:mobile` (`flutter run` in apps/mobile). Mobile checks: `cd apps/mobile && flutter analyze && flutter test`. Schema: `packages/db/src/schema/`. Database: `pnpm --filter @trace/api db:generate`, `pnpm --filter @trace/api db:migrate:local`.

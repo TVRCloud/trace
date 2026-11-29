@@ -61,15 +61,13 @@ class UnsafeDownloadException implements Exception {
 }
 
 /// Where an update may be fetched from: HTTPS on the default port, no
-/// credentials in the link, no raw IP address, and a host that is either the
-/// person's own server or GitHub (the signed release link the backend hands
-/// out points at `*.githubusercontent.com`).
-bool isAllowedDownloadUri(Uri u, {String? serverHost}) {
+/// credentials in the link, no raw IP address, and a host that is GitHub
+/// (the release asset on `github.com` redirects to `*.githubusercontent.com`).
+bool isAllowedDownloadUri(Uri u) {
   if (u.scheme != 'https' || u.userInfo.isNotEmpty || u.host.isEmpty) return false;
   if (u.hasPort && u.port != 443) return false;
   final host = u.host.toLowerCase();
   if (InternetAddress.tryParse(host) != null) return false;
-  if (serverHost != null && host == serverHost.toLowerCase()) return true;
   bool under(String d) => host == d || host.endsWith('.$d');
   return under('github.com') || under('githubusercontent.com');
 }
@@ -106,21 +104,19 @@ Future<void> downloadChecked(
 }
 
 /// Downloads [url] to [path], reporting progress 0..1. Tests replace it.
-typedef Downloader = Future<void> Function(String url, String path, void Function(double) onProgress, CancelToken cancel);
+typedef Downloader = Future<void> Function(
+  String url,
+  String path,
+  void Function(double) onProgress,
+  CancelToken cancel,
+);
 final downloaderProvider = Provider<Downloader>((ref) {
   return (url, path, onProgress, cancel) async {
-    final serverHost = (await ref.read(captureNativeProvider).credentialStatus()).host;
-    // No credentials: the URL is signed and short-lived, and the API key
-    // must never go to another host.
-    final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 20), receiveTimeout: const Duration(minutes: 2)));
-    await downloadChecked(
-      dio,
-      url,
-      path,
-      allowed: (u) => isAllowedDownloadUri(u, serverHost: serverHost),
-      onProgress: onProgress,
-      cancel: cancel,
+    // No credentials: the session cookie must never go to another host.
+    final dio = Dio(
+      BaseOptions(connectTimeout: const Duration(seconds: 20), receiveTimeout: const Duration(minutes: 2)),
     );
+    await downloadChecked(dio, url, path, allowed: isAllowedDownloadUri, onProgress: onProgress, cancel: cancel);
   };
 });
 
@@ -130,9 +126,6 @@ typedef FileHasher = Future<String> Function(String path);
 final fileHasherProvider = Provider<FileHasher>((ref) {
   return (path) async => (await sha256.bind(File(path).openRead()).first).toString();
 });
-
-/// The signed download URL for the latest APK. Tests replace it.
-final releaseUrlProvider = Provider<Future<String> Function()>((ref) => ref.watch(reviewApiProvider).releaseDownloadUrl);
 
 enum UpdatePhase {
   /// Nothing known, or nothing to show.
@@ -160,7 +153,8 @@ class UpdateState {
   bool get busy => phase == UpdatePhase.checking || phase == UpdatePhase.downloading || phase == UpdatePhase.installing;
 
   /// There is an update the person can act on.
-  bool get hasUpdate => release != null && phase != UpdatePhase.idle && phase != UpdatePhase.upToDate && phase != UpdatePhase.checking;
+  bool get hasUpdate =>
+      release != null && phase != UpdatePhase.idle && phase != UpdatePhase.upToDate && phase != UpdatePhase.checking;
 }
 
 const _kLastCheck = 'update.lastCheck.v1';
@@ -219,21 +213,20 @@ class AppUpdate extends Notifier<UpdateState> {
         return;
       }
       state = UpdateState(phase: UpdatePhase.downloading, release: release);
-      final url = await ref.read(releaseUrlProvider)();
       final path = await native.prepareUpdateFile();
       final cancel = _cancel = CancelToken();
-      await ref.read(downloaderProvider)(url, path, (p) {
-        if (state.phase == UpdatePhase.downloading) state = UpdateState(phase: UpdatePhase.downloading, release: release, progress: p);
+      await ref.read(downloaderProvider)(release.url, path, (p) {
+        if (state.phase == UpdatePhase.downloading)
+          state = UpdateState(phase: UpdatePhase.downloading, release: release, progress: p);
       }, cancel);
       final expected = release.sha256;
-      if (expected == null || await ref.read(fileHasherProvider)(path) != expected) {
+      // GitHub reports a digest for most assets; when it does not, Android still refuses an APK signed with another key.
+      if (expected != null && await ref.read(fileHasherProvider)(path) != expected) {
         await native.clearUpdateFiles();
         state = UpdateState(
           phase: UpdatePhase.failed,
           release: release,
-          message: expected == null
-              ? "This update couldn't be verified, so it was not installed."
-              : 'The download was damaged, so it was not installed. Try again.',
+          message: 'The download was damaged, so it was not installed. Try again.',
         );
         return;
       }

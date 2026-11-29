@@ -12,7 +12,7 @@ Purpose: phone notifications for the server's alerts (budget limits, bill remind
 - `res/drawable/ic_stat_alert.xml`: the status bar bell (flat white vector).
 
 ## Talks to
-- Web API: `GET /api/integrations/notifications?unread=true&skip=0&limit=50` with `Authorization: Bearer <key>` from `CaptureGraph.get(ctx).creds`.
+- Old web API (not available on Trace): `GET /api/integrations/notifications?unread=true&skip=0&limit=50`. Trace's API has no notifications feed, so `AlertsRunner` makes no request while `LegacyBackend.AVAILABLE` is false (it returns STOP). When a Trace route exists, repoint `AlertsCore.kt` and flip the flag. The request sends the session cookie as `Cookie` (plus `expo-origin`, `x-trace-client`), never `Authorization`.
 - Flutter: Pigeon `AlertsHostApi` (`pigeons/alerts_api.dart`); Dart side is `lib/core/alerts.dart` and `lib/core/native/alerts_native.dart`.
 - Android: WorkManager, NotificationManagerCompat, the manifest `POST_NOTIFICATIONS` permission.
 

@@ -92,9 +92,16 @@ class AlertsRunnerTest {
     private val posted = mutableListOf<AlertPlan>()
     private val notifier = AlertsNotifier { posted += it; true }
 
-    private fun runner(store: AlertsStore, http: AlertsHttp) = AlertsRunner(http, store, notifier)
+    private fun runner(store: AlertsStore, http: AlertsHttp) = AlertsRunner(http, store, notifier, backendAvailable = true)
     private fun ok(body: String) = AlertsHttp { _, _ -> HttpResult(200, body, null) }
     private fun code(c: Int) = AlertsHttp { _, _ -> HttpResult(c, null, null) }
+
+    @Test fun makesNoRequestWhileTraceHasNoRouteForIt() {
+        var asked = false
+        val off = AlertsRunner(AlertsHttp { _, _ -> asked = true; HttpResult(200, "{}", null) }, MemStore(), notifier)
+        assertEquals(AlertsRunner.Outcome.STOP, off.run(creds))
+        assertFalse(asked)
+    }
 
     @Test fun postsNewAlertsThenAdvances() {
         val store = MemStore()
@@ -107,7 +114,7 @@ class AlertsRunnerTest {
 
     @Test fun blockedNotificationsMarkNothingSeen() {
         val store = MemStore()
-        AlertsRunner(ok(envelope(row("a", 2_000))), store, blocked()).run(creds)
+        AlertsRunner(ok(envelope(row("a", 2_000))), store, blocked(), backendAvailable = true).run(creds)
         assertEquals(1_000L, store.watermark)
         assertTrue(store.notifiedIds.isEmpty())
     }
@@ -123,7 +130,7 @@ class AlertsRunnerTest {
     @Test fun aDifferentKeyOnTheSameServerStartsOverFromNow() {
         val store = MemStore(notifiedIds = listOf("x"))
         val other = SecureCreds.Creds("https://example.test/", "other-key")
-        val out = AlertsRunner(ok(envelope(row("a", 2_000))), store, notifier, clock = { 7_000 }).run(other)
+        val out = AlertsRunner(ok(envelope(row("a", 2_000))), store, notifier, clock = { 7_000 }, backendAvailable = true).run(other)
         assertEquals(AlertsRunner.Outcome.DONE, out)
         assertTrue(posted.isEmpty())
         assertEquals(7_000L, store.watermark)
@@ -149,19 +156,19 @@ class AlertsRunnerTest {
 
     @Test fun retryAfterAFailedPostDoesNotDoubleNotifyOrLose() {
         val store = MemStore()
-        val boom = AlertsRunner(ok(envelope(row("a", 2_000))), store, AlertsNotifier { throw IllegalStateException() })
+        val boom = AlertsRunner(ok(envelope(row("a", 2_000))), store, AlertsNotifier { throw IllegalStateException() }, backendAvailable = true)
         try { boom.run(creds) } catch (_: IllegalStateException) {}
         assertEquals(1_000L, store.watermark)
         assertEquals(AlertsRunner.Outcome.DONE, runner(store, ok(envelope(row("a", 2_000)))).run(creds))
         assertEquals(1, posted.size)
     }
 
-    @Test fun sendsBearerKeyToTheUnreadList() {
+    @Test fun sendsSessionCookieToTheUnreadList() {
         var url = ""
         var auth = ""
         runner(MemStore(), AlertsHttp { u, a -> url = u; auth = a; HttpResult(200, envelope(), null) }).run(creds)
         assertEquals("https://example.test/api/integrations/notifications?unread=true&skip=0&limit=50", url)
-        assertEquals("Bearer key", auth)
+        assertEquals("key", auth)
     }
 
     @Test fun unauthorizedAndNotFoundStopQuietly() {

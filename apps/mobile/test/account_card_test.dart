@@ -11,9 +11,15 @@ const _visa = Account(
   name: 'Travel card',
   type: 'credit_card',
   balance: -450000,
-  creditMeta: CreditMeta(network: 'visa', lastFourDigits: '4821'),
+  card: CardDetails(network: 'visa', lastFour: '4821'),
 );
-const _bank = Account(id: 'b', name: 'HDFC Bank', type: 'bank', balance: 12345600, smsLastFour: ['1234']);
+const _bank = Account(
+  id: 'b',
+  name: 'HDFC Bank',
+  type: 'bank',
+  balance: 12345600,
+  matchDigits: ['1234'],
+);
 const _all = [
   _visa,
   _bank,
@@ -30,41 +36,58 @@ void main() {
     expect(cardFaceOf('credit'), CardFace.credit);
     expect(cardFaceOf('bank'), CardFace.debit);
     expect(cardFaceOf('loan'), CardFace.plain);
-    expect(CardFace.credit.isPlastic && CardFace.debit.isPlastic && CardFace.savings.isPlastic, isTrue);
+    expect(
+      CardFace.credit.isPlastic &&
+          CardFace.debit.isPlastic &&
+          CardFace.savings.isPlastic,
+      isTrue,
+    );
     expect(CardFace.cash.isPlastic, isFalse);
   });
 
-  test('last four comes from creditMeta first, then smsLastFour, else null', () {
-    expect(_visa.lastFour, '4821');
-    expect(_bank.lastFour, '1234');
-    expect(const Account(id: 'z', name: 'n', type: 'cash').lastFour, isNull);
-  });
+  test(
+    'last four comes from creditMeta first, then smsLastFour, else null',
+    () {
+      expect(_visa.lastFour, '4821');
+      expect(_bank.lastFour, '1234');
+      expect(const Account(id: 'z', name: 'n', type: 'cash').lastFour, isNull);
+    },
+  );
 
   test('semantics label shows last four but never hides the type', () {
     const card = AccountCard(account: _visa, hidden: true);
-    expect(card.semanticsLabel, 'Credit card Travel card ending 4821, balance hidden');
+    expect(
+      card.semanticsLabel,
+      'Credit card Travel card ending 4821, balance hidden',
+    );
   });
 
   for (final b in Brightness.values) {
     for (final scale in [1.0, 2.0]) {
-      testWidgets('every face renders without overflow · ${b.name} · text x$scale', (tester) async {
-        usePhone(tester);
-        await tester.pumpWidget(
-          harness(
-            screen: Scaffold(
-              body: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [for (final a in _all) AccountCard(account: a, hidden: false)],
+      testWidgets(
+        'every face renders without overflow · ${b.name} · text x$scale',
+        (tester) async {
+          usePhone(tester);
+          await tester.pumpWidget(
+            harness(
+              screen: Scaffold(
+                body: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final a in _all)
+                      AccountCard(account: a, hidden: false),
+                  ],
+                ),
               ),
+              brightness: b,
+              textScale: scale,
             ),
-            brightness: b,
-            textScale: scale,
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 600));
-        expect(tester.takeException(), isNull);
-      });
+          );
+          await tester.pump(const Duration(milliseconds: 600));
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   }
 
@@ -81,7 +104,9 @@ void main() {
     expect(find.textContaining('4821'), findsNothing);
     await tester.pumpWidget(
       harness(
-        screen: const Scaffold(body: AccountCard(account: _visa, hidden: false)),
+        screen: const Scaffold(
+          body: AccountCard(account: _visa, hidden: false),
+        ),
         brightness: Brightness.dark,
       ),
     );

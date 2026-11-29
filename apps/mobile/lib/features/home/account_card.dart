@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/api/models.dart';
 import '../../core/labels.dart';
@@ -116,7 +115,7 @@ class AccountCard extends StatelessWidget {
                               )
                             else if (face == CardFace.cash)
                               Text(
-                                NumberFormat.simpleCurrency(name: account.currency).currencySymbol,
+                                currencySymbol(baseCurrencyCode),
                                 style: moneyStyle(context, size: 16, color: ink.withValues(alpha: 0.7)),
                               ),
                           ],

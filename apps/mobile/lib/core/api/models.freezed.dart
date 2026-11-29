@@ -3458,9 +3458,294 @@ $ReviewTransactionCopyWith<$Res> get transaction {
 
 
 /// @nodoc
+mixin _$CardDetails {
+
+ String? get network; String? get nameOnCard; String? get lastFour; int? get creditLimit; int? get billDay; int? get dueDay;
+/// Create a copy of CardDetails
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CardDetailsCopyWith<CardDetails> get copyWith => _$CardDetailsCopyWithImpl<CardDetails>(this as CardDetails, _$identity);
+
+  /// Serializes this CardDetails to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CardDetails;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CardDetails&&(identical(other.network, _this.network) || other.network == _this.network)&&(identical(other.nameOnCard, _this.nameOnCard) || other.nameOnCard == _this.nameOnCard)&&(identical(other.lastFour, _this.lastFour) || other.lastFour == _this.lastFour)&&(identical(other.creditLimit, _this.creditLimit) || other.creditLimit == _this.creditLimit)&&(identical(other.billDay, _this.billDay) || other.billDay == _this.billDay)&&(identical(other.dueDay, _this.dueDay) || other.dueDay == _this.dueDay));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as CardDetails;
+  return Object.hash(runtimeType,_this.network,_this.nameOnCard,_this.lastFour,_this.creditLimit,_this.billDay,_this.dueDay);
+}
+
+@override
+String toString() {
+  final _this = this as CardDetails;
+  return 'CardDetails(network: ${_this.network}, nameOnCard: ${_this.nameOnCard}, lastFour: ${_this.lastFour}, creditLimit: ${_this.creditLimit}, billDay: ${_this.billDay}, dueDay: ${_this.dueDay})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CardDetailsCopyWith<$Res>  {
+  factory $CardDetailsCopyWith(CardDetails value, $Res Function(CardDetails) _then) = _$CardDetailsCopyWithImpl;
+@useResult
+$Res call({
+ String? network, String? nameOnCard, String? lastFour, int? creditLimit, int? billDay, int? dueDay
+});
+
+
+
+
+}
+/// @nodoc
+class _$CardDetailsCopyWithImpl<$Res>
+    implements $CardDetailsCopyWith<$Res> {
+  _$CardDetailsCopyWithImpl(this._self, this._then);
+
+  final CardDetails _self;
+  final $Res Function(CardDetails) _then;
+
+/// Create a copy of CardDetails
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? network = freezed,Object? nameOnCard = freezed,Object? lastFour = freezed,Object? creditLimit = freezed,Object? billDay = freezed,Object? dueDay = freezed,}) {
+  return _then(CardDetails(
+network: freezed == network ? _self.network : network // ignore: cast_nullable_to_non_nullable
+as String?,nameOnCard: freezed == nameOnCard ? _self.nameOnCard : nameOnCard // ignore: cast_nullable_to_non_nullable
+as String?,lastFour: freezed == lastFour ? _self.lastFour : lastFour // ignore: cast_nullable_to_non_nullable
+as String?,creditLimit: freezed == creditLimit ? _self.creditLimit : creditLimit // ignore: cast_nullable_to_non_nullable
+as int?,billDay: freezed == billDay ? _self.billDay : billDay // ignore: cast_nullable_to_non_nullable
+as int?,dueDay: freezed == dueDay ? _self.dueDay : dueDay // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CardDetails].
+extension CardDetailsPatterns on CardDetails {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CardDetails value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CardDetails() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CardDetails value)  $default,){
+final _that = this;
+switch (_that) {
+case _CardDetails():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CardDetails value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CardDetails() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? network,  String? nameOnCard,  String? lastFour,  int? creditLimit,  int? billDay,  int? dueDay)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CardDetails() when $default != null:
+return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,_that.billDay,_that.dueDay);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? network,  String? nameOnCard,  String? lastFour,  int? creditLimit,  int? billDay,  int? dueDay)  $default,) {final _that = this;
+switch (_that) {
+case _CardDetails():
+return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,_that.billDay,_that.dueDay);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? network,  String? nameOnCard,  String? lastFour,  int? creditLimit,  int? billDay,  int? dueDay)?  $default,) {final _that = this;
+switch (_that) {
+case _CardDetails() when $default != null:
+return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,_that.billDay,_that.dueDay);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _CardDetails implements CardDetails {
+  const _CardDetails({this.network, this.nameOnCard, this.lastFour, this.creditLimit, this.billDay, this.dueDay});
+  factory _CardDetails.fromJson(Map<String, dynamic> json) => _$CardDetailsFromJson(json);
+
+@override final  String? network;
+@override final  String? nameOnCard;
+@override final  String? lastFour;
+@override final  int? creditLimit;
+@override final  int? billDay;
+@override final  int? dueDay;
+
+/// Create a copy of CardDetails
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CardDetailsCopyWith<_CardDetails> get copyWith => __$CardDetailsCopyWithImpl<_CardDetails>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$CardDetailsToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CardDetails&&(identical(other.network, network) || other.network == network)&&(identical(other.nameOnCard, nameOnCard) || other.nameOnCard == nameOnCard)&&(identical(other.lastFour, lastFour) || other.lastFour == lastFour)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit)&&(identical(other.billDay, billDay) || other.billDay == billDay)&&(identical(other.dueDay, dueDay) || other.dueDay == dueDay));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,network,nameOnCard,lastFour,creditLimit,billDay,dueDay);
+}
+
+@override
+String toString() {
+    return 'CardDetails(network: $network, nameOnCard: $nameOnCard, lastFour: $lastFour, creditLimit: $creditLimit, billDay: $billDay, dueDay: $dueDay)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CardDetailsCopyWith<$Res> implements $CardDetailsCopyWith<$Res> {
+  factory _$CardDetailsCopyWith(_CardDetails value, $Res Function(_CardDetails) _then) = __$CardDetailsCopyWithImpl;
+@override @useResult
+$Res call({
+ String? network, String? nameOnCard, String? lastFour, int? creditLimit, int? billDay, int? dueDay
+});
+
+
+
+
+}
+/// @nodoc
+class __$CardDetailsCopyWithImpl<$Res>
+    implements _$CardDetailsCopyWith<$Res> {
+  __$CardDetailsCopyWithImpl(this._self, this._then);
+
+  final _CardDetails _self;
+  final $Res Function(_CardDetails) _then;
+
+/// Create a copy of CardDetails
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? network = freezed,Object? nameOnCard = freezed,Object? lastFour = freezed,Object? creditLimit = freezed,Object? billDay = freezed,Object? dueDay = freezed,}) {
+  return _then(_CardDetails(
+network: freezed == network ? _self.network : network // ignore: cast_nullable_to_non_nullable
+as String?,nameOnCard: freezed == nameOnCard ? _self.nameOnCard : nameOnCard // ignore: cast_nullable_to_non_nullable
+as String?,lastFour: freezed == lastFour ? _self.lastFour : lastFour // ignore: cast_nullable_to_non_nullable
+as String?,creditLimit: freezed == creditLimit ? _self.creditLimit : creditLimit // ignore: cast_nullable_to_non_nullable
+as int?,billDay: freezed == billDay ? _self.billDay : billDay // ignore: cast_nullable_to_non_nullable
+as int?,dueDay: freezed == dueDay ? _self.dueDay : dueDay // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$Account {
 
-@JsonKey(name: '_id') String get id; String get name; String get type; int get balance; String get currency; CreditMeta? get creditMeta; List<String> get smsLastFour;
+ String get id; String get name; String get type; int get openingBalance; int get balance; String? get color; int get sortOrder; int? get archivedAt; int get createdAt; int get updatedAt; bool get hasTransactions; CardDetails? get card; List<String> get matchDigits;
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3474,20 +3759,20 @@ $AccountCopyWith<Account> get copyWith => _$AccountCopyWithImpl<Account>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Account;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.balance, _this.balance) || other.balance == _this.balance)&&(identical(other.currency, _this.currency) || other.currency == _this.currency)&&(identical(other.creditMeta, _this.creditMeta) || other.creditMeta == _this.creditMeta)&&const DeepCollectionEquality().equals(other.smsLastFour, _this.smsLastFour));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.openingBalance, _this.openingBalance) || other.openingBalance == _this.openingBalance)&&(identical(other.balance, _this.balance) || other.balance == _this.balance)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.hasTransactions, _this.hasTransactions) || other.hasTransactions == _this.hasTransactions)&&(identical(other.card, _this.card) || other.card == _this.card)&&const DeepCollectionEquality().equals(other.matchDigits, _this.matchDigits));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Account;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.balance,_this.currency,_this.creditMeta,const DeepCollectionEquality().hash(_this.smsLastFour));
+  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.openingBalance,_this.balance,_this.color,_this.sortOrder,_this.archivedAt,_this.createdAt,_this.updatedAt,_this.hasTransactions,_this.card,const DeepCollectionEquality().hash(_this.matchDigits));
 }
 
 @override
 String toString() {
   final _this = this as Account;
-  return 'Account(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, balance: ${_this.balance}, currency: ${_this.currency}, creditMeta: ${_this.creditMeta}, smsLastFour: ${_this.smsLastFour})';
+  return 'Account(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, openingBalance: ${_this.openingBalance}, balance: ${_this.balance}, color: ${_this.color}, sortOrder: ${_this.sortOrder}, archivedAt: ${_this.archivedAt}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, hasTransactions: ${_this.hasTransactions}, card: ${_this.card}, matchDigits: ${_this.matchDigits})';
 }
 
 
@@ -3498,11 +3783,11 @@ abstract mixin class $AccountCopyWith<$Res>  {
   factory $AccountCopyWith(Account value, $Res Function(Account) _then) = _$AccountCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: '_id') String id, String name, String type, int balance, String currency, CreditMeta? creditMeta, List<String> smsLastFour
+ String id, String name, String type, int openingBalance, int balance, String? color, int sortOrder, int? archivedAt, int createdAt, int updatedAt, bool hasTransactions, CardDetails? card, List<String> matchDigits
 });
 
 
-$CreditMetaCopyWith<$Res>? get creditMeta;
+$CardDetailsCopyWith<$Res>? get card;
 
 }
 /// @nodoc
@@ -3515,15 +3800,21 @@ class _$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? balance = null,Object? currency = null,Object? creditMeta = freezed,Object? smsLastFour = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? openingBalance = null,Object? balance = null,Object? color = freezed,Object? sortOrder = null,Object? archivedAt = freezed,Object? createdAt = null,Object? updatedAt = null,Object? hasTransactions = null,Object? card = freezed,Object? matchDigits = null,}) {
   return _then(Account(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
-as String,balance: null == balance ? _self.balance : balance // ignore: cast_nullable_to_non_nullable
-as int,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
-as String,creditMeta: freezed == creditMeta ? _self.creditMeta : creditMeta // ignore: cast_nullable_to_non_nullable
-as CreditMeta?,smsLastFour: null == smsLastFour ? _self.smsLastFour : smsLastFour // ignore: cast_nullable_to_non_nullable
+as String,openingBalance: null == openingBalance ? _self.openingBalance : openingBalance // ignore: cast_nullable_to_non_nullable
+as int,balance: null == balance ? _self.balance : balance // ignore: cast_nullable_to_non_nullable
+as int,color: freezed == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
+as String?,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
+as int,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
+as int?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as int,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as int,hasTransactions: null == hasTransactions ? _self.hasTransactions : hasTransactions // ignore: cast_nullable_to_non_nullable
+as bool,card: freezed == card ? _self.card : card // ignore: cast_nullable_to_non_nullable
+as CardDetails?,matchDigits: null == matchDigits ? _self.matchDigits : matchDigits // ignore: cast_nullable_to_non_nullable
 as List<String>,
   ));
 }
@@ -3531,13 +3822,13 @@ as List<String>,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$CreditMetaCopyWith<$Res>? get creditMeta {
-    if (_self.creditMeta == null) {
+$CardDetailsCopyWith<$Res>? get card {
+    if (_self.card == null) {
     return null;
   }
 
-  return $CreditMetaCopyWith<$Res>(_self.creditMeta!, (value) {
-    return _then(_self.copyWith(creditMeta: value));
+  return $CardDetailsCopyWith<$Res>(_self.card!, (value) {
+    return _then(_self.copyWith(card: value));
   });
 }
 }
@@ -3621,10 +3912,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: '_id')  String id,  String name,  String type,  int balance,  String currency,  CreditMeta? creditMeta,  List<String> smsLastFour)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.balance,_that.currency,_that.creditMeta,_that.smsLastFour);case _:
+return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits);case _:
   return orElse();
 
 }
@@ -3642,10 +3933,10 @@ return $default(_that.id,_that.name,_that.type,_that.balance,_that.currency,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: '_id')  String id,  String name,  String type,  int balance,  String currency,  CreditMeta? creditMeta,  List<String> smsLastFour)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits)  $default,) {final _that = this;
 switch (_that) {
 case _Account():
-return $default(_that.id,_that.name,_that.type,_that.balance,_that.currency,_that.creditMeta,_that.smsLastFour);case _:
+return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3662,10 +3953,10 @@ return $default(_that.id,_that.name,_that.type,_that.balance,_that.currency,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: '_id')  String id,  String name,  String type,  int balance,  String currency,  CreditMeta? creditMeta,  List<String> smsLastFour)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits)?  $default,) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.balance,_that.currency,_that.creditMeta,_that.smsLastFour);case _:
+return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits);case _:
   return null;
 
 }
@@ -3677,20 +3968,26 @@ return $default(_that.id,_that.name,_that.type,_that.balance,_that.currency,_tha
 @JsonSerializable()
 
 class _Account implements Account {
-  const _Account({@JsonKey(name: '_id') required this.id, required this.name, required this.type, this.balance = 0, this.currency = 'INR', this.creditMeta,  List<String> smsLastFour = const <String>[]}): _smsLastFour = smsLastFour;
+  const _Account({required this.id, required this.name, required this.type, this.openingBalance = 0, this.balance = 0, this.color, this.sortOrder = 0, this.archivedAt, this.createdAt = 0, this.updatedAt = 0, this.hasTransactions = false, this.card,  List<String> matchDigits = const <String>[]}): _matchDigits = matchDigits;
   factory _Account.fromJson(Map<String, dynamic> json) => _$AccountFromJson(json);
 
-@override@JsonKey(name: '_id') final  String id;
+@override final  String id;
 @override final  String name;
 @override final  String type;
+@override@JsonKey() final  int openingBalance;
 @override@JsonKey() final  int balance;
-@override@JsonKey() final  String currency;
-@override final  CreditMeta? creditMeta;
- final  List<String> _smsLastFour;
-@override@JsonKey() List<String> get smsLastFour {
-  if (_smsLastFour is EqualUnmodifiableListView) return _smsLastFour;
+@override final  String? color;
+@override@JsonKey() final  int sortOrder;
+@override final  int? archivedAt;
+@override@JsonKey() final  int createdAt;
+@override@JsonKey() final  int updatedAt;
+@override@JsonKey() final  bool hasTransactions;
+@override final  CardDetails? card;
+ final  List<String> _matchDigits;
+@override@JsonKey() List<String> get matchDigits {
+  if (_matchDigits is EqualUnmodifiableListView) return _matchDigits;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_smsLastFour);
+  return EqualUnmodifiableListView(_matchDigits);
 }
 
 
@@ -3707,18 +4004,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.creditMeta, creditMeta) || other.creditMeta == creditMeta)&&const DeepCollectionEquality().equals(other.smsLastFour, _smsLastFour));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.openingBalance, openingBalance) || other.openingBalance == openingBalance)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.color, color) || other.color == color)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.hasTransactions, hasTransactions) || other.hasTransactions == hasTransactions)&&(identical(other.card, card) || other.card == card)&&const DeepCollectionEquality().equals(other.matchDigits, _matchDigits));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,type,balance,currency,creditMeta,const DeepCollectionEquality().hash(_smsLastFour));
+    return Object.hash(runtimeType,id,name,type,openingBalance,balance,color,sortOrder,archivedAt,createdAt,updatedAt,hasTransactions,card,const DeepCollectionEquality().hash(_matchDigits));
 }
 
 @override
 String toString() {
-    return 'Account(id: $id, name: $name, type: $type, balance: $balance, currency: $currency, creditMeta: $creditMeta, smsLastFour: $smsLastFour)';
+    return 'Account(id: $id, name: $name, type: $type, openingBalance: $openingBalance, balance: $balance, color: $color, sortOrder: $sortOrder, archivedAt: $archivedAt, createdAt: $createdAt, updatedAt: $updatedAt, hasTransactions: $hasTransactions, card: $card, matchDigits: $matchDigits)';
 }
 
 
@@ -3729,11 +4026,11 @@ abstract mixin class _$AccountCopyWith<$Res> implements $AccountCopyWith<$Res> {
   factory _$AccountCopyWith(_Account value, $Res Function(_Account) _then) = __$AccountCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: '_id') String id, String name, String type, int balance, String currency, CreditMeta? creditMeta, List<String> smsLastFour
+ String id, String name, String type, int openingBalance, int balance, String? color, int sortOrder, int? archivedAt, int createdAt, int updatedAt, bool hasTransactions, CardDetails? card, List<String> matchDigits
 });
 
 
-@override $CreditMetaCopyWith<$Res>? get creditMeta;
+@override $CardDetailsCopyWith<$Res>? get card;
 
 }
 /// @nodoc
@@ -3746,15 +4043,21 @@ class __$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? balance = null,Object? currency = null,Object? creditMeta = freezed,Object? smsLastFour = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? openingBalance = null,Object? balance = null,Object? color = freezed,Object? sortOrder = null,Object? archivedAt = freezed,Object? createdAt = null,Object? updatedAt = null,Object? hasTransactions = null,Object? card = freezed,Object? matchDigits = null,}) {
   return _then(_Account(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
-as String,balance: null == balance ? _self.balance : balance // ignore: cast_nullable_to_non_nullable
-as int,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
-as String,creditMeta: freezed == creditMeta ? _self.creditMeta : creditMeta // ignore: cast_nullable_to_non_nullable
-as CreditMeta?,smsLastFour: null == smsLastFour ? _self._smsLastFour : smsLastFour // ignore: cast_nullable_to_non_nullable
+as String,openingBalance: null == openingBalance ? _self.openingBalance : openingBalance // ignore: cast_nullable_to_non_nullable
+as int,balance: null == balance ? _self.balance : balance // ignore: cast_nullable_to_non_nullable
+as int,color: freezed == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
+as String?,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
+as int,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
+as int?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as int,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as int,hasTransactions: null == hasTransactions ? _self.hasTransactions : hasTransactions // ignore: cast_nullable_to_non_nullable
+as bool,card: freezed == card ? _self.card : card // ignore: cast_nullable_to_non_nullable
+as CardDetails?,matchDigits: null == matchDigits ? _self._matchDigits : matchDigits // ignore: cast_nullable_to_non_nullable
 as List<String>,
   ));
 }
@@ -3763,60 +4066,60 @@ as List<String>,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$CreditMetaCopyWith<$Res>? get creditMeta {
-    if (_self.creditMeta == null) {
+$CardDetailsCopyWith<$Res>? get card {
+    if (_self.card == null) {
     return null;
   }
 
-  return $CreditMetaCopyWith<$Res>(_self.creditMeta!, (value) {
-    return _then(_self.copyWith(creditMeta: value));
+  return $CardDetailsCopyWith<$Res>(_self.card!, (value) {
+    return _then(_self.copyWith(card: value));
   });
 }
 }
 
 
 /// @nodoc
-mixin _$CreditMeta {
+mixin _$Category {
 
- String? get network; String? get lastFourDigits; String? get cardholderName; int? get creditLimit;
-/// Create a copy of CreditMeta
+ String get id; String get kind; String get name; String get icon; String get color; int get sortOrder; int? get archivedAt;
+/// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$CreditMetaCopyWith<CreditMeta> get copyWith => _$CreditMetaCopyWithImpl<CreditMeta>(this as CreditMeta, _$identity);
+$CategoryCopyWith<Category> get copyWith => _$CategoryCopyWithImpl<Category>(this as Category, _$identity);
 
-  /// Serializes this CreditMeta to a JSON map.
+  /// Serializes this Category to a JSON map.
   Map<String, dynamic> toJson();
 
 
 @override
 bool operator ==(Object other) {
-  final _this = this as CreditMeta;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CreditMeta&&(identical(other.network, _this.network) || other.network == _this.network)&&(identical(other.lastFourDigits, _this.lastFourDigits) || other.lastFourDigits == _this.lastFourDigits)&&(identical(other.cardholderName, _this.cardholderName) || other.cardholderName == _this.cardholderName)&&(identical(other.creditLimit, _this.creditLimit) || other.creditLimit == _this.creditLimit));
+  final _this = this as Category;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Category&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-  final _this = this as CreditMeta;
-  return Object.hash(runtimeType,_this.network,_this.lastFourDigits,_this.cardholderName,_this.creditLimit);
+  final _this = this as Category;
+  return Object.hash(runtimeType,_this.id,_this.kind,_this.name,_this.icon,_this.color,_this.sortOrder,_this.archivedAt);
 }
 
 @override
 String toString() {
-  final _this = this as CreditMeta;
-  return 'CreditMeta(network: ${_this.network}, lastFourDigits: ${_this.lastFourDigits}, cardholderName: ${_this.cardholderName}, creditLimit: ${_this.creditLimit})';
+  final _this = this as Category;
+  return 'Category(id: ${_this.id}, kind: ${_this.kind}, name: ${_this.name}, icon: ${_this.icon}, color: ${_this.color}, sortOrder: ${_this.sortOrder}, archivedAt: ${_this.archivedAt})';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $CreditMetaCopyWith<$Res>  {
-  factory $CreditMetaCopyWith(CreditMeta value, $Res Function(CreditMeta) _then) = _$CreditMetaCopyWithImpl;
+abstract mixin class $CategoryCopyWith<$Res>  {
+  factory $CategoryCopyWith(Category value, $Res Function(Category) _then) = _$CategoryCopyWithImpl;
 @useResult
 $Res call({
- String? network, String? lastFourDigits, String? cardholderName, int? creditLimit
+ String id, String kind, String name, String icon, String color, int sortOrder, int? archivedAt
 });
 
 
@@ -3824,21 +4127,24 @@ $Res call({
 
 }
 /// @nodoc
-class _$CreditMetaCopyWithImpl<$Res>
-    implements $CreditMetaCopyWith<$Res> {
-  _$CreditMetaCopyWithImpl(this._self, this._then);
+class _$CategoryCopyWithImpl<$Res>
+    implements $CategoryCopyWith<$Res> {
+  _$CategoryCopyWithImpl(this._self, this._then);
 
-  final CreditMeta _self;
-  final $Res Function(CreditMeta) _then;
+  final Category _self;
+  final $Res Function(Category) _then;
 
-/// Create a copy of CreditMeta
+/// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? network = freezed,Object? lastFourDigits = freezed,Object? cardholderName = freezed,Object? creditLimit = freezed,}) {
-  return _then(CreditMeta(
-network: freezed == network ? _self.network : network // ignore: cast_nullable_to_non_nullable
-as String?,lastFourDigits: freezed == lastFourDigits ? _self.lastFourDigits : lastFourDigits // ignore: cast_nullable_to_non_nullable
-as String?,cardholderName: freezed == cardholderName ? _self.cardholderName : cardholderName // ignore: cast_nullable_to_non_nullable
-as String?,creditLimit: freezed == creditLimit ? _self.creditLimit : creditLimit // ignore: cast_nullable_to_non_nullable
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? kind = null,Object? name = null,Object? icon = null,Object? color = null,Object? sortOrder = null,Object? archivedAt = freezed,}) {
+  return _then(Category(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,icon: null == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
+as String,color: null == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
+as String,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
+as int,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
 }
@@ -3846,8 +4152,8 @@ as int?,
 }
 
 
-/// Adds pattern-matching-related methods to [CreditMeta].
-extension CreditMetaPatterns on CreditMeta {
+/// Adds pattern-matching-related methods to [Category].
+extension CategoryPatterns on Category {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:
@@ -3860,10 +4166,10 @@ extension CreditMetaPatterns on CreditMeta {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CreditMeta value)?  $default,{required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _Category value)?  $default,{required TResult orElse(),}){
 final _that = this;
 switch (_that) {
-case _CreditMeta() when $default != null:
+case _Category() when $default != null:
 return $default(_that);case _:
   return orElse();
 
@@ -3882,10 +4188,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CreditMeta value)  $default,){
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _Category value)  $default,){
 final _that = this;
 switch (_that) {
-case _CreditMeta():
+case _Category():
 return $default(_that);case _:
   throw StateError('Unexpected subclass');
 
@@ -3903,10 +4209,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CreditMeta value)?  $default,){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _Category value)?  $default,){
 final _that = this;
 switch (_that) {
-case _CreditMeta() when $default != null:
+case _Category() when $default != null:
 return $default(_that);case _:
   return null;
 
@@ -3924,10 +4230,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? network,  String? lastFourDigits,  String? cardholderName,  int? creditLimit)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String kind,  String name,  String icon,  String color,  int sortOrder,  int? archivedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
-case _CreditMeta() when $default != null:
-return $default(_that.network,_that.lastFourDigits,_that.cardholderName,_that.creditLimit);case _:
+case _Category() when $default != null:
+return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sortOrder,_that.archivedAt);case _:
   return orElse();
 
 }
@@ -3945,10 +4251,10 @@ return $default(_that.network,_that.lastFourDigits,_that.cardholderName,_that.cr
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? network,  String? lastFourDigits,  String? cardholderName,  int? creditLimit)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String kind,  String name,  String icon,  String color,  int sortOrder,  int? archivedAt)  $default,) {final _that = this;
 switch (_that) {
-case _CreditMeta():
-return $default(_that.network,_that.lastFourDigits,_that.cardholderName,_that.creditLimit);case _:
+case _Category():
+return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sortOrder,_that.archivedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3965,10 +4271,10 @@ return $default(_that.network,_that.lastFourDigits,_that.cardholderName,_that.cr
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? network,  String? lastFourDigits,  String? cardholderName,  int? creditLimit)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String kind,  String name,  String icon,  String color,  int sortOrder,  int? archivedAt)?  $default,) {final _that = this;
 switch (_that) {
-case _CreditMeta() when $default != null:
-return $default(_that.network,_that.lastFourDigits,_that.cardholderName,_that.creditLimit);case _:
+case _Category() when $default != null:
+return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sortOrder,_that.archivedAt);case _:
   return null;
 
 }
@@ -3979,51 +4285,54 @@ return $default(_that.network,_that.lastFourDigits,_that.cardholderName,_that.cr
 /// @nodoc
 @JsonSerializable()
 
-class _CreditMeta implements CreditMeta {
-  const _CreditMeta({this.network, this.lastFourDigits, this.cardholderName, this.creditLimit});
-  factory _CreditMeta.fromJson(Map<String, dynamic> json) => _$CreditMetaFromJson(json);
+class _Category implements Category {
+  const _Category({required this.id, required this.kind, required this.name, this.icon = 'tag', this.color = 'graphite', this.sortOrder = 0, this.archivedAt});
+  factory _Category.fromJson(Map<String, dynamic> json) => _$CategoryFromJson(json);
 
-@override final  String? network;
-@override final  String? lastFourDigits;
-@override final  String? cardholderName;
-@override final  int? creditLimit;
+@override final  String id;
+@override final  String kind;
+@override final  String name;
+@override@JsonKey() final  String icon;
+@override@JsonKey() final  String color;
+@override@JsonKey() final  int sortOrder;
+@override final  int? archivedAt;
 
-/// Create a copy of CreditMeta
+/// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
 @override @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-_$CreditMetaCopyWith<_CreditMeta> get copyWith => __$CreditMetaCopyWithImpl<_CreditMeta>(this, _$identity);
+_$CategoryCopyWith<_Category> get copyWith => __$CategoryCopyWithImpl<_Category>(this, _$identity);
 
 @override
 Map<String, dynamic> toJson() {
-  return _$CreditMetaToJson(this, );
+  return _$CategoryToJson(this, );
 }
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CreditMeta&&(identical(other.network, network) || other.network == network)&&(identical(other.lastFourDigits, lastFourDigits) || other.lastFourDigits == lastFourDigits)&&(identical(other.cardholderName, cardholderName) || other.cardholderName == cardholderName)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Category&&(identical(other.id, id) || other.id == id)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.name, name) || other.name == name)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.color, color) || other.color == color)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,network,lastFourDigits,cardholderName,creditLimit);
+    return Object.hash(runtimeType,id,kind,name,icon,color,sortOrder,archivedAt);
 }
 
 @override
 String toString() {
-    return 'CreditMeta(network: $network, lastFourDigits: $lastFourDigits, cardholderName: $cardholderName, creditLimit: $creditLimit)';
+    return 'Category(id: $id, kind: $kind, name: $name, icon: $icon, color: $color, sortOrder: $sortOrder, archivedAt: $archivedAt)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class _$CreditMetaCopyWith<$Res> implements $CreditMetaCopyWith<$Res> {
-  factory _$CreditMetaCopyWith(_CreditMeta value, $Res Function(_CreditMeta) _then) = __$CreditMetaCopyWithImpl;
+abstract mixin class _$CategoryCopyWith<$Res> implements $CategoryCopyWith<$Res> {
+  factory _$CategoryCopyWith(_Category value, $Res Function(_Category) _then) = __$CategoryCopyWithImpl;
 @override @useResult
 $Res call({
- String? network, String? lastFourDigits, String? cardholderName, int? creditLimit
+ String id, String kind, String name, String icon, String color, int sortOrder, int? archivedAt
 });
 
 
@@ -4031,22 +4340,304 @@ $Res call({
 
 }
 /// @nodoc
-class __$CreditMetaCopyWithImpl<$Res>
-    implements _$CreditMetaCopyWith<$Res> {
-  __$CreditMetaCopyWithImpl(this._self, this._then);
+class __$CategoryCopyWithImpl<$Res>
+    implements _$CategoryCopyWith<$Res> {
+  __$CategoryCopyWithImpl(this._self, this._then);
 
-  final _CreditMeta _self;
-  final $Res Function(_CreditMeta) _then;
+  final _Category _self;
+  final $Res Function(_Category) _then;
 
-/// Create a copy of CreditMeta
+/// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? network = freezed,Object? lastFourDigits = freezed,Object? cardholderName = freezed,Object? creditLimit = freezed,}) {
-  return _then(_CreditMeta(
-network: freezed == network ? _self.network : network // ignore: cast_nullable_to_non_nullable
-as String?,lastFourDigits: freezed == lastFourDigits ? _self.lastFourDigits : lastFourDigits // ignore: cast_nullable_to_non_nullable
-as String?,cardholderName: freezed == cardholderName ? _self.cardholderName : cardholderName // ignore: cast_nullable_to_non_nullable
-as String?,creditLimit: freezed == creditLimit ? _self.creditLimit : creditLimit // ignore: cast_nullable_to_non_nullable
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? kind = null,Object? name = null,Object? icon = null,Object? color = null,Object? sortOrder = null,Object? archivedAt = freezed,}) {
+  return _then(_Category(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,icon: null == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
+as String,color: null == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
+as String,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
+as int,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
 as int?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$Settings {
+
+ String get baseCurrency; String get timezone; int get weekStartsOn; bool get currencyLocked;
+/// Create a copy of Settings
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SettingsCopyWith<Settings> get copyWith => _$SettingsCopyWithImpl<Settings>(this as Settings, _$identity);
+
+  /// Serializes this Settings to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as Settings;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Settings&&(identical(other.baseCurrency, _this.baseCurrency) || other.baseCurrency == _this.baseCurrency)&&(identical(other.timezone, _this.timezone) || other.timezone == _this.timezone)&&(identical(other.weekStartsOn, _this.weekStartsOn) || other.weekStartsOn == _this.weekStartsOn)&&(identical(other.currencyLocked, _this.currencyLocked) || other.currencyLocked == _this.currencyLocked));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as Settings;
+  return Object.hash(runtimeType,_this.baseCurrency,_this.timezone,_this.weekStartsOn,_this.currencyLocked);
+}
+
+@override
+String toString() {
+  final _this = this as Settings;
+  return 'Settings(baseCurrency: ${_this.baseCurrency}, timezone: ${_this.timezone}, weekStartsOn: ${_this.weekStartsOn}, currencyLocked: ${_this.currencyLocked})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SettingsCopyWith<$Res>  {
+  factory $SettingsCopyWith(Settings value, $Res Function(Settings) _then) = _$SettingsCopyWithImpl;
+@useResult
+$Res call({
+ String baseCurrency, String timezone, int weekStartsOn, bool currencyLocked
+});
+
+
+
+
+}
+/// @nodoc
+class _$SettingsCopyWithImpl<$Res>
+    implements $SettingsCopyWith<$Res> {
+  _$SettingsCopyWithImpl(this._self, this._then);
+
+  final Settings _self;
+  final $Res Function(Settings) _then;
+
+/// Create a copy of Settings
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? baseCurrency = null,Object? timezone = null,Object? weekStartsOn = null,Object? currencyLocked = null,}) {
+  return _then(Settings(
+baseCurrency: null == baseCurrency ? _self.baseCurrency : baseCurrency // ignore: cast_nullable_to_non_nullable
+as String,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
+as String,weekStartsOn: null == weekStartsOn ? _self.weekStartsOn : weekStartsOn // ignore: cast_nullable_to_non_nullable
+as int,currencyLocked: null == currencyLocked ? _self.currencyLocked : currencyLocked // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [Settings].
+extension SettingsPatterns on Settings {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _Settings value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _Settings() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _Settings value)  $default,){
+final _that = this;
+switch (_that) {
+case _Settings():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _Settings value)?  $default,){
+final _that = this;
+switch (_that) {
+case _Settings() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _Settings() when $default != null:
+return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked)  $default,) {final _that = this;
+switch (_that) {
+case _Settings():
+return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked)?  $default,) {final _that = this;
+switch (_that) {
+case _Settings() when $default != null:
+return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _Settings implements Settings {
+  const _Settings({this.baseCurrency = 'INR', this.timezone = 'Asia/Kolkata', this.weekStartsOn = 1, this.currencyLocked = false});
+  factory _Settings.fromJson(Map<String, dynamic> json) => _$SettingsFromJson(json);
+
+@override@JsonKey() final  String baseCurrency;
+@override@JsonKey() final  String timezone;
+@override@JsonKey() final  int weekStartsOn;
+@override@JsonKey() final  bool currencyLocked;
+
+/// Create a copy of Settings
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SettingsCopyWith<_Settings> get copyWith => __$SettingsCopyWithImpl<_Settings>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$SettingsToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Settings&&(identical(other.baseCurrency, baseCurrency) || other.baseCurrency == baseCurrency)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.weekStartsOn, weekStartsOn) || other.weekStartsOn == weekStartsOn)&&(identical(other.currencyLocked, currencyLocked) || other.currencyLocked == currencyLocked));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,baseCurrency,timezone,weekStartsOn,currencyLocked);
+}
+
+@override
+String toString() {
+    return 'Settings(baseCurrency: $baseCurrency, timezone: $timezone, weekStartsOn: $weekStartsOn, currencyLocked: $currencyLocked)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SettingsCopyWith<$Res> implements $SettingsCopyWith<$Res> {
+  factory _$SettingsCopyWith(_Settings value, $Res Function(_Settings) _then) = __$SettingsCopyWithImpl;
+@override @useResult
+$Res call({
+ String baseCurrency, String timezone, int weekStartsOn, bool currencyLocked
+});
+
+
+
+
+}
+/// @nodoc
+class __$SettingsCopyWithImpl<$Res>
+    implements _$SettingsCopyWith<$Res> {
+  __$SettingsCopyWithImpl(this._self, this._then);
+
+  final _Settings _self;
+  final $Res Function(_Settings) _then;
+
+/// Create a copy of Settings
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? baseCurrency = null,Object? timezone = null,Object? weekStartsOn = null,Object? currencyLocked = null,}) {
+  return _then(_Settings(
+baseCurrency: null == baseCurrency ? _self.baseCurrency : baseCurrency // ignore: cast_nullable_to_non_nullable
+as String,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
+as String,weekStartsOn: null == weekStartsOn ? _self.weekStartsOn : weekStartsOn // ignore: cast_nullable_to_non_nullable
+as int,currencyLocked: null == currencyLocked ? _self.currencyLocked : currencyLocked // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -4633,7 +5224,7 @@ $MonthlyStatsCopyWith<$Res> get stats {
 /// @nodoc
 mixin _$LedgerTransaction {
 
-@JsonKey(name: '_id') String get id; String get account; String get type; int get amount; String get currency; String get category; String get description; DateTime get date; String get source; String? get transferTo; bool? get deductible; List<String> get tags; List<String> get attachments; String? get splitGroupId; String? get recurringId; int? get originalAmount; String? get originalCurrency; int? get originalExponent; num? get rate; DateTime? get rateDate; String? get rateSource;
+ String get id; String get type; int get amount; String get accountId; String? get toAccountId; String? get categoryId; int get occurredAt; String get localDate; String? get payee; String? get note; String get source; String? get reviewStatus; int get createdAt; int get updatedAt;
 /// Create a copy of LedgerTransaction
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4647,20 +5238,20 @@ $LedgerTransactionCopyWith<LedgerTransaction> get copyWith => _$LedgerTransactio
 @override
 bool operator ==(Object other) {
   final _this = this as LedgerTransaction;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LedgerTransaction&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.account, _this.account) || other.account == _this.account)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.currency, _this.currency) || other.currency == _this.currency)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.transferTo, _this.transferTo) || other.transferTo == _this.transferTo)&&(identical(other.deductible, _this.deductible) || other.deductible == _this.deductible)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&const DeepCollectionEquality().equals(other.attachments, _this.attachments)&&(identical(other.splitGroupId, _this.splitGroupId) || other.splitGroupId == _this.splitGroupId)&&(identical(other.recurringId, _this.recurringId) || other.recurringId == _this.recurringId)&&(identical(other.originalAmount, _this.originalAmount) || other.originalAmount == _this.originalAmount)&&(identical(other.originalCurrency, _this.originalCurrency) || other.originalCurrency == _this.originalCurrency)&&(identical(other.originalExponent, _this.originalExponent) || other.originalExponent == _this.originalExponent)&&(identical(other.rate, _this.rate) || other.rate == _this.rate)&&(identical(other.rateDate, _this.rateDate) || other.rateDate == _this.rateDate)&&(identical(other.rateSource, _this.rateSource) || other.rateSource == _this.rateSource));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LedgerTransaction&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.toAccountId, _this.toAccountId) || other.toAccountId == _this.toAccountId)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.occurredAt, _this.occurredAt) || other.occurredAt == _this.occurredAt)&&(identical(other.localDate, _this.localDate) || other.localDate == _this.localDate)&&(identical(other.payee, _this.payee) || other.payee == _this.payee)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.reviewStatus, _this.reviewStatus) || other.reviewStatus == _this.reviewStatus)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LedgerTransaction;
-  return Object.hashAll([runtimeType,_this.id,_this.account,_this.type,_this.amount,_this.currency,_this.category,_this.description,_this.date,_this.source,_this.transferTo,_this.deductible,const DeepCollectionEquality().hash(_this.tags),const DeepCollectionEquality().hash(_this.attachments),_this.splitGroupId,_this.recurringId,_this.originalAmount,_this.originalCurrency,_this.originalExponent,_this.rate,_this.rateDate,_this.rateSource]);
+  return Object.hash(runtimeType,_this.id,_this.type,_this.amount,_this.accountId,_this.toAccountId,_this.categoryId,_this.occurredAt,_this.localDate,_this.payee,_this.note,_this.source,_this.reviewStatus,_this.createdAt,_this.updatedAt);
 }
 
 @override
 String toString() {
   final _this = this as LedgerTransaction;
-  return 'LedgerTransaction(id: ${_this.id}, account: ${_this.account}, type: ${_this.type}, amount: ${_this.amount}, currency: ${_this.currency}, category: ${_this.category}, description: ${_this.description}, date: ${_this.date}, source: ${_this.source}, transferTo: ${_this.transferTo}, deductible: ${_this.deductible}, tags: ${_this.tags}, attachments: ${_this.attachments}, splitGroupId: ${_this.splitGroupId}, recurringId: ${_this.recurringId}, originalAmount: ${_this.originalAmount}, originalCurrency: ${_this.originalCurrency}, originalExponent: ${_this.originalExponent}, rate: ${_this.rate}, rateDate: ${_this.rateDate}, rateSource: ${_this.rateSource})';
+  return 'LedgerTransaction(id: ${_this.id}, type: ${_this.type}, amount: ${_this.amount}, accountId: ${_this.accountId}, toAccountId: ${_this.toAccountId}, categoryId: ${_this.categoryId}, occurredAt: ${_this.occurredAt}, localDate: ${_this.localDate}, payee: ${_this.payee}, note: ${_this.note}, source: ${_this.source}, reviewStatus: ${_this.reviewStatus}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -4671,7 +5262,7 @@ abstract mixin class $LedgerTransactionCopyWith<$Res>  {
   factory $LedgerTransactionCopyWith(LedgerTransaction value, $Res Function(LedgerTransaction) _then) = _$LedgerTransactionCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: '_id') String id, String account, String type, int amount, String currency, String category, String description, DateTime date, String source, String? transferTo, bool? deductible, List<String> tags, List<String> attachments, String? splitGroupId, String? recurringId, int? originalAmount, String? originalCurrency, int? originalExponent, num? rate, DateTime? rateDate, String? rateSource
+ String id, String type, int amount, String accountId, String? toAccountId, String? categoryId, int occurredAt, String localDate, String? payee, String? note, String source, String? reviewStatus, int createdAt, int updatedAt
 });
 
 
@@ -4688,30 +5279,23 @@ class _$LedgerTransactionCopyWithImpl<$Res>
 
 /// Create a copy of LedgerTransaction
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? account = null,Object? type = null,Object? amount = null,Object? currency = null,Object? category = null,Object? description = null,Object? date = null,Object? source = null,Object? transferTo = freezed,Object? deductible = freezed,Object? tags = null,Object? attachments = null,Object? splitGroupId = freezed,Object? recurringId = freezed,Object? originalAmount = freezed,Object? originalCurrency = freezed,Object? originalExponent = freezed,Object? rate = freezed,Object? rateDate = freezed,Object? rateSource = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? accountId = null,Object? toAccountId = freezed,Object? categoryId = freezed,Object? occurredAt = null,Object? localDate = null,Object? payee = freezed,Object? note = freezed,Object? source = null,Object? reviewStatus = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(LedgerTransaction(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,account: null == account ? _self.account : account // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
-as int,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
-as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
-as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
-as DateTime,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
-as String,transferTo: freezed == transferTo ? _self.transferTo : transferTo // ignore: cast_nullable_to_non_nullable
-as String?,deductible: freezed == deductible ? _self.deductible : deductible // ignore: cast_nullable_to_non_nullable
-as bool?,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
-as List<String>,attachments: null == attachments ? _self.attachments : attachments // ignore: cast_nullable_to_non_nullable
-as List<String>,splitGroupId: freezed == splitGroupId ? _self.splitGroupId : splitGroupId // ignore: cast_nullable_to_non_nullable
-as String?,recurringId: freezed == recurringId ? _self.recurringId : recurringId // ignore: cast_nullable_to_non_nullable
-as String?,originalAmount: freezed == originalAmount ? _self.originalAmount : originalAmount // ignore: cast_nullable_to_non_nullable
-as int?,originalCurrency: freezed == originalCurrency ? _self.originalCurrency : originalCurrency // ignore: cast_nullable_to_non_nullable
-as String?,originalExponent: freezed == originalExponent ? _self.originalExponent : originalExponent // ignore: cast_nullable_to_non_nullable
-as int?,rate: freezed == rate ? _self.rate : rate // ignore: cast_nullable_to_non_nullable
-as num?,rateDate: freezed == rateDate ? _self.rateDate : rateDate // ignore: cast_nullable_to_non_nullable
-as DateTime?,rateSource: freezed == rateSource ? _self.rateSource : rateSource // ignore: cast_nullable_to_non_nullable
-as String?,
+as int,accountId: null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
+as String,toAccountId: freezed == toAccountId ? _self.toAccountId : toAccountId // ignore: cast_nullable_to_non_nullable
+as String?,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
+as String?,occurredAt: null == occurredAt ? _self.occurredAt : occurredAt // ignore: cast_nullable_to_non_nullable
+as int,localDate: null == localDate ? _self.localDate : localDate // ignore: cast_nullable_to_non_nullable
+as String,payee: freezed == payee ? _self.payee : payee // ignore: cast_nullable_to_non_nullable
+as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
+as String?,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as String,reviewStatus: freezed == reviewStatus ? _self.reviewStatus : reviewStatus // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as int,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
@@ -4796,10 +5380,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: '_id')  String id,  String account,  String type,  int amount,  String currency,  String category,  String description,  DateTime date,  String source,  String? transferTo,  bool? deductible,  List<String> tags,  List<String> attachments,  String? splitGroupId,  String? recurringId,  int? originalAmount,  String? originalCurrency,  int? originalExponent,  num? rate,  DateTime? rateDate,  String? rateSource)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  int amount,  String accountId,  String? toAccountId,  String? categoryId,  int occurredAt,  String localDate,  String? payee,  String? note,  String source,  String? reviewStatus,  int createdAt,  int updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LedgerTransaction() when $default != null:
-return $default(_that.id,_that.account,_that.type,_that.amount,_that.currency,_that.category,_that.description,_that.date,_that.source,_that.transferTo,_that.deductible,_that.tags,_that.attachments,_that.splitGroupId,_that.recurringId,_that.originalAmount,_that.originalCurrency,_that.originalExponent,_that.rate,_that.rateDate,_that.rateSource);case _:
+return $default(_that.id,_that.type,_that.amount,_that.accountId,_that.toAccountId,_that.categoryId,_that.occurredAt,_that.localDate,_that.payee,_that.note,_that.source,_that.reviewStatus,_that.createdAt,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -4817,10 +5401,10 @@ return $default(_that.id,_that.account,_that.type,_that.amount,_that.currency,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: '_id')  String id,  String account,  String type,  int amount,  String currency,  String category,  String description,  DateTime date,  String source,  String? transferTo,  bool? deductible,  List<String> tags,  List<String> attachments,  String? splitGroupId,  String? recurringId,  int? originalAmount,  String? originalCurrency,  int? originalExponent,  num? rate,  DateTime? rateDate,  String? rateSource)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  int amount,  String accountId,  String? toAccountId,  String? categoryId,  int occurredAt,  String localDate,  String? payee,  String? note,  String source,  String? reviewStatus,  int createdAt,  int updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _LedgerTransaction():
-return $default(_that.id,_that.account,_that.type,_that.amount,_that.currency,_that.category,_that.description,_that.date,_that.source,_that.transferTo,_that.deductible,_that.tags,_that.attachments,_that.splitGroupId,_that.recurringId,_that.originalAmount,_that.originalCurrency,_that.originalExponent,_that.rate,_that.rateDate,_that.rateSource);case _:
+return $default(_that.id,_that.type,_that.amount,_that.accountId,_that.toAccountId,_that.categoryId,_that.occurredAt,_that.localDate,_that.payee,_that.note,_that.source,_that.reviewStatus,_that.createdAt,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4837,10 +5421,10 @@ return $default(_that.id,_that.account,_that.type,_that.amount,_that.currency,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: '_id')  String id,  String account,  String type,  int amount,  String currency,  String category,  String description,  DateTime date,  String source,  String? transferTo,  bool? deductible,  List<String> tags,  List<String> attachments,  String? splitGroupId,  String? recurringId,  int? originalAmount,  String? originalCurrency,  int? originalExponent,  num? rate,  DateTime? rateDate,  String? rateSource)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  int amount,  String accountId,  String? toAccountId,  String? categoryId,  int occurredAt,  String localDate,  String? payee,  String? note,  String source,  String? reviewStatus,  int createdAt,  int updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _LedgerTransaction() when $default != null:
-return $default(_that.id,_that.account,_that.type,_that.amount,_that.currency,_that.category,_that.description,_that.date,_that.source,_that.transferTo,_that.deductible,_that.tags,_that.attachments,_that.splitGroupId,_that.recurringId,_that.originalAmount,_that.originalCurrency,_that.originalExponent,_that.rate,_that.rateDate,_that.rateSource);case _:
+return $default(_that.id,_that.type,_that.amount,_that.accountId,_that.toAccountId,_that.categoryId,_that.occurredAt,_that.localDate,_that.payee,_that.note,_that.source,_that.reviewStatus,_that.createdAt,_that.updatedAt);case _:
   return null;
 
 }
@@ -4852,42 +5436,23 @@ return $default(_that.id,_that.account,_that.type,_that.amount,_that.currency,_t
 @JsonSerializable()
 
 class _LedgerTransaction implements LedgerTransaction {
-  const _LedgerTransaction({@JsonKey(name: '_id') required this.id, required this.account, required this.type, required this.amount, this.currency = 'INR', this.category = 'other', this.description = '', required this.date, this.source = 'manual', this.transferTo, this.deductible,  List<String> tags = const <String>[],  List<String> attachments = const <String>[], this.splitGroupId, this.recurringId, this.originalAmount, this.originalCurrency, this.originalExponent, this.rate, this.rateDate, this.rateSource}): _tags = tags,_attachments = attachments;
+  const _LedgerTransaction({required this.id, required this.type, required this.amount, required this.accountId, this.toAccountId, this.categoryId, required this.occurredAt, required this.localDate, this.payee, this.note, this.source = 'manual', this.reviewStatus, this.createdAt = 0, this.updatedAt = 0});
   factory _LedgerTransaction.fromJson(Map<String, dynamic> json) => _$LedgerTransactionFromJson(json);
 
-@override@JsonKey(name: '_id') final  String id;
-@override final  String account;
+@override final  String id;
 @override final  String type;
 @override final  int amount;
-@override@JsonKey() final  String currency;
-@override@JsonKey() final  String category;
-@override@JsonKey() final  String description;
-@override final  DateTime date;
+@override final  String accountId;
+@override final  String? toAccountId;
+@override final  String? categoryId;
+@override final  int occurredAt;
+@override final  String localDate;
+@override final  String? payee;
+@override final  String? note;
 @override@JsonKey() final  String source;
-@override final  String? transferTo;
-@override final  bool? deductible;
- final  List<String> _tags;
-@override@JsonKey() List<String> get tags {
-  if (_tags is EqualUnmodifiableListView) return _tags;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_tags);
-}
-
- final  List<String> _attachments;
-@override@JsonKey() List<String> get attachments {
-  if (_attachments is EqualUnmodifiableListView) return _attachments;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_attachments);
-}
-
-@override final  String? splitGroupId;
-@override final  String? recurringId;
-@override final  int? originalAmount;
-@override final  String? originalCurrency;
-@override final  int? originalExponent;
-@override final  num? rate;
-@override final  DateTime? rateDate;
-@override final  String? rateSource;
+@override final  String? reviewStatus;
+@override@JsonKey() final  int createdAt;
+@override@JsonKey() final  int updatedAt;
 
 /// Create a copy of LedgerTransaction
 /// with the given fields replaced by the non-null parameter values.
@@ -4902,18 +5467,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LedgerTransaction&&(identical(other.id, id) || other.id == id)&&(identical(other.account, account) || other.account == account)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.category, category) || other.category == category)&&(identical(other.description, description) || other.description == description)&&(identical(other.date, date) || other.date == date)&&(identical(other.source, source) || other.source == source)&&(identical(other.transferTo, transferTo) || other.transferTo == transferTo)&&(identical(other.deductible, deductible) || other.deductible == deductible)&&const DeepCollectionEquality().equals(other.tags, _tags)&&const DeepCollectionEquality().equals(other.attachments, _attachments)&&(identical(other.splitGroupId, splitGroupId) || other.splitGroupId == splitGroupId)&&(identical(other.recurringId, recurringId) || other.recurringId == recurringId)&&(identical(other.originalAmount, originalAmount) || other.originalAmount == originalAmount)&&(identical(other.originalCurrency, originalCurrency) || other.originalCurrency == originalCurrency)&&(identical(other.originalExponent, originalExponent) || other.originalExponent == originalExponent)&&(identical(other.rate, rate) || other.rate == rate)&&(identical(other.rateDate, rateDate) || other.rateDate == rateDate)&&(identical(other.rateSource, rateSource) || other.rateSource == rateSource));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LedgerTransaction&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.toAccountId, toAccountId) || other.toAccountId == toAccountId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.occurredAt, occurredAt) || other.occurredAt == occurredAt)&&(identical(other.localDate, localDate) || other.localDate == localDate)&&(identical(other.payee, payee) || other.payee == payee)&&(identical(other.note, note) || other.note == note)&&(identical(other.source, source) || other.source == source)&&(identical(other.reviewStatus, reviewStatus) || other.reviewStatus == reviewStatus)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,id,account,type,amount,currency,category,description,date,source,transferTo,deductible,const DeepCollectionEquality().hash(_tags),const DeepCollectionEquality().hash(_attachments),splitGroupId,recurringId,originalAmount,originalCurrency,originalExponent,rate,rateDate,rateSource]);
+    return Object.hash(runtimeType,id,type,amount,accountId,toAccountId,categoryId,occurredAt,localDate,payee,note,source,reviewStatus,createdAt,updatedAt);
 }
 
 @override
 String toString() {
-    return 'LedgerTransaction(id: $id, account: $account, type: $type, amount: $amount, currency: $currency, category: $category, description: $description, date: $date, source: $source, transferTo: $transferTo, deductible: $deductible, tags: $tags, attachments: $attachments, splitGroupId: $splitGroupId, recurringId: $recurringId, originalAmount: $originalAmount, originalCurrency: $originalCurrency, originalExponent: $originalExponent, rate: $rate, rateDate: $rateDate, rateSource: $rateSource)';
+    return 'LedgerTransaction(id: $id, type: $type, amount: $amount, accountId: $accountId, toAccountId: $toAccountId, categoryId: $categoryId, occurredAt: $occurredAt, localDate: $localDate, payee: $payee, note: $note, source: $source, reviewStatus: $reviewStatus, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -4924,7 +5489,7 @@ abstract mixin class _$LedgerTransactionCopyWith<$Res> implements $LedgerTransac
   factory _$LedgerTransactionCopyWith(_LedgerTransaction value, $Res Function(_LedgerTransaction) _then) = __$LedgerTransactionCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: '_id') String id, String account, String type, int amount, String currency, String category, String description, DateTime date, String source, String? transferTo, bool? deductible, List<String> tags, List<String> attachments, String? splitGroupId, String? recurringId, int? originalAmount, String? originalCurrency, int? originalExponent, num? rate, DateTime? rateDate, String? rateSource
+ String id, String type, int amount, String accountId, String? toAccountId, String? categoryId, int occurredAt, String localDate, String? payee, String? note, String source, String? reviewStatus, int createdAt, int updatedAt
 });
 
 
@@ -4941,30 +5506,23 @@ class __$LedgerTransactionCopyWithImpl<$Res>
 
 /// Create a copy of LedgerTransaction
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? account = null,Object? type = null,Object? amount = null,Object? currency = null,Object? category = null,Object? description = null,Object? date = null,Object? source = null,Object? transferTo = freezed,Object? deductible = freezed,Object? tags = null,Object? attachments = null,Object? splitGroupId = freezed,Object? recurringId = freezed,Object? originalAmount = freezed,Object? originalCurrency = freezed,Object? originalExponent = freezed,Object? rate = freezed,Object? rateDate = freezed,Object? rateSource = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? accountId = null,Object? toAccountId = freezed,Object? categoryId = freezed,Object? occurredAt = null,Object? localDate = null,Object? payee = freezed,Object? note = freezed,Object? source = null,Object? reviewStatus = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(_LedgerTransaction(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,account: null == account ? _self.account : account // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
-as int,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
-as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
-as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
-as DateTime,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
-as String,transferTo: freezed == transferTo ? _self.transferTo : transferTo // ignore: cast_nullable_to_non_nullable
-as String?,deductible: freezed == deductible ? _self.deductible : deductible // ignore: cast_nullable_to_non_nullable
-as bool?,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
-as List<String>,attachments: null == attachments ? _self._attachments : attachments // ignore: cast_nullable_to_non_nullable
-as List<String>,splitGroupId: freezed == splitGroupId ? _self.splitGroupId : splitGroupId // ignore: cast_nullable_to_non_nullable
-as String?,recurringId: freezed == recurringId ? _self.recurringId : recurringId // ignore: cast_nullable_to_non_nullable
-as String?,originalAmount: freezed == originalAmount ? _self.originalAmount : originalAmount // ignore: cast_nullable_to_non_nullable
-as int?,originalCurrency: freezed == originalCurrency ? _self.originalCurrency : originalCurrency // ignore: cast_nullable_to_non_nullable
-as String?,originalExponent: freezed == originalExponent ? _self.originalExponent : originalExponent // ignore: cast_nullable_to_non_nullable
-as int?,rate: freezed == rate ? _self.rate : rate // ignore: cast_nullable_to_non_nullable
-as num?,rateDate: freezed == rateDate ? _self.rateDate : rateDate // ignore: cast_nullable_to_non_nullable
-as DateTime?,rateSource: freezed == rateSource ? _self.rateSource : rateSource // ignore: cast_nullable_to_non_nullable
-as String?,
+as int,accountId: null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
+as String,toAccountId: freezed == toAccountId ? _self.toAccountId : toAccountId // ignore: cast_nullable_to_non_nullable
+as String?,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
+as String?,occurredAt: null == occurredAt ? _self.occurredAt : occurredAt // ignore: cast_nullable_to_non_nullable
+as int,localDate: null == localDate ? _self.localDate : localDate // ignore: cast_nullable_to_non_nullable
+as String,payee: freezed == payee ? _self.payee : payee // ignore: cast_nullable_to_non_nullable
+as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
+as String?,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as String,reviewStatus: freezed == reviewStatus ? _self.reviewStatus : reviewStatus // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as int,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
@@ -4975,7 +5533,7 @@ as String?,
 /// @nodoc
 mixin _$TransactionPage {
 
- List<LedgerTransaction> get data; int get total; int get skip; int get limit;
+ List<LedgerTransaction> get items; String? get nextCursor;
 /// Create a copy of TransactionPage
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4989,20 +5547,20 @@ $TransactionPageCopyWith<TransactionPage> get copyWith => _$TransactionPageCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as TransactionPage;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransactionPage&&const DeepCollectionEquality().equals(other.data, _this.data)&&(identical(other.total, _this.total) || other.total == _this.total)&&(identical(other.skip, _this.skip) || other.skip == _this.skip)&&(identical(other.limit, _this.limit) || other.limit == _this.limit));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransactionPage&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.nextCursor, _this.nextCursor) || other.nextCursor == _this.nextCursor));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TransactionPage;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.data),_this.total,_this.skip,_this.limit);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),_this.nextCursor);
 }
 
 @override
 String toString() {
   final _this = this as TransactionPage;
-  return 'TransactionPage(data: ${_this.data}, total: ${_this.total}, skip: ${_this.skip}, limit: ${_this.limit})';
+  return 'TransactionPage(items: ${_this.items}, nextCursor: ${_this.nextCursor})';
 }
 
 
@@ -5013,7 +5571,7 @@ abstract mixin class $TransactionPageCopyWith<$Res>  {
   factory $TransactionPageCopyWith(TransactionPage value, $Res Function(TransactionPage) _then) = _$TransactionPageCopyWithImpl;
 @useResult
 $Res call({
- List<LedgerTransaction> data, int total, int skip, int limit
+ List<LedgerTransaction> items, String? nextCursor
 });
 
 
@@ -5030,13 +5588,11 @@ class _$TransactionPageCopyWithImpl<$Res>
 
 /// Create a copy of TransactionPage
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? data = null,Object? total = null,Object? skip = null,Object? limit = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? nextCursor = freezed,}) {
   return _then(TransactionPage(
-data: null == data ? _self.data : data // ignore: cast_nullable_to_non_nullable
-as List<LedgerTransaction>,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
-as int,skip: null == skip ? _self.skip : skip // ignore: cast_nullable_to_non_nullable
-as int,limit: null == limit ? _self.limit : limit // ignore: cast_nullable_to_non_nullable
-as int,
+items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
+as List<LedgerTransaction>,nextCursor: freezed == nextCursor ? _self.nextCursor : nextCursor // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -5121,10 +5677,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<LedgerTransaction> data,  int total,  int skip,  int limit)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<LedgerTransaction> items,  String? nextCursor)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TransactionPage() when $default != null:
-return $default(_that.data,_that.total,_that.skip,_that.limit);case _:
+return $default(_that.items,_that.nextCursor);case _:
   return orElse();
 
 }
@@ -5142,10 +5698,10 @@ return $default(_that.data,_that.total,_that.skip,_that.limit);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<LedgerTransaction> data,  int total,  int skip,  int limit)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<LedgerTransaction> items,  String? nextCursor)  $default,) {final _that = this;
 switch (_that) {
 case _TransactionPage():
-return $default(_that.data,_that.total,_that.skip,_that.limit);case _:
+return $default(_that.items,_that.nextCursor);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -5162,10 +5718,10 @@ return $default(_that.data,_that.total,_that.skip,_that.limit);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<LedgerTransaction> data,  int total,  int skip,  int limit)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<LedgerTransaction> items,  String? nextCursor)?  $default,) {final _that = this;
 switch (_that) {
 case _TransactionPage() when $default != null:
-return $default(_that.data,_that.total,_that.skip,_that.limit);case _:
+return $default(_that.items,_that.nextCursor);case _:
   return null;
 
 }
@@ -5177,19 +5733,17 @@ return $default(_that.data,_that.total,_that.skip,_that.limit);case _:
 @JsonSerializable()
 
 class _TransactionPage implements TransactionPage {
-  const _TransactionPage({ List<LedgerTransaction> data = const <LedgerTransaction>[], this.total = 0, this.skip = 0, this.limit = 20}): _data = data;
+  const _TransactionPage({ List<LedgerTransaction> items = const <LedgerTransaction>[], this.nextCursor}): _items = items;
   factory _TransactionPage.fromJson(Map<String, dynamic> json) => _$TransactionPageFromJson(json);
 
- final  List<LedgerTransaction> _data;
-@override@JsonKey() List<LedgerTransaction> get data {
-  if (_data is EqualUnmodifiableListView) return _data;
+ final  List<LedgerTransaction> _items;
+@override@JsonKey() List<LedgerTransaction> get items {
+  if (_items is EqualUnmodifiableListView) return _items;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_data);
+  return EqualUnmodifiableListView(_items);
 }
 
-@override@JsonKey() final  int total;
-@override@JsonKey() final  int skip;
-@override@JsonKey() final  int limit;
+@override final  String? nextCursor;
 
 /// Create a copy of TransactionPage
 /// with the given fields replaced by the non-null parameter values.
@@ -5204,18 +5758,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransactionPage&&const DeepCollectionEquality().equals(other.data, _data)&&(identical(other.total, total) || other.total == total)&&(identical(other.skip, skip) || other.skip == skip)&&(identical(other.limit, limit) || other.limit == limit));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransactionPage&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.nextCursor, nextCursor) || other.nextCursor == nextCursor));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_data),total,skip,limit);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),nextCursor);
 }
 
 @override
 String toString() {
-    return 'TransactionPage(data: $data, total: $total, skip: $skip, limit: $limit)';
+    return 'TransactionPage(items: $items, nextCursor: $nextCursor)';
 }
 
 
@@ -5226,7 +5780,7 @@ abstract mixin class _$TransactionPageCopyWith<$Res> implements $TransactionPage
   factory _$TransactionPageCopyWith(_TransactionPage value, $Res Function(_TransactionPage) _then) = __$TransactionPageCopyWithImpl;
 @override @useResult
 $Res call({
- List<LedgerTransaction> data, int total, int skip, int limit
+ List<LedgerTransaction> items, String? nextCursor
 });
 
 
@@ -5243,13 +5797,11 @@ class __$TransactionPageCopyWithImpl<$Res>
 
 /// Create a copy of TransactionPage
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? data = null,Object? total = null,Object? skip = null,Object? limit = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? items = null,Object? nextCursor = freezed,}) {
   return _then(_TransactionPage(
-data: null == data ? _self._data : data // ignore: cast_nullable_to_non_nullable
-as List<LedgerTransaction>,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
-as int,skip: null == skip ? _self.skip : skip // ignore: cast_nullable_to_non_nullable
-as int,limit: null == limit ? _self.limit : limit // ignore: cast_nullable_to_non_nullable
-as int,
+items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
+as List<LedgerTransaction>,nextCursor: freezed == nextCursor ? _self.nextCursor : nextCursor // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

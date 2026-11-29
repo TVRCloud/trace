@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'api/budgets_api.dart';
 import 'providers.dart';
 
-final budgetsApiProvider = Provider<BudgetsApi>((ref) => BudgetsApi(ref.watch(reviewApiProvider)));
+final budgetsApiProvider = Provider<BudgetsApi>(
+  (ref) => BudgetsApi(ref.watch(reviewApiProvider)),
+);
 
 /// The month the Budgets screen shows: the first day of that month.
 class BudgetsMonth extends Notifier<DateTime> {
@@ -16,10 +18,15 @@ class BudgetsMonth extends Notifier<DateTime> {
   void shift(int months) => state = DateTime(state.year, state.month + months);
 }
 
-final budgetsMonthProvider = NotifierProvider<BudgetsMonth, DateTime>(BudgetsMonth.new);
+final budgetsMonthProvider = NotifierProvider<BudgetsMonth, DateTime>(
+  BudgetsMonth.new,
+);
 
 /// Budgets with spend for one month. Invalidated by the `budgets` and
 /// `transactions` realtime resources (see `realtime_dispatcher.dart`).
-final budgetsProvider = FutureProvider.autoDispose.family<List<Budget>, DateTime>((ref, month) {
-  return ref.watch(budgetsApiProvider).list(year: month.year, month: month.month);
-});
+final budgetsProvider = FutureProvider.autoDispose
+    .family<List<Budget>, DateTime>((ref, month) {
+      return ref
+          .watch(budgetsApiProvider)
+          .list(year: month.year, month: month.month);
+    });

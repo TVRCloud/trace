@@ -10,8 +10,6 @@ import '../core/app_lock.dart';
 import '../core/home.dart';
 import '../core/prefs.dart';
 import '../features/activity/add_transaction_sheet.dart';
-import '../features/munshi/munshi_controller.dart';
-import '../features/munshi/munshi_overlay.dart';
 import '../theme/tokens.dart';
 import 'haptics.dart';
 import 'liquid_glass.dart';
@@ -61,11 +59,6 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// asks, the second (within two seconds) exits. Screens, sheets, dialogs
   /// and the keyboard are on top of this and handle back first.
   void _onBack() {
-    // Munshi's card is on top of the tabs: back puts it away first.
-    if (ref.read(munshiProvider).open) {
-      ref.read(munshiProvider.notifier).close();
-      return;
-    }
     // Locked: nothing behind the lock may be navigated, so back just leaves.
     if (ref.read(appLockedProvider) && ref.read(appLockEnabledProvider)) {
       SystemNavigator.pop();
@@ -137,8 +130,6 @@ class _AppShellState extends ConsumerState<AppShell> {
           },
           child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: shell),
         ),
-        // With a rail there is no bar under the content, so the orb needs less room below it.
-        MunshiOverlay(bottomClearance: rail ? AppLayout.bottomRoom : AppSpace.tabBarClearance),
       ],
     );
 

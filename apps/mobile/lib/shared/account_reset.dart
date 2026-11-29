@@ -1,39 +1,16 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/accounts.dart';
-import '../core/analytics.dart';
-import '../core/anomalies.dart';
-import '../core/bank_sync.dart';
-import '../core/bills.dart';
 import '../core/budgets.dart';
-import '../core/cash.dart';
 import '../core/credit_cards.dart';
 import '../core/currencies.dart';
-import '../core/envelopes.dart';
-import '../core/forecast.dart';
-import '../core/goals.dart';
-import '../core/holdings.dart';
 import '../core/home.dart';
-import '../core/household.dart';
-import '../core/loans.dart';
-import '../core/net_worth.dart';
-import '../core/notifications.dart';
 import '../core/prefs.dart';
 import '../core/providers.dart';
-import '../core/recurring.dart';
-import '../core/refunds.dart';
-import '../core/rewards.dart';
-import '../core/rules.dart';
-import '../core/sinking_funds.dart';
-import '../core/streak.dart';
+import '../core/review.dart';
 import '../core/spend_trend.dart';
-import '../core/subscriptions.dart';
-import '../core/tax.dart';
-import '../core/txn_extras.dart';
-import '../core/weekly_review.dart';
+import '../core/categories.dart';
 import '../core/widget_sync.dart';
-import '../features/activity/ledger_detail_sheet.dart' show ledgerProvenanceProvider, ledgerSplitsProvider;
 
 /// Drops everything the app holds in memory about the account it was signed in to, so nothing of the old account
 /// shows (or is kept) when the phone is disconnected or a different key replaces the old one. Providers that load
@@ -56,66 +33,16 @@ void resetAccountData(ProviderContainer ref) {
   ref.invalidate(homeProvider);
   ref.invalidate(homeStaleProvider);
   ref.invalidate(homeUpdatedProvider);
-  ref.invalidate(streakProvider);
   ref.invalidate(spendTrendProvider);
   // Lists and feeds.
   ref.invalidate(accountsProvider);
-  ref.invalidate(managedAccountsProvider);
   ref.invalidate(reviewInboxProvider);
+  ref.invalidate(reviewCountsProvider);
   ref.invalidate(activityFeedProvider);
-  ref.invalidate(notificationsProvider);
-  // Money.
   ref.invalidate(budgetsProvider);
-  ref.invalidate(envelopesProvider);
-  ref.invalidate(envelopesMonthProvider);
-  ref.invalidate(moveKeysProvider);
-  ref.invalidate(uncertainCopiesProvider);
-  ref.invalidate(goalsProvider);
-  ref.invalidate(loansProvider);
-  ref.invalidate(loanRepaymentsProvider);
-  ref.invalidate(cashProvider);
-  ref.invalidate(sinkingFundsProvider);
-  ref.invalidate(savingsRateProvider);
-  ref.invalidate(netWorthProvider);
-  ref.invalidate(manualAssetsProvider);
-  ref.invalidate(holdingsProvider);
-  ref.invalidate(holdingDetailProvider);
   ref.invalidate(creditSummaryProvider);
-  ref.invalidate(cardStatementsProvider);
-  ref.invalidate(cardRewardsProvider);
-  ref.invalidate(rewardsOverviewProvider);
-  ref.invalidate(recurringListProvider);
-  ref.invalidate(recurringDetailProvider);
-  ref.invalidate(subscriptionsProvider);
-  ref.invalidate(billsProvider);
-  ref.invalidate(refundSuggestionsProvider);
-  ref.invalidate(rulesProvider);
-  ref.invalidate(bankSyncProvider);
-  // Households: what you share, what is shared with you, and the invite code held in memory.
-  ref.invalidate(householdProvider);
-  ref.invalidate(shareCodeProvider);
-  ref.invalidate(actionKeysProvider);
-  ref.invalidate(sharedAccountsProvider);
-  ref.invalidate(sharedSummaryProvider);
-  ref.invalidate(sharedBudgetsProvider);
-  ref.invalidate(sharedLedgerProvider);
-  // Insight screens.
-  ref.invalidate(analyticsProvider);
-  ref.invalidate(merchantsProvider);
-  ref.invalidate(forecastProvider);
-  ref.invalidate(weeklyReviewProvider);
-  ref.invalidate(taxSummaryProvider);
-  ref.invalidate(taxOpenedProvider);
-  // Unusual-spending alerts and their settings.
-  ref.invalidate(anomaliesProvider);
-  ref.invalidate(anomalyOpenCountProvider);
-  ref.invalidate(anomalySettingsProvider);
-  // Transaction details: provenance, receipt photos, tag suggestions, split lines.
-  ref.invalidate(ledgerProvenanceProvider);
-  ref.invalidate(ledgerSplitsProvider);
-  ref.invalidate(receiptImageProvider);
-  ref.invalidate(transactionReceiptsProvider);
-  ref.invalidate(tagSuggestionsProvider);
+  // Categories of the old account.
+  ref.invalidate(categoriesProvider);
   // What the device itself keeps about the connection and the capture log.
   ref.invalidate(credentialStatusProvider);
   ref.invalidate(captureStatusProvider);
@@ -140,5 +67,5 @@ void resetAccountData(ProviderContainer ref) {
   }
   // The base currency: forgotten first, then its table dropped.
   forgetBaseCurrency(ref.read(prefsProvider));
-  ref.invalidate(currenciesProvider);
+  ref.invalidate(settingsProvider);
 }

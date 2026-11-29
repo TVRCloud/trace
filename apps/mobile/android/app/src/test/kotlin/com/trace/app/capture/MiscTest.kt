@@ -36,10 +36,13 @@ class MiscTest {
         assertFalse(ServerUrl.sameServer("https://money.example.com", "not a url"))
     }
 
-    @Test fun apiKeyShape() {
-        assertTrue(ServerUrl.isValidKey("etk_" + "0123456789abcdef".repeat(4)))
-        assertFalse(ServerUrl.isValidKey("etk_" + "Z".repeat(64)))
-        assertFalse(ServerUrl.isValidKey("etk_abc"))
+    @Test fun sessionCookieShape() {
+        assertTrue(ServerUrl.isValidSession("better-auth.session_token=abc123.sig%2Bnature"))
+        assertTrue(ServerUrl.isValidSession("__Secure-better-auth.session_token=abc123.sig"))
+        assertFalse(ServerUrl.isValidSession(""))
+        assertFalse(ServerUrl.isValidSession("   "))
+        assertFalse(ServerUrl.isValidSession("a=b\r\nX-Evil: 1"))
+        assertFalse(ServerUrl.isValidSession("a=" + "x".repeat(ServerUrl.MAX_SESSION_LENGTH)))
     }
 
     private fun assertThrows(block: () -> Unit) {

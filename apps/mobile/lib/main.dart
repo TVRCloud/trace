@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/auth/session.dart';
 import 'core/currencies.dart';
 import 'core/private_files.dart';
 import 'core/home.dart';
@@ -21,7 +22,6 @@ import 'core/widget_sync.dart';
 import 'core/version.dart';
 import 'core/providers.dart';
 import 'core/realtime/realtime_dispatcher.dart';
-import 'features/munshi/quick_window.dart';
 import 'features/onboarding/onboarding_store.dart';
 
 Future<void> main() async {
@@ -110,16 +110,17 @@ Future<void> main() async {
   if (!settled) {
     // The session first, then "settled": a listener waiting on the answer sees the final session.
     status.then((s) {
-      if (s.connected) container.read(sessionProvider.notifier).set(true);
+      if (s.connected) {
+        container.read(sessionProvider.notifier).set(true);
+        unawaited(validateStoredSession(container));
+      }
       container.read(sessionSettledProvider.notifier).settle();
     }, onError: (_) {
       container.read(sessionSettledProvider.notifier).settle();
     }).ignore();
   }
 
+  // A stored cookie is checked with the server in the background: never holds the first frame.
+  if (connected) unawaited(validateStoredSession(container));
   runApp(UncontrolledProviderScope(container: container, child: const ExpenseCompanionApp(showSplash: true)));
 }
-
-/// The home screen widget's floating Munshi window (`MunshiQuickActivity` starts the engine at this function).
-@pragma('vm:entry-point')
-Future<void> munshiQuick() => runMunshiQuick();

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/models.dart';
+import '../../core/category_style.dart';
 import '../../core/money.dart';
 import '../../shared/account_picker.dart';
 import '../../shared/haptics.dart';
@@ -19,22 +20,21 @@ class TxnDraft extends ChangeNotifier {
     required String type,
     required this._accountId,
     required this._date,
-    required String category,
+    required String? categoryId,
     required String description,
   }) : amountCtrl = TextEditingController(text: amount == null ? '' : paiseToInput(amount)),
-       categoryCtrl = TextEditingController(text: category),
+       _categoryId = categoryId,
        descriptionCtrl = TextEditingController(text: description),
        _type = type == 'income' ? 'income' : 'expense' {
     amountCtrl.addListener(notifyListeners);
-    categoryCtrl.addListener(notifyListeners);
     descriptionCtrl.addListener(notifyListeners);
   }
 
   final TextEditingController amountCtrl;
-  final TextEditingController categoryCtrl;
   final TextEditingController descriptionCtrl;
   String _type;
   String? _accountId;
+  String? _categoryId;
   DateTime _date;
 
   String get type => _type;
@@ -49,6 +49,13 @@ class TxnDraft extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The chosen category's id (Trace categories are rows, not words).
+  String? get categoryId => _categoryId;
+  set categoryId(String? v) {
+    _categoryId = v;
+    notifyListeners();
+  }
+
   DateTime get date => _date;
   set date(DateTime v) {
     _date = v;
@@ -60,7 +67,6 @@ class TxnDraft extends ChangeNotifier {
   @override
   void dispose() {
     amountCtrl.dispose();
-    categoryCtrl.dispose();
     descriptionCtrl.dispose();
     super.dispose();
   }
@@ -106,9 +112,24 @@ Future<DateTime?> pickTxnDate(BuildContext context, DateTime initial) async {
 /// in-sheet keypad, the type, then one grouped section of equal-height
 /// rows (merchant, category, date, account).
 class TxnFields extends StatefulWidget {
-  const TxnFields({super.key, required this.draft, required this.accounts, this.enabled = true, this.belowAmount, this.keypadOpen = false});
+  const TxnFields({
+    super.key,
+    required this.draft,
+    required this.accounts,
+    this.categories = const [],
+    this.showDate = true,
+    this.enabled = true,
+    this.belowAmount,
+    this.keypadOpen = false,
+  });
   final TxnDraft draft;
   final List<Account> accounts;
+
+  /// The person's categories; the picker lists the live ones of the draft's type.
+  final List<Category> categories;
+
+  /// False when the date is not the person's to change (a message's own time is used).
+  final bool showDate;
   final bool enabled;
 
   /// Shown right under the amount (balance line / live preview).
@@ -135,6 +156,50 @@ class _TxnFieldsState extends State<TxnFields> {
   Future<void> _pickAccount() async {
     final choice = await showAccountPicker(context, accounts: widget.accounts, selectedId: draft.accountId);
     if (choice?.id != null) draft.accountId = choice!.id;
+  }
+
+  Future<void> _pickCategory() async {
+    final live = widget.categories.where((c) => c.kind == draft.type && !c.isArchived).toList()
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final id = await showAppSheet<String>(
+      context,
+      detents: false,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SheetHeader(
+            title: 'Category',
+            leading: SheetAction('Cancel', onPressed: () => Navigator.of(ctx).pop()),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.l),
+              children: [
+                GroupedSection(
+                  children: [
+                    for (final c in live)
+                      ListRow(
+                        leading: RowIcon(categoryStyle(c.name).icon, color: categoryStyle(c.name).color),
+                        title: c.name,
+                        trailing: SizedBox(
+                          width: 24,
+                          child: c.id == draft.categoryId ? const Icon(Icons.check_rounded, size: 22) : null,
+                        ),
+                        onTap: () {
+                          Haptics.select();
+                          Navigator.of(ctx).pop(c.id);
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (id != null) draft.categoryId = id;
   }
 
   void _key(String k) {
@@ -217,11 +282,17 @@ class _TxnFieldsState extends State<TxnFields> {
                       child: AnimatedSwitcher(
                         duration: Motion.of(context, Motion.fast),
                         transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
-                        layoutBuilder: (current, previous) => Stack(alignment: Alignment.center, children: [...previous, ?current]),
+                        layoutBuilder: (current, previous) =>
+                            Stack(alignment: Alignment.center, children: [...previous, ?current]),
                         child: Text(
                           '${currencySymbol(baseCurrencyCode)}${raw.isEmpty ? '0' : raw}',
                           key: ValueKey(raw),
-                          style: moneyStyle(context, size: 46, weight: FontWeight.w800, color: raw.isEmpty ? c.ink3 : c.ink),
+                          style: moneyStyle(
+                            context,
+                            size: 46,
+                            weight: FontWeight.w800,
+                            color: raw.isEmpty ? c.ink3 : c.ink,
+                          ),
                         ),
                       ),
                     ),
@@ -255,7 +326,10 @@ class _TxnFieldsState extends State<TxnFields> {
                 labelOf: (v) => v == 'expense' ? 'Debit' : 'Credit',
                 selected: draft.type,
                 onChanged: (v) {
-                  if (enabled) draft.type = v;
+                  if (!enabled) return;
+                  draft.type = v;
+                  // A category belongs to one kind: drop the pick when the kind flips.
+                  if (!widget.categories.any((c) => c.id == draft.categoryId && c.kind == v)) draft.categoryId = null;
                 },
               ),
             ),
@@ -264,14 +338,22 @@ class _TxnFieldsState extends State<TxnFields> {
               dividerIndent: AppSpace.gutter,
               children: [
                 field('Merchant', draft.descriptionCtrl, 'Who was paid'),
-                field('Category', draft.categoryCtrl, 'e.g. food'),
                 ListRow(
-                  title: 'Date',
-                  value: DateFormat('d MMM y').format(draft.date),
-                  semanticsLabel: 'Date, ${DateFormat.yMMMMd().format(draft.date)}',
+                  title: 'Category',
+                  value:
+                      widget.categories.where((c) => c.id == draft.categoryId).map((c) => c.name).firstOrNull ??
+                      'Choose',
                   chevron: true,
-                  onTap: enabled ? _pickDate : null,
+                  onTap: enabled && widget.categories.isNotEmpty ? _pickCategory : null,
                 ),
+                if (widget.showDate)
+                  ListRow(
+                    title: 'Date',
+                    value: DateFormat('d MMM y').format(draft.date),
+                    semanticsLabel: 'Date, ${DateFormat.yMMMMd().format(draft.date)}',
+                    chevron: true,
+                    onTap: enabled ? _pickDate : null,
+                  ),
                 ListRow(
                   title: 'Account',
                   value: account?.name ?? 'Choose',

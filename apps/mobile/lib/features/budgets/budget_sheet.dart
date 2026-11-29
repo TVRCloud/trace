@@ -5,9 +5,11 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/api_error.dart';
 import '../../core/api/budgets_api.dart';
-import '../../core/api/idempotency.dart';
+import '../../core/api/models.dart' show Category, CategoryX;
+import '../../core/api/uuid.dart';
 import '../../core/budgets.dart';
 import '../../core/category_style.dart';
+import '../../core/categories.dart';
 import '../../core/money.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
@@ -17,7 +19,7 @@ import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 
-/// Categories offered as tiles when adding a budget.
+/// Category words other screens still offer as tiles (envelopes, rules); budgets themselves offer the person's own.
 const budgetCategories = [
   'food',
   'groceries',
@@ -47,12 +49,7 @@ Future<bool?> showBudgetSheet(
 );
 
 class BudgetSheet extends ConsumerStatefulWidget {
-  const BudgetSheet({
-    super.key,
-    required this.month,
-    this.budget,
-    this.taken = const {},
-  });
+  const BudgetSheet({super.key, required this.month, this.budget, this.taken = const {}});
   final DateTime month;
   final Budget? budget;
 
@@ -64,25 +61,21 @@ class BudgetSheet extends ConsumerStatefulWidget {
 }
 
 class _BudgetSheetState extends ConsumerState<BudgetSheet> {
-  late final TextEditingController _category = TextEditingController(
-    text: widget.budget?.category ?? '',
-  );
+  /// The chosen category's name (a tile of the person's own expense categories).
+  late String _categoryName = widget.budget?.category ?? '';
   late final TextEditingController _limit = TextEditingController(
-    text: widget.budget == null ? '' : paiseToInput(widget.budget!.limitAmount),
+    text: widget.budget == null ? '' : paiseToInput(widget.budget!.amount),
   );
   final _limitFocus = FocusNode();
-  late double _alertAt = (widget.budget?.alertAt ?? 80).toDouble();
-  late bool _active = widget.budget?.isActive ?? true;
+  late double _alertAt = (widget.budget?.alertPercent ?? 80).toDouble();
+  late bool _active = widget.budget?.active ?? true;
   late bool _rollover = widget.budget?.rollover ?? false;
   String? _error;
   int _shake = 0;
   SavePhase _phase = SavePhase.idle;
 
-  /// One key per action: a retry of the same save reuses it so it is applied
-  /// once, a changed form gets a new one (the server rejects a key reused with
-  /// a different body).
-  String _key = newIdempotencyKey();
-  String? _keyFor;
+  /// The new budget's id, made once per sheet: a retry of the same save returns the same budget, never a second.
+  final String _budgetId = newUuidV7();
 
   bool get _editing => widget.budget != null;
   bool get _busy => _phase != SavePhase.idle;
@@ -95,16 +88,15 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
 
   @override
   void dispose() {
-    _category.dispose();
     _limit.dispose();
     _limitFocus.dispose();
     super.dispose();
   }
 
   String? _validate() {
-    final category = _category.text.trim();
+    final category = _categoryName.trim();
     if (!_editing) {
-      if (category.isEmpty) return 'Pick or type a category';
+      if (category.isEmpty) return 'Pick a category';
       if (widget.taken.contains(category.toLowerCase())) {
         return 'There is already a $category budget this month';
       }
@@ -128,9 +120,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
   Future<void> _finish() async {
     Haptics.success();
     setState(() => _phase = SavePhase.done);
-    await Future<void>.delayed(
-      Motion.of(context, const Duration(milliseconds: 420)),
-    );
+    await Future<void>.delayed(Motion.of(context, const Duration(milliseconds: 420)));
     if (mounted) Navigator.of(context).pop(true);
   }
 
@@ -146,29 +136,35 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
     });
     final api = ref.read(budgetsApiProvider);
     final limit = parseRupeesToPaise(_limit.text)!;
-    final signature =
-        '${_category.text.trim().toLowerCase()}|$limit|${_alertAt.round()}|$_active|$_rollover';
-    if (_keyFor != null && _keyFor != signature) _key = newIdempotencyKey();
-    _keyFor = signature;
     try {
       if (_editing) {
         await api.update(
           widget.budget!.id,
-          limitAmount: limit,
-          alertAt: _alertAt.round(),
-          isActive: _active,
+          amount: limit,
+          alertPercent: _alertAt.round(),
+          active: _active,
           rollover: _rollover,
-          idempotencyKey: _key,
         );
       } else {
+        final id = ref
+            .read(categoriesProvider)
+            .value
+            ?.where((c) => c.kind == 'expense' && c.name.toLowerCase() == _categoryName.trim().toLowerCase())
+            .firstOrNull
+            ?.id;
+        if (id == null) {
+          _fail('Pick a category');
+          return;
+        }
         await api.create(
-          category: _category.text.trim().toLowerCase(),
+          id: _budgetId,
+          categoryId: id,
           year: widget.month.year,
           month: widget.month.month,
-          limitAmount: limit,
-          alertAt: _alertAt.round(),
+          amount: limit,
+          alertPercent: _alertAt.round(),
           rollover: _rollover,
-          idempotencyKey: _key,
+          active: _active,
         );
       }
       if (mounted) await _finish();
@@ -190,8 +186,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
     return 'Something went wrong. Try again.';
   }
 
-  /// Deleting is undoable: the server restores a deleted budget when the
-  /// same category is added again, so there is no "are you sure" step.
+  /// Deleting is undoable: creating the budget again with its id restores it, so there is no "are you sure" step.
   Future<void> _delete() async {
     final b = widget.budget!;
     final api = ref.read(budgetsApiProvider);
@@ -203,7 +198,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
       _error = null;
     });
     try {
-      await api.delete(b.id, idempotencyKey: newIdempotencyKey());
+      await api.delete(b.id);
     } catch (e) {
       if (mounted) _fail(_messageFor(e));
       return;
@@ -213,10 +208,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
     messenger.showSnackBar(
       SnackBar(
         content: Text('${categoryLabel(b.category)} budget deleted'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () => _undoDelete(b, month, api, container, messenger),
-        ),
+        action: SnackBarAction(label: 'Undo', onPressed: () => _undoDelete(b, month, api, container, messenger)),
       ),
     );
     if (mounted) Navigator.of(context).pop(true);
@@ -230,29 +222,10 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
     ScaffoldMessengerState messenger,
   ) async {
     try {
-      final back = await api.create(
-        category: b.category,
-        year: month.year,
-        month: month.month,
-        limitAmount: b.limitAmount,
-        alertAt: b.alertAt,
-        rollover: b.rollover,
-        idempotencyKey: newIdempotencyKey(),
-      );
-      if (!b.isActive) {
-        await api.update(
-          back.id,
-          isActive: false,
-          idempotencyKey: newIdempotencyKey(),
-        );
-      }
+      await api.restore(b);
       Haptics.success();
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text("Couldn't bring the budget back. Add it again."),
-        ),
-      );
+      messenger.showSnackBar(const SnackBar(content: Text("Couldn't bring the budget back. Add it again.")));
     }
     container.invalidate(budgetsProvider);
   }
@@ -260,7 +233,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
   void _pick(String category) {
     Haptics.select();
     setState(() {
-      _category.text = category;
+      _categoryName = category;
       _error = null;
     });
     // The next thing to give is the amount.
@@ -272,10 +245,10 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final suggestions = [
-      for (final s in budgetCategories)
-        if (!widget.taken.contains(s)) s,
+      for (final cat in ref.watch(categoriesProvider).value ?? const <Category>[])
+        if (cat.kind == 'expense' && !cat.isArchived && !widget.taken.contains(cat.name.toLowerCase())) cat.name,
     ];
-    final typed = _category.text.trim().toLowerCase();
+    final typed = _categoryName.trim();
     final category = _editing ? widget.budget!.category : typed;
     final limitPaise = parseRupeesToPaise(_limit.text);
     final alert = _alertAt.round();
@@ -287,23 +260,13 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SheetHeader(
-            title: _editing
-                ? 'Edit ${categoryLabel(widget.budget!.category)}'
-                : 'New budget',
-            leading: SheetAction(
-              'Cancel',
-              onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-            ),
+            title: _editing ? 'Edit ${categoryLabel(widget.budget!.category)}' : 'New budget',
+            leading: SheetAction('Cancel', onPressed: _busy ? null : () => Navigator.of(context).pop(false)),
           ),
           Flexible(
             child: ScrollFade(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.gutter,
-                  AppSpace.s,
-                  AppSpace.gutter,
-                  AppSpace.m,
-                ),
+                padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.m),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -315,10 +278,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                           switchInCurve: Motion.settle,
                           transitionBuilder: (child, a) => FadeTransition(
                             opacity: a,
-                            child: ScaleTransition(
-                              scale: Tween(begin: 0.8, end: 1.0).animate(a),
-                              child: child,
-                            ),
+                            child: ScaleTransition(scale: Tween(begin: 0.8, end: 1.0).animate(a), child: child),
                           ),
                           child: category.isEmpty
                               ? Container(
@@ -326,36 +286,21 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                                   width: 56,
                                   height: 56,
                                   decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(
-                                      56 * 0.32,
-                                    ),
+                                    borderRadius: BorderRadius.circular(56 * 0.32),
                                     color: c.ink.withValues(alpha: 0.07),
                                   ),
-                                  child: Icon(
-                                    Icons.donut_large_rounded,
-                                    color: c.ink3,
-                                  ),
+                                  child: Icon(Icons.donut_large_rounded, color: c.ink3),
                                 )
-                              : CategoryTile(
-                                  key: ValueKey(category),
-                                  category: category,
-                                  size: 56,
-                                ),
+                              : CategoryTile(key: ValueKey(category), category: category, size: 56),
                         ),
                         const SizedBox(height: AppSpace.s),
                         Text(
-                          category.isEmpty
-                              ? 'Choose a category'
-                              : categoryLabel(category),
+                          category.isEmpty ? 'Choose a category' : categoryLabel(category),
                           style: t.titleMedium,
                           textAlign: TextAlign.center,
                         ),
                         if (_editing)
-                          Text(
-                            'The category cannot change',
-                            style: t.bodySmall,
-                            textAlign: TextAlign.center,
-                          ),
+                          Text('The category cannot change', style: t.bodySmall, textAlign: TextAlign.center),
                         const SizedBox(height: AppSpace.m),
                         HeroAmountField(
                           fieldKey: const ValueKey('budget-limit'),
@@ -363,42 +308,16 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                           focusNode: _limitFocus,
                           semanticLabel: 'Monthly limit',
                           enabled: !_busy,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[\d.,]'),
-                            ),
-                          ],
+                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
                           onChanged: (_) => setState(() => _error = null),
                         ),
                         const SizedBox(height: AppSpace.xs),
-                        Text(
-                          'Monthly limit for $monthLabel',
-                          style: t.bodySmall,
-                          textAlign: TextAlign.center,
-                        ),
+                        Text('Monthly limit for $monthLabel', style: t.bodySmall, textAlign: TextAlign.center),
                       ],
                     ),
                     if (!_editing) ...[
                       const SizedBox(height: AppSpace.l),
-                      _CategoryGrid(
-                        categories: suggestions,
-                        selected: typed,
-                        enabled: !_busy,
-                        onPick: _pick,
-                      ),
-                      const SizedBox(height: AppSpace.m),
-                      TextField(
-                        controller: _category,
-                        textCapitalization: TextCapitalization.sentences,
-                        textInputAction: TextInputAction.next,
-                        enabled: !_busy,
-                        decoration: InputDecoration(
-                          labelText: 'Category',
-                          hintText: 'Or type your own',
-                          fillColor: c.bg,
-                        ),
-                        onChanged: (_) => setState(() => _error = null),
-                      ),
+                      _CategoryGrid(categories: suggestions, selected: typed, enabled: !_busy, onPick: _pick),
                     ],
                     const SizedBox(height: AppSpace.l),
                     _Well(
@@ -411,24 +330,14 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                                 value: alert / 100,
                                 color: RowColors.amber,
                                 size: 64,
-                                child: Text(
-                                  '$alert%',
-                                  style: moneyStyle(
-                                    context,
-                                    size: 15,
-                                    weight: FontWeight.w600,
-                                  ),
-                                ),
+                                child: Text('$alert%', style: moneyStyle(context, size: 15, weight: FontWeight.w600)),
                               ),
                               const SizedBox(width: AppSpace.m),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      'Warn me at $alert% of the limit',
-                                      style: t.titleSmall,
-                                    ),
+                                    Text('Warn me at $alert% of the limit', style: t.titleSmall),
                                     const SizedBox(height: 2),
                                     Text(
                                       limitPaise == null
@@ -447,8 +356,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                             max: 100,
                             divisions: 10,
                             label: '$alert%',
-                            semanticFormatterCallback: (v) =>
-                                '${v.round()} percent',
+                            semanticFormatterCallback: (v) => '${v.round()} percent',
                             onChanged: _busy
                                 ? null
                                 : (v) {
@@ -464,13 +372,10 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                       children: [
                         ListRow(
                           title: 'Carry over what is left',
-                          subtitle:
-                              'Unspent money from last month raises this limit',
+                          subtitle: 'Unspent money from last month raises this limit',
                           trailing: Switch(
                             value: _rollover,
-                            onChanged: _busy
-                                ? null
-                                : (v) => setState(() => _rollover = v),
+                            onChanged: _busy ? null : (v) => setState(() => _rollover = v),
                           ),
                         ),
                         if (_editing)
@@ -479,9 +384,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                             subtitle: 'Off pauses alerts for this budget',
                             trailing: Switch(
                               value: _active,
-                              onChanged: _busy
-                                  ? null
-                                  : (v) => setState(() => _active = v),
+                              onChanged: _busy ? null : (v) => setState(() => _active = v),
                             ),
                           ),
                       ],
@@ -496,11 +399,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                               padding: const EdgeInsets.only(top: AppSpace.m),
                               child: Shake(
                                 trigger: _shake,
-                                child: InlineMessage(
-                                  message: _error!,
-                                  icon: Icons.error_outline_rounded,
-                                  warn: true,
-                                ),
+                                child: InlineMessage(message: _error!, icon: Icons.error_outline_rounded, warn: true),
                               ),
                             ),
                     ),
@@ -510,21 +409,12 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.gutter,
-              AppSpace.s,
-              AppSpace.gutter,
-              AppSpace.s,
-            ),
+            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.s),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                ProgressButton(
-                  label: _editing ? 'Save' : 'Add budget',
-                  phase: _phase,
-                  onPressed: _save,
-                ),
+                ProgressButton(label: _editing ? 'Save' : 'Add budget', phase: _phase, onPressed: _save),
                 if (_editing) ...[
                   const SizedBox(height: AppSpace.xs),
                   TextButton(
@@ -550,17 +440,9 @@ class _Well extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.colors.bg,
-      borderRadius: BorderRadius.circular(AppRadii.row),
-    ),
+    decoration: BoxDecoration(color: context.colors.bg, borderRadius: BorderRadius.circular(AppRadii.row)),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.gutter,
-        AppSpace.gutter,
-        AppSpace.gutter,
-        AppSpace.xs,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.gutter, AppSpace.gutter, AppSpace.xs),
       child: child,
     ),
   );
@@ -569,12 +451,7 @@ class _Well extends StatelessWidget {
 /// Four-across grid of category tiles. The chosen one lifts and gets a ring;
 /// the press answers on touch-down.
 class _CategoryGrid extends StatelessWidget {
-  const _CategoryGrid({
-    required this.categories,
-    required this.selected,
-    required this.enabled,
-    required this.onPick,
-  });
+  const _CategoryGrid({required this.categories, required this.selected, required this.enabled, required this.onPick});
   final List<String> categories;
   final String selected;
   final bool enabled;
@@ -618,15 +495,8 @@ class _CategoryGrid extends StatelessWidget {
                               curve: Motion.settle,
                               padding: const EdgeInsets.all(3),
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(
-                                  52 * 0.32 + 3,
-                                ),
-                                border: Border.all(
-                                  color: s == selected
-                                      ? c.ink
-                                      : Colors.transparent,
-                                  width: 2,
-                                ),
+                                borderRadius: BorderRadius.circular(52 * 0.32 + 3),
+                                border: Border.all(color: s == selected ? c.ink : Colors.transparent, width: 2),
                               ),
                               child: CategoryTile(category: s, size: 46),
                             ),
@@ -638,9 +508,7 @@ class _CategoryGrid extends StatelessWidget {
                               categoryLabel(s),
                               style: t.bodySmall?.copyWith(
                                 color: s == selected ? c.ink : c.ink2,
-                                fontWeight: s == selected
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
+                                fontWeight: s == selected ? FontWeight.w600 : FontWeight.w400,
                               ),
                               maxLines: 1,
                             ),

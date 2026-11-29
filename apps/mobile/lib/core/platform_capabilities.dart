@@ -36,7 +36,9 @@ class PlatformCapabilities {
       screenOffLock = false;
 
   factory PlatformCapabilities.forPlatform(TargetPlatform platform) =>
-      platform == TargetPlatform.android ? const PlatformCapabilities.android() : const PlatformCapabilities.basic();
+      platform == TargetPlatform.android
+      ? const PlatformCapabilities.android()
+      : const PlatformCapabilities.basic();
 
   /// Bank SMS read on the phone.
   final bool smsCapture;
@@ -71,4 +73,6 @@ class PlatformCapabilities {
 
 /// Overridden in `main()` from the running platform. The default is the full Android set, so tests and previews keep
 /// every row.
-final platformCapabilitiesProvider = Provider<PlatformCapabilities>((ref) => const PlatformCapabilities.android());
+final platformCapabilitiesProvider = Provider<PlatformCapabilities>(
+  (ref) => const PlatformCapabilities.android(),
+);

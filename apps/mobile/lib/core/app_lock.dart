@@ -43,7 +43,10 @@ class LocalAuthAppAuth implements AppAuth {
   Future<AuthOutcome> authenticate(String reason) async {
     try {
       // Biometrics first, the device PIN / pattern as the fallback.
-      final ok = await _auth.authenticate(localizedReason: reason, persistAcrossBackgrounding: true);
+      final ok = await _auth.authenticate(
+        localizedReason: reason,
+        persistAcrossBackgrounding: true,
+      );
       return ok ? AuthOutcome.success : AuthOutcome.cancelled;
     } on LocalAuthException catch (e) {
       return switch (e.code) {
@@ -93,7 +96,9 @@ class AppLockController extends Notifier<bool> {
         final since = _away;
         _away = null;
         final delay = ref.read(appLockDelayProvider);
-        if (since != null && delay != lockOnScreenOff && at.difference(since) >= Duration(minutes: delay)) {
+        if (since != null &&
+            delay != lockOnScreenOff &&
+            at.difference(since) >= Duration(minutes: delay)) {
           state = true;
         }
       case AppLifecycleState.inactive:
@@ -105,11 +110,15 @@ class AppLockController extends Notifier<bool> {
   /// The screen went dark. Only matters for the "screen turns off" choice;
   /// the other choices count time spent out of the app.
   void onScreenOff() {
-    if (ref.read(appLockEnabledProvider) && ref.read(appLockDelayProvider) == lockOnScreenOff) state = true;
+    if (ref.read(appLockEnabledProvider) &&
+        ref.read(appLockDelayProvider) == lockOnScreenOff)
+      state = true;
   }
 
   void unlock() => state = false;
   void lock() => state = true;
 }
 
-final appLockedProvider = NotifierProvider<AppLockController, bool>(AppLockController.new);
+final appLockedProvider = NotifierProvider<AppLockController, bool>(
+  AppLockController.new,
+);

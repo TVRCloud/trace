@@ -14,7 +14,10 @@ import 'helpers/fake_native.dart';
 import 'helpers/harness.dart';
 
 Widget app() => ProviderScope(
-  overrides: [...defaultOverrides(FakeNative()), sessionProvider.overrideWith(() => Session(true))],
+  overrides: [
+    ...defaultOverrides(FakeNative()),
+    sessionProvider.overrideWith(() => Session(true)),
+  ],
   retry: (_, _) => null,
   child: const ExpenseCompanionApp(),
 );
@@ -34,15 +37,24 @@ Future<void> push(WidgetTester tester, String path) async {
 }
 
 /// Overview's Accounts section header (the tab bar has an Accounts label too).
-Finder get _accounts => find.descendant(of: find.byType(HomeScreen), matching: find.text('Accounts'));
+Finder get _accounts => find.descendant(
+  of: find.byType(HomeScreen),
+  matching: find.text('Accounts'),
+);
 
 void main() {
   group('Overview', () {
-    testWidgets('an expanded window puts the lists beside the money', (tester) async {
+    testWidgets('an expanded window puts the lists beside the money', (
+      tester,
+    ) async {
       await pumpApp(tester, const Size(1376, 1032));
       final latest = tester.getTopLeft(find.text('Latest transactions'));
       final accounts = tester.getTopLeft(_accounts);
-      expect(latest.dx, greaterThan(accounts.dx + 300), reason: 'the lists are a second column');
+      expect(
+        latest.dx,
+        greaterThan(accounts.dx + 300),
+        reason: 'the lists are a second column',
+      );
       expect(tester.takeException(), isNull);
     });
 
@@ -54,56 +66,81 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox());
       await pumpApp(tester, const Size(AppBreakpoints.expanded - 1, 1800));
-      expect(tester.getTopLeft(find.text('Latest transactions')).dx, tester.getTopLeft(_accounts).dx);
+      expect(
+        tester.getTopLeft(find.text('Latest transactions')).dx,
+        tester.getTopLeft(_accounts).dx,
+      );
     });
 
     for (final width in [840.0, 1032.0]) {
       for (final scale in [1.3, 2.0]) {
-        testWidgets('two columns at $width wide and $scale text do not overflow', (tester) async {
-          tester.platformDispatcher.textScaleFactorTestValue = scale;
-          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          await pumpApp(tester, Size(width, 1400));
-          expect(tester.takeException(), isNull);
-        });
+        testWidgets(
+          'two columns at $width wide and $scale text do not overflow',
+          (tester) async {
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
+            await pumpApp(tester, Size(width, 1400));
+            expect(tester.takeException(), isNull);
+          },
+        );
       }
     }
 
-    testWidgets('a medium window and a phone keep one column, in the old order', (tester) async {
-      for (final size in [const Size(700, 1800), const Size(390, 1800)]) {
-        await pumpApp(tester, size);
-        final latest = tester.getTopLeft(find.text('Latest transactions'));
-        final accounts = tester.getTopLeft(_accounts);
-        expect(latest.dx, accounts.dx);
-        expect(latest.dy, greaterThan(accounts.dy));
-        await tester.pumpWidget(const SizedBox());
-      }
-    });
+    testWidgets(
+      'a medium window and a phone keep one column, in the old order',
+      (tester) async {
+        for (final size in [const Size(700, 1800), const Size(390, 1800)]) {
+          await pumpApp(tester, size);
+          final latest = tester.getTopLeft(find.text('Latest transactions'));
+          final accounts = tester.getTopLeft(_accounts);
+          expect(latest.dx, accounts.dx);
+          expect(latest.dy, greaterThan(accounts.dy));
+          await tester.pumpWidget(const SizedBox());
+        }
+      },
+    );
   });
 
   group('Plan', () {
     Future<(double, double)> firstThree(WidgetTester tester, Size size) async {
       await pumpApp(tester, size);
       await push(tester, '/plan');
-      Finder onPlan(String text) => find.descendant(of: find.byType(PlanScreen), matching: find.text(text)).first;
-      return (tester.getTopLeft(onPlan('Accounts')).dy, tester.getTopLeft(onPlan('Budgets')).dy);
+      Finder onPlan(String text) => find
+          .descendant(of: find.byType(PlanScreen), matching: find.text(text))
+          .first;
+      return (
+        tester.getTopLeft(onPlan('Accounts')).dy,
+        tester.getTopLeft(onPlan('Credit cards')).dy,
+      );
     }
 
-    testWidgets('an expanded window shows three tiles in a row, a phone two', (tester) async {
-      // Accounts, Bank sync and Budgets are the first three tiles.
+    testWidgets('an expanded window shows three tiles in a row, a phone two', (
+      tester,
+    ) async {
+      // Accounts, Budgets and Credit cards are the three tiles; the first and the last are compared.
       final (a, b) = await firstThree(tester, const Size(1376, 1032));
       expect(a, b);
       await tester.pumpWidget(const SizedBox());
       final (pa, pb) = await firstThree(tester, const Size(390, 844));
-      expect(pb, greaterThan(pa), reason: 'the third tile starts the second row on a phone');
+      expect(
+        pb,
+        greaterThan(pa),
+        reason: 'the third tile starts the second row on a phone',
+      );
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('three tiles in a row fit at 1.3 text, the last size before one to a row', (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await firstThree(tester, const Size(1376, 1032));
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'three tiles in a row fit at 1.3 text, the last size before one to a row',
+      (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await firstThree(tester, const Size(1376, 1032));
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('the Plan page still finds all its sections', (tester) async {
       await pumpApp(tester, const Size(1376, 1032));
@@ -120,27 +157,36 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     }
 
-    testWidgets('an expanded window shows details beside the list, not in a sheet', (tester) async {
-      await openActivity(tester, const Size(1376, 1032));
-      expect(find.byKey(const Key('detailPane')), findsOneWidget);
-      expect(find.text('Pick a transaction'), findsOneWidget);
-      await tester.tap(find.text('Multiplex').first);
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('Pick a transaction'), findsNothing);
-      expect(find.text('Transaction'), findsOneWidget);
-      expect(
-        find.descendant(of: find.byKey(const Key('detailPane')), matching: find.byType(LedgerDetailSheet)),
-        findsOneWidget,
-      );
-      // The list is still there beside it.
-      expect(find.text('Nike Store With A Very Long Merchant Name'), findsWidgets);
-      // Done clears the pane, it does not pop the page.
-      await tester.tap(find.text('Done'));
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('Pick a transaction'), findsOneWidget);
-      expect(find.byKey(const Key('detailPane')), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'an expanded window shows details beside the list, not in a sheet',
+      (tester) async {
+        await openActivity(tester, const Size(1376, 1032));
+        expect(find.byKey(const Key('detailPane')), findsOneWidget);
+        expect(find.text('Pick a transaction'), findsOneWidget);
+        await tester.tap(find.text('Multiplex').first);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text('Pick a transaction'), findsNothing);
+        expect(find.text('Transaction'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('detailPane')),
+            matching: find.byType(LedgerDetailSheet),
+          ),
+          findsOneWidget,
+        );
+        // The list is still there beside it.
+        expect(
+          find.text('Nike Store With A Very Long Merchant Name'),
+          findsWidgets,
+        );
+        // Done clears the pane, it does not pop the page.
+        await tester.tap(find.text('Done'));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text('Pick a transaction'), findsOneWidget);
+        expect(find.byKey(const Key('detailPane')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('narrowing the window forgets the selection', (tester) async {
       await openActivity(tester, const Size(1376, 1032));
@@ -153,7 +199,11 @@ void main() {
       expect(find.byKey(const Key('detailPane')), findsNothing);
       usePhone(tester, logical: const Size(1376, 1032));
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('Pick a transaction'), findsOneWidget, reason: 'the old row does not come back');
+      expect(
+        find.text('Pick a transaction'),
+        findsOneWidget,
+        reason: 'the old row does not come back',
+      );
     });
 
     testWidgets('the pane fits at 2x text', (tester) async {
@@ -168,7 +218,9 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
     });
 
-    testWidgets('a medium window has no pane and opens the sheet', (tester) async {
+    testWidgets('a medium window has no pane and opens the sheet', (
+      tester,
+    ) async {
       await openActivity(tester, const Size(700, 1000));
       expect(find.byKey(const Key('detailPane')), findsNothing);
       await tester.tap(find.text('Multiplex').first);
@@ -180,11 +232,17 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('the pane has room beside the list at the smallest expanded width', (tester) async {
-      await openActivity(tester, const Size(AppBreakpoints.expanded, 900));
-      expect(tester.getSize(find.byKey(const Key('detailPane'))).width, AppLayout.detailPane);
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'the pane has room beside the list at the smallest expanded width',
+      (tester) async {
+        await openActivity(tester, const Size(AppBreakpoints.expanded, 900));
+        expect(
+          tester.getSize(find.byKey(const Key('detailPane'))).width,
+          AppLayout.detailPane,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('every tab and the pages pushed over them', () {
@@ -208,7 +266,9 @@ void main() {
         // Review overflows 6px under the test font on a plain phone too (the real font fits, see the rendered shots), and
         // Profile (the old Settings) at 320 wide is the known split-view wrap; both predate the wide layouts.
         final known = tab == 'Review' || (tab == 'Profile' && size.width < 340);
-        testWidgets('$tab has no overflow on $name', skip: known, (tester) async {
+        testWidgets('$tab has no overflow on $name', skip: known, (
+          tester,
+        ) async {
           await pumpApp(tester, size);
           if (path != null) {
             await push(tester, path);
@@ -225,11 +285,31 @@ void main() {
 
   group('pushed screens', () {
     const paths = [
-      '/plan/accounts', '/plan/analytics', '/plan/anomalies', '/plan/bills', '/plan/budgets', '/plan/cash',
-      '/plan/credit-cards', '/plan/envelopes', '/plan/forecast', '/plan/funds', '/plan/goals', '/plan/household',
-      '/plan/investments', '/plan/loans', '/plan/net-worth', '/plan/recurring', '/review/refunds',
-      '/plan/spend-limit', '/plan/subscriptions', '/plan/tax', '/plan/weekly-review', '/plan/notifications',
-      '/settings/data', '/settings/backup', '/settings/rules',
+      '/plan/accounts',
+      '/plan/analytics',
+      '/plan/anomalies',
+      '/plan/bills',
+      '/plan/budgets',
+      '/plan/cash',
+      '/plan/credit-cards',
+      '/plan/envelopes',
+      '/plan/forecast',
+      '/plan/funds',
+      '/plan/goals',
+      '/plan/household',
+      '/plan/investments',
+      '/plan/loans',
+      '/plan/net-worth',
+      '/plan/recurring',
+      '/review/refunds',
+      '/plan/spend-limit',
+      '/plan/subscriptions',
+      '/plan/tax',
+      '/plan/weekly-review',
+      '/plan/notifications',
+      '/settings/data',
+      '/settings/backup',
+      '/settings/rules',
     ];
     for (final (name, size) in [
       ('an iPad 13-inch on its side', const Size(1376, 1032)),
@@ -248,7 +328,9 @@ void main() {
     }
   });
 
-  testWidgets('a page can ask for a wider column than its class', (tester) async {
+  testWidgets('a page can ask for a wider column than its class', (
+    tester,
+  ) async {
     usePhone(tester, logical: const Size(1376, 1032));
     await tester.pumpWidget(
       harness(
@@ -261,6 +343,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byKey(const Key('probe'))).width, AppLayout.contentTwoColumn);
+    expect(
+      tester.getSize(find.byKey(const Key('probe'))).width,
+      AppLayout.contentTwoColumn,
+    );
   });
 }

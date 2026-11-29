@@ -1,7 +1,14 @@
 import 'capture_api.g.dart';
 
 export 'capture_api.g.dart'
-    show CaptureChannel, CaptureStatus, ChannelStatus, CredentialStatus, InstalledApp, OutboxEntry, AuthHeader;
+    show
+        CaptureChannel,
+        CaptureStatus,
+        ChannelStatus,
+        CredentialStatus,
+        InstalledApp,
+        OutboxEntry,
+        AuthHeader;
 
 /// Seam over the Pigeon host API so widgets and tests don't depend on the
 /// platform channel directly.
@@ -33,7 +40,8 @@ class PigeonCaptureNative implements CaptureNative {
   final CaptureHostApi _api;
 
   @override
-  Future<void> setCredentials(String serverUrl, String apiKey) => _api.setCredentials(serverUrl, apiKey);
+  Future<void> setCredentials(String serverUrl, String apiKey) =>
+      _api.setCredentials(serverUrl, apiKey);
   @override
   Future<void> clearCredentials() => _api.clearCredentials();
   @override
@@ -45,31 +53,37 @@ class PigeonCaptureNative implements CaptureNative {
   @override
   Future<List<OutboxEntry>> outboxLog(int limit) => _api.outboxLog(limit);
   @override
-  Future<void> toggleChannel(CaptureChannel channel, bool enabled) => _api.toggleChannel(channel, enabled);
+  Future<void> toggleChannel(CaptureChannel channel, bool enabled) =>
+      _api.toggleChannel(channel, enabled);
   @override
   Future<bool> requestSmsPermission() => _api.requestSmsPermission();
   @override
-  Future<void> openNotificationListenerSettings() => _api.openNotificationListenerSettings();
+  Future<void> openNotificationListenerSettings() =>
+      _api.openNotificationListenerSettings();
   @override
   Future<List<InstalledApp>> listInstalledApps() => _api.listInstalledApps();
   @override
   Future<List<String>> bankApps() => _api.bankApps();
   @override
-  Future<void> setBankApps(List<String> packageNames) => _api.setBankApps(packageNames);
+  Future<void> setBankApps(List<String> packageNames) =>
+      _api.setBankApps(packageNames);
   @override
   Future<List<String>> senderAllowlist() => _api.senderAllowlist();
   @override
-  Future<void> setSenderAllowlist(List<String> senders) => _api.setSenderAllowlist(senders);
+  Future<void> setSenderAllowlist(List<String> senders) =>
+      _api.setSenderAllowlist(senders);
   @override
   Future<bool> senderGenericEnabled() => _api.senderGenericEnabled();
   @override
-  Future<void> setSenderGenericEnabled(bool enabled) => _api.setSenderGenericEnabled(enabled);
+  Future<void> setSenderGenericEnabled(bool enabled) =>
+      _api.setSenderGenericEnabled(enabled);
   @override
   Future<String> encryptCache(String plain) => _api.encryptCache(plain);
   @override
   Future<String> decryptCache(String blob) => _api.decryptCache(blob);
   @override
-  Future<void> openBatteryOptimizationSettings() => _api.openBatteryOptimizationSettings();
+  Future<void> openBatteryOptimizationSettings() =>
+      _api.openBatteryOptimizationSettings();
   @override
   Future<void> syncNow() => _api.syncNow();
 }

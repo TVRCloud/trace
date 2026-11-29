@@ -67,8 +67,18 @@ class WidgetRefresherTest {
     private fun refresher() = WidgetRefresher(
         http, left, recent, month, marker, meta,
         placed = { placed }, currentCreds = { current }, redraw = { redraws++ }, onDeadKey = { deadKeys++ },
-        clock = { clock() }, zone = { ZoneOffset.UTC },
+        clock = { clock() }, zone = { ZoneOffset.UTC }, backendAvailable = true,
     )
+
+    @Test fun makesNoRequestWhileTraceHasNoRouteForIt() {
+        val off = WidgetRefresher(
+            http, left, recent, month, marker, meta,
+            placed = { placed }, currentCreds = { current }, redraw = {}, onDeadKey = {},
+            clock = { clock() }, zone = { ZoneOffset.UTC },
+        )
+        assertEquals(WidgetRefresher.Outcome.STOP, off.run(creds))
+        assertTrue(http.urls.isEmpty())
+    }
 
     private fun leftSnap() = (left.state() as? WidgetState.Data)?.snapshot
     private fun recentSnap() = (recent.state() as? SectionState.Data)?.value
@@ -303,7 +313,7 @@ class WidgetRefresherTest {
         val r = WidgetRefresher(
             switching, left, recent, month, marker, meta,
             placed = { placed }, currentCreds = { current }, redraw = {}, onDeadKey = {},
-            clock = { now }, zone = { ZoneOffset.UTC },
+            clock = { now }, zone = { ZoneOffset.UTC }, backendAvailable = true,
         )
         assertEquals(WidgetRefresher.Outcome.STOP, r.run(creds))
         assertNull(leftSnap())
@@ -330,7 +340,7 @@ class WidgetRefresherTest {
         val r = WidgetRefresher(
             http, left, recent, month, marker, meta,
             placed = { ids[minOf(n++, ids.size - 1)] }, currentCreds = { creds }, redraw = {}, onDeadKey = {},
-            clock = { now }, zone = { ZoneOffset.UTC },
+            clock = { now }, zone = { ZoneOffset.UTC }, backendAvailable = true,
         )
         r.run(creds)
         assertTrue(leftSnap() != null)

@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
+import '../../core/auth/session.dart';
+import '../../core/api/overview_api.dart' show OverviewBudgets;
 import '../../core/home.dart';
 import '../../core/platform_capabilities.dart';
 import '../../core/native/capture_native.dart';
@@ -25,18 +27,11 @@ import '../activity/ledger_row.dart';
 import '../settings/settings_screen.dart' show bankAppsCountProvider;
 import '../update/update_sheet.dart';
 import '../update/updated_toast.dart';
-import '../../core/spend_limit.dart';
-import '../../core/streak.dart';
 import '../../core/spend_trend.dart';
-import '../../core/budgets.dart';
-import '../../core/goals.dart';
-import '../../core/loans.dart';
 import '../../core/money.dart';
 import '../../shared/premium.dart';
 import '../plan/plan_figures.dart';
 import 'month_sheet.dart';
-import 'spend_limit_card.dart';
-import 'streak_widgets.dart';
 import 'account_card.dart';
 import 'overview_hero.dart';
 import 'spending_card.dart';
@@ -81,8 +76,6 @@ class HomeScreen extends ConsumerWidget {
     final status = ref.watch(captureStatusProvider);
     // One request (or the cached copy) feeds the whole screen.
     final home = ref.watch(homeProvider);
-    // Null while loading, on an error, with the setting off, or without a limit: the card just has no streak line.
-    final streak = ref.watch(streakVisibleProvider) ? ref.watch(streakProvider).value : null;
     final summary = home.whenData((d) => d.summary);
     final latest = home.whenData((d) => d.latest.take(homeRecentShown).toList());
     final hidden = ref.watch(balanceHiddenProvider);
@@ -90,7 +83,8 @@ class HomeScreen extends ConsumerWidget {
     final caps = ref.watch(platformCapabilitiesProvider);
     final toReview = home.value?.toReview ?? 0;
     final accountNames = {for (final a in summary.value?.accounts ?? const <Account>[]) a.id: a.name};
-    final first = summary.value?.userName?.trim().split(RegExp(r'\s+')).first;
+    final categories = home.value?.categories ?? const <Category>[];
+    final first = ref.watch(signedInUserProvider)?.name.trim().split(RegExp(r'\s+')).first;
 
     final stale = ref.watch(homeStaleProvider);
     final updated = ref.watch(homeUpdatedProvider);
@@ -125,24 +119,13 @@ class HomeScreen extends ConsumerWidget {
         ),
         _ => const Skeleton(height: 340, radius: AppRadii.xl),
       },
-      if (home.value case final h? when h.spendLimitSupport != SpendLimitSupport.unsupported) ...[
-        const SizedBox(height: AppSpace.m),
-        Entrance(
-          index: 1,
-          child: SpendLimitCard(
-            limit: h.spendLimit,
-            hidden: hidden,
-            streak: streak,
-            onStreakTap: streak == null ? null : () => showStreakSheet(context, streak),
-            // The limit is changed in Plan; Home only shows the gauge.
-            onTap: () => context.push('/plan/spend-limit'),
-          ),
-        ),
-      ],
       // Payments a message brought in that wait for a check. Adding is the round button beside the tabs.
       if (toReview > 0) ...[
         const SizedBox(height: AppSpace.m),
-        Entrance(index: 2, child: _ReviewCard(count: toReview, onTap: () => context.push('/review'))),
+        Entrance(
+          index: 2,
+          child: _ReviewCard(count: toReview, onTap: () => context.push('/review')),
+        ),
       ],
       // Setup steps are about capture; with no capture on this phone, connecting was the only one.
       if (caps.autoCapture)
@@ -167,7 +150,7 @@ class HomeScreen extends ConsumerWidget {
         _AccountTiles(accounts: s.accounts, hidden: hidden),
       ],
       const SectionHeader('Your plan'),
-      _PlanTiles(hidden: hidden),
+      _PlanTiles(hidden: hidden, budgets: home.value?.overview.budgets),
     ];
     final right = <Widget>[
       SectionHeader(
@@ -195,8 +178,9 @@ class HomeScreen extends ConsumerWidget {
                 LedgerRow(
                   key: ValueKey(t.id),
                   txn: t,
-                  accountName: accountNames[t.account],
-                  transferToName: t.transferTo == null ? null : accountNames[t.transferTo],
+                  category: categories.where((c) => c.id == t.categoryId).firstOrNull,
+                  accountName: accountNames[t.accountId],
+                  transferToName: t.toAccountId == null ? null : accountNames[t.toAccountId],
                   onTap: () => showLedgerDetail(context, t),
                 ),
             ],
@@ -344,10 +328,7 @@ class _ReviewCard extends StatelessWidget {
             alignment: Alignment.center,
             child: Pop(
               value: count,
-              child: Text(
-                count > 99 ? '99+' : '$count',
-                style: moneyStyle(context, size: 17, color: c.link),
-              ),
+              child: Text(count > 99 ? '99+' : '$count', style: moneyStyle(context, size: 17, color: c.link)),
             ),
           ),
           const SizedBox(width: AppSpace.m),
@@ -368,49 +349,30 @@ class _ReviewCard extends StatelessWidget {
   }
 }
 
-/// Four doors into Plan with a live figure on each: budgets, the goal closest to done, lent and borrowed, and the rest
-/// of Plan. Two by two; one column at large text. A figure that cannot load just leaves its plain line.
+/// Two doors into Plan: budgets with a live figure (from the overview), and the rest of Plan. Two by two; one column at large text. A figure that cannot load just leaves its plain line.
 class _PlanTiles extends ConsumerWidget {
-  const _PlanTiles({required this.hidden});
+  const _PlanTiles({required this.hidden, required this.budgets});
   final bool hidden;
+
+  /// This month's active budgets in total, from the overview; null while it loads.
+  final OverviewBudgets? budgets;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now();
     String money(int p) => hidden ? hiddenMoney() : formatRupees(p);
-    final budgets = BudgetTotals.of(ref.watch(budgetsProvider(DateTime(now.year, now.month))).value ?? const []);
-    final goal = nearestGoal(ref.watch(goalsProvider).value ?? const []);
-    final loans = ref.watch(loansProvider).value;
-    final lt = loans == null ? null : LoanTotals.of(loans);
+    final b = budgets;
+    final totals = b == null || b.limit <= 0 ? null : BudgetTotals(planned: b.limit, spent: b.spent);
     final tiles = [
       (
         icon: Icons.pie_chart_outline_rounded,
         color: RowColors.amber,
         title: 'Budgets',
-        line: budgets == null
+        line: totals == null
             ? 'Set a monthly budget'
-            : budgets.over
-            ? '${money(budgets.spent - budgets.planned)} over'
-            : '${money(budgets.left)} left',
+            : totals.over
+            ? '${money(totals.spent - totals.planned)} over'
+            : '${money(totals.left)} left',
         route: '/plan/budgets',
-      ),
-      (
-        icon: Icons.flag_outlined,
-        color: RowColors.teal,
-        title: 'Goals',
-        line: goal == null ? 'Save for something' : '${goal.name}, ${(goal.progress * 100).round()}%',
-        route: '/plan/goals',
-      ),
-      (
-        icon: Icons.handshake_outlined,
-        color: RowColors.purple,
-        title: 'Lent and borrowed',
-        line: lt == null || lt.open == 0
-            ? 'Kept person by person'
-            : lt.net >= 0
-            ? '${money(lt.net)} owed to you'
-            : 'You owe ${money(-lt.net)}',
-        route: '/plan/loans',
       ),
       (
         icon: Icons.grid_view_rounded,
@@ -438,7 +400,12 @@ class _PlanTiles extends ConsumerWidget {
               const SizedBox(height: AppSpace.m),
               Text(e.title, style: t.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 2),
-              Text(e.line, style: t.bodySmall?.copyWith(color: c.ink2), maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text(
+                e.line,
+                style: t.bodySmall?.copyWith(color: c.ink2),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         ),
@@ -551,9 +518,8 @@ class _ReconnectCard extends StatelessWidget {
     return InlineMessage(
       warn: true,
       icon: Icons.link_off,
-      message:
-          'Uploads are paused: the server rejected this phone\'s key. Captures are kept safely until you reconnect.',
-      action: FilledButton(onPressed: () => context.push('/connect?replace=1'), child: const Text('Reconnect')),
+      message: 'Uploads are paused: your session ended. Captures are kept safely until you sign in again.',
+      action: FilledButton(onPressed: () => context.push('/sign-in?again=1'), child: const Text('Sign in')),
     );
   }
 }

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
-import 'alerts_bell.dart';
 import 'profile_button.dart';
 import 'window_class.dart';
 
@@ -28,7 +27,6 @@ class LargeTitleScaffold extends StatefulWidget {
     this.onRefresh,
     this.controller,
     this.bottomBar,
-    this.showAlertsBell = true,
     this.maxContentWidth,
     this.showProfile = false,
     this.eager = false,
@@ -42,10 +40,6 @@ class LargeTitleScaffold extends StatefulWidget {
   final Future<void> Function()? onRefresh;
   final ScrollController? controller;
   final Widget? bottomBar;
-
-  /// The Alerts bell, always the last (right-most) button of the bar so it never moves between screens. On by
-  /// default; Profile and its pages, and Alerts itself, turn it off.
-  final bool showAlertsBell;
 
   /// Replaces the window class's column cap, for a page that lays out two columns on a wide window.
   final double? maxContentWidth;
@@ -161,7 +155,6 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
                 leading: widget.leading,
                 actions: [
                   ...widget.actions,
-                  if (widget.showAlertsBell) const AlertsBell(),
                   if (widget.showProfile) const ProfileButton(),
                 ],
                 top: top,

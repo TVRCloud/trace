@@ -8,7 +8,8 @@ import 'helpers/fixtures.dart';
 
 void main() {
   group('applyKeypad', () {
-    String type(String keys, [String start = '']) => keys.split('').fold(start, applyKeypad);
+    String type(String keys, [String start = '']) =>
+        keys.split('').fold(start, applyKeypad);
 
     test('digits, one decimal point, two decimals max', () {
       expect(type('250'), '250');
@@ -39,7 +40,12 @@ void main() {
     });
 
     test('consecutive items share a bucket', () {
-      final dates = [DateTime(2026, 9, 30, 9), DateTime(2026, 9, 30, 8), DateTime(2026, 9, 29), DateTime(2026, 9, 1)];
+      final dates = [
+        DateTime(2026, 9, 30, 9),
+        DateTime(2026, 9, 30, 8),
+        DateTime(2026, 9, 29),
+        DateTime(2026, 9, 1),
+      ];
       final g = groupByDay(dates, (d) => d, now: now);
       expect(g.map((x) => x.label), ['Today', 'Yesterday', '1 September']);
       expect(g.first.items.length, 2);
@@ -48,44 +54,94 @@ void main() {
 
   group('ActivityFeed', () {
     ProviderContainer make(TransactionFetcher f) {
-      final c = ProviderContainer(overrides: [transactionFetcherProvider.overrideWithValue(f)]);
+      final c = ProviderContainer(
+        overrides: [transactionFetcherProvider.overrideWithValue(f)],
+      );
       addTearDown(c.dispose);
       return c;
     }
 
     Future<void> settle() => Future<void>.delayed(Duration.zero);
 
-    test('loads, then pages until total is reached', () async {
-      final calls = <int>[];
-      final c = make(({required skip, required limit, type, accountId, search, category, dateFrom, dateTo}) async {
-        calls.add(skip);
-        final all = List.generate(45, (i) => {'_id': 't$i', 'account': 'a', 'type': 'expense', 'amount': 100, 'date': '2026-09-01T00:00:00Z'});
-        return TransactionPage.fromJson({'data': all.skip(skip).take(limit).toList(), 'total': all.length});
-      });
-      c.listen(activityFeedProvider, (_, _) {});
-      await settle();
-      expect(c.read(activityFeedProvider).items.length, 30);
-      expect(c.read(activityFeedProvider).hasMore, isTrue);
-      await c.read(activityFeedProvider.notifier).loadMore();
-      expect(c.read(activityFeedProvider).items.length, 45);
-      expect(c.read(activityFeedProvider).hasMore, isFalse);
-      await c.read(activityFeedProvider.notifier).loadMore();
-      expect(calls, [0, 30], reason: 'no fetch past the end');
-    });
+    test(
+      'loads, then pages with the cursor until there is no next page',
+      () async {
+        final cursors = <String?>[];
+        final c = make(({
+          cursor,
+          required limit,
+          type,
+          accountId,
+          search,
+          categoryId,
+          dateFrom,
+          dateTo,
+        }) async {
+          cursors.add(cursor);
+          final all = List.generate(
+            45,
+            (i) => {
+              'id': 't$i',
+              'accountId': 'a',
+              'type': 'expense',
+              'amount': 100,
+              'occurredAt': 1788000000000,
+              'localDate': '2026-09-01',
+            },
+          );
+          final start = cursor == null
+              ? 0
+              : all.indexWhere((m) => m['id'] == cursor) + 1;
+          final page = all.skip(start).take(limit).toList();
+          return TransactionPage.fromJson({
+            'items': page,
+            'nextCursor': start + page.length < all.length
+                ? page.last['id']
+                : null,
+          });
+        });
+        c.listen(activityFeedProvider, (_, _) {});
+        await settle();
+        expect(c.read(activityFeedProvider).items.length, 30);
+        expect(c.read(activityFeedProvider).hasMore, isTrue);
+        expect(c.read(activityFeedProvider).nextCursor, 't29');
+        await c.read(activityFeedProvider.notifier).loadMore();
+        expect(c.read(activityFeedProvider).items.length, 45);
+        expect(c.read(activityFeedProvider).hasMore, isFalse);
+        await c.read(activityFeedProvider.notifier).loadMore();
+        expect(cursors, [null, 't29'], reason: 'no fetch past the end');
+      },
+    );
 
-    test('a filter change restarts from page one and drops stale results', () async {
-      final c = make(fakeFetch);
-      c.listen(activityFeedProvider, (_, _) {});
-      await settle();
-      expect(c.read(activityFeedProvider).items.length, 5);
-      await c.read(activityFeedProvider.notifier).setFilter(const ActivityFilter(type: 'expense'));
-      final s = c.read(activityFeedProvider);
-      expect(s.items.map((t) => t.type).toSet(), {'expense'});
-      expect(s.filter.type, 'expense');
-    });
+    test(
+      'a filter change restarts from page one and drops stale results',
+      () async {
+        final c = make(fakeFetch);
+        c.listen(activityFeedProvider, (_, _) {});
+        await settle();
+        expect(c.read(activityFeedProvider).items.length, 5);
+        await c
+            .read(activityFeedProvider.notifier)
+            .setFilter(const ActivityFilter(type: 'expense'));
+        final s = c.read(activityFeedProvider);
+        expect(s.items.map((t) => t.type).toSet(), {'expense'});
+        expect(s.filter.type, 'expense');
+      },
+    );
 
     test('an error keeps the filter and clears loading', () async {
-      final c = make(({required skip, required limit, type, accountId, search, category, dateFrom, dateTo}) async => throw Exception('x'));
+      final c = make(
+        ({
+          cursor,
+          required limit,
+          type,
+          accountId,
+          search,
+          categoryId,
+          dateFrom,
+          dateTo,
+        }) async => throw Exception('x'),
+      );
       c.listen(activityFeedProvider, (_, _) {});
       await settle();
       final s = c.read(activityFeedProvider);
@@ -94,10 +150,11 @@ void main() {
     });
   });
 
-  test('ledger rows parse the raw ledger document', () {
+  test('transactions parse the Trace shape', () {
     final t = LedgerTransaction.fromJson(ledgerJson()[3]);
     expect(t.type, 'transfer');
     expect(t.source, 'manual');
-    expect(t.account, 'acc1');
+    expect(t.accountId, 'acc1');
+    expect(t.toAccountId, 'acc2');
   });
 }

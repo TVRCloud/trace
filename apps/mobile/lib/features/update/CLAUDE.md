@@ -8,14 +8,15 @@ Purpose: the in-app update UI (what is new, permission step, download, verify, i
 ## Talks to
 - Providers: `appUpdateProvider`, `currentBuildProvider`, `justUpdatedProvider` (`lib/core/update.dart`; `take()` gives the note once per run). Logic lives in `AppUpdate`, not here.
 - Native: Pigeon `UpdateHostApi` (`pigeons/update_api.dart`), Kotlin `update/UpdateInstaller.kt`.
-- Web API: `GET /api/integrations/app-update`, `GET /api/integrations/app-update/download`.
+- Trace API: `GET /api/app/update` (public) answers `{ latest: { version, build, notes, size, sha256, url, publishedAt } | null }`; `url` is a direct `github.com` asset link, so there is no signed-link step (`ReviewApi.latestRelease`, `lib/core/update_models.dart`).
 - The "Updated to version" note is a toast, never a card or a setting: it is cleared from storage when first read and `take()` hands it out once, so it cannot come back.
-- Opened from the Home banner and Settings > About > Check for updates.
+- Opened from the Home banner and Profile > About > Check for updates.
 
 ## Rules and gotchas
-- Nothing installs without the person pressing the button, and nothing runs when not connected.
-- Before the download button the sheet says why Android asks to allow installs and that the file is checked against a server fingerprint.
+- Nothing installs without the person pressing the button, and nothing runs when signed out.
+- Before the download button the sheet says why Android asks to allow installs and that the file is checked against the release's fingerprint (when GitHub reports one).
 - The sheet must fit at large text in every phase (tested).
+- The APK comes from the release `url` only if its host is `github.com` or `githubusercontent.com` (every redirect hop checked). A release with no `sha256` installs unverified (Android still checks the signing key).
 - Full flow, cleanup and security notes: `docs/updates.md`. This build must not go to Google Play.
 
 ## Tests
@@ -23,4 +24,4 @@ Purpose: the in-app update UI (what is new, permission step, download, verify, i
 - `docs/qa-matrix.md` row 68. Manual rows U1 to U10 are in `docs/updates.md`.
 
 ## Last changed
-PR #75 (update note is a toast); PR #73 (why install permission); PR #17 (in-app update).
+The Trace API flow (no backend token, no signed link); PR #75 (update note is a toast); PR #73 (why install permission); PR #17 (in-app update).

@@ -25,7 +25,9 @@ object UrlConnectionAlertsHttp : AlertsHttp {
             conn.readTimeout = 30_000
             conn.instanceFollowRedirects = false
             conn.setRequestProperty("Accept", "application/json")
-            conn.setRequestProperty("Authorization", authorization)
+            conn.setRequestProperty("Cookie", authorization)
+            conn.setRequestProperty("expo-origin", "trace://")
+            conn.setRequestProperty("x-trace-client", "android")
             val code = conn.responseCode
             val stream = if (code >= 400) conn.errorStream else conn.inputStream
             return HttpResult(code, stream?.bufferedReader()?.use { it.readText() }, conn.getHeaderField("Retry-After"))

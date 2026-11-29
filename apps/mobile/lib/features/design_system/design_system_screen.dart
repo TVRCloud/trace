@@ -11,7 +11,6 @@ import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../home/account_card.dart';
-import '../munshi/munshi_orb.dart';
 import '../home/spending_card.dart';
 
 final _light = buildTheme(Brightness.light);
@@ -46,7 +45,6 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
 
   Widget _page(BuildContext context, Brightness b) {
     return LargeTitleScaffold(
-      showAlertsBell: false,
       title: 'Design system',
       leading: RoundIconButton(icon: Icons.chevron_left_rounded, tooltip: 'Back', onPressed: () => context.pop()),
       children: [
@@ -96,14 +94,6 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
         _feedback(),
         const SectionHeader('Cards'),
         _cards(),
-        const SectionHeader('Munshi'),
-        const Wrap(
-          spacing: AppSpace.l,
-          children: [
-            MunshiOrb(listening: false, level: 0),
-            MunshiOrb(listening: true, level: 0.6),
-          ],
-        ),
         const SectionHeader('Motion'),
         const _MotionTokens(),
       ],
@@ -258,16 +248,16 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
         name: 'Travel card',
         type: 'credit_card',
         balance: -450000,
-        creditMeta: CreditMeta(network: 'visa', lastFourDigits: '4821', cardholderName: 'A. KUMAR'),
+        card: CardDetails(network: 'visa', lastFour: '4821', nameOnCard: 'A. KUMAR'),
       ),
       Account(
         id: '2',
         name: 'Rewards card',
         type: 'credit_card',
         balance: -120000,
-        creditMeta: CreditMeta(network: 'mastercard', lastFourDigits: '9034'),
+        card: CardDetails(network: 'mastercard', lastFour: '9034'),
       ),
-      Account(id: '3', name: 'HDFC Bank', type: 'bank', balance: 12345600, smsLastFour: ['1234']),
+      Account(id: '3', name: 'HDFC Bank', type: 'bank', balance: 12345600, matchDigits: ['1234']),
       Account(id: '4', name: 'Savings', type: 'savings', balance: 8450000),
       Account(id: '5', name: 'Cash', type: 'cash', balance: 250000),
       Account(id: '6', name: 'Wallet', type: 'wallet', balance: 82000),

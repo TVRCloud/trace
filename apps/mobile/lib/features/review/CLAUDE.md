@@ -1,35 +1,33 @@
 # Review
-Purpose: inbox for auto-captured transactions to confirm, fix or remove, and for captures the server could not match.
+Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix or remove, and messages Trace could not match to an account.
 
 ## Files
-- review_screen.dart: Review, a pushed page (`/review`, `DetailScaffold` with a back button; no longer a tab); "Needs review" and "Couldn't match" sections, swipe right to confirm, swipe left to remove, Confirm all, Undo snackbar.
-- review_widgets.dart: `SourceBanner`, `SourceChip`, `ReviewTxnTile`, `CaptureTile`, `FieldDiff`, `AlsoSeenIn`.
-- txn_review_sheet.dart: detail sheet for one unreviewed transaction (confirm, correct, void).
-- capture_resolve_sheet.dart: sheet for a queued capture (create, link, keep mine, use SMS, discard).
-- refund_widgets.dart: `RefundMatchCard` (a credit and the expense it probably refunds tied by a thread that draws itself in; Yes turns the thread green, Undo unlinks; used in the review sheet and on the Refunds screen), `RefundHint` (the same question in one line under an inbox row, Yes and No), `refundEffectLine`, `originalTitle`, `RefundOutcome`.
-- txn_form.dart: shared editable fields (`TxnDraft`, `TxnFields`) with keypad and balance preview, and `pickTxnDate` (date sheet also used by the add and edit sheets in `features/activity`).
+- review_screen.dart: Review, a pushed page (`/review`, `DetailScaffold` with a back button); "Needs review" and "Couldn't match" sections, swipe right to confirm, swipe left for "Not mine", Confirm all, Undo snackbar.
+- review_widgets.dart: `SourceBanner`, `SourceChip`, `ReviewTxnTile` (merchant, account and time, source chip), `CaptureTile` (merchant or sender, amount, the reason in words), `formatWhen`.
+- txn_review_sheet.dart: detail sheet for one captured payment: Looks right (confirm), or edit amount, type, account, category, date, merchant and Save and confirm (a `PATCH /api/transactions/{id}` then confirm); "Always do this for {merchant}" confirms with `remember: true`; Not mine and Duplicate delete the transaction (the list offers Undo).
+- capture_resolve_sheet.dart: sheet for a message that could not be matched: add it as a transaction (account, category, amount, merchant; the message's own time is used), match the digits next time, or discard it.
+- txn_form.dart: shared editable fields (`TxnDraft` with a `categoryId`, `TxnFields` with keypad, balance preview, a category picker over the person's own categories and an optional date row), and `pickTxnDate`.
+- refund_widgets.dart: the old refund cards; Trace has no refund matching and Review no longer uses them (kept only until the Refunds feature is removed).
 
 ## Talks to
-- Providers: `reviewInboxProvider`, `reviewApiProvider`, `accountsProvider`, `homeProvider`, `rulesApiProvider` (the "Always do this" rule).
-- Web API: `GET /api/integrations/review`, `GET /api/integrations/review/transactions/{id}`, `POST .../transactions/{id}/confirm`, `POST .../transactions/{id}/corrections`, `POST /api/integrations/review/captures/{id}/resolve`, `DELETE /api/integrations/review/captures/{id}`; refund matching: `refundSuggestion` on each `needsReview` item, `POST /api/integrations/refunds/{creditId}/confirm` and `/reject` (`lib/core/api/refunds_api.dart`, `lib/core/refunds.dart`). The list of suggestions is `lib/features/refunds/`.
+- Providers: `reviewInboxProvider` (`lib/core/providers.dart`), `reviewCountsProvider` (`lib/core/review.dart`), `categoriesProvider` (`lib/core/categories.dart`), `accountsProvider`, `homeProvider` (`setReviewCount`).
+- Models: `lib/core/api/review_models.dart` (`Inbox`, `InboxItem`, `InboxCapture`, `InboxCounts`, `captureReasonCopy`).
+- Trace API (`ReviewApi`): `GET /api/review`, `GET /api/review/counts`, `POST /api/review/transactions/{id}/confirm` `{remember}`, `POST /api/review/confirm-all`, `POST /api/review/captures/{id}/resolve`, `DELETE /api/review/captures/{id}`; corrections and removals are ordinary transaction calls: `PATCH`, `DELETE` and `POST .../restore` on `/api/transactions/{id}`; `GET /api/categories` for names.
 
 ## Rules and gotchas
-- A swipe does not send at once: the call waits until the Undo snackbar closes (`reviewUndoWindow`, 8 s). Undo needs no server-side undo.
+- A swipe does not send at once: the call waits until the Undo snackbar closes (`reviewUndoWindow`, 8 s), so a swipe's Undo needs no server call. A removal from the sheet is sent at once, and its Undo is `restoreCaptured` (`POST /transactions/{id}/restore`).
 - A swipe commits only past half the row width (`reviewSwipeThreshold = 0.5`).
-- One Idempotency-Key per action and body, kept in a map so a retry is applied once (`lib/core/api/idempotency.dart`).
-- "Not mine" sends a correction with `reason: 'not_a_transaction'`.
+- Trace has no idempotency keys: a create carries an id the app made (`resolveCapture` takes a UUIDv7 made once per sheet, so a retry cannot add it twice). Confirm, edit and remove are idempotent by nature.
+- An edit does not confirm by itself: the sheet PATCHes and then confirms. If the confirm fails after the edit, the item stays in the inbox with the new values.
+- Categories are rows with ids: the picker lists the live categories of the draft's type, and flipping Debit or Credit drops a category of the other kind.
+- Messages in another currency arrive with the amount in that currency's minor units, so the resolve sheet leaves the amount empty for the person to type.
+- The raw message text stays on the phone (ADR 0025) and no native call returns it yet, so Review shows parsed fields only (merchant, amount, channel, sender, time).
 - Source banner text must stay icon + words, never colour alone (`docs/architecture.md`, Outcome chips).
-- The original message next to the parsed fields is masked (`RawTextBlock(mask: true)`, `lib/core/mask.dart`): digit runs of 9 or more show the last four until Show full message.
-- Balance preview mirrors the backend's reverse-then-apply math (`lib/core/balance_preview.dart`).
-
-- A credit with a `refundSuggestion` shows `RefundHint` under its row and a `RefundMatchCard` in the review sheet. Yes sends `confirm` with the suggested expense, No sends `reject`; Undo of a yes is a `reject` (it unlinks and restores the category, and the credit is not suggested again). Each answer has its own Idempotency-Key (`RefundActions`), dropped once it succeeds so a later yes after an Undo is a new action. The actions hold the provider container, so a snackbar Undo works after the screen is gone.
-- `_MoreRefunds` links to `/review/refunds` when the server lists more suggestions than the inbox rows show; it shows nothing on an old server.
-- The ledger rows the server sends carry no refund fields, so a "refunded" badge on the original expense is not possible yet.
+- Balance preview mirrors the server's reverse-then-apply math (`lib/core/balance_preview.dart`).
 
 ## Tests
-- `test/refunds_test.dart` (the refund hint, the card and its states), `test/rules_test.dart` (the "Always do this" switch), `test/hardening_ui_test.dart` (masking), `test/screens_test.dart`, `test/ui_polish_test.dart` (swipe to confirm), `test/api_client_test.dart`, `test/labels_test.dart`.
+- `test/api_client_test.dart` (review group), `test/ui_polish_test.dart` (swipe to confirm), `test/screens_test.dart`, `test/hardening_ui_test.dart`.
 - `docs/qa-matrix.md` rows 22, 26, 27, 29 to 31, 43, 44, 58, 66, 105, 111.
 
 ## Last changed
-Ticket 194 (Review is a pushed page with a back button);
-PR for ticket 61 (the money sign in typed amounts and chart labels follows the base currency, `currencySymbol(baseCurrencyCode)`); Ticket 52 (refund matching); PR #73 (masked original message); PR #32 (longer Undo window, firmer swipe threshold).
+Trace Review (ADR 0025): the new inbox, confirm, correct as a transaction edit, remove with Undo, resolve and discard; refund matching, correction reasons and the original-message peek removed.

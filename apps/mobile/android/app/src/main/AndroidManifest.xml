@@ -13,13 +13,8 @@
     <!-- In-app updates (sideloaded builds only): lets the app hand a downloaded
          APK to Android's installer. Google Play does not allow this. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Munshi: asked at runtime only after the first tap on the orb (rationale sheet first). -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-feature android:name="android.hardware.microphone" android:required="false" />
-    <!-- mobile_scanner declares CAMERA; it is requested only when the user taps "Scan QR". -->
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
         android:label="Expense Companion"
@@ -50,22 +45,6 @@
             </intent-filter>
         </activity>
 
-        <!-- The Munshi widget's floating window. Not exported (only our own widget starts it, with an explicit
-             intent), its own task and out of Recents, transparent. -->
-        <activity
-            android:name=".MunshiQuickActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTask"
-            android:taskAffinity="com.trace.app.munshi"
-            android:theme="@style/QuickTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/QuickTheme" />
-        </activity>
 
         <!-- Disabled until the user turns SMS capture on in Settings
              (PackageManager.setComponentEnabledSetting). -->
@@ -98,19 +77,6 @@
             android:enabled="true"
             android:exported="false" />
 
-        <!-- The "Left today" home screen widget. It draws what the app saved (encrypted) and makes no requests.
-             Exported because the launcher binds to it; it accepts only the system's APPWIDGET_UPDATE. -->
-        <receiver
-            android:name=".widget.ExpenseWidgetProvider"
-            android:exported="true"
-            android:label="Left today">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/expense_widget_info" />
-        </receiver>
 
         <!-- Three more widgets, each its own receiver so the picker lists them apart. Same rules as above: they draw
              what the app saved (Quick add draws no numbers) and accept only the system's APPWIDGET_UPDATE. -->
@@ -126,17 +92,6 @@
                 android:resource="@xml/quick_add_widget_info" />
         </receiver>
 
-        <receiver
-            android:name=".widget.MunshiWidgetProvider"
-            android:exported="true"
-            android:label="@string/widget_munshi_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/munshi_widget_info" />
-        </receiver>
 
         <receiver
             android:name=".widget.RecentWidgetProvider"
@@ -156,22 +111,7 @@
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
 
-        <service
-            android:name=".widget.MonthWidgetService"
-            android:exported="false"
-            android:permission="android.permission.BIND_REMOTEVIEWS" />
 
-        <receiver
-            android:name=".widget.MonthWidgetProvider"
-            android:exported="true"
-            android:label="@string/widget_month_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/month_widget_info" />
-        </receiver>
 
         <receiver
             android:name=".capture.BootReceiver"

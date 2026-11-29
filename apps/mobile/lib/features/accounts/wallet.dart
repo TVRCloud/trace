@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/api/accounts_api.dart';
 import '../../core/api/models.dart';
 import '../../core/money.dart';
 import '../../shared/haptics.dart';
@@ -13,22 +11,8 @@ import '../../theme/tokens.dart';
 import '../home/account_card.dart';
 import 'account_style.dart';
 
-/// The card model the Home card art draws, built from a managed account.
-Account cardOf(ManagedAccount a) => Account(
-  id: a.id,
-  name: a.name,
-  type: a.type,
-  balance: a.balance,
-  currency: a.currency,
-  creditMeta: a.isCredit
-      ? CreditMeta(
-          network: a.card?.network,
-          lastFourDigits: a.card?.lastFourDigits,
-          cardholderName: a.card?.cardholderName,
-        )
-      : null,
-  smsLastFour: a.smsLastFour,
-);
+/// The card model the Home card art draws: the account itself (it carries the card details).
+Account cardOf(Account a) => a;
 
 /// A strip of full-width cards you swipe through, like a wallet. The card in
 /// the middle is full size, its neighbours sit back (smaller, dimmer) and
@@ -43,11 +27,11 @@ class WalletPager extends StatefulWidget {
     required this.onOpen,
     required this.onArchive,
   });
-  final List<ManagedAccount> accounts;
+  final List<Account> accounts;
   final bool hidden;
   final ValueChanged<int> onSelected;
-  final ValueChanged<ManagedAccount> onOpen;
-  final ValueChanged<ManagedAccount> onArchive;
+  final ValueChanged<Account> onOpen;
+  final ValueChanged<Account> onArchive;
 
   @override
   State<WalletPager> createState() => _WalletPagerState();
@@ -213,7 +197,7 @@ class WalletDetail extends StatelessWidget {
     this.onTransfer,
     this.share,
   });
-  final ManagedAccount account;
+  final Account account;
 
   /// This account's part of everything held in positive balances (0 to 1).
   final double? share;
@@ -246,7 +230,7 @@ class WalletDetail extends StatelessWidget {
         ? c.expense
         : (fraction >= 0.3 ? c.amber : c.income);
     String money(int p) => hidden ? '••••' : formatPaise(p);
-    final due = a.card?.paymentDueDay;
+    final due = a.card?.dueDay;
     return Slab(
       tint: accountRowColor(a),
       child: Column(
@@ -318,15 +302,6 @@ class WalletDetail extends StatelessWidget {
                   onPressed: onTransfer,
                   icon: const Icon(LucideIcons.arrowLeftRight, size: 16),
                   label: const Text('Transfer'),
-                ),
-              if (a.type == 'cash')
-                TextButton.icon(
-                  onPressed: () {
-                    Haptics.select();
-                    context.push('/plan/cash');
-                  },
-                  icon: const Icon(LucideIcons.banknote, size: 16),
-                  label: const Text('Cash details'),
                 ),
               TextButton.icon(
                 onPressed: onEdit,

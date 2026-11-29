@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/accounts.dart';
 import '../../core/home.dart';
 import '../../core/api/accounts_api.dart';
+import '../../core/api/models.dart';
 import '../../core/api/api_error.dart';
 import '../../core/money.dart';
-import '../../core/net_worth.dart';
+import '../../core/accounts_trend.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
@@ -21,6 +21,7 @@ import '../../shared/window_class.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'accounts_hero.dart';
+import 'account_order_sheet.dart';
 import 'account_sheet.dart';
 import 'account_style.dart';
 import 'wallet.dart';
@@ -39,10 +40,10 @@ class AccountsScreen extends ConsumerWidget {
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(managedAccountsProvider);
-    ref.invalidate(netWorthProvider);
+    ref.invalidate(accountsTrendProvider);
     await ref
         .read(managedAccountsProvider.future)
-        .catchError((_) => <ManagedAccount>[]);
+        .catchError((_) => <Account>[]);
   }
 
   @override
@@ -93,7 +94,7 @@ class AccountsScreen extends ConsumerWidget {
 
 class _Wallet extends ConsumerStatefulWidget {
   const _Wallet({required this.accounts, required this.hidden});
-  final List<ManagedAccount> accounts;
+  final List<Account> accounts;
   final bool hidden;
 
   @override
@@ -108,7 +109,7 @@ class _WalletState extends ConsumerState<_Wallet> {
   static const _twoColumns = 840.0;
   static const _heroWidth = 400.0;
 
-  Future<void> _archive(ManagedAccount a) async {
+  Future<void> _archive(Account a) async {
     final messenger = ScaffoldMessenger.of(context);
     final api = ref.read(accountsApiProvider);
     void refresh() {
@@ -118,11 +119,7 @@ class _WalletState extends ConsumerState<_Wallet> {
     }
 
     try {
-      await api.archive(
-        a.id,
-        idempotencyKey:
-            'archive-${a.id}-${DateTime.now().microsecondsSinceEpoch}',
-      );
+      await api.archive(a.id);
     } on ApiException catch (e) {
       Haptics.warn();
       messenger
@@ -141,11 +138,7 @@ class _WalletState extends ConsumerState<_Wallet> {
             label: 'Undo',
             onPressed: () async {
               try {
-                await api.restore(
-                  a.id,
-                  idempotencyKey:
-                      'restore-${a.id}-${DateTime.now().microsecondsSinceEpoch}',
-                );
+                await api.restore(a.id);
                 Haptics.success();
               } on ApiException catch (e) {
                 messenger.showSnackBar(SnackBar(content: Text(e.userMessage)));
@@ -157,7 +150,7 @@ class _WalletState extends ConsumerState<_Wallet> {
       );
   }
 
-  void _open(ManagedAccount a) {
+  void _open(Account a) {
     Haptics.select();
     showAccountSheet(context, account: a);
   }
@@ -274,7 +267,7 @@ class _WalletState extends ConsumerState<_Wallet> {
                 onArchive: () => _archive(a),
               ),
             _AddRow(
-              label: 'Add a card or loan',
+              label: 'Add a card',
               onTap: () => _add(type: 'credit_card'),
             ),
           ],
@@ -283,23 +276,22 @@ class _WalletState extends ConsumerState<_Wallet> {
       const SizedBox(height: AppSpace.l),
       staggered(
         3,
-        GroupedSection(
-          children: [
-            ListRow(
-              leading: const RowIcon(
-                LucideIcons.handCoins,
-                color: RowColors.indigo,
-              ),
-              title: 'Lent and borrowed',
-              subtitle: 'Money you lent or borrowed',
-              chevron: true,
-              onTap: () {
-                Haptics.select();
-                context.push('/plan/loans');
-              },
-            ),
-          ],
-        ),
+        active.length > 1
+            ? GroupedSection(
+                children: [
+                  ListRow(
+                    leading: const RowIcon(LucideIcons.arrowUpDown, color: RowColors.indigo),
+                    title: 'Change the order',
+                    subtitle: 'Choose which account comes first',
+                    chevron: true,
+                    onTap: () {
+                      Haptics.select();
+                      showAccountOrderSheet(context, active);
+                    },
+                  ),
+                ],
+              )
+            : const SizedBox.shrink(),
       ),
       if (archived.isNotEmpty) ...[
         const SizedBox(height: AppSpace.l),
@@ -352,28 +344,26 @@ class _WalletState extends ConsumerState<_Wallet> {
     );
   }
 
-  /// Net worth from the server when it has it; otherwise (an older server,
-  /// still loading, a failure) what the accounts add up to.
-  Widget _hero(List<ManagedAccount> active) {
-    final nw = ref.watch(netWorthProvider);
-    final range = ref.watch(netWorthRangeProvider);
-    final worth = nw.value;
-    final net = worth?.netWorth ?? active.fold<int>(0, (s, a) => s + a.balance);
+  /// Net worth from the live accounts; the trend line and range switch join once the trend has loaded.
+  Widget _hero(List<Account> active) {
+    final nw = ref.watch(accountsTrendProvider);
+    final range = ref.watch(trendRangeProvider);
+    final trend = nw.value;
+    final net = active.fold<int>(0, (s, a) => s + a.balance);
     return AccountsHero(
       net: net,
-      parts: worth != null ? splitFromWorth(worth) : splitFromAccounts(active),
+      parts: splitFromAccounts(active),
       hidden: widget.hidden,
-      worth: worth,
+      trend: trend,
       range: range,
-      reloading: worth != null && nw.isLoading,
-      onRange: (r) => ref.read(netWorthRangeProvider.notifier).pick(r),
-      onTap: () => context.push('/plan/net-worth'),
+      reloading: trend != null && nw.isLoading,
+      onRange: (r) => ref.read(trendRangeProvider.notifier).pick(r),
     );
   }
 
   Widget _archivedSection(
     BuildContext context,
-    List<ManagedAccount> archived, {
+    List<Account> archived, {
     bool forceOpen = false,
   }) {
     final t = Theme.of(context).textTheme;
@@ -496,7 +486,7 @@ class _AccountRow extends StatelessWidget {
     required this.onArchive,
     this.owed = false,
   });
-  final ManagedAccount account;
+  final Account account;
   final bool hidden;
   final bool owed;
   final VoidCallback onTap;
@@ -721,10 +711,7 @@ class _Failure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = error;
-    final old = e is ApiException && (e.status == 404 || e.code == 'NOT_FOUND');
-    final text = old
-        ? "This server can't manage accounts from the phone yet. Update the server, then try again."
-        : (e is ApiException ? e.userMessage : "Couldn't load your accounts.");
+    final text = e is ApiException ? e.plainMessage : "Couldn't load your accounts.";
     return InlineMessage(
       warn: true,
       message: text,

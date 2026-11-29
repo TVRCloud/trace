@@ -9,7 +9,7 @@ trace/
 ├── apps/                    Deployable things
 │   ├── api/                 Worker `api`: HTTP API, auth, cron jobs
 │   ├── web/                 Worker `app`: web app + /api forwarding
-│   └── mobile/              Expo Android app
+│   └── mobile/              Flutter Android app (own layout, see apps/mobile/docs; ADR 0026)
 ├── packages/                Code shared by apps (never deployed alone)
 │   ├── shared/              Zod schemas, money, ids, dates: no runtime deps on apps
 │   ├── db/                  Drizzle schema (D1 and the phone's SQLite)
@@ -115,12 +115,7 @@ Only create a folder when something goes in it.
 
 ### apps/mobile specifics
 
-- `app/` holds Expo Router routes only; anything else there would become a route. `_layout.tsx` = providers + `Stack.Protected` guards.
-- `theme/typography.ts` holds font family and type-scale helpers on top of `@trace/ui-tokens`.
-- Routes: `welcome`, `sign-up`, `sign-in`; signed in: `(tabs)/` with `index` (Overview), `activity` (Transactions), `accounts`; pushed over them: `review`, `plan`, `profile`, `alerts`; `new-entry` (sheet).
-- Shell: `components/navigation/` (tab shell, glass tab bar, side rail, New entry button, bar buttons, bar visibility), `components/layout/large-title-screen.tsx`.
-- Features today: `launch`, `splash`, `onboarding`, `auth`, `overview`, `transactions`, `accounts`, `review`, `plan`, `profile`, `alerts`, `entry` (most are placeholders until Phase 1).
-- Native modules (Phase 2: SMS and notification capture, Kotlin) go in `modules/` at the app root.
+The mobile app is Flutter ([ADR 0026](../adr/0026-flutter-android-app.md)) and keeps its own layout, rules and checklists in `apps/mobile/CLAUDE.md` and `apps/mobile/docs/` (feature map, design system, architecture). The TypeScript layers above apply to web only; lint ignores `apps/mobile`. Mobile calls the API through the Dart clients in `lib/core/api/`, which mirror the Hono routes by hand.
 
 ## Where new code goes
 
@@ -133,7 +128,7 @@ Only create a folder when something goes in it.
 | A colour, radius, spacing or font size | `packages/ui-tokens/src/index.ts`, then `pnpm --filter @trace/ui-tokens gen` ([design-system.md](design.md)) |
 | A form rule or error message used by web and mobile | `packages/shared/src/schemas/`, `packages/shared/src/auth-errors.ts` |
 | A web page | `apps/web/src/routes/` (URL, thin) + `apps/web/src/features/<feature>/components/` (UI) |
-| A mobile screen | `apps/mobile/src/app/` (route, thin) + `apps/mobile/src/features/<feature>/components/` |
+| A mobile screen | `apps/mobile/lib/features/<feature>/` (see `apps/mobile/docs/feature-map.md`) |
 | A reusable function | `features/<feature>/utils/` (one feature), `src/utils/` (one app), `packages/shared/src/` (web and mobile) |
 | A hook | `features/<feature>/hooks/` or `src/hooks/` (shared) |
 | A call to the API | `features/<feature>/api/` (TanStack Query options) |

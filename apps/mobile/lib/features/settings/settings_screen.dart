@@ -5,21 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/alerts.dart';
-import '../../core/api/api_error.dart';
-import '../../core/api/currencies_api.dart';
-import '../../core/api/idempotency.dart';
-import '../../core/currencies.dart';
+import '../../core/auth/session.dart';
 import '../../core/native/capture_native.dart';
 import '../../core/home.dart';
 import '../../core/platform_capabilities.dart';
-import '../../core/private_files.dart';
 import '../../core/app_lock.dart';
 import '../../core/prefs.dart';
-import '../../core/streak.dart';
 import '../../core/providers.dart';
 import '../../core/update.dart';
 import '../../core/version.dart';
-import '../../shared/account_reset.dart';
 import '../../shared/unsent_prompt.dart';
 import '../../shared/haptics.dart';
 import '../../core/api/models.dart';
@@ -30,7 +24,7 @@ import '../../shared/profile_button.dart';
 import '../../theme/app_theme.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
-import '../activity/currency_sheets.dart';
+import 'preference_rows.dart';
 import '../update/update_sheet.dart';
 
 /// Counts shown as row values; refreshed when a sub-screen closes.
@@ -75,106 +69,27 @@ class SettingsScreen extends ConsumerWidget {
     ref.read(outboxTickProvider.notifier).bump();
   }
 
-  Future<void> _disconnect(BuildContext context, WidgetRef ref) async {
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
     // Everything after the first await goes through this container and the things taken from it now: ending the
-    // session sends the router to Connect, which disposes this screen, and a `ref` must not be used after that.
+    // session sends the router to sign-in, which disposes this screen, and a `ref` must not be used after that.
     final container = ProviderScope.containerOf(context);
     final messenger = ScaffoldMessenger.of(context);
-    final native = container.read(captureNativeProvider);
-    final alertsController = container.read(alertsProvider.notifier);
-    final homeCache = container.read(homeCacheProvider);
     final ok = await resolveUnsent(
       context,
       ref,
-      title: 'Disconnect this phone?',
+      title: 'Sign out of Trace?',
       body:
-          'Capture turns off and the key is removed from this phone. Anything not yet sent is deleted from the phone. '
-          'Revoke the key in the web app if you no longer need it.',
-      action: 'Disconnect',
+          'Capture turns off and you are signed out on this phone. Anything not yet sent is deleted from the phone. '
+          'Your data stays safe in your account.',
+      action: 'Sign out',
     );
     if (!ok) return;
-    // No session first, and in the same breath the cached key header and the API client: from here nothing that
-    // watches the session asks the server again with the old key (the currency table bails out, the Activity feed
-    // does not load), however long the awaits below take.
-    // The phone still holds the key for these few awaits, so the auth source is told there is none (`disconnecting`):
-    // a request started now, by any screen, goes out with no key at all rather than with the old one.
-    container.read(disconnectingProvider.notifier).set(true);
-    container.read(sessionProvider.notifier).set(false);
-    container.invalidate(authSourceProvider);
-    container.invalidate(reviewApiProvider);
-    try {
-      await native.toggleChannel(CaptureChannel.sms, false);
-      await native.toggleChannel(CaptureChannel.notification, false);
-      await native.clearCredentials();
-      // Native stops its alert check with the key too; this makes the row and the phone agree. Never throws.
-      await alertsController.turnOff();
-    } on Object {
-      // The key is still on the phone: put the app back as it was, so both sides agree (connected, key in use),
-      // and say so. Capture may be off already; the person can turn it on again.
-      container.read(disconnectingProvider.notifier).set(false);
-      container.read(sessionProvider.notifier).set(true);
-      container.invalidate(authSourceProvider);
-      container.invalidate(reviewApiProvider);
+    // Order and failure path live in `endSession` (`lib/core/auth/session.dart`).
+    final done = await endSession(container);
+    if (!done) {
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text("Couldn't disconnect this phone. Try again. Capture may be switched off.")),
-        );
-      return;
-    }
-    // The key is gone from the phone: `header()` has nothing to hand out from here on anyway.
-    container.read(disconnectingProvider.notifier).set(false);
-    // Nothing from this account stays on the phone: the Home copy, then everything held in memory (lists, feeds,
-    // receipt photos, search history, the base currency and its table).
-    await homeCache.clear();
-    resetAccountData(container);
-    // Files made for sharing (CSV exports, backups, the share sheet's own copies) hold the account's data in plain
-    // sight in the cache folder: remove them with the account. A failure is logged (a count, never a name) and does
-    // not stop the Disconnect.
-    await container.read(privateFilesWiperProvider)();
-  }
-
-  /// The home currency: where every total is counted. It can be chosen until
-  /// the first amount is stored (the server then fixes it); after that the row
-  /// says why it cannot change. Hidden on a server without currencies.
-  Widget? _currencyRow(BuildContext context, WidgetRef ref) {
-    final table = ref.watch(currenciesProvider).value;
-    if (table == null) return null;
-    final change = table.canChangeBase && table.baseSupported && table.baseChoices.length > 1;
-    return ListRow(
-      leading: const RowIcon(Icons.currency_exchange_rounded, color: RowColors.teal),
-      title: 'Currency',
-      subtitle: !table.baseSupported
-          ? 'Not supported for amounts from the app yet'
-          : (change ? 'Totals are counted in this currency' : 'Fixed once you have money in the app'),
-      value: table.base,
-      chevron: change,
-      onTap: change ? () => _pickBase(context, ref, table) : null,
-    );
-  }
-
-  Future<void> _pickBase(BuildContext context, WidgetRef ref, CurrencyTable table) async {
-    final messenger = ScaffoldMessenger.of(context);
-    // Plain amounts are kept in hundredths, so only two-digit currencies can be the base one.
-    final choice = await showCurrencyPicker(
-      context,
-      table: table.withCurrencies(table.baseChoices),
-      selected: table.base,
-      title: 'Your currency',
-    );
-    final code = choice?.code;
-    if (code == null || code == table.base) return;
-    try {
-      await ref.read(currenciesApiProvider).setBase(code, idempotencyKey: newIdempotencyKey());
-      ref.invalidate(currenciesProvider);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Currency set to $code')));
-    } on ApiException catch (e) {
-      // The server refuses once any money is stored; its reason is shown.
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.userMessage)));
+        ..showSnackBar(const SnackBar(content: Text("Couldn't sign out of this phone. Try again. Capture may be switched off.")));
     }
   }
 
@@ -225,6 +140,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(captureStatusProvider).value;
     final creds = ref.watch(credentialStatusProvider).value;
+    final user = ref.watch(signedInUserProvider);
     final caps = ref.watch(platformCapabilitiesProvider);
     // The counts ask native for the bank apps and the SMS senders: only where capture exists.
     final apps = caps.notificationCapture ? ref.watch(bankAppsCountProvider) : null;
@@ -251,7 +167,6 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     return DetailScaffold(
-      showAlertsBell: false,
       title: 'Profile',
       children: [
         _ProfileHeader(status: status, creds: creds, captures: caps.autoCapture),
@@ -261,10 +176,10 @@ class SettingsScreen extends ConsumerWidget {
             child: InlineMessage(
               warn: true,
               icon: Icons.link_off,
-              message: 'The server rejected this key. Replace it to resume uploads.',
+              message: 'Your session ended. Sign in again to resume uploads.',
               action: FilledButton(
-                onPressed: () => _open(context, ref, '/connect?replace=1'),
-                child: const Text('Replace key'),
+                onPressed: () => _open(context, ref, '/sign-in?again=1'),
+                child: const Text('Sign in again'),
               ),
             ),
           ),
@@ -342,32 +257,6 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         GroupedSection(
-          header: 'Sources and rules',
-          children: [
-            ListRow(
-              leading: const RowIcon(Icons.account_balance_outlined, color: RowColors.indigo),
-              title: 'Bank sync',
-              subtitle: 'Pull transactions from your bank',
-              chevron: true,
-              onTap: () => _open(context, ref, '/settings/bank-sync'),
-            ),
-            ListRow(
-              leading: const RowIcon(Icons.auto_fix_high_rounded, color: RowColors.purple),
-              title: 'Categorise rules',
-              subtitle: 'Same merchant, same category, every time',
-              chevron: true,
-              onTap: () => _open(context, ref, '/settings/rules'),
-            ),
-            ListRow(
-              leading: const RowIcon(Icons.shield_outlined, color: RowColors.amber),
-              title: 'Unusual spending alerts',
-              subtitle: 'Large spends, double charges, category jumps',
-              chevron: true,
-              onTap: () => _open(context, ref, '/plan/anomalies'),
-            ),
-          ],
-        ),
-        GroupedSection(
           header: 'Appearance',
           children: [
             for (final (mode, label, icon, color) in [
@@ -392,33 +281,20 @@ class SettingsScreen extends ConsumerWidget {
         GroupedSection(
           header: 'Preferences',
           children: [
+            ...preferenceRows(context, ref),
             ListRow(
-              leading: const RowIcon(Icons.local_fire_department_rounded, color: RowColors.amber),
-              title: 'Show streak on Home',
-              subtitle: 'Days in a row within your spend limit',
-              trailing: Switch(
-                value: ref.watch(streakVisibleProvider),
-                onChanged: (v) {
-                  Haptics.select();
-                  ref.read(streakVisibleProvider.notifier).set(v);
-                },
-              ),
+              leading: const RowIcon(LucideIcons.shapes, color: RowColors.pink),
+              title: 'Categories',
+              subtitle: 'Add, rename or archive the categories you file spending under',
+              chevron: true,
+              onTap: () => _open(context, ref, '/settings/categories'),
             ),
-            ?_currencyRow(context, ref),
           ],
         ),
         GroupedSection(
           header: 'Privacy',
-          footer: 'The lock uses your phone\'s fingerprint, face or screen lock. The cover hides balances in the recent apps list. Munshi listens only after you tap the orb; the phone\'s speech service may send that audio to its maker unless an offline speech pack is installed.',
+          footer: 'The lock uses your phone\'s fingerprint, face or screen lock. The cover hides balances in the recent apps list.',
           children: [
-            ListRow(
-              leading: const RowIcon(LucideIcons.mic, color: RowColors.amber),
-              title: 'Munshi voice orb',
-              trailing: Switch(
-                value: ref.watch(munshiEnabledProvider),
-                onChanged: (v) => ref.read(munshiEnabledProvider.notifier).set(v),
-              ),
-            ),
             ListRow(
               leading: const RowIcon(Icons.fingerprint_rounded, color: RowColors.green),
               title: 'Lock the app',
@@ -476,46 +352,13 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
         GroupedSection(
-          header: 'Data and sharing',
+          header: 'Account',
           children: [
-            ListRow(
-              leading: const RowIcon(Icons.import_export_rounded, color: RowColors.teal),
-              title: 'Your data',
-              subtitle: 'Export to CSV, import a statement',
-              chevron: true,
-              onTap: () => _open(context, ref, '/settings/data'),
-            ),
-            ListRow(
-              leading: const RowIcon(Icons.lock_rounded, color: RowColors.indigo),
-              title: 'Backup and restore',
-              subtitle: 'An encrypted file only you can open',
-              chevron: true,
-              onTap: () => _open(context, ref, '/settings/backup'),
-            ),
-            ListRow(
-              leading: const RowIcon(Icons.group_rounded, color: RowColors.green),
-              title: 'Household',
-              subtitle: 'Share accounts with family',
-              chevron: true,
-              onTap: () => _open(context, ref, '/plan/household'),
-            ),
-          ],
-        ),
-        GroupedSection(
-          header: 'Connection',
-          children: [
-            ListRow(leading: const RowIcon(Icons.dns_rounded), title: 'Server', value: creds?.host ?? 'Not connected'),
-            ListRow(
-              leading: const RowIcon(Icons.key_rounded),
-              title: 'Key',
-              value: creds?.keyLast4 == null ? 'None' : '…${creds!.keyLast4}',
-            ),
-            ListRow(
-              leading: const RowIcon(Icons.swap_horiz_rounded),
-              title: 'Replace key',
-              chevron: true,
-              onTap: () => _open(context, ref, '/connect?replace=1'),
-            ),
+            ListRow(leading: const RowIcon(Icons.person_rounded), title: 'Name', value: user?.name ?? '—'),
+            ListRow(leading: const RowIcon(Icons.alternate_email_rounded), title: 'Email', value: user?.email ?? '—'),
+            if (user?.isAdmin ?? false)
+              ListRow(leading: const RowIcon(Icons.shield_rounded, color: RowColors.indigo), title: 'Role', value: 'Admin'),
+            ListRow(leading: const RowIcon(Icons.dns_rounded), title: 'Server', value: creds?.host ?? 'Not signed in'),
           ],
         ),
         GroupedSection(
@@ -537,7 +380,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpace.l),
         GroupedSection(
-          children: [ListRow(title: 'Disconnect', destructive: true, onTap: () => _disconnect(context, ref))],
+          children: [ListRow(title: 'Sign out', destructive: true, onTap: () => _signOut(context, ref))],
         ),
         const _VersionLine(),
       ],
@@ -578,11 +421,10 @@ class _ProfileHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final home = ref.watch(homeProvider).value;
-    final name = home?.summary.userName?.trim() ?? '';
+    final user = ref.watch(signedInUserProvider);
+    final name = (user?.name.trim().isNotEmpty ?? false) ? user!.name.trim() : (home?.summary.userName?.trim() ?? '');
     final accounts = home?.summary.accounts ?? const [];
     final hidden = ref.watch(balanceHiddenProvider);
-    // Only fetched while the person shows the streak; a broken streak (0) is left out, not shown as "0 days".
-    final streak = ref.watch(streakVisibleProvider) ? ref.watch(streakProvider).value : null;
     final (line, dot) = _status();
 
     return Padding(
@@ -605,11 +447,16 @@ class _ProfileHeader extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  creds?.host ?? 'Not connected',
+                  (user?.email.isNotEmpty ?? false) ? user!.email : (creds?.host ?? 'Not signed in'),
                   style: t.bodyMedium?.copyWith(color: c.ink2),
                   maxLines: big ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (user?.isAdmin ?? false)
+                  const Padding(
+                    padding: EdgeInsets.only(top: AppSpace.s),
+                    child: StatusPill(icon: Icons.shield_rounded, label: 'Admin'),
+                  ),
               ],
             );
             final figures = <Widget>[
@@ -634,19 +481,6 @@ class _ProfileHeader extends ConsumerWidget {
                   style: moneyStyle(context, size: 24, color: c.ink),
                 ),
               ),
-              if (streak != null && streak.current > 0)
-                _Figure(
-                  label: streak.current == 1 ? 'Day streak' : 'Days streak',
-                  semantics: '${streak.current} day streak',
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('${streak.current}', style: moneyStyle(context, size: 24, color: c.ink)),
-                      const SizedBox(width: AppSpace.xs),
-                      Icon(Icons.local_fire_department_rounded, size: 20, color: c.hero),
-                    ],
-                  ),
-                ),
             ];
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,

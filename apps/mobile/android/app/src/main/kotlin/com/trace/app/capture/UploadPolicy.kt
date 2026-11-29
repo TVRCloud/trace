@@ -7,17 +7,18 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Pure decision logic for one upload response, kept free of Android types so
- * it is unit-tested on the JVM.
+ * Pure decision logic for one `POST /api/captures/sync` response, kept free of Android types so it is unit-tested on
+ * the JVM.
  *
- *  - 2xx with success=true: ack. The server's ingest status is recorded and
- *    the encrypted text is wiped.
- *  - 401: stop everything, show "reconnect needed". Never retry a dead key.
- *  - 408 / 429 / 5xx / network error: retry. 429 honours retryAfterSeconds
- *    from the body or a Retry-After header, whichever is longer, and never
- *    shorter than the exponential backoff for this attempt.
- *  - Any other 4xx: permanent failure. The row is kept, marked failed, and
- *    not retried.
+ *  - 200 with `results`: one answer per item. created, queued and duplicate are acks (the server's outcome is
+ *    recorded and the encrypted text is wiped). rejected (the id belongs to another account) fails the row.
+ *  - 401: the session is gone. Stop everything, show "reconnect needed", keep every row.
+ *  - 403 / 408 / 429 / 5xx / network error / a 2xx that is not our shape: retry. 429 honours Retry-After, never
+ *    shorter than the exponential backoff for this attempt. 403 is retried rather than dropped: it means the request
+ *    was refused as a whole (origin check), not that the rows are bad.
+ *  - Any other 4xx (400 validation, 404, 409): permanent failure for the item. The row is kept, marked failed, and
+ *    not retried. A 400 on a batch is split by the runner so only the bad row fails.
+ *  - Error bodies are `{ code, message, issues? }` (ADR 0016).
  */
 object UploadPolicy {
 
@@ -33,6 +34,9 @@ object UploadPolicy {
         ) : Decision()
 
         data class Failed(val httpCode: Int, val errorCode: String?) : Decision()
+
+        /** A 200 answer: the decision for each item id the server mentioned (Ack or Failed). */
+        data class Results(val byId: Map<String, Decision>) : Decision()
         data object Reconnect : Decision()
         data class Retry(val delayMs: Long) : Decision()
     }
@@ -69,33 +73,30 @@ object UploadPolicy {
     ): Decision {
         val json = body?.let { runCatching { JSONObject(it) }.getOrNull() }
         return when {
-            httpCode in 200..299 -> {
-                val data = json?.optJSONObject("data")
-                if (json?.optBoolean("success", false) == true && data != null) {
-                    Decision.Ack(
-                        status = data.optString("status", "unknown"),
-                        reason = data.optStringOrNull("reason"),
-                        transactionId = data.optStringOrNull("transactionId") ?: data.optStringOrNull("id"),
-                        captureId = data.optStringOrNull("captureId"),
-                    )
-                } else {
-                    // 2xx but not our envelope (captive portal, proxy page).
-                    Decision.Retry(backoffMs(attempt))
-                }
-            }
+            httpCode in 200..299 -> parseResults(json) ?: Decision.Retry(backoffMs(attempt)) // captive portal, proxy page
             httpCode == 401 -> Decision.Reconnect
-            httpCode == 408 || httpCode == 429 || httpCode >= 500 -> {
-                val bodySeconds = json?.optJSONObject("error")?.let {
-                    if (it.has("retryAfterSeconds")) it.optLong("retryAfterSeconds", -1) else -1
-                } ?: -1
-                val fromBody = if (bodySeconds >= 0) bodySeconds * 1000 else null
-                val fromHeader = parseRetryAfterHeader(retryAfterHeader, nowMs)
-                val server = listOfNotNull(fromBody, fromHeader).maxOrNull()
+            httpCode == 403 || httpCode == 408 || httpCode == 429 || httpCode >= 500 -> {
+                val server = parseRetryAfterHeader(retryAfterHeader, nowMs)
                 Decision.Retry(retryDelayMs(attempt, server))
             }
-            httpCode in 400..499 -> Decision.Failed(httpCode, json?.optJSONObject("error")?.optStringOrNull("code"))
+            httpCode in 400..499 -> Decision.Failed(httpCode, json?.optStringOrNull("code"))
             else -> Decision.Retry(backoffMs(attempt))
         }
+    }
+
+    private fun parseResults(json: JSONObject?): Decision.Results? {
+        val arr = json?.optJSONArray("results") ?: return null
+        val map = HashMap<String, Decision>()
+        for (i in 0 until arr.length()) {
+            val r = arr.optJSONObject(i) ?: continue
+            val id = r.optStringOrNull("id") ?: continue
+            map[id] = when (val outcome = r.optStringOrNull("outcome")) {
+                "created", "queued", "duplicate" ->
+                    Decision.Ack(outcome, r.optStringOrNull("reason"), r.optStringOrNull("transactionId"), id)
+                else -> Decision.Failed(200, outcome ?: "rejected")
+            }
+        }
+        return Decision.Results(map)
     }
 
     private fun JSONObject.optStringOrNull(key: String): String? =

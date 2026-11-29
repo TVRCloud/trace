@@ -1,0 +1,477 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:trace_money/core/api/api_error.dart';
+import 'package:trace_money/core/api/categories_api.dart';
+import 'package:trace_money/core/api/models.dart';
+import 'package:trace_money/core/api/review_api.dart';
+import 'package:trace_money/core/api/settings_api.dart';
+import 'package:trace_money/core/categories.dart';
+import 'package:trace_money/core/category_style.dart';
+import 'package:trace_money/core/currencies.dart';
+import 'package:trace_money/core/money.dart';
+import 'package:trace_money/core/providers.dart';
+import 'package:trace_money/features/settings/categories_screen.dart';
+import 'package:trace_money/features/settings/preference_rows.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers/fake_native.dart';
+import 'helpers/fixtures.dart';
+import 'helpers/harness.dart';
+
+class _Adapter implements HttpClientAdapter {
+  _Adapter(this.handler);
+  final ({int status, Object? body}) Function(RequestOptions) handler;
+  final seen = <({RequestOptions options, Object? body})>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    Object? body;
+    if (requestStream != null) {
+      final bytes = await requestStream.expand((b) => b).toList();
+      body = bytes.isEmpty ? null : jsonDecode(utf8.decode(bytes));
+    }
+    seen.add((options: options, body: body));
+    final r = handler(options);
+    return ResponseBody.fromString(
+      jsonEncode(r.body),
+      r.status,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ReviewApi review(_Adapter a) => ReviewApi(
+  auth: FixedAuth('https://trace.example.com', 'session=abc'),
+  dio: Dio()..httpClientAdapter = a,
+);
+
+const _settings = {
+  'baseCurrency': 'INR',
+  'timezone': 'Asia/Kolkata',
+  'weekStartsOn': 1,
+  'currencyLocked': false,
+};
+
+class _FakeCategories extends CategoriesApi {
+  _FakeCategories(this.items)
+    : super(ReviewApi(auth: FixedAuth('https://x', 'c')));
+  List<Category> items;
+  final calls = <String>[];
+  Object? lastBody;
+
+  @override
+  Future<List<Category>> list() async => items;
+
+  @override
+  Future<Category> create({
+    required String kind,
+    required String name,
+    String icon = 'tag',
+    String color = 'graphite',
+    String? id,
+  }) async {
+    calls.add('create:$kind:$name:$icon:$color');
+    lastBody = id;
+    final made = Category(
+      id: 'new',
+      kind: kind,
+      name: name,
+      icon: icon,
+      color: color,
+    );
+    items = [...items, made];
+    return made;
+  }
+
+  @override
+  Future<Category> update(String id, Map<String, Object?> changes) async {
+    calls.add(
+      'update:$id:${changes.entries.map((e) => '${e.key}=${e.value}').join(',')}',
+    );
+    return items.firstWhere((c) => c.id == id);
+  }
+}
+
+class _Rows extends ConsumerWidget {
+  const _Rows();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      Scaffold(body: ListView(children: preferenceRows(context, ref)));
+}
+
+void main() {
+  group('categories', () {
+    test('list reads {categories}', () async {
+      final a = _Adapter((o) => (status: 200, body: categoriesJson()));
+      final all = await CategoriesApi(review(a)).list();
+      expect(a.seen.single.options.uri.path, '/api/categories');
+      expect(all.map((c) => c.name), ['Food', 'Groceries', 'Rent', 'Salary']);
+    });
+
+    test('create sends an app-made id, kind, name, icon and colour; update only what changed', () async {
+      final a = _Adapter(
+        (o) => (
+          status: 201,
+          body: (categoriesJson()['categories'] as List).first as Object,
+        ),
+      );
+      final api = CategoriesApi(review(a));
+      await api.create(
+        kind: 'expense',
+        name: ' Pets ',
+        icon: 'paw',
+        color: 'teal',
+        id: '0195f3a0-0000-7000-8000-000000000000',
+      );
+      expect(a.seen.last.options.method, 'POST');
+      expect(a.seen.last.body, {
+        'id': '0195f3a0-0000-7000-8000-000000000000',
+        'kind': 'expense',
+        'name': 'Pets',
+        'icon': 'paw',
+        'color': 'teal',
+      });
+      await api.update('cat-food', {'archived': true});
+      expect(a.seen.last.options.method, 'PATCH');
+      expect(a.seen.last.options.uri.path, '/api/categories/cat-food');
+      expect(a.seen.last.body, {'archived': true});
+    });
+
+    test('pickable keeps live categories of a kind in order; byId resolves archived ones too', () {
+      const all = [
+        Category(id: 'b', kind: 'expense', name: 'B', sortOrder: 1),
+        Category(id: 'a', kind: 'expense', name: 'A', sortOrder: 0),
+        Category(id: 'x', kind: 'expense', name: 'X', archivedAt: 5),
+        Category(id: 'i', kind: 'income', name: 'I'),
+      ];
+      expect(pickableCategories(all, 'expense').map((c) => c.id), ['a', 'b']);
+      expect(pickableCategories(all, 'income').map((c) => c.id), ['i']);
+      expect(categoryById(all, 'x')!.isArchived, isTrue);
+      expect(categoryById(all, null), isNull);
+    });
+
+    test('icon and colour keys draw as glyphs and row colours; unknown ones fall back', () {
+      expect(categoryIconOf('utensils'), Icons.restaurant_rounded);
+      expect(categoryIconOf('nope'), Icons.sell_rounded);
+      expect(rowColorOf('green'), isNot(rowColorOf('red')));
+      expect(categoryStyleOf(null).icon, Icons.receipt_long_rounded);
+      expect(
+        categoryStyleOf(
+          const Category(
+            id: 'c',
+            kind: 'expense',
+            name: 'Fuel',
+            icon: 'fuel',
+            color: 'blue',
+          ),
+        ).icon,
+        Icons.local_gas_station_rounded,
+      );
+    });
+  });
+
+  group('settings', () {
+    test('get and patch use /api/settings', () async {
+      final a = _Adapter(
+        (o) => (status: 200, body: {..._settings, 'baseCurrency': 'USD'}),
+      );
+      final api = SettingsApi(review(a));
+      final s = await api.get();
+      expect(a.seen.last.options.uri.path, '/api/settings');
+      expect(s.baseCurrency, 'USD');
+      await api.update({'weekStartsOn': 0});
+      expect(a.seen.last.options.method, 'PATCH');
+      expect(a.seen.last.body, {'weekStartsOn': 0});
+    });
+
+    test('a refused currency change is a 409 ApiException', () async {
+      final a = _Adapter(
+        (o) => (
+          status: 409,
+          body: {
+            'code': 'CONFLICT',
+            'message': 'Your currency is fixed once you have money in the app.',
+          },
+        ),
+      );
+      await expectLater(
+        SettingsApi(review(a)).update({'baseCurrency': 'USD'}),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', 409)),
+      );
+      expect(
+        isCurrencyLocked(
+          const ApiException(code: 'CONFLICT', message: '', status: 409),
+        ),
+        isTrue,
+      );
+    });
+
+    test('the loaded base currency makes the whole app count in it', () async {
+      addTearDown(() => useBaseCurrency('INR'));
+      final a = _Adapter(
+        (o) => (status: 200, body: {..._settings, 'baseCurrency': 'USD'}),
+      );
+      final c = ProviderContainer(
+        overrides: [
+          sessionProvider.overrideWith(() => Session(true)),
+          reviewApiProvider.overrideWithValue(review(a)),
+        ],
+      );
+      addTearDown(c.dispose);
+      final s = await c.read(settingsProvider.future);
+      expect(s!.baseCurrency, 'USD');
+      expect(baseCurrencyCode, 'USD');
+      expect(formatPaise(125050), r'$1,250.50');
+      expect(c.read(baseCurrencyProvider), 'USD');
+    });
+
+    test('signed out nothing is asked', () async {
+      final a = _Adapter((o) => (status: 200, body: _settings));
+      final c = ProviderContainer(
+        overrides: [reviewApiProvider.overrideWithValue(review(a))],
+      );
+      addTearDown(c.dispose);
+      expect(await c.read(settingsProvider.future), isNull);
+      expect(a.seen, isEmpty);
+    });
+
+    Future<_Adapter> pumpRows(
+      WidgetTester tester, {
+      bool locked = false,
+    }) async {
+      usePhone(tester, logical: const Size(400, 1200));
+      final a = _Adapter((o) {
+        if (o.method == 'PATCH')
+          return (
+            status: 200,
+            body: {
+              ..._settings,
+              ...?(jsonDecode(o.data is String ? o.data as String : '{}')
+                  as Map<String, Object?>?),
+              'currencyLocked': locked,
+            },
+          );
+        return (status: 200, body: {..._settings, 'currencyLocked': locked});
+      });
+      await tester.pumpWidget(
+        harness(
+          screen: const _Rows(),
+          brightness: Brightness.light,
+          native: FakeNative(),
+          extra: [
+            sessionProvider.overrideWith(() => Session(true)),
+            reviewApiProvider.overrideWithValue(review(a)),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      return a;
+    }
+
+    testWidgets('the rows show currency, time zone and week start from Trace', (
+      tester,
+    ) async {
+      await pumpRows(tester);
+      expect(find.text('Currency'), findsOneWidget);
+      expect(find.text('INR'), findsOneWidget);
+      expect(find.text('Kolkata (Asia)'), findsOneWidget);
+      expect(find.text('Monday'), findsOneWidget);
+    });
+
+    testWidgets('week start is picked from a sheet and saved with PATCH', (
+      tester,
+    ) async {
+      final a = await pumpRows(tester);
+      await tester.tap(find.text('Week starts on'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sunday'));
+      await tester.pumpAndSettle();
+      final patch = a.seen.where((r) => r.options.method == 'PATCH').single;
+      expect(patch.options.uri.path, '/api/settings');
+      expect(patch.body, {'weekStartsOn': 0});
+      expect(find.text('Week starts on Sunday'), findsOneWidget);
+    });
+
+    testWidgets('a locked currency is not tappable and says why', (
+      tester,
+    ) async {
+      final a = await pumpRows(tester, locked: true);
+      expect(find.text('Fixed once you have money in the app'), findsOneWidget);
+      await tester.tap(find.text('Currency'));
+      await tester.pumpAndSettle();
+      expect(a.seen.where((r) => r.options.method == 'PATCH'), isEmpty);
+    });
+
+    testWidgets('an unlocked currency can be changed', (tester) async {
+      final a = await pumpRows(tester);
+      await tester.tap(find.text('Currency'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('USD'));
+      await tester.pumpAndSettle();
+      expect(a.seen.where((r) => r.options.method == 'PATCH').single.body, {
+        'baseCurrency': 'USD',
+      });
+      addTearDown(() => useBaseCurrency('INR'));
+    });
+
+    test('week starts and time zone labels', () {
+      expect(weekStarts.map((w) => w.value), [1, 0, 6]);
+      expect(timeZoneLabel('Asia/Kolkata'), 'Kolkata (Asia)');
+      expect(timeZoneLabel('America/New_York'), 'New York (America)');
+      expect(timeZoneLabel('UTC'), 'UTC');
+      expect(currencyNames.keys, [
+        'INR',
+        'USD',
+        'EUR',
+        'GBP',
+        'JPY',
+        'CAD',
+        'AUD',
+      ]);
+    });
+  });
+
+  group('Categories screen', () {
+    Future<_FakeCategories> open(
+      WidgetTester tester, {
+      Brightness b = Brightness.light,
+      double scale = 1,
+    }) async {
+      usePhone(tester, logical: const Size(400, 1400));
+      final fake = _FakeCategories([
+        ...categoriesFixture,
+        const Category(
+          id: 'old',
+          kind: 'expense',
+          name: 'Old one',
+          archivedAt: 5,
+        ),
+      ]);
+      await tester.pumpWidget(
+        harness(
+          screen: const CategoriesScreen(),
+          brightness: b,
+          textScale: scale,
+          native: FakeNative(),
+          extra: [
+            categoriesApiProvider.overrideWithValue(fake),
+            categoriesProvider.overrideWith(
+              (ref) => ref.watch(categoriesApiProvider).list(),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      return fake;
+    }
+
+    testWidgets('lists spending and income apart, archived ones folded away', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(find.text('Spending'), findsOneWidget);
+      expect(find.text('Income'), findsOneWidget);
+      expect(find.text('Food'), findsOneWidget);
+      expect(find.text('Salary'), findsOneWidget);
+      expect(find.text('Old one'), findsNothing);
+      await tester.tap(find.text('Archived categories'));
+      await tester.pumpAndSettle();
+      expect(find.text('Old one'), findsOneWidget);
+    });
+
+    testWidgets(
+      'add: a name, icon and colour create a category with an app-made id',
+      (tester) async {
+        final fake = await open(tester);
+        await tester.tap(find.byTooltip('Add category'));
+        await tester.pumpAndSettle();
+        final add = find.widgetWithText(FilledButton, 'Add category');
+        expect(
+          tester.widget<FilledButton>(add).onPressed,
+          isNull,
+          reason: 'a name first',
+        );
+        await tester.enterText(find.byKey(const Key('categoryName')), 'Pets');
+        await tester.tap(find.bySemanticsLabel('paw'));
+        await tester.tap(find.bySemanticsLabel('Teal'));
+        await tester.pump();
+        await tester.tap(add);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(fake.calls, ['create:expense:Pets:paw:teal']);
+        expect(fake.lastBody, isA<String>());
+      },
+    );
+
+    testWidgets(
+      'edit sends only what changed; archive and restore patch archived',
+      (tester) async {
+        final fake = await open(tester);
+        await tester.tap(find.text('Food'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('categoryName')),
+          'Eating out',
+        );
+        await tester.pump();
+        await tester.tap(find.text('Save changes'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(fake.calls, ['update:cat-food:name=Eating out']);
+
+        await tester.tap(find.text('Food'));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Archive category'),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byType(CategoryForm),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.tap(find.text('Archive category'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(fake.calls.last, 'update:cat-food:archived=true');
+
+        await tester.tap(find.text('Archived categories'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Old one'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Restore category'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(fake.calls.last, 'update:old:archived=false');
+      },
+    );
+
+    for (final (b, scale) in variants) {
+      testWidgets('fits at ${scale}x text in ${b.name}', (tester) async {
+        await open(tester, b: b, scale: scale);
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byTooltip('Add category'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+}

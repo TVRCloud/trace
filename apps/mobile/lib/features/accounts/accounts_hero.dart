@@ -3,16 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/api/accounts_api.dart';
-import '../../core/api/net_worth_api.dart';
+import '../../core/api/models.dart';
+import '../../core/accounts_trend.dart';
 import '../../core/money.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
-import '../net_worth/net_worth_chart.dart' show chartBounds, chartXs;
-import '../net_worth/net_worth_screen.dart' show changeText;
 
 /// The kinds the split bar under the net worth figure is made of. Fixed
 /// order, so a part keeps its place and colour when the numbers move.
@@ -39,28 +37,8 @@ List<SplitPart> _parts(Map<SplitKind, int> sums) => [
     if ((sums[k] ?? 0) > 0) SplitPart(k, sums[k]!),
 ];
 
-/// The split from the server's net worth breakdown: bank, cash and wallets are
-/// cash and bank; savings; investment accounts and holdings are investments;
-/// everything else owned (things added by hand, money lent) is "other"; the
-/// liabilities total is owed.
-List<SplitPart> splitFromWorth(NetWorth w) {
-  final sums = <SplitKind, int>{};
-  for (final r in w.assetRows) {
-    final k = switch (r.key) {
-      'bank' || 'cash' || 'wallet' => SplitKind.cash,
-      'savings' => SplitKind.savings,
-      'investment' || 'holdings' => SplitKind.investments,
-      _ => SplitKind.other,
-    };
-    sums[k] = (sums[k] ?? 0) + math.max(0, r.amount);
-  }
-  sums[SplitKind.owed] = math.max(0, w.liabilities);
-  return _parts(sums);
-}
-
-/// The split from the accounts alone (an older server with no net worth
-/// route, or while it loads). Anything below zero is owed.
-List<SplitPart> splitFromAccounts(List<ManagedAccount> active) {
+/// The split from the live accounts: anything below zero is owed.
+List<SplitPart> splitFromAccounts(List<Account> active) {
   final sums = <SplitKind, int>{};
   for (final a in active) {
     final k = a.balance < 0
@@ -78,11 +56,10 @@ List<SplitPart> splitFromAccounts(List<ManagedAccount> active) {
 /// The Accounts hero, on the ledger page: what you own minus what you owe,
 /// counting up; the change over the picked range in words; a small trend line;
 /// the range switch; and a thin bar of what the figure is made of, with a
-/// legend that carries every amount in text. Tapping it opens Net worth.
+/// legend that carries every amount in text.
 ///
-/// [worth] is null when the server has no net worth (an older server) or it
-/// is still loading: the figure and split then come from the accounts and the
-/// trend, change and range switch are left out.
+/// [trend] is null while the trend loads or when it could not: the figure and split still come from the accounts
+/// and the trend, change and range switch are left out.
 class AccountsHero extends StatelessWidget {
   const AccountsHero({
     super.key,
@@ -91,35 +68,35 @@ class AccountsHero extends StatelessWidget {
     required this.hidden,
     required this.range,
     required this.onRange,
-    required this.onTap,
-    this.worth,
+    this.onTap,
+    this.trend,
     this.reloading = false,
   });
 
   final int net;
   final List<SplitPart> parts;
   final bool hidden;
-  final NetWorth? worth;
-  final NetWorthRange range;
-  final ValueChanged<NetWorthRange> onRange;
-  final VoidCallback onTap;
+  final NetWorthTrend? trend;
+  final TrendRange range;
+  final ValueChanged<TrendRange> onRange;
+  final VoidCallback? onTap;
 
   /// A new range is loading: the old figures stay, dimmed.
   final bool reloading;
 
   @override
   Widget build(BuildContext context) {
-    final w = worth;
+    final w = trend;
     final label = hidden ? 'Net worth hidden' : 'Net worth ${spokenPaise(net)}';
-    final change = w == null ? null : speakBaseSign(changeText(w.change, range, hidden: hidden));
+    final change = w == null ? null : speakBaseSign(changeText(w, range, hidden: hidden));
     return HeroCard(
       onTap: onTap,
-      semanticLabel: [label, ?change, 'Opens net worth'].join('. '),
+      semanticLabel: [label, ?change].join('. '),
       child: _Body(
         net: net,
         parts: parts,
         hidden: hidden,
-        worth: w,
+        trend: w,
         range: range,
         onRange: onRange,
         reloading: reloading,
@@ -133,7 +110,7 @@ class _Body extends StatelessWidget {
     required this.net,
     required this.parts,
     required this.hidden,
-    required this.worth,
+    required this.trend,
     required this.range,
     required this.onRange,
     required this.reloading,
@@ -141,9 +118,9 @@ class _Body extends StatelessWidget {
   final int net;
   final List<SplitPart> parts;
   final bool hidden;
-  final NetWorth? worth;
-  final NetWorthRange range;
-  final ValueChanged<NetWorthRange> onRange;
+  final NetWorthTrend? trend;
+  final TrendRange range;
+  final ValueChanged<TrendRange> onRange;
   final bool reloading;
 
   @override
@@ -152,7 +129,7 @@ class _Body extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final big = displayMoney(context, size: 48, color: net < 0 ? c.expense : c.ink);
-    final w = worth;
+    final w = trend;
     final mask = hiddenMoney();
 
     final figure = ExcludeSemantics(
@@ -175,28 +152,26 @@ class _Body extends StatelessWidget {
                   child: Text('Net worth', style: t.titleSmall?.copyWith(color: c.ink2)),
                 ),
               ),
-              // Says the page opens somewhere; the label stays plain.
-              Icon(LucideIcons.chevronRight, size: 18, color: c.ink3),
             ],
           ),
           const SizedBox(height: AppSpace.s),
           figure,
           const SizedBox(height: AppSpace.xs),
-          ExcludeSemantics(child: _Change(worth: w, range: range, hidden: hidden)),
-          if (w != null && w.history.length > 1) ...[
+          ExcludeSemantics(child: _Change(trend: w, range: range, hidden: hidden)),
+          if (w != null && w.hasLine) ...[
             const SizedBox(height: AppSpace.m),
             ExcludeSemantics(
               child: SizedBox(
                 height: 56,
-                child: _Sparkline(points: w.history, range: range, color: c.hero, glow: c.hero),
+                child: _Sparkline(trend: w, range: range, color: c.hero, glow: c.hero),
               ),
             ),
           ],
           if (w != null) ...[
             const SizedBox(height: AppSpace.m),
-            SegmentedPills<NetWorthRange>(
-              values: NetWorthRange.values,
-              labelOf: rangeLabel,
+            SegmentedPills<TrendRange>(
+              values: TrendRange.values,
+              labelOf: (r) => r.label,
               selected: range,
               onChanged: onRange,
             ),
@@ -216,27 +191,27 @@ class _Body extends StatelessWidget {
 /// "Up ₹12,300 (4.2%) in 90 days" with its direction as an icon too; "From
 /// your accounts" when there is no trend to tell.
 class _Change extends StatelessWidget {
-  const _Change({required this.worth, required this.range, required this.hidden});
-  final NetWorth? worth;
-  final NetWorthRange range;
+  const _Change({required this.trend, required this.range, required this.hidden});
+  final NetWorthTrend? trend;
+  final TrendRange range;
   final bool hidden;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final w = worth;
+    final w = trend;
     if (w == null) {
       return Text('From your accounts', style: t.bodyMedium?.copyWith(color: c.ink2));
     }
-    final flat = w.change.since == null || w.change.amount == 0;
-    final up = w.change.amount > 0;
+    final flat = w.since == null || w.change == 0;
+    final up = w.change > 0;
     final color = flat ? c.ink2 : (up ? c.income : c.expense);
     final icon = flat ? LucideIcons.minus : (up ? LucideIcons.trendingUp : LucideIcons.trendingDown);
     return AnimatedSwitcher(
       duration: Motion.of(context, Motion.fast),
       child: Row(
-        key: ValueKey('${range.query}-${w.change.amount}-$hidden'),
+        key: ValueKey('${range.name}-${w.change}-$hidden'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
@@ -246,7 +221,7 @@ class _Change extends StatelessWidget {
           const SizedBox(width: AppSpace.xs + 2),
           Expanded(
             child: Text(
-              changeText(w.change, range, hidden: hidden),
+              changeText(w, range, hidden: hidden),
               style: t.bodyMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
             ),
           ),
@@ -260,17 +235,17 @@ class _Change extends StatelessWidget {
 /// whenever the range or figures change. No axes: the full chart lives on
 /// Net worth.
 class _Sparkline extends StatelessWidget {
-  const _Sparkline({required this.points, required this.range, required this.color, required this.glow});
-  final List<NetWorthPoint> points;
-  final NetWorthRange range;
+  const _Sparkline({required this.trend, required this.range, required this.color, required this.glow});
+  final NetWorthTrend trend;
+  final TrendRange range;
   final Color color;
   final Color glow;
 
   @override
   Widget build(BuildContext context) {
-    final values = [for (final p in points) p.netWorth];
+    final values = trend.values;
     return TweenAnimationBuilder<double>(
-      key: ValueKey('${range.query}-${values.length}-${values.last}'),
+      key: ValueKey('${range.name}-${values.length}-${values.last}'),
       tween: Tween(begin: 0, end: 1),
       duration: Motion.of(context, const Duration(milliseconds: 900)),
       curve: Curves.easeOutCubic,
@@ -278,7 +253,7 @@ class _Sparkline extends StatelessWidget {
         size: Size.infinite,
         painter: _SparkPainter(
           values: values,
-          xs: chartXs([for (final p in points) p.date]),
+          xs: trendXs(trend.dates),
           reveal: reveal,
           color: color,
         ),
@@ -297,7 +272,7 @@ class _SparkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (values.length < 2) return;
-    final b = chartBounds(values);
+    final b = trendBounds(values);
     final span = math.max(1, b.max - b.min);
     // Room for the end dot's halo on the right and top.
     final w = size.width - 6;
@@ -349,13 +324,15 @@ class _SparkPainter extends CustomPainter {
   bool shouldRepaint(_SparkPainter old) => old.reveal != reveal || old.values != values || old.color != color;
 }
 
-/// The short label of a range on the hero's switch, so four fit on one line.
-String rangeLabel(NetWorthRange r) => switch (r) {
-  NetWorthRange.d30 => '1M',
-  NetWorthRange.d90 => '3M',
-  NetWorthRange.y1 => '1Y',
-  NetWorthRange.all => 'All',
-};
+/// What the change says in words: "Up ₹12,300 (4.2%) in 3 months". Direction is a word and an icon, never only a colour.
+String changeText(NetWorthTrend t, TrendRange range, {required bool hidden}) {
+  if (t.since == null) return 'Your trend starts with your first transaction.';
+  if (t.change == 0) return 'No change ${range.since}';
+  final dir = t.change > 0 ? 'Up' : 'Down';
+  final amount = hidden ? '••••' : formatRupees(t.change.abs());
+  final pct = t.percent == null ? '' : ' (${t.percent!.abs().toStringAsFixed(1)}%)';
+  return '$dir $amount$pct ${range.since}';
+}
 
 /// The colour of a part on the ledger page (drawn with the dark theme). The
 /// legend names every part with its amount, so colour is never the only key.

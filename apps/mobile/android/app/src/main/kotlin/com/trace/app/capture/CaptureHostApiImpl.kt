@@ -52,10 +52,10 @@ class CaptureHostApiImpl(
     private val isDebuggable: Boolean
         get() = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
-    override suspend fun setCredentials(serverUrl: String, apiKey: String) = withContext(Dispatchers.IO) {
+    override suspend fun setCredentials(serverUrl: String, apiKey: String /* the session cookie */) = withContext(Dispatchers.IO) {
         val url = ServerUrl.normalize(serverUrl, allowEmulatorCleartext = isDebuggable)
         val key = apiKey.trim()
-        require(ServerUrl.isValidKey(key)) { "That doesn't look like an Expense Tracker API key" }
+        require(ServerUrl.isValidSession(key)) { "That doesn't look like a Trace session" }
         // Unsent captures belong to the server they were captured for: never
         // hand them to a different one.
         graph.creds.get()?.let {
@@ -95,7 +95,7 @@ class CaptureHostApiImpl(
     }
 
     override suspend fun authHeader(): AuthHeader? = withContext(Dispatchers.IO) {
-        graph.creds.get()?.let { AuthHeader(baseUrl = it.baseUrl, authorization = "Bearer ${it.apiKey}") }
+        graph.creds.get()?.let { AuthHeader(baseUrl = it.baseUrl, authorization = it.apiKey) }
     }
 
     private fun smsGranted() =

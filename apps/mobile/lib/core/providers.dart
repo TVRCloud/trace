@@ -1,9 +1,14 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'api/accounts_api.dart';
 import 'api/api_error.dart';
 import 'api/models.dart';
 import 'api/review_api.dart';
+import 'api/transactions_api.dart';
+import 'api/review_models.dart';
 import 'native/capture_native.dart';
+import 'auth/session.dart';
 import 'prefs.dart';
 
 /// Overridden in main() (real Pigeon bridge) and in tests (fake).
@@ -12,7 +17,8 @@ final captureNativeProvider = Provider<CaptureNative>(
 );
 
 class NativeAuth implements AuthSource {
-  NativeAuth(this._native, {bool Function()? isDisconnecting}) : _isDisconnecting = isDisconnecting ?? (() => false);
+  NativeAuth(this._native, {bool Function()? isDisconnecting})
+    : _isDisconnecting = isDisconnecting ?? (() => false);
   final CaptureNative _native;
   final bool Function() _isDisconnecting;
 
@@ -52,16 +58,35 @@ class Disconnecting extends Notifier<bool> {
   void set(bool v) => state = v;
 }
 
-final disconnectingProvider = NotifierProvider<Disconnecting, bool>(Disconnecting.new);
+final disconnectingProvider = NotifierProvider<Disconnecting, bool>(
+  Disconnecting.new,
+);
 
 /// The credentials source shared by every API client (REST and realtime).
 final authSourceProvider = Provider<AuthSource>((ref) {
-  final auth = NativeAuth(ref.watch(captureNativeProvider), isDisconnecting: () => ref.read(disconnectingProvider));
+  final auth = NativeAuth(
+    ref.watch(captureNativeProvider),
+    isDisconnecting: () => ref.read(disconnectingProvider),
+  );
   ref.onDispose(auth.retire);
   return auth;
 });
 
-final reviewApiProvider = Provider<ReviewApi>((ref) => ReviewApi(auth: ref.watch(authSourceProvider)));
+/// Every API call goes through this client. A 401 means the session is gone (expired or revoked): the app root hears
+/// it through [unauthorizedTickProvider] and signs the person out.
+final reviewApiProvider = Provider<ReviewApi>((ref) {
+  final dio = Dio();
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onResponse: (res, handler) {
+        if (res.statusCode == 401 && ref.mounted)
+          ref.read(unauthorizedTickProvider.notifier).bump();
+        handler.next(res);
+      },
+    ),
+  );
+  return ReviewApi(auth: ref.watch(authSourceProvider), dio: dio);
+});
 
 /// Bumped whenever Kotlin reports an outbox change or the app resumes.
 class OutboxTick extends Notifier<int> {
@@ -87,11 +112,21 @@ final outboxLogProvider = FutureProvider<List<OutboxEntry>>((ref) async {
   return ref.watch(captureNativeProvider).outboxLog(30);
 });
 
-final accountsProvider = FutureProvider<List<Account>>((ref) => ref.watch(reviewApiProvider).accounts());
+/// The live (not archived) accounts in the person's order, for pickers and Home. The Accounts manager reads the
+/// full list (`managedAccountsProvider`).
+final accountsProvider = FutureProvider<List<Account>>((ref) async {
+  final all = await AccountsApi(ref.watch(reviewApiProvider)).list();
+  return [
+    for (final a in all)
+      if (!a.isArchived) a,
+  ];
+});
 
-final reviewInboxProvider = FutureProvider<ReviewInbox>((ref) => ref.watch(reviewApiProvider).inbox());
+final reviewInboxProvider = FutureProvider<Inbox>(
+  (ref) => ref.watch(reviewApiProvider).inbox(),
+);
 
-/// Whether the app has credentials; drives the router's Connect redirect.
+/// Whether the person is signed in; drives the router's redirect to the sign-in screen.
 class Session extends Notifier<bool> {
   Session([this._initial = false]);
   final bool _initial;
@@ -113,7 +148,9 @@ class SessionSettled extends Notifier<bool> {
   void settle() => state = true;
 }
 
-final sessionSettledProvider = NotifierProvider<SessionSettled, bool>(SessionSettled.new);
+final sessionSettledProvider = NotifierProvider<SessionSettled, bool>(
+  SessionSettled.new,
+);
 
 /// Whether the welcome tour has been seen (or skipped). main() overrides
 /// it with the saved value; the default is "seen" so tests and screens
@@ -126,74 +163,59 @@ class OnboardingDone extends Notifier<bool> {
   void set(bool done) => state = done;
 }
 
-final onboardingDoneProvider = NotifierProvider<OnboardingDone, bool>(OnboardingDone.new);
+final onboardingDoneProvider = NotifierProvider<OnboardingDone, bool>(
+  OnboardingDone.new,
+);
 
-/// Test seam for the Activity feed's page loads.
+/// Test seam for the Activity feed's page loads (keyset paging: [cursor] is the previous page's `nextCursor`).
 typedef TransactionFetcher = Future<TransactionPage> Function({
-  required int skip,
+  String? cursor,
   required int limit,
   String? type,
   String? accountId,
   String? search,
-  String? category,
+  String? categoryId,
   DateTime? dateFrom,
   DateTime? dateTo,
 });
 
 final transactionFetcherProvider = Provider<TransactionFetcher>((ref) {
-  final api = ref.watch(reviewApiProvider);
-  return ({required skip, required limit, type, accountId, search, category, dateFrom, dateTo}) => api.transactions(
-    skip: skip,
+  final api = TransactionsApi(ref.watch(reviewApiProvider));
+  return ({
+    cursor,
+    required limit,
+    type,
+    accountId,
+    search,
+    categoryId,
+    dateFrom,
+    dateTo,
+  }) => api.list(
+    cursor: cursor,
     limit: limit,
     type: type,
     accountId: accountId,
-    search: search,
-    category: category,
-    dateFrom: dateFrom,
-    dateTo: dateTo,
-  );
-});
-
-/// Page loads for a ledger filtered by one tag (`GET /transactions?tag=`).
-/// A separate seam from [transactionFetcherProvider], so that one keeps its
-/// shape for the places and tests that already use it.
-typedef TaggedTransactionFetcher = Future<TransactionPage> Function({
-  required int skip,
-  required int limit,
-  required String tag,
-  String? type,
-  String? accountId,
-  String? search,
-  String? category,
-  DateTime? dateFrom,
-  DateTime? dateTo,
-});
-
-final taggedTransactionFetcherProvider = Provider<TaggedTransactionFetcher>((ref) {
-  final api = ref.watch(reviewApiProvider);
-  return ({required skip, required limit, required tag, type, accountId, search, category, dateFrom, dateTo}) => api.transactions(
-    skip: skip,
-    limit: limit,
-    tag: tag,
-    type: type,
-    accountId: accountId,
-    search: search,
-    category: category,
-    dateFrom: dateFrom,
-    dateTo: dateTo,
+    q: search,
+    categoryId: categoryId,
+    from: dateFrom,
+    to: dateTo,
   );
 });
 
 /// Which slice of the ledger Activity shows.
 class ActivityFilter {
-  const ActivityFilter({this.type, this.accountId, this.search = '', this.category, this.dateFrom, this.dateTo, this.tag});
+  const ActivityFilter({
+    this.type,
+    this.accountId,
+    this.search = '',
+    this.categoryId,
+    this.dateFrom,
+    this.dateTo,
+  });
   final String? type;
   final String? accountId;
   final String search;
-  final String? category;
-
-  /// Only transactions with this tag.
-  final String? tag;
+  final String? categoryId;
 
   /// Inclusive local days.
   final DateTime? dateFrom;
@@ -201,24 +223,23 @@ class ActivityFilter {
 
   /// Filters set from the filter sheet (not type, account or search, which
   /// have their own controls).
-  bool get hasSheetFilters => category != null || dateFrom != null || dateTo != null || tag != null;
+  bool get hasSheetFilters =>
+      categoryId != null || dateFrom != null || dateTo != null;
 
   ActivityFilter copyWith({
     String? Function()? type,
     String? Function()? accountId,
     String? search,
-    String? Function()? category,
+    String? Function()? categoryId,
     DateTime? Function()? dateFrom,
     DateTime? Function()? dateTo,
-    String? Function()? tag,
   }) => ActivityFilter(
     type: type == null ? this.type : type(),
     accountId: accountId == null ? this.accountId : accountId(),
     search: search ?? this.search,
-    category: category == null ? this.category : category(),
+    categoryId: categoryId == null ? this.categoryId : categoryId(),
     dateFrom: dateFrom == null ? this.dateFrom : dateFrom(),
     dateTo: dateTo == null ? this.dateTo : dateTo(),
-    tag: tag == null ? this.tag : tag(),
   );
 }
 
@@ -226,22 +247,24 @@ class ActivityState {
   const ActivityState({
     this.filter = const ActivityFilter(),
     this.items = const [],
-    this.total = 0,
+    this.nextCursor,
     this.loading = true,
     this.loadingMore = false,
     this.error,
   });
   final ActivityFilter filter;
   final List<LedgerTransaction> items;
-  final int total;
+
+  /// Where the next page starts; null on the last page.
+  final String? nextCursor;
   final bool loading;
   final bool loadingMore;
   final Object? error;
 
-  bool get hasMore => items.length < total;
+  bool get hasMore => nextCursor != null;
 }
 
-/// Paginated, filterable ledger feed (read-only). A filter change restarts
+/// Paginated, filterable ledger feed (read-only), newest first with a keyset cursor. A filter change restarts
 /// from page one; stale responses from an older filter are dropped.
 class ActivityFeed extends Notifier<ActivityState> {
   static const pageSize = 30;
@@ -258,28 +281,49 @@ class ActivityFeed extends Notifier<ActivityState> {
     await refresh();
   }
 
-  /// [quiet] is for background refreshes (realtime): no loading flag, as
-  /// many rows as are already shown are re-read (so a long scroll does not
-  /// snap back), and a failure leaves the list as it is.
+  /// [quiet] is for background refreshes: no loading flag, as many rows as are already shown are re-read (so a
+  /// long scroll does not snap back), and a failure leaves the list as it is.
   Future<void> refresh({bool quiet = false}) async {
     final gen = ++_generation;
     final f = state.filter;
     final shown = state.items.length;
-    if (!quiet) state = ActivityState(filter: f, items: state.items, total: state.total);
+    if (!quiet)
+      state = ActivityState(
+        filter: f,
+        items: state.items,
+        nextCursor: state.nextCursor,
+      );
     try {
-      final page = await _fetch(f, 0, limit: quiet && shown > pageSize ? (shown > 100 ? 100 : shown) : pageSize);
+      final page = await _fetch(
+        f,
+        null,
+        limit: quiet && shown > pageSize
+            ? (shown > 100 ? 100 : shown)
+            : pageSize,
+      );
       if (gen != _generation) return;
-      state = ActivityState(filter: f, items: page.data, total: page.total, loading: false);
+      state = ActivityState(
+        filter: f,
+        items: page.items,
+        nextCursor: page.nextCursor,
+        loading: false,
+      );
     } catch (e) {
       if (gen != _generation) return;
       if (quiet) return;
-      // No key on the phone (after Disconnect, before Connect): the ledger is simply empty. No request went out, and
-      // there is no "not connected" error to flash while the screen is still on its way out.
+      // No session (after sign-out, before sign-in): the ledger is simply empty. No request went out, and there is
+      // no "not connected" error to flash while the screen is still on its way out.
       if (e is ApiException && e.code == 'NOT_CONNECTED') {
         state = ActivityState(filter: f, loading: false);
         return;
       }
-      state = ActivityState(filter: f, items: state.items, total: state.total, loading: false, error: e);
+      state = ActivityState(
+        filter: f,
+        items: state.items,
+        nextCursor: state.nextCursor,
+        loading: false,
+        error: e,
+      );
     }
   }
 
@@ -287,46 +331,55 @@ class ActivityFeed extends Notifier<ActivityState> {
     final s = state;
     if (s.loading || s.loadingMore || !s.hasMore || s.error != null) return;
     final gen = _generation;
-    state = ActivityState(filter: s.filter, items: s.items, total: s.total, loading: false, loadingMore: true);
+    state = ActivityState(
+      filter: s.filter,
+      items: s.items,
+      nextCursor: s.nextCursor,
+      loading: false,
+      loadingMore: true,
+    );
     try {
-      final page = await _fetch(s.filter, s.items.length);
+      final page = await _fetch(s.filter, s.nextCursor);
       if (gen != _generation) return;
-      state = ActivityState(filter: s.filter, items: [...s.items, ...page.data], total: page.total, loading: false);
+      state = ActivityState(
+        filter: s.filter,
+        items: [...s.items, ...page.items],
+        nextCursor: page.nextCursor,
+        loading: false,
+      );
     } catch (e) {
       if (gen != _generation) return;
-      state = ActivityState(filter: s.filter, items: s.items, total: s.total, loading: false, error: e);
+      state = ActivityState(
+        filter: s.filter,
+        items: s.items,
+        nextCursor: s.nextCursor,
+        loading: false,
+        error: e,
+      );
     }
   }
 
-  Future<TransactionPage> _fetch(ActivityFilter f, int skip, {int limit = pageSize}) {
-    final tag = f.tag;
-    if (tag != null) {
-      return ref.read(taggedTransactionFetcherProvider)(
-        skip: skip,
-        limit: limit,
-        tag: tag,
-        type: f.type,
-        accountId: f.accountId,
-        search: f.search,
-        category: f.category,
-        dateFrom: f.dateFrom,
-        dateTo: f.dateTo,
-      );
-    }
+  Future<TransactionPage> _fetch(
+    ActivityFilter f,
+    String? cursor, {
+    int limit = pageSize,
+  }) {
     return ref.read(transactionFetcherProvider)(
-      skip: skip,
+      cursor: cursor,
       limit: limit,
       type: f.type,
       accountId: f.accountId,
       search: f.search,
-      category: f.category,
+      categoryId: f.categoryId,
       dateFrom: f.dateFrom,
       dateTo: f.dateTo,
     );
   }
 }
 
-final activityFeedProvider = NotifierProvider<ActivityFeed, ActivityState>(ActivityFeed.new);
+final activityFeedProvider = NotifierProvider<ActivityFeed, ActivityState>(
+  ActivityFeed.new,
+);
 
 /// Home hero "hide balance" toggle. Starts from the "hide on open"
 /// preference, then lives for the app session.
@@ -336,7 +389,9 @@ class BalanceHidden extends Notifier<bool> {
   void toggle() => state = !state;
 }
 
-final balanceHiddenProvider = NotifierProvider<BalanceHidden, bool>(BalanceHidden.new);
+final balanceHiddenProvider = NotifierProvider<BalanceHidden, bool>(
+  BalanceHidden.new,
+);
 
 /// Activity's segment. Lives outside the screen so Home's "See all" can
 /// land on a specific one.
@@ -349,7 +404,8 @@ class ActivitySearchRequest extends Notifier<String?> {
   void set(String? v) => state = v;
 }
 
-final activitySearchRequestProvider = NotifierProvider<ActivitySearchRequest, String?>(ActivitySearchRequest.new);
+final activitySearchRequestProvider =
+    NotifierProvider<ActivitySearchRequest, String?>(ActivitySearchRequest.new);
 
 class ActivityTabState extends Notifier<ActivityTab> {
   @override
@@ -357,7 +413,9 @@ class ActivityTabState extends Notifier<ActivityTab> {
   void set(ActivityTab t) => state = t;
 }
 
-final activityTabProvider = NotifierProvider<ActivityTabState, ActivityTab>(ActivityTabState.new);
+final activityTabProvider = NotifierProvider<ActivityTabState, ActivityTab>(
+  ActivityTabState.new,
+);
 
 /// True while a manual "Sync now" is running (drives the spinning icon).
 class Syncing extends Notifier<bool> {

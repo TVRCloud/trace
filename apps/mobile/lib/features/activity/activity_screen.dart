@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
+import '../../core/categories.dart';
 import '../../core/category_style.dart';
 import '../../core/home.dart';
 import '../../core/money.dart';
@@ -22,7 +23,6 @@ import '../../theme/app_theme.dart';
 import '../../shared/window_class.dart';
 import '../../theme/tokens.dart';
 import '../home/capture_log.dart';
-import '../munshi/munshi_controller.dart';
 import 'add_transaction_sheet.dart';
 import 'filter_sheet.dart';
 import 'ledger_detail_sheet.dart';
@@ -186,6 +186,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     }
     final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
     final accountName = {for (final a in accounts) a.id: a.name};
+    final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
     final t = Theme.of(context).textTheme;
     final captures = tab == ActivityTab.captures;
 
@@ -193,6 +194,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final canCapture = ref.watch(platformCapabilitiesProvider).autoCapture;
     final toReview = ref.watch(homeProvider).value?.toReview ?? 0;
     final filter = feed.filter;
+    final filterCategory = categoryById(categories, filter.categoryId);
     final dateOn = filter.dateFrom != null && filter.dateTo != null;
     // At large text the search field needs the whole row; the date button joins the filter pills instead.
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
@@ -232,13 +234,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   suffixIcon: captures
                       ? null
                       : _search.text.isEmpty
-                      ? (ref.watch(munshiEnabledProvider)
-                            ? IconButton(
-                                tooltip: 'Ask Munshi',
-                                icon: const Icon(LucideIcons.mic),
-                                onPressed: () => ref.read(munshiProvider.notifier).open(),
-                              )
-                            : null)
+                      ? null
                       : IconButton(
                           tooltip: 'Clear search',
                           icon: const Icon(Icons.cancel_rounded),
@@ -282,9 +278,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 onTap: accounts.isEmpty ? null : () => _pickAccount(accounts),
               ),
               AccountPill(
-                icon: filter.category == null ? LucideIcons.shapes : categoryStyle(filter.category!).icon,
-                label: filter.category != null ? categoryLabel(filter.category!) : (filter.tag ?? 'Category'),
-                semanticsHint: 'Filter by category and tag',
+                icon: filterCategory == null ? LucideIcons.shapes : categoryStyleOf(filterCategory).icon,
+                label: filterCategory?.name ?? 'Category',
+                semanticsHint: 'Filter by category',
                 onTap: () => _openFilters(FilterSection.categories),
               ),
               if (large) dateButton,
@@ -306,19 +302,12 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 spacing: AppSpace.s,
                 runSpacing: AppSpace.xs,
                 children: [
-                  if (filter.category case final cat?)
+                  if (filterCategory case final cat?)
                     InputChip(
-                      avatar: Icon(categoryStyle(cat).icon, size: 18, color: categoryStyle(cat).color),
-                      label: Text(categoryLabel(cat)),
-                      onDeleted: () => _setFilter((f) => f.copyWith(category: () => null)),
-                      deleteButtonTooltipMessage: 'Remove ${categoryLabel(cat)} filter',
-                    ),
-                  if (filter.tag case final tag?)
-                    InputChip(
-                      avatar: const Icon(Icons.sell_outlined, size: 18),
-                      label: Text(tag),
-                      onDeleted: () => _setFilter((f) => f.copyWith(tag: () => null)),
-                      deleteButtonTooltipMessage: 'Remove tag $tag filter',
+                      avatar: Icon(categoryStyleOf(cat).icon, size: 18, color: categoryStyleOf(cat).color),
+                      label: Text(cat.name),
+                      onDeleted: () => _setFilter((f) => f.copyWith(categoryId: () => null)),
+                      deleteButtonTooltipMessage: 'Remove ${cat.name} filter',
                     ),
                   if (filter.dateFrom case final from? when filter.dateTo != null)
                     InputChip(
@@ -363,7 +352,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             _ => const _RowsSkeleton(),
           }
         else
-          ..._feed(context, feed, accountName, t),
+          ..._feed(context, feed, accountName, categories, t),
       ],
     );
     // The pane shows the loaded copy of the row. When the row is gone (another filter, a delete elsewhere) or the pane is
@@ -434,7 +423,13 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     return formatSignedPaise(net.abs(), isCredit: net > 0);
   }
 
-  List<Widget> _feed(BuildContext context, ActivityState feed, Map<String, String> accountName, TextTheme t) {
+  List<Widget> _feed(
+    BuildContext context,
+    ActivityState feed,
+    Map<String, String> accountName,
+    List<Category> categories,
+    TextTheme t,
+  ) {
     if (feed.loading && feed.items.isEmpty) return const [_RowsSkeleton()];
     if (feed.error != null && feed.items.isEmpty) {
       final e = feed.error;
@@ -478,7 +473,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       ];
     }
     return [
-      for (final (n, d) in groupByDay(feed.items, (x) => x.date).indexed)
+      for (final (n, d) in groupByDay(feed.items, (x) => DateTime.parse(x.localDate)).indexed)
         Entrance(
           key: ValueKey('day-${d.label}'),
           index: n,
@@ -493,10 +488,11 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     LedgerRow(
                       key: ValueKey(txn.id),
                       txn: txn,
+                      category: categoryById(categories, txn.categoryId),
                       accountName: feed.filter.accountId == null || txn.type == 'transfer'
-                          ? accountName[txn.account]
+                          ? accountName[txn.accountId]
                           : null,
-                      transferToName: txn.transferTo == null ? null : accountName[txn.transferTo],
+                      transferToName: txn.toAccountId == null ? null : accountName[txn.toAccountId],
                       highlight: feed.filter.search,
                       onTap: () => _open(context, txn, wide: windowClassOf(context) == WindowClass.expanded),
                     ),

@@ -7,46 +7,18 @@ import 'core/platform_capabilities.dart';
 import 'core/providers.dart';
 import 'features/activity/activity_screen.dart';
 import 'features/accounts/accounts_screen.dart';
-import 'features/backup/backup_screen.dart';
-import 'features/connect/connect_screen.dart';
+import 'features/auth/auth_screen.dart';
 import 'features/design_system/design_system_screen.dart';
-import 'features/connect/scan_screen.dart';
 import 'features/credit_cards/card_detail_screen.dart';
 import 'features/credit_cards/credit_cards_screen.dart';
-import 'features/goals/goals_screen.dart';
-import 'features/anomalies/anomalies_screen.dart';
-import 'features/notifications/notifications_screen.dart';
-import 'features/home/spend_limit_screen.dart';
-import 'features/bills/bills_screen.dart';
-import 'features/weekly_review/weekly_review_screen.dart';
-import 'features/cash/cash_screen.dart';
-import 'features/forecast/forecast_screen.dart';
-import 'features/investments/investments_screen.dart';
-import 'features/net_worth/net_worth_screen.dart';
-import 'features/household/household_screen.dart';
-import 'features/household/shared_household_screen.dart';
-import 'features/tax/tax_screen.dart';
-import 'features/loans/loans_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/budgets/budgets_screen.dart';
-import 'features/envelopes/envelopes_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
-import 'features/analytics/analytics_screen.dart';
 import 'features/plan/plan_screen.dart';
-import 'features/sinking_funds/sinking_funds_screen.dart';
-import 'features/subscriptions/subscriptions_screen.dart';
-import 'features/recurring/recurring_detail_screen.dart';
-import 'features/recurring/recurring_screen.dart';
-import 'features/refunds/refunds_screen.dart';
 import 'features/review/review_screen.dart';
-import 'features/bank_sync/bank_sync_screen.dart';
-import 'features/bank_sync/consent_detail_screen.dart';
-import 'features/rules/rules_screen.dart';
-import 'features/data/data_screen.dart';
-import 'features/data/export_screen.dart';
-import 'features/data/import_screen.dart';
 import 'features/settings/bank_apps_screen.dart';
 import 'features/settings/battery_screen.dart';
+import 'features/settings/categories_screen.dart';
 import 'features/settings/check_capture_screen.dart';
 import 'features/settings/rationale_screen.dart';
 import 'features/settings/sender_allowlist_screen.dart';
@@ -87,37 +59,43 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/home',
     refreshListenable: refresh,
     redirect: (context, state) {
-      final connected = ref.read(sessionProvider);
+      final signedIn = ref.read(sessionProvider);
       final seenTour = ref.read(onboardingDoneProvider);
       final loc = state.matchedLocation;
-      final atConnect = loc.startsWith('/connect');
+      final atAuth = loc == '/sign-in' || loc == '/sign-up';
       final atWelcome = loc == '/welcome';
       // The style guide is a developer tool: reachable in debug builds only.
       if (kDebugMode && loc == '/design-system') return null;
       // Lands on Overview: Profile is pushed over the tabs, so a redirect straight to it would leave no tabs under it.
-      if (connected && !_phoneCanOpen(loc, ref.read(platformCapabilitiesProvider))) return '/home';
+      if (signedIn && !_phoneCanOpen(loc, ref.read(platformCapabilitiesProvider))) return '/home';
       // Accounts became a tab; an old link to the Plan page lands there.
-      if (connected && loc == '/plan/accounts') return '/accounts';
-      if (connected) {
+      if (signedIn && loc == '/plan/accounts') return '/accounts';
+      if (signedIn) {
         if (atWelcome) return '/home';
-        // Session resolved late at startup (see main): leave first-run Connect.
-        if (loc == '/connect' && state.uri.queryParameters['replace'] != '1') return '/home';
+        // Signed in: the auth screens are not for you, unless asked to sign in again (`?again=1`, from a rejected session).
+        if (atAuth && state.uri.queryParameters['again'] != '1') return '/home';
         return null;
       }
-      // First run: the welcome tour, once, then Connect.
+      // First run: the welcome tour, once, then sign in or create an account.
       if (!seenTour) return atWelcome ? null : '/welcome';
-      if (atWelcome) return '/connect';
-      return atConnect ? null : '/connect';
+      if (atWelcome) return '/sign-in';
+      return atAuth ? null : '/sign-in';
     },
     routes: [
       if (kDebugMode)
         GoRoute(path: '/design-system', parentNavigatorKey: _rootKey, builder: (_, _) => const DesignSystemScreen()),
       GoRoute(path: '/welcome', parentNavigatorKey: _rootKey, builder: (_, _) => const OnboardingScreen()),
       GoRoute(
-        path: '/connect',
+        path: '/sign-in',
         parentNavigatorKey: _rootKey,
-        builder: (_, state) => ConnectScreen(replacing: state.uri.queryParameters['replace'] == '1'),
-        routes: [GoRoute(path: 'scan', parentNavigatorKey: _rootKey, builder: (_, _) => const ScanScreen())],
+        builder: (_, state) =>
+            AuthScreen(initialMode: AuthMode.signIn, again: state.uri.queryParameters['again'] == '1'),
+      ),
+      GoRoute(
+        path: '/sign-up',
+        parentNavigatorKey: _rootKey,
+        builder: (_, state) =>
+            AuthScreen(initialMode: AuthMode.signUp, again: state.uri.queryParameters['again'] == '1'),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
@@ -138,7 +116,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/review',
         parentNavigatorKey: _rootKey,
         builder: (_, _) => const ReviewScreen(),
-        routes: [GoRoute(path: 'refunds', parentNavigatorKey: _rootKey, builder: (_, _) => const RefundsScreen())],
       ),
       GoRoute(
         path: '/plan',
@@ -146,9 +123,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const PlanScreen(),
         routes: [
           GoRoute(path: 'budgets', parentNavigatorKey: _rootKey, builder: (_, _) => const BudgetsScreen()),
-          GoRoute(path: 'envelopes', parentNavigatorKey: _rootKey, builder: (_, _) => const EnvelopesScreen()),
-          GoRoute(path: 'goals', parentNavigatorKey: _rootKey, builder: (_, _) => const GoalsScreen()),
-          GoRoute(path: 'notifications', parentNavigatorKey: _rootKey, builder: (_, _) => const NotificationsScreen()),
           GoRoute(
             path: 'credit-cards',
             parentNavigatorKey: _rootKey,
@@ -161,43 +135,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          GoRoute(path: 'funds', parentNavigatorKey: _rootKey, builder: (_, _) => const SinkingFundsScreen()),
-          GoRoute(path: 'loans', parentNavigatorKey: _rootKey, builder: (_, _) => const LoansScreen()),
-          GoRoute(path: 'spend-limit', parentNavigatorKey: _rootKey, builder: (_, _) => const SpendLimitScreen()),
-          GoRoute(
-            path: 'recurring',
-            parentNavigatorKey: _rootKey,
-            builder: (_, _) => const RecurringScreen(),
-            routes: [
-              GoRoute(
-                path: ':id',
-                parentNavigatorKey: _rootKey,
-                builder: (_, state) => RecurringDetailScreen(id: state.pathParameters['id']!),
-              ),
-            ],
-          ),
-          GoRoute(path: 'subscriptions', parentNavigatorKey: _rootKey, builder: (_, _) => const SubscriptionsScreen()),
-          GoRoute(path: 'bills', parentNavigatorKey: _rootKey, builder: (_, _) => const BillsScreen()),
-          GoRoute(path: 'cash', parentNavigatorKey: _rootKey, builder: (_, _) => const CashScreen()),
-          GoRoute(path: 'net-worth', parentNavigatorKey: _rootKey, builder: (_, _) => const NetWorthScreen()),
-          GoRoute(path: 'investments', parentNavigatorKey: _rootKey, builder: (_, _) => const InvestmentsScreen()),
-          GoRoute(path: 'analytics', parentNavigatorKey: _rootKey, builder: (_, _) => const AnalyticsScreen()),
-          GoRoute(path: 'forecast', parentNavigatorKey: _rootKey, builder: (_, _) => const ForecastScreen()),
-          GoRoute(path: 'weekly-review', parentNavigatorKey: _rootKey, builder: (_, _) => const WeeklyReviewScreen()),
-          GoRoute(path: 'tax', parentNavigatorKey: _rootKey, builder: (_, _) => const TaxScreen()),
-          GoRoute(
-            path: 'household',
-            parentNavigatorKey: _rootKey,
-            builder: (_, _) => const HouseholdScreen(),
-            routes: [
-              GoRoute(
-                path: ':ownerId',
-                parentNavigatorKey: _rootKey,
-                builder: (_, state) => SharedHouseholdScreen(ownerId: state.pathParameters['ownerId']!),
-              ),
-            ],
-          ),
-          GoRoute(path: 'anomalies', parentNavigatorKey: _rootKey, builder: (_, _) => const AnomaliesScreen()),
         ],
       ),
       GoRoute(
@@ -218,31 +155,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: 'bank-apps', parentNavigatorKey: _rootKey, builder: (_, _) => const BankAppsScreen()),
           GoRoute(path: 'senders', parentNavigatorKey: _rootKey, builder: (_, _) => const SenderAllowlistScreen()),
-          GoRoute(path: 'rules', parentNavigatorKey: _rootKey, builder: (_, _) => const RulesScreen()),
-          GoRoute(
-            path: 'bank-sync',
-            parentNavigatorKey: _rootKey,
-            builder: (_, _) => const BankSyncScreen(),
-            routes: [
-              GoRoute(
-                path: ':id',
-                parentNavigatorKey: _rootKey,
-                builder: (_, state) => ConsentDetailScreen(id: state.pathParameters['id']!),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'data',
-            parentNavigatorKey: _rootKey,
-            builder: (_, _) => const DataScreen(),
-            routes: [
-              GoRoute(path: 'export', parentNavigatorKey: _rootKey, builder: (_, _) => const ExportScreen()),
-              GoRoute(path: 'import', parentNavigatorKey: _rootKey, builder: (_, _) => const ImportScreen()),
-            ],
-          ),
+          GoRoute(path: 'categories', parentNavigatorKey: _rootKey, builder: (_, _) => const CategoriesScreen()),
           GoRoute(path: 'battery', parentNavigatorKey: _rootKey, builder: (_, _) => const BatteryScreen()),
           GoRoute(path: 'check', parentNavigatorKey: _rootKey, builder: (_, _) => const CheckCaptureScreen()),
-          GoRoute(path: 'backup', parentNavigatorKey: _rootKey, builder: (_, _) => const BackupScreen()),
         ],
       ),
     ],

@@ -88,14 +88,21 @@ object ServerUrl {
         false
     }
 
-    private val KEY_PATTERN = Regex("^etk_[0-9a-f]{64}$")
+    const val MAX_SESSION_LENGTH = 2048
 
-    fun isValidKey(key: String): Boolean = KEY_PATTERN.matches(key.trim())
+    /**
+     * The Better Auth session cookie as sent in a `Cookie` header (`better-auth.session_token=<token>.<sig>` or the
+     * `__Secure-` variant). Opaque here: non-empty, one line, a sane length. The server decides if it is alive.
+     */
+    fun isValidSession(session: String): Boolean {
+        val v = session.trim()
+        return v.isNotEmpty() && v.length <= MAX_SESSION_LENGTH && v.none { it == '\r' || it == '\n' || it == '\u0000' }
+    }
 }
 
 /**
- * Server URL + API key in EncryptedSharedPreferences backed by a Keystore
- * master key. The key is only read here and by the upload worker; Dart gets
+ * Server URL + session cookie in EncryptedSharedPreferences backed by a Keystore
+ * master key. The cookie is only read here and by the upload worker; Dart gets
  * the last 4 characters and a per-request header, never the stored value.
  */
 @Suppress("DEPRECATION") // security-crypto 1.1.0 deprecates the API; still the specified store.

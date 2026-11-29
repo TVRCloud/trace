@@ -1,17 +1,17 @@
-# Expense Companion (Android)
+# Trace (Android app)
 
-Android companion for Expense Tracker. It captures bank SMS and bank-app
-notifications on the phone, filters them on-device, uploads them to
-`POST /api/integrations/captures`, and lets you review / correct what the
-backend made of them (Review tab: swipe right to confirm, swipe left if it is
-not a payment, or "Confirm all"; every change has an Undo).
-Activity shows the ledger with date and category filters, search history and per-day totals, and lets you add, edit and delete a transaction by hand (Home has an Add transaction button too). An optional app lock uses the phone's fingerprint, face or screen lock. Distributed sideloaded today; the
-Google Play material is in `docs/play/`.
+The Trace Android app, in the Trace monorepo ([ADR 0026](../../docs/adr/0026-flutter-android-app.md)). It signs in to the
+Trace API (`apps/api`) with email and password, and shows Overview, Transactions, Accounts, Budgets, credit cards and
+the Review inbox from real endpoints. It also captures bank SMS and bank-app notifications on the phone, filters them
+on-device, and uploads them to `POST /api/captures/sync` for review. Features whose backend is not built yet are
+not in the app (see `docs/feature-map.md` and the root `docs/progress.md`).
 
-- Package: `com.trace.app` · minSdk 26 · targetSdk 36 (Flutter 3.47 default)
-- Capture + upload are native Kotlin (work with the Flutter UI dead); the UI talks
-  to them through Pigeon (`pigeons/capture_api.dart`).
-- No analytics or crash SDKs. Raw text and the API key are never logged.
+- Package: `com.trace.app` · minSdk 26 · targetSdk 36 (Flutter 3.47)
+- Capture + upload are native Kotlin (work with the Flutter UI dead); the UI talks to them through Pigeon
+  (`pigeons/capture_api.dart`).
+- API address: `--dart-define=API_URL=...` (default production). Local API from the emulator:
+  `flutter run --dart-define=API_URL=http://10.0.2.2:8787` (debug builds only allow that cleartext host).
+- No analytics SDK. Raw SMS text and the session cookie are never logged.
 
 ## Build and test
 
@@ -31,8 +31,6 @@ Gradle needs a JDK 17+. Android Studio's bundled one works:
 On-device checks (emulator running):
 
 ```sh
-scripts/e2e_native.sh -d emulator-5554                   # native pipeline vs a local mock server
-E2E_KEY=etk_... scripts/e2e_emulator.sh                   # full flow vs the real backend on :3000
 ```
 
 ## Documentation

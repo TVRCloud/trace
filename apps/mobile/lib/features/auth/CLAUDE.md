@@ -1,0 +1,24 @@
+# Auth
+Purpose: sign-in and sign-up screens (email and password, Better Auth) in two looks, and the pieces they share.
+
+## Files
+- auth_screen.dart: `AuthScreen(initialMode, again)`: switches sign-in and sign-up in place (one shared email controller). Reads `authLookProvider` once when it opens, so a new look applies the next time. `dark` forces the dark theme; `sheet` follows the system. `again` (route `?again=1`) is for a signed-in phone whose session was rejected: back button, goes Home after.
+- auth_layout.dart: the frame of each look. dark: `AuthBackdrop`, scrolling form, actions pinned above the keyboard. sheet: `AuthVisual` on top (shrinks to fit), a bottom-attached squircle card with a grab handle holding the form and actions.
+- auth_backdrop.dart: graphite gradient, ember and slate glows, 10px dot grid at white 7%. auth_visual.dart: tilted spend card with pulsing ember rings (still under "remove animations").
+- auth_widgets.dart: `AuthTextField` (label above, solid squircle, 1px border, 1.5 focused or error, no glow, eye toggle with fixed room), `AuthTitle`, `AuthTopBar` (back or brand mark, step bar), `AuthButton`, `ModeLink`, `AuthMessage`, `PasswordChecklist`, `squircle()`, `AuthLookScope`.
+- sign_in_form.dart, sign_up_form.dart: the two forms. Sign-up has three steps; the email step calls `AuthApi.emailAvailable`; a server error goes back to its step.
+- sign_up_steps.dart: pure rules (name, email, password 10 to 128, not the email), steps, checklist. auth_errors.dart: ApiException into form and field messages (INVALID_EMAIL_OR_PASSWORD, USER_ALREADY_EXISTS, RATE_LIMITED with seconds, VALIDATION_ERROR issues).
+
+## Talks to
+- `lib/core/auth/`: `authApiProvider`, `completeSignIn` (cookie into native storage, renews the client, clears the home cache, drops the old account's data), `sessionNoticeProvider` (shown once on sign-in), `authLookProvider`. Web API: `POST /api/auth/sign-in/email`, `sign-up/email`, `sign-up/check-email`, `GET /api/config`.
+
+## Rules and gotchas
+- Colours only from tokens. Fields use `DecoratedBox` so the border width change cannot move text. Layouts use `SliverFillRemaining` and `Expanded`, no fixed widths, and are tested at 200% text on a short phone.
+- The cookie is never held in Dart longer than the call; native storage keeps it (`setCredentials(apiUrl, cookie)`).
+- Look is cached in prefs (`pref.authLook.v1`), refreshed at start and on resume, never awaited by a screen.
+
+## Tests
+- `test/auth_logic_test.dart` (cookie parsing, steps, errors, look), `test/auth_screen_test.dart` (both looks: validation, wrong password, success, sign-up steps, 200% text).
+
+## Last changed
+Expo to Flutter move (Trace API sign-in replaces the old URL and API key Connect screen).
