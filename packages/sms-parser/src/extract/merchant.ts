@@ -30,7 +30,9 @@ export function findMerchant(text: string, type: "income" | "expense"): string |
     // A phone or account number is never the other party ("SMS BLOCK 7731 to 9215676766").
     if (/^\+?\d[\d\s-]{5,}/.test(value)) continue;
     if (/^(?:rs\.?|inr|₹)/i.test(value)) continue;
-    value = value.replace(/\s+(bank)$/i, " $1");
+    // Whitespace before a closing "bank" becomes one space (a plain string scan: a regex on a long run of spaces is slow).
+    const bankAt = value.search(/bank$/i);
+    if (bankAt > 0 && /\s/.test(value[bankAt - 1]!)) value = `${value.slice(0, bankAt).trimEnd()} ${value.slice(bankAt)}`;
     candidates.push({ value, preferred: preferred.test(m[1]!) });
   }
   return (candidates.find((c) => c.preferred) ?? candidates[0])?.value;
@@ -38,7 +40,7 @@ export function findMerchant(text: string, type: "income" | "expense"): string |
 
 export function findRef(text: string): string | undefined {
   const match = text.match(
-    /\b(?:UPI\s*Ref(?:\.|erence)?(?:\s*No)?|Ref(?:erence)?\.?\s*(?:No|Number|ID)?|RRN|UTR|Txn\s*(?:ID|No)|IMPS\s*Ref)[\s:.#-]*([A-Za-z0-9]{6,22})\b/i
+    /\b(?:UPI\s*Ref(?:\.|erence)?(?:\s*No)?|Ref(?:erence)?\.?(?:\s*(?:No|Number|ID))?|RRN|UTR|Txn\s*(?:ID|No)|IMPS\s*Ref)[\s:.#-]*([A-Za-z0-9]{6,22})\b/i
   );
   return match?.[1];
 }

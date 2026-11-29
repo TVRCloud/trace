@@ -134,7 +134,7 @@ const NOT_A_MERCHANT =
   /^(?:rs\.?|inr|₹|\d|a|an|the|your|you|my|this|max(?:imum)?|amount|amt|up\s?to|daily|weekly|fortnightly|monthly|quarterly|half[\s-]?yearly|yearly|annual(?:ly)?|every|as\s+and\s+when|as\s+presented|one[\s-]?time|a\/c|acct|account|card|upi|nach|e-?mandate|mandate|auto\s?-?pay|details|more|any|queries|help|support|cancellation|modification|registration)\b/i;
 
 const MAX_AMOUNT =
-  /\b(?:max(?:imum)?\.?(?:\s+(?:amount|amt|limit|debit))?(?:\s+of)?|up\s?to|upto|limit(?:\s+of)?|not\s+exceeding|ceiling(?:\s+of)?|(?:modified|changed|revised|amended|increased|reduced|updated)\s+to)\s*:?\s*(?:Rs\.?|INR|₹)\s?([\d,]{1,15}(?:\.\d{1,2})?)/i;
+  /\b(?:max(?:imum)?\.?(?:\s+(?:amount|amt|limit|debit))?(?:\s+of)?|up\s?to|upto|limit(?:\s+of)?|not\s+exceeding|ceiling(?:\s+of)?|(?:modified|changed|revised|amended|increased|reduced|updated)\s+to)(?:\s*:)?\s*(?:Rs\.?|INR|₹)\s?([\d,]{1,15}(?:\.\d{1,2})?)/i;
 const FREQUENCY =
   /\b(daily|weekly|fortnightly|monthly|quarterly|half[\s-]?yearly|yearly|annually|as\s+and\s+when\s+presented|as\s+presented|one[\s-]?time)\b/i;
 const START = /\b(?:starting|start\s+date|commencing|effective|first\s+debit)\s*(?:from|on|date)?\s*:?\s*/i;
@@ -227,7 +227,7 @@ const NOT_FUND_EVENT =
 // money parse (booked or in Review). "purchase" alone is a fund word when the fund's own figures are printed.
 const MONEY_HERE =
   /(?<!\b(?:will|to|shall|would)\s+be\s+)\b(?:debited|credited|debit|dr|cr|spent|paid|sent|received|deposited|withdrawn|transferred|deducted|charged|used|wdl|txn|refund(?:ed)?|reversed|collected|remitted|paid\s+out|jama|credited\s+back|payment\s+(?:of|successful))\b/i;
-const FOLIO_FIGURE = /\bfolio\s*(?:no\.?|number|#)?\s*[:-]?\s*[x*]{0,12}\d{4,20}(?:\/\d{1,4})?/gi;
+const FOLIO_FIGURE = /\bfolio(?:\s*(?:no\.?|number|#))?(?:\s*[:-])?\s*[x*]{0,12}\d{4,20}(?:\/\d{1,4})?/gi;
 
 // A fund's name: up to eight words ending in Fund, FoF or ETF, never a folio, a PAN, an amount or an account.
 const NAME_WORD = String.raw`(?!(?:folio|pan|rs|inr|a\/c|acct|account|units?|sip|nav)\b)(?:[A-Za-z][\w&'-]{0,30}|\d{1,3})`;
@@ -237,9 +237,9 @@ const FUND_NAME = new RegExp(
 );
 const UNSAFE_NAME = /\d{5,}|[A-Z]{5}\d{4}[A-Z]|\b(?:folio|pan|rs|inr|a\/c)\b|[x*]{2,}\d/i;
 const UNITS =
-  /\b(?:units?\s*(?:allott?ed|redeemed|purchased|switched)?\s*(?:is|are|:|-|of)?\s*([\d,]{1,12}\.\d{1,4})\b|([\d,]{1,12}\.\d{1,4})\s*units\b)/i;
-const NAV = /\bNAV\s*(?:of|:|is|@|at)?\s*(?:Rs\.?|INR|₹)?\s*([\d,]{1,8}\.\d{1,4})\b/i;
-const FOLIO = /\bfolio\s*(?:no\.?|number|#)?\s*[:-]?\s*[x*]{0,12}(\d{4,20})/i;
+  /\b(?:units?(?:\s*(?:allott?ed|redeemed|purchased|switched))?(?:\s*(?:is|are|:|-|of))?\s*([\d,]{1,12}\.\d{1,4})\b|([\d,]{1,12}\.\d{1,4})\s*units\b)/i;
+const NAV = /\bNAV(?:\s*(?:of|:|is|@|at))?(?:\s*(?:Rs\.?|INR|₹))?\s*([\d,]{1,8}\.\d{1,4})\b/i;
+const FOLIO = /\bfolio(?:\s*(?:no\.?|number|#))?(?:\s*[:-])?\s*[x*]{0,12}(\d{4,20})/i;
 
 function fundEvent(text: string): InvestmentParse["event"] {
   if (/\bredeem(?:ed)?\b|\bredemption\b/i.test(text)) return "redemption";
