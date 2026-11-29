@@ -1,0 +1,105 @@
+{
+  "name": "spent_no_limit_rows",
+  "description": "No spend limit: no Left today figures, the rows still list.",
+  "nowMillis": 1792929600000,
+  "currency": "INR",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 1234500,
+      "net": -1234500
+    },
+    "latest": [
+      {
+        "_id": "t1",
+        "account": "a1",
+        "type": "expense",
+        "amount": -2000,
+        "category": "food",
+        "description": "Tea stall",
+        "date": "2026-10-25T12:59:00.000Z"
+      },
+      {
+        "_id": "t2",
+        "account": "a1",
+        "type": "expense",
+        "amount": -8000,
+        "category": "transport",
+        "description": "Metro",
+        "date": "2026-10-25T12:58:00.000Z"
+      }
+    ],
+    "reviewCounts": {}
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": null,
+      "dailyLimitMinor": null,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 80,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [
+        {
+          "title": "Tea stall",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 2000,
+          "kind": "expense"
+        },
+        {
+          "title": "Metro",
+          "category": "Transport",
+          "dayKey": "2026-10-25",
+          "amountMinor": 8000,
+          "kind": "expense"
+        }
+      ],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": null,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": null,
+      "dailyLimitMinor": null,
+      "alertAtPercent": 80,
+      "rows": [
+        {
+          "title": "Metro",
+          "category": "Transport",
+          "amountMinor": 8000
+        },
+        {
+          "title": "Tea stall",
+          "category": "Food",
+          "amountMinor": 2000
+        }
+      ],
+      "rowsComplete": true,
+      "week": []
+    }
+  }
+}

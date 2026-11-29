@@ -1,0 +1,179 @@
+{
+  "name": "recent_titles",
+  "description": "Titles: a description wins, else the category label; transfers say Transfer; 40 characters at most; kinds are expense, income or transfer; amounts are positive; days are the phone's local day.",
+  "nowMillis": 1792929600000,
+  "currency": "INR",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 0,
+      "net": 0
+    },
+    "latest": [
+      {
+        "_id": "t1",
+        "account": "a1",
+        "type": "expense",
+        "amount": -45000,
+        "date": "2026-10-25T12:00:00.000Z",
+        "category": "food",
+        "description": "  Swiggy  "
+      },
+      {
+        "_id": "t2",
+        "account": "a1",
+        "type": "income",
+        "amount": 8500000,
+        "date": "2026-10-24T12:00:00Z",
+        "category": "salary",
+        "description": ""
+      },
+      {
+        "_id": "t3",
+        "account": "a1",
+        "type": "transfer",
+        "amount": 100000,
+        "date": "2026-10-20T12:00:00+00:00",
+        "category": "other",
+        "description": "to savings"
+      },
+      {
+        "_id": "t4",
+        "account": "a1",
+        "type": "expense",
+        "amount": 2500,
+        "date": "2026-10-19T12:00:00Z",
+        "category": "personal_care"
+      },
+      {
+        "_id": "t5",
+        "account": "a1",
+        "type": "expense",
+        "amount": 900,
+        "date": "2026-10-18T12:00:00Z",
+        "description": "   "
+      },
+      {
+        "_id": "t6",
+        "account": "a1",
+        "type": "expense",
+        "amount": 1500,
+        "date": "2026-10-17T12:00:00Z",
+        "category": "food",
+        "description": "A very long merchant description that goes on past forty characters"
+      },
+      {
+        "_id": "t7",
+        "account": "a1",
+        "type": "refund",
+        "amount": 700,
+        "date": "2026-10-16T12:00:00Z",
+        "category": "shopping",
+        "description": "Returned shoes"
+      }
+    ],
+    "reviewCounts": {},
+    "spendLimit": null
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": null,
+      "dailyLimitMinor": null,
+      "spentMonthMinor": 0,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 80,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [
+        {
+          "title": "Swiggy",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 45000,
+          "kind": "expense"
+        },
+        {
+          "title": "Salary",
+          "category": "Salary",
+          "dayKey": "2026-10-24",
+          "amountMinor": 8500000,
+          "kind": "income"
+        },
+        {
+          "title": "Transfer",
+          "category": "Transfer",
+          "dayKey": "2026-10-20",
+          "amountMinor": 100000,
+          "kind": "transfer"
+        },
+        {
+          "title": "Personal care",
+          "category": "Personal care",
+          "dayKey": "2026-10-19",
+          "amountMinor": 2500,
+          "kind": "expense"
+        },
+        {
+          "title": "Other",
+          "category": "Other",
+          "dayKey": "2026-10-18",
+          "amountMinor": 900,
+          "kind": "expense"
+        },
+        {
+          "title": "A very long merchant description that go",
+          "category": "Food",
+          "dayKey": "2026-10-17",
+          "amountMinor": 1500,
+          "kind": "expense"
+        },
+        {
+          "title": "Returned shoes",
+          "category": "Shopping",
+          "dayKey": "2026-10-16",
+          "amountMinor": 700,
+          "kind": "expense"
+        }
+      ],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": null,
+      "spentMonthMinor": 0,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": null,
+      "dailyLimitMinor": null,
+      "alertAtPercent": 80,
+      "rows": [
+        {
+          "title": "Swiggy",
+          "category": "Food",
+          "amountMinor": 45000
+        }
+      ],
+      "rowsComplete": true,
+      "week": []
+    }
+  }
+}

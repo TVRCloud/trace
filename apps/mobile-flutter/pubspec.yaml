@@ -1,0 +1,82 @@
+name: trace_money
+description: "Trace: personal finance on Android. Captures bank SMS and reconciles it with the Trace API."
+publish_to: 'none'
+version: 1.10.0+70
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.11.1
+  flutter_riverpod: ^3.4.3
+  freezed_annotation: ^3.1.0
+  go_router: ^18.1.2
+  intl: ^0.20.3
+  json_annotation: ^4.12.0
+  mobile_scanner: ^7.5.0
+  shared_preferences: ^2.5.5
+  crypto: ^3.0.8
+  local_auth: ^3.0.2
+  lucide_icons_flutter: ^4.0.1
+  image_picker: ^1.2.4
+  image: ^4.12.0
+  share_plus: ^13.3.1
+  file_picker: ^13.3.2
+  path_provider: ^2.1.6
+  url_launcher: ^6.3.3
+  speech_to_text: ^7.5.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.17.1
+  freezed: ^4.0.3
+  json_serializable: ^6.15.2
+  pigeon: ^29.1.0
+
+flutter:
+  uses-material-design: true
+  # Fonts are bundled (OFL, licences next to the files) so the app never
+  # fetches fonts over the network.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    # Bricolage Grotesque (OFL), cut to static files from the variable font:
+    # titles (optical size 36) and big money figures (optical size 96, a
+    # touch narrower so long amounts fit). Inter stays for everything else.
+    - family: BricolageGrotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BricolageGrotesque-Bold.ttf
+          weight: 700
+    - family: BricolageGrotesqueDisplay
+      fonts:
+        - asset: assets/fonts/BricolageGrotesqueDisplay-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BricolageGrotesqueDisplay-Bold.ttf
+          weight: 700
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/JetBrainsMono-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/JetBrainsMono-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/JetBrainsMono-ExtraBold.ttf
+          weight: 800

@@ -1,0 +1,237 @@
+{
+  "name": "spent_week_first_days",
+  "description": "Third of the month: the strip is the month so far (three days).",
+  "nowMillis": 1791028800000,
+  "currency": "INR",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 1234500,
+      "net": -1234500
+    },
+    "latest": [],
+    "reviewCounts": {},
+    "spendLimit": {
+      "settings": {
+        "dailyAmount": 100000,
+        "alertAt": 80
+      },
+      "paused": false,
+      "today": {
+        "spent": 40000,
+        "limit": 100000,
+        "left": 60000,
+        "percent": 40
+      },
+      "week": {
+        "spent": 40000
+      }
+    }
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 80,
+      "updatedAtMillis": 1791028800000,
+      "dayKey": "2026-10-03",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1791028800000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": 40000,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1791028800000,
+      "dayKey": "2026-10-03",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "alertAtPercent": 80,
+      "rows": [],
+      "rowsComplete": true,
+      "week": [
+        100,
+        200,
+        300
+      ]
+    }
+  },
+  "statsDaily": [
+    {
+      "day": 1,
+      "income": 0,
+      "expense": 100
+    },
+    {
+      "day": 2,
+      "income": 0,
+      "expense": 200
+    },
+    {
+      "day": 3,
+      "income": 0,
+      "expense": 300
+    },
+    {
+      "day": 4,
+      "income": 0,
+      "expense": 400
+    },
+    {
+      "day": 5,
+      "income": 0,
+      "expense": 500
+    },
+    {
+      "day": 6,
+      "income": 0,
+      "expense": 600
+    },
+    {
+      "day": 7,
+      "income": 0,
+      "expense": 700
+    },
+    {
+      "day": 8,
+      "income": 0,
+      "expense": 800
+    },
+    {
+      "day": 9,
+      "income": 0,
+      "expense": 900
+    },
+    {
+      "day": 10,
+      "income": 0,
+      "expense": 1000
+    },
+    {
+      "day": 11,
+      "income": 0,
+      "expense": 1100
+    },
+    {
+      "day": 12,
+      "income": 0,
+      "expense": 1200
+    },
+    {
+      "day": 13,
+      "income": 0,
+      "expense": 1300
+    },
+    {
+      "day": 14,
+      "income": 0,
+      "expense": 1400
+    },
+    {
+      "day": 15,
+      "income": 0,
+      "expense": 1500
+    },
+    {
+      "day": 16,
+      "income": 0,
+      "expense": 1600
+    },
+    {
+      "day": 17,
+      "income": 0,
+      "expense": 1700
+    },
+    {
+      "day": 18,
+      "income": 0,
+      "expense": 1800
+    },
+    {
+      "day": 19,
+      "income": 0,
+      "expense": 1900
+    },
+    {
+      "day": 20,
+      "income": 0,
+      "expense": 2000
+    },
+    {
+      "day": 21,
+      "income": 0,
+      "expense": 2100
+    },
+    {
+      "day": 22,
+      "income": 0,
+      "expense": 2200
+    },
+    {
+      "day": 23,
+      "income": 0,
+      "expense": 2300
+    },
+    {
+      "day": 24,
+      "income": 0,
+      "expense": 2400
+    },
+    {
+      "day": 25,
+      "income": 0,
+      "expense": 2500
+    },
+    {
+      "day": 26,
+      "income": 0,
+      "expense": 2600
+    },
+    {
+      "day": 27,
+      "income": 0,
+      "expense": 2700
+    },
+    {
+      "day": 28,
+      "income": 0,
+      "expense": 2800
+    },
+    {
+      "day": 29,
+      "income": 0,
+      "expense": 2900
+    },
+    {
+      "day": 30,
+      "income": 0,
+      "expense": 3000
+    },
+    {
+      "day": 31,
+      "income": 0,
+      "expense": 3100
+    }
+  ]
+}

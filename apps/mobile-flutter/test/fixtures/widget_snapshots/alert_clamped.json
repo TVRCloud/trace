@@ -1,0 +1,76 @@
+{
+  "name": "alert_clamped",
+  "description": "alertAt outside 1..100 is clamped, as the app does.",
+  "nowMillis": 1792929600000,
+  "currency": "INR",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 1000,
+      "net": -1000
+    },
+    "latest": [],
+    "reviewCounts": {},
+    "spendLimit": {
+      "settings": {
+        "dailyAmount": 100000,
+        "alertAt": 150
+      },
+      "paused": false,
+      "today": {
+        "spent": 40000,
+        "limit": 100000,
+        "left": 60000,
+        "percent": 40
+      },
+      "week": {
+        "spent": 40000
+      }
+    }
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "spentMonthMinor": 1000,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 100,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": 40000,
+      "spentMonthMinor": 1000,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "alertAtPercent": 100,
+      "rows": [],
+      "rowsComplete": true,
+      "week": []
+    }
+  }
+}

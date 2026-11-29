@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_quick_add_label">Quick add</string>
+    <string name="widget_quick_add_description">Three buttons that open the add form: expense, income or transfer. Shows no amounts.</string>
+    <string name="widget_qa_expense">Expense</string>
+    <string name="widget_qa_income">Income</string>
+    <string name="widget_qa_transfer">Transfer</string>
+    <string name="widget_qa_expense_description">Add an expense</string>
+    <string name="widget_qa_income_description">Add income</string>
+    <string name="widget_qa_transfer_description">Move money between accounts</string>
+    <string name="widget_qa_connect">Not connected. Tap to connect</string>
+
+    <string name="widget_recent_label">Recent activity</string>
+    <string name="widget_recent_description">Your latest transactions as a scrolling list. Amounts stay hidden while Hide balance is on.</string>
+    <string name="widget_recent_title">Recent activity</string>
+    <string name="widget_recent_add_description">Add a transaction</string>
+    <string name="widget_recent_title_short">Recent</string>
+    <string name="widget_recent_empty">Open the app to set up the widget</string>
+    <string name="widget_recent_sample_1">Swiggy</string>
+    <string name="widget_recent_sample_1_sub">Food · Today</string>
+    <string name="widget_recent_sample_1_amount">-₹450.00</string>
+    <string name="widget_recent_sample_2">Salary</string>
+    <string name="widget_recent_sample_2_sub">Income · Yesterday</string>
+    <string name="widget_recent_sample_2_amount">+₹85,000.00</string>
+    <string name="widget_recent_sample_3">Metro card</string>
+    <string name="widget_recent_sample_3_sub">Transport · Mon</string>
+    <string name="widget_recent_sample_3_amount">-₹200.00</string>
+
+    <string name="widget_recent_sample_4">Amazon</string>
+    <string name="widget_recent_sample_4_sub">Shopping · Sun</string>
+    <string name="widget_recent_sample_4_amount">-₹1,299.00</string>
+    <string name="widget_recent_sample_5">Chai point</string>
+    <string name="widget_recent_sample_5_sub">Food · Sat</string>
+    <string name="widget_recent_sample_5_amount">-₹55.00</string>
+
+    <string name="widget_month_label">Spent</string>
+    <string name="widget_month_description">What you spent today, with this month\'s total under it. Amounts stay hidden while Hide balance is on.</string>
+    <string name="widget_month_preview_caption">Spent today</string>
+    <string name="widget_month_preview_figure">₹640.00</string>
+    <string name="widget_month_preview_left">₹360.00 left today</string>
+    <string name="widget_month_preview_of">of ₹1,000.00 a day</string>
+    <string name="widget_month_preview_row_title">Groceries</string>
+    <string name="widget_month_preview_row_amount">₹420.00</string>
+    <string name="widget_month_preview_rows_label">Biggest today</string>
+    <string name="widget_month_preview_day">M</string>
+    <string name="widget_month_nothing">Nothing spent today</string>
+    <string name="widget_month_preview_note">₹18,400.00 this month</string>
+
+    <string name="widget_munshi_label">Munshi</string>
+    <string name="widget_munshi_description">Ask Munshi about your spending out loud. Opens a small window over your home screen, not the app. Shows no amounts.</string>
+    <string name="widget_munshi_title">Ask Munshi</string>
+    <string name="widget_munshi_hint">What did I spend this week?</string>
+</resources>

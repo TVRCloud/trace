@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A day of the Spent strip: level 0..10 picks the bar's height as a share of the view (about 8% to 100%). -->
+<level-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:minLevel="0" android:maxLevel="0">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="92.5%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="1" android:maxLevel="1">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="82.5%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="2" android:maxLevel="2">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="75.0%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="3" android:maxLevel="3">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="65.0%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="4" android:maxLevel="4">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="55.0%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="5" android:maxLevel="5">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="47.5%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="6" android:maxLevel="6">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="37.5%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="7" android:maxLevel="7">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="27.5%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="8" android:maxLevel="8">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="17.5%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="9" android:maxLevel="9">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="10.0%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="10" android:maxLevel="10">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="0.0%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+</level-list>

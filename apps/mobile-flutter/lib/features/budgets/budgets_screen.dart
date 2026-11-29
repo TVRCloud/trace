@@ -1,0 +1,604 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api/api_error.dart';
+import '../../core/api/budgets_api.dart';
+import '../../core/budgets.dart';
+import '../../core/category_style.dart';
+import '../../core/money.dart';
+import '../../core/providers.dart';
+import '../../shared/haptics.dart';
+import '../../shared/motion.dart';
+import '../../shared/premium.dart';
+import '../../shared/widgets.dart';
+import '../../theme/tokens.dart';
+import 'budget_look.dart';
+import 'budget_ring.dart';
+import 'budget_sheet.dart';
+import 'month_swipe.dart';
+
+const _monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+String monthTitle(DateTime m) => '${_monthNames[m.month - 1]} ${m.year}';
+
+/// Monthly budgets by category. The month is the hero: a ring of how much of
+/// the plan is used with the money left counting up in the middle, then one
+/// slab per budget, worst first. Swipe sideways to change month.
+class BudgetsScreen extends ConsumerStatefulWidget {
+  const BudgetsScreen({super.key});
+
+  @override
+  ConsumerState<BudgetsScreen> createState() => _BudgetsScreenState();
+}
+
+class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
+  final _swipe = GlobalKey<MonthSwipeState>();
+
+  Future<void> _edit(
+    DateTime month,
+    List<Budget> budgets, [
+    Budget? budget,
+  ]) async {
+    Haptics.select();
+    final changed = await showBudgetSheet(
+      context,
+      month: month,
+      budget: budget,
+      taken: {for (final b in budgets) b.category.toLowerCase()},
+    );
+    if (changed == true) ref.invalidate(budgetsProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final month = ref.watch(budgetsMonthProvider);
+    final async = ref.watch(budgetsProvider(month));
+    final budgets = async.value ?? const <Budget>[];
+    final hidden = ref.watch(balanceHiddenProvider);
+
+    return DetailScaffold(
+      title: 'Budgets',
+      actions: [
+        RoundIconButton(
+          tooltip: 'Add budget',
+          icon: Icons.add_rounded,
+          onPressed: async.hasValue ? () => _edit(month, budgets) : null,
+        ),
+      ],
+      onRefresh: () async {
+        ref.invalidate(budgetsProvider);
+        await ref
+            .read(budgetsProvider(month).future)
+            .catchError((_) => <Budget>[]);
+      },
+      children: [
+        _MonthBar(month: month, onGo: (d) => _swipe.currentState?.go(d)),
+        const SizedBox(height: AppSpace.m),
+        MonthSwipe(
+          key: _swipe,
+          onShift: ref.read(budgetsMonthProvider.notifier).shift,
+          child: switch (async) {
+            AsyncData(:final value) when value.isEmpty => _Empty(
+              month: month,
+              onAdd: () => _edit(month, value),
+            ),
+            AsyncData(:final value) => _Budgets(
+              key: ValueKey(month),
+              month: month,
+              budgets: value,
+              hidden: hidden,
+              onTap: (b) => _edit(month, value, b),
+            ),
+            AsyncError(:final error) when isOldServer(error) =>
+              const EmptyState(
+                icon: Icons.system_update_alt_rounded,
+                title: 'Update the server',
+                message: 'This server is too old to show budgets here.',
+              ),
+            AsyncError(:final error) => ErrorState(
+              message: error is ApiException
+                  ? error.userMessage
+                  : 'Something went wrong.',
+              onRetry: () => ref.invalidate(budgetsProvider),
+            ),
+            _ => const _Loading(),
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// A slab's content is not stretched by the slab (it sits in a loose stack),
+/// so rows that should span the card are given the full width here.
+Widget _fill(Widget child) => SizedBox(width: double.infinity, child: child);
+
+class _MonthBar extends ConsumerWidget {
+  const _MonthBar({required this.month, required this.onGo});
+  final DateTime month;
+  final ValueChanged<int> onGo;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        RoundIconButton(
+          tooltip: 'Previous month',
+          icon: Icons.chevron_left_rounded,
+          onPressed: () => onGo(-1),
+        ),
+        Expanded(
+          child: Semantics(
+            header: true,
+            liveRegion: true,
+            child: AnimatedSwitcher(
+              duration: Motion.of(context, Motion.base),
+              switchInCurve: Motion.out,
+              child: Text(
+                monthTitle(month),
+                key: ValueKey(month),
+                textAlign: TextAlign.center,
+                style: t.titleMedium,
+              ),
+            ),
+          ),
+        ),
+        RoundIconButton(
+          tooltip: 'Next month',
+          icon: Icons.chevron_right_rounded,
+          onPressed: () => onGo(1),
+        ),
+      ],
+    );
+  }
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading budgets',
+      child: const Column(
+        children: [
+          Skeleton(height: 316, radius: AppRadii.lg),
+          SizedBox(height: AppSpace.m),
+          Skeleton(height: 118, radius: AppRadii.lg),
+          SizedBox(height: AppSpace.m),
+          Skeleton(height: 118, radius: AppRadii.lg),
+        ],
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty({required this.month, required this.onAdd});
+  final DateTime month;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    return Slab(
+      tint: c.primary,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.l,
+        AppSpace.xl,
+        AppSpace.l,
+        AppSpace.l,
+      ),
+      child: _fill(
+        Column(
+          children: [
+            ProgressRing(
+              value: 0,
+              color: c.primary,
+              size: 112,
+              stroke: 10,
+              child: Icon(Icons.donut_large_rounded, size: 36, color: c.ink3),
+            ),
+            const SizedBox(height: AppSpace.l),
+            Text(
+              'No budgets for ${monthTitle(month)}',
+              style: t.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpace.xs),
+            Text(
+              'Set a limit for a category and see how much is left as you spend.',
+              style: t.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpace.l),
+            FilledButton(onPressed: onAdd, child: const Text('Add a budget')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Budgets extends StatelessWidget {
+  const _Budgets({
+    super.key,
+    required this.month,
+    required this.budgets,
+    required this.hidden,
+    required this.onTap,
+  });
+  final DateTime month;
+  final List<Budget> budgets;
+  final bool hidden;
+  final ValueChanged<Budget> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = budgets.where((b) => b.isActive).toList();
+    final planned = active.fold<int>(0, (s, b) => s + b.limit);
+    final spent = active.fold<int>(0, (s, b) => s + b.spent);
+    final sorted = [...budgets]
+      ..sort((a, b) {
+        if (a.isActive != b.isActive) return a.isActive ? -1 : 1;
+        return b.percent.compareTo(a.percent);
+      });
+    final firstOver = sorted.indexWhere((b) => b.level == BudgetLevel.over);
+    var i = 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (active.isNotEmpty) ...[
+          staggered(
+            i++,
+            _Hero(month: month, planned: planned, spent: spent, hidden: hidden),
+          ),
+          const SizedBox(height: AppSpace.m),
+        ],
+        for (final (n, b) in sorted.indexed) ...[
+          if (n > 0) const SizedBox(height: AppSpace.m),
+          staggered(
+            i++,
+            _BudgetTile(
+              budget: b,
+              hidden: hidden,
+              warn: n == firstOver,
+              onTap: () => onTap(b),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({
+    required this.month,
+    required this.planned,
+    required this.spent,
+    required this.hidden,
+  });
+  final DateTime month;
+  final int planned;
+  final int spent;
+  final bool hidden;
+
+  static const _ring = 188.0;
+  static const _stroke = 14.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final left = planned - spent;
+    final level = monthLevel(planned, spent);
+    final color = budgetColor(context, level);
+    String money(int p) => hidden ? '••••' : formatRupees(p);
+    final days = daysLeftIn(month, DateTime.now());
+    final pace = left > 0 && days != null
+        ? 'About ${money(left ~/ days)} a day for ${days == 1 ? 'the last day' : '$days more days'}'
+        : null;
+    final label = left >= 0 ? 'Left this month' : 'Over this month';
+    final figure = displayMoney(
+      context,
+      size: 34,
+      color: left >= 0 ? c.ink : c.expense,
+    );
+    return Slab(
+      radius: AppRadii.xl,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.gutter,
+        AppSpace.l,
+        AppSpace.gutter,
+        AppSpace.l,
+      ),
+      child: _fill(
+        MergeSemantics(
+          child: Column(
+            children: [
+              BudgetRing(
+                value: planned <= 0 ? 0 : spent / planned,
+                color: color,
+                size: _ring,
+                stroke: _stroke,
+                child: SizedBox(
+                  width: _ring - 2 * _stroke - 20,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        BlurSwitcher(
+                          child: hidden
+                              ? Text(
+                                  '••••',
+                                  key: const ValueKey('hidden'),
+                                  style: figure,
+                                )
+                              : AnimatedMoney(
+                                  key: const ValueKey('count'),
+                                  paise: left.abs(),
+                                  style: figure,
+                                  format: formatRupees,
+                                ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(label, style: t.bodyMedium),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpace.l),
+              Text(
+                '${money(spent)} spent of ${money(planned)}',
+                style: t.bodyMedium?.copyWith(color: c.ink),
+                textAlign: TextAlign.center,
+              ),
+              if (pace != null) ...[
+                const SizedBox(height: AppSpace.xs),
+                Text(pace, style: t.bodySmall, textAlign: TextAlign.center),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BudgetTile extends StatelessWidget {
+  const _BudgetTile({
+    required this.budget,
+    required this.hidden,
+    required this.warn,
+    required this.onTap,
+  });
+  final Budget budget;
+  final bool hidden;
+
+  /// The first over-limit budget on the screen buzzes once as it pulses.
+  final bool warn;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    String money(int p) => hidden ? '••••' : formatRupees(p);
+    final b = budget;
+    final over = b.level == BudgetLevel.over;
+    final name = categoryLabel(b.category);
+    final color = budgetColor(context, b.level);
+    final (statusIcon, status) = switch (b.level) {
+      BudgetLevel.ok => (
+        Icons.check_circle_outline_rounded,
+        '${b.percent}% used',
+      ),
+      BudgetLevel.near => (Icons.warning_amber_rounded, '${b.percent}% used'),
+      BudgetLevel.over => (Icons.error_outline_rounded, '${b.percent}% used'),
+      BudgetLevel.paused => (Icons.pause_circle_outline_rounded, 'Paused'),
+    };
+    final summary =
+        '$name, ${money(b.spent)} spent of ${money(b.limit)}, '
+        '${over ? 'over by ${money(-b.left)}' : '${money(b.left)} left'}'
+        '${b.isActive ? '' : ', paused'}';
+    final tint = switch (b.level) {
+      BudgetLevel.near || BudgetLevel.over => color,
+      _ => null,
+    };
+    return _OverPulse(
+      active: over,
+      warn: warn,
+      color: c.expense,
+      child: Opacity(
+        opacity: b.isActive ? 1 : 0.7,
+        child: Slab(
+          onTap: onTap,
+          semanticLabel: summary,
+          tint: tint,
+          child: _fill(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CategoryTile(category: b.category, size: 40),
+                    const SizedBox(width: AppSpace.m),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            style: t.titleSmall,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            '${money(b.spent)} of ${money(b.limit)}',
+                            style: t.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.m),
+                GlowBar(
+                  value: b.limit <= 0 ? 0 : b.spent / b.limit,
+                  color: color,
+                  marks: b.isActive && b.alertAt < 100
+                      ? [b.alertAt / 100]
+                      : const [],
+                ),
+                const SizedBox(height: AppSpace.s + 2),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpace.m,
+                  runSpacing: 2,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          statusIcon,
+                          size: 14,
+                          color: b.level == BudgetLevel.paused ? c.ink2 : color,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(status, style: t.bodySmall),
+                      ],
+                    ),
+                    Text(
+                      over
+                          ? 'Over by ${money(-b.left)}'
+                          : '${money(b.left)} left',
+                      style: t.bodyMedium?.copyWith(
+                        color: over ? c.expense : c.ink,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One red breath when an over-limit tile lands: it swells a hair and a glow
+/// flares behind it, a beat after it arrives. [warn] adds the buzz, on the
+/// same frame the flare peaks. Skipped under "remove animations".
+class _OverPulse extends StatefulWidget {
+  const _OverPulse({
+    required this.active,
+    required this.warn,
+    required this.color,
+    required this.child,
+  });
+  final bool active;
+  final bool warn;
+  final Color color;
+  final Widget child;
+
+  @override
+  State<_OverPulse> createState() => _OverPulseState();
+}
+
+class _OverPulseState extends State<_OverPulse>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+  bool _buzzed = false;
+  bool _started = false;
+
+  // Starts when the tile first shows over its limit, including a live update
+  // that pushes it over while the screen is open.
+  void _start() {
+    if (_started || !widget.active) return;
+    _started = true;
+    _buzzed = false;
+    if (!Motion.reduced(context)) _c.forward(from: 0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _start();
+  }
+
+  @override
+  void didUpdateWidget(_OverPulse old) {
+    super.didUpdateWidget(old);
+    if (!widget.active) _started = false;
+    _start();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.active) return widget.child;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, child) {
+        // The breath lives between 40% and 85% of the run.
+        final p = ((_c.value - 0.4) / 0.45).clamp(0.0, 1.0);
+        final k = math.sin(p * math.pi);
+        if (widget.warn && !_buzzed && p >= 0.5) {
+          _buzzed = true;
+
+          Haptics.warn();
+        }
+        return Transform.scale(
+          scale: 1 + 0.016 * k,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadii.lg),
+              boxShadow: k <= 0
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: widget.color.withValues(alpha: 0.4 * k),
+                        blurRadius: 26,
+                      ),
+                    ],
+            ),
+            child: child,
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}

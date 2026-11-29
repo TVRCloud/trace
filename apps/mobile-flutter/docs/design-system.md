@@ -1,0 +1,238 @@
+# Design system
+
+One source of truth for how the app looks and moves. It lives in code, so a
+change here changes the real screens and the style guide together.
+
+**See it:**
+
+- **Live, in the app:** run a debug build, Settings > About > **Design system**
+  (route `/design-system`, debug builds only). Every swatch, type sample,
+  spacing bar and component on that screen is read from the same tokens and
+  widgets the app uses, with a light/dark switch.
+- **As a review page:** [Expense Companion Design System](https://claude.ai/artifact/3uGXtmM3cFKg8jZpr9SAC6)
+  (private; only people it is shared with can open it). It shows the tokens per
+  theme, the brand book and previews of the main components, and takes
+  comments. It **mirrors** the code and is not the source of truth: editing it
+  does not change the app.
+
+## Reviewing a change
+
+1. Look at the page or the in-app screen and say what to change (comment on the
+   page, or tell Claude in chat).
+2. The change is made in the code (`tokens.dart`, `app_theme.dart` or a shared
+   widget), so the app picks it up.
+3. `flutter test` runs (token rule plus the style guide at 1x and 2x text).
+4. The review page is republished from the new values so it matches again.
+   When tokens or a component change, update the page in the same piece of
+   work; a page that disagrees with the code is a bug.
+
+## How to change something
+
+| I want to... | Edit | What follows |
+| --- | --- | --- |
+| Change a colour role (text, surface, income, expense, primary) | `lib/theme/tokens.dart` `AppColors.light` / `.dark` | whole app, both themes, style guide |
+| Change a row / category / avatar / account-card colour | `RowColors`, `AppGradients` in `tokens.dart` | every row, tile, card using it |
+| Change spacing, corner radius, shadows, tap target, button height | `AppSpace`, `AppRadii`, `AppShadows`, `AppSizes` in `tokens.dart` | everywhere they are used |
+| Change fonts, sizes, tracking, leading | `lib/theme/app_theme.dart` (`textTheme`, `moneyStyle`) | all text |
+| Change a button, field, chip, dialog, sheet, snackbar look | `buildTheme` in `app_theme.dart` | every instance (the app uses the stock widgets, themed) |
+| Change a shared component | `lib/shared/*.dart` (below) | every screen using it, plus the style guide |
+| Change timing or easing | `Motion` in `lib/shared/motion.dart` | all animations; reduced motion still collapses them |
+
+After a change: open the Design system screen in light and dark, then run
+`flutter test` (it checks the rules below and that the style guide renders at
+200% text without overflow).
+
+## Rules
+
+1. **No raw colours outside `theme/tokens.dart`.** Use `context.colors`,
+   `RowColors`, `AppFixed` or `AppGradients`. `test/design_system_test.dart`
+   fails the build on a stray `Color(0x...)`.
+2. **No magic spacing.** Use `AppSpace` (4pt grid; side gutter 16). Radii from
+   `AppRadii`, sizes from `AppSizes`.
+3. **Text comes from the theme.** `Theme.of(context).textTheme.*`, and
+   `moneyStyle` / `displayMoney` for amounts (tabular figures, tighter tracking
+   when large). Large display text: negative tracking, tight leading; small
+   text: near zero tracking, looser leading.
+4. **Touch targets are at least `AppSizes.tapTarget` (44).**
+5. **Never rely on colour alone.** Direction, warning and status always carry
+   an icon or text too (`AmountText` sign, `InlineMessage`, `StatusPill`).
+6. **Layouts survive 200% text.** Prefer `Wrap`, `Flexible`, `FittedBox`
+   (`scaleDown`) and text-scale-aware heights (`AccountCard.heightOf`) over
+   fixed widths. The style guide test runs at 2.0.
+7. **Motion goes through `Motion` and honours "remove animations".** Respond
+   on touch-down (`Pressable`), keep gestures 1:1 and interruptible, add
+   overshoot only after a flick. Haptics only on meaningful moments
+   (`Haptics`).
+8. **Translucent chrome** (`LiquidGlass`, large-title bar) never stacks a light
+   translucent surface on another, and falls back to solid under high contrast
+   / reduced transparency.
+9. **Contrast is tested, on what reaches the screen.** `test/contrast_test.dart`
+   holds the tokens to 4.5:1 on their surfaces in both themes.
+   `test/theme_audit_test.dart` checks every `ColorScheme` pair, every
+   component theme (snackbar, buttons, dialog, sheet, list, input, chip) and
+   real rendered widgets (the Undo snackbar, dialog actions). Change a colour
+   token or add a themed widget, then run both.
+   - Accent used as text or a text-button label is `link`, never `primary`.
+     `primary` is a fill that carries white text; in dark it is too deep to
+     read as text on card and card2.
+   - The toast has its own tokens (`toast`, `onToast`, `toastAction`). Never
+     build a surface from `ink`/`bg`: they swap per theme, which once drew
+     white Undo text on a white bar in dark.
+   - Do not leave a colour for Material to derive. Every `ColorScheme` role is
+     pinned in `buildTheme`; a widget without its own colour then lands on a
+     token that is tested.
+10. **Sheets, dialogs and confirmations:** destructive and irreversible actions
+   use `confirmDestructive`; everything else prefers Undo.
+
+## Money screens: the direction
+
+"Graphite" (ticket 196, on the layout of ticket 194). Calm and neutral, close to the owner's reference screens in
+feel but our own: a near-black graphite page in dark and a soft grey page in light, warm off-white figures, quiet
+grey cards, off-white pill buttons with dark text in dark and black pills in light, and one warm ember accent used
+only for links and small highlights. Apple's craft in how it moves and reads.
+
+- **Navigation.** Three tabs in a floating glass capsule (Overview, Transactions, Accounts) and beside it one round
+  New entry button in the primary colour, the app's main action. The avatar at the right of every tab's top bar opens
+  Profile (everything that was Settings). Review and Plan are pages pushed over the tabs; Overview has doors into both.
+- **One hero card per screen.** `HeroCard` is the bold element: graphite in both themes with a fine grain, warm light
+  low in one corner and cool light high in the other. It holds the one hero figure (spent this week, net worth, the
+  Profile card); the lit day bar on it is off-white. Everything else is quiet: `Card`, `GroupedSection`, `Slab`.
+- **Primary is monochrome.** Off-white on dark, black on light: the New entry button, primary buttons, switches when
+  on. The warm ember (`link`, `hero`) is the only colour that is not data: links, the review count, small glows.
+- **Surfaces are quiet.** Cards one tone above the page, a hairline edge in dark, row icons as round tinted tokens.
+  `Slab` keeps its lit rim and a faint corner glow in a state colour. One level only, never a slab on a hero card.
+- **Progress is drawn, not written.** `ProgressRing`, `GlowBar` and the hero's day bars sweep or grow to the value,
+  with the number beside them. Words and an icon still carry the state (never colour alone).
+- **Pushed screens use `DetailScaffold`** (large title, blurred bar, round back button), never `Scaffold` + `AppBar`.
+  Loading uses `Skeleton`s shaped like the content, not a spinner.
+- **Motion answers the finger.** Press scales on touch-down (`Slab`, `Pressable`, the New entry button), figures
+  count to their value, bars grow in left to right and can be scrubbed with a haptic tick per day, a segment thumb
+  slides, a month or tab change follows the direction of travel. Springs have no overshoot unless a flick caused them.
+  Everything collapses under "remove animations".
+- **Type:** Bricolage Grotesque for titles and figures from 24pt (its optical-size 96 cut, slightly narrow, from
+  40pt), Inter for everything else; tabular figures for money. Sentence case, no all-caps labels, no numbered markers.
+- **Copy:** say what the person gets ("₹230 less than by now last week"), not what the system does.
+
+## Home screen widgets
+
+The four widgets (`android/.../widget/`, `docs/widgets.md`) borrow the money screens' look without the app's
+runtime: the Home slab's card colour with a hairline in `line2`, the system corner radius, `ink`/`ink2` type with a
+bold figure and slight negative tracking, the app's primary as the one accent (the Add `+`), income and expense
+colours for amounts and the Quick add arrows, concentric corners, 16dp insets. Colours are `widget_colors.xml`, which
+mirrors `tokens.dart` in both themes (`test/widget_colors_test.dart`); any new widget colour must be added there
+first. Defaults are small and each widget grows only when stretched.
+
+## Charts
+
+Chosen for Analytics (`lib/features/analytics/`), reusable for any later chart.
+
+- **Drawn with `CustomPaint`, no chart package.** One painter per chart type keeps it on tokens, in step with `Motion` and tiny. Bars: a 4px rounded data end on a flat baseline, a gap between bars (2px for days, 6px for months, 14px for a handful), never thinner than 3px or wider than 48px, a hairline top line with one axis figure.
+- **One memorable mark.** The biggest bar is lit in the gold accent (`colors.amber`); the others are quiet ink. Pressing a bar lights that one and dims the rest to 35%. The figure and name of the lit bar are always written above the chart, so colour is never the only signal.
+- **Part-to-whole is ranked bars, not a donut:** `GlowBar` rows scaled to the biggest row, each with its share and amount written out and `categoryStyle` colours (the same colour a category has everywhere else).
+- **Motion:** bars grow once from the baseline, left to right; press and drag reads 1:1 with a selection tick; it all collapses under "remove animations".
+- **Text alternative for every chart:** a spoken summary, TalkBack steps through the bars with swipe up and down, and a "Show values" list under the chart carries every value in text.
+- **Hidden balances** blank every figure and axis label; the shape remains.
+
+## Foundations (tokens)
+
+| Group | Where | Notes |
+| --- | --- | --- |
+| Colour roles | `AppColors` (theme extension, `context.colors`) | Graphite palette: dark is a near-black page, grey cards, warm off-white ink and an off-white `primary`; light is a soft grey page, white cards and a black `primary`; `link` and `hero` are the warm ember accent. |
+| Row and category colours | `RowColors` | One solid fill per row icon / category. |
+| Fixed colours | `AppFixed` | Ink on saturated fills, brand glow. Do not change with theme. |
+| Gradients | `AppGradients`, `AppColors.brand` | Avatars; account cards by type and network (`account`, `network`: dark metals and jewel tones, no blue, white text at 4.5:1 on both ends); `AppGradients.hero` is the hero card's graphite, `heroInk`/`heroInk2` its text; `AppFixed.grain`, `glowEmber`, `glowSlate` draw its grain and light. The brand gradient is spent only on onboarding, splash and the brand tile. `AppColors.hero` is the warm gold accent (corner glows, rings on the money screens), `AppFixed.glowGold` the light on the Home hero. |
+| Window width | `AppBreakpoints`, `AppLayout`, `WindowClass` (`lib/shared/window_class.dart`) | Compact under 600, medium 600 to 840, expanded 840 and up (by window width, never by device). Column caps 640 and 720 (1040 for a two-column page such as Home, a 400 wide details pane on Activity), form sheet 560, rail 76 wide with 64 tall tabs. See "Wide screens". |
+| Spacing | `AppSpace` | xs 4, s 8, m 12, gutter 16, l 24, xl 32, tab-bar clearance. |
+| Radius | `AppRadii` | sm 12, md 18, row 22, lg 26, xl 32, pill. |
+| Elevation | `AppShadows` | Light: soft shadows. Dark: depth from surface tone. |
+| Sizes | `AppSizes` | tap target, button, tile sizes, account card. |
+| Type | `buildTheme` text theme, `moneyStyle` | Inter (text), Bricolage Grotesque (titles and figures from 24pt; hero cut from 40pt), tabular figures for money. |
+| Motion | `Motion` | fast 140ms, base 260ms, slow 520ms, `settle` (no overshoot), `spring` (momentum only). |
+
+## Wide screens
+
+Layout follows the width of the window (`windowClassOf(context)`), never the kind of device, so a phone on its side,
+an iPad in split view and a tablet in portrait all behave by their width. Use `MediaQuery.sizeOf` or a
+`LayoutBuilder`, never a platform check, for layout.
+
+- **Compact (under 600):** one column, the floating glass tab bar. The column is the width minus the gutters.
+- **Medium (600 to 840) and expanded (840 and up):** the tabs move to a glass side rail (`AppShell`'s `_SideRail`,
+  key `sideRail`): the same five tabs, the Review count on its icon, a tinted pill that slides to the active tab with
+  `Motion.settle` (no animation under "remove animations"), tap only (no scrubbing). It floats at the left edge,
+  centred vertically, with the soft shadow tier, and scrolls inside itself when the window is shorter than the
+  column. Pages sit in the rest of the width in a centred column capped at `AppLayout.contentMedium` (640) or
+  `contentExpanded` (720); `LargeTitleScaffold` does this, so every screen built on it follows, and it keeps the notch or rounded corners of a
+  phone on its side clear (`MediaQuery.paddingOf`). Room under content is `AppLayout.bottomRoom`, not the tab bar's.
+- **Sheets** (`showAppSheet`): the width is capped at `AppLayout.sheetMaxWidth` (560) and centred, so on a wide
+  window a form sheet is a form sheet, not a full-width slab; it stands at 88% of the height there (94% on a
+  phone) and takes the whole height on a window shorter than `AppBreakpoints.shortHeight` (a phone on its side).
+- **Munshi's orb** is placed inside the content area (to the right of the rail) and keeps `AppLayout.bottomRoom`
+  below it instead of the bar's clearance.
+- Check a change at phone (390 wide), phone on its side (844 x 390), iPad (834 x 1194 and 1376 x 1032), an Android
+  tablet (800 x 1280) and a third of a screen (320 wide), light and dark, with
+  `FLUTTER_ROOT=$(dirname $(dirname $(which flutter))) flutter test tool/shots/adaptive_shots_test.dart --update-goldens`.
+- Per-screen two-pane layouts (Home grid, Activity list and detail) come after this foundation.
+
+## Components
+
+Shared building blocks (`lib/shared/`). Use these before writing a new widget.
+
+| Component | File | Use for |
+| --- | --- | --- |
+| `LargeTitleScaffold` | `large_title_scaffold.dart` | Tab-root page: large title that hands over to a blurred compact bar |
+| `AppShell` (floating tab bar), `NewEntryButton` | `app_shell.dart` | The three tabs (Overview, Transactions, Accounts) with labels and the Review count on Transactions, and beside them the round New entry button (under the tabs on the side rail). Labels stop growing at 130% text; the tooltip and screen reader label keep the full word. Tap, or press and drag along the bar: the pill follows the finger and the tab changes on release (with release velocity). Bar and button slide away together while scrolling down, return on scroll up. |
+| `ProfileButton`, `ProfileAvatar` | `profile_button.dart` | The avatar at the right of each tab's top bar (`LargeTitleScaffold(showProfile: true)`), opening Profile; the disc alone for the Profile card |
+| `GroupedSection`, `ListRow`, `RowIcon` | `widgets.dart` | Settings, pickers and fact lists (grouped list, sentence-case headers, round tinted row tokens) |
+| `TxnRow`, `AppTile`, `CategoryTile`, `TileIcon`, `InitialsAvatar` | `widgets.dart` | Transaction and capture rows, leading tiles |
+| `AmountText`, `moneyStyle`, `displayMoney` | `widgets.dart`, `theme/app_theme.dart`, `motion.dart` (`displayMoney`) | Every money figure |
+| `SegmentedPills`, `AccountPill`, `RoundIconButton` | `widgets.dart` | Filters, pickers, nav-bar actions |
+| `AlertsBell` | `alerts_bell.dart` | The Alerts button: a `RoundIconButton` with a badge dot while alerts are unread. `LargeTitleScaffold` and `DetailScaffold` add it as the right-most bar button on every screen; `showAlertsBell: false` opts out (Profile and its pages, Alerts). Never place one by hand. |
+| `SectionHeader`, `DayHeader`, `SectionCard` | `widgets.dart` | Grouping and headings |
+| `InlineMessage`, `StatusPill`, `EmptyState`, `ErrorState`, `Skeleton`, `SkeletonRows` | `widgets.dart` | Feedback: status, warning, empty, error, loading (`SkeletonRows` is shaped like transaction rows so content lands where it was) |
+| `RawTextBlock`, `AmountKeypad` | `widgets.dart` | Original message text, amount entry |
+| `showAppSheet`, `SheetHeader`, `SheetAction` | `sheets.dart` | Bottom sheets (detents, discard guard) |
+| `confirmDestructive` | `dialogs.dart` | Irreversible confirmations |
+| `LiquidGlass` | `liquid_glass.dart` | Translucent material |
+| `Pressable`, `Entrance`, `BlurSwitcher`, `Pop`, `Spinning` | `motion.dart` | Touch feedback and entrance/transition motion |
+| `HeroCard` | `premium.dart` | The one bold surface per screen (Overview hero, Accounts net worth, Profile card): graphite in both themes, a fine grain, warm and cool light in opposite corners; draws its contents with the dark theme |
+| `Slab`, `ProgressRing`, `GlowBar`, `DetailScaffold`, `ConfettiBurst`, `HeroFigure`, `AuroraBackdrop` | `premium.dart` | Money screens (Plan, Accounts, Budgets, Goals): raised surface with a lit rim and optional glow, animated ring and bar with a glow, the pushed-screen header, one-shot confetti, hero figure that counts up, slow colour backdrop. Slab never sits on another slab. |
+| `ProgressButton`, `HeroAmountField`, `LiveRing`, `EasedRing`, `ScrollFade` | `sheet_kit.dart` | Form sheets: save button that shows a spinner then a check, the amount typed as a big figure, a ring that follows a slider 1:1 or eases to a tapped value, a scroll body that fades into the pinned button. |
+| `MunshiOrb`, `MunshiPopover`, `VoiceLight` | `features/munshi/` | Voice assistant: a 52dp ink bead with a lit rim and gold light (`AppSizes.orb`, `AppFixed.orbInk`) that you drag to either edge; a glass popover that grows out of it (figure, one sentence, `GlowBar` rows); a gold light rising from the screen's bottom edge with the voice. Never stack it on another light translucent surface. |
+| `Haptics` | `haptics.dart` | Select (tick), success and tab (click), warn and threshold (heavy click). Played by the vibrator through `HapticsChannel.kt`, because Flutter's view-based haptics are silent on many phones; falls back to them if the native call fails |
+| `BrandMark` | `brand_mark.dart` | Logo mark for splash and onboarding |
+
+Feature-level sheets and cards: `ActivityFilterSheet`
+(`features/activity/filter_sheet.dart`: date presets, custom range, category
+chips), `MonthSheet` (`features/home/month_sheet.dart`: income, spent, net,
+categories, accounts; opened from the Overview hero).
+
+Feature-level cards that are also in the style guide: `OverviewHero`
+(`features/home/overview_hero.dart`: spent this week or month on the hero card, day bars you can scrub, came in,
+a usual day, balance), `AccountCard`
+(`features/home/account_card.dart`), `SpendingCard`
+(`features/home/spending_card.dart`).
+
+`AccountCard` is drawn as the real-world object for each account type, always
+188 x 120: credit card (chip, contactless, network mark, last four), debit and
+savings card, banknote (cash), wallet pass, portfolio card (investment). Art
+lives in `features/home/account_card_art.dart`; its colours (`CardArt`, network
+tints in `AppGradients.network`) are tokens. Last four digits come from
+`creditMeta.lastFourDigits` or `smsLastFour` when the server sends them and are
+masked by the hide-balance toggle. Icons come from `lucide_icons_flutter`
+(`accountIcon` in `labels.dart`); use `LucideIcons` for new icons.
+
+## Adding a component
+
+1. Build it in `lib/shared/` from tokens only (no raw colours or spacing).
+2. Make it safe at 200% text and give it a semantic label if an icon or
+   colour carries meaning.
+3. Add a demo for it in the matching section of
+   `lib/features/design_system/design_system_screen.dart`.
+4. Add a row to the table above.
+5. `flutter test` must pass (token rule + style guide renders in light, dark,
+   1x and 2x text).
+
+## Not covered here
+
+Product behaviour (what a screen does) is in `docs/architecture.md`. The
+security and Play documentation is in `docs/security.md` and `docs/play/`.

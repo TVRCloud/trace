@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same mark as the in-app splash (lib/features/splash), so the hand-off
+     from the system window to Flutter has no visible jump. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_bg" />
+    <item android:width="128dp" android:height="128dp" android:gravity="center">
+        <bitmap android:src="@drawable/splash_mark" android:gravity="fill" />
+    </item>
+</layer-list>

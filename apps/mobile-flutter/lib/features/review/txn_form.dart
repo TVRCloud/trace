@@ -1,0 +1,289 @@
+import 'package:flutter/cupertino.dart' show CupertinoDatePicker, CupertinoDatePickerMode;
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/api/models.dart';
+import '../../core/money.dart';
+import '../../shared/account_picker.dart';
+import '../../shared/haptics.dart';
+import '../../shared/motion.dart';
+import '../../shared/sheets.dart';
+import '../../shared/widgets.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
+
+/// Editable values shared by "Fix this" and "Add as transaction".
+class TxnDraft extends ChangeNotifier {
+  TxnDraft({
+    required int? amount,
+    required String type,
+    required this._accountId,
+    required this._date,
+    required String category,
+    required String description,
+  }) : amountCtrl = TextEditingController(text: amount == null ? '' : paiseToInput(amount)),
+       categoryCtrl = TextEditingController(text: category),
+       descriptionCtrl = TextEditingController(text: description),
+       _type = type == 'income' ? 'income' : 'expense' {
+    amountCtrl.addListener(notifyListeners);
+    categoryCtrl.addListener(notifyListeners);
+    descriptionCtrl.addListener(notifyListeners);
+  }
+
+  final TextEditingController amountCtrl;
+  final TextEditingController categoryCtrl;
+  final TextEditingController descriptionCtrl;
+  String _type;
+  String? _accountId;
+  DateTime _date;
+
+  String get type => _type;
+  set type(String v) {
+    _type = v;
+    notifyListeners();
+  }
+
+  String? get accountId => _accountId;
+  set accountId(String? v) {
+    _accountId = v;
+    notifyListeners();
+  }
+
+  DateTime get date => _date;
+  set date(DateTime v) {
+    _date = v;
+    notifyListeners();
+  }
+
+  int? get amount => parseRupeesToPaise(amountCtrl.text);
+
+  @override
+  void dispose() {
+    amountCtrl.dispose();
+    categoryCtrl.dispose();
+    descriptionCtrl.dispose();
+    super.dispose();
+  }
+}
+
+/// Date sheet shared by the add, correct and edit forms. Returns the chosen
+/// day with the time of day of [initial] kept, or null when cancelled.
+Future<DateTime?> pickTxnDate(BuildContext context, DateTime initial) async {
+  var picked = initial;
+  final ok = await showAppSheet<bool>(
+    context,
+    detents: false,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SheetHeader(
+          title: 'Date',
+          leading: SheetAction('Cancel', onPressed: () => Navigator.of(ctx).pop(false)),
+          trailing: SheetAction('Done', strong: true, onPressed: () => Navigator.of(ctx).pop(true)),
+        ),
+        SizedBox(
+          height: 216,
+          child: CupertinoDatePicker(
+            mode: CupertinoDatePickerMode.date,
+            initialDateTime: initial,
+            minimumDate: DateTime(2000),
+            maximumDate: DateTime.now().add(const Duration(days: 1)),
+            onDateTimeChanged: (d) {
+              Haptics.select();
+              picked = d;
+            },
+          ),
+        ),
+        SizedBox(height: MediaQuery.paddingOf(ctx).bottom + AppSpace.gutter),
+      ],
+    ),
+  );
+  if (ok != true) return null;
+  return DateTime(picked.year, picked.month, picked.day, initial.hour, initial.minute, initial.second);
+}
+
+/// Correction / create form: a large centred amount that opens an
+/// in-sheet keypad, the type, then one grouped section of equal-height
+/// rows (merchant, category, date, account).
+class TxnFields extends StatefulWidget {
+  const TxnFields({super.key, required this.draft, required this.accounts, this.enabled = true, this.belowAmount, this.keypadOpen = false});
+  final TxnDraft draft;
+  final List<Account> accounts;
+  final bool enabled;
+
+  /// Shown right under the amount (balance line / live preview).
+  final Widget? belowAmount;
+
+  /// Start with the keypad showing (e.g. amount missing).
+  final bool keypadOpen;
+
+  @override
+  State<TxnFields> createState() => _TxnFieldsState();
+}
+
+class _TxnFieldsState extends State<TxnFields> {
+  late bool _keypad = widget.keypadOpen;
+  int _rejected = 0;
+
+  TxnDraft get draft => widget.draft;
+
+  Future<void> _pickDate() async {
+    final picked = await pickTxnDate(context, draft.date);
+    if (picked != null) draft.date = picked;
+  }
+
+  Future<void> _pickAccount() async {
+    final choice = await showAccountPicker(context, accounts: widget.accounts, selectedId: draft.accountId);
+    if (choice?.id != null) draft.accountId = choice!.id;
+  }
+
+  void _key(String k) {
+    final next = applyKeypad(draft.amountCtrl.text, k);
+    if (next != draft.amountCtrl.text) {
+      draft.amountCtrl.text = next;
+    } else if (k != '<') {
+      // Too many digits / decimals: say no with a shake, not silence.
+      Haptics.warn();
+      setState(() => _rejected++);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final enabled = widget.enabled;
+    return ListenableBuilder(
+      listenable: draft,
+      builder: (context, _) {
+        final account = widget.accounts.where((a) => a.id == draft.accountId).firstOrNull;
+        final raw = draft.amountCtrl.text;
+        final invalid = raw.isNotEmpty && draft.amount == null;
+        final amountLabel = draft.amount == null ? 'Amount, not set' : 'Amount, ${spokenPaise(draft.amount!)}';
+        final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+        Widget field(String label, TextEditingController ctrl, String hint) {
+          final labelText = Text(label, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w500));
+          final input = TextField(
+            controller: ctrl,
+            enabled: enabled,
+            style: t.bodyLarge,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              hintText: hint,
+              filled: false,
+              isDense: true,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(vertical: large ? AppSpace.xs : AppSpace.m),
+            ),
+          );
+          return ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: ListRow.minHeight),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: large ? AppSpace.s : 0),
+              // Label beside the field; above it at large text sizes.
+              child: large
+                  ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [labelText, input])
+                  : Row(
+                      children: [
+                        SizedBox(width: 96, child: labelText),
+                        Expanded(child: input),
+                      ],
+                    ),
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              button: true,
+              label: amountLabel,
+              hint: _keypad ? 'Keypad open' : 'Double tap to edit',
+              excludeSemantics: true,
+              child: InkWell(
+                key: const Key('amountDisplay'),
+                borderRadius: BorderRadius.circular(AppRadii.row),
+                onTap: enabled ? () => setState(() => _keypad = !_keypad) : null,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s, horizontal: AppSpace.s),
+                  child: Shake(
+                    trigger: _rejected,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: AnimatedSwitcher(
+                        duration: Motion.of(context, Motion.fast),
+                        transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
+                        layoutBuilder: (current, previous) => Stack(alignment: Alignment.center, children: [...previous, ?current]),
+                        child: Text(
+                          '${currencySymbol(baseCurrencyCode)}${raw.isEmpty ? '0' : raw}',
+                          key: ValueKey(raw),
+                          style: moneyStyle(context, size: 46, weight: FontWeight.w800, color: raw.isEmpty ? c.ink3 : c.ink),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (invalid)
+              Text(
+                'Enter an amount like 250 or 250.50',
+                textAlign: TextAlign.center,
+                style: t.bodySmall?.copyWith(color: c.expense),
+              ),
+            ?widget.belowAmount,
+            AnimatedSize(
+              duration: Motion.of(context, Motion.base),
+              curve: Motion.settle,
+              alignment: Alignment.topCenter,
+              child: _keypad
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: AppSpace.s),
+                      child: AmountKeypad(onKey: _key, enabled: enabled),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+            const SizedBox(height: AppSpace.gutter),
+            Semantics(
+              label: 'Type',
+              child: SegmentedPills<String>(
+                values: const ['expense', 'income'],
+                labelOf: (v) => v == 'expense' ? 'Debit' : 'Credit',
+                selected: draft.type,
+                onChanged: (v) {
+                  if (enabled) draft.type = v;
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpace.m),
+            GroupedSection(
+              dividerIndent: AppSpace.gutter,
+              children: [
+                field('Merchant', draft.descriptionCtrl, 'Who was paid'),
+                field('Category', draft.categoryCtrl, 'e.g. food'),
+                ListRow(
+                  title: 'Date',
+                  value: DateFormat('d MMM y').format(draft.date),
+                  semanticsLabel: 'Date, ${DateFormat.yMMMMd().format(draft.date)}',
+                  chevron: true,
+                  onTap: enabled ? _pickDate : null,
+                ),
+                ListRow(
+                  title: 'Account',
+                  value: account?.name ?? 'Choose',
+                  semanticsLabel: account == null ? 'Choose account' : 'Account, ${account.name}. Change account',
+                  chevron: true,
+                  onTap: enabled && widget.accounts.isNotEmpty ? _pickAccount : null,
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

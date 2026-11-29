@@ -1,0 +1,28 @@
+# Theme
+Purpose: single source of colours, spacing, radii, sizes, gradients and the Material theme.
+
+## Files
+- tokens.dart: `AppColors`, the Graphite palette (dark: near-black page, grey cards, warm off-white ink, off-white `primary` with dark `onPrimary`; light: soft grey page, white cards, black `primary` with light `onPrimary`; `link` and `hero` are the warm ember accent), `AppRadii`, `RowColors`, `AppFixed` (`orbInk` is Munshi's dark orb body in both themes), `AppGradients` (account and network card colours are dark metals and jewel tones with no blue, white text at 4.5:1 on both ends, checked in `test/home_redesign_test.dart`; `hero` is the hero card's graphite pair and `heroInk` / `heroInk2` its text), `AppFixed.grain`, `glowEmber`, `glowSlate` (the hero card's grain and light), `CardArt`, `AppSizes` (`orb` is Munshi's 52dp orb), `AppSpace`, `AppShadows`, `AppBreakpoints` (compact under 600, medium 600 to 840, expanded 840 and up; `shortHeight` 480) and `AppLayout` (column caps 640 and 720, form sheet 560, rail 76 wide with 64 tall tabs and a 12 inset, `bottomRoom` 32).
+- app_theme.dart: `buildTheme(Brightness)`, text theme (Bricolage Grotesque for `displaySmall` to `titleLarge`, Inter for the rest), `moneyStyle` (Inter under 24, `BricolageGrotesque` from 24, `BricolageGrotesqueDisplay` from 40; tabular figures); switches take the primary pair when on (off-white track and dark thumb in dark, the reverse in light); dark cards carry a hairline edge; pins every `ColorScheme` role and the snackbar, dialog and selection colours explicitly.
+
+## Talks to
+- Used by every screen through the theme; no providers, no network. `lib/app.dart` picks the brightness from `themeModeProvider`.
+
+## Rules and gotchas
+- `tokens.dart` is the only file allowed to contain `Color(0x...)` (`test/design_system_test.dart`).
+- Text colours must keep 4.5:1 contrast in both themes (`test/contrast_test.dart`).
+- Layouts must survive 200% text.
+- Do not derive toast colours from `ink`/`bg`; they swap per theme and made Undo invisible in dark. Use the toast tokens.
+- Changing tokens: update `docs/design-system.md` (table "How to change something") and the design system artifact in the same change.
+
+## Tests
+- `test/contrast_test.dart`, `test/theme_audit_test.dart` (every scheme pair, component themes, snackbar and dialog in both themes), `test/design_system_test.dart`, `test/app_test.dart`.
+- `docs/qa-matrix.md` rows 18, 24, 59.
+
+## Last changed
+Ticket 196 (Graphite palette; hero card grain and light replace the ledger lines);
+Ticket 194 (Ledger palette, Bricolage Grotesque, ledger page tokens);
+Ticket 192 (`AppLayout.detailPane`);
+Ticket 184 (`AppLayout.contentTwoColumn`);
+Ticket 182 (`AppBreakpoints`, `AppLayout`);
+PR for ticket 168 (Munshi: `AppSizes.orb`, `AppFixed.orbInk`); PR for ticket 103 (card palette, `AppColors.hero` is now a warm gold accent, `AppFixed.glowGold`); PR #35 (toast and link tokens, theme audit); PR #28 (gradients and card art); PR #13 (AA contrast fix).

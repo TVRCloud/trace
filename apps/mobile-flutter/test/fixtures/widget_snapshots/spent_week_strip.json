@@ -1,0 +1,265 @@
+{
+  "name": "spent_week_strip",
+  "description": "The last seven days up to today from a stats answer.",
+  "nowMillis": 1792929600000,
+  "currency": "INR",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 1234500,
+      "net": -1234500
+    },
+    "latest": [
+      {
+        "_id": "t1",
+        "account": "a1",
+        "type": "expense",
+        "amount": -2000,
+        "category": "food",
+        "description": "Tea stall",
+        "date": "2026-10-25T12:59:00.000Z"
+      }
+    ],
+    "reviewCounts": {},
+    "spendLimit": {
+      "settings": {
+        "dailyAmount": 100000,
+        "alertAt": 80
+      },
+      "paused": false,
+      "today": {
+        "spent": 40000,
+        "limit": 100000,
+        "left": 60000,
+        "percent": 40
+      },
+      "week": {
+        "spent": 40000
+      }
+    }
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 80,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [
+        {
+          "title": "Tea stall",
+          "category": "Food",
+          "dayKey": "2026-10-25",
+          "amountMinor": 2000,
+          "kind": "expense"
+        }
+      ],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": 40000,
+      "spentMonthMinor": 1234500,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "alertAtPercent": 80,
+      "rows": [
+        {
+          "title": "Tea stall",
+          "category": "Food",
+          "amountMinor": 2000
+        }
+      ],
+      "rowsComplete": true,
+      "week": [
+        330,
+        400,
+        470,
+        40,
+        110,
+        180,
+        250
+      ]
+    }
+  },
+  "statsDaily": [
+    {
+      "day": 1,
+      "income": 0,
+      "expense": 70
+    },
+    {
+      "day": 2,
+      "income": 0,
+      "expense": 140
+    },
+    {
+      "day": 3,
+      "income": 0,
+      "expense": 210
+    },
+    {
+      "day": 4,
+      "income": 0,
+      "expense": 280
+    },
+    {
+      "day": 5,
+      "income": 0,
+      "expense": 350
+    },
+    {
+      "day": 6,
+      "income": 0,
+      "expense": 420
+    },
+    {
+      "day": 7,
+      "income": 0,
+      "expense": 490
+    },
+    {
+      "day": 8,
+      "income": 0,
+      "expense": 60
+    },
+    {
+      "day": 9,
+      "income": 0,
+      "expense": 130
+    },
+    {
+      "day": 10,
+      "income": 0,
+      "expense": 200
+    },
+    {
+      "day": 11,
+      "income": 0,
+      "expense": 270
+    },
+    {
+      "day": 12,
+      "income": 0,
+      "expense": 340
+    },
+    {
+      "day": 13,
+      "income": 0,
+      "expense": 410
+    },
+    {
+      "day": 14,
+      "income": 0,
+      "expense": 480
+    },
+    {
+      "day": 15,
+      "income": 0,
+      "expense": 50
+    },
+    {
+      "day": 16,
+      "income": 0,
+      "expense": 120
+    },
+    {
+      "day": 17,
+      "income": 0,
+      "expense": 190
+    },
+    {
+      "day": 18,
+      "income": 0,
+      "expense": 260
+    },
+    {
+      "day": 19,
+      "income": 0,
+      "expense": 330
+    },
+    {
+      "day": 20,
+      "income": 0,
+      "expense": 400
+    },
+    {
+      "day": 21,
+      "income": 0,
+      "expense": 470
+    },
+    {
+      "day": 22,
+      "income": 0,
+      "expense": 40
+    },
+    {
+      "day": 23,
+      "income": 0,
+      "expense": 110
+    },
+    {
+      "day": 24,
+      "income": 0,
+      "expense": 180
+    },
+    {
+      "day": 25,
+      "income": 0,
+      "expense": 250
+    },
+    {
+      "day": 26,
+      "income": 0,
+      "expense": 320
+    },
+    {
+      "day": 27,
+      "income": 0,
+      "expense": 390
+    },
+    {
+      "day": 28,
+      "income": 0,
+      "expense": 460
+    },
+    {
+      "day": 29,
+      "income": 0,
+      "expense": 30
+    },
+    {
+      "day": 30,
+      "income": 0,
+      "expense": 100
+    },
+    {
+      "day": 31,
+      "income": 0,
+      "expense": 170
+    }
+  ]
+}

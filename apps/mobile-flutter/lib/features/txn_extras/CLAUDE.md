@@ -1,0 +1,33 @@
+# Transaction extras (tags, splits, receipts)
+Purpose: the optional extras of a transaction: free tags, one purchase split across categories, and receipt photos. Used from the add sheet, the edit sheet, the transaction detail and the Activity filter.
+
+## Files
+- tag_widgets.dart: `TagPill`, `TagRow` (read only), `TagEditor` (chips, a field where Enter or a comma adds, the person's most used tags to tap, limits said in place), `showTagsSheet` (sheet with Done; with `save` it runs the request itself and stays open on an error).
+- split_editor.dart: `showSplitEditor` / `SplitEditorSheet` (total, how much is left or over in a big figure, a row per line with category and amount, Add line, Split equally, 2 to 20 lines; the save button waits until it adds up to the paisa), `splitIsValid`, `equalShares`. With a `save` callback it runs the PUT itself.
+- receipt_widgets.dart: `pickReceiptPhoto` (camera or gallery sheet, then the picker), `ReceiptThumb`, `MemoryThumb`, `ServerReceiptThumb`, `showReceiptViewer` (full screen, swipe, pinch to zoom, optional delete), `PendingReceipt` (bytes plus its own Idempotency-Key), `ReceiptsSection` (detail sheet: photos, add tile, per-photo upload state, retry on a tap).
+- extras_bar.dart: `ExtrasBar`, the three chips (tags, split, receipt) with what was chosen shown under them; used by the add sheet.
+
+## Talks to
+- `lib/core/txn_extras.dart` (limits, `userTags`, `tagProblem`, providers `tagSuggestionsProvider`, `transactionReceiptsProvider`, `receiptImageProvider`, `ReceiptPicker` seam with `ImageReceiptPicker`, `compressReceipt`, `extrasErrorMessage`) and `lib/core/api/txn_extras_api.dart`.
+- Web API under `/api/integrations/`: `GET transactions/tags`, `GET` and `PUT transactions/{id}/splits`, `GET` and `POST transactions/{id}/receipts` (raw bytes), `GET` and `DELETE receipts/{id}`; tags and `splits` ride on `POST` and `PATCH transactions`; `GET transactions?tag=`.
+- `ImageReceiptPicker.pick` deletes the file image_picker hands back right after reading it, but only when the path is inside the app's cache folder (a seam, `cacheDir`, for tests); the other copies it leaves are removed by `wipePrivateFiles` (see `docs/security.md`).
+- Packages: `image_picker` (the camera permission is already declared for the QR scanner, so it asks on first use; a refusal says how to allow it in Android settings and offers the gallery; the gallery is the system photo picker, no storage permission), `image` (shrinks a photo that is still too big, off the main isolate).
+
+## Rules and gotchas
+- A photo is shrunk on the phone before it goes up: the picker resizes to 2000 px at quality 80 (so even a 50 MP source arrives small); `compressReceipt` then, only if it is still over 2.9 MB (server limit 3 MB), re-encodes it as an upright JPEG (the EXIF orientation is baked in, since a re-encode drops the tag), lowering quality and size until it fits. A file the app cannot read (a HEIC the decoder does not know, a damaged file) or one over 25 million pixels says "Couldn't read that photo" (`ReceiptUnreadable`), not "too large"; one that never gets small enough says too large (`ReceiptTooLarge`). Neither is sent.
+- Photos on a new transaction are held in memory and uploaded after the create, one by one ("Uploading photo 1 of 2"). If one fails the transaction stays (it is saved), the form locks, and the button retries only the photos with the same keys; "Done without the photos" closes. Nothing is written to disk, thumbnails decode at thumbnail size, and Disconnect invalidates the receipt image, receipts list, tag suggestion and split providers so no photo outlives the account in memory. Image bytes are never logged. A delete keeps one Idempotency-Key per receipt; a delete that answers not found counts as done.
+- The server's link tags (`loan:`, `repayment:`, `credit_statement:`, `loan_principal`) are never shown or sent (`userTags`); the server keeps them on edit. Tags: up to 10, 40 characters, no `:` or `;`, lower case; the editor says no in place.
+- Tags on a split row apply per line. New lines added by editing a split get the first line's tags (the server copies them, link tags left out); lines that stay keep their own. Editing one row's tags never touches its siblings.
+- A split is expense only, 2 to 20 lines, adding up exactly to the total. The detail sheet does not offer a split (new or edit) for a recurring instalment (`recurringId`), a foreign-currency spend (`originalCurrency`) or while the base currency is one the app cannot hold amounts in (same rule as the add sheet's `_baseBlocked`), and says why. The add sheet drops a split when another currency is chosen. The split editor's amount prefix is the base currency symbol. Changing the amount after splitting shows "Fix the split" and blocks the save. A split create is never queued for review, so there is no confirm call. The detail sheet's PUT can answer 409 (statement, loan, refund, unreviewed capture, too many receipts on the first line, or the server was busy): the server's own message is shown, with fixed words only when it sends none.
+- Foreign-currency rows cannot be split (server rule); an edit of the lines never changes the total. Tags are accepted with a foreign spend; a PATCH carrying only the person's tags keeps the server's link tags (`mergeUserTags` in the server's update path).
+- An older server answers a plain 404: tags suggestions come back empty, the receipts section says "Update the server to attach receipts.", the split editor says "Update the server to use splits."
+- Hide balance masks the split totals in the editor, the split summary on the add sheet, and the split lines and Together total in the detail sheet, and the foreign amount, Paid in, Converted and the approximate figure for a foreign row (the editor's amount fields stay editable). Other Activity amounts are not masked today, so this stays within the new displays.
+- Business 400s are replayed by the server under the same Idempotency-Key: each set of split lines has its own key, a photo keeps its key across retries.
+
+## Tests
+- `test/txn_extras_test.dart` (tag and split rules, error messages, `compressReceipt`, requests (raw body, split lines, tags), tag editor, split editor, add flow with tags, split and photos, failed upload, detail sheet tags, split, receipts and viewer, old server, layout at 1x and 2x text in light and dark), `test/manual_transaction_test.dart` (the add and detail sheets).
+- `docs/qa-matrix.md` rows 125 to 128.
+
+## Last changed
+Ticket 173 (the receipt permission messages say "the phone's settings" instead of "Android settings");
+PR for ticket 62 (receipts, tags and split transactions).

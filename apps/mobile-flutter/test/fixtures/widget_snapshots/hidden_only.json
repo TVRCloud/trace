@@ -1,0 +1,76 @@
+{
+  "name": "hidden_only",
+  "description": "Hide balance on: the flag is carried into every snapshot (the widgets then show no amounts). The app lock is not an input: it never hides amounts.",
+  "nowMillis": 1792929600000,
+  "currency": "INR",
+  "hidden": true,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 5000,
+      "net": -5000
+    },
+    "latest": [],
+    "reviewCounts": {},
+    "spendLimit": {
+      "settings": {
+        "dailyAmount": 100000,
+        "alertAt": 80
+      },
+      "paused": false,
+      "today": {
+        "spent": 40000,
+        "limit": 100000,
+        "left": 60000,
+        "percent": 40
+      },
+      "week": {
+        "spent": 40000
+      }
+    }
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "spentMonthMinor": 5000,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 80,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": true
+    },
+    "recent": {
+      "rows": [],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "hidden": true
+    },
+    "month": {
+      "spentTodayMinor": 40000,
+      "spentMonthMinor": 5000,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": true,
+      "leftTodayMinor": 60000,
+      "dailyLimitMinor": 100000,
+      "alertAtPercent": 80,
+      "rows": [],
+      "rowsComplete": true,
+      "week": []
+    }
+  }
+}

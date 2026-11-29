@@ -1,0 +1,181 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/providers.dart';
+import '../../shared/haptics.dart';
+import '../../shared/sheets.dart';
+import '../../shared/widgets.dart';
+import '../../theme/tokens.dart';
+
+/// Letters, digits and dashes, 3 to 20 characters ("HDFCBK", "VM-HDFCBK").
+final senderPattern = RegExp(r'^[A-Z0-9-]{3,20}$');
+
+String? validateSender(String raw) {
+  final s = raw.trim().toUpperCase();
+  if (s.isEmpty) return 'Enter a sender';
+  if (!senderPattern.hasMatch(s)) return 'Use letters, digits and dashes only, like HDFCBK';
+  if (RegExp(r'^\+?\d+$').hasMatch(s)) return 'Phone numbers are never captured';
+  return null;
+}
+
+class SenderAllowlistScreen extends ConsumerStatefulWidget {
+  const SenderAllowlistScreen({super.key});
+  @override
+  ConsumerState<SenderAllowlistScreen> createState() => _SenderAllowlistScreenState();
+}
+
+class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
+  List<String>? _items;
+  bool _generic = false;
+  final _ctrl = TextEditingController();
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final native = ref.read(captureNativeProvider);
+    Future.wait([native.senderAllowlist(), native.senderGenericEnabled()]).then((v) {
+      if (mounted) {
+        setState(() {
+          _items = [...(v[0] as List<String>)];
+          _generic = v[1] as bool;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final err = validateSender(_ctrl.text);
+    if (err != null) {
+      setState(() => _error = err);
+      return;
+    }
+    final s = _ctrl.text.trim().toUpperCase();
+    Haptics.select();
+    setState(() {
+      if (!_items!.contains(s)) _items!.add(s);
+      _ctrl.clear();
+      _error = null;
+    });
+  }
+
+  /// Removal is undoable, so it needs no confirmation.
+  void _remove(String s) {
+    final at = _items!.indexOf(s);
+    if (at < 0) return;
+    Haptics.select();
+    setState(() => _items!.removeAt(at));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          content: Text('Removed $s'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              if (!mounted || _items!.contains(s)) return;
+              setState(() => _items!.insert(at.clamp(0, _items!.length), s));
+            },
+          ),
+        ),
+      );
+  }
+
+  Future<void> _save() async {
+    final native = ref.read(captureNativeProvider);
+    await native.setSenderAllowlist(_items!);
+    await native.setSenderGenericEnabled(_generic);
+    if (mounted) context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Scaffold(
+      appBar: AppBar(
+        leadingWidth: 68,
+        leading: Center(
+          child: RoundIconButton(tooltip: 'Cancel', icon: Icons.close_rounded, onPressed: () => context.pop()),
+        ),
+        title: const Text('Extra SMS senders'),
+        actions: [
+          SheetAction('Done', strong: true, onPressed: _items == null ? null : _save),
+          const SizedBox(width: AppSpace.s),
+        ],
+      ),
+      body: _items == null
+          ? const Center(child: CircularProgressIndicator(semanticsLabel: 'Loading'))
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
+              children: [
+                TextField(
+                  controller: _ctrl,
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) {
+                    if (_error != null) setState(() => _error = null);
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Add a sender, like HDFCBK',
+                    errorText: _error,
+                    suffixIcon: IconButton(tooltip: 'Add sender', icon: const Icon(Icons.add_circle_rounded), onPressed: _add),
+                  ),
+                  onSubmitted: (_) => _add(),
+                ),
+                GroupedSection(
+                  header: 'Any bank-style sender',
+                  footer:
+                      'Off: only known banks and payment apps, plus the senders you add below. On: any header shaped like '
+                      'XX-NAME is read too. Anyone can fake a header, so leave this off unless a bank of yours is missed.',
+                  children: [
+                    ListRow(
+                      leading: const RowIcon(Icons.verified_user_rounded, color: RowColors.amber),
+                      title: 'Accept any bank-style sender',
+                      trailing: Switch(value: _generic, onChanged: (v) => setState(() => _generic = v)),
+                    ),
+                  ],
+                ),
+                if (_items!.isEmpty)
+                  const EmptyState(icon: Icons.sms_outlined, title: 'No extra senders')
+                else
+                  GroupedSection(
+                    header: 'Senders',
+                    footer:
+                        'Bank SMS with a standard header (like VM-HDFCBK) are recognised automatically. Add a sender only '
+                        'if your phone shows it without the prefix. Swipe left to remove.',
+                    children: [
+                      for (final s in _items!)
+                        Dismissible(
+                          key: ValueKey('sender-$s'),
+                          direction: DismissDirection.endToStart,
+                          onDismissed: (_) => _remove(s),
+                          background: Container(
+                            color: c.expense,
+                            alignment: AlignmentDirectional.centerEnd,
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpace.l),
+                            child: const Icon(Icons.delete_rounded, color: Colors.white),
+                          ),
+                          child: Semantics(
+                            customSemanticsActions: {CustomSemanticsAction(label: 'Remove $s'): () => _remove(s)},
+                            child: ListRow(
+                              leading: const RowIcon(Icons.sms_rounded, color: RowColors.teal),
+                              title: s,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+    );
+  }
+}

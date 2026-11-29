@@ -1,0 +1,21 @@
+# Design system screen
+Purpose: debug-only living style guide that renders the real tokens and shared widgets.
+
+## Files
+- design_system_screen.dart: swatches, type scale, spacing, radii and component demos (the hero card, profile avatars and the New entry button at the top; the Munshi orb, idle and listening) with a light/dark switch.
+
+## Talks to
+- Reads `lib/theme/tokens.dart`, `lib/theme/app_theme.dart` and `lib/shared/*`. No providers, no network.
+- Route `/design-system`, registered only when `kDebugMode` (`lib/router.dart`); opened from Settings > About in debug builds.
+
+## Rules and gotchas
+- Adding a shared component means adding a demo here and a line in `docs/design-system.md`.
+- Keep the review artifact in sync when tokens or components change (root `CLAUDE.md`, Design system).
+- Never add raw `Color(0x...)` here; the test fails the build.
+
+## Tests
+- `test/design_system_test.dart` (no raw colour literals outside `tokens.dart`; renders at 1x and 2x text in both themes).
+
+## Last changed
+Ticket 196 (Graphite colours on the hero card);
+Ticket 194 (Ledger page, ProfileAvatar and NewEntryButton demos); Ticket 182 (a Wide screens section shows the window classes and widths); Ticket 154 (the debug screen has no Alerts bell); PR #13 (introduced in `099706c`); PR #28 (account card demos).

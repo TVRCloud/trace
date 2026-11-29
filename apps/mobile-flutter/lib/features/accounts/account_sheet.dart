@@ -1,0 +1,846 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/accounts.dart';
+import '../../core/api/accounts_api.dart';
+import '../../core/api/api_error.dart';
+import '../../core/api/idempotency.dart';
+import '../../core/api/models.dart';
+import '../../core/home.dart';
+import '../../core/labels.dart';
+import '../../core/money.dart';
+import '../../core/providers.dart';
+import '../../shared/dialogs.dart';
+import '../../shared/haptics.dart';
+import '../../shared/motion.dart';
+import '../../shared/sheets.dart';
+import '../../shared/widgets.dart';
+import '../../theme/tokens.dart';
+import '../activity/txn_sheet_parts.dart'
+    show SheetPrimaryButton, SubmitPhase, doneHold;
+import '../home/account_card.dart';
+import 'account_style.dart';
+
+/// Add an account, or edit one. Returns true when something changed. [type]
+/// picks the type a new account starts on ("credit_card" from "Add a card or
+/// loan"); it is ignored when editing.
+Future<bool?> showAccountSheet(
+  BuildContext context, {
+  ManagedAccount? account,
+  String? type,
+}) => showAppSheet<bool>(
+  context,
+  guardDiscard: true,
+  discardMessage: 'Your edits to this account will be lost.',
+  builder: (_) => AccountForm(account: account, initialType: type),
+);
+
+class AccountForm extends ConsumerStatefulWidget {
+  const AccountForm({super.key, this.account, this.initialType});
+  final ManagedAccount? account;
+
+  /// The type a new account starts on; null is a bank account.
+  final String? initialType;
+
+  @override
+  ConsumerState<AccountForm> createState() => _AccountFormState();
+}
+
+class _AccountFormState extends ConsumerState<AccountForm> {
+  late final ManagedAccount? a = widget.account;
+  late final _name = TextEditingController(text: a?.name ?? '');
+  late final _last4 = TextEditingController(
+    text:
+        a?.card?.lastFourDigits ??
+        (a?.smsLastFour.isEmpty ?? true ? '' : a!.smsLastFour.first),
+  );
+  late final _holder = TextEditingController(
+    text: a?.card?.cardholderName ?? '',
+  );
+  late final _limit = TextEditingController(
+    text: a?.card?.creditLimit == null
+        ? ''
+        : paiseToInput(a!.card!.creditLimit!),
+  );
+  late final _billing = TextEditingController(
+    text: a?.card?.billingCycleDay?.toString() ?? '',
+  );
+  late final _due = TextEditingController(
+    text: a?.card?.paymentDueDay?.toString() ?? '',
+  );
+  late String _type = a?.type ?? widget.initialType ?? 'bank';
+  late String? _network = a?.card?.network;
+  late String? _color = a?.color;
+  SubmitPhase _phase = SubmitPhase.idle;
+  String? _error;
+  String? _lastFingerprint;
+  String? _lastKey;
+
+  bool get _busy => _phase != SubmitPhase.idle;
+  bool get _editing => a != null;
+  bool get _archived => a?.isArchived ?? false;
+  bool get _credit => _type == 'credit_card';
+
+  /// Card details can be edited when it is a new card, or the server told us
+  /// the current ones (writing them back without seeing them would wipe them).
+  bool get _cardEditable => _credit && (!_editing || a!.cardKnown);
+
+  /// Same for the bank-SMS digits of a non-card account.
+  bool get _smsEditable => !_credit && (!_editing || a!.smsKnown);
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_name, _last4, _holder, _limit, _billing, _due]) {
+      c.addListener(_touched);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _last4, _holder, _limit, _billing, _due]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _touched() {
+    if (!mounted) return;
+    SheetDiscardGuard.setDirty(
+      context,
+      _changes().isNotEmpty || (!_editing && _name.text.trim().isNotEmpty),
+    );
+    setState(() => _error = null);
+  }
+
+  int? _day(String s) {
+    final v = int.tryParse(s.trim());
+    return v != null && v >= 1 && v <= 31 ? v : null;
+  }
+
+  /// Card details as typed, keeping the fields this form has no box for.
+  CardDetails _cardNow() {
+    final old = a?.card;
+    final limit = _limit.text.trim().isEmpty
+        ? null
+        : parseRupeesToPaise(_limit.text);
+    return CardDetails(
+      creditLimit: limit,
+      billingCycleDay: _day(_billing.text),
+      paymentDueDay: _day(_due.text),
+      apr: old?.apr,
+      network: _network,
+      lastFourDigits: RegExp(r'^\d{4}$').hasMatch(_last4.text.trim())
+          ? _last4.text.trim()
+          : null,
+      cardholderName: _holder.text.trim().isEmpty ? null : _holder.text.trim(),
+      minPaymentPct: old?.minPaymentPct,
+    );
+  }
+
+  List<String> _smsNow() => RegExp(r'^\d{4}$').hasMatch(_last4.text.trim())
+      ? [_last4.text.trim()]
+      : const [];
+
+  /// What differs from the saved account (edit), as the PATCH body.
+  Map<String, Object> _changes() {
+    if (!_editing) return const {};
+    final out = <String, Object>{};
+    if (_name.text.trim() != a!.name) out['name'] = _name.text.trim();
+    if (_color != a!.color && _color != null) out['color'] = _color!;
+    if (_cardEditable && _cardNow() != (a!.card ?? const CardDetails())) {
+      out['creditMeta'] = _cardNow().toJson();
+    }
+    if (_smsEditable) {
+      final was = a!.smsLastFour.isEmpty ? '' : a!.smsLastFour.first;
+      final now = _last4.text.trim();
+      if (now != was && (now.isEmpty || RegExp(r'^\d{4}$').hasMatch(now))) {
+        out['smsLastFour'] = _smsNow();
+      }
+    }
+    return out;
+  }
+
+  String? _validate() {
+    if (_name.text.trim().isEmpty) return 'Give the account a name.';
+    final last = _last4.text.trim();
+    if (last.isNotEmpty && !RegExp(r'^\d{4}$').hasMatch(last)) {
+      return 'Use exactly 4 digits for the last digits, like 1234.';
+    }
+    if (_cardEditable) {
+      if (_limit.text.trim().isNotEmpty &&
+          parseRupeesToPaise(_limit.text) == null) {
+        return 'Enter the credit limit as an amount, like 150000.';
+      }
+      for (final (label, c) in [('billing', _billing), ('due', _due)]) {
+        if (c.text.trim().isNotEmpty && _day(c.text) == null) {
+          return 'The $label day is a day of the month, 1 to 31.';
+        }
+      }
+    }
+    return null;
+  }
+
+  /// One key per distinct attempt, so a retry of the same save is applied once.
+  String _key(String what, Object? body) {
+    final f = '$what|$body';
+    if (f != _lastFingerprint) {
+      _lastFingerprint = f;
+      _lastKey = newIdempotencyKey();
+    }
+    return _lastKey!;
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _phase = SubmitPhase.busy;
+      _error = null;
+    });
+    try {
+      await action();
+      Haptics.success();
+      ref.invalidate(managedAccountsProvider);
+      ref.invalidate(accountsProvider);
+      ref.read(homeProvider.notifier).refresh().ignore();
+      if (!mounted) return;
+      SheetDiscardGuard.setDirty(context, false);
+      setState(() => _phase = SubmitPhase.done);
+      await Future<void>.delayed(doneHold(context));
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      Haptics.warn();
+      if (mounted) {
+        setState(() {
+          _phase = SubmitPhase.idle;
+          _error = e.status == 404 || e.code == 'NOT_FOUND'
+              ? 'The server could not find this account. Pull to refresh and try again.'
+              : e.userMessage;
+        });
+      }
+    }
+  }
+
+  Future<void> _save() async {
+    final problem = _validate();
+    if (problem != null) {
+      Haptics.warn();
+      setState(() => _error = problem);
+      return;
+    }
+    final api = ref.read(accountsApiProvider);
+    if (!_editing) {
+      final card = _cardEditable ? _cardNow() : null;
+      final sms = _smsEditable ? _smsNow() : const <String>[];
+      final key = _key('create', [
+        _name.text.trim(),
+        _type,
+        _color,
+        card?.toJson(),
+        sms,
+      ]);
+      await _run(
+        () => api.create(
+          name: _name.text.trim(),
+          type: _type,
+          color: _color,
+          card: card,
+          smsLastFour: sms,
+          idempotencyKey: key,
+        ),
+      );
+      return;
+    }
+    final changes = _changes();
+    if (changes.isEmpty) {
+      Navigator.of(context).pop(false);
+      return;
+    }
+    await _run(
+      () => api.update(a!.id, changes, idempotencyKey: _key('update', changes)),
+    );
+  }
+
+  Future<void> _archive() async {
+    final ok = await confirmDestructive(
+      context,
+      title: 'Archive ${a!.name}?',
+      body: 'It leaves Home and the account lists. Its history stays, and you can bring it back from the Archived section.',
+      action: 'Archive',
+    );
+    if (!ok || !mounted) return;
+    await _run(
+      () => ref
+          .read(accountsApiProvider)
+          .archive(a!.id, idempotencyKey: _key('archive', a!.id)),
+    );
+  }
+
+  Future<void> _restore() => _run(
+    () => ref
+        .read(accountsApiProvider)
+        .restore(a!.id, idempotencyKey: _key('restore', a!.id)),
+  );
+
+  /// The colour being picked, or the type's own when none is chosen.
+  Color get _glow =>
+      accountColorOf(_color) ?? AppGradients.account(_type).first;
+
+  Widget _preview() {
+    final shown = Account(
+      id: a?.id ?? 'preview',
+      name: _name.text.trim().isEmpty
+          ? (_editing ? a!.name : 'New account')
+          : _name.text.trim(),
+      type: _type,
+      balance: a?.balance ?? 0,
+      creditMeta: _credit
+          ? CreditMeta(
+              network: _network,
+              lastFourDigits: RegExp(r'^\d{4}$').hasMatch(_last4.text.trim())
+                  ? _last4.text.trim()
+                  : null,
+              cardholderName: _holder.text.trim().isEmpty
+                  ? null
+                  : _holder.text.trim(),
+            )
+          : null,
+      smsLastFour: !_credit && RegExp(r'^\d{4}$').hasMatch(_last4.text.trim())
+          ? [_last4.text.trim()]
+          : const [],
+    );
+    const lift = 1.2;
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: AccountCard.heightOf(context) * lift + AppSpace.xl,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // The chosen colour spills out behind the card as a glow.
+            TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: _glow),
+              duration: Motion.of(context, Motion.slow),
+              builder: (_, col, _) => Container(
+                width: AccountCard.width * lift * 0.9,
+                height: AccountCard.heightOf(context) * lift * 0.8,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadii.xl),
+                  boxShadow: [
+                    BoxShadow(
+                      color: (col ?? _glow).withValues(alpha: 0.5),
+                      blurRadius: 56,
+                      spreadRadius: 4,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            AnimatedSwitcher(
+              duration: Motion.of(context, Motion.base),
+              switchInCurve: Motion.settle,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, anim) => FadeTransition(
+                opacity: anim,
+                child: ScaleTransition(
+                  scale: Tween(begin: 0.9, end: 1.0).animate(anim),
+                  child: child,
+                ),
+              ),
+              child: Transform.scale(
+                key: ValueKey('$_type|$_network'),
+                scale: lift,
+                child: AccountCard(
+                  account: shown,
+                  hidden: false,
+                  tint: _color == null ? null : accountColorOf(_color),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _heading(String text) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xs,
+        AppSpace.l,
+        AppSpace.xs,
+        AppSpace.s,
+      ),
+      child: Semantics(header: true, child: Text(text, style: t.titleSmall)),
+    );
+  }
+
+  /// The six account types as tiles; a selected tile lifts and takes the
+  /// type's colour. An existing account's type is fixed, so only it shows.
+  Widget _typeTiles() {
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final cols = large ? 2 : 3;
+    const gap = AppSpace.s;
+    final types = _editing ? [_type] : accountTypes;
+    return LayoutBuilder(
+      builder: (_, box) {
+        final w = (box.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final type in types)
+              SizedBox(
+                width: w,
+                child: _PickTile(
+                  icon: accountIcon(type),
+                  label: accountTypeLabel(type),
+                  color: accountTypeColor(type),
+                  selected: type == _type,
+                  onTap: _editing || _busy
+                      ? null
+                      : () {
+                          Haptics.select();
+                          setState(() => _type = type);
+                          _touched();
+                        },
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _networkPills() {
+    return Wrap(
+      spacing: AppSpace.s,
+      runSpacing: AppSpace.s,
+      children: [
+        for (final n in cardNetworks)
+          _PickPill(
+            label: cardNetworkLabel(n),
+            selected: _network == n,
+            onTap: _busy
+                ? null
+                : () {
+                    Haptics.select();
+                    setState(() => _network = n);
+                    _touched();
+                  },
+          ),
+      ],
+    );
+  }
+
+  Widget _swatches() {
+    final c = context.colors;
+    Widget dot({
+      required String? hex,
+      required Color fill,
+      required String label,
+    }) {
+      final on = (_color ?? '').toLowerCase() == (hex ?? '').toLowerCase();
+      return Semantics(
+        button: true,
+        selected: on,
+        label: label,
+        excludeSemantics: true,
+        child: Pressable(
+          scale: 0.88,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _busy
+                ? null
+                : () {
+                    Haptics.select();
+                    setState(() => _color = hex);
+                    _touched();
+                  },
+            child: SizedBox(
+              width: AppSizes.tapTarget,
+              height: AppSizes.tapTarget,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: Motion.of(context, Motion.base),
+                  curve: Motion.settle,
+                  width: on ? 38 : 30,
+                  height: on ? 38 : 30,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: fill,
+                    border: Border.all(
+                      color: on ? c.ink : Colors.transparent,
+                      width: 2.5,
+                    ),
+                    boxShadow: on
+                        ? [
+                            BoxShadow(
+                              color: fill.withValues(alpha: 0.5),
+                              blurRadius: 12,
+                            ),
+                          ]
+                        : const [],
+                  ),
+                  child: AnimatedOpacity(
+                    duration: Motion.of(context, Motion.fast),
+                    opacity: on ? 1 : 0,
+                    child: const Icon(
+                      LucideIcons.check,
+                      size: 18,
+                      color: AppFixed.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Wrap(
+      children: [
+        for (final w in accountSwatches)
+          dot(hex: w.hex, fill: w.color, label: w.name),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final title = _editing
+        ? (_archived ? 'Archived account' : 'Edit account')
+        : 'New account';
+    final canSave =
+        !_busy &&
+        !_archived &&
+        (_editing ? _changes().isNotEmpty : _name.text.trim().isNotEmpty);
+    return Column(
+      children: [
+        SheetHeader(
+          title: title,
+          leading: SheetAction(
+            'Cancel',
+            onPressed: _busy ? null : () => Navigator.of(context).maybePop(),
+          ),
+        ),
+        Expanded(
+          child: PinnedActions(
+            inSheet: true,
+            actions: [
+              if (_error != null) InlineMessage(warn: true, message: _error!),
+              if (_archived)
+                SheetPrimaryButton(
+                  label: 'Restore account',
+                  busyLabel: 'Restoring…',
+                  phase: _phase,
+                  onPressed: _restore,
+                )
+              else
+                SheetPrimaryButton(
+                  label: _editing ? 'Save changes' : 'Create account',
+                  busyLabel: 'Saving…',
+                  phase: _phase,
+                  onPressed: canSave ? _save : null,
+                ),
+            ],
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.gutter,
+                AppSpace.s,
+                AppSpace.gutter,
+                AppSpace.l,
+              ),
+              children: [
+                _preview(),
+                const SizedBox(height: AppSpace.s),
+                if (_archived)
+                  const InlineMessage(
+                    message: 'This account is archived. It keeps its history. Restore it to use it again.',
+                  ),
+                if (!_archived) ...[
+                  TextField(
+                    controller: _name,
+                    enabled: !_busy,
+                    textCapitalization: TextCapitalization.words,
+                    maxLength: 100,
+                    decoration: const InputDecoration(
+                      labelText: 'Name',
+                      counterText: '',
+                    ),
+                  ),
+                  _heading('Type'),
+                  _typeTiles(),
+                  if (_editing)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpace.s),
+                      child: Text(
+                        'The type is fixed once an account is created.',
+                        style: t.bodySmall?.copyWith(color: c.ink3),
+                      ),
+                    ),
+                  _heading('Colour'),
+                  _swatches(),
+                  if (_cardEditable) ...[
+                    _heading('Card'),
+                    _networkPills(),
+                    const SizedBox(height: AppSpace.m),
+                    TextField(
+                      controller: _holder,
+                      enabled: !_busy,
+                      textCapitalization: TextCapitalization.words,
+                      maxLength: 60,
+                      decoration: const InputDecoration(
+                        labelText: 'Name on card',
+                        counterText: '',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.m),
+                    TextField(
+                      controller: _last4,
+                      enabled: !_busy,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(4),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Last 4 digits',
+                        helperText: 'Matches bank messages to this card',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.m),
+                    TextField(
+                      controller: _limit,
+                      enabled: !_busy,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Credit limit',
+                        prefixText: '${currencySymbol(baseCurrencyCode).trim()} ',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.m),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _billing,
+                            enabled: !_busy,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(2),
+                            ],
+                            decoration: const InputDecoration(
+                              labelText: 'Bill day',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpace.m),
+                        Expanded(
+                          child: TextField(
+                            controller: _due,
+                            enabled: !_busy,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(2),
+                            ],
+                            decoration: const InputDecoration(
+                              labelText: 'Due day',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (_credit && _editing && !a!.cardKnown) ...[
+                    const SizedBox(height: AppSpace.m),
+                    const InlineMessage(
+                      message: "Card details can't be edited from the phone until the server is updated. Name and colour still can.",
+                    ),
+                  ],
+                  if (_smsEditable) ...[
+                    _heading('Bank messages'),
+                    TextField(
+                      controller: _last4,
+                      enabled: !_busy,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(4),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Last 4 digits in bank messages',
+                        helperText: 'Optional. Matches captured messages to this account',
+                      ),
+                    ),
+                  ],
+                ],
+                if (_editing) ...[
+                  if (!_archived) ...[
+                    const SizedBox(height: AppSpace.l),
+                    GroupedSection(
+                      children: [
+                        ListRow(
+                          title: 'Archive account',
+                          destructive: true,
+                          onTap: _busy ? null : _archive,
+                        ),
+                      ],
+                    ),
+                  ],
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.s),
+                    child: Text(
+                      'The balance changes only through transactions, so it is not edited here.',
+                      style: t.bodySmall?.copyWith(color: c.ink3),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A selectable tile (icon over a label): a ring and a lift when chosen.
+class _PickTile extends StatelessWidget {
+  const _PickTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final Color color;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final light = context.brightness == Brightness.light;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Pressable(
+        scale: 0.95,
+        enabled: onTap != null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: Motion.of(context, Motion.base),
+            curve: Motion.settle,
+            padding: const EdgeInsets.symmetric(
+              vertical: AppSpace.m,
+              horizontal: AppSpace.s,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              color: selected
+                  ? color.withValues(alpha: light ? 0.14 : 0.22)
+                  : c.card2,
+              border: Border.all(
+                color: selected ? color : Colors.transparent,
+                width: 2,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 24, color: selected ? color : c.ink2),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: t.labelMedium?.copyWith(
+                      color: selected ? c.ink : c.ink2,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A selectable text pill (card networks).
+class _PickPill extends StatelessWidget {
+  const _PickPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Pressable(
+        scale: 0.95,
+        enabled: onTap != null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
+            child: AnimatedContainer(
+              duration: Motion.of(context, Motion.base),
+              curve: Motion.settle,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+                color: selected ? c.link.withValues(alpha: 0.16) : c.card2,
+                border: Border.all(
+                  color: selected ? c.link : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+              child: Text(
+                label,
+                style: t.labelLarge?.copyWith(
+                  color: selected ? c.link : c.ink,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

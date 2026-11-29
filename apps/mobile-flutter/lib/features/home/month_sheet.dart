@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/api/models.dart';
+import '../../core/money.dart';
+import '../../shared/sheets.dart';
+import '../../shared/widgets.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
+import 'spending_card.dart';
+
+Future<void> showMonthSheet(
+  BuildContext context, {
+  required Summary summary,
+  required List<({String category, int total})> byCategory,
+  required bool hidden,
+}) => showAppSheet<void>(
+  context,
+  detents: false,
+  builder: (_) => MonthSheet(summary: summary, byCategory: byCategory, hidden: hidden),
+);
+
+/// Where this month's money went: income, spent and net, every category,
+/// and each account's balance. Opened from the Home balance card.
+class MonthSheet extends StatelessWidget {
+  const MonthSheet({super.key, required this.summary, required this.byCategory, required this.hidden});
+  final Summary summary;
+  final List<({String category, int total})> byCategory;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final s = summary.stats;
+    String money(int paise) => hidden ? '••••' : formatRupees(paise);
+    Widget stat(String label, int paise, Color? color) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: t.bodySmall),
+        const SizedBox(height: 2),
+        Text(money(paise), style: moneyStyle(context, size: 20, color: color)),
+      ],
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SheetHeader(
+          title: DateFormat('MMMM y').format(DateTime.now()),
+          trailing: SheetAction('Done', strong: true, onPressed: () => Navigator.of(context).pop()),
+        ),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            padding: EdgeInsets.fromLTRB(
+              AppSpace.gutter,
+              AppSpace.s,
+              AppSpace.gutter,
+              AppSpace.l + MediaQuery.paddingOf(context).bottom,
+            ),
+            children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.gutter),
+                  // Wraps to a second line at large text sizes.
+                  child: Wrap(
+                    spacing: AppSpace.l,
+                    runSpacing: AppSpace.m,
+                    children: [
+                      stat('Income', s.income, c.income),
+                      stat('Spent', s.expense, c.expense),
+                      stat('Net', s.net, null),
+                    ],
+                  ),
+                ),
+              ),
+              if (byCategory.isNotEmpty) ...[
+                const SectionHeader('Where it went'),
+                SpendingCard(byCategory: byCategory, hidden: hidden, maxRows: 12),
+              ],
+              if (summary.accounts.isNotEmpty) ...[
+                const SectionHeader('Accounts'),
+                GroupedSection(
+                  children: [
+                    for (final a in summary.accounts)
+                      ListRow(
+                        leading: const RowIcon(Icons.account_balance_wallet_rounded, color: RowColors.blue),
+                        title: a.name,
+                        value: money(a.balance),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

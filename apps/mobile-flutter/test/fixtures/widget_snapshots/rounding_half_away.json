@@ -1,0 +1,76 @@
+{
+  "name": "rounding_half_away",
+  "description": "Limit figures round half away from zero (Dart num.round); the month's spending is cut to a whole number (toInt), as the app's model does.",
+  "nowMillis": 1792929600000,
+  "currency": "INR",
+  "hidden": false,
+  "home": {
+    "user": {
+      "name": "Test"
+    },
+    "period": {
+      "month": 10,
+      "year": 2026
+    },
+    "accounts": [],
+    "stats": {
+      "income": 0,
+      "expense": 1250.5,
+      "net": -1250.5
+    },
+    "latest": [],
+    "reviewCounts": {},
+    "spendLimit": {
+      "settings": {
+        "dailyAmount": 1000.5,
+        "alertAt": 80
+      },
+      "paused": false,
+      "today": {
+        "spent": 1101,
+        "limit": 1000.5,
+        "left": -100.5,
+        "percent": 40
+      },
+      "week": {
+        "spent": 1101
+      }
+    }
+  },
+  "expected": {
+    "left": {
+      "leftTodayMinor": -101,
+      "dailyLimitMinor": 1001,
+      "spentMonthMinor": 1250,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "alertAtPercent": 80,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "hidden": false
+    },
+    "recent": {
+      "rows": [],
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "hidden": false
+    },
+    "month": {
+      "spentTodayMinor": 1101,
+      "spentMonthMinor": 1250,
+      "currencyCode": "INR",
+      "currencyExponent": 2,
+      "updatedAtMillis": 1792929600000,
+      "dayKey": "2026-10-25",
+      "monthKey": "2026-10",
+      "hidden": false,
+      "leftTodayMinor": -101,
+      "dailyLimitMinor": 1001,
+      "alertAtPercent": 80,
+      "rows": [],
+      "rowsComplete": true,
+      "week": []
+    }
+  }
+}
