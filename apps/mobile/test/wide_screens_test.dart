@@ -19,7 +19,7 @@ Widget app() => ProviderScope(
     sessionProvider.overrideWith(() => Session(true)),
   ],
   retry: (_, _) => null,
-  child: const ExpenseCompanionApp(),
+  child: const TraceApp(),
 );
 
 Future<void> pumpApp(WidgetTester tester, Size size) async {

@@ -478,7 +478,7 @@ void main() {
       await t.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const ExpenseCompanionApp(),
+          child: const TraceApp(),
         ),
       );
       await t.pump(const Duration(milliseconds: 300));
@@ -553,7 +553,7 @@ void main() {
         await t.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: const ExpenseCompanionApp(),
+            child: const TraceApp(),
           ),
         );
         await t.pump(const Duration(milliseconds: 300));
@@ -604,7 +604,7 @@ void main() {
         await t.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: const ExpenseCompanionApp(),
+            child: const TraceApp(),
           ),
         );
         await t.pump(const Duration(milliseconds: 300));
@@ -636,7 +636,7 @@ void main() {
         await t.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: const ExpenseCompanionApp(),
+            child: const TraceApp(),
           ),
         );
         await t.pump(const Duration(milliseconds: 300));
@@ -674,7 +674,7 @@ Future<ProviderContainer> _openedBy(WidgetTester t, String action) async {
   await t.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const ExpenseCompanionApp(),
+      child: const TraceApp(),
     ),
   );
   for (var i = 0; i < 4; i++) {

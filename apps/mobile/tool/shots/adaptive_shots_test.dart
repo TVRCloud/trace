@@ -65,7 +65,7 @@ void main() {
             ProviderScope(
               overrides: [...defaultOverrides(FakeNative()), sessionProvider.overrideWith(() => Session(true))],
               retry: (_, _) => null,
-              child: const ExpenseCompanionApp(),
+              child: const TraceApp(),
             ),
           );
           await tester.pump(const Duration(seconds: 1));
@@ -76,7 +76,7 @@ void main() {
             await tester.pump(const Duration(seconds: 2));
           }
           await expectLater(
-            find.byType(ExpenseCompanionApp),
+            find.byType(TraceApp),
             matchesGoldenFile('../../build/shots/adaptive_${name}_${tab.toLowerCase()}_${dark ? 'dark' : 'light'}.png'),
           );
         });

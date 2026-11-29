@@ -45,7 +45,7 @@ class _LockScreenState extends ConsumerState<LockScreen> with WidgetsBindingObse
       _asking = true;
       _note = null;
     });
-    final outcome = await ref.read(appAuthProvider).authenticate('Unlock Expense Companion');
+    final outcome = await ref.read(appAuthProvider).authenticate('Unlock Trace');
     if (!mounted) return;
     switch (outcome) {
       case AuthOutcome.success:
@@ -72,7 +72,7 @@ class _LockScreenState extends ConsumerState<LockScreen> with WidgetsBindingObse
     return Semantics(
       scopesRoute: true,
       explicitChildNodes: true,
-      label: 'Expense Companion is locked',
+      label: 'Trace is locked',
       child: ColoredBox(
         color: c.bg,
         child: SafeArea(

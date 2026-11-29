@@ -78,7 +78,7 @@ void main() {
       ProviderScope(
         overrides: [...defaultOverrides(FakeNative()), sessionProvider.overrideWith(() => Session(true))],
         retry: (_, _) => null,
-        child: const ExpenseCompanionApp(),
+        child: const TraceApp(),
       ),
     );
     await tester.pumpAndSettle();

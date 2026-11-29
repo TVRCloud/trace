@@ -246,7 +246,7 @@ void main() {
       await t.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const ExpenseCompanionApp(),
+          child: const TraceApp(),
         ),
       );
       await t.pump(const Duration(milliseconds: 300));

@@ -42,7 +42,7 @@ Widget app(SharedPreferences prefs, FakeAuth auth) => ProviderScope(
     appAuthProvider.overrideWithValue(auth),
   ],
   retry: (_, _) => null,
-  child: const ExpenseCompanionApp(),
+  child: const TraceApp(),
 );
 
 void main() {

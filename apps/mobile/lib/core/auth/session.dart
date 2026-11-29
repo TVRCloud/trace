@@ -1,3 +1,4 @@
+import '../telemetry/reporter.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -70,7 +71,7 @@ final sessionNoticeProvider = NotifierProvider<SessionNotice, String?>(
   SessionNotice.new,
 );
 
-/// Bumped when any API call answers 401 while signed in; the app root reacts by signing out (see `ExpenseCompanionApp`).
+/// Bumped when any API call answers 401 while signed in; the app root reacts by signing out (see `TraceApp`).
 class UnauthorizedTick extends Notifier<int> {
   @override
   int build() => 0;
@@ -98,6 +99,7 @@ Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
   await homeCache.clear();
   resetAccountData(container);
   container.read(signedInUserProvider.notifier).set(result.user);
+  setTelemetryUser(result.user.id);
   container.read(sessionNoticeProvider.notifier).set(null);
   container.read(sessionProvider.notifier).set(true);
   // Never holds the screen up.
@@ -146,6 +148,7 @@ Future<bool> endSession(
   container.read(disconnectingProvider.notifier).set(false);
   container.read(sessionNoticeProvider.notifier).set(notice);
   container.read(signedInUserProvider.notifier).set(null);
+  setTelemetryUser(null);
   if (cookie != null && cookie.isNotEmpty) {
     unawaited(
       api
@@ -178,6 +181,7 @@ Future<void> validateStoredSession(ProviderContainer container) async {
       );
     } else {
       container.read(signedInUserProvider.notifier).set(user);
+      setTelemetryUser(user.id);
     }
   } on ApiException catch (e) {
     if (e.isUnauthorized)
