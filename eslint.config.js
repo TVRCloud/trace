@@ -7,7 +7,7 @@ import tseslint from "typescript-eslint";
 // shared code → features → routes. Features never import each other, shared
 // code never imports features or routes, and names are kebab-case.
 
-const APPS = ["web", "mobile"];
+const APPS = ["web"];
 const SHARED_DIRS = ["components", "hooks", "lib", "utils", "config", "types", "theme"];
 
 const featuresOf = (app) => {
@@ -62,9 +62,7 @@ export default tseslint.config(
       "**/node_modules",
       "**/dist",
       "**/.wrangler",
-      "**/.expo",
-      "apps/mobile/android",
-      "apps/mobile/ios",
+      "apps/mobile",
       "apps/api/worker-configuration.d.ts",
       "**/routeTree.gen.ts",
     ],
@@ -79,17 +77,6 @@ export default tseslint.config(
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" },
       ],
     },
-  },
-  // React Native loads asset files (fonts, images) with require().
-  {
-    files: ["apps/mobile/src/**/*.{ts,tsx}"],
-    rules: { "@typescript-eslint/no-require-imports": "off" },
-  },
-  {
-    // Expo config plugins run in Node as CommonJS (app.json loads them by path).
-    files: ["apps/mobile/plugins/**/*.js"],
-    languageOptions: { sourceType: "commonjs", globals: { require: "readonly", module: "writable" } },
-    rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   // Keep files small and focused: split a file that grows past this.
   {

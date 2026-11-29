@@ -2,20 +2,14 @@ packages:
   - apps/*
   - packages/*
 
-# One React for web and mobile: Expo SDK 58 pins 19.3.0, and some libraries
-# (Better Auth) would otherwise pull a second copy.
+# One React copy for the web app: some libraries (Better Auth) would otherwise
+# pull a second one.
 overrides:
   react: 19.3.0
   react-dom: 19.3.0
   # Security fixes for dev-only tools until upstream bumps them:
   # GHSA-67mh-4wv8-2f99 (esbuild <=0.24.2, via drizzle-kit's @esbuild-kit loader)
-  # GHSA-g3hv-75wg-m249 (minimatch <11.0.1, via @expo/fingerprint)
   'esbuild@<0.25.0': ^0.25.0
-  'minimatch@>=7.0.0 <11.0.1': ^11.0.1
-  # GHSA (glob AbortSignal bypass, fixed in 14.0.2): @sentry/react-native 8.28
-  # (pinned by Expo SDK 58) pins glob 13 through @sentry/bundler-plugins, which
-  # newer releases already move to ^14. Build-time only (source-map upload).
-  '@sentry/bundler-plugins>glob': ^14.0.3
 
 # Packages allowed to run install scripts (pnpm blocks all others by default).
 allowBuilds:
