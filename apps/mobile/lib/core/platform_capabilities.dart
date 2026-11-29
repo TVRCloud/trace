@@ -21,7 +21,8 @@ class PlatformCapabilities {
   });
 
   /// Everything Android offers.
-  const PlatformCapabilities.android() : this();
+  /// Android has everything except phone alerts: Trace has no notifications feed yet, so the switch would do nothing.
+  const PlatformCapabilities.android() : this(phoneAlerts: false);
 
   /// Manual add, CSV import and Bank sync only: no automatic capture, no native extras.
   const PlatformCapabilities.basic()

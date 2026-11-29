@@ -20,9 +20,11 @@ void main() {
         isTrue,
       );
       expect(
-        c.quickWindow && c.secureWindow && c.widgets && c.phoneAlerts,
+        c.quickWindow && c.secureWindow && c.widgets,
         isTrue,
       );
+      // Trace has no notifications feed yet, so the "Alerts on this phone" switch would do nothing.
+      expect(c.phoneAlerts, isFalse);
       expect(c.autoCapture, isTrue);
     });
 
@@ -102,7 +104,6 @@ void main() {
     for (final here in [
       'Bank SMS',
       'Bank-app notifications',
-      'Alerts on this phone',
       'Bank apps',
       'Keep capture running',
       'Check for updates',

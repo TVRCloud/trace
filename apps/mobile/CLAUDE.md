@@ -10,6 +10,19 @@ The Trace Android app (Flutter UI, native Kotlin capture), part of the Trace mon
 ## No admin in the app
 Admin features exist only on the web (ADR 0021). Never add an admin badge, role row, admin-only screen or test row to the app; the app treats an admin like any other user. The admin switches (sign-in look, screenshots) are changed on the web and only read by the app through `GET /api/config`.
 
+## Inherited code: audit while you work
+The app started as the old Flutter app, so none of it is trusted just because it exists. Every time you touch a screen, a native class or a dependency, also check the neighbourhood and fix or record what you find. Checklist:
+- **Transport:** HTTPS only; cleartext only to `10.0.2.2` in the debug build (`android/app/src/debug`). No `Authorization` or cookie value in logs, Sentry events (`lib/core/telemetry/redact.dart`) or crash text.
+- **Secrets at rest:** the session cookie lives only in Keystore-encrypted native storage, never in Dart prefs or files. SMS text is never stored or sent beyond what `/api/captures/sync` asks for.
+- **Permissions and exported components:** each one is justified and used; remove what a removed feature left behind (done: microphone, camera, Munshi, Spent and Left today widgets). Exported receivers need a permission or an intent filter that only the system can send.
+- **Backups:** `allowBackup` off and the extraction rules exclude everything.
+- **Server-driven controls are honoured:** `auth_look` and `screenshots_allowed` come from `GET /api/config` (`lib/core/auth/auth_look.dart`, `lib/core/screenshot_policy.dart`). A new admin control needs its app side in the same change.
+- **No dead controls:** a switch or row whose backend does not exist is hidden, not left to do nothing (done: Alerts on this phone).
+- **Dependencies:** when `pubspec.yaml` changes, run `flutter pub outdated` and look for security advisories; prefer patch bumps in the same change.
+- **Updates:** the installer only takes the release URL on github.com, checks SHA-256, and needs the same signing key.
+- **Same rules as the web and API:** ADR 0014 to 0016 (sessions, response format), ADR 0021 (no admin in the app), `docs/guidelines/states.md` (loading, empty, error, offline), 200% text, no mock data.
+- **Record it:** a finding you cannot fix now goes into `docs/progress.md` open items; a lasting decision becomes an ADR.
+
 ## Docs and feature context
 - Read `docs/feature-map.md` first to locate a feature, then that feature directory's `CLAUDE.md`, before opening code. `docs/README.md` indexes the rest.
 - On every edit in a feature directory, update that directory's `CLAUDE.md` (Files list, gotchas) and its row in `docs/feature-map.md` in the same change.

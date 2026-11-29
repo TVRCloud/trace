@@ -15,6 +15,7 @@ import 'features/activity/add_transaction_sheet.dart';
 import 'core/providers.dart';
 import 'core/screen_events.dart';
 import 'core/realtime/realtime_dispatcher.dart';
+import 'core/screenshot_policy.dart';
 import 'shared/brand_mark.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/splash/splash_overlay.dart';
@@ -65,6 +66,9 @@ class _TraceAppState extends ConsumerState<TraceApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(appUpdateProvider.notifier).check();
       unawaited(ref.read(authLookProvider.notifier).refresh());
+      // Blocked screenshots apply from the first frame (saved value), then the server's current answer.
+      unawaited(ref.read(screenshotPolicyProvider.notifier).apply());
+      unawaited(ref.read(screenshotPolicyProvider.notifier).refresh());
       // The home screen widget: keep it in step, and see whether its Add button opened the app.
       ref.read(widgetSyncProvider);
       ref.read(widgetLaunchProvider.notifier).check();
@@ -78,6 +82,7 @@ class _TraceAppState extends ConsumerState<TraceApp> {
         ref.read(alertsLaunchProvider.notifier).check();
         ref.read(alertsProvider.notifier).refresh();
         unawaited(ref.read(authLookProvider.notifier).refresh());
+        unawaited(ref.read(screenshotPolicyProvider.notifier).refresh());
         // Whatever happened while away (web edits, delivered captures).
         _foreground = true;
         if (ref.read(sessionProvider)) ref.read(realtimeDispatcherProvider).requestFull();

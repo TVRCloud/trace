@@ -5,6 +5,7 @@ import 'package:trace_money/core/alerts.dart';
 import 'package:trace_money/core/app_lock.dart';
 import 'package:trace_money/core/home.dart';
 import 'package:trace_money/core/prefs.dart';
+import 'package:trace_money/core/platform_capabilities.dart';
 import 'package:trace_money/core/private_files.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/features/settings/rationale_screen.dart';
@@ -43,6 +44,8 @@ Widget _settings(FakeAlertsNative alerts, {List<Override> extra = const []}) {
     overrides: [
       ...defaultOverrides(FakeNative()),
       alertsNativeProvider.overrideWithValue(alerts),
+      // Android hides this row until Trace has a notifications feed; the row's own behaviour stays tested.
+      platformCapabilitiesProvider.overrideWithValue(const PlatformCapabilities(phoneAlerts: true)),
       ...extra,
     ],
     retry: (_, _) => null,
