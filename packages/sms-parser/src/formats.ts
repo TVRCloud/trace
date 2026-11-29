@@ -10,7 +10,7 @@ import type { LoanEmiParse, MoneyParse } from "./types";
 // Finserv loan account 010021753351 for October 2026."
 export function parseLoanEmi(text: string): LoanEmiParse | null {
   const match = text.match(
-    /Rs\.?\s*([\d,]+(?:\.\d+)?)(?:\s*(?:\/-?|-)\s+|\s+)received towards\s(.+?)\sloan account\s+(\w+)(?:\s+for\s+([A-Za-z]+ \d{4}))?/i
+    /Rs\.?\s*([\d,]+(?:\.\d+)?)(?:\s*(?:\/-?|-)\s+|\s+)received towards\s(.{1,80}?)\sloan account\s+(\w+)(?:\s+for\s+([A-Za-z]+ \d{4}))?/i
   );
   if (!match) return null;
   const [, amountText, rawLender, externalLoanId, period] = match;
