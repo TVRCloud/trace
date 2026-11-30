@@ -18,6 +18,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import com.trace.smsparser.EXPENSE
+import com.trace.smsparser.IgnoredParse
+import com.trace.smsparser.InvestmentParse
+import com.trace.smsparser.LoanEmiParse
+import com.trace.smsparser.MandateParse
+import com.trace.smsparser.MessageSource
+import com.trace.smsparser.MoneyParse
+import com.trace.smsparser.PARSER_VERSION
+import com.trace.smsparser.UnknownParse
+import com.trace.smsparser.parseCapture
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -26,40 +36,74 @@ import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 /**
+ * What the phone makes of one captured message: the full `@trace/sms-parser` port (`packages/sms-parser-kotlin`).
+ * A money read goes up; a message that is not a payment (an OTP is already gone, so: offers, reminders, failed
+ * attempts, mandate and fund notices) stays on the phone ([Parsed.Skip]).
+ */
+object CaptureParsing {
+    sealed class Parsed {
+        data class Money(val parse: MoneyParse) : Parsed()
+        data class Unknown(val reason: String? = null) : Parsed()
+        data class Skip(val reason: String) : Parsed()
+    }
+
+    /** At most this many minor units: the server's limit for one amount. */
+    private const val AMOUNT_MAX = 1_000_000_000_000L
+
+    fun parse(row: OutboxRow, text: String): Parsed {
+        // An SMS names its sender header, a notification the app that showed it.
+        val source = if (row.channel == "sms") MessageSource(sender = row.sender) else MessageSource(packageName = row.packageName)
+        return when (val r = parseCapture(text, row.receivedAt, source)) {
+            is MoneyParse -> if (r.amountMinor in 1..AMOUNT_MAX) Parsed.Money(r) else Parsed.Unknown()
+            // A loan EMI payment: money left, so it goes up for a look (no account digits, never auto-booked).
+            is LoanEmiParse -> Parsed.Money(
+                MoneyParse(
+                    parserId = r.parserId,
+                    confidence = 0.5,
+                    type = EXPENSE,
+                    amountMinor = r.amountMinor,
+                    currency = r.currency,
+                    merchant = r.lenderName,
+                ),
+            ).takeIf { r.amountMinor in 1..AMOUNT_MAX } ?: Parsed.Unknown()
+            is IgnoredParse -> Parsed.Skip(r.reason)
+            is MandateParse -> Parsed.Skip("mandate")
+            is InvestmentParse -> Parsed.Skip("investment")
+            UnknownParse -> Parsed.Unknown()
+        }
+    }
+}
+
+/**
  * Builds the `POST /api/captures/sync` body (`syncCapturesSchema` in `packages/shared/src/captures.ts`).
- * The server never gets the message text: only parsed fields and a content hash. The on-device parse is the cheap
- * [DeviceMatcher] one (amount, direction, last four digits), sent at confidence 0.5 so Trace queues it in Review for
- * a tap instead of auto-creating it. The full `@trace/sms-parser` has no Kotlin port yet.
+ * The server never gets the message text: only parsed fields and a content hash. A confident read (0.8 or more,
+ * a rupee amount) is booked by the server; the rest waits in Review.
  */
 object UploadPayload {
     const val BATCH_MAX = 50
-    const val PARSER_ID = "device-lite"
-    const val PARSER_VERSION = 1
-    const val LITE_CONFIDENCE = 0.5
 
     fun build(rows: List<Pair<OutboxRow, String>>, zone: ZoneId = ZoneId.systemDefault()): String =
         JSONObject().put("items", JSONArray().apply { rows.forEach { (row, text) -> put(item(row, text, zone)) } }).toString()
 
     fun item(row: OutboxRow, text: String, zone: ZoneId = ZoneId.systemDefault()): JSONObject {
-        val p = DeviceMatcher.parse(text)
-        val money = p.amountPaise != null && p.direction != null
+        val money = (CaptureParsing.parse(row, text) as? CaptureParsing.Parsed.Money)?.parse
         val parse = JSONObject().apply {
-            put("kind", if (money) "money" else "unknown")
-            put("parserId", PARSER_ID)
+            put("kind", if (money != null) "money" else "unknown")
+            put("parserId", money?.parserId?.take(40) ?: "none")
             put("parserVersion", PARSER_VERSION)
-            put("confidence", if (money) LITE_CONFIDENCE else 0.0)
-            put("type", if (money) (if (p.direction == "debit") "expense" else "income") else JSONObject.NULL)
-            put("amount", if (money) p.amountPaise else JSONObject.NULL)
-            put("currency", if (money) "INR" else JSONObject.NULL)
-            put("last4", p.last4 ?: JSONObject.NULL)
-            put("instrument", JSONObject.NULL)
-            put("merchant", JSONObject.NULL)
-            put("ref", JSONObject.NULL)
-            put("bankName", JSONObject.NULL)
-            put("occurredAt", JSONObject.NULL)
-            put("atm", false)
-            put("cardPayment", false)
-            put("balance", JSONObject.NULL)
+            put("confidence", money?.confidence ?: 0.0)
+            put("type", money?.type ?: JSONObject.NULL)
+            put("amount", money?.amountMinor ?: JSONObject.NULL)
+            put("currency", money?.currency ?: JSONObject.NULL)
+            put("last4", money?.last4 ?: JSONObject.NULL)
+            put("instrument", money?.instrument ?: JSONObject.NULL)
+            put("merchant", money?.merchant?.take(100) ?: JSONObject.NULL)
+            put("ref", money?.ref?.take(60) ?: JSONObject.NULL)
+            put("bankName", money?.bankName?.take(60) ?: JSONObject.NULL)
+            put("occurredAt", money?.date?.takeIf { it > 0 } ?: JSONObject.NULL)
+            put("atm", money?.atm ?: false)
+            put("cardPayment", money?.cardPayment ?: false)
+            put("balance", money?.balanceMinor ?: JSONObject.NULL)
         }
         return JSONObject().apply {
             put("id", row.id)
@@ -141,6 +185,13 @@ class UploadRunner(
             val text = repo.plainText(row)
             if (text == null) {
                 repo.markUnreadable(row)
+                onChange()
+                continue
+            }
+            // Not a payment (an offer, a reminder, a failed attempt, a mandate or fund notice): it stays on the phone.
+            val parsed = CaptureParsing.parse(row, text)
+            if (parsed is CaptureParsing.Parsed.Skip) {
+                repo.markSkipped(row, parsed.reason)
                 onChange()
             } else {
                 readable += row to text

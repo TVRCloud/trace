@@ -24,4 +24,7 @@ plugins {
     id("com.google.devtools.ksp") version "2.3.12" apply false
 }
 
+// The SMS parser (a plain Kotlin library, tested against the TypeScript parser) is built with the app.
+includeBuild("../../../packages/sms-parser-kotlin")
+
 include(":app")

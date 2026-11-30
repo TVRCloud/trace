@@ -46,8 +46,9 @@ class OutboxMergeTest {
         assertEquals("expense", parse.getString("type"))
         assertEquals(25_000L, parse.getLong("amount"))
         assertEquals("1234", parse.getString("last4"))
-        assertFalse("raw text never leaves the phone", body.toString().contains("swiggy@icici"))
-        assertFalse(body.toString().contains("426912345678"))
+        // Parsed fields go up (merchant, reference), never the message text itself.
+        assertFalse("raw text never leaves the phone", body.toString().contains(sms))
+        assertFalse(body.toString().contains("debited from"))
         assertEquals("https://money.example.com/api/captures/sync", http.calls[0].first)
         assertEquals(creds.apiKey, http.calls[0].second)
 

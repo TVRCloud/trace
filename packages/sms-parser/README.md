@@ -55,3 +55,7 @@ only their last four digits. Never log or send the input text (docs/guidelines/c
 parser runs), `registry.ts` and `sender.ts`, `extract/` (amount, account, balance, direction, merchant), `banks/` (one
 file per bank, grouped in `banks/groups/`). Fixtures sit next to each bank (`banks/<bank>.test.ts`) and use
 `testing/read-all.ts`. Ticket numbers in comments refer to the old app's tracker.
+
+## Kotlin port and the golden file
+
+The Android app runs `packages/sms-parser-kotlin`, a Kotlin port of this parser. To keep them the same, every message the tests here parse is exported with the answer to `golden/parse-golden.json` (`pnpm --filter @trace/sms-parser golden`; `src/golden.test.ts` fails when the file is stale). The Kotlin test (`cd packages/sms-parser-kotlin && ./gradlew test`) must match every entry. Change the parser here, regenerate the golden file, then port the change.

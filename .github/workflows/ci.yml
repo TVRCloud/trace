@@ -33,3 +33,11 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # The Kotlin SMS parser (used by the Android app) must give the same answer as the TypeScript one for every
+      # message in packages/sms-parser/golden/parse-golden.json (ADR 0026).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: ./gradlew test --console=plain
+        working-directory: packages/sms-parser-kotlin

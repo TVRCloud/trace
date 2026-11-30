@@ -25,7 +25,7 @@ export function HowItWorks() {
         <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-6">
           {steps.map((step, i) => (
             <li key={step.title} className="relative">
-              <span className="tabular font-display text-subhead font-bold text-link" aria-hidden="true">
+              <span className="tabular font-display text-subhead font-semibold text-link" aria-hidden="true">
                 0{i + 1}
               </span>
               <h3 className="mt-3 text-title2">{step.title}</h3>
