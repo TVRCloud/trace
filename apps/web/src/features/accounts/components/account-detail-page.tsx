@@ -76,7 +76,7 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
   ];
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <section className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-line2">
         <div className="mx-auto w-[min(100%,24rem)]">
           <CardFace account={account} />

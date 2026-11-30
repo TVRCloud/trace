@@ -21,7 +21,8 @@ export function BudgetRing({ share, level, children }: { share: number; level: B
           cy="50"
           r={r}
           fill="none"
-          stroke={LEVEL_COLOR[level]}
+          // A CSS variable only works in style, not in an SVG attribute (the arc was not drawn).
+          style={{ stroke: LEVEL_COLOR[level] }}
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={length}

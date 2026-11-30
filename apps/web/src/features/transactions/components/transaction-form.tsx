@@ -116,7 +116,7 @@ export function TransactionForm({ transaction, onDone }: { transaction?: Transac
           {amount ? formatMoney(amount) : " "}
         </p>
         {errors.amount ? <p id="tx-amount-error" role="alert" className="text-center text-footnote text-expense">{errors.amount}</p> : null}
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {values.type === "transfer" ? null : (
             <AccountSelect label="Account" accounts={live} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
           )}
@@ -141,7 +141,7 @@ export function TransactionForm({ transaction, onDone }: { transaction?: Transac
       </div>
 
       {values.type === "transfer" ? (
-        <div className="grid items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
+        <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
           <AccountSelect label="From" accounts={live} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
           <Button
             type="button"

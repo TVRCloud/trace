@@ -36,7 +36,7 @@ export function OverviewPage() {
     return (
       <>
         {header}
-        <div aria-busy="true" aria-label="Loading your overview" className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div aria-busy="true" aria-label="Loading your overview" className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Skeleton className="h-[22rem] rounded-xl" />
           <Skeleton className="h-[22rem] rounded-xl" />
         </div>
@@ -79,7 +79,7 @@ export function OverviewPage() {
   return (
     <>
       {header}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <OverviewHero overview={o} balance={netWorthOf(accounts.data).total} />
           {o.reviewCount ? (

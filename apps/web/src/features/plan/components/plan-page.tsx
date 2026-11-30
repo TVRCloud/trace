@@ -43,7 +43,7 @@ export function PlanPage() {
   return (
     <>
       <PageHeader title="Plan" subtitle="Monthly limits by category." actions={<Button onClick={add}><Plus /> <span className="max-sm:sr-only">Add budget</span></Button>} />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between rounded-full bg-card p-1 ring-1 ring-line2">
             <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => setMonth(addMonths(month, -1))}>

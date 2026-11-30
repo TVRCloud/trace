@@ -9,7 +9,7 @@ export function CategoryGrid({ categories, value, onChange, error }: { categorie
   return (
     <fieldset>
       <legend className="mb-2 text-subhead">Category</legend>
-      <div role="radiogroup" aria-label="Category" aria-invalid={!!error} className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
+      <div role="radiogroup" aria-label="Category" aria-invalid={!!error} className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
         {categories.map((c) => {
           const on = c.id === value;
           return (
@@ -22,7 +22,7 @@ export function CategoryGrid({ categories, value, onChange, error }: { categorie
               className="flex flex-col items-center gap-1.5 rounded-md p-1.5 text-caption outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
             >
               <CategoryToken category={c} className={cn("size-12 transition-transform", on && "scale-105 ring-2 ring-ink ring-offset-2 ring-offset-popover")} />
-              <span className={cn("w-full truncate text-center", on ? "font-semibold text-ink" : "text-ink2")}>{c.name}</span>
+              <span className={cn("line-clamp-2 w-full break-words text-center leading-tight", on ? "font-semibold text-ink" : "text-ink2")}>{c.name}</span>
             </button>
           );
         })}

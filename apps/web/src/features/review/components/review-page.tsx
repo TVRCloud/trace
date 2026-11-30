@@ -41,9 +41,9 @@ export function ReviewPage() {
       />
       <div className="flex max-w-3xl flex-col gap-4">
         <Tabs value={tab} onValueChange={(v) => setTab(v as "needs" | "match")}>
-          <TabsList className="h-11 p-1">
-            <TabsTrigger value="needs" className="px-4">Needs review{needs.length ? ` (${needs.length})` : ""}</TabsTrigger>
-            <TabsTrigger value="match" className="px-4">Couldn't match{match.length ? ` (${match.length})` : ""}</TabsTrigger>
+          <TabsList>
+            <TabsTrigger value="needs">Needs review{needs.length ? ` (${needs.length})` : ""}</TabsTrigger>
+            <TabsTrigger value="match">Couldn't match{match.length ? ` (${match.length})` : ""}</TabsTrigger>
           </TabsList>
         </Tabs>
         {query.isPending ? (

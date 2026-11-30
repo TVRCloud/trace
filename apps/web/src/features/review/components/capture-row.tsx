@@ -60,7 +60,7 @@ export function CaptureRow({ capture: c, categories }: { capture: Capture; categ
       {live.length === 0 && !accountsQ.isPending ? (
         <InlineMessage warn message="You have no accounts yet, so this payment has nowhere to go." />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {!known ? (
             <>
               <div className="flex flex-col gap-1.5">

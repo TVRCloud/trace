@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CURRENCIES, CURRENCY_NAMES, WEEK_STARTS, timeZoneLabel, timeZones } from "@trace/shared/settings";
+import { CURRENCIES, CURRENCY_NAMES, WEEK_STARTS, canonicalTimeZone, timeZoneLabel, timeZones } from "@trace/shared/settings";
 import { useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -15,7 +15,7 @@ export function PreferencesSection() {
   const query = useQuery(settingsQuery);
   const save = useSaveSettings();
   const zones = useMemo(() => timeZones(query.data ? [query.data.timezone] : []), [query.data]);
-  const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const device = canonicalTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
   if (query.isPending) return <Skeleton className="h-64 rounded-xl" />;
   if (query.isError) return null;
@@ -78,18 +78,19 @@ export function PreferencesSection() {
           Time zone
         </label>
         <p className="text-footnote text-ink2">Where your day starts, for today's and this week's totals.</p>
-        <NativeSelect
-          id="timezone"
-          value={s.timezone}
-          onChange={(e) => save.mutate({ timezone: e.target.value })}
-          className="mt-2"
-        >
-          {zones.map((z) => (
-            <option key={z} value={z}>
-              {timeZoneLabel(z)}
-            </option>
-          ))}
-        </NativeSelect>
+        <div className="mt-2">
+          <NativeSelect
+            id="timezone"
+            value={s.timezone}
+            onChange={(e) => save.mutate({ timezone: e.target.value })}
+          >
+            {zones.map((z) => (
+              <option key={z} value={z}>
+                {timeZoneLabel(z)}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
         {device && device !== s.timezone ? (
           <button type="button" onClick={() => save.mutate({ timezone: device })} className="mt-2 text-footnote text-link hover:underline">
             Use this device's: {timeZoneLabel(device)}

@@ -11,7 +11,7 @@ export function AccountStats({ worth, accounts }: { worth: NetWorth; accounts: A
     ...(cards.length ? [{ label: "Credit available", value: available, tone: "text-ink" }] : []),
   ];
   return (
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+    <dl className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
       {tiles.map((t) => (
         <div key={t.label} className="rounded-lg bg-card p-4 ring-1 ring-line2">
           <dt className="text-footnote text-ink2">{t.label}</dt>

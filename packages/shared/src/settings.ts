@@ -53,6 +53,22 @@ export type Settings = {
   currencyLocked: boolean;
 };
 
+/** Old names some browsers still report for a zone, and the name the picker uses (Calcutta is Kolkata). */
+const ZONE_ALIASES: Record<string, string> = {
+  "Asia/Calcutta": "Asia/Kolkata",
+  "Asia/Katmandu": "Asia/Kathmandu",
+  "Asia/Rangoon": "Asia/Yangon",
+  "Asia/Saigon": "Asia/Ho_Chi_Minh",
+  "Asia/Dacca": "Asia/Dhaka",
+  "Atlantic/Faeroe": "Atlantic/Faroe",
+  "Pacific/Truk": "Pacific/Chuuk",
+};
+
+/** The current name of a time zone, so a device that says "Asia/Calcutta" matches a saved "Asia/Kolkata". */
+export function canonicalTimeZone(zone: string): string {
+  return ZONE_ALIASES[zone] ?? zone;
+}
+
 /** "Asia/Kolkata" → "Kolkata (Asia)", for pickers. */
 export function timeZoneLabel(zone: string): string {
   const parts = zone.split("/");

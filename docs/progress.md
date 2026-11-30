@@ -85,6 +85,9 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 
 ## Gotchas learned the hard way
 
+- **Web layout:** a grid with only breakpoint columns needs `grid-cols-1`, and a CSS variable never goes in an SVG attribute (design.md, section 6).
+- **Updates:** `GET /api/app/update` offers the newest release that has an APK (web-only releases build none); it reads the 20 newest releases, not `releases/latest`.
+
 - **D1:** at most 100 bound values per statement (seed category rows in chunks), and no raw `db.all/get/run` inside `db.batch` (use `Promise.all` for reads). Both broke v0.10.0 in production; Sentry showed them within minutes. Check Sentry after every deploy: `sentry issue list trace-u6/trace-api --period 1d`.
 - **Hono client headers:** extra headers go in `createApiClient`'s third argument, never in the `RequestInit`. `init.headers` replaces Hono's own headers, drops `Content-Type: application/json`, and the API's JSON-only write guards then refuse every write (web writes were all broken from v0.7.0 to v0.11.1 because of this). `packages/api-client/src/index.test.ts` covers it.
 - **R2:** not used. No binding exists; receipts and weekly backup are only planned.

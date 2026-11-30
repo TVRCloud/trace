@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export function HeroSection({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="relative">
-      <div className="page grid items-center gap-[clamp(2.5rem,6vw,8rem)] pt-[clamp(3rem,8vw,7rem)] pb-[clamp(4rem,8vw,8rem)] lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="page grid grid-cols-1 items-center gap-[clamp(2.5rem,6vw,8rem)] pt-[clamp(3rem,8vw,7rem)] pb-[clamp(4rem,8vw,8rem)] lg:grid-cols-[1.1fr_0.9fr]">
         <div className="animate-in fade-in slide-in-from-bottom-3 duration-700 ease-settle">
           <h1 className="text-display">
             Every rupee
