@@ -199,7 +199,9 @@ abstract class Provenance with _$Provenance {
       _$ProvenanceFromJson(json);
 }
 
-/// Card details of a credit card account (Trace `card`). Amounts are paise.
+/// Card details of a credit card account (Trace `card`). Amounts are paise. The limit is the card's credit line's
+/// (ADR 0028): cards with the same [creditLineId] share one limit. [shareLimitWith] is only sent, never returned:
+/// another card of the person to put this one on the limit of.
 @freezed
 abstract class CardDetails with _$CardDetails {
   const factory CardDetails({
@@ -209,6 +211,9 @@ abstract class CardDetails with _$CardDetails {
     int? creditLimit,
     int? billDay,
     int? dueDay,
+    String? creditLineId,
+    @Default(false) bool billTogether,
+    String? shareLimitWith,
   }) = _CardDetails;
 
   factory CardDetails.fromJson(Map<String, dynamic> json) =>

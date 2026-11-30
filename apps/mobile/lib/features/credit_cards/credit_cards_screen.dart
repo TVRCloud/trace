@@ -272,7 +272,7 @@ class CardTile extends StatelessWidget {
       ],
     );
     final limitLine = card.creditLimit > 0
-        ? '${card.utilization.round()}% of ${_money(card.creditLimit, hidden)} used · ${_money(card.available, hidden)} available'
+        ? '${card.utilization.round()}% of ${_money(card.creditLimit, hidden)} used${card.shared ? ' across ${card.sharedWith.length + 1} cards' : ''} · ${_money(card.available, hidden)} available'
         : 'No credit limit set';
     return Slab(
       onTap: onTap,
@@ -299,6 +299,7 @@ class CardTile extends StatelessWidget {
             ],
             const SizedBox(height: AppSpace.s),
             Text(limitLine, style: t.bodySmall),
+            if (card.shared) Text('Shares its limit with ${card.sharedWith.join(', ')}', style: t.bodySmall),
           ],
         ),
       ),

@@ -1,0 +1,52 @@
+info:
+  name: Take a card off a shared limit
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/accounts/{{sharedId}}"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      {
+        "card": {
+          "network": "rupay",
+          "lastFour": "9999",
+          "creditLimit": 5000000,
+          "billDay": 8,
+          "dueDay": 28,
+          "shareLimitWith": null,
+          "billTogether": false
+        }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200, with a limit and a line of its own", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.card).to.include({ creditLimit: 5000000, billTogether: false });
+          expect(res.body.card.creditLineId).to.not.equal(bru.getVar("lineId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Take a card off a shared limit
+  
+  `PATCH /api/accounts/{id}` with the whole `card` and `shareLimitWith: null`.
+  The card gets a credit line of its own holding the `creditLimit` sent; the card
+  it left keeps the old line and its limit. Sending another card's id instead
+  moves this card onto that card's line (and drops a line left empty).

@@ -16,7 +16,7 @@ const card: Account = {
   createdAt: 1,
   updatedAt: 1,
   hasTransactions: false,
-  card: { network: "visa", nameOnCard: null, lastFour: "4242", creditLimit: 15_000_000, billDay: 5, dueDay: 25 },
+  card: { network: "visa", nameOnCard: null, lastFour: "4242", creditLimit: 15_000_000, billDay: 5, dueDay: 25, creditLineId: "line-1", billTogether: false },
   matchDigits: [],
 };
 
@@ -63,7 +63,9 @@ describe("toUpdateInput", () => {
   it("sends the whole card when a detail changes", () => {
     const values = { ...accountFormFrom(card), dueDay: "20" };
     const result = toUpdateInput(values, card);
-    expect(result.ok && result.input).toEqual({ card: { ...card.card, dueDay: 20 } });
+    expect(result.ok && result.input).toEqual({
+      card: { network: "visa", nameOnCard: null, lastFour: "4242", creditLimit: 15_000_000, billDay: 5, dueDay: 20, shareLimitWith: null, billTogether: false },
+    });
   });
 });
 
@@ -73,5 +75,32 @@ describe("fieldForIssue", () => {
     expect(fieldForIssue("matchDigits.2")).toBe("matchDigits");
     expect(fieldForIssue("openingBalance")).toBe("balance");
     expect(fieldForIssue("id")).toBeNull();
+  });
+});
+
+describe("sharing a limit", () => {
+  const rupay: Account = { ...card, id: "0195f3a0-0000-7000-8000-000000000001", name: "RuPay", card: { ...card.card!, network: "rupay", lastFour: "9999", billTogether: true } };
+  const all = [card, rupay];
+
+  it("starts from the card that shares the line, and from nothing when none does", () => {
+    expect(accountFormFrom(rupay, all)).toMatchObject({ shareLimitWith: card.id, billTogether: true });
+    expect(accountFormFrom(card, [card])).toMatchObject({ shareLimitWith: "", billTogether: false });
+  });
+
+  it("sends the chosen card and the bill choice, and only asks for one bill while sharing", () => {
+    const base = { ...emptyAccountForm("credit_card"), name: "RuPay", creditLimit: "30000" };
+    const shared = toCreateInput({ ...base, shareLimitWith: card.id, billTogether: true }, ID);
+    expect(shared.ok && shared.input.card).toMatchObject({ shareLimitWith: card.id, billTogether: true });
+    const alone = toCreateInput({ ...base, shareLimitWith: "", billTogether: true }, ID);
+    expect(alone.ok && alone.input.card).toMatchObject({ shareLimitWith: null, billTogether: false });
+  });
+
+  it("sends nothing for the card when no card field changed", () => {
+    expect(toUpdateInput(accountFormFrom(rupay, all), rupay, all)).toEqual({ ok: true, input: null });
+  });
+
+  it("sends the whole card when the person moves it to another limit", () => {
+    const moved = toUpdateInput({ ...accountFormFrom(rupay, all), shareLimitWith: "" }, rupay, all);
+    expect(moved.ok && moved.input).toMatchObject({ card: { shareLimitWith: null, billTogether: false } });
   });
 });

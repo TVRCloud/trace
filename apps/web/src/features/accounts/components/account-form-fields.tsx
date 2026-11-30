@@ -1,5 +1,5 @@
 import type { AccountFormValues, FormErrors } from "@trace/shared/account-form";
-import { ACCOUNT_NAME_MAX, ACCOUNT_TYPE_LABELS } from "@trace/shared/accounts";
+import { ACCOUNT_NAME_MAX, ACCOUNT_TYPE_LABELS, type Account } from "@trace/shared/accounts";
 import { CardFields } from "./card-fields";
 import { ColorPicker } from "./color-picker";
 import { FormField } from "./form-field";
@@ -10,10 +10,12 @@ type Props = {
   errors: FormErrors;
   set: <K extends keyof AccountFormValues>(key: K, value: AccountFormValues[K]) => void;
   editing: boolean;
+  /** Other live credit cards, for "same limit as". */
+  shareable?: Account[];
 };
 
 /** The account form's fields, in the old sheet's order. Each sits in a `data-field` box so errors can focus it. */
-export function AccountFormFields({ values, errors, set, editing }: Props) {
+export function AccountFormFields({ values, errors, set, editing, shareable = [] }: Props) {
   const isCard = values.type === "credit_card";
   return (
     <div className="flex flex-col gap-6">
@@ -64,7 +66,7 @@ export function AccountFormFields({ values, errors, set, editing }: Props) {
 
       {isCard ? (
         <div data-field="lastFour">
-          <CardFields values={values} errors={errors} set={set} />
+          <CardFields values={values} errors={errors} set={set} shareable={shareable} />
         </div>
       ) : (
         <div data-field="matchDigits">

@@ -238,8 +238,9 @@ class _Dues extends StatelessWidget {
             spacing: AppSpace.l,
             runSpacing: AppSpace.m,
             children: [
-              _Fact(label: 'Limit', value: card.creditLimit > 0 ? _money(card.creditLimit, hidden) : 'No limit set'),
-              if (bill != null) _Fact(label: 'Bill day', value: 'The ${ordinalDay(bill)}'),
+              _Fact(label: card.shared ? 'Shared limit' : 'Limit', value: card.creditLimit > 0 ? _money(card.creditLimit, hidden) : 'No limit set'),
+              if (card.shared) _Fact(label: 'Shared with', value: card.sharedWith.join(', ')),
+              if (bill != null) _Fact(label: card.billTogether ? 'Shared bill day' : 'Bill day', value: 'The ${ordinalDay(bill)}'),
               if (card.dueDay != null) _Fact(label: 'Due day', value: 'The ${ordinalDay(card.dueDay!)}'),
             ],
           ),

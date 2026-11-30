@@ -247,6 +247,9 @@ importers:
       '@trace/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11

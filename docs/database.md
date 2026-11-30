@@ -66,9 +66,23 @@ Theme, language and other display choices stay on the device, not in the databas
 
 Index: `(user_id, deleted_at, sort_order)`. Delete (soft) only when no transaction uses the account; otherwise archive ([0024](adr/0024-accounts.md)). At most 100 per user.
 
+### `credit_lines`
+
+A bank's credit limit ([0028](adr/0028-credit-lines.md)). Every credit card is on exactly one line: cards that share a limit point at the same line, any other card has a line of its own. Removed with its last card.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | text PK | UUIDv7; a migrated card's line has the card's account id |
+| user_id | text → user | |
+| credit_limit | integer, nullable | Minor units, > 0 |
+| bill_day, due_day | integer, nullable | Day of the month, 1 to 31. Used by cards with `bill_together` |
+| created_at, updated_at | integer ms | |
+
+Index: `(user_id)`.
+
 ### `account_cards`
 
-Card details for a `credit_card` account, one row per card. Statements, dues and rewards come in Phase 3.
+Card details for a `credit_card` account, one row per card. The limit lives on the card's credit line. Statements, dues and rewards come in Phase 3.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -77,8 +91,9 @@ Card details for a `credit_card` account, one row per card. Statements, dues and
 | network | text, nullable | `visa`, `mastercard`, `amex`, `rupay`, `discover`, `diners` |
 | name_on_card | text, nullable | Up to 60 characters |
 | last_four | text, nullable | 4 digits (check) |
-| credit_limit | integer, nullable | Minor units, > 0 |
-| bill_day, due_day | integer, nullable | Day of the month, 1 to 31 |
+| credit_line_id | text → credit_lines | Required. Cards with the same line share one limit |
+| bill_together | integer (boolean), default 0 | 1: the card uses its line's bill and due day |
+| bill_day, due_day | integer, nullable | The card's own days (null when `bill_together`), 1 to 31 |
 | updated_at | integer ms | |
 
 ### `account_match_digits`

@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { accountsQuery } from "@/lib/accounts";
 import { useAccountControls } from "../hooks/use-account-controls";
 import { AccountDialog } from "./account-dialog";
+import { creditLines } from "@trace/shared/accounts";
 import { AccountSection } from "./account-section";
 import { AccountStats } from "./account-stats";
 import { AccountsSkeleton } from "./accounts-skeleton";
@@ -38,6 +39,7 @@ export function AccountsPage() {
   const own = shown.filter((a) => !accountOwes(a));
   const owe = shown.filter((a) => accountOwes(a));
   const worth = netWorthOf(all);
+  const lines = new Map(creditLines(all).map((l) => [l.id, l]));
 
   const addButton = (
     <Button onClick={() => controls.add()} aria-label="Add account">
@@ -91,6 +93,7 @@ export function AccountsPage() {
                 addLabel="Add an account"
                 onAdd={() => controls.add("bank")}
                 onReorder={controls.reorderGroup}
+                lines={lines}
               />
             ) : null}
             {filter !== "banks" || owe.length ? (
@@ -102,6 +105,7 @@ export function AccountsPage() {
                 addLabel="Add a card or loan"
                 onAdd={() => controls.add("credit_card")}
                 onReorder={controls.reorderGroup}
+                lines={lines}
               />
             ) : null}
             <ComingSoonRow icon={HandCoins} color="indigo" title="Lent and borrowed" subtitle="Money you lent or borrowed" />

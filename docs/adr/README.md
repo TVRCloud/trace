@@ -32,3 +32,5 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0024 | [Accounts: parity with the old app, plus safer rules](0024-accounts.md) | Accepted |
 | 0025 | [SMS and notification capture, and the Review inbox](0025-sms-capture-and-review.md) | Accepted |
 | 0026 | [The Android app is Flutter, not Expo](0026-flutter-android-app.md) | Accepted |
+| 0027 | [Messages kept on the phone: Review preview and unmatched log](0027-messages-kept-on-the-phone.md) | Accepted |
+| 0028 | [Credit lines: cards that share one limit](0028-credit-lines.md) | Accepted |

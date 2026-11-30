@@ -58,6 +58,14 @@ const lastFour = z.string().regex(/^\d{4}$/, "Use exactly 4 digits for the last 
 const day = (what: string) =>
   z.number().int().min(1, `The ${what} day is a day of the month, 1 to 31.`).max(31, `The ${what} day is a day of the month, 1 to 31.`);
 
+/**
+ * A card as sent to the API (ADR 0028). The limit belongs to the card's credit line:
+ * `shareLimitWith` (another of the person's credit cards) puts this card on that
+ * card's line and the limit sent here is ignored; null gives the card a line of
+ * its own with `creditLimit`. `billTogether` makes the card use its line's bill and
+ * due day (one statement for every card on the line that says so); otherwise the
+ * card keeps its own.
+ */
 export const cardDetailsSchema = z.object({
   network: z.enum(CARD_NETWORKS).nullable(),
   nameOnCard: z.string().trim().max(CARD_NAME_MAX, `Keep it under ${CARD_NAME_MAX} characters.`).nullable(),
@@ -65,8 +73,24 @@ export const cardDetailsSchema = z.object({
   creditLimit: z.number().int().positive("Enter the credit limit as an amount, like 150000.").max(AMOUNT_MAX).nullable(),
   billDay: day("billing").nullable(),
   dueDay: day("due").nullable(),
+  shareLimitWith: z.uuid("Pick one of your credit cards.").nullable().default(null),
+  billTogether: z.boolean().default(false),
 });
 export type CardDetails = z.infer<typeof cardDetailsSchema>;
+
+/** A card as the API returns it: the limit and days are the effective ones (the line's when it shares). */
+export type AccountCard = {
+  network: CardNetwork | null;
+  nameOnCard: string | null;
+  lastFour: string | null;
+  /** The limit of the card's credit line: the same number on every card that shares it. */
+  creditLimit: Paise | null;
+  billDay: number | null;
+  dueDay: number | null;
+  /** Cards with the same id share one limit. */
+  creditLineId: string;
+  billTogether: boolean;
+};
 
 const name = z
   .string()
@@ -120,7 +144,7 @@ export type Account = {
   updatedAt: number;
   /** Whether any transaction uses it; only accounts without any can be deleted. */
   hasTransactions: boolean;
-  card: CardDetails | null;
+  card: AccountCard | null;
   matchDigits: string[];
 };
 
@@ -244,4 +268,49 @@ export function localDate(date = new Date()): string {
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+/** One credit limit and the cards drawing on it. */
+export type CreditLine = {
+  id: string;
+  limit: Paise | null;
+  /** Every card on the line that is not archived, in list order. */
+  cards: Account[];
+  /** What the line owes: every card's balance owed, archived cards included (the money is still owed). */
+  used: Paise;
+  available: Paise;
+  ratio: number;
+  level: CardUsage["level"];
+  over: boolean;
+  /** More than one card draws on this limit. */
+  shared: boolean;
+};
+
+/**
+ * The credit lines of a person's cards, in the order of their first card. A line with no live card is left out.
+ * Used and available are worked out once per line, so two cards on one limit are not counted twice.
+ */
+export function creditLines(accounts: readonly Account[]): CreditLine[] {
+  const byLine = new Map<string, Account[]>();
+  for (const a of accounts) {
+    if (a.type !== "credit_card" || !a.card) continue;
+    byLine.set(a.card.creditLineId, [...(byLine.get(a.card.creditLineId) ?? []), a]);
+  }
+  const lines: CreditLine[] = [];
+  for (const [id, all] of byLine) {
+    const cards = all.filter((a) => a.archivedAt === null);
+    if (cards.length === 0) continue;
+    const limit = all.find((a) => a.card?.creditLimit)?.card?.creditLimit ?? null;
+    const usage = cardUsage(
+      all.reduce((sum, a) => sum + a.balance, 0),
+      limit ?? 0,
+    );
+    lines.push({ id, limit, cards, used: usage.used, available: usage.available, ratio: usage.ratio, level: usage.level, over: limit !== null && usage.over, shared: cards.length > 1 });
+  }
+  return lines;
+}
+
+/** The other live credit cards a card could share its limit with (any card but itself). */
+export function shareableCards(accounts: readonly Account[], selfId: string | null): Account[] {
+  return accounts.filter((a) => a.type === "credit_card" && a.archivedAt === null && a.id !== selfId);
 }

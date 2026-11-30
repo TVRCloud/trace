@@ -77,6 +77,9 @@ Map<String, Object?> cardToJson(CardDetails c) => {
   'creditLimit': c.creditLimit,
   'billDay': c.billDay,
   'dueDay': c.dueDay,
+  'shareLimitWith': c.shareLimitWith,
+  // One bill only means something on a shared limit.
+  'billTogether': c.shareLimitWith != null && c.billTogether,
 };
 
 /// Accounts calls (`/api/accounts`, ADR 0024): list (archived included), add, edit, archive and restore, delete

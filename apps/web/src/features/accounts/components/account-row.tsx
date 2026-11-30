@@ -6,6 +6,7 @@ import type { DragEvent } from "react";
 import { cn } from "@/lib/utils";
 import { AccountIcon } from "./account-icon";
 import { AccountRowMenu, type RowActions } from "./account-row-menu";
+import type { CreditLine } from "@trace/shared/accounts";
 import { CardUsageBar } from "./card-usage-bar";
 
 /** Balance colour (old _AccountRow): owed and in credit is green; your own money below zero is red. */
@@ -27,10 +28,12 @@ type DragProps = {
  * amounts show as a positive figure. Cards show how much of the limit is
  * used, or a nudge to add it. Opens the account; the menu holds the rest.
  */
-export function AccountRow({ account, actions, drag }: { account: Account; actions: RowActions; drag?: DragProps }) {
+export function AccountRow({ account, actions, drag, line }: { account: Account; actions: RowActions; drag?: DragProps; line?: CreditLine }) {
   const owes = accountOwes(account);
   const shown = owes ? Math.abs(account.balance) : account.balance;
   const limit = account.type === "credit_card" ? account.card?.creditLimit : null;
+  // Cards on one limit show the limit's total use, not just this card's.
+  const others = line?.shared ? line.cards.filter((c) => c.id !== account.id) : [];
   return (
     <li
       draggable={!!drag}
@@ -53,7 +56,8 @@ export function AccountRow({ account, actions, drag }: { account: Account; actio
           <span className="block truncate text-footnote text-ink2">{accountSubtitle(account)}</span>
           {limit ? (
             <span className="mt-2 block max-w-[28rem]">
-              <CardUsageBar balance={account.balance} limit={limit} compact />
+              <CardUsageBar balance={line?.shared ? -line.used : account.balance} limit={limit} compact across={line?.shared ? line.cards.length : 1} />
+              {others.length ? <span className="mt-1 block truncate text-caption text-ink2">Shares its limit with {others.map((c) => c.name).join(", ")}</span> : null}
             </span>
           ) : account.type === "credit_card" ? (
             <span className="mt-0.5 block text-caption text-link">Add the limit and bill day</span>

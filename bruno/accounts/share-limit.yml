@@ -1,0 +1,64 @@
+info:
+  name: Add a card on the same limit
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/accounts"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{sharedId}}",
+        "name": "Bruno RuPay variant",
+        "type": "credit_card",
+        "openingBalance": 0,
+        "color": "pink",
+        "card": {
+          "network": "rupay",
+          "lastFour": "9999",
+          "shareLimitWith": "{{accountId}}",
+          "billTogether": true,
+          "billDay": 8,
+          "dueDay": 28
+        }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("sharedId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("201, on the first card's limit", function () {
+          expect(res.status).to.equal(201);
+          // The limit sent (none here) is ignored: the card takes the limit of the card it shares with.
+          expect(res.body.card).to.include({ creditLimit: 15000000, billTogether: true, billDay: 8, dueDay: 28 });
+          expect(res.body.card.creditLineId).to.be.a("string");
+          bru.setVar("lineId", res.body.card.creditLineId);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Add a card on the same limit
+  
+  `POST /api/accounts` with `card.shareLimitWith` set to the id of another of
+  your credit cards (ADR 0028). The new card is on that card's credit line, so
+  both show one limit; the limit sent with this card is ignored. `billTogether`
+  puts it on one bill with its line: `billDay` and `dueDay` then belong to the
+  line and every card on that bill follows them. Without `shareLimitWith` a card
+  has a limit and a bill of its own. Errors: 400 `VALIDATION_ERROR` with an issue
+  on `card.shareLimitWith` when it is not one of your credit cards.

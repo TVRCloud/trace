@@ -1,5 +1,4 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { ErrorCode } from "@trace/shared";
 import {
   ACCOUNT_COLORS,
   ACCOUNT_TYPES,
@@ -8,13 +7,12 @@ import {
   reorderAccountsSchema,
   updateAccountSchema,
 } from "@trace/shared/accounts";
-import { errorBody, errorResponses } from "../../lib/errors";
+import { errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { createRouter } from "../../lib/router";
 import { type AuthVariables, requireAuth } from "../../lib/session";
 import { log } from "../../lib/telemetry/log";
 import {
-  type AccountsError,
   createAccount,
   deleteAccount,
   listAccounts,
@@ -22,6 +20,7 @@ import {
   reorderAccounts,
   updateAccount,
 } from "./accounts.service";
+import { accountsFailure } from "./accounts.utils";
 
 // Accounts: where money lives (cash, bank, cards...). Signed in only; every
 // query is scoped to the caller. Writes refuse other sites (rejectCrossOrigin).
@@ -31,9 +30,11 @@ const CardSchema = z.object({
   network: z.enum(CARD_NETWORKS).nullable(),
   nameOnCard: z.string().nullable(),
   lastFour: z.string().nullable(),
-  creditLimit: z.number().nullable(),
+  creditLimit: z.number().nullable().openapi({ description: "Paise: the limit of the card's credit line" }),
   billDay: z.number().nullable(),
   dueDay: z.number().nullable(),
+  creditLineId: z.string().openapi({ description: "Cards with the same id share one limit (ADR 0028)" }),
+  billTogether: z.boolean().openapi({ description: "The card uses its line's bill and due day, not its own" }),
 });
 
 const AccountSchema = z
@@ -135,17 +136,6 @@ const netWorth = createRoute({
   },
 });
 
-const MESSAGES: Record<AccountsError, { status: 404 | 409; code: string; message: string }> = {
-  NOT_FOUND: { status: 404, code: ErrorCode.NOT_FOUND, message: "That account doesn't exist or was deleted." },
-  LIMIT: { status: 409, code: ErrorCode.LIMIT_REACHED, message: "You've reached 100 accounts. Archive or delete one to add another." },
-  ID_TAKEN: { status: 409, code: ErrorCode.CONFLICT, message: "Something went wrong saving this account. Please try again." },
-  HAS_TRANSACTIONS: {
-    status: 409,
-    code: ErrorCode.IN_USE,
-    message: "This account has transactions, so it can't be deleted. Archive it instead: its history stays.",
-  },
-};
-
 const router = createRouter<AuthVariables>();
 router.use("/accounts/*", requireAuth(), rejectCrossOrigin);
 
@@ -158,8 +148,8 @@ export const accountsRoutes = router
   .openapi(create, async (c) => {
     const result = await createAccount(c.env.DB, c.var.user.id, c.req.valid("json"));
     if (!result.ok) {
-      const { code, message } = MESSAGES[result.error];
-      return c.json(errorBody(code, message), 409);
+      const { status, body } = accountsFailure(result.error);
+      return status === 400 ? c.json(body, 400) : c.json(body, 409);
     }
     if (result.created) log("info", "accounts.create", { type: result.value.type });
     return c.json(result.value, result.created ? 201 : 200);
@@ -171,15 +161,18 @@ export const accountsRoutes = router
   })
   .openapi(update, async (c) => {
     const result = await updateAccount(c.env.DB, c.var.user.id, c.req.valid("param").id, c.req.valid("json"));
-    if (!result.ok) return c.json(errorBody(ErrorCode.NOT_FOUND, MESSAGES.NOT_FOUND.message), 404);
+    if (!result.ok) {
+      const { status, body } = accountsFailure(result.error);
+      return status === 400 ? c.json(body, 400) : c.json(body, 404);
+    }
     return c.json(result.value, 200);
   })
   .openapi(remove, async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteAccount(c.env.DB, c.var.user.id, id);
     if (!result.ok) {
-      const { status, code, message } = MESSAGES[result.error];
-      return status === 404 ? c.json(errorBody(code, message), 404) : c.json(errorBody(code, message), 409);
+      const { status, body } = accountsFailure(result.error);
+      return status === 404 ? c.json(body, 404) : c.json(body, 409);
     }
     log("info", "accounts.delete", {});
     return c.json({ id }, 200);

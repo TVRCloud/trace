@@ -5,10 +5,12 @@ import {
   accountSubtitle,
   cardUsage,
   createAccountSchema,
+  creditLines,
   netWorthOf,
   netWorthSeries,
   ordinalDay,
   parseMatchDigits,
+  shareableCards,
   updateAccountSchema,
 } from "./accounts";
 
@@ -24,7 +26,7 @@ describe("accountOwes", () => {
 
 describe("accountSubtitle", () => {
   it("adds the card's last digits", () => {
-    const card = { network: null, nameOnCard: null, lastFour: "4242", creditLimit: null, billDay: null, dueDay: null };
+    const card = { network: null, nameOnCard: null, lastFour: "4242", creditLimit: null, billDay: null, dueDay: null, creditLineId: "l", billTogether: false };
     expect(accountSubtitle({ ...base, type: "credit_card", card })).toBe("Credit card ending 4242");
   });
 
@@ -112,5 +114,69 @@ describe("account schemas", () => {
   it("needs at least one change on update and never takes a type", () => {
     expect(updateAccountSchema.safeParse({}).success).toBe(false);
     expect(updateAccountSchema.parse({ type: "cash", archived: true })).toEqual({ archived: true });
+  });
+});
+
+describe("creditLines", () => {
+  const cardAccount = (id: string, line: string, balance: number, limit: number | null, extra: Partial<Account> = {}): Account => ({
+    id,
+    name: id,
+    type: "credit_card",
+    openingBalance: 0,
+    balance,
+    color: null,
+    sortOrder: 0,
+    archivedAt: null,
+    createdAt: 1,
+    updatedAt: 1,
+    hasTransactions: true,
+    card: { network: null, nameOnCard: null, lastFour: null, creditLimit: limit, billDay: null, dueDay: null, creditLineId: line, billTogether: false },
+    matchDigits: [],
+    ...extra,
+  });
+
+  it("counts two cards on one limit once: used is the sum of what they owe", () => {
+    // A Mastercard and its RuPay variant share a 30,000 limit (3,000,000 paise).
+    const lines = creditLines([cardAccount("mc", "L", -1_200_000, 3_000_000), cardAccount("rupay", "L", -800_000, 3_000_000)]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ limit: 3_000_000, used: 2_000_000, available: 1_000_000, shared: true, over: false });
+    expect(lines[0]!.cards.map((c) => c.id)).toEqual(["mc", "rupay"]);
+  });
+
+  it("keeps cards with separate limits apart", () => {
+    const lines = creditLines([cardAccount("a", "A", -100, 1_000), cardAccount("b", "B", -200, 5_000)]);
+    expect(lines.map((l) => [l.id, l.used, l.available, l.shared])).toEqual([
+      ["A", 100, 900, false],
+      ["B", 200, 4_800, false],
+    ]);
+  });
+
+  it("still counts what an archived card owes, but leaves a line with no live card out", () => {
+    const lines = creditLines([
+      cardAccount("open", "L", -300, 1_000),
+      cardAccount("closed", "L", -200, 1_000, { archivedAt: 5 }),
+      cardAccount("gone", "M", -999, 1_000, { archivedAt: 5 }),
+    ]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ used: 500, available: 500, shared: false });
+  });
+
+  it("flags a line that is over its limit, and ignores non-cards", () => {
+    const lines = creditLines([cardAccount("a", "L", -1_500, 1_000), { ...cardAccount("b", "x", 0, null), type: "bank", card: null }]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ over: true, available: 0, level: "high" });
+  });
+
+  it("has no limit to be over when none was entered", () => {
+    expect(creditLines([cardAccount("a", "L", -500, null)])[0]).toMatchObject({ limit: null, over: false, available: 0 });
+  });
+});
+
+describe("shareableCards", () => {
+  it("lists the other live credit cards, never the card itself, banks or archived ones", () => {
+    const card = (id: string, extra: object = {}) => ({ ...base, id, type: "credit_card" as const, card: null, ...extra }) as unknown as Account;
+    const all = [card("a"), card("b"), card("c", { archivedAt: 9 }), { ...card("d"), type: "bank" as const }];
+    expect(shareableCards(all, "a").map((x) => x.id)).toEqual(["b"]);
+    expect(shareableCards(all, null).map((x) => x.id)).toEqual(["a", "b"]);
   });
 });

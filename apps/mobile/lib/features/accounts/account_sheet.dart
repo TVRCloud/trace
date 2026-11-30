@@ -65,6 +65,11 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   late String _type = a?.type ?? widget.initialType ?? 'bank';
   late String? _network = a?.card?.network;
   late String? _color = a?.color;
+
+  /// Another credit card whose limit this card shares (ADR 0028); null: a limit of its own.
+  String? _shareWith;
+  String? _initialShare;
+  bool _together = false;
   SubmitPhase _phase = SubmitPhase.idle;
   String? _error;
   String? _lastFingerprint;
@@ -92,6 +97,15 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   @override
   void initState() {
     super.initState();
+    final line = a?.card?.creditLineId;
+    if (a != null && line != null) {
+      final siblings = (ref.read(managedAccountsProvider).value ?? const <Account>[]).where(
+        (o) => o.id != a!.id && o.isCredit && !o.isArchived && o.card?.creditLineId == line,
+      );
+      _initialShare = siblings.firstOrNull?.id;
+      _shareWith = _initialShare;
+      _together = _initialShare != null && (a!.card?.billTogether ?? false);
+    }
     for (final c in [_name, _opening, _last4, _digits, _holder, _limit, _billing, _due]) {
       c.addListener(_touched);
     }
@@ -126,6 +140,15 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     network: _network,
     lastFour: _fourDigits.hasMatch(_last4.text.trim()) ? _last4.text.trim() : null,
     nameOnCard: _holder.text.trim().isEmpty ? null : _holder.text.trim(),
+    creditLineId: a?.card?.creditLineId,
+    shareLimitWith: _shareWith,
+    billTogether: _shareWith != null && _together,
+  );
+
+  /// The saved card as the form would show it untouched, to tell whether anything changed.
+  CardDetails _baselineCard() => (a!.card ?? const CardDetails()).copyWith(
+    shareLimitWith: _initialShare,
+    billTogether: _initialShare != null && (a!.card?.billTogether ?? false),
   );
 
   /// Digit groups typed for matching bank messages ("1234, 5678").
@@ -142,7 +165,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     if (_color != a!.color && _color != null) out['color'] = _color;
     final opening = _parseSigned(_opening.text);
     if (opening != null && opening != a!.openingBalance) out['openingBalance'] = opening;
-    if (_credit && _cardNow() != (a!.card ?? const CardDetails())) out['card'] = cardToJson(_cardNow());
+    if (_credit && _cardNow() != _baselineCard()) out['card'] = cardToJson(_cardNow());
     final digits = _digitsNow();
     if (digits.join(',') != a!.matchDigits.join(',')) out['matchDigits'] = digits;
     return out;
@@ -385,6 +408,79 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     );
   }
 
+  /// The person's other live credit cards: the ones this card could share a limit with.
+  List<Account> _shareable() => [
+    for (final o in ref.watch(managedAccountsProvider).value ?? const <Account>[])
+      if (o.isCredit && !o.isArchived && o.id != a?.id) o,
+  ];
+
+  void _chooseShare(String? id, List<Account> options) {
+    Haptics.select();
+    setState(() {
+      _shareWith = id;
+      if (id == null) _together = false;
+    });
+    final limit = id == null ? null : options.firstWhere((o) => o.id == id).card?.creditLimit;
+    // Joining a limit shows that limit; going back to a limit of its own keeps what is typed.
+    if (limit != null) _limit.text = paiseToInput(limit);
+    _touched();
+  }
+
+  /// "Its own limit" or "Same as" another card: cards of one bank often share a limit (a Visa and its RuPay variant).
+  Widget _sharingPills(List<Account> options) {
+    if (options.isEmpty) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Credit limit', style: t.labelLarge),
+          const SizedBox(height: AppSpace.s),
+          Wrap(
+            spacing: AppSpace.s,
+            runSpacing: AppSpace.s,
+            children: [
+              _PickPill(label: 'Its own limit', selected: _shareWith == null, onTap: _busy ? null : () => _chooseShare(null, options)),
+              for (final o in options)
+                _PickPill(label: 'Same as ${o.name}', selected: _shareWith == o.id, onTap: _busy ? null : () => _chooseShare(o.id, options)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// On a shared limit: one bill with the other cards, or a bill of its own.
+  Widget _billPills() {
+    if (_shareWith == null) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    void pick(bool together) {
+      Haptics.select();
+      setState(() => _together = together);
+      _touched();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Bill', style: t.labelLarge),
+          const SizedBox(height: AppSpace.s),
+          Wrap(
+            spacing: AppSpace.s,
+            runSpacing: AppSpace.s,
+            children: [
+              _PickPill(label: 'Its own bill', selected: !_together, onTap: _busy ? null : () => pick(false)),
+              _PickPill(label: 'One bill with the other card', selected: _together, onTap: _busy ? null : () => pick(true)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _networkPills() {
     return Wrap(
       spacing: AppSpace.s,
@@ -598,6 +694,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                       ),
                     ),
                     const SizedBox(height: AppSpace.m),
+                    _sharingPills(_shareable()),
                     TextField(
                       controller: _limit,
                       enabled: !_busy,
@@ -605,11 +702,13 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                         decimal: true,
                       ),
                       decoration: InputDecoration(
-                        labelText: 'Credit limit',
+                        labelText: _shareWith != null ? 'Shared credit limit' : 'Credit limit',
+                        helperText: _shareWith != null ? 'One limit for both cards. Changing it here changes it for both' : null,
                         prefixText: '${currencySymbol(baseCurrencyCode).trim()} ',
                       ),
                     ),
                     const SizedBox(height: AppSpace.m),
+                    _billPills(),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -622,8 +721,8 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                               FilteringTextInputFormatter.digitsOnly,
                               LengthLimitingTextInputFormatter(2),
                             ],
-                            decoration: const InputDecoration(
-                              labelText: 'Bill day',
+                            decoration: InputDecoration(
+                              labelText: _shareWith != null && _together ? 'Shared bill day' : 'Bill day',
                             ),
                           ),
                         ),
@@ -637,8 +736,8 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                               FilteringTextInputFormatter.digitsOnly,
                               LengthLimitingTextInputFormatter(2),
                             ],
-                            decoration: const InputDecoration(
-                              labelText: 'Due day',
+                            decoration: InputDecoration(
+                              labelText: _shareWith != null && _together ? 'Shared due day' : 'Due day',
                             ),
                           ),
                         ),

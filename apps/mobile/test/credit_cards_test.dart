@@ -52,6 +52,7 @@ Widget cards(
 );
 
 void main() {
+  sharedLimitTests();
   group('card figures from the account', () {
     test(
       'what is owed is the balance below zero; a card in credit owes nothing',
@@ -252,5 +253,59 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  });
+}
+
+// Cards that share one limit (ADR 0028): a Mastercard and its RuPay variant on one 30,000 limit.
+Account sharedCard(String id, String name, int balance, {String line = 'L', bool archived = false, bool together = false}) => Account(
+  id: id,
+  name: name,
+  type: 'credit_card',
+  balance: balance,
+  archivedAt: archived ? 1700000000000 : null,
+  card: CardDetails(creditLimit: 3000000, creditLineId: line, billTogether: together, billDay: 5, dueDay: 25),
+);
+
+void sharedLimitTests() {
+  Future<CreditSummary> summary(List<Account> accounts) async {
+    final c = ProviderContainer(overrides: [managedAccountsProvider.overrideWith((ref) async => accounts)]);
+    addTearDown(c.dispose);
+    return c.read(creditSummaryProvider.future);
+  }
+
+  group('cards that share a limit', () {
+    test('use and what is left are worked out for the whole limit, once', () async {
+      final s = await summary([sharedCard('mc', 'Mastercard', -1200000), sharedCard('ru', 'RuPay', -800000)]);
+      expect(s.totalLimit, 3000000);
+      expect(s.totalOwed, 2000000);
+      expect(s.totalAvailable, 1000000);
+      expect(s.used, closeTo(2 / 3, 0.001));
+      final mc = s.cards.first;
+      expect(mc.owed, 1200000);
+      expect(mc.lineOwed, 2000000);
+      expect(mc.utilization, closeTo(66.67, 0.01));
+      expect(mc.available, 1000000);
+      expect(mc.shared, isTrue);
+      expect(mc.sharedWith, ['RuPay']);
+    });
+
+    test('still count what a closed card on the limit owes, but do not list it', () async {
+      final s = await summary([sharedCard('mc', 'Mastercard', -500000), sharedCard('old', 'Old', -250000, archived: true)]);
+      expect(s.cards, hasLength(1));
+      expect(s.cards.single.lineOwed, 750000);
+      expect(s.cards.single.shared, isFalse);
+    });
+
+    test('cards on separate limits stay apart', () async {
+      final s = await summary([sharedCard('a', 'A', -100000, line: 'A'), sharedCard('b', 'B', -200000, line: 'B')]);
+      expect(s.totalLimit, 6000000);
+      expect(s.totalAvailable, 5700000);
+      expect(s.cards.map((c) => c.shared), [false, false]);
+    });
+
+    test('one bill is reported on the card', () async {
+      final s = await summary([sharedCard('a', 'A', 0, together: true), sharedCard('b', 'B', 0)]);
+      expect(s.cards.map((c) => c.billTogether), [true, false]);
+    });
   });
 }

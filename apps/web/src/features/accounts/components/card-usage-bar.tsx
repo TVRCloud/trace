@@ -4,8 +4,11 @@ import { cn } from "@/lib/utils";
 
 const LEVEL_COLOR = { low: "var(--t-row-green)", mid: "var(--t-row-amber)", high: "var(--t-row-red)" } as const;
 
-/** How much of a card's limit is used: bar plus "₹X of ₹Y used" (old GlowBar). Green under 30%. */
-export function CardUsageBar({ balance, limit, compact = false }: { balance: number; limit: number; compact?: boolean }) {
+/**
+ * How much of a limit is used: bar plus "₹X of ₹Y used" (old GlowBar). Green under 30%. For cards that share a limit
+ * pass the line's total owed as a negative `balance` and the number of cards in `across`.
+ */
+export function CardUsageBar({ balance, limit, compact = false, across = 1 }: { balance: number; limit: number; compact?: boolean; across?: number }) {
   const usage = cardUsage(balance, limit);
   const percent = Math.min(100, Math.round(usage.ratio * 100));
   return (
@@ -23,7 +26,7 @@ export function CardUsageBar({ balance, limit, compact = false }: { balance: num
       </div>
       <p className={cn("flex justify-between gap-3 text-footnote text-ink2", compact && "text-caption")}>
         <span className="tabular">
-          {formatMoney(usage.used, { whole: true })} of {formatMoney(limit, { whole: true })} used
+          {formatMoney(usage.used, { whole: true })} of {formatMoney(limit, { whole: true })} used{across > 1 ? ` across ${across} cards` : ""}
         </span>
         <span className={cn("tabular", usage.over && "font-semibold text-expense")}>
           {usage.over ? "Over the limit" : `${formatMoney(usage.available, { whole: true })} available`}
