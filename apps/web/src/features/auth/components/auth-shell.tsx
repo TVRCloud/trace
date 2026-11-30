@@ -20,7 +20,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <p className="text-center text-footnote text-ink3">Every rupee leaves a trace.</p>
       </div>
       <aside className="relative hidden overflow-hidden bg-[var(--t-hero-to)] lg:block" aria-hidden="true">
-        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_100%,color-mix(in_srgb,var(--t-fixed-glow-ember)_38%,transparent),transparent_60%),radial-gradient(90%_70%_at_0%_0%,color-mix(in_srgb,var(--t-fixed-glow-slate)_30%,transparent),transparent_60%)]" />
         <div className="relative flex h-full flex-col justify-center gap-10 px-[clamp(2rem,5vw,7rem)]">
           <p className="max-w-[18ch] font-display text-section text-hero-ink">
             Know where it went, without typing a thing.

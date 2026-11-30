@@ -66,7 +66,7 @@ export function SignUpForm({ redirect }: { redirect?: string }) {
                   icon={UserRound}
                   autoComplete="name"
                   autoFocus
-                  placeholder="What should we call you?"
+                  placeholder="Your name"
                   error={fieldState.error?.message}
                 />
               )}

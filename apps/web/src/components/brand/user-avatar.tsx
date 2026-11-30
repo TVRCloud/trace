@@ -1,17 +1,11 @@
-import { avatarGradientFor } from "@trace/ui-tokens";
 import { User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** The person's initial on a round gradient picked from their name (same as the mobile app). */
+/** The person's initial on a flat disc: a raised surface with a hairline, the initial in secondary ink. */
 export function UserAvatar({ name, className }: { name: string; className?: string }) {
-  const [from, to] = avatarGradientFor(name);
   const initial = name.trim().charAt(0).toUpperCase();
   return (
-    <span
-      aria-hidden="true"
-      className={cn("grid size-9 shrink-0 place-items-center rounded-full text-subhead text-white ring-1 ring-white/30", className)}
-      style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
-    >
+    <span aria-hidden="true" className={cn("grid size-9 shrink-0 place-items-center rounded-full bg-card2 text-subhead text-ink2 ring-1 ring-line2", className)}>
       {initial || <User className="size-1/2" />}
     </span>
   );

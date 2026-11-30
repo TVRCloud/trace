@@ -95,7 +95,6 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
 export const fixed = {
   white: "#FFFFFF",
   nearBlack: "#0A0A0B",
-  glowViolet: "#9B5CFF",
   glowGold: "#FFC463",
   /** Hero card grain: specks of light so the graphite reads matte. */
   grain: "#FFFFFF0F",
@@ -116,23 +115,6 @@ export const hero = {
   ink: "#F2F1EE",
   ink2: "#B4B4BA",
 } as const;
-
-/** Avatar discs: a pair (light stop, deep stop) picked from the name. White initials sit on both ends. */
-export const avatarGradients = [
-  ["#FF9F0A", "#FF6B00"],
-  ["#5E9BFF", "#2F6BFF"],
-  ["#BF5AF2", "#8E3FD6"],
-  ["#30D158", "#1FA84A"],
-  ["#FF6482", "#E23A5E"],
-  ["#40C8E0", "#1E9DB8"],
-] as const;
-
-/** The avatar pair for a name: same name, same colour, everywhere. */
-export function avatarGradientFor(name: string): readonly [string, string] {
-  let sum = 0;
-  for (const ch of name) sum += ch.codePointAt(0) ?? 0;
-  return avatarGradients[sum % avatarGradients.length]!;
-}
 
 /** Solid fills behind white glyphs in row icons (one per row / category). */
 export const rowColors = {
@@ -244,17 +226,17 @@ const t = (size: number, weight: TextStyleToken["weight"], tracking: number, lea
  * classes (text-title1, text-body, ...), so text follows the user's font size.
  */
 export const type = {
-  largeTitle: t(34, 700, -0.8, 1.08, true),
-  title1: t(28, 700, -0.6, 1.12, true),
+  largeTitle: t(34, 600, -0.8, 1.08, true),
+  title1: t(28, 600, -0.6, 1.12, true),
   title2: t(22, 600, -0.4, 1.2, true),
   title3: t(20, 600, -0.3, 1.2, true),
-  headline: t(17, 600, -0.4, 1.25),
-  body: t(17, 400, -0.4, 1.45),
-  callout: t(16, 400, -0.3, 1.5),
-  subhead: t(15, 600, -0.2, 1.3),
-  bodySm: t(15, 400, -0.2, 1.45),
-  label: t(17, 600, -0.4, 1.25),
-  footnote: t(13, 400, -0.1, 1.4),
+  headline: t(17, 600, 0, 1.25),
+  body: t(17, 400, 0, 1.45),
+  callout: t(16, 400, 0, 1.5),
+  subhead: t(15, 600, 0, 1.3),
+  bodySm: t(15, 400, 0, 1.45),
+  label: t(17, 600, 0, 1.25),
+  footnote: t(13, 400, 0, 1.4),
   caption: t(13, 500, 0, 1.3),
   caption2: t(12, 500, 0, 1.3),
 } as const satisfies Record<string, TextStyleToken>;
@@ -265,13 +247,13 @@ export const type = {
  */
 export const fluidType = {
   /** Landing hero headline. */
-  display: { min: 44, max: 72, weight: 700, tracking: -0.035, leading: 1.02 },
+  display: { min: 44, max: 72, weight: 600, tracking: -0.035, leading: 1.02 },
   /** Section headings. */
-  section: { min: 30, max: 44, weight: 700, tracking: -0.025, leading: 1.1 },
+  section: { min: 30, max: 44, weight: 600, tracking: -0.025, leading: 1.1 },
   /** Intro paragraph under a display heading. */
   lead: { min: 17, max: 20, weight: 400, tracking: -0.015, leading: 1.5 },
   /** The hero card's figure. */
-  figure: { min: 36, max: 44, weight: 700, tracking: -0.03, leading: 1.05 },
+  figure: { min: 36, max: 44, weight: 600, tracking: -0.03, leading: 1.05 },
 } as const;
 
 /** Money: Inter under 24, Bricolage from 24; tighter as it grows; tabular figures always. */

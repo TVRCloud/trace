@@ -61,6 +61,7 @@ export default tseslint.config(
     ignores: [
       "**/node_modules",
       "**/dist",
+      "**/build",
       "**/.wrangler",
       "apps/mobile",
       "apps/api/worker-configuration.d.ts",
@@ -69,6 +70,11 @@ export default tseslint.config(
   },
   js.configs.recommended,
   tseslint.configs.recommended,
+  {
+    // Node scripts (plain .mjs) run outside the browser: give them the few Node globals they use.
+    files: ["**/scripts/**/*.mjs"],
+    languageOptions: { globals: { URL: "readonly", console: "readonly" } },
+  },
   {
     rules: {
       // A leading underscore marks a parameter or variable as intentionally unused.

@@ -53,6 +53,7 @@ Rules:
 - **Fluid web display sizes** (`clamp()`, no breakpoints): `text-display` (hero headline), `text-section` (section headings), `text-lead` (intro paragraphs), `text-figure` (hero figures).
 - **Mobile:** `<Text variant="body">`, `textStyle("title2")`, and `moneyText(size)` for amounts.
 - Never use a pixel font size (`text-[17px]`); add a step to the tokens instead.
+- **Weights and tracking (web):** headings 600 at most, body and labels 400 to 600. Tracking is zero below 20px; only large display text is tightened. The Flutter app keeps its own scale.
 - Sentence case everywhere; no all-caps labels. Keep line length readable: paragraphs at most about 60ch (`max-w-[60ch]`).
 
 ## 5. Space, shape and elevation
@@ -64,6 +65,7 @@ Rules:
   - **Exempt:** circles and pills (`rounded-full`: avatars, dots, pill buttons) keep their exact shape, as on iOS.
   - **Mobile:** React Native's `borderCurve: "continuous"` is iOS-only, so rounded surfaces (cards, fields, tiles, messages) use `<Squircle radius fill stroke>` from `components/ui/squircle.tsx`: Figma corner smoothing 0.6 (`figma-squircle`) drawn as SVG behind the content. It doesn't clip children: SVG-drawn surfaces clip to `squirclePath` with an SVG `ClipPath` (the hero card); only the blurred side rail keeps `borderRadius`. Buttons are `md` squircle rectangles, not pills, so the shape reads at a glance. With a native build, swap the component's internals for `react-native-fast-squircle`.
 - **Elevation:** light mode uses soft, wide shadows; dark mode separates surfaces by tone, with a hairline (`ring-line2`) instead of shadows.
+- **Colour lives in one place.** Only the bold surface (`HeroSurface`) and rendered objects (account card faces) carry gradients or light. Page backgrounds, nav, buttons, avatars and the logo are flat: no colour washes, glows, glowing bars or gradient fills (unslop audit, issue #31).
 - **Sizes:**
   - Minimum touch target 44; main buttons 56 tall (mobile) or `size="lg"` (web).
   - Icons: 18–20 inline, 24 in tiles.
@@ -125,8 +127,8 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Grouped rows, section titles, raised cards | — | `GroupedSection`, `ListRow`, `RowIcon` (tinted 32 circle), `SectionHeader`, `DayHeader`, `Slab`, `LedgerRow` (old app's measurements) |
 | Shake on error | `animate-[shake_380ms_…]` | `Shake` |
 | Toast | `toast()` from sonner (lazy-loaded) | `Snackbar` (one action, like Undo) |
-| The bold surface | `HeroCard` | `HeroCard` |
-| Brand | `BrandMark`, `BrandLockup` | `BrandMark` |
+| The bold surface | `HeroSurface` (the one graphite-and-ember recipe), used by `HeroCard`, the Overview hero and the landing privacy band | `HeroCard` |
+| Brand | `BrandMark` (flat graphite tile), `BrandLockup` | `BrandMark` |
 | Category icon | `CategoryToken` | `CategoryToken`: tinted like the old app (colour at 15%, glyph in the colour), circle on rows, rounded square as a tile |
 | Account card (drawn) | `CardFace` (`features/accounts`), colours from `cardFaces` tokens | `CardFace`, `WalletPager` |
 | Money | `formatMoney` from `@trace/shared/money` | `formatMoney` |
@@ -134,7 +136,7 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Page frame | `AppShell` + `PageHeader` | `TabShell` + `LargeTitleScreen` |
 | Empty state | `EmptyState` (`components/feedback`) | `EmptyState` (`components/ui`) |
 | Tappable row | link card (Overview) | `ListRow` |
-| Avatar | `UserAvatar` | `ProfileAvatar` |
+| Avatar | `UserAvatar` (flat disc, hairline, initial in `ink2`) | `ProfileAvatar` |
 
 After `pnpm exec shadcn add`, change its `import { cn } from "cn"` to `@/lib/utils`, and answer **no** to overwriting our restyled primitives.
 

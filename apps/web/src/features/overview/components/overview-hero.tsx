@@ -2,6 +2,7 @@ import { type Overview, comparisonText } from "@trace/shared/overview";
 import { formatMoney } from "@trace/shared/money";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
+import { HeroSurface } from "@/components/brand/hero-surface";
 import { cn } from "@/lib/utils";
 import { usePeriodChoice } from "../hooks/use-period-choice";
 
@@ -30,19 +31,7 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
   const less = p.spent < p.previousSpent;
 
   return (
-    <section
-      aria-label="Spending"
-      className="relative isolate overflow-hidden rounded-xl p-6 text-hero-ink shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)] ring-1 ring-white/8"
-      style={{ background: "linear-gradient(160deg, var(--t-hero-from), var(--t-hero-to))" }}
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          backgroundImage:
-            "radial-gradient(70% 60% at 100% 105%, color-mix(in srgb, var(--t-fixed-glow-ember) 42%, transparent), transparent 70%), radial-gradient(60% 50% at -5% -10%, color-mix(in srgb, var(--t-fixed-glow-slate) 40%, transparent), transparent 70%)",
-        }}
-      />
+    <HeroSurface as="section" aria-label="Spending" className="p-6 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)]">
       <div className="flex items-center justify-between gap-3">
         <p className="text-caption text-hero-ink2">{period === "week" ? "Spent this week" : "Spent this month"}</p>
         <div role="radiogroup" aria-label="Period" className="flex rounded-full bg-white/8 p-0.5">
@@ -93,7 +82,7 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
                 <span
                   className={cn(
                     "w-full origin-bottom animate-[grow_700ms_var(--ease-settle)_both] rounded-[0.2rem]",
-                    isToday ? "bg-hero-ink shadow-[0_0_1rem_color-mix(in_srgb,var(--t-fixed-glow-ember)_70%,transparent)]" : picked === d.date ? "bg-white/40" : "bg-white/16",
+                    isToday ? "bg-hero-ink" : picked === d.date ? "bg-white/40" : "bg-white/16",
                   )}
                   style={{ height: d.future ? "0.25rem" : `${Math.max(4, (d.spent / max) * 100)}%`, animationDelay: `${Math.min(i, 30) * 20}ms` }}
                 />
@@ -116,6 +105,6 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
           </div>
         ))}
       </dl>
-    </section>
+    </HeroSurface>
   );
 }
