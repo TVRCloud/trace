@@ -20,6 +20,7 @@ import 'features/settings/bank_apps_screen.dart';
 import 'features/settings/battery_screen.dart';
 import 'features/settings/categories_screen.dart';
 import 'features/settings/check_capture_screen.dart';
+import 'features/settings/unmatched_messages_screen.dart';
 import 'features/settings/rationale_screen.dart';
 import 'features/settings/sender_allowlist_screen.dart';
 import 'features/settings/settings_screen.dart';
@@ -158,6 +159,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'categories', parentNavigatorKey: _rootKey, builder: (_, _) => const CategoriesScreen()),
           GoRoute(path: 'battery', parentNavigatorKey: _rootKey, builder: (_, _) => const BatteryScreen()),
           GoRoute(path: 'check', parentNavigatorKey: _rootKey, builder: (_, _) => const CheckCaptureScreen()),
+          GoRoute(path: 'unmatched', parentNavigatorKey: _rootKey, builder: (_, _) => const UnmatchedMessagesScreen()),
         ],
       ),
     ],

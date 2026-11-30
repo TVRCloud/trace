@@ -93,8 +93,9 @@ final _inbox = Inbox.fromJson(inboxJson());
 Future<ValueGetter<Object?>> _open(
   WidgetTester tester,
   _Api api,
-  Widget Function() sheet,
-) async {
+  Widget Function() sheet, {
+  FakeNative? native,
+}) async {
   usePhone(tester, logical: const Size(400, 2200));
   Object? result;
   await tester.pumpWidget(
@@ -113,7 +114,7 @@ Future<ValueGetter<Object?>> _open(
         ),
       ),
       brightness: Brightness.light,
-      native: FakeNative(),
+      native: native ?? FakeNative(),
       extra: [reviewApiProvider.overrideWithValue(api)],
     ),
   );
@@ -321,6 +322,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.calls, ['discard:q3']);
       expect(result(), ResolveSheetResult.discarded);
+    });
+
+    testWidgets('shows the message from this phone, and wipes it once discarded', (
+      tester,
+    ) async {
+      final native = FakeNative()
+        ..messages['q3'] = 'Dear customer, your statement is ready. Total due Rs 4,200';
+      await _open(
+        tester,
+        _Api(),
+        () => CaptureResolveSheet(capture: _inbox.couldntMatch[2]),
+        native: native,
+      );
+      expect(find.text('The message'), findsOneWidget);
+      expect(find.textContaining('your statement is ready'), findsOneWidget);
+      expect(find.textContaining('never uploaded'), findsOneWidget);
+
+      await tester.tap(find.text('Not a payment'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: findDialog, matching: find.text('Discard')),
+      );
+      await tester.pumpAndSettle();
+      expect(native.calls, contains('forget:q3'));
+      expect(native.messages.containsKey('q3'), isFalse);
+    });
+
+    testWidgets('says so when the message is no longer on this phone', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        _Api(),
+        () => CaptureResolveSheet(capture: _inbox.couldntMatch[2]),
+      );
+      expect(find.textContaining('not on this phone any more'), findsOneWidget);
     });
   });
 

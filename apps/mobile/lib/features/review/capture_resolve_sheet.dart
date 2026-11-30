@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../core/api/idempotency.dart';
 import '../../core/api/models.dart';
 import '../../core/api/review_models.dart';
 import '../../core/api/uuid.dart';
+import '../../core/kept_messages.dart';
 import '../../core/labels.dart';
 import '../../core/providers.dart';
 import '../../core/categories.dart';
@@ -14,6 +17,7 @@ import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
+import 'message_preview.dart';
 import 'review_widgets.dart';
 import 'txn_form.dart';
 
@@ -82,6 +86,7 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
             rememberDigits: cap.last4 != null && _remember,
             idempotencyKey: _key,
           );
+      unawaited(forgetMessage(ref.read(captureNativeProvider), cap.id));
       Haptics.success();
       if (mounted) Navigator.of(context).pop(ResolveSheetResult.created);
     } on ApiException catch (e) {
@@ -105,6 +110,7 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
     });
     try {
       await ref.read(reviewApiProvider).discardCapture(cap.id);
+      unawaited(forgetMessage(ref.read(captureNativeProvider), cap.id));
       Haptics.success();
       if (mounted) Navigator.of(context).pop(ResolveSheetResult.discarded);
     } on ApiException catch (e) {
@@ -146,6 +152,7 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
             ListRow(title: [channelShort(cap.channel), ?cap.sender].join(' · '), value: formatWhen(cap.receivedAt)),
           ],
         ),
+        MessagePreview(captureId: cap.id),
         const SizedBox(height: AppSpace.gutter),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),

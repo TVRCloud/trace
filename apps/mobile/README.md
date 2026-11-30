@@ -12,6 +12,7 @@ not in the app (see `docs/feature-map.md` and the root `docs/progress.md`).
 - API address: `--dart-define=API_URL=...` (default production). Local API from the emulator:
   `flutter run --dart-define=API_URL=http://10.0.2.2:8787` (debug builds only allow that cleartext host).
 - No analytics. Crash reports go to Sentry (`lib/core/telemetry/`, release builds only, redacted, ADR 0019). Raw SMS text and the session cookie are never logged or sent.
+- Message text stays on the phone (ADR 0025, 0027): the Review sheets show the message behind an item, and Settings > Unmatched messages keeps the ones no parser format matched (90 days, 200 at most) so a masked copy can be shared when the parser is improved.
 
 ## Build and test
 
@@ -81,8 +82,8 @@ android/app/src/main/kotlin/com/trace/app/
   MainActivity.kt                 Pigeon setup, permission result hook
   capture/CaptureFilter.kt        privacy gate (sender / bank app / money / OTP) + NotificationText
   capture/DeviceMatcher.kt        cheap amount/last4/direction parse, SMS-vs-notification match
-  capture/Outbox.kt               Room entity + DAO + database
-  capture/OutboxRepository.kt     outbox state machine (5-min notification hold, merge)
+  capture/Outbox.kt               Room entity + DAO + database (version 2: unmatched flag)
+  capture/OutboxRepository.kt     outbox state machine (5-min notification hold, merge, kept text for Review and the unmatched log)
   capture/Upload.kt               UploadRunner (sequential), UploadWorker, scheduler, events
   capture/UploadPolicy.kt         2xx / 401 / 429 / 4xx / 5xx decisions, backoff, Retry-After
   capture/Secure.kt               Keystore AES-GCM text cipher, encrypted creds, URL rules, skip counters

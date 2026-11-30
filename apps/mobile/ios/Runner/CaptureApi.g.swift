@@ -477,6 +477,71 @@ struct OutboxEntry: Hashable, CustomStringConvertible {
   }
 }
 
+/// A message kept on the phone only, for the Review preview and the unmatched log. It is never uploaded; the text
+/// is encrypted at rest and wiped when the item is resolved (Review) or after 90 days (unmatched log).
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct KeptMessage: Hashable, CustomStringConvertible {
+  /// The outbox row id, which is also the capture's id on the server.
+  var id: String
+  var channel: CaptureChannel
+  var sender: String
+  var receivedAtMillis: Int64
+  var text: String
+  /// Why the server put it in Review, when it said.
+  var serverReason: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> KeptMessage? {
+    let id = pigeonVar_list[0] as! String
+    let channel = pigeonVar_list[1] as! CaptureChannel
+    let sender = pigeonVar_list[2] as! String
+    let receivedAtMillis = pigeonVar_list[3] as! Int64
+    let text = pigeonVar_list[4] as! String
+    let serverReason: String? = nilOrValue(pigeonVar_list[5])
+
+    return KeptMessage(
+      id: id,
+      channel: channel,
+      sender: sender,
+      receivedAtMillis: receivedAtMillis,
+      text: text,
+      serverReason: serverReason
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      channel,
+      sender,
+      receivedAtMillis,
+      text,
+      serverReason,
+    ]
+  }
+  static func == (lhs: KeptMessage, rhs: KeptMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return CaptureApiPigeonInternal.deepEquals(lhs.id, rhs.id) && CaptureApiPigeonInternal.deepEquals(lhs.channel, rhs.channel) && CaptureApiPigeonInternal.deepEquals(lhs.sender, rhs.sender) && CaptureApiPigeonInternal.deepEquals(lhs.receivedAtMillis, rhs.receivedAtMillis) && CaptureApiPigeonInternal.deepEquals(lhs.text, rhs.text) && CaptureApiPigeonInternal.deepEquals(lhs.serverReason, rhs.serverReason)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("KeptMessage")
+    CaptureApiPigeonInternal.deepHash(value: id, hasher: &hasher)
+    CaptureApiPigeonInternal.deepHash(value: channel, hasher: &hasher)
+    CaptureApiPigeonInternal.deepHash(value: sender, hasher: &hasher)
+    CaptureApiPigeonInternal.deepHash(value: receivedAtMillis, hasher: &hasher)
+    CaptureApiPigeonInternal.deepHash(value: text, hasher: &hasher)
+    CaptureApiPigeonInternal.deepHash(value: serverReason, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "KeptMessage(id: \(String(describing: id)), channel: \(String(describing: channel)), sender: \(String(describing: sender)), receivedAtMillis: \(String(describing: receivedAtMillis)), text: \(String(describing: text)), serverReason: \(String(describing: serverReason)))"
+  }
+}
+
 /// Generated class from Pigeon that represents data sent in messages.
 struct InstalledApp: Hashable, CustomStringConvertible {
   var packageName: String
@@ -581,8 +646,10 @@ private class CaptureApiPigeonCodecReader: FlutterStandardReader {
     case 133:
       return OutboxEntry.fromList(self.readValue() as! [Any?])
     case 134:
-      return InstalledApp.fromList(self.readValue() as! [Any?])
+      return KeptMessage.fromList(self.readValue() as! [Any?])
     case 135:
+      return InstalledApp.fromList(self.readValue() as! [Any?])
+    case 136:
       return AuthHeader.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -607,11 +674,14 @@ private class CaptureApiPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? OutboxEntry {
       super.writeByte(133)
       super.writeValue(value.toList())
-    } else if let value = value as? InstalledApp {
+    } else if let value = value as? KeptMessage {
       super.writeByte(134)
       super.writeValue(value.toList())
-    } else if let value = value as? AuthHeader {
+    } else if let value = value as? InstalledApp {
       super.writeByte(135)
+      super.writeValue(value.toList())
+    } else if let value = value as? AuthHeader {
+      super.writeByte(136)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -645,6 +715,14 @@ protocol CaptureHostApi {
   func authHeader() async throws -> AuthHeader?
   func captureStatus() async throws -> CaptureStatus
   func outboxLog(limit: Int64) async throws -> [OutboxEntry]
+  /// The text of the message behind a Review item (its capture id), or null once it was wiped, resolved or lost.
+  func messageText(captureId: String) async throws -> String?
+  /// The person resolved or discarded the Review item: wipe its text (the unmatched log keeps its own copy).
+  func forgetMessage(captureId: String) async throws
+  /// Messages no parser format matched, newest first, with their text. Stays on the phone.
+  func unmatchedMessages(limit: Int64) async throws -> [KeptMessage]
+  /// Empties the unmatched log. Returns how many messages went.
+  func clearUnmatchedMessages() async throws -> Int64
   /// Enables/disables the receiver/listener component. Does not request any
   /// permission itself.
   func toggleChannel(channel: CaptureChannel, enabled: Bool) async throws
@@ -775,6 +853,76 @@ class CaptureHostApiSetup {
       }
     } else {
       outboxLogChannel.setMessageHandler(nil)
+    }
+    /// The text of the message behind a Review item (its capture id), or null once it was wiped, resolved or lost.
+    let messageTextChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.expense_companion.CaptureHostApi.messageText\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      messageTextChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let captureIdArg = args[0] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.messageText(captureId: captureIdArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      messageTextChannel.setMessageHandler(nil)
+    }
+    /// The person resolved or discarded the Review item: wipe its text (the unmatched log keeps its own copy).
+    let forgetMessageChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.expense_companion.CaptureHostApi.forgetMessage\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      forgetMessageChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let captureIdArg = args[0] as! String
+        Task { @MainActor in
+          do {
+            try await api.forgetMessage(captureId: captureIdArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      forgetMessageChannel.setMessageHandler(nil)
+    }
+    /// Messages no parser format matched, newest first, with their text. Stays on the phone.
+    let unmatchedMessagesChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.expense_companion.CaptureHostApi.unmatchedMessages\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      unmatchedMessagesChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let limitArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.unmatchedMessages(limit: limitArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      unmatchedMessagesChannel.setMessageHandler(nil)
+    }
+    /// Empties the unmatched log. Returns how many messages went.
+    let clearUnmatchedMessagesChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.expense_companion.CaptureHostApi.clearUnmatchedMessages\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      clearUnmatchedMessagesChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.clearUnmatchedMessages()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      clearUnmatchedMessagesChannel.setMessageHandler(nil)
     }
     /// Enables/disables the receiver/listener component. Does not request any
     /// permission itself.

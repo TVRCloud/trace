@@ -14,7 +14,8 @@ import kotlin.math.abs
  *                    window the notification becomes MERGED_INTO_SMS (never
  *                    uploaded) and the SMS carries alsoSeenIn=["notification"].
  *   HELD past holdUntil -> uploaded like READY.
- *   upload 2xx    -> ACKED (text wiped)
+ *   upload 2xx    -> ACKED (text wiped, unless the server queued it for Review or no parser format matched it:
+ *                    then the text stays on the phone, see [REVIEW_TEXT_RETENTION_MS] and [UNMATCHED_RETENTION_MS])
  *   upload 4xx    -> FAILED (kept, not retried; text wiped after 7 days)
  *
  * Callers must not run these on the main thread (Room).
@@ -29,6 +30,13 @@ class OutboxRepository(
     companion object {
         const val NOTIFICATION_HOLD_MS = 5 * 60 * 1000L
         const val LOG_RETENTION_MS = 30L * 24 * 60 * 60 * 1000
+
+        /** A message waiting in Review keeps its text this long at most (the log row goes with it). */
+        const val REVIEW_TEXT_RETENTION_MS = LOG_RETENTION_MS
+
+        /** The unmatched log keeps a message this long, at most [UNMATCHED_MAX] of them. */
+        const val UNMATCHED_RETENTION_MS = 90L * 24 * 60 * 60 * 1000
+        const val UNMATCHED_MAX = 200
         const val FAILED_TEXT_RETENTION_MS = 7L * 24 * 60 * 60 * 1000
         const val MAX_TEXT = 2000
 
@@ -169,12 +177,18 @@ class OutboxRepository(
 
     fun plainText(row: OutboxRow): String? = row.encryptedText?.let { runCatching { cipher.decrypt(it) }.getOrNull() }
 
-    fun markAcked(row: OutboxRow, ack: UploadPolicy.Decision.Ack) = synchronized(lock) {
+    /**
+     * [unmatched]: the parser found no format for this message. Its text, and the text of anything the server queued
+     * for Review, is kept (encrypted, on the phone only) so the person can see it; everything else is wiped.
+     */
+    fun markAcked(row: OutboxRow, ack: UploadPolicy.Decision.Ack, unmatched: Boolean = false) = synchronized(lock) {
         val current = store.get(row.id) ?: return
+        val keepText = unmatched || ack.status == "queued"
         store.update(
             current.copy(
                 status = OutboxStatus.ACKED,
-                encryptedText = null,
+                encryptedText = if (keepText) current.encryptedText else null,
+                unmatched = unmatched,
                 holdUntil = null,
                 serverStatus = ack.status,
                 serverReason = ack.reason,
@@ -237,8 +251,30 @@ class OutboxRepository(
 
     fun get(id: String): OutboxRow? = store.get(id)
 
+    /** The message behind a Review item or a log entry, decrypted: null once it has been wiped or cannot be read. */
+    fun messageText(id: String, now: Long = clock()): String? {
+        val row = store.get(id) ?: return null
+        // Retention holds even if no prune has run (it only runs with an upload): too old reads as gone.
+        val limit = if (row.unmatched) UNMATCHED_RETENTION_MS else REVIEW_TEXT_RETENTION_MS
+        return if (row.createdAt < now - limit) null else plainText(row)
+    }
+
+    /** The person resolved or discarded the Review item: its text is no longer needed (the unmatched log keeps its own copy). */
+    fun forgetMessage(id: String) = synchronized(lock) {
+        val current = store.get(id) ?: return
+        if (!current.unmatched && current.encryptedText != null) store.update(current.copy(encryptedText = null))
+    }
+
+    /** Messages no parser format matched, newest first, each with its text. Rows whose text cannot be read are left out. */
+    fun unmatchedLog(limit: Int, now: Long = clock()): List<Pair<OutboxRow, String>> =
+        store.unmatchedWithText(limit, now - UNMATCHED_RETENTION_MS).mapNotNull { row -> plainText(row)?.let { row to it } }
+
+    /** Empties the unmatched log. Returns how many messages were removed. */
+    fun clearUnmatchedLog(): Int = synchronized(lock) { store.clearUnmatched() }
+
     fun prune(now: Long = clock()) {
-        store.deleteFinishedBefore(now - LOG_RETENTION_MS)
+        store.deleteFinishedBefore(now - LOG_RETENTION_MS, now - UNMATCHED_RETENTION_MS)
+        store.trimUnmatched(UNMATCHED_MAX)
         store.wipeFailedTextBefore(now - FAILED_TEXT_RETENTION_MS)
     }
 

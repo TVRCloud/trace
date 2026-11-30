@@ -1,6 +1,7 @@
 package com.trace.app.capture
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -12,6 +13,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 object OutboxStatus {
     /** Notification waiting (5 min) for a matching SMS. */
@@ -31,9 +34,12 @@ object OutboxStatus {
 }
 
 /**
- * One captured message. `encryptedText` is AES-GCM ciphertext (Keystore key)
- * and is set to null as soon as the server acks the row or it is merged, so
- * what stays behind is only the status log.
+ * One captured message. `encryptedText` is AES-GCM ciphertext (Keystore key).
+ * It is set to null as soon as the server acks the row or it is merged, so what
+ * stays behind is only the status log, with two exceptions that never leave the
+ * phone: a row the server queued for Review keeps its text until the person
+ * resolves or discards it (30 days at most), and a row no parser format matched
+ * (`unmatched`) keeps it in the on-device unmatched log (90 days, 200 rows).
  */
 @Entity(
     tableName = "outbox",
@@ -64,6 +70,8 @@ data class OutboxRow(
     val ackedAt: Long?,
     val mergedInto: String?,
     val createdAt: Long,
+    /** The parser found no format for this message: it stays in the unmatched log. */
+    @ColumnInfo(defaultValue = "0") val unmatched: Boolean = false,
 ) {
     // ByteArray field: identity-based equals is fine for Room; keep the
     // compiler's data-class warning away with explicit overrides.
@@ -80,7 +88,13 @@ interface OutboxStore {
     fun recent(limit: Int): List<OutboxRow>
     fun countByStatuses(statuses: List<String>): Int
     fun existsSince(textHash: String, since: Long): Boolean
-    fun deleteFinishedBefore(before: Long): Int
+    fun deleteFinishedBefore(before: Long, unmatchedBefore: Long): Int
+    /** Unmatched rows that still hold their text, newest message first. */
+    fun unmatchedWithText(limit: Int, since: Long): List<OutboxRow>
+    /** Keeps the newest [keep] unmatched rows; the older ones lose their text and leave the log. */
+    fun trimUnmatched(keep: Int): Int
+    /** Empties the unmatched log: text wiped, rows stay as plain status entries. */
+    fun clearUnmatched(): Int
     fun wipeFailedTextBefore(before: Long): Int
     fun deleteAll(): Int
 }
@@ -108,8 +122,23 @@ interface OutboxDao : OutboxStore {
     @Query("SELECT EXISTS(SELECT 1 FROM outbox WHERE textHash = :textHash AND receivedAt >= :since)")
     override fun existsSince(textHash: String, since: Long): Boolean
 
-    @Query("DELETE FROM outbox WHERE status IN ('acked','merged_into_sms','failed') AND createdAt < :before")
-    override fun deleteFinishedBefore(before: Long): Int
+    @Query(
+        "DELETE FROM outbox WHERE status IN ('acked','merged_into_sms','failed') AND " +
+            "((unmatched = 0 AND createdAt < :before) OR (unmatched = 1 AND createdAt < :unmatchedBefore))",
+    )
+    override fun deleteFinishedBefore(before: Long, unmatchedBefore: Long): Int
+
+    @Query("SELECT * FROM outbox WHERE unmatched = 1 AND encryptedText IS NOT NULL AND createdAt >= :since ORDER BY receivedAt DESC LIMIT :limit")
+    override fun unmatchedWithText(limit: Int, since: Long): List<OutboxRow>
+
+    @Query(
+        "UPDATE outbox SET unmatched = 0, encryptedText = NULL WHERE unmatched = 1 AND id NOT IN " +
+            "(SELECT id FROM outbox WHERE unmatched = 1 ORDER BY receivedAt DESC LIMIT :keep)",
+    )
+    override fun trimUnmatched(keep: Int): Int
+
+    @Query("UPDATE outbox SET unmatched = 0, encryptedText = NULL WHERE unmatched = 1")
+    override fun clearUnmatched(): Int
 
     @Query("UPDATE outbox SET encryptedText = NULL WHERE status = 'failed' AND encryptedText IS NOT NULL AND createdAt < :before")
     override fun wipeFailedTextBefore(before: Long): Int
@@ -118,7 +147,14 @@ interface OutboxDao : OutboxStore {
     override fun deleteAll(): Int
 }
 
-@Database(entities = [OutboxRow::class], version = 1, exportSchema = false)
+/** Version 2 adds the unmatched flag (the on-device unmatched log). Existing rows keep everything and get 0. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE outbox ADD COLUMN unmatched INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+@Database(entities = [OutboxRow::class], version = 2, exportSchema = false)
 abstract class OutboxDatabase : RoomDatabase() {
     abstract fun outbox(): OutboxDao
 
@@ -128,6 +164,7 @@ abstract class OutboxDatabase : RoomDatabase() {
         fun get(context: Context): OutboxDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, OutboxDatabase::class.java, "capture_outbox.db")
+                    .addMigrations(MIGRATION_1_2)
                     .build()
                     .also { instance = it }
             }

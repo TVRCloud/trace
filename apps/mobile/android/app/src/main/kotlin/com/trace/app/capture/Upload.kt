@@ -217,10 +217,11 @@ class UploadRunner(
             is UploadPolicy.Decision.Results -> {
                 var done = 0
                 var missing = false
-                for ((row, _) in chunk) {
+                for ((row, text) in chunk) {
                     when (val r = d.byId[row.id]) {
                         is UploadPolicy.Decision.Ack -> {
-                            repo.markAcked(row, r)
+                            // No parser format matched and the server queued it: keep the message in the on-device unmatched log.
+                            repo.markAcked(row, r, unmatched = r.status == "queued" && CaptureParsing.parse(row, text) is CaptureParsing.Parsed.Unknown)
                             done++
                         }
                         is UploadPolicy.Decision.Failed -> repo.markFailed(row, r.httpCode, r.errorCode)

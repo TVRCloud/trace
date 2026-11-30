@@ -21,10 +21,24 @@ class MemoryStore : OutboxStore {
     override fun recent(limit: Int) = rows.values.sortedByDescending { it.createdAt }.take(limit)
     override fun countByStatuses(statuses: List<String>) = rows.values.count { it.status in statuses }
     override fun existsSince(textHash: String, since: Long) = rows.values.any { it.textHash == textHash && it.receivedAt >= since }
-    override fun deleteFinishedBefore(before: Long): Int {
-        val gone = rows.values.filter { it.status in listOf("acked", "merged_into_sms", "failed") && it.createdAt < before }
+    override fun deleteFinishedBefore(before: Long, unmatchedBefore: Long): Int {
+        val gone = rows.values.filter {
+            it.status in listOf("acked", "merged_into_sms", "failed") && it.createdAt < (if (it.unmatched) unmatchedBefore else before)
+        }
         gone.forEach { rows.remove(it.id) }
         return gone.size
+    }
+    override fun unmatchedWithText(limit: Int, since: Long) =
+        rows.values.filter { it.unmatched && it.encryptedText != null && it.createdAt >= since }.sortedByDescending { it.receivedAt }.take(limit)
+    override fun trimUnmatched(keep: Int): Int {
+        val old = rows.values.filter { it.unmatched }.sortedByDescending { it.receivedAt }.drop(keep)
+        old.forEach { rows[it.id] = it.copy(unmatched = false, encryptedText = null) }
+        return old.size
+    }
+    override fun clearUnmatched(): Int {
+        val hit = rows.values.filter { it.unmatched }
+        hit.forEach { rows[it.id] = it.copy(unmatched = false, encryptedText = null) }
+        return hit.size
     }
     override fun deleteAll(): Int = rows.size.also { rows.clear() }
     override fun wipeFailedTextBefore(before: Long): Int {

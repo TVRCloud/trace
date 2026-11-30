@@ -81,6 +81,27 @@ class FakeNative implements CaptureNative {
   @override
   Future<List<OutboxEntry>> outboxLog(int limit) async => log.take(limit).toList();
 
+  /// Message text by capture id (the Review preview), and the unmatched log.
+  final Map<String, String> messages = {};
+  final List<KeptMessage> unmatched = [];
+  @override
+  Future<String?> messageText(String captureId) async => messages[captureId];
+  @override
+  Future<void> forgetMessage(String captureId) async {
+    calls.add('forget:$captureId');
+    messages.remove(captureId);
+  }
+
+  @override
+  Future<List<KeptMessage>> unmatchedMessages(int limit) async => unmatched.take(limit).toList();
+  @override
+  Future<int> clearUnmatchedMessages() async {
+    calls.add('clearUnmatched');
+    final n = unmatched.length;
+    unmatched.clear();
+    return n;
+  }
+
   @override
   Future<void> toggleChannel(CaptureChannel channel, bool enabled) async {
     calls.add('toggle:${channel.name}:$enabled');

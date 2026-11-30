@@ -482,6 +482,70 @@ data class OutboxEntry (
   }
 }
 
+/**
+ * A message kept on the phone only, for the Review preview and the unmatched log. It is never uploaded; the text
+ * is encrypted at rest and wiped when the item is resolved (Review) or after 90 days (unmatched log).
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class KeptMessage (
+  /** The outbox row id, which is also the capture's id on the server. */
+  val id: String,
+  val channel: CaptureChannel,
+  val sender: String,
+  val receivedAtMillis: Long,
+  val text: String,
+  /** Why the server put it in Review, when it said. */
+  val serverReason: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): KeptMessage {
+      val id = pigeonVar_list[0] as String
+      val channel = pigeonVar_list[1] as CaptureChannel
+      val sender = pigeonVar_list[2] as String
+      val receivedAtMillis = pigeonVar_list[3] as Long
+      val text = pigeonVar_list[4] as String
+      val serverReason = pigeonVar_list[5] as String?
+      return KeptMessage(id, channel, sender, receivedAtMillis, text, serverReason)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      channel,
+      sender,
+      receivedAtMillis,
+      text,
+      serverReason,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as KeptMessage
+    return CaptureApiPigeonUtils.deepEquals(this.id, other.id) && CaptureApiPigeonUtils.deepEquals(this.channel, other.channel) && CaptureApiPigeonUtils.deepEquals(this.sender, other.sender) && CaptureApiPigeonUtils.deepEquals(this.receivedAtMillis, other.receivedAtMillis) && CaptureApiPigeonUtils.deepEquals(this.text, other.text) && CaptureApiPigeonUtils.deepEquals(this.serverReason, other.serverReason)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CaptureApiPigeonUtils.deepHash(this.id)
+    result = 31 * result + CaptureApiPigeonUtils.deepHash(this.channel)
+    result = 31 * result + CaptureApiPigeonUtils.deepHash(this.sender)
+    result = 31 * result + CaptureApiPigeonUtils.deepHash(this.receivedAtMillis)
+    result = 31 * result + CaptureApiPigeonUtils.deepHash(this.text)
+    result = 31 * result + CaptureApiPigeonUtils.deepHash(this.serverReason)
+    return result
+  }
+  override fun toString(): String {
+    return "KeptMessage(id=$id, channel=$channel, sender=$sender, receivedAtMillis=$receivedAtMillis, text=$text, serverReason=$serverReason)"
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class InstalledApp (
   val packageName: String,
@@ -598,10 +662,15 @@ private open class CaptureApiPigeonCodec : StandardMessageCodec() {
       }
       134.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          InstalledApp.fromList(it)
+          KeptMessage.fromList(it)
         }
       }
       135.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          InstalledApp.fromList(it)
+        }
+      }
+      136.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           AuthHeader.fromList(it)
         }
@@ -631,12 +700,16 @@ private open class CaptureApiPigeonCodec : StandardMessageCodec() {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is InstalledApp -> {
+      is KeptMessage -> {
         stream.write(134)
         writeValue(stream, value.toList())
       }
-      is AuthHeader -> {
+      is InstalledApp -> {
         stream.write(135)
+        writeValue(stream, value.toList())
+      }
+      is AuthHeader -> {
+        stream.write(136)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -658,6 +731,14 @@ interface CaptureHostApi {
   suspend fun authHeader(): AuthHeader?
   suspend fun captureStatus(): CaptureStatus
   suspend fun outboxLog(limit: Long): List<OutboxEntry>
+  /** The text of the message behind a Review item (its capture id), or null once it was wiped, resolved or lost. */
+  suspend fun messageText(captureId: String): String?
+  /** The person resolved or discarded the Review item: wipe its text (the unmatched log keeps its own copy). */
+  suspend fun forgetMessage(captureId: String)
+  /** Messages no parser format matched, newest first, with their text. Stays on the phone. */
+  suspend fun unmatchedMessages(limit: Long): List<KeptMessage>
+  /** Empties the unmatched log. Returns how many messages went. */
+  suspend fun clearUnmatchedMessages(): Long
   /**
    * Enables/disables the receiver/listener component. Does not request any
    * permission itself.
@@ -800,6 +881,81 @@ interface CaptureHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.outboxLog(limitArg))
+              } catch (exception: Throwable) {
+                CaptureApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.expense_companion.CaptureHostApi.messageText$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val captureIdArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.messageText(captureIdArg))
+              } catch (exception: Throwable) {
+                CaptureApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.expense_companion.CaptureHostApi.forgetMessage$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val captureIdArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.forgetMessage(captureIdArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                CaptureApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.expense_companion.CaptureHostApi.unmatchedMessages$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val limitArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.unmatchedMessages(limitArg))
+              } catch (exception: Throwable) {
+                CaptureApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.expense_companion.CaptureHostApi.clearUnmatchedMessages$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.clearUnmatchedMessages())
               } catch (exception: Throwable) {
                 CaptureApiPigeonUtils.wrapError(exception)
               }
