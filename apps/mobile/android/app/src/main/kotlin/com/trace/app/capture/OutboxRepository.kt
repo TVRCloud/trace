@@ -201,6 +201,23 @@ class OutboxRepository(
         )
     }
 
+    /** The parser says it is not a payment: nothing is sent, the text is wiped, the log shows it as ignored. */
+    fun markSkipped(row: OutboxRow, reason: String) = synchronized(lock) {
+        val current = store.get(row.id) ?: return
+        store.update(
+            current.copy(
+                status = OutboxStatus.ACKED,
+                encryptedText = null,
+                holdUntil = null,
+                serverStatus = "ignored",
+                serverReason = reason,
+                attempts = current.attempts + 1,
+                nextAttemptAt = null,
+                ackedAt = clock(),
+            ),
+        )
+    }
+
     /** A decrypt failure (Keystore key lost) can never succeed: fail the row. */
     fun markUnreadable(row: OutboxRow) = synchronized(lock) {
         val current = store.get(row.id) ?: return

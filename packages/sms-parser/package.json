@@ -9,7 +9,8 @@
     "./parse-report": "./src/parse-report.ts"
   },
   "scripts": {
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "golden": "rm -f golden/cases.jsonl && EXPORT_GOLDEN=golden/cases.jsonl vitest run --root . && node scripts/build-golden.mjs && rm -f golden/cases.jsonl"
   },
   "devDependencies": {
     "@trace/config": "workspace:*"
