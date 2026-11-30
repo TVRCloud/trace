@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CURRENCIES, CURRENCY_NAMES, WEEK_STARTS, timeZoneLabel, timeZones } from "@trace/shared/settings";
 import { useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 import { settingsQuery } from "@/lib/settings";
 import { useSaveSettings } from "../hooks/use-save-settings";
@@ -77,18 +78,18 @@ export function PreferencesSection() {
           Time zone
         </label>
         <p className="text-footnote text-ink2">Where your day starts, for today's and this week's totals.</p>
-        <select
+        <NativeSelect
           id="timezone"
           value={s.timezone}
           onChange={(e) => save.mutate({ timezone: e.target.value })}
-          className="mt-2 h-12 w-full rounded-md bg-card2 px-4 text-body text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+          className="mt-2"
         >
           {zones.map((z) => (
             <option key={z} value={z}>
               {timeZoneLabel(z)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         {device && device !== s.timezone ? (
           <button type="button" onClick={() => save.mutate({ timezone: device })} className="mt-2 text-footnote text-link hover:underline">
             Use this device's: {timeZoneLabel(device)}

@@ -119,6 +119,7 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Button | `Button` (`default` = monochrome pill, `secondary`, `outline`, `ghost`, `link`; `size="lg"` for the main action) | `Button` (`primary`, `secondary`, `text`) |
 | Text field | `Field` + `FieldLabel` + `Input` + `FieldError` (shadcn) | `TextField` (label, error, `secure`) |
 | Password | `AuthField` + `PasswordToggle` | `TextField secure` |
+| Choose one from a list | `NativeSelect` (`field`, `inline`, `pill`): the browser's select with our chevron and one height; never a bare `<select>` | `ListRow` + sheet |
 | Whole-form message | `InlineMessage` (`components/feedback`) | `InlineMessage` (`components/ui`) |
 | Text field | `AuthField` (InputGroup) | `TextField` (label above, optional `icon`, ember focus border) |
 | Segmented switch | shadcn `Tabs`, pill-styled (`AuthModeSwitch`) | `SegmentedControl` |

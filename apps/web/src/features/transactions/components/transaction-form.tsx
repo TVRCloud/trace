@@ -19,6 +19,7 @@ import { InlineMessage } from "@/components/feedback/inline-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useTransactionActions } from "@/hooks/use-transaction-actions";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
@@ -189,12 +190,11 @@ function AccountSelect({ label, accounts, value, onChange, error }: { label: str
       <label htmlFor={id} className="text-footnote text-ink2">
         {label}
       </label>
-      <select
+      <NativeSelect
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={!!error}
-        className="h-12 w-full rounded-md bg-card px-3 text-body text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
       >
         <option value="" disabled>
           Choose account
@@ -204,7 +204,7 @@ function AccountSelect({ label, accounts, value, onChange, error }: { label: str
             {a.name} · {formatMoney(accountOwes(a) ? -a.balance : a.balance, { whole: true })}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       {error ? <p role="alert" className="mt-1 text-footnote text-expense">{error}</p> : null}
     </div>
   );
