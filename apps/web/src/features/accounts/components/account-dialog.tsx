@@ -39,11 +39,13 @@ export function AccountDialog({
   onArchive: (account: Account) => void;
   onDelete: (account: Account) => void;
 }) {
+  // The form is built from the person's accounts (a shared limit is read off them): start it once they are loaded.
+  const loaded = !useQuery(accountsQuery).isPending;
   return (
     <Dialog open={!!state} onOpenChange={(open) => (open ? null : onClose())}>
       {state ? (
         <AccountDialogBody
-          key={state.mode === "edit" ? state.account.id : `new-${state.type}`}
+          key={`${state.mode === "edit" ? state.account.id : `new-${state.type}`}-${loaded}`}
           state={state}
           onClose={onClose}
           onArchive={onArchive}

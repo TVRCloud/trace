@@ -53,6 +53,7 @@ Widget cards(
 
 void main() {
   sharedLimitTests();
+  sharedLimitNettingTests();
   group('card figures from the account', () {
     test(
       'what is owed is the balance below zero; a card in credit owes nothing',
@@ -307,5 +308,20 @@ void sharedLimitTests() {
       final s = await summary([sharedCard('a', 'A', 0, together: true), sharedCard('b', 'B', 0)]);
       expect(s.cards.map((c) => c.billTogether), [true, false]);
     });
+  });
+}
+
+void sharedLimitNettingTests() {
+  test('a card in credit on a shared limit reduces what the limit owes, as on the web', () async {
+    final c = ProviderContainer(
+      overrides: [
+        managedAccountsProvider.overrideWith((ref) async => [sharedCard('mc', 'Mastercard', -1000000), sharedCard('ru', 'RuPay', 300000)]),
+      ],
+    );
+    addTearDown(c.dispose);
+    final s = await c.read(creditSummaryProvider.future);
+    expect(s.cards.first.lineOwed, 700000);
+    expect(s.cards.first.available, 2300000);
+    expect(s.totalAvailable, 2300000);
   });
 }

@@ -11,7 +11,7 @@ import { and, asc, count, eq, isNull, max, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
-import { cardValues, cardsOnLine, dropEmptyLine, lineDays, lineOfCard } from "./accounts.lines";
+import { cardValues, cardsOnLine, dropEmptyLine, lineDays, lineOfCard, setLineLimit } from "./accounts.lines";
 import { toAccount, type BalanceRow } from "./accounts.utils";
 
 // Accounts for one user. Every query is scoped by user_id; another user's
@@ -105,6 +105,8 @@ export async function createAccount(d1: D1Database, userId: string, input: Creat
       sortOrder: (stats?.last ?? -1) + 1,
     }),
     ...(card && newLine ? [db.insert(creditLines).values({ id: lineId, userId, creditLimit: card.creditLimit })] : []),
+    // Joining a line with a limit typed (not left empty) sets that line's limit: it is one limit for every card on it.
+    ...(card && !newLine && card.creditLimit !== null ? [setLineLimit(db, userId, lineId, card.creditLimit)] : []),
     ...(card ? lineDays(db, userId, lineId, card) : []),
     ...(card ? [db.insert(accountCards).values(cardValues(input.id, userId, lineId, card))] : []),
     ...(digits.length
@@ -149,12 +151,12 @@ export async function updateAccount(
       const target = card.shareLimitWith === id ? null : await lineOfCard(db, userId, card.shareLimitWith);
       if (!target) return { ok: false, error: "BAD_LINK" };
       lineId = target;
-      // On the line it already shares, the limit typed here edits the line for every card; on another, the line's limit stands.
-      if (target === oldLine) {
-        lineWrites = [db.update(creditLines).set({ creditLimit: card.creditLimit, updatedAt: Date.now() }).where(and(eq(creditLines.id, target), eq(creditLines.userId, userId)))];
-      }
+      // On the line it already shares, the limit typed here edits it for every card (empty clears it); joining another
+      // line sets that line's limit only when one was typed.
+      if (target === oldLine || card.creditLimit !== null) lineWrites = [setLineLimit(db, userId, target, card.creditLimit)];
     } else if (oldLine && (await cardsOnLine(db, userId, oldLine)) <= 1) {
-      lineWrites = [db.update(creditLines).set({ creditLimit: card.creditLimit, updatedAt: Date.now() }).where(and(eq(creditLines.id, oldLine), eq(creditLines.userId, userId)))];
+      // No other live card on the line (a closed card does not count): the limit is this card's, edit it in place.
+      lineWrites = [setLineLimit(db, userId, oldLine, card.creditLimit)];
     } else {
       lineId = newId();
       lineWrites = [db.insert(creditLines).values({ id: lineId, userId, creditLimit: card.creditLimit })];
@@ -164,7 +166,7 @@ export async function updateAccount(
   await db.batch([
     db.update(accounts).set(fields).where(scoped),
     ...lineWrites,
-    ...(card ? lineDays(db, userId, lineId, card) : []),
+    ...(card ? lineDays(db, userId, lineId, card, true) : []),
     ...(card === null ? [db.delete(accountCards).where(ownedCard)] : []),
     ...(card
       ? [

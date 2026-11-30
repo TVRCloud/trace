@@ -56,7 +56,7 @@ export function AccountRow({ account, actions, drag, line }: { account: Account;
           <span className="block truncate text-footnote text-ink2">{accountSubtitle(account)}</span>
           {limit ? (
             <span className="mt-2 block max-w-[28rem]">
-              <CardUsageBar balance={line?.shared ? -line.used : account.balance} limit={limit} compact across={line?.shared ? line.cards.length : 1} />
+              <CardUsageBar balance={line ? -line.used : account.balance} limit={limit} compact across={line?.shared ? line.cards.length : 1} />
               {others.length ? <span className="mt-1 block truncate text-caption text-ink2">Shares its limit with {others.map((c) => c.name).join(", ")}</span> : null}
             </span>
           ) : account.type === "credit_card" ? (

@@ -1,6 +1,7 @@
 import type { AccountFormValues, FormErrors } from "@trace/shared/account-form";
 import { type Account, CARD_NETWORKS, CARD_NETWORK_LABELS } from "@trace/shared/accounts";
 import { amountInputValue } from "@trace/shared/money";
+import { useRef } from "react";
 import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 import { FormField } from "./form-field";
@@ -19,12 +20,27 @@ const digitsOnly = (text: string, max: number) => text.replace(/\D/g, "").slice(
 export function CardFields({ values, errors, set, shareable }: Props) {
   const sharing = values.shareLimitWith !== "";
   const partner = shareable.find((c) => c.id === values.shareLimitWith);
+  // What the person typed for a limit of the card's own, so going back to "its own limit" restores it.
+  const ownLimit = useRef(sharing ? "" : values.creditLimit);
   const choose = (id: string) => {
+    if (!sharing) ownLimit.current = values.creditLimit;
     set("shareLimitWith", id);
     const target = shareable.find((c) => c.id === id);
-    // Joining a limit shows that limit; the card's own limit is kept in the form if the person goes back.
+    // Joining a limit shows that limit; going back brings the card's own back.
     if (target?.card?.creditLimit) set("creditLimit", amountInputValue(target.card.creditLimit));
-    if (!id) set("billTogether", false);
+    if (!id) {
+      set("creditLimit", ownLimit.current);
+      set("billTogether", false);
+    }
+  };
+  // One bill with the other card: start from the bill and due day that card has.
+  const chooseBill = (together: boolean) => {
+    set("billTogether", together);
+    const days = partner?.card;
+    if (together && days) {
+      if (!values.billDay && days.billDay) set("billDay", String(days.billDay));
+      if (!values.dueDay && days.dueDay) set("dueDay", String(days.dueDay));
+    }
   };
   return (
     <fieldset className="flex flex-col gap-4">
@@ -101,7 +117,7 @@ export function CardFields({ values, errors, set, shareable }: Props) {
           <label htmlFor="account-card-bill" className="text-footnote text-ink2">
             Bill
           </label>
-          <NativeSelect id="account-card-bill" value={values.billTogether ? "together" : "own"} onChange={(e) => set("billTogether", e.target.value === "together")}>
+          <NativeSelect id="account-card-bill" value={values.billTogether ? "together" : "own"} onChange={(e) => chooseBill(e.target.value === "together")}>
             <option value="own">This card has its own bill</option>
             <option value="together">One bill with {partner?.name ?? "the other card"}</option>
           </NativeSelect>

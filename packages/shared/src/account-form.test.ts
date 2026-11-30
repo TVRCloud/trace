@@ -52,17 +52,17 @@ describe("toCreateInput", () => {
 
 describe("toUpdateInput", () => {
   it("round-trips an account with no changes", () => {
-    expect(toUpdateInput(accountFormFrom(card), card)).toEqual({ ok: true, input: null });
+    expect(toUpdateInput(accountFormFrom(card, [card]), card, [card])).toEqual({ ok: true, input: null });
   });
 
   it("sends only what changed", () => {
-    const values = { ...accountFormFrom(card), name: "Regalia", balance: "3000" };
-    expect(toUpdateInput(values, card)).toEqual({ ok: true, input: { name: "Regalia", openingBalance: -300_000 } });
+    const values = { ...accountFormFrom(card, [card]), name: "Regalia", balance: "3000" };
+    expect(toUpdateInput(values, card, [card])).toEqual({ ok: true, input: { name: "Regalia", openingBalance: -300_000 } });
   });
 
   it("sends the whole card when a detail changes", () => {
-    const values = { ...accountFormFrom(card), dueDay: "20" };
-    const result = toUpdateInput(values, card);
+    const values = { ...accountFormFrom(card, [card]), dueDay: "20" };
+    const result = toUpdateInput(values, card, [card]);
     expect(result.ok && result.input).toEqual({
       card: { network: "visa", nameOnCard: null, lastFour: "4242", creditLimit: 15_000_000, billDay: 5, dueDay: 20, shareLimitWith: null, billTogether: false },
     });

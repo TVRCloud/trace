@@ -61,7 +61,8 @@ export function limitSibling(account: Account, accounts: readonly Account[]): Ac
   return line ? accounts.find((a) => a.id !== account.id && a.archivedAt === null && a.card?.creditLineId === line) : undefined;
 }
 
-export function accountFormFrom(account: Account, accounts: readonly Account[] = []): AccountFormValues {
+/** [accounts] is required: without it a shared limit would read as "its own" and an edit would split the card off. */
+export function accountFormFrom(account: Account, accounts: readonly Account[]): AccountFormValues {
   const card = account.card;
   const sibling = limitSibling(account, accounts);
   const balance = account.type === "credit_card" ? -account.openingBalance : account.openingBalance;
@@ -163,7 +164,7 @@ export function toCreateInput(values: AccountFormValues, id: string): Parsed<Cre
 export function toUpdateInput(
   values: AccountFormValues,
   account: Account,
-  accounts: readonly Account[] = [],
+  accounts: readonly Account[],
 ): Parsed<UpdateAccountInput> | { ok: true; input: null } {
   const common = readCommon(values);
   if (!common.ok) return common;

@@ -1008,6 +1008,66 @@ void main() {
       expect(fake.lastChanges!.keys, ['card']);
     });
 
+    testWidgets('editing a card on a shared limit keeps it on that limit', (tester) async {
+      Account on(String id, String name, {bool together = false}) => Account.fromJson(
+        json(
+          id: id,
+          name: name,
+          type: 'credit_card',
+          balance: 0,
+          card: {'network': 'visa', 'creditLimit': 3000000, 'creditLineId': 'L', 'billTogether': together, 'dueDay': 25},
+        ),
+      );
+      final mc = on('mc', 'HDFC Mastercard');
+      final ru = on('ru', 'HDFC RuPay', together: true);
+      final fake = await open(tester, [mc, ru]);
+      await tester.tap(find.text('HDFC RuPay').first);
+      await tester.pumpAndSettle();
+      // Untouched, nothing to save.
+      expect(
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save changes')).onPressed,
+        isNull,
+      );
+      await tester.ensureVisible(find.text('Visa'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Shared credit limit'), '40000');
+      await tester.pump();
+      await tester.tap(find.text('Save changes'));
+      await closeSheet(tester);
+      final sent = fake.lastChanges!['card']! as Map;
+      // Still on the Mastercard's limit, still on one bill; the new limit applies to the line.
+      expect(sent['shareLimitWith'], 'mc');
+      expect(sent['billTogether'], true);
+      expect(sent['creditLimit'], 4000000);
+    });
+
+    testWidgets('going back to a limit of its own brings back the one typed before', (tester) async {
+      final mastercard = Account.fromJson(
+        json(
+          id: 'mc',
+          name: 'HDFC Mastercard',
+          type: 'credit_card',
+          balance: 0,
+          card: {'network': 'mastercard', 'creditLimit': 3000000, 'creditLineId': 'L'},
+        ),
+      );
+      await open(tester, [mastercard]);
+      await tester.tap(find.byTooltip('Add account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Credit card').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Visa'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Credit limit'), '50000');
+      await tester.tap(find.text('Same as HDFC Mastercard'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Shared credit limit')).controller!.text, '30000');
+      await tester.ensureVisible(find.text('Its own limit'));
+      await tester.tap(find.text('Its own limit'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Credit limit')).controller!.text, '50000');
+    });
+
     testWidgets(
       'an account with no transactions can be deleted, after asking',
       (tester) async {

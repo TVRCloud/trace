@@ -66,10 +66,27 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   late String? _network = a?.card?.network;
   late String? _color = a?.color;
 
-  /// Another credit card whose limit this card shares (ADR 0028); null: a limit of its own.
-  String? _shareWith;
-  String? _initialShare;
-  bool _together = false;
+  // Sharing a limit (ADR 0028). The saved state is read off the person's accounts each time until they pick, so a
+  // list that loads after the sheet opens still shows a shared limit as shared (and never splits the card off).
+  bool _shareChosen = false;
+  String? _shareChoice;
+  bool _togetherChosen = false;
+  bool _togetherChoice = false;
+  String _ownLimit = '';
+
+  /// The other live card on this card's limit, as saved; null when it has a limit of its own.
+  String? get _initialShare {
+    final line = a?.card?.creditLineId;
+    if (a == null || line == null) return null;
+    for (final o in ref.read(managedAccountsProvider).value ?? const <Account>[]) {
+      if (o.id != a!.id && o.isCredit && !o.isArchived && o.card?.creditLineId == line) return o.id;
+    }
+    return null;
+  }
+
+  /// Another credit card whose limit this card shares; null: a limit of its own.
+  String? get _shareWith => _shareChosen ? _shareChoice : _initialShare;
+  bool get _together => _togetherChosen ? _togetherChoice : (_initialShare != null && (a?.card?.billTogether ?? false));
   SubmitPhase _phase = SubmitPhase.idle;
   String? _error;
   String? _lastFingerprint;
@@ -97,15 +114,6 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   @override
   void initState() {
     super.initState();
-    final line = a?.card?.creditLineId;
-    if (a != null && line != null) {
-      final siblings = (ref.read(managedAccountsProvider).value ?? const <Account>[]).where(
-        (o) => o.id != a!.id && o.isCredit && !o.isArchived && o.card?.creditLineId == line,
-      );
-      _initialShare = siblings.firstOrNull?.id;
-      _shareWith = _initialShare;
-      _together = _initialShare != null && (a!.card?.billTogether ?? false);
-    }
     for (final c in [_name, _opening, _last4, _digits, _holder, _limit, _billing, _due]) {
       c.addListener(_touched);
     }
@@ -416,13 +424,22 @@ class _AccountFormState extends ConsumerState<AccountForm> {
 
   void _chooseShare(String? id, List<Account> options) {
     Haptics.select();
+    // Joining a limit shows that limit; going back to a limit of its own brings back the one typed before.
+    if (_shareWith == null) _ownLimit = _limit.text;
     setState(() {
-      _shareWith = id;
-      if (id == null) _together = false;
+      _shareChosen = true;
+      _shareChoice = id;
+      if (id == null) {
+        _togetherChosen = true;
+        _togetherChoice = false;
+      }
     });
     final limit = id == null ? null : options.firstWhere((o) => o.id == id).card?.creditLimit;
-    // Joining a limit shows that limit; going back to a limit of its own keeps what is typed.
-    if (limit != null) _limit.text = paiseToInput(limit);
+    if (id == null) {
+      _limit.text = _ownLimit;
+    } else if (limit != null) {
+      _limit.text = paiseToInput(limit);
+    }
     _touched();
   }
 
@@ -457,7 +474,16 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     final t = Theme.of(context).textTheme;
     void pick(bool together) {
       Haptics.select();
-      setState(() => _together = together);
+      setState(() {
+        _togetherChosen = true;
+        _togetherChoice = together;
+      });
+      // One bill with the other card: start from the bill and due day that card has.
+      final partner = (ref.read(managedAccountsProvider).value ?? const <Account>[]).where((o) => o.id == _shareWith).firstOrNull;
+      if (together && partner?.card != null) {
+        if (_billing.text.trim().isEmpty && partner!.card!.billDay != null) _billing.text = partner.card!.billDay.toString();
+        if (_due.text.trim().isEmpty && partner!.card!.dueDay != null) _due.text = partner.card!.dueDay.toString();
+      }
       _touched();
     }
 

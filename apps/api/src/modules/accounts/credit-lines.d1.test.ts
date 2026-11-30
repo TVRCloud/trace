@@ -141,9 +141,39 @@ describe("credit lines", () => {
     const a = must(await create("u5", "A", { creditLimit: 1_000_000 }));
     const b = must(await create("u5", "B", { creditLimit: 9_000_000 }));
     expect(await lineRows("u5")).toHaveLength(2);
-    must(await updateAccount(DB, "u5", a.id, updateAccountSchema.parse({ card: card({ shareLimitWith: b.id }) })));
+    must(await updateAccount(DB, "u5", a.id, updateAccountSchema.parse({ card: card({ shareLimitWith: b.id, creditLimit: null }) })));
     expect(await lineRows("u5")).toHaveLength(1);
     expect((await listAccounts(DB, "u5")).map((x) => x.card?.creditLimit)).toEqual([9_000_000, 9_000_000]);
+  });
+
+  it("joining a line with a limit typed sets that line's limit for every card; none typed leaves it", async () => {
+    await user("u11");
+    const a = must(await create("u11", "A", { creditLimit: 1_000_000 }));
+    const b = must(await create("u11", "B", { shareLimitWith: a.id, creditLimit: null }));
+    expect(b.card!.creditLimit).toBe(1_000_000);
+    const c = must(await create("u11", "C", { shareLimitWith: a.id, creditLimit: 2_000_000 }));
+    expect(c.card!.creditLimit).toBe(2_000_000);
+    expect((await listAccounts(DB, "u11")).map((x) => x.card!.creditLimit)).toEqual([2_000_000, 2_000_000, 2_000_000]);
+  });
+
+  it("clearing both days of a shared bill clears them on the line", async () => {
+    await user("u12");
+    const mc = must(await create("u12", "Mastercard"));
+    const ru = must(await create("u12", "RuPay", { shareLimitWith: mc.id, billTogether: true, billDay: 5, dueDay: 25 }));
+    expect(ru.card).toMatchObject({ billDay: 5, dueDay: 25 });
+    const cleared = must(await updateAccount(DB, "u12", ru.id, updateAccountSchema.parse({ card: card({ shareLimitWith: mc.id, billTogether: true, billDay: null, dueDay: null }) })));
+    expect(cleared.card).toMatchObject({ billDay: null, dueDay: null });
+  });
+
+  it("a card whose only other card on the limit is closed keeps its line when its limit changes", async () => {
+    await user("u13");
+    const old = must(await create("u13", "Old"));
+    const now = must(await create("u13", "New", { shareLimitWith: old.id }));
+    must(await updateAccount(DB, "u13", old.id, updateAccountSchema.parse({ archived: true })));
+    const edited = must(await updateAccount(DB, "u13", now.id, updateAccountSchema.parse({ card: card({ creditLimit: 4_000_000 }) })));
+    // Still on the same line as the closed card (its owed money still uses the limit), now with the new limit.
+    expect(edited.card).toMatchObject({ creditLimit: 4_000_000, creditLineId: old.card!.creditLineId });
+    expect(await lineRows("u13")).toHaveLength(1);
   });
 
   it("refuses to share with something that is not one of the person's own cards", async () => {

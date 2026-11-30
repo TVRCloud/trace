@@ -107,11 +107,16 @@ final creditSummaryProvider = FutureProvider.autoDispose<CreditSummary>((ref) as
     for (final a in accounts)
       if (a.isCredit) a,
   ];
-  // What each credit line owes: every card on it, archived ones too (the money is still owed).
-  final owedByLine = <String, int>{};
+  // What each credit line owes: every card on it, archived ones too (the money is still owed). Netted like
+  // `creditLines()` in the shared package: a card in credit reduces what the line owes.
+  final balanceByLine = <String, int>{};
   for (final a in credit) {
     final line = a.card?.creditLineId;
-    if (line != null && a.balance < 0) owedByLine[line] = (owedByLine[line] ?? 0) - a.balance;
+    if (line != null) balanceByLine[line] = (balanceByLine[line] ?? 0) + a.balance;
+  }
+  int owedOf(String line) {
+    final sum = balanceByLine[line] ?? 0;
+    return sum < 0 ? -sum : 0;
   }
   return CreditSummary([
     for (final a in credit)
@@ -119,7 +124,7 @@ final creditSummaryProvider = FutureProvider.autoDispose<CreditSummary>((ref) as
         CardSummary(
           account: a,
           today: today,
-          lineOwed: a.card?.creditLineId == null ? null : (owedByLine[a.card!.creditLineId!] ?? 0),
+          lineOwed: a.card?.creditLineId == null ? null : owedOf(a.card!.creditLineId!),
           sharedWith: [
             for (final o in credit)
               if (o.id != a.id && !o.isArchived && a.card?.creditLineId != null && o.card?.creditLineId == a.card!.creditLineId) o.name,

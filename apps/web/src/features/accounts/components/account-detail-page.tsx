@@ -91,7 +91,7 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
           <p className="text-footnote text-ink2">{owes ? "You owe" : "Balance"}</p>
           <p className="tabular font-display text-title1">{formatMoney(owes ? Math.max(0, -account.balance) : account.balance)}</p>
         </div>
-        {limit ? <CardUsageBar balance={line?.shared ? -line.used : account.balance} limit={limit} across={line?.shared ? line.cards.length : 1} /> : null}
+        {limit ? <CardUsageBar balance={line ? -line.used : account.balance} limit={limit} across={line?.shared ? line.cards.length : 1} /> : null}
         {others.length ? <p className="text-footnote text-ink2">Shares its limit with {others.map((c) => c.name).join(", ")}</p> : null}
         {share !== null ? <p className="text-footnote text-ink2">{share}% of the money you hold</p> : null}
         {account.card?.dueDay ? <p className="text-footnote text-ink2">Bill due on the {ordinalDay(account.card.dueDay)}</p> : null}
