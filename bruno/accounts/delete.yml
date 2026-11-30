@@ -1,7 +1,7 @@
 info:
   name: Delete an account
   type: http
-  seq: 9
+  seq: 12
 
 http:
   method: DELETE

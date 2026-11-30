@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,7 @@ import '../../core/api/idempotency.dart';
 import '../../core/api/models.dart';
 import '../../core/api/review_models.dart';
 import '../../core/home.dart';
+import '../../core/kept_messages.dart';
 import '../../core/providers.dart';
 import '../../core/categories.dart';
 import '../../core/review.dart';
@@ -83,6 +86,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       if (swiped) _swiped.addAll(fresh.map((t) => t.id));
     });
     final api = ref.read(reviewApiProvider);
+    final native = ref.read(captureNativeProvider); // read now: the screen may be gone when the Undo window ends
     final keys = {for (final t in fresh) t.id: _confirmKeys.putIfAbsent('${act.name}:${t.id}', newIdempotencyKey)};
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
@@ -122,6 +126,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               } else {
                 await api.removeCaptured(t.id, idempotencyKey: keys[t.id]);
               }
+              unawaited(forgetMessage(native, t.capture?.id));
               if (mounted) {
                 _gone.add(t.id);
                 _pending.remove(t.id);

@@ -6,6 +6,9 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 - card_detail_screen.dart: `CardDetailScreen` (the card art with the limit ring and what is available, an "Owed now" slab with the due pill, the limit, bill day and due day, and Edit card which opens the account sheet).
 - due_labels.dart: pure helpers: `ordinalDay`, `dueWords`, `dueLine`, `utilTone` (under 30% green, under 70% amber, above red), `dueTone`.
 
+## Shared limits (ADR 0028)
+- Cards with the same `creditLineId` share one limit. `CardSummary.lineOwed` is what every card on the limit owes (archived cards included), `utilization` and `available` use it, `owed` stays the card's own; `sharedWith` names the other live cards. `CreditSummary` counts each limit once (`totalLimit`, `totalAvailable`, `used`). The tile and the detail say "across N cards" and "Shares its limit with ...", and show "Shared bill day" for a card on one bill.
+
 ## Talks to
 - `creditSummaryProvider` (`lib/core/credit_cards.dart`): the live `credit_card` accounts from `managedAccountsProvider`, as `CardSummary` and `CreditSummary`. No API of its own; Trace has no statements or rewards endpoints.
 - Realtime: `transactions` and `accounts` refresh the summary if the cards screen was opened (`lib/core/realtime/realtime_dispatcher.dart`).

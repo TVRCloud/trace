@@ -1,14 +1,15 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { createRouter } from "../../lib/router";
 import { log } from "../../lib/telemetry/log";
-import { type LatestRelease, parseLatestRelease } from "./app-update.utils";
+import { type LatestRelease, newestInstallableRelease } from "./app-update.utils";
 
 // In-app updates for the sideloaded Android app (ADR 0023). The repo is
-// public, so the Worker reads its latest GitHub release without a token, and
+// public, so the Worker reads its recent GitHub releases without a token, and
 // Cloudflare caches GitHub's answer for 5 minutes (GitHub allows 60 anonymous
 // calls an hour per IP; the cache keeps us far under it).
 
-const RELEASES_URL = "https://api.github.com/repos/TVRCloud/trace/releases/latest";
+// The list, not /releases/latest: the newest release may be web-only and carry no APK.
+const RELEASES_URL = "https://api.github.com/repos/TVRCloud/trace/releases?per_page=20";
 
 const LatestSchema = z
   .object({
@@ -25,7 +26,7 @@ const LatestSchema = z
 const getUpdate = createRoute({
   method: "get",
   path: "/app/update",
-  summary: "The latest Android release the app can update to (public, cached 5 minutes)",
+  summary: "The newest Android release that has an APK (public, cached 5 minutes)",
   responses: {
     200: {
       description: "The latest installable release, or null when there is none or GitHub can't be reached",
@@ -44,7 +45,7 @@ async function fetchLatest(): Promise<LatestRelease | null> {
       log("warn", "app_update.github_error", { status: res.status });
       return null;
     }
-    return parseLatestRelease(await res.json());
+    return newestInstallableRelease(await res.json());
   } catch (error) {
     log("warn", "app_update.github_unreachable", { error });
     return null;

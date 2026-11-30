@@ -19,6 +19,7 @@ import { InlineMessage } from "@/components/feedback/inline-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useTransactionActions } from "@/hooks/use-transaction-actions";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
@@ -115,7 +116,7 @@ export function TransactionForm({ transaction, onDone }: { transaction?: Transac
           {amount ? formatMoney(amount) : " "}
         </p>
         {errors.amount ? <p id="tx-amount-error" role="alert" className="text-center text-footnote text-expense">{errors.amount}</p> : null}
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {values.type === "transfer" ? null : (
             <AccountSelect label="Account" accounts={live} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
           )}
@@ -140,7 +141,7 @@ export function TransactionForm({ transaction, onDone }: { transaction?: Transac
       </div>
 
       {values.type === "transfer" ? (
-        <div className="grid items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
+        <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
           <AccountSelect label="From" accounts={live} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
           <Button
             type="button"
@@ -189,12 +190,11 @@ function AccountSelect({ label, accounts, value, onChange, error }: { label: str
       <label htmlFor={id} className="text-footnote text-ink2">
         {label}
       </label>
-      <select
+      <NativeSelect
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={!!error}
-        className="h-12 w-full rounded-md bg-card px-3 text-body text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
       >
         <option value="" disabled>
           Choose account
@@ -204,7 +204,7 @@ function AccountSelect({ label, accounts, value, onChange, error }: { label: str
             {a.name} · {formatMoney(accountOwes(a) ? -a.balance : a.balance, { whole: true })}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       {error ? <p role="alert" className="mt-1 text-footnote text-expense">{error}</p> : null}
     </div>
   );

@@ -20,7 +20,21 @@ const SHA256 = /^sha256:([0-9a-f]{64})$/;
 const NOTES_MAX = 4000;
 
 /**
- * GitHub's "latest release" JSON into what the app needs, or null when it
+ * GitHub's release list (newest first) into the newest release that carries an APK. A release without one (a web-only
+ * or API-only change builds no app) is skipped, so a phone is still offered the newest APK that exists rather than
+ * being told "up to date" because the very latest release has none. Only the first few are looked at.
+ */
+export function newestInstallableRelease(json: unknown, look = 20): LatestRelease | null {
+  if (!Array.isArray(json)) return null;
+  for (const release of json.slice(0, look)) {
+    const found = parseLatestRelease(release);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
+ * One GitHub release's JSON into what the app needs, or null when it
  * isn't an installable release (draft, prerelease, no APK, unexpected shape).
  * Only https download URLs on github.com are accepted.
  */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLatestRelease } from "./app-update.utils";
+import { newestInstallableRelease, parseLatestRelease } from "./app-update.utils";
 
 const sha = "a".repeat(64);
 const release = (assets: unknown[], extra: Record<string, unknown> = {}) => ({
@@ -35,5 +35,24 @@ describe("parseLatestRelease", () => {
   it("only accepts github.com download links and well-formed fingerprints", () => {
     expect(parseLatestRelease(release([{ ...apk, browser_download_url: "http://evil.example/x.apk" }]))).toBeNull();
     expect(parseLatestRelease(release([{ ...apk, digest: "md5:abc" }]))?.sha256).toBeNull();
+  });
+});
+
+describe("newestInstallableRelease", () => {
+  const webOnly = (tag: string) => ({ tag_name: tag, body: "", published_at: "2026-11-30T12:00:00Z", assets: [{ name: "notes.txt" }] });
+
+  it("skips newer releases that carry no APK and offers the newest one that has one", () => {
+    const list = [webOnly("v0.9.0"), webOnly("v0.8.0"), release([apk]), release([{ ...apk, name: "trace-0.6.0-9.apk" }], { tag_name: "v0.6.0" })];
+    expect(newestInstallableRelease(list)?.build).toBe(12);
+  });
+
+  it("answers null when no recent release has an APK, or the answer is not a list", () => {
+    expect(newestInstallableRelease([webOnly("v1.0.0"), webOnly("v0.9.0")])).toBeNull();
+    expect(newestInstallableRelease({ message: "rate limited" })).toBeNull();
+    expect(newestInstallableRelease([])).toBeNull();
+  });
+
+  it("ignores drafts and prereleases in the list", () => {
+    expect(newestInstallableRelease([release([apk], { draft: true }), release([apk], { prerelease: true })])).toBeNull();
   });
 });

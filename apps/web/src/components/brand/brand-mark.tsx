@@ -17,7 +17,9 @@ const ARC = `M ${arcStart[0].toFixed(2)} ${arcStart[1].toFixed(2)} A ${R} ${R} 0
 export function BrandMark({ className, spin = false }: { className?: string; spin?: boolean }) {
   return (
     <svg viewBox={`0 0 ${S} ${S}`} className={cn("size-8 shrink-0", className)} aria-hidden="true">
-      <rect width={S} height={S} rx={S * 0.225} fill="var(--t-hero-from)" />
+      <rect width={S} height={S} rx={S * 0.225} style={{ fill: "var(--t-hero-from)" }} />
+      {/* A hairline keeps the tile visible on a dark page. */}
+      <rect x="1" y="1" width={S - 2} height={S - 2} rx={S * 0.225 - 1} fill="none" stroke="rgb(255 255 255 / 0.14)" strokeWidth="2" />
       <path
         d={ARC}
         fill="none"

@@ -311,6 +311,9 @@ _CardDetails _$CardDetailsFromJson(Map<String, dynamic> json) => _CardDetails(
   creditLimit: (json['creditLimit'] as num?)?.toInt(),
   billDay: (json['billDay'] as num?)?.toInt(),
   dueDay: (json['dueDay'] as num?)?.toInt(),
+  creditLineId: json['creditLineId'] as String?,
+  billTogether: json['billTogether'] as bool? ?? false,
+  shareLimitWith: json['shareLimitWith'] as String?,
 );
 
 Map<String, dynamic> _$CardDetailsToJson(_CardDetails instance) =>
@@ -321,6 +324,9 @@ Map<String, dynamic> _$CardDetailsToJson(_CardDetails instance) =>
       'creditLimit': instance.creditLimit,
       'billDay': instance.billDay,
       'dueDay': instance.dueDay,
+      'creditLineId': instance.creditLineId,
+      'billTogether': instance.billTogether,
+      'shareLimitWith': instance.shareLimitWith,
     };
 
 _Account _$AccountFromJson(Map<String, dynamic> json) => _Account(

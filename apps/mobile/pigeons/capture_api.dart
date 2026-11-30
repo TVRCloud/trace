@@ -132,6 +132,29 @@ class OutboxEntry {
   int? ackedAtMillis;
 }
 
+/// A message kept on the phone only, for the Review preview and the unmatched log. It is never uploaded; the text
+/// is encrypted at rest and wiped when the item is resolved (Review) or after 90 days (unmatched log).
+class KeptMessage {
+  KeptMessage({
+    required this.id,
+    required this.channel,
+    required this.sender,
+    required this.receivedAtMillis,
+    required this.text,
+    this.serverReason,
+  });
+
+  /// The outbox row id, which is also the capture's id on the server.
+  String id;
+  CaptureChannel channel;
+  String sender;
+  int receivedAtMillis;
+  String text;
+
+  /// Why the server put it in Review, when it said.
+  String? serverReason;
+}
+
 class InstalledApp {
   InstalledApp({
     required this.packageName,
@@ -175,6 +198,22 @@ abstract class CaptureHostApi {
 
   @async
   List<OutboxEntry> outboxLog(int limit);
+
+  /// The text of the message behind a Review item (its capture id), or null once it was wiped, resolved or lost.
+  @async
+  String? messageText(String captureId);
+
+  /// The person resolved or discarded the Review item: wipe its text (the unmatched log keeps its own copy).
+  @async
+  void forgetMessage(String captureId);
+
+  /// Messages no parser format matched, newest first, with their text. Stays on the phone.
+  @async
+  List<KeptMessage> unmatchedMessages(int limit);
+
+  /// Empties the unmatched log. Returns how many messages went.
+  @async
+  int clearUnmatchedMessages();
 
   /// Enables/disables the receiver/listener component. Does not request any
   /// permission itself.

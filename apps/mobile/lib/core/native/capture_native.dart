@@ -8,6 +8,7 @@ export 'capture_api.g.dart'
         CredentialStatus,
         InstalledApp,
         OutboxEntry,
+        KeptMessage,
         AuthHeader;
 
 /// Seam over the Pigeon host API so widgets and tests don't depend on the
@@ -19,6 +20,14 @@ abstract class CaptureNative {
   Future<AuthHeader?> authHeader();
   Future<CaptureStatus> captureStatus();
   Future<List<OutboxEntry>> outboxLog(int limit);
+
+  /// The text of the message behind a Review item (its capture id). Phone only; null once wiped.
+  Future<String?> messageText(String captureId);
+  Future<void> forgetMessage(String captureId);
+
+  /// Messages no parser format matched, newest first. Phone only, never uploaded.
+  Future<List<KeptMessage>> unmatchedMessages(int limit);
+  Future<int> clearUnmatchedMessages();
   Future<void> toggleChannel(CaptureChannel channel, bool enabled);
   Future<bool> requestSmsPermission();
   Future<void> openNotificationListenerSettings();
@@ -52,6 +61,14 @@ class PigeonCaptureNative implements CaptureNative {
   Future<CaptureStatus> captureStatus() => _api.captureStatus();
   @override
   Future<List<OutboxEntry>> outboxLog(int limit) => _api.outboxLog(limit);
+  @override
+  Future<String?> messageText(String captureId) => _api.messageText(captureId);
+  @override
+  Future<void> forgetMessage(String captureId) => _api.forgetMessage(captureId);
+  @override
+  Future<List<KeptMessage>> unmatchedMessages(int limit) => _api.unmatchedMessages(limit);
+  @override
+  Future<int> clearUnmatchedMessages() => _api.clearUnmatchedMessages();
   @override
   Future<void> toggleChannel(CaptureChannel channel, bool enabled) =>
       _api.toggleChannel(channel, enabled);

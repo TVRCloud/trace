@@ -19,7 +19,7 @@ export function FeatureGrid() {
       <h2 id="features" className="max-w-2xl text-section">
         Calm about money, without the homework.
       </h2>
-      <div className="mt-12 grid gap-4 md:grid-cols-6">
+      <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-6">
         <Feature className="md:col-span-3" icon={<BellRing className="size-5" />} title="Budgets that warn early">
           Set a monthly budget per category and a daily spend limit. Trace tells you while there's still time to change
           course, not after the month is gone.

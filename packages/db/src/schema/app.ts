@@ -1,5 +1,5 @@
 import { newId } from "@trace/shared";
-import { ACCOUNT_COLORS, ACCOUNT_TYPES, CARD_NETWORKS } from "@trace/shared/accounts";
+import { ACCOUNT_COLORS, ACCOUNT_TYPES } from "@trace/shared/accounts";
 import { CATEGORY_ICONS, CATEGORY_KINDS } from "@trace/shared/categories";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { sql } from "drizzle-orm";
@@ -79,37 +79,6 @@ export const accounts = sqliteTable(
       "accounts_type_check",
       sql`${t.type} in ('bank', 'cash', 'wallet', 'savings', 'investment', 'credit_card')`,
     ),
-  ],
-);
-
-/**
- * Card details for a credit card account, one row per card. Statements, dues
- * and rewards come in Phase 3 in their own tables.
- */
-export const accountCards = sqliteTable(
-  "account_cards",
-  {
-    accountId: text("account_id")
-      .primaryKey()
-      .references(() => accounts.id, { onDelete: "cascade" }),
-    userId: userId(),
-    network: text("network", { enum: CARD_NETWORKS }),
-    nameOnCard: text("name_on_card"),
-    lastFour: text("last_four"),
-    creditLimit: integer("credit_limit"),
-    billDay: integer("bill_day"),
-    dueDay: integer("due_day"),
-    updatedAt: integer("updated_at")
-      .notNull()
-      .$defaultFn(() => Date.now())
-      .$onUpdateFn(() => Date.now()),
-  },
-  (t) => [
-    index("account_cards_user_idx").on(t.userId),
-    check("account_cards_limit_check", sql`${t.creditLimit} is null or ${t.creditLimit} > 0`),
-    check("account_cards_bill_day_check", sql`${t.billDay} is null or ${t.billDay} between 1 and 31`),
-    check("account_cards_due_day_check", sql`${t.dueDay} is null or ${t.dueDay} between 1 and 31`),
-    check("account_cards_last_four_check", sql`${t.lastFour} is null or ${t.lastFour} glob '[0-9][0-9][0-9][0-9]'`),
   ],
 );
 

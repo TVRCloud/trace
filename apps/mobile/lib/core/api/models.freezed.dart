@@ -3460,7 +3460,7 @@ $ReviewTransactionCopyWith<$Res> get transaction {
 /// @nodoc
 mixin _$CardDetails {
 
- String? get network; String? get nameOnCard; String? get lastFour; int? get creditLimit; int? get billDay; int? get dueDay;
+ String? get network; String? get nameOnCard; String? get lastFour; int? get creditLimit; int? get billDay; int? get dueDay; String? get creditLineId; bool get billTogether; String? get shareLimitWith;
 /// Create a copy of CardDetails
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3474,20 +3474,20 @@ $CardDetailsCopyWith<CardDetails> get copyWith => _$CardDetailsCopyWithImpl<Card
 @override
 bool operator ==(Object other) {
   final _this = this as CardDetails;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CardDetails&&(identical(other.network, _this.network) || other.network == _this.network)&&(identical(other.nameOnCard, _this.nameOnCard) || other.nameOnCard == _this.nameOnCard)&&(identical(other.lastFour, _this.lastFour) || other.lastFour == _this.lastFour)&&(identical(other.creditLimit, _this.creditLimit) || other.creditLimit == _this.creditLimit)&&(identical(other.billDay, _this.billDay) || other.billDay == _this.billDay)&&(identical(other.dueDay, _this.dueDay) || other.dueDay == _this.dueDay));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CardDetails&&(identical(other.network, _this.network) || other.network == _this.network)&&(identical(other.nameOnCard, _this.nameOnCard) || other.nameOnCard == _this.nameOnCard)&&(identical(other.lastFour, _this.lastFour) || other.lastFour == _this.lastFour)&&(identical(other.creditLimit, _this.creditLimit) || other.creditLimit == _this.creditLimit)&&(identical(other.billDay, _this.billDay) || other.billDay == _this.billDay)&&(identical(other.dueDay, _this.dueDay) || other.dueDay == _this.dueDay)&&(identical(other.creditLineId, _this.creditLineId) || other.creditLineId == _this.creditLineId)&&(identical(other.billTogether, _this.billTogether) || other.billTogether == _this.billTogether)&&(identical(other.shareLimitWith, _this.shareLimitWith) || other.shareLimitWith == _this.shareLimitWith));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CardDetails;
-  return Object.hash(runtimeType,_this.network,_this.nameOnCard,_this.lastFour,_this.creditLimit,_this.billDay,_this.dueDay);
+  return Object.hash(runtimeType,_this.network,_this.nameOnCard,_this.lastFour,_this.creditLimit,_this.billDay,_this.dueDay,_this.creditLineId,_this.billTogether,_this.shareLimitWith);
 }
 
 @override
 String toString() {
   final _this = this as CardDetails;
-  return 'CardDetails(network: ${_this.network}, nameOnCard: ${_this.nameOnCard}, lastFour: ${_this.lastFour}, creditLimit: ${_this.creditLimit}, billDay: ${_this.billDay}, dueDay: ${_this.dueDay})';
+  return 'CardDetails(network: ${_this.network}, nameOnCard: ${_this.nameOnCard}, lastFour: ${_this.lastFour}, creditLimit: ${_this.creditLimit}, billDay: ${_this.billDay}, dueDay: ${_this.dueDay}, creditLineId: ${_this.creditLineId}, billTogether: ${_this.billTogether}, shareLimitWith: ${_this.shareLimitWith})';
 }
 
 
@@ -3498,7 +3498,7 @@ abstract mixin class $CardDetailsCopyWith<$Res>  {
   factory $CardDetailsCopyWith(CardDetails value, $Res Function(CardDetails) _then) = _$CardDetailsCopyWithImpl;
 @useResult
 $Res call({
- String? network, String? nameOnCard, String? lastFour, int? creditLimit, int? billDay, int? dueDay
+ String? network, String? nameOnCard, String? lastFour, int? creditLimit, int? billDay, int? dueDay, String? creditLineId, bool billTogether, String? shareLimitWith
 });
 
 
@@ -3515,7 +3515,7 @@ class _$CardDetailsCopyWithImpl<$Res>
 
 /// Create a copy of CardDetails
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? network = freezed,Object? nameOnCard = freezed,Object? lastFour = freezed,Object? creditLimit = freezed,Object? billDay = freezed,Object? dueDay = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? network = freezed,Object? nameOnCard = freezed,Object? lastFour = freezed,Object? creditLimit = freezed,Object? billDay = freezed,Object? dueDay = freezed,Object? creditLineId = freezed,Object? billTogether = null,Object? shareLimitWith = freezed,}) {
   return _then(CardDetails(
 network: freezed == network ? _self.network : network // ignore: cast_nullable_to_non_nullable
 as String?,nameOnCard: freezed == nameOnCard ? _self.nameOnCard : nameOnCard // ignore: cast_nullable_to_non_nullable
@@ -3523,7 +3523,10 @@ as String?,lastFour: freezed == lastFour ? _self.lastFour : lastFour // ignore: 
 as String?,creditLimit: freezed == creditLimit ? _self.creditLimit : creditLimit // ignore: cast_nullable_to_non_nullable
 as int?,billDay: freezed == billDay ? _self.billDay : billDay // ignore: cast_nullable_to_non_nullable
 as int?,dueDay: freezed == dueDay ? _self.dueDay : dueDay // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,creditLineId: freezed == creditLineId ? _self.creditLineId : creditLineId // ignore: cast_nullable_to_non_nullable
+as String?,billTogether: null == billTogether ? _self.billTogether : billTogether // ignore: cast_nullable_to_non_nullable
+as bool,shareLimitWith: freezed == shareLimitWith ? _self.shareLimitWith : shareLimitWith // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -3608,10 +3611,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? network,  String? nameOnCard,  String? lastFour,  int? creditLimit,  int? billDay,  int? dueDay)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? network,  String? nameOnCard,  String? lastFour,  int? creditLimit,  int? billDay,  int? dueDay,  String? creditLineId,  bool billTogether,  String? shareLimitWith)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CardDetails() when $default != null:
-return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,_that.billDay,_that.dueDay);case _:
+return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,_that.billDay,_that.dueDay,_that.creditLineId,_that.billTogether,_that.shareLimitWith);case _:
   return orElse();
 
 }
@@ -3629,10 +3632,10 @@ return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? network,  String? nameOnCard,  String? lastFour,  int? creditLimit,  int? billDay,  int? dueDay)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? network,  String? nameOnCard,  String? lastFour,  int? creditLimit,  int? billDay,  int? dueDay,  String? creditLineId,  bool billTogether,  String? shareLimitWith)  $default,) {final _that = this;
 switch (_that) {
 case _CardDetails():
-return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,_that.billDay,_that.dueDay);case _:
+return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,_that.billDay,_that.dueDay,_that.creditLineId,_that.billTogether,_that.shareLimitWith);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3649,10 +3652,10 @@ return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? network,  String? nameOnCard,  String? lastFour,  int? creditLimit,  int? billDay,  int? dueDay)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? network,  String? nameOnCard,  String? lastFour,  int? creditLimit,  int? billDay,  int? dueDay,  String? creditLineId,  bool billTogether,  String? shareLimitWith)?  $default,) {final _that = this;
 switch (_that) {
 case _CardDetails() when $default != null:
-return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,_that.billDay,_that.dueDay);case _:
+return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,_that.billDay,_that.dueDay,_that.creditLineId,_that.billTogether,_that.shareLimitWith);case _:
   return null;
 
 }
@@ -3664,7 +3667,7 @@ return $default(_that.network,_that.nameOnCard,_that.lastFour,_that.creditLimit,
 @JsonSerializable()
 
 class _CardDetails implements CardDetails {
-  const _CardDetails({this.network, this.nameOnCard, this.lastFour, this.creditLimit, this.billDay, this.dueDay});
+  const _CardDetails({this.network, this.nameOnCard, this.lastFour, this.creditLimit, this.billDay, this.dueDay, this.creditLineId, this.billTogether = false, this.shareLimitWith});
   factory _CardDetails.fromJson(Map<String, dynamic> json) => _$CardDetailsFromJson(json);
 
 @override final  String? network;
@@ -3673,6 +3676,9 @@ class _CardDetails implements CardDetails {
 @override final  int? creditLimit;
 @override final  int? billDay;
 @override final  int? dueDay;
+@override final  String? creditLineId;
+@override@JsonKey() final  bool billTogether;
+@override final  String? shareLimitWith;
 
 /// Create a copy of CardDetails
 /// with the given fields replaced by the non-null parameter values.
@@ -3687,18 +3693,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CardDetails&&(identical(other.network, network) || other.network == network)&&(identical(other.nameOnCard, nameOnCard) || other.nameOnCard == nameOnCard)&&(identical(other.lastFour, lastFour) || other.lastFour == lastFour)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit)&&(identical(other.billDay, billDay) || other.billDay == billDay)&&(identical(other.dueDay, dueDay) || other.dueDay == dueDay));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CardDetails&&(identical(other.network, network) || other.network == network)&&(identical(other.nameOnCard, nameOnCard) || other.nameOnCard == nameOnCard)&&(identical(other.lastFour, lastFour) || other.lastFour == lastFour)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit)&&(identical(other.billDay, billDay) || other.billDay == billDay)&&(identical(other.dueDay, dueDay) || other.dueDay == dueDay)&&(identical(other.creditLineId, creditLineId) || other.creditLineId == creditLineId)&&(identical(other.billTogether, billTogether) || other.billTogether == billTogether)&&(identical(other.shareLimitWith, shareLimitWith) || other.shareLimitWith == shareLimitWith));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,network,nameOnCard,lastFour,creditLimit,billDay,dueDay);
+    return Object.hash(runtimeType,network,nameOnCard,lastFour,creditLimit,billDay,dueDay,creditLineId,billTogether,shareLimitWith);
 }
 
 @override
 String toString() {
-    return 'CardDetails(network: $network, nameOnCard: $nameOnCard, lastFour: $lastFour, creditLimit: $creditLimit, billDay: $billDay, dueDay: $dueDay)';
+    return 'CardDetails(network: $network, nameOnCard: $nameOnCard, lastFour: $lastFour, creditLimit: $creditLimit, billDay: $billDay, dueDay: $dueDay, creditLineId: $creditLineId, billTogether: $billTogether, shareLimitWith: $shareLimitWith)';
 }
 
 
@@ -3709,7 +3715,7 @@ abstract mixin class _$CardDetailsCopyWith<$Res> implements $CardDetailsCopyWith
   factory _$CardDetailsCopyWith(_CardDetails value, $Res Function(_CardDetails) _then) = __$CardDetailsCopyWithImpl;
 @override @useResult
 $Res call({
- String? network, String? nameOnCard, String? lastFour, int? creditLimit, int? billDay, int? dueDay
+ String? network, String? nameOnCard, String? lastFour, int? creditLimit, int? billDay, int? dueDay, String? creditLineId, bool billTogether, String? shareLimitWith
 });
 
 
@@ -3726,7 +3732,7 @@ class __$CardDetailsCopyWithImpl<$Res>
 
 /// Create a copy of CardDetails
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? network = freezed,Object? nameOnCard = freezed,Object? lastFour = freezed,Object? creditLimit = freezed,Object? billDay = freezed,Object? dueDay = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? network = freezed,Object? nameOnCard = freezed,Object? lastFour = freezed,Object? creditLimit = freezed,Object? billDay = freezed,Object? dueDay = freezed,Object? creditLineId = freezed,Object? billTogether = null,Object? shareLimitWith = freezed,}) {
   return _then(_CardDetails(
 network: freezed == network ? _self.network : network // ignore: cast_nullable_to_non_nullable
 as String?,nameOnCard: freezed == nameOnCard ? _self.nameOnCard : nameOnCard // ignore: cast_nullable_to_non_nullable
@@ -3734,7 +3740,10 @@ as String?,lastFour: freezed == lastFour ? _self.lastFour : lastFour // ignore: 
 as String?,creditLimit: freezed == creditLimit ? _self.creditLimit : creditLimit // ignore: cast_nullable_to_non_nullable
 as int?,billDay: freezed == billDay ? _self.billDay : billDay // ignore: cast_nullable_to_non_nullable
 as int?,dueDay: freezed == dueDay ? _self.dueDay : dueDay // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,creditLineId: freezed == creditLineId ? _self.creditLineId : creditLineId // ignore: cast_nullable_to_non_nullable
+as String?,billTogether: null == billTogether ? _self.billTogether : billTogether // ignore: cast_nullable_to_non_nullable
+as bool,shareLimitWith: freezed == shareLimitWith ? _self.shareLimitWith : shareLimitWith // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

@@ -220,6 +220,13 @@ class SettingsScreen extends ConsumerWidget {
                   chevron: true,
                   onTap: () => _open(context, ref, '/settings/senders'),
                 ),
+              if (caps.smsCapture || caps.notificationCapture)
+                ListRow(
+                  leading: const RowIcon(Icons.mark_email_unread_rounded, color: RowColors.purple),
+                  title: 'Unmatched messages',
+                  chevron: true,
+                  onTap: () => _open(context, ref, '/settings/unmatched'),
+                ),
               ListRow(
                 leading: const RowIcon(Icons.health_and_safety_rounded, color: RowColors.green),
                 title: 'Check capture',

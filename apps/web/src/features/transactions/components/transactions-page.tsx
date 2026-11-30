@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NativeSelect } from "@/components/ui/native-select";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { FALLBACK_SETTINGS, settingsQuery } from "@/lib/settings";
@@ -29,7 +30,6 @@ const TYPES: { value: TransactionType | ""; label: string }[] = [
   { value: "transfer", label: "Moved" },
 ];
 const EMPTY: Record<string, string> = { "": "No transactions yet", expense: "No spending yet", income: "No income yet", transfer: "No transfers yet" };
-const selectClass = "h-10 rounded-full bg-card px-4 text-footnote font-semibold text-ink ring-1 ring-line2 outline-none focus-visible:ring-3 focus-visible:ring-ring/40";
 
 /**
  * Transactions (old Activity tab): search, Spent / Income / Moved, account,
@@ -99,28 +99,28 @@ export function TransactionsPage({ accountId: initialAccount }: { accountId?: st
               </button>
             ))}
           </div>
-          <select aria-label="Account" value={accountId} onChange={(e) => setAccountId(e.target.value)} className={selectClass}>
+          <NativeSelect aria-label="Account" value={accountId} onChange={(e) => setAccountId(e.target.value)} variant="pill">
             <option value="">All accounts</option>
             {(accounts.data ?? []).map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
               </option>
             ))}
-          </select>
-          <select aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={selectClass}>
+          </NativeSelect>
+          <NativeSelect aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} variant="pill">
             <option value="">Category</option>
             {(categories.data ?? []).filter((c) => c.archivedAt === null).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
-          <select aria-label="Dates" value={range} onChange={(e) => setRange(e.target.value as Range)} className={selectClass}>
+          </NativeSelect>
+          <NativeSelect aria-label="Dates" value={range} onChange={(e) => setRange(e.target.value as Range)} variant="pill">
             <option value="any">Any time</option>
             <option value="week">This week</option>
             <option value="month">This month</option>
             <option value="30d">Last 30 days</option>
-          </select>
+          </NativeSelect>
           {filtered ? (
             <Button variant="ghost" size="sm" onClick={clear}>
               <X /> Clear

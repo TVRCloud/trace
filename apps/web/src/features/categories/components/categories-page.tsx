@@ -52,7 +52,7 @@ export function CategoriesPage() {
           </div>
         ) : (
           <>
-            <ul className="grid gap-1 rounded-xl bg-card p-2 ring-1 ring-line2 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-1 rounded-xl bg-card p-2 ring-1 ring-line2 sm:grid-cols-2">
               {live.map((c) => (
                 <Row key={c.id} category={c} onEdit={() => setDialog({ mode: "edit", category: c })} onArchive={() => actions.archive(c)} />
               ))}
@@ -60,7 +60,7 @@ export function CategoriesPage() {
             {archived.length ? (
               <section className="rounded-xl bg-card p-2 ring-1 ring-line2">
                 <h2 className="px-3 pt-2 pb-1 text-headline">Archived</h2>
-                <ul className="grid gap-1 sm:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                   {archived.map((c) => (
                     <li key={c.id} className="flex items-center gap-3 rounded-lg px-3 py-2 opacity-80">
                       <CategoryToken category={c} className="size-9" />

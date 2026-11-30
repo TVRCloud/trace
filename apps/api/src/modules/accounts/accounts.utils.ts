@@ -1,5 +1,7 @@
-import type { accountCards, accountMatchDigits, accounts } from "@trace/db";
+import type { accountCards, accountMatchDigits, accounts, creditLines } from "@trace/db";
+import { type ApiErrorBody, ErrorCode } from "@trace/shared";
 import type { Account } from "@trace/shared/accounts";
+import type { AccountsError } from "./accounts.service";
 
 // Pure helpers for the accounts service: turning rows into the API shape.
 
@@ -7,6 +9,7 @@ export type BalanceRow = { id: string | null; delta: number | null; n: number };
 type AccountRow = typeof accounts.$inferSelect;
 type CardRow = typeof accountCards.$inferSelect;
 type DigitsRow = typeof accountMatchDigits.$inferSelect;
+type LineRow = typeof creditLines.$inferSelect;
 
 /** One account in the API shape: opening balance plus its transactions, card and digits. */
 export function toAccount(
@@ -14,6 +17,7 @@ export function toAccount(
   balances: readonly BalanceRow[],
   cards: readonly CardRow[],
   digits: readonly DigitsRow[],
+  lines: readonly LineRow[],
 ): Account {
   let delta = 0;
   let used = 0;
@@ -23,6 +27,8 @@ export function toAccount(
     used += b.n;
   }
   const card = row.type === "credit_card" ? cards.find((c) => c.accountId === row.id) : undefined;
+  // The limit is the credit line's; a card on one bill with its line also uses the line's bill and due day.
+  const line = card ? lines.find((l) => l.id === card.creditLineId) : undefined;
   return {
     id: row.id,
     name: row.name,
@@ -40,9 +46,11 @@ export function toAccount(
           network: card.network ?? null,
           nameOnCard: card.nameOnCard ?? null,
           lastFour: card.lastFour ?? null,
-          creditLimit: card.creditLimit ?? null,
-          billDay: card.billDay ?? null,
-          dueDay: card.dueDay ?? null,
+          creditLimit: line?.creditLimit ?? null,
+          billDay: (card.billTogether ? line?.billDay : card.billDay) ?? null,
+          dueDay: (card.billTogether ? line?.dueDay : card.dueDay) ?? null,
+          creditLineId: card.creditLineId,
+          billTogether: card.billTogether,
         }
       : null,
     matchDigits: digits
@@ -50,4 +58,23 @@ export function toAccount(
       .map((d) => d.digits)
       .sort(),
   };
+}
+
+const MESSAGES: Record<AccountsError, { status: 400 | 404 | 409; code: string; message: string }> = {
+  BAD_LINK: { status: 400, code: ErrorCode.VALIDATION_ERROR, message: "Pick one of your credit cards to share the limit with." },
+  NOT_FOUND: { status: 404, code: ErrorCode.NOT_FOUND, message: "That account doesn't exist or was deleted." },
+  LIMIT: { status: 409, code: ErrorCode.LIMIT_REACHED, message: "You've reached 100 accounts. Archive or delete one to add another." },
+  ID_TAKEN: { status: 409, code: ErrorCode.CONFLICT, message: "Something went wrong saving this account. Please try again." },
+  HAS_TRANSACTIONS: {
+    status: 409,
+    code: ErrorCode.IN_USE,
+    message: "This account has transactions, so it can't be deleted. Archive it instead: its history stays.",
+  },
+};
+
+/** The status and body an accounts failure is answered with (ADR 0016). A bad share points at its field. */
+export function accountsFailure(error: AccountsError) {
+  const { status, code, message } = MESSAGES[error];
+  const body: ApiErrorBody = error === "BAD_LINK" ? { code, message, issues: [{ path: "card.shareLimitWith", message }] } : { code, message };
+  return { status, body };
 }

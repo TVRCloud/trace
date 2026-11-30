@@ -129,6 +129,11 @@ final class CaptureHostApiImpl: CaptureHostApi {
   }
 
   func outboxLog(limit: Int64) async throws -> [OutboxEntry] { [] }
+  // No capture on iOS: nothing is kept.
+  func messageText(captureId: String) async throws -> String? { nil }
+  func forgetMessage(captureId: String) async throws {}
+  func unmatchedMessages(limit: Int64) async throws -> [KeptMessage] { [] }
+  func clearUnmatchedMessages() async throws -> Int64 { 0 }
   func toggleChannel(channel: CaptureChannel, enabled: Bool) async throws {}
   func requestSmsPermission() async throws -> Bool { false }
   func openNotificationListenerSettings() throws {}

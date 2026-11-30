@@ -3,6 +3,7 @@ import {
   type Account,
   type AccountColor,
   type AccountType,
+  type CardDetails,
   type CardNetwork,
   type CreateAccountInput,
   type UpdateAccountInput,
@@ -24,6 +25,10 @@ export type AccountFormValues = {
   nameOnCard: string;
   lastFour: string;
   creditLimit: string;
+  /** Another credit card whose limit this card shares, or "" for a limit of its own (ADR 0028). */
+  shareLimitWith: string;
+  /** On a shared limit: the card comes on one bill with the line (its bill and due day) instead of its own. */
+  billTogether: boolean;
   billDay: string;
   dueDay: string;
   matchDigits: string;
@@ -42,14 +47,24 @@ export function emptyAccountForm(type: AccountType = "bank"): AccountFormValues 
     nameOnCard: "",
     lastFour: "",
     creditLimit: "",
+    shareLimitWith: "",
+    billTogether: false,
     billDay: "",
     dueDay: "",
     matchDigits: "",
   };
 }
 
-export function accountFormFrom(account: Account): AccountFormValues {
+/** The live credit card, other than [account], on the same credit line (the card a shared limit points at). */
+export function limitSibling(account: Account, accounts: readonly Account[]): Account | undefined {
+  const line = account.card?.creditLineId;
+  return line ? accounts.find((a) => a.id !== account.id && a.archivedAt === null && a.card?.creditLineId === line) : undefined;
+}
+
+/** [accounts] is required: without it a shared limit would read as "its own" and an edit would split the card off. */
+export function accountFormFrom(account: Account, accounts: readonly Account[]): AccountFormValues {
   const card = account.card;
+  const sibling = limitSibling(account, accounts);
   const balance = account.type === "credit_card" ? -account.openingBalance : account.openingBalance;
   return {
     name: account.name,
@@ -60,6 +75,8 @@ export function accountFormFrom(account: Account): AccountFormValues {
     nameOnCard: card?.nameOnCard ?? "",
     lastFour: card?.lastFour ?? "",
     creditLimit: card?.creditLimit ? amountInputValue(card.creditLimit) : "",
+    shareLimitWith: sibling?.id ?? "",
+    billTogether: sibling ? (card?.billTogether ?? false) : false,
     billDay: card?.billDay ? String(card.billDay) : "",
     dueDay: card?.dueDay ? String(card.dueDay) : "",
     matchDigits: account.matchDigits.join(", "),
@@ -73,6 +90,7 @@ const ISSUE_FIELDS: Record<string, AccountFormField> = {
   "card.nameOnCard": "nameOnCard",
   "card.lastFour": "lastFour",
   "card.creditLimit": "creditLimit",
+  "card.shareLimitWith": "shareLimitWith",
   "card.billDay": "billDay",
   "card.dueDay": "dueDay",
 };
@@ -87,7 +105,7 @@ const optionalDay = (text: string) => (text.trim() ? Number(text.trim()) : null)
 
 type Parsed<T> = { ok: true; input: T } | { ok: false; errors: FormErrors };
 
-function readCommon(values: AccountFormValues): Parsed<Omit<CreateAccountInput, "id" | "type">> {
+function readCommon(values: AccountFormValues): Parsed<Omit<CreateAccountInput, "id" | "type" | "card"> & { card: CardDetails | null }> {
   const errors: FormErrors = {};
   const typed = values.balance.trim() ? parseAmount(values.balance) : 0;
   if (typed === null) errors.balance = "Enter an amount, like 2500 or 2500.50.";
@@ -110,11 +128,19 @@ function readCommon(values: AccountFormValues): Parsed<Omit<CreateAccountInput, 
             creditLimit: limit,
             billDay: optionalDay(values.billDay),
             dueDay: optionalDay(values.dueDay),
+            shareLimitWith: values.shareLimitWith || null,
+            billTogether: values.shareLimitWith ? values.billTogether : false,
           }
         : null,
       matchDigits: isCard ? [] : parseMatchDigits(values.matchDigits),
     },
   };
+}
+
+/** The card as the form would send it unchanged, to tell whether the person touched any card field. */
+function cardInputOf(values: AccountFormValues) {
+  const parsed = readCommon(values);
+  return parsed.ok ? parsed.input.card : null;
 }
 
 function issuesToErrors(issues: readonly { path: PropertyKey[]; message: string }[]): FormErrors {
@@ -135,7 +161,11 @@ export function toCreateInput(values: AccountFormValues, id: string): Parsed<Cre
 }
 
 /** Only what changed, so an edit never overwrites more than the person touched. */
-export function toUpdateInput(values: AccountFormValues, account: Account): Parsed<UpdateAccountInput> | { ok: true; input: null } {
+export function toUpdateInput(
+  values: AccountFormValues,
+  account: Account,
+  accounts: readonly Account[],
+): Parsed<UpdateAccountInput> | { ok: true; input: null } {
   const common = readCommon(values);
   if (!common.ok) return common;
   const next = common.input;
@@ -143,7 +173,9 @@ export function toUpdateInput(values: AccountFormValues, account: Account): Pars
   if (next.name?.trim() !== account.name) input.name = next.name;
   if (next.openingBalance !== account.openingBalance) input.openingBalance = next.openingBalance;
   if (next.color !== account.color) input.color = next.color ?? null;
-  if (account.type === "credit_card" && JSON.stringify(next.card) !== JSON.stringify(account.card)) input.card = next.card ?? null;
+  if (account.type === "credit_card" && JSON.stringify(next.card) !== JSON.stringify(cardInputOf(accountFormFrom(account, accounts)))) {
+    input.card = next.card ?? null;
+  }
   if (account.type !== "credit_card" && [...(next.matchDigits ?? [])].sort().join() !== account.matchDigits.join()) {
     input.matchDigits = next.matchDigits ?? [];
   }

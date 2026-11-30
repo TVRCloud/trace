@@ -22,7 +22,7 @@ export function HowItWorks() {
         <h2 id="how" className="max-w-xl text-section">
           From SMS to sorted, on its own.
         </h2>
-        <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-6">
+        <ol className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-6">
           {steps.map((step, i) => (
             <li key={step.title} className="relative">
               <span className="tabular font-display text-subhead font-semibold text-link" aria-hidden="true">

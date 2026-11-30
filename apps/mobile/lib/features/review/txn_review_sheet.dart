@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../core/api/idempotency.dart';
 import '../../core/api/models.dart';
 import '../../core/api/review_models.dart';
 import '../../core/balance_preview.dart';
+import '../../core/kept_messages.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
 import '../../core/providers.dart';
@@ -18,6 +20,7 @@ import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
+import 'message_preview.dart';
 import 'review_widgets.dart';
 import 'txn_form.dart';
 
@@ -97,6 +100,7 @@ class _TxnReviewSheetState extends ConsumerState<TxnReviewSheet> {
     });
     try {
       await action();
+      unawaited(forgetMessage(ref.read(captureNativeProvider), t.capture?.id));
       Haptics.success();
       if (!mounted) return;
       SheetDiscardGuard.setDirty(context, false);
@@ -263,6 +267,7 @@ class _TxnReviewSheetState extends ConsumerState<TxnReviewSheet> {
                       ),
                     ],
                   ),
+                  MessagePreview(captureId: cap.id),
                 ],
                 GroupedSection(
                   header: 'Remove',

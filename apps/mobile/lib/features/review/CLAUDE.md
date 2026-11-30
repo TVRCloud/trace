@@ -6,6 +6,7 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 - review_widgets.dart: `SourceBanner`, `SourceChip`, `ReviewTxnTile` (merchant, account and time, source chip), `CaptureTile` (merchant or sender, amount, the reason in words), `formatWhen`.
 - txn_review_sheet.dart: detail sheet for one captured payment: Looks right (confirm), or edit amount, type, account, category, date, merchant and Save and confirm (a `PATCH /api/transactions/{id}` then confirm); "Always do this for {merchant}" confirms with `remember: true`; Not mine and Duplicate delete the transaction (the list offers Undo).
 - capture_resolve_sheet.dart: sheet for a message that could not be matched: add it as a transaction (account, category, amount, merchant; the message's own time is used), match the digits next time, or discard it.
+- message_preview.dart: `MessagePreview(captureId)`, the bank message behind an item (from the phone through `messageTextProvider`, never the server), shown in both sheets. `forgetMessage` runs when the item is resolved, confirmed, removed or discarded.
 - txn_form.dart: shared editable fields (`TxnDraft` with a `categoryId`, `TxnFields` with keypad, balance preview, a category picker over the person's own categories and an optional date row), and `pickTxnDate`.
 - refund_widgets.dart: the old refund cards; Trace has no refund matching and Review no longer uses them (kept only until the Refunds feature is removed).
 
@@ -21,12 +22,12 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 - An edit does not confirm by itself: the sheet PATCHes and then confirms. If the confirm fails after the edit, the item stays in the inbox with the new values.
 - Categories are rows with ids: the picker lists the live categories of the draft's type, and flipping Debit or Credit drops a category of the other kind.
 - Messages in another currency arrive with the amount in that currency's minor units, so the resolve sheet leaves the amount empty for the person to type.
-- The raw message text stays on the phone (ADR 0025) and no native call returns it yet, so Review shows parsed fields only (merchant, amount, channel, sender, time).
+- The raw message text stays on the phone (ADR 0025, 0027): the sheets show it through `messageText(captureId)` (the outbox row id is the capture id). It is kept 30 days at most and wiped when the item is finished, so after a reinstall or a phone change the sheet says it is not on this phone any more.
 - Source banner text must stay icon + words, never colour alone (`docs/architecture.md`, Outcome chips).
 - Balance preview mirrors the server's reverse-then-apply math (`lib/core/balance_preview.dart`).
 
 ## Tests
-- `test/api_client_test.dart` (review group), `test/ui_polish_test.dart` (swipe to confirm), `test/screens_test.dart`, `test/hardening_ui_test.dart`.
+- `test/api_client_test.dart` (review group), `test/ui_polish_test.dart` (swipe to confirm), `test/screens_test.dart`, `test/hardening_ui_test.dart`, the preview cases in `test/review_test.dart`.
 - `docs/qa-matrix.md` rows 22, 26, 27, 29 to 31, 43, 44, 58, 66, 105, 111.
 
 ## Last changed

@@ -21,7 +21,8 @@ Notification ──> BankNotif.. ──┘        │ accept
                               UploadRunner: oldest first, one request at a time
                               POST /api/integrations/captures, Idempotency-Key = row UUID
                                         │
-                  2xx ack: ACKED, text wiped, server status kept for the log
+                  2xx ack: ACKED, text wiped (kept on the phone only if the server queued it for Review, or no parser
+                           format matched it: see "Outbox and privacy"), server status kept for the log
                   401: stop, reconnectNeeded = true (rows kept)
                   408/429/5xx/network: retry; whole queue waits max(backoff, Retry-After)
                   other 4xx: FAILED, not retried (text wiped after 7 days)
@@ -54,7 +55,7 @@ Skipped messages are counted by reason (OTP, not a payment, other sender) in
 `CaptureSettings`; counts only, no text or sender. Activity > Captures shows
 them.
 
-A dropped message is never written anywhere.
+A dropped message (filtered out above) is never written anywhere. A message that passes the filter but that no parser format matches is kept in the on-device unmatched log (below).
 
 ## Outbox and privacy
 
@@ -62,6 +63,14 @@ A dropped message is never written anywhere.
   key (`KeystoreTextCipher`). It is wiped when the server acks the row or
   the row is merged. What stays is a status log: sender, amount preview,
   direction, local/server outcome, times. Log rows are pruned after 30 days.
+  Two exceptions keep the text, encrypted and on the phone only (ADR 0027):
+  - **Review preview:** a row the server queued for Review keeps its text until the person resolves, confirms or
+    discards the item (`forgetMessage`), 30 days at most. Review reads it with `messageText(captureId)`; the
+    server's capture id is the outbox row id.
+  - **Unmatched log:** a row no parser format matched (`unmatched = 1`) keeps its text for 90 days, at most 200
+    rows. Settings > Unmatched messages lists them; Share sends a masked copy (`lib/core/mask_message.dart`:
+    balances, long numbers, masked-account digits and codes hidden). Nothing uploads by itself. Clear empties it.
+  Disconnect wipes everything.
 - API key + server URL live in EncryptedSharedPreferences (Keystore master
   key). Dart only ever reads the last 4 characters and the host; review API
   calls get a per-request `Authorization` header via `authHeader()`.

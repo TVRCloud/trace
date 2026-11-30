@@ -145,6 +145,26 @@ class CaptureHostApiImpl(
         }
     }
 
+    override suspend fun messageText(captureId: String): String? = withContext(Dispatchers.IO) { graph.repo.messageText(captureId) }
+
+    override suspend fun forgetMessage(captureId: String) = withContext(Dispatchers.IO) { graph.repo.forgetMessage(captureId) }
+
+    override suspend fun unmatchedMessages(limit: Long): List<KeptMessage> = withContext(Dispatchers.IO) {
+        graph.repo.prune() // retention also holds when no upload has run
+        graph.repo.unmatchedLog(limit.toInt().coerceIn(1, OutboxRepository.UNMATCHED_MAX)).map { (r, text) ->
+            KeptMessage(
+                id = r.id,
+                channel = if (r.channel == "sms") CaptureChannel.SMS else CaptureChannel.NOTIFICATION,
+                sender = r.sender,
+                receivedAtMillis = r.receivedAt,
+                text = text,
+                serverReason = r.serverReason,
+            )
+        }
+    }
+
+    override suspend fun clearUnmatchedMessages(): Long = withContext(Dispatchers.IO) { graph.repo.clearUnmatchedLog().toLong() }
+
     override suspend fun toggleChannel(channel: CaptureChannel, enabled: Boolean) = withContext(Dispatchers.IO) {
         val pm = context.packageManager
         val state = if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED

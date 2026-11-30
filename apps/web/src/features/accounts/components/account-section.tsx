@@ -1,4 +1,4 @@
-import type { Account } from "@trace/shared/accounts";
+import type { Account, CreditLine } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -18,6 +18,7 @@ export function AccountSection({
   addLabel,
   onAdd,
   onReorder,
+  lines,
 }: {
   title: string;
   total: number;
@@ -26,6 +27,8 @@ export function AccountSection({
   addLabel: string;
   onAdd: () => void;
   onReorder: (ids: string[]) => void;
+  /** Credit lines by id, so cards on one limit show it together. */
+  lines?: ReadonlyMap<string, CreditLine>;
 }) {
   const [order, setOrder] = useState<string[] | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -59,6 +62,7 @@ export function AccountSection({
             key={account.id}
             account={account}
             actions={actions}
+            line={account.card ? lines?.get(account.card.creditLineId) : undefined}
             drag={{
               dragging: dragId === account.id,
               onDragStart: (e) => {

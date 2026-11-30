@@ -1,0 +1,44 @@
+info:
+  name: Share a limit with something that is not your card
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/accounts"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "0195f3a0-0000-7000-8000-000000000002",
+        "name": "Bad link",
+        "type": "credit_card",
+        "card": { "shareLimitWith": "0195f3a0-0000-7000-8000-0000000000ff" }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR on card.shareLimitWith", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Share a limit with something that is not your card
+  
+  `shareLimitWith` must be the id of one of your own credit cards. Another
+  person's card, a bank account or an id that does not exist is a 400.

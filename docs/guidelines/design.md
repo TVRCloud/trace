@@ -78,6 +78,8 @@ Rules:
 - Inside pages, use grids with `fr`, %, `ch` and `clamp()`. Rem widths are fine for forms (`max-w-md`) and readable text measures.
 - Breakpoints are Tailwind's (`sm` 40rem, `md` 48rem, `lg` 64rem), used to change layout (one column to two), not to resize everything.
 - Check at 360, 768, 1024, 1440 and 1920–2560 px: no horizontal scroll, nothing clipped.
+- A grid that only sets columns at a breakpoint (`lg:grid-cols-…`) must also say `grid-cols-1`: without it the single column is as wide as its widest content and the page scrolls sideways on a phone.
+- A CSS variable works in `style` or a class, never in an SVG attribute: write `style={{ stroke: "var(--t-…)" }}`, not `stroke="var(--t-…)"` (the budget ring drew nothing because of it).
 
 **Mobile.**
 - One column with a gutter of 16 (24 on full-screen pages such as the tour and auth); content is capped at `layout.contentMedium` on wide screens.
@@ -119,6 +121,7 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Button | `Button` (`default` = monochrome pill, `secondary`, `outline`, `ghost`, `link`; `size="lg"` for the main action) | `Button` (`primary`, `secondary`, `text`) |
 | Text field | `Field` + `FieldLabel` + `Input` + `FieldError` (shadcn) | `TextField` (label, error, `secure`) |
 | Password | `AuthField` + `PasswordToggle` | `TextField secure` |
+| Choose one from a list | `NativeSelect` (`field`, `inline`, `pill`): the browser's select with our chevron and one height; never a bare `<select>` | `ListRow` + sheet |
 | Whole-form message | `InlineMessage` (`components/feedback`) | `InlineMessage` (`components/ui`) |
 | Text field | `AuthField` (InputGroup) | `TextField` (label above, optional `icon`, ember focus border) |
 | Segmented switch | shadcn `Tabs`, pill-styled (`AuthModeSwitch`) | `SegmentedControl` |

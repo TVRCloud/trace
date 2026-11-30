@@ -1,15 +1,17 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { accountCards, accountMatchDigits, accounts } from "@trace/db";
+import { newId } from "@trace/shared";
+import { accountCards, accountMatchDigits, accounts, creditLines } from "@trace/db";
 import {
   ACCOUNTS_MAX,
   type Account,
-  type CardDetails,
   type UpdateAccountInput,
   type createAccountSchema,
 } from "@trace/shared/accounts";
 import { and, asc, count, eq, isNull, max, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
+import { cardValues, cardsOnLine, dropEmptyLine, lineDays, lineOfCard, setLineLimit } from "./accounts.lines";
 import { toAccount, type BalanceRow } from "./accounts.utils";
 
 // Accounts for one user. Every query is scoped by user_id; another user's
@@ -18,7 +20,7 @@ import { toAccount, type BalanceRow } from "./accounts.utils";
 type Db = ReturnType<typeof createDb>;
 type CreateInput = z.output<typeof createAccountSchema>;
 
-export type AccountsError = "NOT_FOUND" | "LIMIT" | "ID_TAKEN" | "HAS_TRANSACTIONS";
+export type AccountsError = "NOT_FOUND" | "LIMIT" | "ID_TAKEN" | "HAS_TRANSACTIONS" | "BAD_LINK";
 export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: AccountsError };
 
 /** Sum of each account's transactions: money in and out, and incoming transfers. */
@@ -40,7 +42,7 @@ function balanceRows(db: Db, userId: string) {
 /** Every live account (archived ones too) with its balance: one round trip to D1. */
 export async function listAccounts(d1: D1Database, userId: string): Promise<Account[]> {
   const db = createDb(d1);
-  const [rows, balances, cards, digits] = await Promise.all([
+  const [rows, balances, cards, digits, lines] = await Promise.all([
     db
       .select()
       .from(accounts)
@@ -49,8 +51,9 @@ export async function listAccounts(d1: D1Database, userId: string): Promise<Acco
     balanceRows(db, userId),
     db.select().from(accountCards).where(eq(accountCards.userId, userId)),
     db.select().from(accountMatchDigits).where(eq(accountMatchDigits.userId, userId)),
+    db.select().from(creditLines).where(eq(creditLines.userId, userId)),
   ]);
-  return rows.map((row) => toAccount(row, balances, cards, digits));
+  return rows.map((row) => toAccount(row, balances, cards, digits, lines));
 }
 
 async function findAccount(d1: D1Database, userId: string, id: string): Promise<Account | null> {
@@ -58,10 +61,6 @@ async function findAccount(d1: D1Database, userId: string, id: string): Promise<
   // single-account query and keeps the balance logic in one place.
   const all = await listAccounts(d1, userId);
   return all.find((a) => a.id === id) ?? null;
-}
-
-function cardValues(accountId: string, userId: string, card: CardDetails) {
-  return { accountId, userId, ...card };
 }
 
 export async function createAccount(d1: D1Database, userId: string, input: CreateInput): Promise<Result<Account>> {
@@ -83,6 +82,18 @@ export async function createAccount(d1: D1Database, userId: string, input: Creat
 
   const card = input.type === "credit_card" ? input.card : null;
   const digits = [...new Set(input.matchDigits)];
+  // The card's line: the one another of this person's cards is on, or a new one holding this card's limit.
+  let lineId = "";
+  if (card) {
+    if (card.shareLimitWith) {
+      const shared = await lineOfCard(db, userId, card.shareLimitWith);
+      if (!shared) return { ok: false, error: "BAD_LINK" };
+      lineId = shared;
+    } else {
+      lineId = newId();
+    }
+  }
+  const newLine = card && !card.shareLimitWith;
   await db.batch([
     db.insert(accounts).values({
       id: input.id,
@@ -93,7 +104,11 @@ export async function createAccount(d1: D1Database, userId: string, input: Creat
       color: input.color,
       sortOrder: (stats?.last ?? -1) + 1,
     }),
-    ...(card ? [db.insert(accountCards).values(cardValues(input.id, userId, card))] : []),
+    ...(card && newLine ? [db.insert(creditLines).values({ id: lineId, userId, creditLimit: card.creditLimit })] : []),
+    // Joining a line with a limit typed (not left empty) sets that line's limit: it is one limit for every card on it.
+    ...(card && !newLine && card.creditLimit !== null ? [setLineLimit(db, userId, lineId, card.creditLimit)] : []),
+    ...(card ? lineDays(db, userId, lineId, card) : []),
+    ...(card ? [db.insert(accountCards).values(cardValues(input.id, userId, lineId, card))] : []),
     ...(digits.length
       ? [db.insert(accountMatchDigits).values(digits.map((d) => ({ accountId: input.id, userId, digits: d })))]
       : []),
@@ -125,18 +140,43 @@ export async function updateAccount(
   const ownedDigits = and(eq(accountMatchDigits.accountId, id), eq(accountMatchDigits.userId, userId));
   const digits = input.matchDigits ? [...new Set(input.matchDigits)] : null;
   const card = current.type === "credit_card" ? input.card : undefined;
+  const oldLine = current.card?.creditLineId;
+
+  // Which line the card ends up on: another card's line, its own line when it shares with nobody (a new one
+  // when it leaves a shared line), and what happens to the line's limit.
+  let lineId = oldLine ?? "";
+  let lineWrites: BatchItem<"sqlite">[] = [];
+  if (card) {
+    if (card.shareLimitWith) {
+      const target = card.shareLimitWith === id ? null : await lineOfCard(db, userId, card.shareLimitWith);
+      if (!target) return { ok: false, error: "BAD_LINK" };
+      lineId = target;
+      // On the line it already shares, the limit typed here edits it for every card (empty clears it); joining another
+      // line sets that line's limit only when one was typed.
+      if (target === oldLine || card.creditLimit !== null) lineWrites = [setLineLimit(db, userId, target, card.creditLimit)];
+    } else if (oldLine && (await cardsOnLine(db, userId, oldLine)) <= 1) {
+      // No other live card on the line (a closed card does not count): the limit is this card's, edit it in place.
+      lineWrites = [setLineLimit(db, userId, oldLine, card.creditLimit)];
+    } else {
+      lineId = newId();
+      lineWrites = [db.insert(creditLines).values({ id: lineId, userId, creditLimit: card.creditLimit })];
+    }
+  }
 
   await db.batch([
     db.update(accounts).set(fields).where(scoped),
+    ...lineWrites,
+    ...(card ? lineDays(db, userId, lineId, card, true) : []),
     ...(card === null ? [db.delete(accountCards).where(ownedCard)] : []),
     ...(card
       ? [
           db
             .insert(accountCards)
-            .values(cardValues(id, userId, card))
-            .onConflictDoUpdate({ target: accountCards.accountId, set: { ...card, updatedAt: Date.now() } }),
+            .values(cardValues(id, userId, lineId, card))
+            .onConflictDoUpdate({ target: accountCards.accountId, set: { ...cardValues(id, userId, lineId, card), updatedAt: Date.now() } }),
         ]
       : []),
+    ...(oldLine && (card === null || (card && lineId !== oldLine)) ? [dropEmptyLine(db, userId, oldLine)] : []),
     ...(digits ? [db.delete(accountMatchDigits).where(ownedDigits)] : []),
     ...(digits?.length
       ? [db.insert(accountMatchDigits).values(digits.map((d) => ({ accountId: id, userId, digits: d })))]
@@ -162,6 +202,7 @@ export async function deleteAccount(d1: D1Database, userId: string, id: string):
       .set({ deletedAt: Date.now(), updatedAt: Date.now() })
       .where(and(eq(accounts.id, id), eq(accounts.userId, userId))),
     db.delete(accountCards).where(and(eq(accountCards.accountId, id), eq(accountCards.userId, userId))),
+    ...(current.card ? [dropEmptyLine(db, userId, current.card.creditLineId)] : []),
     db.delete(accountMatchDigits).where(and(eq(accountMatchDigits.accountId, id), eq(accountMatchDigits.userId, userId))),
   ]);
   return { ok: true, value: null };

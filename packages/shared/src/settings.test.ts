@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTimeZone, timeZoneLabel, timeZones, updateSettingsSchema } from "./settings";
+import { canonicalTimeZone, isTimeZone, timeZoneLabel, timeZones, updateSettingsSchema } from "./settings";
 
 describe("settings", () => {
   it("knows real time zones", () => {
@@ -10,6 +10,8 @@ describe("settings", () => {
   it("labels zones by city", () => {
     expect(timeZoneLabel("America/New_York")).toBe("New York (America)");
     expect(timeZoneLabel("UTC")).toBe("UTC");
+    expect(canonicalTimeZone("Asia/Calcutta")).toBe("Asia/Kolkata");
+    expect(canonicalTimeZone("Europe/Paris")).toBe("Europe/Paris");
   });
 
   it("lists zones, including the default", () => {

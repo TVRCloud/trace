@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, netWorthOf, ordinalDay } from "@trace/shared/accounts";
+import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, creditLines, netWorthOf, ordinalDay } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
 import { ArrowLeftRight, ChevronLeft, Banknote, Pencil, ReceiptText, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -62,6 +62,8 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
   const owes = accountOwes(account);
   const archived = account.archivedAt !== null;
   const limit = account.type === "credit_card" ? account.card?.creditLimit : null;
+  const line = creditLines(all).find((l) => l.id === account.card?.creditLineId);
+  const others = line?.shared ? line.cards.filter((c) => c.id !== account.id) : [];
   const own = netWorthOf(all).own;
   const share = !owes && own > 0 ? Math.round((account.balance / own) * 100) : null;
   const live = all.filter((a) => a.archivedAt === null);
@@ -71,12 +73,12 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
     ...(account.card?.network ? [["Network", CARD_NETWORK_LABELS[account.card.network]] as [string, string]] : []),
     ...(account.card?.nameOnCard ? [["Name on card", account.card.nameOnCard] as [string, string]] : []),
     ...(account.card?.lastFour ? [["Card ending", account.card.lastFour] as [string, string]] : []),
-    ...(account.card?.billDay ? [["Bill day", ordinalDay(account.card.billDay)] as [string, string]] : []),
+    ...(account.card?.billDay ? [[account.card.billTogether ? "Shared bill day" : "Bill day", ordinalDay(account.card.billDay)] as [string, string]] : []),
     ...(account.matchDigits.length ? [["Bank message digits", account.matchDigits.join(", ")] as [string, string]] : []),
   ];
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <section className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-line2">
         <div className="mx-auto w-[min(100%,24rem)]">
           <CardFace account={account} />
@@ -89,7 +91,8 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
           <p className="text-footnote text-ink2">{owes ? "You owe" : "Balance"}</p>
           <p className="tabular font-display text-title1">{formatMoney(owes ? Math.max(0, -account.balance) : account.balance)}</p>
         </div>
-        {limit ? <CardUsageBar balance={account.balance} limit={limit} /> : null}
+        {limit ? <CardUsageBar balance={line ? -line.used : account.balance} limit={limit} across={line?.shared ? line.cards.length : 1} /> : null}
+        {others.length ? <p className="text-footnote text-ink2">Shares its limit with {others.map((c) => c.name).join(", ")}</p> : null}
         {share !== null ? <p className="text-footnote text-ink2">{share}% of the money you hold</p> : null}
         {account.card?.dueDay ? <p className="text-footnote text-ink2">Bill due on the {ordinalDay(account.card.dueDay)}</p> : null}
         <div className="flex flex-wrap gap-2">
