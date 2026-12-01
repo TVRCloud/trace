@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../shared/legal_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -224,6 +225,8 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
                           if (field == SignUpField.password) ...[
                             const SizedBox(height: AppSpace.m),
                             PasswordChecklist(password: _password.text, email: widget.email.text),
+                            const SizedBox(height: AppSpace.s),
+                            const LegalAgreement(),
                           ],
                         ],
                       ),

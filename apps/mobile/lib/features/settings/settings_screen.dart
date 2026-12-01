@@ -14,6 +14,8 @@ import '../../core/prefs.dart';
 import '../../core/providers.dart';
 import '../../core/update.dart';
 import '../../core/version.dart';
+import '../../core/legal.dart';
+import '../../shared/legal_links.dart';
 import '../../shared/unsent_prompt.dart';
 import '../../shared/haptics.dart';
 import '../../core/api/models.dart';
@@ -374,6 +376,18 @@ class SettingsScreen extends ConsumerWidget {
               : 'No analytics. If the app crashes, a report with no personal data is sent so the bug can be fixed.',
           children: [
             if (caps.apkUpdate) _UpdateRow(onOpen: () => showUpdateSheet(context)),
+            ListRow(
+              leading: const RowIcon(Icons.privacy_tip_rounded, color: RowColors.teal),
+              title: LegalPage.privacy.title,
+              chevron: true,
+              onTap: () => showLegal(context, LegalPage.privacy),
+            ),
+            ListRow(
+              leading: const RowIcon(Icons.description_rounded, color: RowColors.indigo),
+              title: LegalPage.terms.title,
+              chevron: true,
+              onTap: () => showLegal(context, LegalPage.terms),
+            ),
             if (kDebugMode)
               ListRow(
                 leading: const RowIcon(Icons.palette_rounded, color: RowColors.purple),

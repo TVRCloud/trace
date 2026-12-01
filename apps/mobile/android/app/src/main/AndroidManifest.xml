@@ -142,6 +142,11 @@
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
+        <!-- The privacy policy and terms open in the phone's browser (url_launcher). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
         <!-- Munshi: speech_to_text finds the phone's speech recogniser by intent. -->
         <intent>
             <action android:name="android.speech.RecognitionService" />

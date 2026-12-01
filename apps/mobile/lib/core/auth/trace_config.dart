@@ -4,3 +4,6 @@ const apiUrl = String.fromEnvironment(
   'API_URL',
   defaultValue: 'https://api.trace-money.workers.dev',
 );
+
+/// The Trace website: the privacy policy and terms are published there so the app and the site share one copy.
+const webUrl = String.fromEnvironment('WEB_URL', defaultValue: 'https://app.trace-money.workers.dev');
