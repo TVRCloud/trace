@@ -15,7 +15,7 @@ export function PrivacyPolicyPage() {
           <li><strong>What you enter:</strong> accounts, cards, transactions, categories, budgets and settings.</li>
           <li><strong>Payments read from your phone:</strong> only the parsed result: amount, direction, merchant, the last four digits of the account or card, the time, and the sender or bank-app name. Not the message itself.</li>
           <li><strong>Sign-in records:</strong> when you sign in we keep a session with your IP address and browser or device name, so you stay signed in and we can spot misuse.</li>
-          <li><strong>Crash reports:</strong> if the app or site fails, a report is sent with the error and a random user id. Names, emails, amounts, message text and account numbers are removed before it leaves your device.</li>
+          <li><strong>Crash reports:</strong> if the app or site fails, a report is sent with the error and your account id (a code, not your name or email). Names, emails, amounts, message text and account numbers are removed before it leaves your device.</li>
         </ul>
       </LegalSection>
 
@@ -60,7 +60,7 @@ export function PrivacyPolicyPage() {
       </LegalSection>
 
       <LegalSection title="Children">
-        <p>Trace is not meant for anyone under 18, and we do not knowingly collect data from them.</p>
+        <p>Trace is not meant for children, and we do not knowingly collect data from them.</p>
       </LegalSection>
 
       <LegalSection title="Changes">

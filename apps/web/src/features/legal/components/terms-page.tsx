@@ -15,7 +15,7 @@ export function TermsPage() {
 
       <LegalSection title="Your account">
         <ul>
-          <li>You must be 18 or older, and the details you give must be true.</li>
+          <li>You must be old enough to agree to these terms where you live (18 in India), and the details you give must be true.</li>
           <li>Keep your password and your phone private. You are responsible for what happens under your account.</li>
           <li>Tell us if you think someone else has got into your account.</li>
         </ul>
