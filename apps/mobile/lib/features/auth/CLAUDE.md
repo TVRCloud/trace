@@ -6,6 +6,7 @@ Purpose: sign-in and sign-up screens (email and password, Better Auth) in two lo
 - auth_layout.dart: the frame of each look. dark: `AuthBackdrop`, scrolling form, actions pinned above the keyboard. sheet: `AuthVisual` on top (shrinks to fit), a bottom-attached squircle card with a grab handle holding the form and actions.
 - auth_backdrop.dart: graphite gradient, ember and slate glows, 10px dot grid at white 7%. auth_visual.dart: tilted spend card with pulsing ember rings (still under "remove animations").
 - auth_widgets.dart: `AuthTextField` (label above, solid squircle, 1px border, 1.5 focused or error, no glow, eye toggle with fixed room), `AuthTitle`, `AuthTopBar` (back or brand mark, step bar), `AuthButton`, `ModeLink`, `AuthMessage`, `PasswordChecklist`, `squircle()`, `AuthLookScope`.
+- (sign_up_form.dart) the password step ends with `LegalAgreement` (Terms and Privacy policy links, one short wrapping line: a taller block pushed the field error off the short test phone).
 - sign_in_form.dart, sign_up_form.dart: the two forms. Sign-up has three steps; the email step calls `AuthApi.emailAvailable`; a server error goes back to its step.
 - sign_up_steps.dart: pure rules (name, email, password 10 to 128, not the email), steps, checklist. auth_errors.dart: ApiException into form and field messages (INVALID_EMAIL_OR_PASSWORD, USER_ALREADY_EXISTS, RATE_LIMITED with seconds, VALIDATION_ERROR issues).
 

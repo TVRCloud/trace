@@ -17,7 +17,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <ThemeToggle />
         </header>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">{children}</main>
-        <p className="text-center text-footnote text-ink3">Every rupee leaves a trace.</p>
+        <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center text-footnote text-ink3">
+          <span>Every rupee leaves a trace.</span>
+          <Link to="/privacy" className="hover:text-ink">Privacy</Link>
+          <Link to="/terms" className="hover:text-ink">Terms</Link>
+        </p>
       </div>
       <aside className="relative hidden overflow-hidden bg-[var(--t-hero-to)] lg:block" aria-hidden="true">
         <div className="relative flex h-full flex-col justify-center gap-10 px-[clamp(2rem,5vw,7rem)]">

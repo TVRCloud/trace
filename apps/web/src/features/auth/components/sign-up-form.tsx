@@ -15,6 +15,7 @@ import { safeRedirect } from "../utils/safe-redirect";
 import { AuthField } from "./auth-field";
 import { PasswordChecklist } from "./password-checklist";
 import { PasswordToggle } from "./password-toggle";
+import { LegalConsent } from "./legal-consent";
 import { TrustList } from "./trust-list";
 
 const FIELDS = ["name", "email", "password"] as const;
@@ -119,6 +120,7 @@ export function SignUpForm({ redirect }: { redirect?: string }) {
             "Create account"
           )}
         </Button>
+        <LegalConsent />
       </form>
       <TrustList />
     </>
