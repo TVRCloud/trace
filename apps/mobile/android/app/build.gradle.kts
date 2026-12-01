@@ -25,7 +25,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.trace.app"
+        // The id Android and Google know the app by. The Kotlin package and `namespace` stay `com.trace.app` (code only).
+        applicationId = "app.tracemoney.android"
         // Android 8.0+: NotificationListenerService.requestRebind, java.time,
         // Keystore AES-GCM.
         minSdk = 26

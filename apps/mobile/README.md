@@ -6,7 +6,7 @@ the Review inbox from real endpoints. It also captures bank SMS and bank-app not
 on-device, and uploads them to `POST /api/captures/sync` for review. Features whose backend is not built yet are
 not in the app (see `docs/feature-map.md` and the root `docs/progress.md`).
 
-- Package: `com.trace.app` · minSdk 26 · targetSdk 36 (Flutter 3.47)
+- Application id: `app.tracemoney.android` (Kotlin package and `namespace` stay `com.trace.app`) · minSdk 26 · targetSdk 36 (Flutter 3.47)
 - Capture + upload are native Kotlin (work with the Flutter UI dead); the UI talks to them through Pigeon
   (`pigeons/capture_api.dart`).
 - API address: `--dart-define=API_URL=...` (default production). Local API from the emulator:

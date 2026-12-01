@@ -4,7 +4,7 @@ Today the app is sideloaded: distribute the signed APK through a private
 GitHub release or a direct file share. Publishing to Google Play is covered at
 the end of this file and in `docs/play/`.
 
-1. Releases are built by CI, not by hand: after a release that changed `apps/mobile`, or from Actions > Android build > Run workflow (root ADR 0022 and 0026). The workflow sets the version from the release tag and the build number (versionCode) from its run number, builds `flutter build apk --release --target-platform android-arm64 --obfuscate`, signs it with the production key and attaches `trace-<version>-<runNumber>.apk` to the GitHub release. A new APK installs over the old one when it has the same id (`com.trace.app`) and the same signing key. The signing key is a GitHub production-environment secret; the owner keeps a backup outside the repo.
+1. Releases are built by CI, not by hand: after a release that changed `apps/mobile`, or from Actions > Android build > Run workflow (root ADR 0022 and 0026). The workflow sets the version from the release tag and the build number (versionCode) from its run number, builds `flutter build apk --release --target-platform android-arm64 --obfuscate`, signs it with the production key and attaches `trace-<version>-<runNumber>.apk` to the GitHub release. A new APK installs over the old one when it has the same id (`app.tracemoney.android`) and the same signing key. The signing key is a GitHub production-environment secret; the owner keeps a backup outside the repo.
 2. Create a keystore once (keep it out of git):
    `keytool -genkey -v -keystore ~/keys/expense-companion.jks -keyalg RSA -keysize 4096 -validity 10000 -alias companion`
 3. Add `android/key.properties` (gitignored) with `storePassword`, `keyPassword`,
