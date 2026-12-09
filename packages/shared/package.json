@@ -17,6 +17,7 @@
     "./transaction-form": "./src/transaction-form.ts",
     "./dates": "./src/dates.ts",
     "./overview": "./src/overview.ts",
+    "./weekly-review": "./src/weekly-review.ts",
     "./budgets": "./src/budgets.ts",
     "./captures": "./src/captures.ts"
   },

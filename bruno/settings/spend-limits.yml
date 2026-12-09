@@ -1,0 +1,39 @@
+info:
+  name: Set spend limits
+  type: http
+  seq: 3
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/settings"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "dailyLimit": 150000, "weeklyLimit": null }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 saved, null clears", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.dailyLimit).to.equal(150000);
+          expect(res.body.weeklyLimit).to.equal(null);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Set spend limits
+
+  `PATCH /api/settings` with `dailyLimit` and/or `weeklyLimit` in paise (a
+  whole number above zero), or `null` to clear one. Overview then returns
+  `limits.daily` and `limits.weekly` with `limit`, `spent` and `left`.

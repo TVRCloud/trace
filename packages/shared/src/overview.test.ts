@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comparisonText, overviewStart, summarize, todayIn } from "./overview";
+import { comparisonText, overviewStart, spendLimits, summarize, todayIn } from "./overview";
 
 describe("summarize", () => {
   // Saturday 28 Nov 2026, week from Monday 23 Nov.
@@ -45,5 +45,21 @@ describe("todayIn", () => {
     const at = new Date("2026-11-28T20:00:00Z");
     expect(todayIn("Asia/Kolkata", at)).toBe("2026-11-29");
     expect(todayIn("America/New_York", at)).toBe("2026-11-28");
+  });
+});
+
+describe("spendLimits", () => {
+  const week = { spent: 900, days: [{ date: "2026-11-27", spent: 200, future: false }, { date: "2026-11-28", spent: 700, future: false }] };
+  it("is null for a limit that is not set", () => {
+    expect(spendLimits(week, "2026-11-28", { dailyLimit: null, weeklyLimit: null })).toEqual({ daily: null, weekly: null });
+  });
+  it("counts today against the daily limit and the week against the weekly one", () => {
+    expect(spendLimits(week, "2026-11-28", { dailyLimit: 1000, weeklyLimit: 800 })).toEqual({
+      daily: { limit: 1000, spent: 700, left: 300 },
+      weekly: { limit: 800, spent: 900, left: -100 },
+    });
+  });
+  it("treats a day with nothing recorded as nothing spent", () => {
+    expect(spendLimits({ spent: 0, days: [] }, "2026-11-28", { dailyLimit: 500, weeklyLimit: null }).daily).toEqual({ limit: 500, spent: 0, left: 500 });
   });
 });

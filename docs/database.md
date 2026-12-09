@@ -43,6 +43,7 @@ Sign-up works the same from web and mobile: both call Better Auth's email and pa
 | base_currency | text, default `INR` | ISO 4217 code. Locked once money data exists (rule carried from old app) |
 | timezone | text, default `Asia/Kolkata` | IANA zone; decides `local_date` and where a day starts |
 | week_starts_on | integer, default `1` | 0 Sunday to 6 Saturday |
+| daily_limit, weekly_limit | integer, nullable | Optional spend limits in minor units (issue #42, migration 0009). Null means none |
 | updated_at | integer ms | |
 
 Created with these defaults at sign-up, together with the default categories (`lib/user-setup.ts`); people who signed up earlier get them on their first read. `base_currency` can't change once an account has a balance or any transaction exists.

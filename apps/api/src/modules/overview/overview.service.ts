@@ -1,6 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { transactions } from "@trace/db";
-import { type DailyTotal, type Overview, overviewStart, summarize, todayIn } from "@trace/shared/overview";
+import { type DailyTotal, type Overview, overviewStart, spendLimits, summarize, todayIn } from "@trace/shared/overview";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
 import { budgetSummary } from "../budgets/budgets.service";
@@ -39,8 +39,10 @@ export async function getOverview(d1: D1Database, userId: string): Promise<Overv
       .limit(3),
   ]);
   const [budgets, review] = await Promise.all([budgetSummary(d1, userId, today.slice(0, 7)), reviewCounts(d1, userId)]);
+  const summary = summarize(daily, today, settings.weekStartsOn);
   return {
-    ...summarize(daily, today, settings.weekStartsOn),
+    ...summary,
+    limits: spendLimits(summary.week, today, settings),
     byCategory,
     recent: recent.map(toTransaction),
     budgets,

@@ -51,7 +51,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 | Bill reminders | planned | |
 | Goals | planned | |
 | Sinking funds | planned | |
-| Daily and weekly spend limit | planned | |
+| Daily and weekly spend limit | in progress | Issue #42, ADR 0029. Two optional limits in Settings (`dailyLimit`, `weeklyLimit`, paise, null clears; migration 0009). `GET /api/overview` returns `limits.daily` and `limits.weekly` with `limit`, `spent`, `left`. API done; web and Android screens in progress |
 | Loans and repayments | planned | |
 | Subscription detection | planned | Derived from transactions; store only the user's decision |
 
@@ -61,7 +61,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 |---|---|---|
 | Analytics and charts | planned | Recharts on web |
 | Net worth (holdings, manual assets, daily snapshots) | planned | |
-| Weekly review | planned | |
+| Weekly review | in progress | Issue #42, ADR 0029. `GET /api/insights/weekly?week=`: spent, income, change from the week before, top 5 categories, 3 biggest payments, days over the daily limit, budgets near their limit. Worked out on request, never stored. API done; web and Android screens in progress |
 | Anomaly alerts | planned | |
 | Cash flow forecast | planned | |
 | Tax year summary | planned | |

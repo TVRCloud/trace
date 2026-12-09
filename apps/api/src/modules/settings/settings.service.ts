@@ -21,6 +21,8 @@ export async function getSettings(d1: D1Database, userId: string): Promise<Setti
     baseCurrency: s.baseCurrency as Currency,
     timezone: s.timezone,
     weekStartsOn: s.weekStartsOn,
+    dailyLimit: s.dailyLimit,
+    weeklyLimit: s.weeklyLimit,
     currencyLocked: (money[0]?.n ?? 0) > 0,
   };
 }

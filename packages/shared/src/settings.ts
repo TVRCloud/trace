@@ -35,11 +35,16 @@ export function isTimeZone(zone: string): boolean {
   }
 }
 
+/** A spend limit in minor units; null clears it. */
+const limitSchema = z.number().int("Enter a whole amount.").min(1, "Enter an amount above zero.").max(100_000_000_00, "That is more than the app can count.").nullable();
+
 export const updateSettingsSchema = z
   .object({
     baseCurrency: z.enum(CURRENCIES, { message: "Pick one of the listed currencies." }),
     timezone: z.string().max(64).refine(isTimeZone, "Pick a time zone from the list."),
     weekStartsOn: z.number().int().min(0, "Pick a day of the week.").max(6, "Pick a day of the week."),
+    dailyLimit: limitSchema,
+    weeklyLimit: limitSchema,
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Send at least one change.");
@@ -49,6 +54,9 @@ export type Settings = {
   baseCurrency: Currency;
   timezone: string;
   weekStartsOn: number;
+  /** What you want to stay under per day and per week, in minor units; null when not set. */
+  dailyLimit: number | null;
+  weeklyLimit: number | null;
   /** True once any money is in the app: the currency can't change after that. */
   currencyLocked: boolean;
 };

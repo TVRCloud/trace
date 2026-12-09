@@ -19,6 +19,10 @@ export type Period = {
   days: { date: string; spent: Paise; future: boolean }[];
 };
 
+/** One spend limit: what is set, what is spent so far in its day or week, and what is left (negative when over). */
+export type LimitStatus = { limit: Paise; spent: Paise; left: Paise };
+export type SpendLimits = { daily: LimitStatus | null; weekly: LimitStatus | null };
+
 export type Overview = {
   today: string;
   week: Period;
@@ -27,6 +31,8 @@ export type Overview = {
   recent: Transaction[];
   /** This month's active budgets in total (count includes paused ones). */
   budgets: { count: number; limit: Paise; spent: Paise };
+  /** The daily and weekly limits from Settings with how much is used (null when not set). */
+  limits: SpendLimits;
   reviewCount: number;
 };
 
@@ -69,6 +75,19 @@ export function summarize(totals: readonly DailyTotal[], today: string, weekStar
       days: monthDays,
       usualDay: Math.round(monthSpent / daysBetween(monthFrom, today)),
     },
+  };
+}
+
+/** How much of the daily and weekly limits is used, from the week's days (today is one of them). */
+export function spendLimits(
+  week: Pick<Period, "spent" | "days">,
+  today: string,
+  limits: { dailyLimit: Paise | null; weeklyLimit: Paise | null },
+): SpendLimits {
+  const status = (limit: Paise | null, spent: Paise): LimitStatus | null => (limit === null ? null : { limit, spent, left: limit - spent });
+  return {
+    daily: status(limits.dailyLimit, week.days.find((d) => d.date === today)?.spent ?? 0),
+    weekly: status(limits.weeklyLimit, week.spent),
   };
 }
 

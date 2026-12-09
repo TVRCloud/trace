@@ -51,6 +51,9 @@ export const userSettings = sqliteTable("user_settings", {
   baseCurrency: text("base_currency").notNull().default("INR"),
   timezone: text("timezone").notNull().default("Asia/Kolkata"),
   weekStartsOn: integer("week_starts_on").notNull().default(1),
+  // Optional spend limits in minor units (issue #42); null means none.
+  dailyLimit: integer("daily_limit"),
+  weeklyLimit: integer("weekly_limit"),
   updatedAt: integer("updated_at")
     .notNull()
     .$defaultFn(() => Date.now())
