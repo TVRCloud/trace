@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRecurringSchema, dueAt, dueState, firstIndexOnOrAfter, occurrenceDate, repeatLabel } from "./recurring";
+import { createRecurringSchema, dueAt, dueState, firstIndexOnOrAfter, isCalendarDate, occurrenceDate, repeatLabel } from "./recurring";
 
 const monthly31 = { startDate: "2026-01-31", every: 1, unit: "month" as const };
 
@@ -79,5 +79,25 @@ describe("createRecurringSchema", () => {
   it("rejects an end date before the start", () => {
     const r = createRecurringSchema.safeParse({ ...base, endDate: "2026-11-30" });
     expect(r.success).toBe(false);
+  });
+});
+
+describe("calendar dates", () => {
+  it("accepts real days from 1900 and rejects the rest", () => {
+    expect(isCalendarDate("2026-12-09")).toBe(true);
+    expect(isCalendarDate("2028-02-29")).toBe(true);
+    expect(isCalendarDate("2026-02-30")).toBe(false);
+    expect(isCalendarDate("1899-12-31")).toBe(false);
+    expect(isCalendarDate("2026-13-01")).toBe(false);
+    expect(isCalendarDate("+010000-01-01")).toBe(false);
+  });
+  it("ends the series instead of passing year 9999", () => {
+    expect(dueAt({ startDate: "9999-12-31", every: 1, unit: "day" }, null, 1)).toBeNull();
+    expect(dueAt({ startDate: "9999-06-15", every: 1, unit: "year" }, null, 1)).toBeNull();
+  });
+  it("rejects a start date that is not a real day", () => {
+    const base = { id: "0198f3a2-7b1c-7d4e-8f5a-1234567890ab", type: "expense", amount: 100, accountId: "0198f3a2-7b1c-7d4e-8f5a-1234567890ac", categoryId: "0198f3a2-7b1c-7d4e-8f5a-1234567890ad", unit: "month" };
+    expect(createRecurringSchema.safeParse({ ...base, startDate: "2026-02-30" }).success).toBe(false);
+    expect(createRecurringSchema.safeParse({ ...base, startDate: "9999-12-31" }).success).toBe(true);
   });
 });

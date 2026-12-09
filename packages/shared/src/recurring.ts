@@ -41,13 +41,22 @@ export function firstIndexOnOrAfter(rule: Rule, date: string): number {
   const days = daysBetween(rule.startDate, date) - 1;
   const perStep = rule.unit === "day" ? rule.every : rule.unit === "week" ? rule.every * 7 : rule.unit === "month" ? rule.every * 30.4375 : rule.every * 365.25;
   let index = Math.max(0, Math.floor(days / perStep) - 1);
-  while (occurrenceDate(rule, index) < date) index++;
+  // Past year 9999 an occurrence is not a date: stop there (the caller sees an index whose dueAt is null).
+  while (occurrenceDate(rule, index) < date && isCalendarDate(occurrenceDate(rule, index))) index++;
   return index;
 }
 
-/** The date of occurrence `index`, or null when it falls after the series' end date. */
+/** A YYYY-MM-DD that is a real calendar day with a four-digit year from 1900. */
+export function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < "1900-01-01") return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+/** The date of occurrence `index`, or null when it falls after the series' end date or past year 9999 (the series ends). */
 export function dueAt(rule: Rule, endDate: string | null, index: number): string | null {
   const date = occurrenceDate(rule, index);
+  if (!isCalendarDate(date)) return null;
   return endDate !== null && date > endDate ? null : date;
 }
 
@@ -56,7 +65,7 @@ export function firstUpcomingIndex(rule: Rule, today: string): number {
   return firstIndexOnOrAfter(rule, today);
 }
 
-const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.");
+const localDate = z.string().refine(isCalendarDate, "Pick a real date (from the year 1900).");
 const fields = {
   type: z.enum(TRANSACTION_TYPES),
   amount: z.number({ message: "Enter an amount like 250 or 250.50." }).int().positive("Enter an amount like 250 or 250.50.").max(AMOUNT_MAX, "That is more than can be saved in one amount."),

@@ -215,6 +215,7 @@ export const recurringSeries = sqliteTable(
     index("recurring_auto_due_idx").on(t.nextDue).where(sql`auto_post = 1 and paused_at is null and deleted_at is null`),
     check("recurring_amount_check", sql`${t.amount} > 0`),
     check("recurring_every_check", sql`${t.every} between 1 and 365`),
+    check("recurring_next_due_check", sql`${t.nextDue} is null or ${t.nextDue} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`),
     check(
       "recurring_shape_check",
       sql`(${t.type} = 'transfer' and ${t.toAccountId} is not null and ${t.toAccountId} <> ${t.accountId} and ${t.categoryId} is null)

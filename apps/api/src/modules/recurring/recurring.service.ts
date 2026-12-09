@@ -14,6 +14,7 @@ import type { Transaction } from "@trace/shared/transactions";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
+import { log } from "../../lib/telemetry/log";
 import { getSettings } from "../settings/settings.service";
 import { checkRefs, toTransaction } from "../transactions/transactions.service";
 
@@ -193,9 +194,10 @@ export const CRON_SERIES_LIMIT = 25;
 /**
  * Cron: post what is due for series set to post by themselves. Each person's "today" is in their own time zone,
  * so the read takes everything due by tomorrow (UTC) and each is checked against its owner's local date. Up to
- * MAX_CATCH_UP occurrences per series per run, oldest first; the rest wait for the next run.
+ * MAX_CATCH_UP occurrences per series per run, oldest first; the rest wait for the next run. A series that fails is
+ * logged and skipped; the others still post.
  */
-export async function postDueSeries(d1: D1Database, now = new Date()): Promise<{ series: number; posted: number }> {
+export async function postDueSeries(d1: D1Database, now = new Date()): Promise<{ series: number; posted: number; failed: number }> {
   const db = createDb(d1);
   const horizon = new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10);
   const rows = await db.all<Row & { timezone: string }>(sql`
@@ -203,9 +205,10 @@ export async function postDueSeries(d1: D1Database, now = new Date()): Promise<{
       from recurring_series r join user_settings s on s.user_id = r.user_id
      where r.auto_post = 1 and r.paused_at is null and r.deleted_at is null
        and r.next_due is not null and r.next_due <= ${horizon}
-     order by r.next_due limit ${CRON_SERIES_LIMIT}`);
+     order by r.updated_at limit ${CRON_SERIES_LIMIT}`);
   let posted = 0;
   let touched = 0;
+  let failed = 0;
   for (const raw of rows) {
     const today = todayIn(raw.timezone, now);
     let row = toRow(raw);
@@ -218,12 +221,20 @@ export async function postDueSeries(d1: D1Database, now = new Date()): Promise<{
       n++;
     }
     if (n === 0) continue;
-    // The account or category may have been deleted since: the batch fails whole, and the series is retried next run.
-    await db.batch(batch as unknown as [(typeof batch)[number], ...(typeof batch)[number][]]);
-    touched++;
-    posted += n;
+    try {
+      await db.batch(batch as unknown as [(typeof batch)[number], ...(typeof batch)[number][]]);
+      touched++;
+      posted += n;
+    } catch (error) {
+      // One bad series (its account or category was deleted, say) must not stop the others. The batch is all or nothing,
+      // so nothing was half-posted; touching `updated_at` sends it to the back of the next run's queue (rows are read
+      // oldest-touched first), so a few broken series cannot starve the rest.
+      failed++;
+      log("error", "recurring.post_failed", { series: raw.id, error });
+      await db.update(recurringSeries).set({ updatedAt: Date.now() }).where(eq(recurringSeries.id, raw.id)).catch(() => undefined);
+    }
   }
-  return { series: touched, posted };
+  return { series: touched, posted, failed };
 }
 
 /** The raw SQL row has the column names the table has; map the snake_case ones the join returns. */

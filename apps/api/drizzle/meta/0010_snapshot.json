@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "62bded35-a94f-4348-89c0-3038748ffd08",
+  "id": "134f4f33-e8a8-400b-98af-6799c94ac154",
   "prevId": "d11c710f-2987-4e8e-b468-d1e616070d10",
   "tables": {
     "account_match_digits": {
@@ -919,6 +919,10 @@
         "recurring_every_check": {
           "name": "recurring_every_check",
           "value": "\"recurring_series\".\"every\" between 1 and 365"
+        },
+        "recurring_next_due_check": {
+          "name": "recurring_next_due_check",
+          "value": "\"recurring_series\".\"next_due\" is null or \"recurring_series\".\"next_due\" glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'"
         },
         "recurring_shape_check": {
           "name": "recurring_shape_check",

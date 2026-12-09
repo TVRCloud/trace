@@ -25,6 +25,7 @@ CREATE TABLE `recurring_series` (
 	FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON UPDATE no action ON DELETE no action,
 	CONSTRAINT "recurring_amount_check" CHECK("recurring_series"."amount" > 0),
 	CONSTRAINT "recurring_every_check" CHECK("recurring_series"."every" between 1 and 365),
+	CONSTRAINT "recurring_next_due_check" CHECK("recurring_series"."next_due" is null or "recurring_series"."next_due" glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
 	CONSTRAINT "recurring_shape_check" CHECK(("recurring_series"."type" = 'transfer' and "recurring_series"."to_account_id" is not null and "recurring_series"."to_account_id" <> "recurring_series"."account_id" and "recurring_series"."category_id" is null)
         or ("recurring_series"."type" <> 'transfer' and "recurring_series"."to_account_id" is null and "recurring_series"."category_id" is not null))
 );
