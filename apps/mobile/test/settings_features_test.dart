@@ -119,4 +119,21 @@ void main() {
     // Coming back asks for a refresh, which waits a moment before it runs.
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('no privacy cover before sign-in: the tour and sign-in stay usable when focus is lost', (tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [...defaultOverrides(FakeNative()), sessionProvider.overrideWith(() => Session(false))],
+        retry: (_, _) => null,
+        child: const TraceApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PrivacyCover'), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 1));
+  });
 }
