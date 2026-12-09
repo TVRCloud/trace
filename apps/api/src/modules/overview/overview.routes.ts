@@ -10,6 +10,8 @@ import { getOverview } from "./overview.service";
 const Day = z.object({ date: z.string(), spent: z.number(), future: z.boolean() });
 const Period = z.object({ from: z.string(), spent: z.number(), income: z.number(), previousSpent: z.number(), days: z.array(Day) });
 
+const Limit = z.object({ limit: z.number(), spent: z.number(), left: z.number() }).nullable();
+
 const OverviewSchema = z
   .object({
     today: z.string().openapi({ description: "Today in your time zone" }),
@@ -18,6 +20,7 @@ const OverviewSchema = z
     byCategory: z.array(z.object({ categoryId: z.string(), spent: z.number() })),
     recent: z.array(z.record(z.string(), z.unknown())),
     budgets: z.object({ count: z.number(), limit: z.number(), spent: z.number() }).openapi({ description: "This month's active budgets in total" }),
+    limits: z.object({ daily: Limit, weekly: Limit }).openapi({ description: "Daily and weekly spend limits with what is spent and left (null when not set)" }),
     reviewCount: z.number(),
   })
   .openapi("Overview");

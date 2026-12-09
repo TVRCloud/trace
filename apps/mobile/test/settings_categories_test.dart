@@ -259,8 +259,10 @@ void main() {
             status: 200,
             body: {
               ..._settings,
-              ...?(jsonDecode(o.data is String ? o.data as String : '{}')
-                  as Map<String, Object?>?),
+              ...?(o.data is Map
+                  ? Map<String, Object?>.from(o.data as Map)
+                  : jsonDecode(o.data is String ? o.data as String : '{}')
+                        as Map<String, Object?>?),
               'currencyLocked': locked,
             },
           );
@@ -303,6 +305,40 @@ void main() {
       expect(patch.options.uri.path, '/api/settings');
       expect(patch.body, {'weekStartsOn': 0});
       expect(find.text('Week starts on Sunday'), findsOneWidget);
+    });
+
+    testWidgets('daily limit shows Not set, saves an amount and clears with an empty field', (tester) async {
+      final a = await pumpRows(tester);
+      expect(find.text('Daily limit'), findsOneWidget);
+      expect(find.text('Not set'), findsNWidgets(2));
+      await tester.tap(find.text('Daily limit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('limit-amount')), '1,250');
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      final patch = a.seen.where((r) => r.options.method == 'PATCH').single;
+      expect(patch.body, {'dailyLimit': 125000});
+
+      await tester.tap(find.text('Daily limit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('limit-amount')), '');
+      await tester.pump();
+      await tester.tap(find.text('Remove limit'));
+      await tester.pumpAndSettle();
+      final patches = a.seen.where((r) => r.options.method == 'PATCH').toList();
+      expect(patches.last.body, {'dailyLimit': null});
+    });
+
+    testWidgets('a limit of zero cannot be saved', (tester) async {
+      final a = await pumpRows(tester);
+      await tester.tap(find.text('Weekly limit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('limit-amount')), '0');
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(a.seen.where((r) => r.options.method == 'PATCH'), isEmpty);
     });
 
     testWidgets('a locked currency is not tappable and says why', (

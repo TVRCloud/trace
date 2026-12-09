@@ -7,9 +7,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/accounts.dart';
 import '../../core/budgets.dart';
 import '../../core/credit_cards.dart';
+import '../../core/api/recurring_api.dart';
+import '../../core/api/transactions_api.dart' show localDateOf;
 import '../../core/home.dart';
 import '../../core/money.dart';
 import '../../core/providers.dart';
+import '../../core/recurring.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/window_class.dart';
@@ -20,7 +23,7 @@ import 'plan_figures.dart';
 
 /// The tools behind the Plan page. [PlanEntry.section] picks the live figure a
 /// ready tile shows.
-enum PlanSection { accounts, budgets, cards }
+enum PlanSection { accounts, budgets, cards, recurring }
 
 /// One tool on the Plan page. A section with no [route] yet is shown under
 /// "Soon" and does nothing; the ticket that builds the screen adds its route
@@ -77,6 +80,14 @@ const planGroups = [
       color: RowColors.indigo,
       route: '/plan/credit-cards',
     ),
+    PlanEntry(
+      section: PlanSection.recurring,
+      title: 'Bills and recurring',
+      subtitle: 'Rent, subscriptions and salary that repeat',
+      icon: LucideIcons.calendarClock,
+      color: RowColors.amber,
+      route: '/plan/recurring',
+    ),
   ]),
 ];
 
@@ -96,6 +107,7 @@ class PlanScreen extends ConsumerWidget {
     ref.invalidate(budgetsProvider);
     ref.invalidate(accountsProvider);
     ref.invalidate(creditSummaryProvider);
+    ref.invalidate(recurringProvider);
     await Future.wait([
       ref.read(budgetsProvider(_thisMonth()).future).then<void>((_) {}).catchError((_) {}),
       ref.read(accountsProvider.future).then<void>((_) {}).catchError((_) {}),
@@ -456,8 +468,23 @@ class _Tile extends ConsumerWidget {
           ),
           false,
         );
-      default:
-        return (const _Live(), false);
+      case PlanSection.recurring:
+        final r = ref.watch(recurringProvider);
+        if (r.isLoading && !r.hasValue) return (null, true);
+        if (!r.hasValue || r.requireValue.isEmpty) return (const _Live(), false);
+        final today = localDateOf(DateTime.now());
+        final due = dueNowCount(r.requireValue, today);
+        final soonest = soonestDue(r.requireValue);
+        if (due == 0 && soonest == null) return (const _Live(caption: 'nothing scheduled'), false);
+        return (
+          _Live(
+            figureText: due > 0 ? '$due' : null,
+            caption: due > 0 ? 'due now' : 'next due ${shortDate(soonest!, today: today)}',
+            tone: due > 0 ? c.amber : null,
+            spoken: due > 0 ? '$due due now' : 'next due ${shortDate(soonest!, today: today)}',
+          ),
+          false,
+        );
     }
   }
 

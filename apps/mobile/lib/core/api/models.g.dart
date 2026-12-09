@@ -392,6 +392,8 @@ _Settings _$SettingsFromJson(Map<String, dynamic> json) => _Settings(
   timezone: json['timezone'] as String? ?? 'Asia/Kolkata',
   weekStartsOn: (json['weekStartsOn'] as num?)?.toInt() ?? 1,
   currencyLocked: json['currencyLocked'] as bool? ?? false,
+  dailyLimit: (json['dailyLimit'] as num?)?.toInt(),
+  weeklyLimit: (json['weeklyLimit'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$SettingsToJson(_Settings instance) => <String, dynamic>{
@@ -399,6 +401,8 @@ Map<String, dynamic> _$SettingsToJson(_Settings instance) => <String, dynamic>{
   'timezone': instance.timezone,
   'weekStartsOn': instance.weekStartsOn,
   'currencyLocked': instance.currencyLocked,
+  'dailyLimit': instance.dailyLimit,
+  'weeklyLimit': instance.weeklyLimit,
 };
 
 _MonthlyStats _$MonthlyStatsFromJson(Map<String, dynamic> json) =>

@@ -1,0 +1,27 @@
+info:
+  name: Set up: find Rent or Housing
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/categories"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with a spending category", function () {
+          const c = res.body.categories.find(function (x) { return x.kind === "expense"; });
+          bru.setVar("recCategoryId", c.id);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Set up: find a spending category

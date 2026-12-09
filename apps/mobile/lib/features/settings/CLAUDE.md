@@ -20,7 +20,8 @@ Purpose: Profile (route `/settings`, opened by the avatar at the end of every ta
 - battery_screen.dart: OEM-specific keep-alive steps (`/settings/battery`).
 - check_capture_screen.dart: Check capture self-test (`/settings/check`); `computeCaptureChecks` is pure and tested. A clean pass sets `captureCheckedProvider`, which ticks the Home checklist.
 
-- preference_rows.dart: `preferenceRows(context, ref)`, the Preferences rows backed by Trace settings: Currency (a pick sheet; fixed with a reason once `currencyLocked`), Time zone (a pick sheet over the common IANA zones plus the saved one) and Week starts on (Monday, Sunday, Saturday); each saves with `PATCH /api/settings` through `settingsProvider`.
+- preference_rows.dart: `preferenceRows(context, ref)`, the Preferences rows backed by Trace settings: Currency (a pick sheet; fixed with a reason once `currencyLocked`), Time zone (a pick sheet over the common IANA zones plus the saved one) and Week starts on (Monday, Sunday, Saturday); each saves with `PATCH /api/settings` through `settingsProvider`. Also Daily limit and Weekly limit rows (amount or "Not set") that open `SpendLimitSheet`; an empty field clears the limit (`null`), a typed one must be a positive amount.
+- spend_limit_sheet.dart: `showSpendLimitSheet`, `SpendLimitSheet`: the big amount field (`HeroAmountField`), Save or Remove limit on a `ProgressButton`, server errors shown inline. Saving refreshes Home and the weekly review.
 
 - categories_screen.dart: `CategoriesScreen` (`/settings/categories`, from the Preferences group: Spending and Income lists of Trace categories, a plus button, a folded Archived categories row) and `showCategorySheet` / `CategoryForm` (name, kind on add, icon and colour pickers, Archive or Restore; a category cannot be deleted). Writes go through `CategoriesApi` (`lib/core/api/categories_api.dart`) with an app-made UUIDv7 id on create.
 

@@ -1,0 +1,38 @@
+info:
+  name: Weekly review
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/insights/weekly"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with the week's numbers", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.from).to.match(/^\d{4}-\d{2}-\d{2}$/);
+          expect(res.body.spent).to.be.a("number");
+          expect(res.body.topCategories.length).to.be.at.most(5);
+          expect(res.body.biggest.length).to.be.at.most(3);
+          expect(res.body.budgetsNearLimit).to.be.an("array");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Weekly review
+
+  `GET /api/insights/weekly` is the running week (from your week start). Add
+  `?week=2026-12-07` for the week that date falls in. Returns `from`, `to`
+  (today while the week runs), `spent`, `income`, `previousSpent` (the week
+  before, same number of days), up to 5 `topCategories`, the 3 `biggest`
+  payments, `daysOverLimit` (null with no daily limit) and `budgetsNearLimit`.
+  400 for a bad date or a week that has not started, 401 when signed out.

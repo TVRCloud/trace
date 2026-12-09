@@ -1,6 +1,7 @@
 import { newId } from "@trace/shared";
 import { ACCOUNT_COLORS, ACCOUNT_TYPES } from "@trace/shared/accounts";
 import { CATEGORY_ICONS, CATEGORY_KINDS } from "@trace/shared/categories";
+import { RECURRING_UNITS } from "@trace/shared/recurring";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { sql } from "drizzle-orm";
 import {
@@ -51,6 +52,9 @@ export const userSettings = sqliteTable("user_settings", {
   baseCurrency: text("base_currency").notNull().default("INR"),
   timezone: text("timezone").notNull().default("Asia/Kolkata"),
   weekStartsOn: integer("week_starts_on").notNull().default(1),
+  // Optional spend limits in minor units (issue #42); null means none.
+  dailyLimit: integer("daily_limit"),
+  weeklyLimit: integer("weekly_limit"),
   updatedAt: integer("updated_at")
     .notNull()
     .$defaultFn(() => Date.now())
@@ -153,9 +157,14 @@ export const transactions = sqliteTable(
     reviewStatus: text("review_status", { enum: REVIEW_STATUSES }),
     /** The capture this row came from. */
     captureId: text("capture_id"),
+    /** The recurring series this row was posted from, and which occurrence (ADR 0029). Both null for other rows. */
+    recurringId: text("recurring_id"),
+    recurringDate: text("recurring_date"),
     ...timestamps,
   },
   (t) => [
+    // One row per occurrence: a retry or a second cron run cannot post the same bill twice.
+    uniqueIndex("transactions_recurring_uq").on(t.recurringId, t.recurringDate).where(sql`recurring_id is not null`),
     // Lists page by keyset on (local_date, occurred_at, id), newest first: no OFFSET, no total count.
     index("transactions_user_date_idx").on(t.userId, t.deletedAt, t.localDate, t.occurredAt, t.id),
     index("transactions_user_account_idx").on(t.userId, t.accountId, t.localDate),
@@ -171,6 +180,47 @@ export const transactions = sqliteTable(
         or (${t.type} <> 'transfer' and ${t.toAccountId} is null and ${t.categoryId} is not null)`,
     ),
     check("transactions_local_date_check", sql`${t.localDate} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`),
+  ],
+);
+
+export const recurringSeries = sqliteTable(
+  "recurring_series",
+  {
+    id: id(),
+    userId: userId(),
+    type: text("type", { enum: TRANSACTION_TYPES }).notNull(),
+    amount: integer("amount").notNull(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id),
+    toAccountId: text("to_account_id").references(() => accounts.id),
+    categoryId: text("category_id").references(() => categories.id),
+    payee: text("payee"),
+    note: text("note"),
+    /** Every `every` days, weeks, months or years, counted from `start_date` (ADR 0029). */
+    every: integer("every").notNull().default(1),
+    unit: text("unit", { enum: RECURRING_UNITS }).notNull(),
+    startDate: text("start_date").notNull(),
+    endDate: text("end_date"),
+    /** Which occurrence is next (0 is `start_date`) and its date; null once the series has ended. */
+    nextIndex: integer("next_index").notNull().default(0),
+    nextDue: text("next_due"),
+    /** Post it by itself when due; off means it waits as "Due" for a tap. */
+    autoPost: integer("auto_post", { mode: "boolean" }).notNull().default(false),
+    pausedAt: integer("paused_at"),
+    ...timestamps,
+  },
+  (t) => [
+    index("recurring_user_due_idx").on(t.userId, t.deletedAt, t.nextDue),
+    index("recurring_auto_due_idx").on(t.nextDue).where(sql`auto_post = 1 and paused_at is null and deleted_at is null`),
+    check("recurring_amount_check", sql`${t.amount} > 0`),
+    check("recurring_every_check", sql`${t.every} between 1 and 365`),
+    check("recurring_next_due_check", sql`${t.nextDue} is null or ${t.nextDue} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`),
+    check(
+      "recurring_shape_check",
+      sql`(${t.type} = 'transfer' and ${t.toAccountId} is not null and ${t.toAccountId} <> ${t.accountId} and ${t.categoryId} is null)
+        or (${t.type} <> 'transfer' and ${t.toAccountId} is null and ${t.categoryId} is not null)`,
+    ),
   ],
 );
 

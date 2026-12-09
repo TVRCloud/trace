@@ -43,6 +43,7 @@ Sign-up works the same from web and mobile: both call Better Auth's email and pa
 | base_currency | text, default `INR` | ISO 4217 code. Locked once money data exists (rule carried from old app) |
 | timezone | text, default `Asia/Kolkata` | IANA zone; decides `local_date` and where a day starts |
 | week_starts_on | integer, default `1` | 0 Sunday to 6 Saturday |
+| daily_limit, weekly_limit | integer, nullable | Optional spend limits in minor units (issue #42, migration 0009). Null means none |
 | updated_at | integer ms | |
 
 Created with these defaults at sign-up, together with the default categories (`lib/user-setup.ts`); people who signed up earlier get them on their first read. `base_currency` can't change once an account has a balance or any transaction exists.
@@ -156,6 +157,23 @@ Indexes:
 - `(user_id, to_account_id)` for incoming transfers
 - `(user_id, category_id, local_date)` for category totals and budgets
 - `(user_id, updated_at)` for sync
+- unique `(recurring_id, recurring_date)` where `recurring_id` is not null: one row per posted occurrence of a series
+
+`recurring_id` and `recurring_date` (migration 0010, null for other rows) say which series and which occurrence a row was posted from (ADR 0029).
+
+### `recurring_series`
+
+A rule that repeats (issue #41, ADR 0029): the same shape as a transaction (`type`, `amount`, `account_id`, `to_account_id`, `category_id`, `payee`, `note`, with the same shape check) plus the schedule.
+
+| Column | Type | Notes |
+|---|---|---|
+| every, unit | integer 1 to 365, `day`/`week`/`month`/`year` | Repeat every N units, counted from `start_date` (a monthly series started on the 31st lands on the last day of shorter months) |
+| start_date, end_date | text YYYY-MM-DD, end nullable | Occurrence 0 is the start date |
+| next_index, next_due | integer, text nullable | The next occurrence and its date; `next_due` is null once the series has ended |
+| auto_post | integer bool, default 0 | The cron posts it by itself; off waits as "Due" for a tap |
+| paused_at | integer ms, nullable | Paused series are not posted |
+
+Indexes: `(user_id, deleted_at, next_due)`; a partial index on `next_due` for auto-post, unpaused, live series (the cron's read).
 
 ### `budgets`
 

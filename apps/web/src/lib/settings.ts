@@ -20,7 +20,7 @@ export const settingsQuery = queryOptions({
 });
 
 /** Settings to use before the real ones arrive. */
-export const FALLBACK_SETTINGS: Settings = { ...DEFAULT_SETTINGS, currencyLocked: true };
+export const FALLBACK_SETTINGS: Settings = { ...DEFAULT_SETTINGS, dailyLimit: null, weeklyLimit: null, currencyLocked: true };
 
 export async function saveSettings(input: UpdateSettingsInput): Promise<Settings> {
   const res = await api.api.settings.$patch({ json: input });

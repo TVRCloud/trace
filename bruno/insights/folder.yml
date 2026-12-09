@@ -1,0 +1,9 @@
+info:
+  name: insights
+  type: folder
+  seq: 14
+
+docs: |-
+  # insights
+
+  Read-only summaries worked out from your transactions (issue #42, ADR 0029). Run signed in.

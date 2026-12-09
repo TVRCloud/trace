@@ -1,0 +1,315 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:trace_money/core/api/api_error.dart';
+import 'package:trace_money/core/api/overview_api.dart';
+import 'package:trace_money/core/api/weekly_review_api.dart';
+import 'package:trace_money/core/providers.dart';
+import 'package:trace_money/core/weekly_review.dart';
+import 'package:trace_money/features/home/spend_limit_card.dart';
+import 'package:trace_money/features/weekly_review/weekly_review_screen.dart';
+import 'package:trace_money/shared/widgets.dart' show Skeleton;
+
+import 'helpers/fake_native.dart';
+import 'helpers/fixtures.dart';
+import 'helpers/harness.dart';
+
+Map<String, dynamic> weeklyJson({
+  bool running = false,
+  int spent = 120000,
+  int previous = 150000,
+  int? daysOver = 2,
+  bool near = true,
+  bool empty = false,
+}) => {
+  'from': '2026-11-02',
+  'to': '2026-11-08',
+  'running': running,
+  'spent': empty ? 0 : spent,
+  'income': empty ? 0 : 500000,
+  'previousSpent': previous,
+  'topCategories': empty
+      ? []
+      : [
+          {'categoryId': 'cat-food', 'spent': 80000},
+          {'categoryId': null, 'spent': 40000},
+        ],
+  'biggest': empty
+      ? []
+      : [
+          {
+            'id': 't1',
+            'payee': 'Swiggy',
+            'categoryId': 'cat-food',
+            'amount': 60000,
+            'localDate': '2026-11-03',
+          },
+        ],
+  'daysOverLimit': daysOver,
+  'budgetsNearLimit': near
+      ? [
+          {
+            'categoryId': 'cat-food',
+            'spent': 90000,
+            'limit': 100000,
+            'over': false,
+          },
+        ]
+      : [],
+};
+
+class _Hidden extends BalanceHidden {
+  @override
+  bool build() => true;
+}
+
+void main() {
+  group('models', () {
+    test('weekly review parses every part', () {
+      final r = WeeklyReview.fromJson(weeklyJson());
+      expect(r.from, '2026-11-02');
+      expect(r.spent, 120000);
+      expect(r.topCategories.last.categoryId, isNull);
+      expect(r.biggest.single.payee, 'Swiggy');
+      expect(r.daysOverLimit, 2);
+      expect(r.budgetsNearLimit.single.over, isFalse);
+      expect(r.isEmpty, isFalse);
+      expect(
+        WeeklyReview.fromJson(weeklyJson(daysOver: null)).daysOverLimit,
+        isNull,
+      );
+      expect(WeeklyReview.fromJson(weeklyJson(empty: true)).isEmpty, isTrue);
+    });
+
+    test('a bad body is BAD_RESPONSE', () {
+      expect(
+        () => WeeklyReview.fromJson({'spent': 1}),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('overview limits: object or null, left negative when over', () {
+      final base = overviewJson();
+      final none = Overview.fromJson({
+        ...base,
+        'limits': {'daily': null, 'weekly': null},
+      });
+      expect(none.limits.any, isFalse);
+      final o = Overview.fromJson({
+        ...base,
+        'limits': {
+          'daily': {'limit': 100000, 'spent': 130000, 'left': -30000},
+          'weekly': null,
+        },
+      });
+      expect(o.limits.daily!.over, isTrue);
+      expect(o.limits.daily!.used, 1.0);
+      expect(o.limits.weekly, isNull);
+      expect(Overview.fromJson(base).limits.any, isFalse);
+    });
+
+    test('week helpers', () {
+      expect(shiftWeek('2026-11-02', -1), '2026-10-26');
+      expect(shiftWeek('2026-12-28', 1), '2027-01-04');
+      expect(weekRangeLabel('2026-11-02', '2026-11-08'), '2 Nov to 8 Nov');
+      String m(int p) => '$p';
+      final r = WeeklyReview.fromJson(weeklyJson());
+      expect(weekChangeText(r, money: m), '30000 less than the week before');
+      expect(
+        weekChangeText(
+          WeeklyReview.fromJson(weeklyJson(running: true, spent: 200000)),
+          money: m,
+        ),
+        '50000 more than the week before so far',
+      );
+      expect(
+        weekChangeText(
+          WeeklyReview.fromJson(weeklyJson(previous: 120000)),
+          money: m,
+        ),
+        'Same as the week before',
+      );
+    });
+  });
+
+  group('screen', () {
+    Future<void> pump(
+      WidgetTester tester,
+      Future<WeeklyReview> Function(String? week) load, {
+      bool hidden = false,
+      double scale = 1,
+    }) async {
+      usePhone(tester);
+      await tester.pumpWidget(
+        harness(
+          screen: const WeeklyReviewScreen(),
+          brightness: Brightness.light,
+          textScale: scale,
+          native: FakeNative(),
+          extra: [
+            weeklyReviewProvider.overrideWith((ref, week) => load(week)),
+            if (hidden) balanceHiddenProvider.overrideWith(_Hidden.new),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the week, change in words and every section', (
+      tester,
+    ) async {
+      await pump(tester, (_) async => WeeklyReview.fromJson(weeklyJson()));
+      expect(find.text('2 Nov to 8 Nov'), findsOneWidget);
+      expect(find.textContaining('less than the week before'), findsOneWidget);
+      expect(find.text('Top categories'), findsOneWidget);
+      expect(find.text('Swiggy'), findsOneWidget);
+      expect(find.text('Days over your daily limit'), findsOneWidget);
+      expect(find.text('Budgets close to the limit'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('limit and budget sections hide when they have nothing', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        (_) async =>
+            WeeklyReview.fromJson(weeklyJson(daysOver: null, near: false)),
+      );
+      expect(find.text('Days over your daily limit'), findsNothing);
+      expect(find.text('Budgets close to the limit'), findsNothing);
+    });
+
+    testWidgets('a running week says so far and cannot go forward', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        (_) async => WeeklyReview.fromJson(weeklyJson(running: true)),
+      );
+      expect(find.textContaining('so far'), findsWidgets);
+      final next = tester.widget<IconButton>(
+        find.widgetWithIcon(IconButton, Icons.chevron_right_rounded),
+      );
+      expect(next.onPressed, isNull);
+    });
+
+    testWidgets('previous week asks for the week before', (tester) async {
+      final asked = <String?>[];
+      await pump(tester, (w) async {
+        asked.add(w);
+        return WeeklyReview.fromJson(weeklyJson());
+      });
+      await tester.tap(find.byTooltip('Previous week'));
+      await tester.pumpAndSettle();
+      expect(asked, [null, '2026-10-26']);
+    });
+
+    testWidgets('hidden balance masks the amounts', (tester) async {
+      await pump(
+        tester,
+        (_) async => WeeklyReview.fromJson(weeklyJson()),
+        hidden: true,
+      );
+      expect(find.textContaining('1,200'), findsNothing);
+      expect(find.textContaining('••••'), findsWidgets);
+    });
+
+    testWidgets('loading shows skeletons', (tester) async {
+      usePhone(tester);
+      final c = Completer<WeeklyReview>();
+      await tester.pumpWidget(
+        harness(
+          screen: const WeeklyReviewScreen(),
+          brightness: Brightness.light,
+          native: FakeNative(),
+          extra: [weeklyReviewProvider.overrideWith((ref, week) => c.future)],
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(Skeleton), findsWidgets);
+      c.complete(WeeklyReview.fromJson(weeklyJson()));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an error offers Try again, which loads again', (tester) async {
+      var calls = 0;
+      await pump(tester, (_) async {
+        calls++;
+        if (calls == 1) throw const ApiException(code: 'NETWORK', message: '');
+        return WeeklyReview.fromJson(weeklyJson());
+      });
+      expect(find.text('Try again'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Top categories'), findsOneWidget);
+    });
+
+    testWidgets('an empty week says so', (tester) async {
+      await pump(
+        tester,
+        (_) async => WeeklyReview.fromJson(
+          weeklyJson(empty: true, daysOver: null, near: false),
+        ),
+      );
+      expect(find.text('Nothing this week'), findsOneWidget);
+    });
+
+    testWidgets('survives 200% text', (tester) async {
+      await pump(
+        tester,
+        (_) async => WeeklyReview.fromJson(weeklyJson()),
+        scale: 2,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('spend limit card', () {
+    Future<void> pumpCard(
+      WidgetTester tester,
+      OverviewLimits l, {
+      bool hidden = false,
+      double scale = 1,
+    }) async {
+      usePhone(tester);
+      await tester.pumpWidget(
+        harness(
+          screen: Scaffold(
+            body: SpendLimitCard(limits: l, hidden: hidden),
+          ),
+          brightness: Brightness.dark,
+          textScale: scale,
+          native: FakeNative(),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('left and over, hidden, 200% text', (tester) async {
+      const l = OverviewLimits(
+        daily: SpendLimit(limit: 100000, spent: 130000, left: -30000),
+        weekly: SpendLimit(limit: 500000, spent: 100000, left: 400000),
+      );
+      await pumpCard(tester, l);
+      expect(find.text('₹300 over'), findsOneWidget);
+      expect(find.text('₹4,000 left'), findsOneWidget);
+      await pumpCard(tester, l, hidden: true);
+      expect(find.textContaining('300'), findsNothing);
+      await pumpCard(tester, l, scale: 2);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a single limit shows one row', (tester) async {
+      await pumpCard(
+        tester,
+        const OverviewLimits(
+          weekly: SpendLimit(limit: 500000, spent: 0, left: 500000),
+        ),
+      );
+      expect(find.text('Today'), findsNothing);
+      expect(find.text('This week'), findsOneWidget);
+    });
+  });
+}

@@ -1,0 +1,26 @@
+info:
+  name: Delete it
+  type: http
+  seq: 8
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/recurring/{{recId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("204 deleted", function () { expect(res.status).to.equal(204); });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Delete it
+  
+  Soft delete; transactions it already added stay.

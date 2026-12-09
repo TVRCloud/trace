@@ -5,7 +5,9 @@ import 'package:trace_money/core/api/budgets_api.dart';
 import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/budgets.dart';
 import 'package:trace_money/core/credit_cards.dart';
+import 'package:trace_money/core/api/recurring_api.dart';
 import 'package:trace_money/core/providers.dart';
+import 'package:trace_money/core/recurring.dart';
 import 'package:trace_money/features/plan/plan_figures.dart';
 import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/shared/widgets.dart' show Skeleton;
@@ -43,6 +45,7 @@ Widget plan({
   Future<List<Budget>>? budgets,
   Future<List<Account>>? accounts,
   Future<CreditSummary>? cards,
+  Future<List<RecurringSeries>>? recurring,
   Brightness brightness = Brightness.light,
   double scale = 1,
   bool hidden = false,
@@ -62,6 +65,9 @@ Widget plan({
     ),
     creditSummaryProvider.overrideWith(
       (ref) => cards ?? Future.value(_noCards),
+    ),
+    recurringProvider.overrideWith(
+      (ref) => recurring ?? Future.value(<RecurringSeries>[]),
     ),
     if (hidden) balanceHiddenProvider.overrideWith(() => _Hidden()),
   ],
@@ -108,7 +114,7 @@ void main() {
 
   group('Plan tab', () {
     testWidgets(
-      'lists the three tiles, each with its route, and no Soon rows',
+      'lists the four tiles, each with its route, and no Soon rows',
       (tester) async {
         usePhone(tester, logical: const Size(360, 1800));
         await tester.pumpWidget(plan());
@@ -118,6 +124,7 @@ void main() {
           'Accounts',
           'Budgets',
           'Credit cards',
+          'Bills and recurring',
         ]);
         for (final e in entries) {
           expect(find.text(e.title), findsOneWidget, reason: e.title);
@@ -129,8 +136,37 @@ void main() {
         expect(route('Accounts'), '/accounts');
         expect(route('Credit cards'), '/plan/credit-cards');
         expect(route('Budgets'), '/plan/budgets');
+        expect(route('Bills and recurring'), '/plan/recurring');
       },
     );
+
+    testWidgets('the Bills and recurring tile shows how many are due now', (
+      tester,
+    ) async {
+      usePhone(tester, logical: const Size(360, 1800));
+      final today = DateTime.now();
+      String d(int add) {
+        final x = DateTime(today.year, today.month, today.day + add);
+        return '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
+      }
+
+      RecurringSeries s(String id, String next) => RecurringSeries.fromJson({
+        'id': id,
+        'type': 'expense',
+        'amount': 1000,
+        'accountId': 'a',
+        'every': 1,
+        'unit': 'month',
+        'startDate': '2026-01-01',
+        'nextDue': next,
+      });
+      await tester.pumpWidget(
+        plan(recurring: Future.value([s('a', d(-1)), s('b', d(0)), s('c', d(5))])),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('due now'), findsOneWidget);
+      expect(find.text('2'), findsWidgets);
+    });
 
     testWidgets(
       'leads with what is left to spend, and the tiles carry live figures',

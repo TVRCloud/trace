@@ -1,0 +1,27 @@
+# Recurring (Bills and recurring)
+Purpose: a pushed page (`/plan/recurring`, from the Plan tile and Overview's "Due this week" See all): every bill, subscription, salary or transfer that repeats (issue #41, ADR 0029). Groups Due now (Add and Skip), Coming up, Paused, Ended; a + in the top bar adds one; opening a row edits it.
+
+## Files
+- recurring_screen.dart: `RecurringScreen` (`DetailScaffold`): the four groups as `GroupedSection`s of `RecurringRow`, skeleton while loading, an empty card with "Add one", an error with Try again. Pull to refresh reloads. Hide balance masks amounts.
+- recurring_row.dart: `RecurringRow` (category token or a swap icon for a move, name, "Every month · next 1 Jan", "Adds itself" or "Waits for you", amount; Add and Skip under a due row; `compact` drops the mode line for Home), `seriesName` (payee, else note, else category name, else "Transfer"), `autoPostLabel`.
+- recurring_sheet.dart: `showRecurringSheet`, `RecurringSheet` (new and edit): Spent / Received / Moved (`KindSwitch`), the amount (`HeroAmountField`), account and To account rows (`showAccountPicker`), the category grid (`CategoryGrid`) for spent and received, payee, "Repeats every N" with day / week / month / year pills, Starts and Ends date rows (`pickRecurringDate`; Ends can be cleared), the "Add it by itself when due" switch (default off) and, when editing, Pause or Resume and Delete (asks first, no undo).
+- recurring_actions.dart: `addSeriesNow` (post the next occurrence, then refresh accounts, Home, Activity and the list) and `skipSeriesOnce` (a plain snackbar, no Undo: a skip leaves no record). Shared with Home's card.
+
+## Talks to
+- `recurringProvider` and `recurringApiProvider` (`lib/core/recurring.dart`); `lib/core/api/recurring_api.dart` (`RecurringSeries`, `RecurringApi`, `RecurringGroups`, `dueThisWeek`, `dueNowCount`, `soonestDue`, `scheduleLine`, `fieldIssues`).
+- API: `GET` and `POST /api/recurring` (the app makes the id), `PATCH` and `DELETE /api/recurring/{id}`, `POST /api/recurring/{id}/post`, `POST /api/recurring/{id}/skip` (`apps/api/src/modules/recurring/`).
+- `categoriesProvider`, `accountsProvider`, `balanceHiddenProvider`. Reuses `KindSwitch` and `CategoryGrid` from `features/activity/txn_sheet_parts.dart`, `LedgerToken` from `ledger_row.dart`, `refreshLedger` from `add_transaction_sheet.dart`.
+- Realtime: `transactions` events invalidate `recurringProvider` (`realtime_dispatcher.dart`).
+
+## Rules and gotchas
+- Amounts are paise. "Today" is the phone's local day (`localDateOf`); the server judges "due" in the person's time zone, so around midnight the two can differ by a day until the next refresh.
+- Due means `nextDue <= today` and not paused; ended means `nextDue` is null (ended wins over paused). A series that adds itself (`autoPost`) is still listed as due until the cron posts it.
+- An edit sends only the changed fields; a schedule change restarts the series from the next date on or after today (server rule). Nothing changed closes the sheet without a request.
+- The sheet checks what the web checks (amount above 0, category for spent and received, a different To account for a move, every 1 to 365, end not before start); server `issues` (`{path, message}`) show under their field by name.
+- Add posts an occurrence that may already exist: the server answers `transaction: null` and the snackbar says it was already added.
+- Delete is soft on the server and not undoable here (the confirm says so). What a series already added stays.
+- The new series' id is made once per sheet so a retry cannot add two.
+
+## Tests
+- `test/recurring_test.dart` (model, grouping and due logic, API calls, provider refresh, screen states at 1x and 2x text in both themes, Add and Skip, hidden amounts, Home card, sheet validation and saving), `test/plan_test.dart` (the Plan tile).
+- `docs/qa-matrix.md` row 275.

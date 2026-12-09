@@ -18,9 +18,11 @@ import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
+import { Route as AppRecurringRouteImport } from './routes/_app/recurring'
 import { Route as AppReviewRouteImport } from './routes/_app/review'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
+import { Route as AppWeeklyReviewRouteImport } from './routes/_app/weekly-review'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AppIndexRouteImport } from './routes/app/index'
@@ -74,6 +76,11 @@ const AppPlanRoute = AppPlanRouteImport.update({
   path: '/plan',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRecurringRoute = AppRecurringRouteImport.update({
+  id: '/recurring',
+  path: '/recurring',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppReviewRoute = AppReviewRouteImport.update({
   id: '/review',
   path: '/review',
@@ -87,6 +94,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
 const AppTransactionsRoute = AppTransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWeeklyReviewRoute = AppWeeklyReviewRouteImport.update({
+  id: '/weekly-review',
+  path: '/weekly-review',
   getParentRoute: () => AppRoute,
 } as any)
 const AuthSignInRoute = AuthSignInRouteImport.update({
@@ -143,9 +155,11 @@ export interface FileRoutesByFullPath {
   '/categories': typeof AppCategoriesRoute
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
+  '/recurring': typeof AppRecurringRoute
   '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/transactions': typeof AppTransactionsRoute
+  '/weekly-review': typeof AppWeeklyReviewRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/app/': typeof AppIndexRoute
@@ -163,9 +177,11 @@ export interface FileRoutesByTo {
   '/categories': typeof AppCategoriesRoute
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
+  '/recurring': typeof AppRecurringRoute
   '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/transactions': typeof AppTransactionsRoute
+  '/weekly-review': typeof AppWeeklyReviewRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/app': typeof AppIndexRoute
@@ -187,9 +203,11 @@ export interface FileRoutesById {
   '/_app/categories': typeof AppCategoriesRoute
   '/_app/overview': typeof AppOverviewRoute
   '/_app/plan': typeof AppPlanRoute
+  '/_app/recurring': typeof AppRecurringRoute
   '/_app/review': typeof AppReviewRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/transactions': typeof AppTransactionsRoute
+  '/_app/weekly-review': typeof AppWeeklyReviewRoute
   '/_auth/sign-in': typeof AuthSignInRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/app/': typeof AppIndexRoute
@@ -210,9 +228,11 @@ export interface FileRouteTypes {
     | '/categories'
     | '/overview'
     | '/plan'
+    | '/recurring'
     | '/review'
     | '/settings'
     | '/transactions'
+    | '/weekly-review'
     | '/sign-in'
     | '/sign-up'
     | '/app/'
@@ -230,9 +250,11 @@ export interface FileRouteTypes {
     | '/categories'
     | '/overview'
     | '/plan'
+    | '/recurring'
     | '/review'
     | '/settings'
     | '/transactions'
+    | '/weekly-review'
     | '/sign-in'
     | '/sign-up'
     | '/app'
@@ -253,9 +275,11 @@ export interface FileRouteTypes {
     | '/_app/categories'
     | '/_app/overview'
     | '/_app/plan'
+    | '/_app/recurring'
     | '/_app/review'
     | '/_app/settings'
     | '/_app/transactions'
+    | '/_app/weekly-review'
     | '/_auth/sign-in'
     | '/_auth/sign-up'
     | '/app/'
@@ -341,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPlanRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/recurring': {
+      id: '/_app/recurring'
+      path: '/recurring'
+      fullPath: '/recurring'
+      preLoaderRoute: typeof AppRecurringRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/review': {
       id: '/_app/review'
       path: '/review'
@@ -360,6 +391,13 @@ declare module '@tanstack/react-router' {
       path: '/transactions'
       fullPath: '/transactions'
       preLoaderRoute: typeof AppTransactionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/weekly-review': {
+      id: '/_app/weekly-review'
+      path: '/weekly-review'
+      fullPath: '/weekly-review'
+      preLoaderRoute: typeof AppWeeklyReviewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_auth/sign-in': {
@@ -451,9 +489,11 @@ interface AppRouteChildren {
   AppCategoriesRoute: typeof AppCategoriesRoute
   AppOverviewRoute: typeof AppOverviewRoute
   AppPlanRoute: typeof AppPlanRoute
+  AppRecurringRoute: typeof AppRecurringRoute
   AppReviewRoute: typeof AppReviewRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
+  AppWeeklyReviewRoute: typeof AppWeeklyReviewRoute
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
   AppAccountsIndexRoute: typeof AppAccountsIndexRoute
 }
@@ -463,9 +503,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppCategoriesRoute: AppCategoriesRoute,
   AppOverviewRoute: AppOverviewRoute,
   AppPlanRoute: AppPlanRoute,
+  AppRecurringRoute: AppRecurringRoute,
   AppReviewRoute: AppReviewRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTransactionsRoute: AppTransactionsRoute,
+  AppWeeklyReviewRoute: AppWeeklyReviewRoute,
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
   AppAccountsIndexRoute: AppAccountsIndexRoute,
 }

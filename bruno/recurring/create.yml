@@ -1,0 +1,50 @@
+info:
+  name: Add a series
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/recurring"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{recId}}",
+        "type": "expense",
+        "amount": 1500000,
+        "accountId": "{{recAccountId}}",
+        "categoryId": "{{recCategoryId}}",
+        "payee": "Rent",
+        "unit": "month",
+        "every": 1,
+        "startDate": "2020-01-01"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("recId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("201, auto-post off, next due is not in the past", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body).to.include({ amount: 1500000, every: 1, unit: "month", autoPost: false, paused: false });
+          expect(res.body.nextDue >= new Date().toISOString().slice(0, 10)).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Add a series
+  
+  `POST /api/recurring`: app-made `id`, `type`, `amount` (paise), `accountId`, `categoryId` (or `toAccountId` for a transfer), `payee`, `note`, `unit` (day, week, month, year), `every` (1 to 365, default 1), `startDate`, `endDate` (optional), `autoPost` (default false). A start in the past begins at the next date from today: it does not post what came before. Sending the same `id` again returns the same row (200).

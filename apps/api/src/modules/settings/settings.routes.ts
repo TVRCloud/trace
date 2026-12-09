@@ -14,6 +14,8 @@ const SettingsSchema = z
     baseCurrency: z.enum(CURRENCIES),
     timezone: z.string(),
     weekStartsOn: z.number(),
+    dailyLimit: z.number().nullable().openapi({ description: "Daily spend limit in paise, or null" }),
+    weeklyLimit: z.number().nullable().openapi({ description: "Weekly spend limit in paise, or null" }),
     currencyLocked: z.boolean().openapi({ description: "True once any money is in the app: the currency can't change" }),
   })
   .openapi("Settings");
@@ -30,7 +32,7 @@ const get = createRoute({
 const patch = createRoute({
   method: "patch",
   path: "/settings",
-  summary: "Change currency, time zone or week start",
+  summary: "Change currency, time zone, week start or the daily and weekly spend limits (null clears one)",
   request: { body: json(updateSettingsSchema) },
   responses: { 200: { description: "Saved", ...json(SettingsSchema) }, ...errorResponses(400, 401, 403, 409) },
 });

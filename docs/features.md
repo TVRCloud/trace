@@ -47,11 +47,11 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 | Feature | Status | Notes |
 |---|---|---|
 | Credit cards and statements | planned | Card details (limit, bill and due day) are done with Accounts (ADR 0024); this adds statements, dues, pay, rewards |
-| Recurring transactions and bills | planned | Own table for series (the old app mixed series into transaction rows) |
+| Recurring transactions and bills | done (needs a device check) | Issue #41, ADR 0029. Own table `recurring_series` (migration 0010); every N days, weeks, months or years from a start date, optional end, auto-post or wait as "Due". Posted occurrences are ordinary transactions tagged with the series and date (unique, so never twice). The 30-minute cron posts auto-post series (12 missed at most per run); `POST /api/recurring/{id}/post` and `/skip` for a tap. Web `/recurring` and Android "Bills and recurring" (Plan door), a "Due this week" card on Overview and Home with Add and Skip. Cron skips series whose account or category is deleted or archived; resuming a pause restarts from the next date |
 | Bill reminders | planned | |
 | Goals | planned | |
 | Sinking funds | planned | |
-| Daily and weekly spend limit | planned | |
+| Daily and weekly spend limit | done (needs a device check) | Issue #42, ADR 0029. Two optional limits in Settings (`dailyLimit`, `weeklyLimit`, paise, null clears; migration 0009). `GET /api/overview` returns `limits.daily` and `limits.weekly` with `limit`, `spent`, `left`. Web: Settings > Spend limits, an Overview card. Android: Settings rows and a Home card |
 | Loans and repayments | planned | |
 | Subscription detection | planned | Derived from transactions; store only the user's decision |
 
@@ -61,7 +61,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 |---|---|---|
 | Analytics and charts | planned | Recharts on web |
 | Net worth (holdings, manual assets, daily snapshots) | planned | |
-| Weekly review | planned | |
+| Weekly review | done (needs a device check) | Issue #42, ADR 0029. `GET /api/insights/weekly?week=`: spent, income, change from the week before, top 5 categories, 3 biggest payments, days over the daily limit, budgets near their limit. Worked out on request, never stored. Web `/weekly-review` and an Android screen, both with a week switcher |
 | Anomaly alerts | planned | |
 | Cash flow forecast | planned | |
 | Tax year summary | planned | |

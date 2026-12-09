@@ -86,6 +86,37 @@ class OverviewBudgets {
   final int spent;
 }
 
+/// One spend limit with what is spent against it. [left] is negative when over.
+class SpendLimit {
+  const SpendLimit({required this.limit, required this.spent, required this.left});
+
+  /// Null when the object is missing or not a limit.
+  static SpendLimit? tryParse(Object? json) {
+    if (json is! Map || json['limit'] is! num) return null;
+    final limit = _int(json['limit']);
+    final spent = _int(json['spent']);
+    return SpendLimit(limit: limit, spent: spent, left: json['left'] is num ? _int(json['left']) : limit - spent);
+  }
+
+  final int limit;
+  final int spent;
+  final int left;
+
+  bool get over => left < 0;
+
+  /// 0 to 1 of the limit used.
+  double get used => limit <= 0 ? 0 : (spent / limit).clamp(0.0, 1.0);
+}
+
+/// The daily and weekly spend limits; each null while it is not set.
+class OverviewLimits {
+  const OverviewLimits({this.daily, this.weekly});
+  final SpendLimit? daily;
+  final SpendLimit? weekly;
+
+  bool get any => daily != null || weekly != null;
+}
+
 class Overview {
   const Overview({
     required this.today,
@@ -95,6 +126,7 @@ class Overview {
     this.recent = const [],
     this.budgets = const OverviewBudgets(),
     this.reviewCount = 0,
+    this.limits = const OverviewLimits(),
   });
 
   factory Overview.fromJson(Object? json) {
@@ -106,6 +138,7 @@ class Overview {
     final cats = m['byCategory'];
     final recent = m['recent'];
     final b = m['budgets'];
+    final l = m['limits'];
     return Overview(
       today: today,
       week: OverviewPeriod.fromJson(m['week']),
@@ -124,6 +157,9 @@ class Overview {
           ? OverviewBudgets(count: _int(b['count']), limit: _int(b['limit']), spent: _int(b['spent']))
           : const OverviewBudgets(),
       reviewCount: _int(m['reviewCount']),
+      limits: l is Map
+          ? OverviewLimits(daily: SpendLimit.tryParse(l['daily']), weekly: SpendLimit.tryParse(l['weekly']))
+          : const OverviewLimits(),
     );
   }
 
@@ -139,6 +175,9 @@ class Overview {
 
   /// Captured payments to confirm plus messages that could not be matched.
   final int reviewCount;
+
+  /// The daily and weekly spend limits (issue #42); empty on an older server.
+  final OverviewLimits limits;
 }
 
 /// `GET /api/overview`.
