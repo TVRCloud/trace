@@ -59,11 +59,12 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
   const filtered = !!(q || type || accountId || categoryId || from);
 
   // The open row lives in the URL (?open=), so reload, back and a shared link keep it. A row that is not in the loaded
-  // pages yet (a link) is fetched on its own.
+  // pages (a link, or a filter that hides it) is fetched on its own.
   const gate = useUnsavedGate(!!openId);
   const open = (id: string | undefined) => void navigate({ search: (prev) => ({ ...prev, open: id }), replace: true });
   const loaded = items.find((t) => t.id === openId);
-  const single = useQuery({ ...transactionQuery(openId ?? ""), enabled: !!openId && !loaded });
+  // Fetched even when the row is in the list: a filter or search change replaces the loaded pages, and the open form must stay.
+  const single = useQuery({ ...transactionQuery(openId ?? ""), enabled: !!openId });
   const editing = loaded ?? (openId ? single.data : undefined);
 
   // Load the next page when the end of the list comes into view.

@@ -75,7 +75,8 @@ function AccountFormBody({
 }) {
   const account = state.mode === "edit" ? state.account : null;
   const all = useQuery(accountsQuery).data ?? [];
-  const initial = account ? accountFormFrom(account, all) : emptyAccountForm(state.mode === "create" ? state.type : "bank");
+  // Taken once: the accounts can change under an open form (another is archived), which must not look like an edit.
+  const [initial] = useState(() => (account ? accountFormFrom(account, all) : emptyAccountForm(state.mode === "create" ? state.type : "bank")));
   const [values, setValues] = useState<AccountFormValues>(initial);
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState<string>();

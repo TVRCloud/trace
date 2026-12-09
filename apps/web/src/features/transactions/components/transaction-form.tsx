@@ -47,10 +47,10 @@ export function TransactionForm({ transaction, onDone, onDirtyChange }: { transa
   const [values, setValues] = useState<TransactionFormValues>(() => (transaction ? transactionFormFrom(transaction) : emptyTransactionForm(fallback)));
   // Edits are "unsaved" until saved or closed; a new entry only once something is typed (its defaults do not count).
   const [initial] = useState(values);
-  useReportDirty(JSON.stringify(values) !== JSON.stringify(initial), onDirtyChange);
   const [errors, setErrors] = useState<TransactionFormErrors>({});
   const id = useRef(newId());
   const { create, update, remove } = useTransactionActions();
+  useReportDirty(JSON.stringify(values) !== JSON.stringify(initial) && !update.isSuccess, onDirtyChange);
   const pending = create.isPending || update.isPending;
   const accountId = values.accountId || fallback;
 
