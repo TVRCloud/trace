@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { DialogState } from "../components/account-dialog";
 import type { RowActions } from "../components/account-row-menu";
 import type { Confirm } from "../components/confirm-dialog";
+import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
 import { useAccountActions } from "./use-account-actions";
 
 /**
@@ -13,6 +14,8 @@ import { useAccountActions } from "./use-account-actions";
 export function useAccountControls(all: Account[]) {
   const actions = useAccountActions();
   const [dialog, setDialog] = useState<DialogState>(null);
+  // Opening another account (or a new one) over a form with unsaved edits asks first.
+  const gate = useUnsavedGate(!!dialog);
   const [confirm, setConfirm] = useState<Confirm>(null);
 
   const askDelete = (account: Account) =>
@@ -54,7 +57,7 @@ export function useAccountControls(all: Account[]) {
   };
 
   const rowActions: RowActions = {
-    edit: (account) => setDialog({ mode: "edit", account }),
+    edit: (account) => gate.ask(() => setDialog({ mode: "edit", account })),
     archive: actions.archive,
     restore: actions.restore,
     remove: askDelete,
@@ -63,10 +66,11 @@ export function useAccountControls(all: Account[]) {
 
   return {
     dialog,
+    gate,
     confirm,
     rowActions,
-    add: (type: AccountType = "bank") => setDialog({ mode: "create", type }),
-    edit: (account: Account) => setDialog({ mode: "edit", account }),
+    add: (type: AccountType = "bank") => gate.ask(() => setDialog({ mode: "create", type })),
+    edit: (account: Account) => gate.ask(() => setDialog({ mode: "edit", account })),
     closeDialog: () => setDialog(null),
     closeConfirm: () => setConfirm(null),
     askArchive,

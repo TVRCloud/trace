@@ -1,4 +1,4 @@
-import { infiniteQueryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { isApiErrorBody } from "@trace/shared";
 import type { CreateTransactionInput, ListTransactionsQuery, Transaction, TransactionPage, UpdateTransactionInput } from "@trace/shared/transactions";
 import { api } from "@/lib/api-client";
@@ -42,6 +42,13 @@ export const transactionsQuery = (filters: TransactionFilters = {}, limit = 30) 
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
+/** One transaction by id (a link that opens one that is not in the loaded pages yet). */
+export const transactionQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["transaction", id],
+    queryFn: async () => ok<Transaction>(await api.api.transactions[":id"].$get({ param: { id } })),
+  });
+
 export async function createTransaction(input: CreateTransactionInput) {
   return ok<Transaction>(await api.api.transactions.$post({ json: input }));
 }
@@ -59,7 +66,7 @@ export async function restoreTransaction(id: string) {
 }
 
 /** Everything a transaction change can move: lists, balances, totals, budgets. */
-export const MONEY_KEYS = [["transactions"], ["accounts"], ["overview"], ["budgets"], ["settings"]] as const;
+export const MONEY_KEYS = [["transactions"], ["transaction"], ["accounts"], ["overview"], ["budgets"], ["settings"]] as const;
 
 export async function getTransaction(id: string) {
   return ok<Transaction>(await api.api.transactions[":id"].$get({ param: { id } }));

@@ -1,17 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { type Category, type CategoryKind, pickable } from "@trace/shared/categories";
-import { Archive, Ellipsis, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Archive, Ellipsis, Pencil, Plus, RotateCcw, Shapes } from "lucide-react";
 import { useState } from "react";
 import { CategoryToken } from "@/components/brand/category-token";
 import { InlineMessage } from "@/components/feedback/inline-message";
+import { MasterDetail } from "@/components/layout/master-detail";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
 import { categoriesQuery } from "@/lib/categories";
 import { useCategoryActions } from "../hooks/use-category-actions";
-import { type CategoryDialogState, CategoryDialog } from "./category-dialog";
+import { type CategoryDialogState, CategoryForm, categoryTitle } from "./category-form";
 
 /** Manage categories: expense and income lists, add, edit, archive with Undo, archived ones to restore. */
 export function CategoriesPage() {
@@ -19,6 +21,7 @@ export function CategoriesPage() {
   const [kind, setKind] = useState<CategoryKind>("expense");
   const [dialog, setDialog] = useState<CategoryDialogState>(null);
   const actions = useCategoryActions();
+  const gate = useUnsavedGate(!!dialog);
   const all = query.data ?? [];
   const live = pickable(all, kind);
   const archived = all.filter((c) => c.kind === kind && c.archivedAt !== null);
@@ -29,11 +32,21 @@ export function CategoriesPage() {
         title="Categories"
         subtitle="What you spend on and where money comes from."
         actions={
-          <Button onClick={() => setDialog({ mode: "create", kind })}>
+          <Button onClick={() => gate.ask(() => setDialog({ mode: "create", kind }))}>
             <Plus /> <span className="max-sm:sr-only">Add category</span>
           </Button>
         }
       />
+      <MasterDetail
+        title={dialog ? categoryTitle(dialog) : "Category"}
+        description="A name, an icon and a colour."
+        detail={dialog ? <CategoryForm state={dialog} onClose={() => setDialog(null)} onDirtyChange={gate.setUnsaved} /> : null}
+        onClose={() => setDialog(null)}
+        gate={gate}
+        emptyIcon={Shapes}
+        emptyTitle="Pick a category"
+        emptyBody="Open one to rename it, change its icon or colour, or add a new one."
+      >
       <div className="flex max-w-3xl flex-col gap-4">
         <Tabs value={kind} onValueChange={(v) => setKind(v as CategoryKind)}>
           <TabsList aria-label="Kind">
@@ -54,7 +67,7 @@ export function CategoriesPage() {
           <>
             <ul className="grid grid-cols-1 gap-1 rounded-xl bg-card p-2 ring-1 ring-line2 sm:grid-cols-2">
               {live.map((c) => (
-                <Row key={c.id} category={c} onEdit={() => setDialog({ mode: "edit", category: c })} onArchive={() => actions.archive(c)} />
+                <Row key={c.id} category={c} onEdit={() => gate.ask(() => setDialog({ mode: "edit", category: c }))} onArchive={() => actions.archive(c)} />
               ))}
             </ul>
             {archived.length ? (
@@ -76,7 +89,7 @@ export function CategoriesPage() {
           </>
         )}
       </div>
-      <CategoryDialog state={dialog} onClose={() => setDialog(null)} />
+      </MasterDetail>
     </>
   );
 }

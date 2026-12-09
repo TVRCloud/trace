@@ -19,11 +19,14 @@ export function TransactionRow({
   transaction: t,
   category,
   accounts,
+  selected = false,
   onOpen,
 }: {
   transaction: Transaction;
   category?: Category;
   accounts: Map<string, Account>;
+  /** The row open in the side panel. */
+  selected?: boolean;
   onOpen: () => void;
 }) {
   const from = accounts.get(t.accountId)?.name ?? "Account";
@@ -35,7 +38,8 @@ export function TransactionRow({
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-h-15 w-full items-center gap-3 rounded-lg px-3 py-2 text-left outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40"
+        aria-current={selected ? "true" : undefined}
+        className={cn("flex min-h-15 w-full items-center gap-3 rounded-lg px-3 py-2 text-left outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40", selected && "bg-card2")}
       >
         <CategoryToken category={category} transfer={t.type === "transfer"} />
         <span className="min-w-0 flex-1">

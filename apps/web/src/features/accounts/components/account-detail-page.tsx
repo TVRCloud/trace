@@ -51,7 +51,7 @@ export function AccountDetailPage({ accountId }: { accountId: string }) {
         <AccountDetail account={account} all={all} controls={controls} />
       )}
 
-      <AccountDialog state={controls.dialog} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} />
+      <AccountDialog state={controls.dialog} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} gate={controls.gate} />
       <ConfirmDialog confirm={controls.confirm} onClose={controls.closeConfirm} />
     </>
   );

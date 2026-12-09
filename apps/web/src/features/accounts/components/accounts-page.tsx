@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { accountsQuery } from "@/lib/accounts";
 import { useAccountControls } from "../hooks/use-account-controls";
+import { DetailPanel } from "@/components/layout/detail-panel";
+import { useWide } from "@/hooks/use-wide";
 import { AccountDialog } from "./account-dialog";
+import { AccountForm, accountTitle } from "./account-form";
 import { creditLines } from "@trace/shared/accounts";
 import { AccountSection } from "./account-section";
 import { AccountStats } from "./account-stats";
@@ -33,8 +36,12 @@ export function AccountsPage() {
   const all = query.data ?? [];
   const controls = useAccountControls(all);
   const [filter, setFilter] = useState<Filter>("all");
+  // On a wide window the form takes the place of the net worth card (it has no room beside the lists); otherwise a dialog.
+  const wide = useWide();
 
   const live = all.filter((a) => a.archivedAt === null);
+  const panelShown = wide && query.isSuccess && live.length > 0;
+  const panel = panelShown ? controls.dialog : null;
   const shown = live.filter((a) => (filter === "cards" ? a.type === "credit_card" : filter === "banks" ? a.type !== "credit_card" : true));
   const own = shown.filter((a) => !accountOwes(a));
   const owe = shown.filter((a) => accountOwes(a));
@@ -73,8 +80,16 @@ export function AccountsPage() {
       ) : (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="flex flex-col gap-4 lg:sticky lg:top-6">
-            <NetWorthHero worth={worth} />
-            <AccountStats worth={worth} accounts={all} />
+            {panel ? (
+              <DetailPanel title={accountTitle(panel)} description="Name the account, pick its type and colour, and add its balance." onClose={controls.closeDialog} gate={controls.gate}>
+                <AccountForm state={panel} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} onDirtyChange={controls.gate.setUnsaved} />
+              </DetailPanel>
+            ) : (
+              <>
+                <NetWorthHero worth={worth} />
+                <AccountStats worth={worth} accounts={all} />
+              </>
+            )}
           </div>
           <div className="flex flex-col gap-4">
             <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
@@ -114,7 +129,7 @@ export function AccountsPage() {
         </div>
       )}
 
-      <AccountDialog state={controls.dialog} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} />
+      <AccountDialog state={wide && panelShown ? null : controls.dialog} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} gate={controls.gate} />
       <ConfirmDialog confirm={controls.confirm} onClose={controls.closeConfirm} />
     </>
   );

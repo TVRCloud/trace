@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { NativeSelect } from "@/components/ui/native-select";
+import { useReportDirty } from "@/hooks/use-report-dirty";
 import { useTransactionActions } from "@/hooks/use-transaction-actions";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
@@ -37,16 +38,19 @@ const ACTION = { expense: "Add expense", income: "Add income", transfer: "Move m
  * Spent / Received / Moved, a big amount, account and date, what it was for,
  * then the category grid or the From/To pair for a transfer.
  */
-export function TransactionForm({ transaction, onDone }: { transaction?: Transaction; onDone: () => void }) {
+export function TransactionForm({ transaction, onDone, onDirtyChange }: { transaction?: Transaction; onDone: () => void; onDirtyChange?: (dirty: boolean) => void }) {
   const accounts = useQuery(accountsQuery);
   const categories = useQuery(categoriesQuery);
   const last = useLastAccount();
   const live = (accounts.data ?? []).filter((a) => a.archivedAt === null);
   const fallback = live.find((a) => a.id === last.read())?.id ?? live[0]?.id ?? "";
   const [values, setValues] = useState<TransactionFormValues>(() => (transaction ? transactionFormFrom(transaction) : emptyTransactionForm(fallback)));
+  // Edits are "unsaved" until saved or closed; a new entry only once something is typed (its defaults do not count).
+  const [initial] = useState(values);
   const [errors, setErrors] = useState<TransactionFormErrors>({});
   const id = useRef(newId());
   const { create, update, remove } = useTransactionActions();
+  useReportDirty(JSON.stringify(values) !== JSON.stringify(initial) && !update.isSuccess, onDirtyChange);
   const pending = create.isPending || update.isPending;
   const accountId = values.accountId || fallback;
 

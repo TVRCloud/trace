@@ -1,22 +1,24 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { addDays, localDate } from "@trace/shared/accounts";
 import { startOfMonth, startOfWeek } from "@trace/shared/dates";
-import type { Transaction, TransactionType } from "@trace/shared/transactions";
+import type { TransactionType } from "@trace/shared/transactions";
 import { ReceiptText, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { InlineMessage } from "@/components/feedback/inline-message";
+import { MasterDetail } from "@/components/layout/master-detail";
 import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NativeSelect } from "@/components/ui/native-select";
+import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { FALLBACK_SETTINGS, settingsQuery } from "@/lib/settings";
-import { transactionsQuery } from "@/lib/transactions";
+import { transactionQuery, transactionsQuery } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
 import { useDebounced } from "../hooks/use-debounced";
 import { TransactionForm } from "./transaction-form";
@@ -36,7 +38,8 @@ const EMPTY: Record<string, string> = { "": "No transactions yet", expense: "No 
  * category and date filters, rows by day with each day's net, more as you
  * scroll. Opening a row edits it.
  */
-export function TransactionsPage({ accountId: initialAccount }: { accountId?: string }) {
+export function TransactionsPage({ accountId: initialAccount, openId }: { accountId?: string; openId?: string }) {
+  const navigate = useNavigate({ from: "/transactions" });
   const { openNewEntry } = useShell();
   const settings = useQuery(settingsQuery).data ?? FALLBACK_SETTINGS;
   const accounts = useQuery(accountsQuery);
@@ -46,7 +49,6 @@ export function TransactionsPage({ accountId: initialAccount }: { accountId?: st
   const [accountId, setAccountId] = useState(initialAccount ?? "");
   const [categoryId, setCategoryId] = useState("");
   const [range, setRange] = useState<Range>("any");
-  const [editing, setEditing] = useState<Transaction | null>(null);
   const q = useDebounced(search.trim());
   const today = localDate();
   const from = range === "week" ? startOfWeek(today, settings.weekStartsOn) : range === "month" ? startOfMonth(today) : range === "30d" ? addDays(today, -29) : undefined;
@@ -55,6 +57,15 @@ export function TransactionsPage({ accountId: initialAccount }: { accountId?: st
   const accountMap = new Map((accounts.data ?? []).map((a) => [a.id, a]));
   const categoryMap = new Map((categories.data ?? []).map((c) => [c.id, c]));
   const filtered = !!(q || type || accountId || categoryId || from);
+
+  // The open row lives in the URL (?open=), so reload, back and a shared link keep it. A row that is not in the loaded
+  // pages (a link, or a filter that hides it) is fetched on its own.
+  const gate = useUnsavedGate(!!openId);
+  const open = (id: string | undefined) => void navigate({ search: (prev) => ({ ...prev, open: id }), replace: true });
+  const loaded = items.find((t) => t.id === openId);
+  // Fetched even when the row is in the list: a filter or search change replaces the loaded pages, and the open form must stay.
+  const single = useQuery({ ...transactionQuery(openId ?? ""), enabled: !!openId });
+  const editing = loaded ?? (openId ? single.data : undefined);
 
   // Load the next page when the end of the list comes into view.
   const end = useRef<HTMLDivElement>(null);
@@ -79,7 +90,17 @@ export function TransactionsPage({ accountId: initialAccount }: { accountId?: st
   return (
     <>
       <PageHeader title="Transactions" />
-      <div className="flex max-w-4xl flex-col gap-4">
+      <MasterDetail
+        title="Edit transaction"
+        description="Change anything; balances follow."
+        detail={editing ? <TransactionForm key={editing.id} transaction={editing} onDone={() => open(undefined)} onDirtyChange={gate.setUnsaved} /> : openId && single.isPending ? <Skeleton className="h-72 rounded-xl" /> : openId && single.isError ? <InlineMessage warn message="This transaction didn't load. It may have been deleted." /> : null}
+        onClose={() => open(undefined)}
+        gate={gate}
+        emptyIcon={ReceiptText}
+        emptyTitle="Pick a transaction"
+        emptyBody="Open one from the list to see it here and change anything."
+      >
+      <div className="flex max-w-4xl flex-col gap-4 xl:max-w-none">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-ink3" aria-hidden="true" />
           <Input type="search" aria-label="Search transactions" placeholder="Search transactions" value={search} onChange={(e) => setSearch(e.target.value)} className="bg-card pl-11" />
@@ -149,25 +170,14 @@ export function TransactionsPage({ accountId: initialAccount }: { accountId?: st
           )
         ) : (
           <>
-            <TransactionList items={items} categories={categoryMap} accounts={accountMap} onOpen={setEditing} />
+            <TransactionList items={items} categories={categoryMap} accounts={accountMap} selectedId={editing?.id} onOpen={(t) => gate.ask(() => open(t.id))} />
             <div ref={end} className="py-4 text-center text-footnote text-ink2">
               <ListEnd loading={list.isFetchingNextPage} more={list.hasNextPage} failed={list.isFetchNextPageError} retry={() => void list.fetchNextPage()} />
             </div>
           </>
         )}
       </div>
-
-      <Dialog open={!!editing} onOpenChange={(open) => (open ? null : setEditing(null))}>
-        {editing ? (
-          <DialogContent className="max-h-[92dvh] w-[min(100%-2rem,34rem)] overflow-y-auto sm:max-w-[34rem] max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
-            <DialogHeader>
-              <DialogTitle className="text-title2">Edit transaction</DialogTitle>
-              <DialogDescription className="text-body-sm text-ink2">Change anything; balances follow.</DialogDescription>
-            </DialogHeader>
-            <TransactionForm key={editing.id} transaction={editing} onDone={() => setEditing(null)} />
-          </DialogContent>
-        ) : null}
-      </Dialog>
+      </MasterDetail>
     </>
   );
 }

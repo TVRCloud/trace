@@ -6,30 +6,31 @@ import { useRef, useState } from "react";
 import { CATEGORY_ICON_COMPONENTS, CategoryToken } from "@/components/brand/category-token";
 import { InlineMessage } from "@/components/feedback/inline-message";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useReportDirty } from "@/hooks/use-report-dirty";
 import { cn } from "@/lib/utils";
 import { useCategoryActions } from "../hooks/use-category-actions";
 
 export type CategoryDialogState = { mode: "create"; kind: CategoryKind } | { mode: "edit"; category: Category } | null;
 
-/** Add or edit a category: live token preview, name, icon grid, colour dots. */
-export function CategoryDialog({ state, onClose }: { state: CategoryDialogState; onClose: () => void }) {
-  return (
-    <Dialog open={!!state} onOpenChange={(open) => (open ? null : onClose())}>
-      {state ? <Body key={state.mode === "edit" ? state.category.id : state.kind} state={state} onClose={onClose} /> : null}
-    </Dialog>
-  );
+/** The title of the add or edit view for this state. */
+export const categoryTitle = (state: NonNullable<CategoryDialogState>) => (state.mode === "edit" ? `Edit ${state.category.name}` : "New category");
+
+/** Add or edit a category: live token preview, name, icon grid, colour dots. Shown in a side panel or a dialog by its page. */
+export function CategoryForm({ state, onClose, onDirtyChange }: { state: NonNullable<CategoryDialogState>; onClose: () => void; onDirtyChange?: (dirty: boolean) => void }) {
+  return <Body key={state.mode === "edit" ? state.category.id : state.kind} state={state} onClose={onClose} onDirtyChange={onDirtyChange} />;
 }
 
-function Body({ state, onClose }: { state: NonNullable<CategoryDialogState>; onClose: () => void }) {
+function Body({ state, onClose, onDirtyChange }: { state: NonNullable<CategoryDialogState>; onClose: () => void; onDirtyChange?: (dirty: boolean) => void }) {
   const editing = state.mode === "edit" ? state.category : null;
   const [name, setName] = useState(editing?.name ?? "");
   const [icon, setIcon] = useState<CategoryIcon>(editing?.icon ?? "tag");
   const [color, setColor] = useState<AccountColor>(editing?.color ?? "blue");
   const [error, setError] = useState<string>();
+  const [initial] = useState({ name, icon, color });
+  useReportDirty(name !== initial.name || icon !== initial.icon || color !== initial.color, onDirtyChange);
   const [formError, setFormError] = useState<string>();
   const id = useRef(newId());
   const { create, update } = useCategoryActions();
@@ -52,13 +53,8 @@ function Body({ state, onClose }: { state: NonNullable<CategoryDialogState>; onC
   }
 
   return (
-    <DialogContent className="gap-0 p-0 sm:max-w-md">
-      <form onSubmit={submit} noValidate>
-        <DialogHeader className="px-6 pt-6">
-          <DialogTitle className="text-title3">{editing ? `Edit ${editing.name}` : "New category"}</DialogTitle>
-          <DialogDescription className="text-body-sm text-ink2">A name, an icon and a colour.</DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-5 px-6 py-5">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
           <div className="flex items-center gap-3">
             <CategoryToken category={{ icon, color }} className="size-14" />
             <p className="font-display text-title3">{name || "Category"}</p>
@@ -111,16 +107,10 @@ function Body({ state, onClose }: { state: NonNullable<CategoryDialogState>; onC
               ))}
             </div>
           </fieldset>
-        </div>
-        <DialogFooter className="mx-0 mb-0 rounded-b-xl px-6">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={pending}>
-            {pending ? <Spinner /> : null} {editing ? "Save changes" : "Add category"}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+      </div>
+      <Button type="submit" size="lg" disabled={pending}>
+        {pending ? <Spinner /> : null} {editing ? "Save changes" : "Add category"}
+      </Button>
+    </form>
   );
 }
