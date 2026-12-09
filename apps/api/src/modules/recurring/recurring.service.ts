@@ -220,7 +220,12 @@ export async function postDueSeries(d1: D1Database, now = new Date()): Promise<{
       row = { ...row, nextIndex: after, nextDue: dueAt(row, row.endDate, after) };
       n++;
     }
-    if (n === 0) continue;
+    if (n === 0) {
+      // Due tomorrow in UTC but not yet in this person's own day: the read cannot tell. Send it to the back of the queue
+      // so rows that are not due yet can never use up every run's slots and starve the ones that are.
+      await db.update(recurringSeries).set({ updatedAt: Date.now() }).where(eq(recurringSeries.id, raw.id)).catch(() => undefined);
+      continue;
+    }
     try {
       await db.batch(batch as unknown as [(typeof batch)[number], ...(typeof batch)[number][]]);
       touched++;
