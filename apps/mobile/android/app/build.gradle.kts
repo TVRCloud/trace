@@ -59,6 +59,16 @@ android {
         }
     }
 
+    // The release build is arm64 only: leave out the native libraries other phone types would use (Sentry ships them).
+    // Debug builds keep them so an x86_64 emulator still runs.
+    if (gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }) {
+        packaging {
+            jniLibs {
+                excludes += listOf("lib/x86_64/**", "lib/x86/**", "lib/armeabi-v7a/**")
+            }
+        }
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
