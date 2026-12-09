@@ -210,8 +210,10 @@ class _TraceAppState extends ConsumerState<TraceApp> {
       if (prev != null && prev != next) _rebuildEverything();
     });
     // Nothing private is on screen before sign-in (the tour, sign-in, sign-up), so there is nothing to cover: a focus
-    // loss there (the keyboard's autofill prompt, a system dialog) must not black the form out behind a logo.
-    final cover = ref.watch(privacyCoverProvider) && ref.watch(sessionProvider);
+    // loss there (the keyboard's autofill prompt, a system dialog) must not black the form out behind a logo. While
+    // signing out the cover stays until the account's data is let go.
+    final cover = ref.watch(privacyCoverProvider) &&
+        (ref.watch(sessionProvider) || ref.watch(disconnectingProvider));
     // Locked only matters once there is data to protect.
     final locked = ref.watch(appLockedProvider) && ref.watch(appLockEnabledProvider) && ref.watch(sessionProvider);
     return MaterialApp.router(
