@@ -9,6 +9,7 @@ import { useTheme } from "@/hooks/use-theme";
 import type { ThemeChoice } from "@/lib/theme-store";
 import { cn } from "@/lib/utils";
 import { PreferencesSection } from "./preferences-section";
+import { SpendLimitsSection } from "./spend-limits-section";
 
 const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "system", label: "System", icon: Monitor },
@@ -32,6 +33,7 @@ export function SettingsPage() {
           </div>
         </section>
         <PreferencesSection />
+        <SpendLimitsSection />
         <Link
           to="/categories"
           className="flex items-center gap-3 rounded-xl bg-card p-5 outline-none ring-1 ring-line2 transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40"

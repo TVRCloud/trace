@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { netWorthOf } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
 import { dayLabel } from "@trace/shared/transactions";
-import { ChartPie, ChevronRight, HandCoins, ListChecks, Target, Wallet } from "lucide-react";
+import { ChartPie, ChevronRight, HandCoins, ListChecks, CalendarDays, Target, Wallet } from "lucide-react";
 import { CategoryToken } from "@/components/brand/category-token";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { InlineMessage } from "@/components/feedback/inline-message";
@@ -16,6 +16,7 @@ import { categoriesQuery } from "@/lib/categories";
 import { overviewQuery } from "../api/overview-api";
 import { AccountsStrip } from "./accounts-strip";
 import { OverviewHero } from "./overview-hero";
+import { SpendLimitCard } from "./spend-limit-card";
 import { SpendingCard } from "./spending-card";
 
 /**
@@ -82,9 +83,11 @@ export function OverviewPage() {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <OverviewHero overview={o} balance={netWorthOf(accounts.data).total} />
+          <SpendLimitCard limits={o.limits} />
           {o.reviewCount ? (
             <DoorRow to="/review" icon={ListChecks} title={`${o.reviewCount} payments to review`} detail="Check what came in from your bank" />
           ) : null}
+          <DoorRow to="/weekly-review" icon={CalendarDays} title="Weekly review" detail="How this week went, and the one before" />
           <AccountsStrip accounts={live} />
           <section aria-labelledby="home-plan">
             <h2 id="home-plan" className="mb-2 text-headline">
@@ -143,7 +146,7 @@ function budgetDetail(b: { count: number; limit: number; spent: number }): strin
   return left >= 0 ? `${formatMoney(left, { whole: true })} left` : `${formatMoney(-left, { whole: true })} over`;
 }
 
-function DoorRow({ to, icon: Icon, title, detail }: { to: "/review" | "/plan"; icon: typeof Target; title: string; detail: string }) {
+function DoorRow({ to, icon: Icon, title, detail }: { to: "/review" | "/plan" | "/weekly-review"; icon: typeof Target; title: string; detail: string }) {
   return (
     <Link to={to} className="group flex items-center gap-3 rounded-xl bg-card p-4 ring-1 ring-line2 outline-none transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-card2 text-link group-hover:bg-card" aria-hidden="true">
