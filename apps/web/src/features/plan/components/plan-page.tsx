@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { localDate } from "@trace/shared/accounts";
 import { type Budget, budgetLevel, dailyPace, monthTotals, sortBudgets } from "@trace/shared/budgets";
 import { addMonths, daysBetween, daysInMonth } from "@trace/shared/dates";
@@ -85,8 +86,12 @@ export function PlanPage() {
             {pace ? <p className="text-center text-footnote text-hero-ink">About {formatMoney(pace, { whole: true })} a day for {daysLeft} more {daysLeft === 1 ? "day" : "days"}</p> : null}
           </section>
           <section className="flex flex-col gap-2">
+            <Link to="/recurring" className="group flex items-center gap-3 rounded-xl bg-card p-4 ring-1 ring-line2 outline-none transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40">
+              <CalendarClock className="size-5 text-ink2" aria-hidden="true" />
+              <span className="flex-1 text-body">Bills and recurring</span>
+              <ChevronRight className="size-5 text-ink2" aria-hidden="true" />
+            </Link>
             {[
-              { icon: CalendarClock, title: "Bills and recurring", detail: "Coming soon" },
               { icon: PiggyBank, title: "Goals", detail: "Coming soon" },
               { icon: HandCoins, title: "Lent and borrowed", detail: "Coming soon" },
             ].map((x) => (

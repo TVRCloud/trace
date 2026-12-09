@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { netWorthOf } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
 import { dayLabel } from "@trace/shared/transactions";
-import { ChartPie, ChevronRight, HandCoins, ListChecks, CalendarDays, Target, Wallet } from "lucide-react";
+import { ChartPie, ChevronRight, HandCoins, ListChecks, CalendarClock, CalendarDays, Target, Wallet } from "lucide-react";
 import { CategoryToken } from "@/components/brand/category-token";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { InlineMessage } from "@/components/feedback/inline-message";
@@ -15,6 +15,7 @@ import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { overviewQuery } from "../api/overview-api";
 import { AccountsStrip } from "./accounts-strip";
+import { DueThisWeekCard } from "./due-this-week-card";
 import { OverviewHero } from "./overview-hero";
 import { SpendLimitCard } from "./spend-limit-card";
 import { SpendingCard } from "./spending-card";
@@ -84,6 +85,7 @@ export function OverviewPage() {
         <div className="flex min-w-0 flex-col gap-4">
           <OverviewHero overview={o} balance={netWorthOf(accounts.data).total} />
           <SpendLimitCard limits={o.limits} />
+          <DueThisWeekCard today={today} />
           {o.reviewCount ? (
             <DoorRow to="/review" icon={ListChecks} title={`${o.reviewCount} payments to review`} detail="Check what came in from your bank" />
           ) : null}
@@ -97,6 +99,7 @@ export function OverviewPage() {
               <DoorRow to="/plan" icon={Target} title="Budgets" detail={budgetDetail(o.budgets)} />
               <DoorRow to="/plan" icon={HandCoins} title="Lent and borrowed" detail="Coming soon" />
               <DoorRow to="/plan" icon={ChartPie} title="Goals" detail="Coming soon" />
+              <DoorRow to="/recurring" icon={CalendarClock} title="Bills and recurring" detail="What repeats, and what is due" />
               <DoorRow to="/plan" icon={ChevronRight} title="All of Plan" detail="Budgets, goals and bills" />
             </div>
           </section>
@@ -146,7 +149,7 @@ function budgetDetail(b: { count: number; limit: number; spent: number }): strin
   return left >= 0 ? `${formatMoney(left, { whole: true })} left` : `${formatMoney(-left, { whole: true })} over`;
 }
 
-function DoorRow({ to, icon: Icon, title, detail }: { to: "/review" | "/plan" | "/weekly-review"; icon: typeof Target; title: string; detail: string }) {
+function DoorRow({ to, icon: Icon, title, detail }: { to: "/review" | "/plan" | "/weekly-review" | "/recurring"; icon: typeof Target; title: string; detail: string }) {
   return (
     <Link to={to} className="group flex items-center gap-3 rounded-xl bg-card p-4 ring-1 ring-line2 outline-none transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-card2 text-link group-hover:bg-card" aria-hidden="true">

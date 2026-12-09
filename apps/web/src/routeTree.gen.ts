@@ -18,6 +18,7 @@ import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
+import { Route as AppRecurringRouteImport } from './routes/_app/recurring'
 import { Route as AppReviewRouteImport } from './routes/_app/review'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
@@ -73,6 +74,11 @@ const AppOverviewRoute = AppOverviewRouteImport.update({
 const AppPlanRoute = AppPlanRouteImport.update({
   id: '/plan',
   path: '/plan',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRecurringRoute = AppRecurringRouteImport.update({
+  id: '/recurring',
+  path: '/recurring',
   getParentRoute: () => AppRoute,
 } as any)
 const AppReviewRoute = AppReviewRouteImport.update({
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/categories': typeof AppCategoriesRoute
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
+  '/recurring': typeof AppRecurringRoute
   '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/transactions': typeof AppTransactionsRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByTo {
   '/categories': typeof AppCategoriesRoute
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
+  '/recurring': typeof AppRecurringRoute
   '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/transactions': typeof AppTransactionsRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/_app/categories': typeof AppCategoriesRoute
   '/_app/overview': typeof AppOverviewRoute
   '/_app/plan': typeof AppPlanRoute
+  '/_app/recurring': typeof AppRecurringRoute
   '/_app/review': typeof AppReviewRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/transactions': typeof AppTransactionsRoute
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/categories'
     | '/overview'
     | '/plan'
+    | '/recurring'
     | '/review'
     | '/settings'
     | '/transactions'
@@ -240,6 +250,7 @@ export interface FileRouteTypes {
     | '/categories'
     | '/overview'
     | '/plan'
+    | '/recurring'
     | '/review'
     | '/settings'
     | '/transactions'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/_app/categories'
     | '/_app/overview'
     | '/_app/plan'
+    | '/_app/recurring'
     | '/_app/review'
     | '/_app/settings'
     | '/_app/transactions'
@@ -351,6 +363,13 @@ declare module '@tanstack/react-router' {
       path: '/plan'
       fullPath: '/plan'
       preLoaderRoute: typeof AppPlanRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/recurring': {
+      id: '/_app/recurring'
+      path: '/recurring'
+      fullPath: '/recurring'
+      preLoaderRoute: typeof AppRecurringRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/review': {
@@ -470,6 +489,7 @@ interface AppRouteChildren {
   AppCategoriesRoute: typeof AppCategoriesRoute
   AppOverviewRoute: typeof AppOverviewRoute
   AppPlanRoute: typeof AppPlanRoute
+  AppRecurringRoute: typeof AppRecurringRoute
   AppReviewRoute: typeof AppReviewRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
@@ -483,6 +503,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCategoriesRoute: AppCategoriesRoute,
   AppOverviewRoute: AppOverviewRoute,
   AppPlanRoute: AppPlanRoute,
+  AppRecurringRoute: AppRecurringRoute,
   AppReviewRoute: AppReviewRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTransactionsRoute: AppTransactionsRoute,
