@@ -10,10 +10,11 @@ import {
 import { type Account, type AccountType, shareableCards } from "@trace/shared/accounts";
 import { parseAmount } from "@trace/shared/money";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { InlineMessage } from "@/components/feedback/inline-message";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useReportDirty } from "@/hooks/use-report-dirty";
 import { accountsQuery } from "@/lib/accounts";
 import { AccountsApiError } from "../api/accounts-api";
 import { useSaveAccount } from "../hooks/use-save-account";
@@ -87,11 +88,7 @@ function AccountFormBody({
   };
 
   // Tell the frame while there are unsaved edits; a saved form is not "unsaved" while it closes.
-  const unsaved = dirty && !save.isSuccess;
-  useEffect(() => {
-    onDirtyChange?.(unsaved);
-    return () => onDirtyChange?.(false);
-  }, [unsaved, onDirtyChange]);
+  useReportDirty(dirty && !save.isSuccess, onDirtyChange);
 
   function showErrors(next: FormErrors) {
     setErrors(next);

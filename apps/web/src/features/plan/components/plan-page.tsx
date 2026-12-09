@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { budgetsQuery } from "../api/budgets-api";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { DetailPanel } from "@/components/layout/detail-panel";
+import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
 import { useWide } from "@/hooks/use-wide";
 import { BudgetForm, type BudgetDialogState, budgetHeading } from "./budget-form";
 import { BudgetRing, LEVEL_COLOR } from "./budget-ring";
@@ -42,9 +43,10 @@ export function PlanPage() {
   const daysLeft = thisMonth ? daysBetween(today, `${month}-${String(daysInMonth(`${month}-01`)).padStart(2, "0")}`) : 0;
   const pace = thisMonth ? dailyPace(totals.left, daysLeft) : null;
   const wide = useWide();
+  const gate = useUnsavedGate(!!dialog);
   const heading = dialog ? budgetHeading(dialog, dialog.mode === "edit" ? categories.get(dialog.budget.categoryId)?.name : undefined) : null;
   const close = () => setDialog(null);
-  const add = () => setDialog({ mode: "create", month, taken: list.map((b) => b.categoryId) });
+  const add = () => gate.ask(() => setDialog({ mode: "create", month, taken: list.map((b) => b.categoryId) }));
 
   return (
     <>
@@ -52,8 +54,8 @@ export function PlanPage() {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex flex-col gap-4">
           {wide && dialog && heading ? (
-            <DetailPanel title={heading.title} description={heading.description} onClose={close}>
-              <BudgetForm state={dialog} onClose={close} />
+            <DetailPanel title={heading.title} description={heading.description} onClose={close} gate={gate}>
+              <BudgetForm state={dialog} onClose={close} onDirtyChange={gate.setUnsaved} />
             </DetailPanel>
           ) : (
           <>
@@ -112,12 +114,12 @@ export function PlanPage() {
           ) : list.length === 0 ? (
             <EmptyState icon={Target} title={`No budgets for ${monthName(m ?? 1)}`} body="Set a limit for a category and see how much is left as you spend." action={<Button onClick={add}>Add a budget</Button>} />
           ) : (
-            list.map((b) => <BudgetTile key={b.id} budget={b} name={categories.get(b.categoryId)?.name ?? "Category"} category={categories.get(b.categoryId)} onOpen={() => setDialog({ mode: "edit", budget: b })} />)
+            list.map((b) => <BudgetTile key={b.id} budget={b} name={categories.get(b.categoryId)?.name ?? "Category"} category={categories.get(b.categoryId)} onOpen={() => gate.ask(() => setDialog({ mode: "edit", budget: b }))} />)
           )}
         </div>
       </div>
-      <DetailDialog open={!wide && !!dialog} title={heading?.title ?? ""} description={heading?.description} onClose={close}>
-        {dialog ? <BudgetForm state={dialog} onClose={close} /> : null}
+      <DetailDialog open={!wide && !!dialog} title={heading?.title ?? ""} description={heading?.description} onClose={close} gate={gate}>
+        {dialog ? <BudgetForm state={dialog} onClose={close} onDirtyChange={gate.setUnsaved} /> : null}
       </DetailDialog>
     </>
   );

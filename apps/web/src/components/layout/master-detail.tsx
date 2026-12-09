@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import type { UnsavedGate } from "@/hooks/use-unsaved-gate";
 import { useWide } from "@/hooks/use-wide";
 import { DetailDialog } from "./detail-dialog";
 import { DetailPanel } from "./detail-panel";
@@ -15,7 +16,7 @@ export function MasterDetail({
   title,
   description,
   onClose,
-  unsaved,
+  gate,
   emptyIcon: EmptyIcon,
   emptyTitle,
   emptyBody,
@@ -25,7 +26,7 @@ export function MasterDetail({
   title: string;
   description?: string;
   onClose: () => void;
-  unsaved?: boolean;
+  gate: UnsavedGate;
   emptyIcon: LucideIcon;
   emptyTitle: string;
   emptyBody: string;
@@ -35,7 +36,7 @@ export function MasterDetail({
     return (
       <>
         {children}
-        <DetailDialog open={detail !== null} title={title} description={description} onClose={onClose} unsaved={unsaved}>
+        <DetailDialog open={detail !== null} title={title} description={description} onClose={onClose} gate={gate}>
           {detail}
         </DetailDialog>
       </>
@@ -45,7 +46,7 @@ export function MasterDetail({
     <div className="grid grid-cols-[minmax(0,1fr)_clamp(24rem,30vw,34rem)] items-start gap-6">
       <div className="min-w-0">{children}</div>
       {detail !== null ? (
-        <DetailPanel title={title} description={description} onClose={onClose} unsaved={unsaved}>
+        <DetailPanel title={title} description={description} onClose={onClose} gate={gate}>
           {detail}
         </DetailPanel>
       ) : (

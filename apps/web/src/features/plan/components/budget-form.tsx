@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { categoriesQuery } from "@/lib/categories";
+import { useReportDirty } from "@/hooks/use-report-dirty";
 import { cn } from "@/lib/utils";
 import { useBudgetActions } from "../hooks/use-budget-actions";
 
@@ -27,11 +28,11 @@ export function budgetHeading(state: NonNullable<BudgetDialogState>, categoryNam
  * Add or edit a budget (old budget sheet): the category (hidden when it already has one this month), the monthly
  * limit, "Warn me at", carry over what is left, and Active. Shown in a side panel or a dialog by its page.
  */
-export function BudgetForm({ state, onClose }: { state: NonNullable<BudgetDialogState>; onClose: () => void }) {
-  return <Body key={state.mode === "edit" ? state.budget.id : state.month} state={state} onClose={onClose} />;
+export function BudgetForm({ state, onClose, onDirtyChange }: { state: NonNullable<BudgetDialogState>; onClose: () => void; onDirtyChange?: (dirty: boolean) => void }) {
+  return <Body key={state.mode === "edit" ? state.budget.id : state.month} state={state} onClose={onClose} onDirtyChange={onDirtyChange} />;
 }
 
-function Body({ state, onClose }: { state: NonNullable<BudgetDialogState>; onClose: () => void }) {
+function Body({ state, onClose, onDirtyChange }: { state: NonNullable<BudgetDialogState>; onClose: () => void; onDirtyChange?: (dirty: boolean) => void }) {
   const editing = state.mode === "edit" ? state.budget : null;
   const month = editing?.month ?? (state.mode === "create" ? state.month : "");
   const categories = useQuery(categoriesQuery);
@@ -42,6 +43,8 @@ function Body({ state, onClose }: { state: NonNullable<BudgetDialogState>; onClo
   const [rollover, setRollover] = useState(editing?.rollover ?? false);
   const [active, setActive] = useState(editing?.active ?? true);
   const [error, setError] = useState<string>();
+  const [initial] = useState({ categoryId, amount, alert, rollover, active });
+  useReportDirty(categoryId !== initial.categoryId || amount !== initial.amount || alert !== initial.alert || rollover !== initial.rollover || active !== initial.active, onDirtyChange);
   const id = useRef(newId());
   const { create, update, remove } = useBudgetActions();
   const category: Category | undefined = (categories.data ?? []).find((c) => c.id === categoryId);

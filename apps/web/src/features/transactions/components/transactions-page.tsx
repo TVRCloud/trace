@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NativeSelect } from "@/components/ui/native-select";
+import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { FALLBACK_SETTINGS, settingsQuery } from "@/lib/settings";
@@ -59,6 +60,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
 
   // The open row lives in the URL (?open=), so reload, back and a shared link keep it. A row that is not in the loaded
   // pages yet (a link) is fetched on its own.
+  const gate = useUnsavedGate(!!openId);
   const open = (id: string | undefined) => void navigate({ search: (prev) => ({ ...prev, open: id }), replace: true });
   const loaded = items.find((t) => t.id === openId);
   const single = useQuery({ ...transactionQuery(openId ?? ""), enabled: !!openId && !loaded });
@@ -90,8 +92,9 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
       <MasterDetail
         title="Edit transaction"
         description="Change anything; balances follow."
-        detail={editing ? <TransactionForm key={editing.id} transaction={editing} onDone={() => open(undefined)} /> : openId && single.isPending ? <Skeleton className="h-72 rounded-xl" /> : openId && single.isError ? <InlineMessage warn message="This transaction didn't load. It may have been deleted." /> : null}
+        detail={editing ? <TransactionForm key={editing.id} transaction={editing} onDone={() => open(undefined)} onDirtyChange={gate.setUnsaved} /> : openId && single.isPending ? <Skeleton className="h-72 rounded-xl" /> : openId && single.isError ? <InlineMessage warn message="This transaction didn't load. It may have been deleted." /> : null}
         onClose={() => open(undefined)}
+        gate={gate}
         emptyIcon={ReceiptText}
         emptyTitle="Pick a transaction"
         emptyBody="Open one from the list to see it here and change anything."
@@ -166,7 +169,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
           )
         ) : (
           <>
-            <TransactionList items={items} categories={categoryMap} accounts={accountMap} selectedId={editing?.id} onOpen={(t) => open(t.id)} />
+            <TransactionList items={items} categories={categoryMap} accounts={accountMap} selectedId={editing?.id} onOpen={(t) => gate.ask(() => open(t.id))} />
             <div ref={end} className="py-4 text-center text-footnote text-ink2">
               <ListEnd loading={list.isFetchingNextPage} more={list.hasNextPage} failed={list.isFetchNextPageError} retry={() => void list.fetchNextPage()} />
             </div>

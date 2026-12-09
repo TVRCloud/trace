@@ -1,5 +1,5 @@
-import { useState } from "react";
 import type { Account } from "@trace/shared/accounts";
+import type { UnsavedGate } from "@/hooks/use-unsaved-gate";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { AccountForm, type DialogState, accountTitle } from "./account-form";
 
@@ -11,16 +11,17 @@ export function AccountDialog({
   onClose,
   onArchive,
   onDelete,
+  gate,
 }: {
   state: DialogState;
   onClose: () => void;
   onArchive: (account: Account) => void;
   onDelete: (account: Account) => void;
+  gate: UnsavedGate;
 }) {
-  const [unsaved, setUnsaved] = useState(false);
   return (
-    <DetailDialog open={!!state} title={state ? accountTitle(state) : ""} description="Name the account, pick its type and colour, and add its balance." onClose={onClose} unsaved={unsaved}>
-      {state ? <AccountForm state={state} onClose={onClose} onArchive={onArchive} onDelete={onDelete} onDirtyChange={setUnsaved} /> : null}
+    <DetailDialog open={!!state} title={state ? accountTitle(state) : ""} description="Name the account, pick its type and colour, and add its balance." onClose={onClose} gate={gate}>
+      {state ? <AccountForm state={state} onClose={onClose} onArchive={onArchive} onDelete={onDelete} onDirtyChange={gate.setUnsaved} /> : null}
     </DetailDialog>
   );
 }

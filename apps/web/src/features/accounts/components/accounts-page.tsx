@@ -36,7 +36,6 @@ export function AccountsPage() {
   const all = query.data ?? [];
   const controls = useAccountControls(all);
   const [filter, setFilter] = useState<Filter>("all");
-  const [unsaved, setUnsaved] = useState(false);
   // On a wide window the form takes the place of the net worth card (it has no room beside the lists); otherwise a dialog.
   const wide = useWide();
 
@@ -82,8 +81,8 @@ export function AccountsPage() {
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="flex flex-col gap-4 lg:sticky lg:top-6">
             {panel ? (
-              <DetailPanel title={accountTitle(panel)} description="Name the account, pick its type and colour, and add its balance." onClose={controls.closeDialog} unsaved={unsaved}>
-                <AccountForm state={panel} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} onDirtyChange={setUnsaved} />
+              <DetailPanel title={accountTitle(panel)} description="Name the account, pick its type and colour, and add its balance." onClose={controls.closeDialog} gate={controls.gate}>
+                <AccountForm state={panel} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} onDirtyChange={controls.gate.setUnsaved} />
               </DetailPanel>
             ) : (
               <>
@@ -130,7 +129,7 @@ export function AccountsPage() {
         </div>
       )}
 
-      <AccountDialog state={wide && panelShown ? null : controls.dialog} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} />
+      <AccountDialog state={wide && panelShown ? null : controls.dialog} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} gate={controls.gate} />
       <ConfirmDialog confirm={controls.confirm} onClose={controls.closeConfirm} />
     </>
   );

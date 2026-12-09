@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useReportDirty } from "@/hooks/use-report-dirty";
 import { cn } from "@/lib/utils";
 import { useCategoryActions } from "../hooks/use-category-actions";
 
@@ -18,16 +19,18 @@ export type CategoryDialogState = { mode: "create"; kind: CategoryKind } | { mod
 export const categoryTitle = (state: NonNullable<CategoryDialogState>) => (state.mode === "edit" ? `Edit ${state.category.name}` : "New category");
 
 /** Add or edit a category: live token preview, name, icon grid, colour dots. Shown in a side panel or a dialog by its page. */
-export function CategoryForm({ state, onClose }: { state: NonNullable<CategoryDialogState>; onClose: () => void }) {
-  return <Body key={state.mode === "edit" ? state.category.id : state.kind} state={state} onClose={onClose} />;
+export function CategoryForm({ state, onClose, onDirtyChange }: { state: NonNullable<CategoryDialogState>; onClose: () => void; onDirtyChange?: (dirty: boolean) => void }) {
+  return <Body key={state.mode === "edit" ? state.category.id : state.kind} state={state} onClose={onClose} onDirtyChange={onDirtyChange} />;
 }
 
-function Body({ state, onClose }: { state: NonNullable<CategoryDialogState>; onClose: () => void }) {
+function Body({ state, onClose, onDirtyChange }: { state: NonNullable<CategoryDialogState>; onClose: () => void; onDirtyChange?: (dirty: boolean) => void }) {
   const editing = state.mode === "edit" ? state.category : null;
   const [name, setName] = useState(editing?.name ?? "");
   const [icon, setIcon] = useState<CategoryIcon>(editing?.icon ?? "tag");
   const [color, setColor] = useState<AccountColor>(editing?.color ?? "blue");
   const [error, setError] = useState<string>();
+  const [initial] = useState({ name, icon, color });
+  useReportDirty(name !== initial.name || icon !== initial.icon || color !== initial.color, onDirtyChange);
   const [formError, setFormError] = useState<string>();
   const id = useRef(newId());
   const { create, update } = useCategoryActions();
