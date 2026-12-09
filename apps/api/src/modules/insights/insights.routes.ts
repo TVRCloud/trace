@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { errorResponses } from "../../lib/errors";
+import { ErrorCode } from "@trace/shared";
+import { errorBody, errorResponses } from "../../lib/errors";
 import { createRouter } from "../../lib/router";
 import { type AuthVariables, requireAuth } from "../../lib/session";
 import { getWeeklyReview } from "./insights.service";
@@ -34,4 +35,7 @@ const weekly = createRoute({
 const router = createRouter<AuthVariables>();
 router.use("/insights/*", requireAuth());
 
-export const insightsRoutes = router.openapi(weekly, async (c) => c.json(await getWeeklyReview(c.env.DB, c.var.user.id, c.req.valid("query").week), 200));
+export const insightsRoutes = router.openapi(weekly, async (c) => {
+  const review = await getWeeklyReview(c.env.DB, c.var.user.id, c.req.valid("query").week);
+  return review ? c.json(review, 200) : c.json(errorBody(ErrorCode.VALIDATION_ERROR, "That week has not started yet."), 400);
+});

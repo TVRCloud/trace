@@ -35,4 +35,4 @@ docs: |-
   (today while the week runs), `spent`, `income`, `previousSpent` (the week
   before, same number of days), up to 5 `topCategories`, the 3 `biggest`
   payments, `daysOverLimit` (null with no daily limit) and `budgetsNearLimit`.
-  400 for a bad date, 401 when signed out.
+  400 for a bad date or a week that has not started, 401 when signed out.

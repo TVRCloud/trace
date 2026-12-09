@@ -44,7 +44,7 @@ export async function deleteRecurring(id: string) {
 
 /** Adds the next occurrence now. */
 export async function postRecurring(id: string) {
-  return ok<{ transaction: Transaction; series: RecurringSeries }>(await api.api.recurring[":id"].post.$post({ param: { id } }));
+  return ok<{ transaction: Transaction | null; series: RecurringSeries }>(await api.api.recurring[":id"].post.$post({ param: { id } }));
 }
 
 export async function skipRecurring(id: string) {

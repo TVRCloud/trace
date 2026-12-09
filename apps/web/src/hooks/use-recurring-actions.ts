@@ -29,7 +29,8 @@ export function useRecurringActions() {
     onSuccess: ({ transaction }) => {
       refreshList();
       refreshMoney();
-      toast(`Added ${formatMoney(transaction.amount)}`);
+      // null: that occurrence was already added (a second tap, or the cron got there first).
+      toast(transaction ? `Added ${formatMoney(transaction.amount)}` : "Already added");
     },
     onError: (e) => {
       refreshList();

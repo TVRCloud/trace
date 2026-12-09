@@ -13,10 +13,12 @@ import { getSettings } from "../settings/settings.service";
 // transactions when asked. Four small grouped reads in one round trip.
 
 /** The review of the week `week` falls in (any day of it), or the running week when omitted. */
-export async function getWeeklyReview(d1: D1Database, userId: string, week?: string): Promise<WeeklyReview> {
+export async function getWeeklyReview(d1: D1Database, userId: string, week?: string): Promise<WeeklyReview | null> {
   const settings = await getSettings(d1, userId);
   const today = todayIn(settings.timezone);
   const from = weekStartOf(week ?? today, settings.weekStartsOn);
+  // A week that has not started has nothing to review.
+  if (from > today) return null;
   const last = weekEnd(from);
   const to = last < today ? last : today;
   const running = last >= today;

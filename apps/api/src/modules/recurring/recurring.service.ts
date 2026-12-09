@@ -98,11 +98,16 @@ export async function updateRecurring(d1: D1Database, userId: string, id: string
   const issues = await checkRefs(d1, userId, merged, false);
   if (merged.endDate !== null && merged.endDate < merged.startDate) issues.push({ path: "endDate", message: "The end date is before the start date." });
   if (issues.length) return { ok: false, error: { kind: "INVALID", issues } };
-  const reschedule = ["startDate", "every", "unit", "endDate"].some((k) => k in fields);
+  // A new schedule restarts from the first date on or after today. Resuming from a pause does the same, so a long pause
+  // does not turn into a backlog of bills. Changing only the end date keeps where the series is (an overdue bill stays due).
+  const resuming = paused === false && current.pausedAt !== null;
+  const retimed = ["startDate", "every", "unit"].some((k) => k in fields);
   let next = {};
-  if (reschedule) {
+  if (retimed || resuming) {
     const settings = await getSettings(d1, userId);
     next = schedule(merged, todayIn(settings.timezone));
+  } else if ("endDate" in fields) {
+    next = { nextDue: dueAt(merged, merged.endDate, current.nextIndex) };
   }
   const [row] = await createDb(d1)
     .update(recurringSeries)
@@ -194,7 +199,8 @@ export const CRON_SERIES_LIMIT = 25;
 /**
  * Cron: post what is due for series set to post by themselves. Each person's "today" is in their own time zone,
  * so the read takes everything due by tomorrow (UTC) and each is checked against its owner's local date. Up to
- * MAX_CATCH_UP occurrences per series per run, oldest first; the rest wait for the next run. A series that fails is
+ * Only series whose accounts and category are still live and not archived are read (a bill into a deleted or archived
+ * account would put money somewhere the person cannot see); those stay due for a tap. Up to MAX_CATCH_UP occurrences per series per run, oldest first; the rest wait for the next run. A series that fails is
  * logged and skipped; the others still post.
  */
 export async function postDueSeries(d1: D1Database, now = new Date()): Promise<{ series: number; posted: number; failed: number }> {
@@ -205,20 +211,31 @@ export async function postDueSeries(d1: D1Database, now = new Date()): Promise<{
       from recurring_series r join user_settings s on s.user_id = r.user_id
      where r.auto_post = 1 and r.paused_at is null and r.deleted_at is null
        and r.next_due is not null and r.next_due <= ${horizon}
+       and exists (select 1 from accounts a where a.id = r.account_id and a.user_id = r.user_id and a.deleted_at is null and a.archived_at is null)
+       and (r.to_account_id is null or exists (select 1 from accounts a where a.id = r.to_account_id and a.user_id = r.user_id and a.deleted_at is null and a.archived_at is null))
+       and (r.category_id is null or exists (select 1 from categories c where c.id = r.category_id and c.user_id = r.user_id and c.deleted_at is null))
      order by r.updated_at limit ${CRON_SERIES_LIMIT}`);
   let posted = 0;
   let touched = 0;
   let failed = 0;
   for (const raw of rows) {
-    const today = todayIn(raw.timezone, now);
-    let row = toRow(raw);
-    const batch: ReturnType<typeof postStatements>[number][] = [];
     let n = 0;
-    while (row.nextDue !== null && row.nextDue <= today && n < MAX_CATCH_UP) {
-      batch.push(...postStatements(db, row, today));
-      const after = row.nextIndex + 1;
-      row = { ...row, nextIndex: after, nextDue: dueAt(row, row.endDate, after) };
-      n++;
+    const batch: ReturnType<typeof postStatements>[number][] = [];
+    try {
+      // Inside the guard: a stored time zone this runtime cannot read must not stop the other people's series.
+      const today = todayIn(raw.timezone, now);
+      let row = toRow(raw);
+      while (row.nextDue !== null && row.nextDue <= today && n < MAX_CATCH_UP) {
+        batch.push(...postStatements(db, row, today));
+        const after = row.nextIndex + 1;
+        row = { ...row, nextIndex: after, nextDue: dueAt(row, row.endDate, after) };
+        n++;
+      }
+    } catch (error) {
+      failed++;
+      log("error", "recurring.post_failed", { series: raw.id, error });
+      await db.update(recurringSeries).set({ updatedAt: Date.now() }).where(eq(recurringSeries.id, raw.id)).catch(() => undefined);
+      continue;
     }
     if (n === 0) {
       // Due tomorrow in UTC but not yet in this person's own day: the read cannot tell. Send it to the back of the queue
