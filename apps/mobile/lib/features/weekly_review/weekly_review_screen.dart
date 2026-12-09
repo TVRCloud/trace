@@ -1,0 +1,500 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/api/api_error.dart';
+import '../../core/api/models.dart' show Category;
+import '../../core/api/weekly_review_api.dart';
+import '../../core/categories.dart';
+import '../../core/category_style.dart';
+import '../../core/money.dart';
+import '../../core/providers.dart';
+import '../../core/weekly_review.dart';
+import '../../shared/motion.dart';
+import '../../shared/premium.dart';
+import '../../shared/widgets.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
+
+/// "3 Nov to 9 Nov" for a week's first and last day.
+String weekRangeLabel(String from, String to) {
+  final f = DateTime.tryParse(from);
+  final t = DateTime.tryParse(to);
+  if (f == null || t == null) return '$from to $to';
+  final d = DateFormat('d MMM');
+  return '${d.format(f)} to ${d.format(t)}';
+}
+
+/// The first day of the week before or after the week starting [from] ([weeks] is -1 or 1), as YYYY-MM-DD.
+String shiftWeek(String from, int weeks) {
+  final f = DateTime.parse(from);
+  final n = DateTime.utc(f.year, f.month, f.day + 7 * weeks);
+  return '${n.year.toString().padLeft(4, '0')}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+}
+
+/// How this week's spending compares with the week before, in words. While the week is running the comparison is
+/// "so far".
+String weekChangeText(WeeklyReview r, {required String Function(int) money}) {
+  final diff = r.spent - r.previousSpent;
+  final soFar = r.running ? ' so far' : '';
+  if (diff == 0) return 'Same as the week before$soFar';
+  return diff < 0
+      ? '${money(-diff)} less than the week before$soFar'
+      : '${money(diff)} more than the week before$soFar';
+}
+
+/// A week at a glance (`GET /api/insights/weekly`): what was spent against the week before, what came in, the
+/// categories that took the most, the biggest payments, days over the daily limit and budgets close to the limit.
+/// Pushed from Overview; the arrows move one week back or forward (never past the current week).
+class WeeklyReviewScreen extends ConsumerStatefulWidget {
+  const WeeklyReviewScreen({super.key});
+
+  @override
+  ConsumerState<WeeklyReviewScreen> createState() => _WeeklyReviewScreenState();
+}
+
+class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
+  /// A day in the shown week; null is the current week.
+  String? _week;
+
+  void _go(String from) => setState(() => _week = from);
+
+  Future<void> _refresh() async {
+    ref.invalidate(weeklyReviewProvider(_week));
+    try {
+      await ref.read(weeklyReviewProvider(_week).future);
+    } catch (_) {
+      // The error state shows it.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final review = ref.watch(weeklyReviewProvider(_week));
+    final hidden = ref.watch(balanceHiddenProvider);
+    final categories =
+        ref.watch(categoriesProvider).value ?? const <Category>[];
+    final r = review.value;
+    return DetailScaffold(
+      title: 'Weekly review',
+      onRefresh: _refresh,
+      children: [
+        _WeekBar(
+          label: r == null ? null : weekRangeLabel(r.from, r.to),
+          onPrevious: r == null ? null : () => _go(shiftWeek(r.from, -1)),
+          onNext: r == null || r.running
+              ? null
+              : () => _go(shiftWeek(r.from, 1)),
+        ),
+        const SizedBox(height: AppSpace.m),
+        switch (review) {
+          AsyncData(:final value) => _Body(
+            review: value,
+            hidden: hidden,
+            categories: categories,
+          ),
+          AsyncError(:final error) => InlineMessage(
+            message: error is ApiException
+                ? error.userMessage
+                : "Couldn't load this week.",
+            icon: Icons.cloud_off_outlined,
+            warn: true,
+            action: TextButton(
+              onPressed: () => ref.invalidate(weeklyReviewProvider(_week)),
+              child: const Text('Try again'),
+            ),
+          ),
+          _ => const _Loading(),
+        },
+      ],
+    );
+  }
+}
+
+class _WeekBar extends StatelessWidget {
+  const _WeekBar({
+    required this.label,
+    required this.onPrevious,
+    required this.onNext,
+  });
+  final String? label;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        RoundIconButton(
+          icon: Icons.chevron_left_rounded,
+          tooltip: 'Previous week',
+          onPressed: onPrevious,
+        ),
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              label ?? 'This week',
+              style: t.titleSmall,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        RoundIconButton(
+          icon: Icons.chevron_right_rounded,
+          tooltip: 'Next week',
+          onPressed: onNext,
+        ),
+      ],
+    );
+  }
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Skeleton(height: 168, radius: AppRadii.xl),
+      SizedBox(height: AppSpace.m),
+      Skeleton(height: 140, radius: AppRadii.lg),
+      SizedBox(height: AppSpace.m),
+      SkeletonRows(count: 3),
+    ],
+  );
+}
+
+class _Body extends StatelessWidget {
+  const _Body({
+    required this.review,
+    required this.hidden,
+    required this.categories,
+  });
+  final WeeklyReview review;
+  final bool hidden;
+  final List<Category> categories;
+
+  String _money(int p) => hidden ? hiddenMoney() : formatLimit(p);
+
+  String _name(String? id) {
+    final c = categoryById(categories, id);
+    return c == null ? (id == null ? 'No category' : 'Other') : c.name;
+  }
+
+  CategoryStyle _style(String? id) =>
+      categoryStyleOf(categoryById(categories, id));
+
+  @override
+  Widget build(BuildContext context) {
+    final r = review;
+    if (r.isEmpty) {
+      return Card(
+        child: EmptyState(
+          icon: Icons.event_note_outlined,
+          title: r.running ? 'Nothing this week yet' : 'Nothing this week',
+          message: r.running
+              ? 'Payments you add or capture show up here.'
+              : 'No payments or income in this week.',
+        ),
+      );
+    }
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final total = r.topCategories.fold<int>(0, (a, b) => a + b.spent);
+    final days = r.daysOverLimit;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Entrance(
+          child: _Hero(review: r, hidden: hidden, money: _money),
+        ),
+        if (r.topCategories.isNotEmpty) ...[
+          const SectionHeader('Top categories'),
+          Entrance(
+            index: 1,
+            child: Slab(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < r.topCategories.length; i++) ...[
+                    if (i > 0) const SizedBox(height: AppSpace.m),
+                    _CategoryRow(
+                      name: _name(r.topCategories[i].categoryId),
+                      style: _style(r.topCategories[i].categoryId),
+                      spent: r.topCategories[i].spent,
+                      share: total <= 0 ? 0 : r.topCategories[i].spent / total,
+                      hidden: hidden,
+                      money: _money,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (r.biggest.isNotEmpty) ...[
+          const SectionHeader('Biggest payments'),
+          Entrance(
+            index: 2,
+            child: GroupedSection(
+              children: [
+                for (final p in r.biggest)
+                  ListRow(
+                    leading: RowIcon(
+                      _style(p.categoryId).icon,
+                      color: _style(p.categoryId).color,
+                    ),
+                    title: p.payee.isEmpty ? _name(p.categoryId) : p.payee,
+                    subtitle: _paymentSubtitle(p),
+                    value: _money(p.amount),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (days != null) ...[
+          const SectionHeader('Days over your daily limit'),
+          Entrance(
+            index: 3,
+            child: Slab(
+              child: Row(
+                children: [
+                  Text(
+                    '$days',
+                    style: moneyStyle(
+                      context,
+                      size: 28,
+                      color: days > 0 ? c.expense : c.income,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.m),
+                  Expanded(
+                    child: Text(
+                      days == 0
+                          ? 'No day went over your daily limit.'
+                          : (days == 1
+                                ? 'day went over your daily limit.'
+                                : 'days went over your daily limit.'),
+                      style: t.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (r.budgetsNearLimit.isNotEmpty) ...[
+          const SectionHeader('Budgets close to the limit'),
+          Entrance(
+            index: 4,
+            child: Slab(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < r.budgetsNearLimit.length; i++) ...[
+                    if (i > 0) const SizedBox(height: AppSpace.m),
+                    _BudgetRow(
+                      name: _name(r.budgetsNearLimit[i].categoryId),
+                      budget: r.budgetsNearLimit[i],
+                      hidden: hidden,
+                      money: _money,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String? _paymentSubtitle(WeeklyPayment p) {
+    final d = DateTime.tryParse(p.localDate);
+    final day = d == null ? null : DateFormat('EEE d MMM').format(d);
+    final cat = p.payee.isEmpty ? null : _name(p.categoryId);
+    final parts = [?day, ?cat];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({
+    required this.review,
+    required this.hidden,
+    required this.money,
+  });
+  final WeeklyReview review;
+  final bool hidden;
+  final String Function(int) money;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final r = review;
+    final label = r.running ? 'Spent so far this week' : 'Spent in the week';
+    final diff = r.spent - r.previousSpent;
+    return Slab(
+      tint: c.hero,
+      radius: AppRadii.xl,
+      padding: const EdgeInsets.all(AppSpace.l - 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: t.bodyMedium),
+          const SizedBox(height: AppSpace.xs),
+          Semantics(
+            label: hidden ? '$label hidden' : '$label, ${spokenPaise(r.spent)}',
+            excludeSemantics: true,
+            child: HeroFigure(
+              text: money(r.spent),
+              paise: hidden ? null : r.spent,
+              format: formatLimit,
+              style: displayMoney(context, size: 40, color: c.ink),
+            ),
+          ),
+          const SizedBox(height: AppSpace.s),
+          Text(
+            weekChangeText(r, money: money),
+            style: t.bodyMedium?.copyWith(
+              color: diff > 0 ? c.expense : (diff < 0 ? c.income : c.ink2),
+            ),
+          ),
+          const SizedBox(height: AppSpace.m),
+          Wrap(
+            spacing: AppSpace.s,
+            runSpacing: 2,
+            children: [
+              Text('Came in', style: t.bodyMedium?.copyWith(color: c.ink2)),
+              Text(money(r.income), style: t.titleSmall),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({
+    required this.name,
+    required this.style,
+    required this.spent,
+    required this.share,
+    required this.hidden,
+    required this.money,
+  });
+  final String name;
+  final CategoryStyle style;
+  final int spent;
+  final double share;
+  final bool hidden;
+  final String Function(int) money;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final percent = (share * 100).round();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            RowIcon(style.icon, color: style.color),
+            const SizedBox(width: AppSpace.m),
+            Expanded(
+              child: Text(
+                name,
+                style: t.bodyMedium,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: AppSpace.s),
+            Flexible(
+              child: Text(
+                money(spent),
+                style: t.titleSmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.xs),
+        GlowBar(
+          value: share,
+          color: style.color,
+          height: 5,
+          semanticLabel:
+              '$name, ${hidden ? 'amount hidden' : spokenPaise(spent)}, $percent percent of the top categories',
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text('$percent%', style: t.bodySmall?.copyWith(color: c.ink2)),
+        ),
+      ],
+    );
+  }
+}
+
+class _BudgetRow extends StatelessWidget {
+  const _BudgetRow({
+    required this.name,
+    required this.budget,
+    required this.hidden,
+    required this.money,
+  });
+  final String name;
+  final WeeklyBudgetNear budget;
+  final bool hidden;
+  final String Function(int) money;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final b = budget;
+    final used = b.limit <= 0 ? 1.0 : b.spent / b.limit;
+    final tone = b.over ? c.expense : c.amber;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: AppSpace.s,
+          children: [
+            Text(name, style: t.bodyMedium),
+            Text(
+              b.over
+                  ? '${money(b.spent - b.limit)} over'
+                  : '${money(b.limit - b.spent)} left',
+              style: t.titleSmall?.copyWith(color: tone),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.xs),
+        GlowBar(
+          value: used,
+          color: tone,
+          height: 6,
+          semanticLabel: hidden
+              ? '$name budget, amounts hidden'
+              : '$name budget, ${spokenPaise(b.spent)} of ${spokenPaise(b.limit)}${b.over ? ', over' : ''}',
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '${money(b.spent)} of ${money(b.limit)}',
+          style: t.bodySmall?.copyWith(color: c.ink2),
+        ),
+      ],
+    );
+  }
+}

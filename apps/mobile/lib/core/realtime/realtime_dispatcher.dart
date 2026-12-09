@@ -7,6 +7,7 @@ import '../budgets.dart';
 import '../credit_cards.dart';
 import '../home.dart';
 import '../providers.dart';
+import '../weekly_review.dart';
 
 /// What changed, in the words the app uses when it asks for a refresh.
 abstract final class Resource {
@@ -78,6 +79,7 @@ class RealtimeDispatcher {
         _ref.invalidate(creditSummaryProvider);
       }
       if (budgets) _ref.invalidate(budgetsProvider);
+      if (spending) _ref.invalidate(weeklyReviewProvider);
       final jobs = <Future<void>>[];
       if (accounts && _ref.exists(homeProvider)) jobs.add(_ref.read(homeProvider.notifier).refresh());
       if (spending && _ref.exists(activityFeedProvider)) {

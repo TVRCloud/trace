@@ -16,6 +16,7 @@ import 'features/budgets/budgets_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/plan/plan_screen.dart';
 import 'features/review/review_screen.dart';
+import 'features/weekly_review/weekly_review_screen.dart';
 import 'features/settings/bank_apps_screen.dart';
 import 'features/settings/battery_screen.dart';
 import 'features/settings/categories_screen.dart';
@@ -117,6 +118,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/review',
         parentNavigatorKey: _rootKey,
         builder: (_, _) => const ReviewScreen(),
+      ),
+      GoRoute(
+        path: '/weekly-review',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const WeeklyReviewScreen(),
       ),
       GoRoute(
         path: '/plan',

@@ -34,6 +34,7 @@ import '../plan/plan_figures.dart';
 import 'month_sheet.dart';
 import 'account_card.dart';
 import 'overview_hero.dart';
+import 'spend_limit_card.dart';
 import 'spending_card.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -127,6 +128,13 @@ class HomeScreen extends ConsumerWidget {
           child: _ReviewCard(count: toReview, onTap: () => context.push('/review')),
         ),
       ],
+      if (home.value?.overview.limits case final l? when l.any) ...[
+        const SizedBox(height: AppSpace.m),
+        Entrance(
+          index: 3,
+          child: SpendLimitCard(limits: l, hidden: hidden),
+        ),
+      ],
       // Setup steps are about capture; with no capture on this phone, connecting was the only one.
       if (caps.autoCapture)
         if (status.value case final st?) _SetupChecklist(status: st),
@@ -151,6 +159,8 @@ class HomeScreen extends ConsumerWidget {
       ],
       const SectionHeader('Your plan'),
       _PlanTiles(hidden: hidden, budgets: home.value?.overview.budgets),
+      const SizedBox(height: AppSpace.s),
+      const _WeeklyReviewRow(),
     ];
     final right = <Widget>[
       SectionHeader(
@@ -344,6 +354,41 @@ class _ReviewCard extends StatelessWidget {
           ),
           Icon(Icons.chevron_right_rounded, color: c.ink3),
         ],
+      ),
+    );
+  }
+}
+
+/// A door into the weekly review: how last week and this week went.
+class _WeeklyReviewRow extends StatelessWidget {
+  const _WeeklyReviewRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    return Entrance(
+      index: 6,
+      child: Slab(
+        onTap: () => context.push('/weekly-review'),
+        semanticLabel: 'Weekly review. How your week went',
+        child: Row(
+          children: [
+            const RowIcon(Icons.insights_rounded, color: RowColors.indigo),
+            const SizedBox(width: AppSpace.m),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Weekly review', style: t.titleSmall),
+                  const SizedBox(height: 2),
+                  Text('How your week went', style: t.bodySmall?.copyWith(color: c.ink2)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: c.ink3),
+          ],
+        ),
       ),
     );
   }

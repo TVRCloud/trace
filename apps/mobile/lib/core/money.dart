@@ -139,6 +139,11 @@ String formatRupees(int paise) {
   return s.substring(0, s.length - 3);
 }
 
+/// A limit or a spend figure as people say it: whole rupees when there are no paise ("₹1,000"), otherwise with
+/// them ("₹1,250.50"). Negative figures get the true minus of [formatRupees].
+String formatLimit(int paise) =>
+    paise % 100 == 0 ? formatRupees(paise) : (paise < 0 ? '\u2212\u202F${formatPaise(-paise)}' : formatPaise(paise));
+
 /// The ".50" part of [formatPaise], for a smaller trailing fragment.
 String paiseFraction(int paise) =>
     '.${(paise.abs() % 100).toString().padLeft(2, '0')}';

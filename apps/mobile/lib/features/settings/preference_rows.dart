@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_error.dart';
 import '../../core/api/settings_api.dart';
 import '../../core/currencies.dart';
+import '../../core/home.dart';
+import '../../core/weekly_review.dart';
+import '../../core/money.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
+import 'spend_limit_sheet.dart';
 
 /// Week start choices Trace offers (0 Sunday ... 6 Saturday).
 const weekStarts = <({int value, String label})>[
@@ -105,7 +111,66 @@ List<Widget> preferenceRows(BuildContext context, WidgetRef ref) {
         }
       },
     ),
+    _limitRow(
+      context,
+      ref,
+      icon: Icons.today_rounded,
+      title: 'Daily limit',
+      hint: 'What you aim to spend in a day',
+      key: 'dailyLimit',
+      current: s.dailyLimit,
+      done: 'Daily limit',
+    ),
+    _limitRow(
+      context,
+      ref,
+      icon: Icons.date_range_rounded,
+      title: 'Weekly limit',
+      hint: 'What you aim to spend in a week',
+      key: 'weeklyLimit',
+      current: s.weeklyLimit,
+      done: 'Weekly limit',
+    ),
   ];
+}
+
+/// A spend limit row: the amount (or "Not set") that opens the amount sheet; an empty save clears the limit.
+Widget _limitRow(
+  BuildContext context,
+  WidgetRef ref, {
+  required IconData icon,
+  required String title,
+  required String hint,
+  required String key,
+  required int? current,
+  required String done,
+}) {
+  return ListRow(
+    leading: RowIcon(icon, color: RowColors.amber),
+    title: title,
+    value: current == null ? 'Not set' : formatLimit(current),
+    chevron: true,
+    onTap: () async {
+      final messenger = ScaffoldMessenger.of(context);
+      final saved = await showSpendLimitSheet(
+        context,
+        title: title,
+        hint: hint,
+        current: current,
+        save: (paise) async {
+          await ref.read(settingsProvider.notifier).save({key: paise});
+          // Home's Spend limit card and the weekly review read the limits.
+          ref.invalidate(weeklyReviewProvider);
+          unawaited(ref.read(homeProvider.notifier).refresh().catchError((_) {}));
+        },
+      );
+      if (saved == true) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text('$done saved')));
+      }
+    },
+  );
 }
 
 Future<T?> _pick<T>(

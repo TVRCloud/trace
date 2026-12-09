@@ -292,6 +292,9 @@ abstract class Settings with _$Settings {
     @Default(1) int weekStartsOn,
     // True once any money is in the app: the currency can no longer change.
     @Default(false) bool currencyLocked,
+    // Spend limits in paise; null when not set.
+    int? dailyLimit,
+    int? weeklyLimit,
   }) = _Settings;
 
   factory Settings.fromJson(Map<String, dynamic> json) =>
