@@ -119,4 +119,39 @@ void main() {
     // Coming back asks for a refresh, which waits a moment before it runs.
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('no privacy cover before sign-in (nothing private is shown)', (tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [...defaultOverrides(FakeNative()), sessionProvider.overrideWith(() => Session(false))],
+        retry: (_, _) => null,
+        child: const TraceApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PrivacyCover'), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the privacy cover appears when sign-in completes while the app is in the background', (tester) async {
+    usePhone(tester);
+    final container = ProviderContainer(
+      overrides: [...defaultOverrides(FakeNative()), sessionProvider.overrideWith(() => Session(false))],
+      retry: (_, _) => null,
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const TraceApp()));
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    container.read(sessionProvider.notifier).set(true);
+    await tester.pump();
+    expect(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PrivacyCover'), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 1));
+  });
 }
