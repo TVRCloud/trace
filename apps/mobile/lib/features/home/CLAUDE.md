@@ -7,6 +7,7 @@ Purpose: first tab, labelled Overview; the hero card (spent this week or month, 
 - account_card.dart, account_card_art.dart: wallet-style card per account kind (`CardFace`), chip, contactless, network mark. Optional `tint` recolours the card (used by the account sheet preview only). Colours come from `AppGradients.account` / `.network`: graphite, plum, emerald, terracotta, sage, gold, petrol; no blue metal (`test/home_redesign_test.dart` checks that and 4.5:1 for white text).
 - spending_card.dart: `SpendingCard`, a `Slab` tinted by the top category: "Spent this month" caption, the figure counting up (`HeroFigure`), a rounded stacked bar (segments grow in), then the top categories as rows with the amount over its share (right-aligned on one edge; the amount column is capped at 150 so the name keeps the rest) and an "Everything else" row for what the bar's grey piece stands for.
 - spend_limit_card.dart: `SpendLimitCard`, a `Slab` with a Today and a This week row (left or "over" in the expense colour, thin `GlowBar`, spent of limit); shown under the review card only when `overview.limits` has a limit; Hide balance masks every figure. `_WeeklyReviewRow` in `home_screen.dart` under the plan tiles pushes `/weekly-review`.
+- due_this_week_card.dart: `DueThisWeekCard`, a "Due this week" header with See all (`/plan/recurring`) over a group of compact `RecurringRow`s: up to 5 series due today, overdue or within 7 days (`dueThisWeek`), Add and Skip on the due ones, tap opens the edit sheet. `home_screen.dart` shows it under the Spend limit card only when `recurringProvider` has something to list; while loading, on an error or with nothing due it is absent. Hide balance masks the amounts.
 - month_sheet.dart: income, spent, net, categories and accounts for the month.
 - capture_log.dart: recent captures; a row animates in only when the server acks it. `SkippedSummary` shows skip counts.
 
@@ -25,13 +26,13 @@ Purpose: first tab, labelled Overview; the hero card (spent this week or month, 
 - Every error banner offers Try again; the stale banner says how old the saved numbers are.
 - Hiding the balance also hides the card number and masks spending amounts.
 - Skip counts are counts only; skipped text is never kept (`docs/architecture.md`).
-- Realtime: transactions, accounts and captures refresh Home (`docs/realtime.md`).
+- Realtime: transactions, accounts and captures refresh Home (and `recurringProvider`) (`docs/realtime.md`).
 - The base currency (`baseCurrencyProvider`, `lib/core/currencies.dart`) is watched at the app root (`lib/app.dart`), not here: the first load of `GET /currencies` tells the app the user's base currency and every widget is asked to rebuild (state kept: an open sheet and its typed figure survive) when it changes, so a non-rupee account shows its own sign everywhere (`formatPaise`, `currencySymbol(baseCurrencyCode)`); the sign is remembered for the next launch's first frame. An older server has no such route and nothing changes.
 - Typed amounts are grouped by `groupTypedAmount` in `lib/core/money.dart` (lakhs in rupees, thousands on another base currency; `groupTyped` here is that function) and spoken with `baseCurrencyWord()` ("rupees" or the currency code).
 
 ## Tests
 - `test/overview_test.dart` (`SpendTrend.fromOverview`, hero at 1x and 2x, switch, hidden amounts, no day figures), `test/home_data_test.dart` (the three requests, the extra list read, archived accounts, named spending, review count), `test/home_redesign_test.dart`, `test/spending_card_test.dart`, `test/account_card_test.dart`, `test/home_cache_test.dart`, `test/screens_test.dart`, `test/settings_features_test.dart`, `test/hardening_ui_test.dart`, `test/update_test.dart`.
-- `test/wide_screens_test.dart` (two columns on expanded, one on medium and phone).
+- `test/recurring_test.dart` (the Due this week card and its show or hide on Overview), `test/wide_screens_test.dart` (two columns on expanded, one on medium and phone).
 - `docs/qa-matrix.md` rows 260, 100, 37, 38, 55, 65, 67, 85, 90, 95.
 
 ## Gotchas: top bar

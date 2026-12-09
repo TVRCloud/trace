@@ -12,6 +12,9 @@ import '../../core/home.dart';
 import '../../core/platform_capabilities.dart';
 import '../../core/native/capture_native.dart';
 import '../../core/prefs.dart';
+import '../../core/recurring.dart';
+import '../../core/api/recurring_api.dart' show dueThisWeek;
+import '../../core/api/transactions_api.dart' show localDateOf;
 import '../../core/providers.dart';
 import '../../core/update.dart';
 import '../../core/update_models.dart';
@@ -33,6 +36,7 @@ import '../../shared/premium.dart';
 import '../plan/plan_figures.dart';
 import 'month_sheet.dart';
 import 'account_card.dart';
+import 'due_this_week_card.dart';
 import 'overview_hero.dart';
 import 'spend_limit_card.dart';
 import 'spending_card.dart';
@@ -135,6 +139,19 @@ class HomeScreen extends ConsumerWidget {
           child: SpendLimitCard(limits: l, hidden: hidden),
         ),
       ],
+      if (ref.watch(recurringProvider).value case final series?)
+        if (dueThisWeek(series, localDateOf(DateTime.now())) case final due when due.isNotEmpty) ...[
+          const SizedBox(height: AppSpace.m),
+          Entrance(
+            index: 4,
+            child: DueThisWeekCard(
+              items: due,
+              categories: categories,
+              today: localDateOf(DateTime.now()),
+              hidden: hidden,
+            ),
+          ),
+        ],
       // Setup steps are about capture; with no capture on this phone, connecting was the only one.
       if (caps.autoCapture)
         if (status.value case final st?) _SetupChecklist(status: st),
