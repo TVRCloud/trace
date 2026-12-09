@@ -57,7 +57,7 @@ const contains = (column: AnyColumn, q: string) => sql`${column} like ${likeTerm
  * money can't go to an archived account, and a category's kind must match
  * (an expense category for spending). Returns field issues.
  */
-async function checkRefs(d1: D1Database, userId: string, t: Pick<Row, "type" | "accountId" | "toAccountId" | "categoryId">, isNew: boolean): Promise<Issue[]> {
+export async function checkRefs(d1: D1Database, userId: string, t: Pick<Row, "type" | "accountId" | "toAccountId" | "categoryId">, isNew: boolean): Promise<Issue[]> {
   const issues: Issue[] = shapeIssues({ type: t.type, accountId: t.accountId, toAccountId: t.toAccountId ?? null, categoryId: t.categoryId ?? null });
   if (issues.length) return issues;
   const db = createDb(d1);

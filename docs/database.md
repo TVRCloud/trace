@@ -157,6 +157,23 @@ Indexes:
 - `(user_id, to_account_id)` for incoming transfers
 - `(user_id, category_id, local_date)` for category totals and budgets
 - `(user_id, updated_at)` for sync
+- unique `(recurring_id, recurring_date)` where `recurring_id` is not null: one row per posted occurrence of a series
+
+`recurring_id` and `recurring_date` (migration 0010, null for other rows) say which series and which occurrence a row was posted from (ADR 0029).
+
+### `recurring_series`
+
+A rule that repeats (issue #41, ADR 0029): the same shape as a transaction (`type`, `amount`, `account_id`, `to_account_id`, `category_id`, `payee`, `note`, with the same shape check) plus the schedule.
+
+| Column | Type | Notes |
+|---|---|---|
+| every, unit | integer 1 to 365, `day`/`week`/`month`/`year` | Repeat every N units, counted from `start_date` (a monthly series started on the 31st lands on the last day of shorter months) |
+| start_date, end_date | text YYYY-MM-DD, end nullable | Occurrence 0 is the start date |
+| next_index, next_due | integer, text nullable | The next occurrence and its date; `next_due` is null once the series has ended |
+| auto_post | integer bool, default 0 | The cron posts it by itself; off waits as "Due" for a tap |
+| paused_at | integer ms, nullable | Paused series are not posted |
+
+Indexes: `(user_id, deleted_at, next_due)`; a partial index on `next_due` for auto-post, unpaused, live series (the cron's read).
 
 ### `budgets`
 

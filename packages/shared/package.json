@@ -18,6 +18,7 @@
     "./dates": "./src/dates.ts",
     "./overview": "./src/overview.ts",
     "./weekly-review": "./src/weekly-review.ts",
+    "./recurring": "./src/recurring.ts",
     "./budgets": "./src/budgets.ts",
     "./captures": "./src/captures.ts"
   },

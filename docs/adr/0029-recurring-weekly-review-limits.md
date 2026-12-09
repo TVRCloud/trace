@@ -1,6 +1,6 @@
 # 0029. Recurring transactions, weekly review and spend limits
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 
 ## Context
@@ -24,5 +24,7 @@ Issues #41 (recurring transactions and bill reminders) and #42 (weekly review, d
 
 - Nothing silent: auto-post is a choice made per series, off by default.
 - The cron needs a job per feature in `runScheduledJobs`, each checked against local time.
-- Migration 0009 (series table, two `transactions` columns, two `user_settings` columns) is additive, so nothing changes for existing users.
-- Open: whether a skipped occurrence is kept as a record (needed for "missed bill" history) or just advances `next_due`.
+- Migration 0009 (two `user_settings` columns) and 0010 (series table, two `transactions` columns) are additive, so nothing changes for existing users.
+- A skipped occurrence is not kept as a record: the series just moves on.
+- A series made with a start date in the past begins at the first occurrence from today; it does not post what came before.
+- Posted rows keep `source = manual` (the sources are not a database check, but the apps read them): the series link is `recurring_id`.

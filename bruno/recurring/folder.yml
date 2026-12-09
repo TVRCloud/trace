@@ -1,0 +1,9 @@
+info:
+  name: recurring
+  type: folder
+  seq: 15
+
+docs: |-
+  # recurring
+
+  Series that repeat (issue #41, ADR 0029): rent, subscriptions, salary. Posted by the cron when `autoPost` is on, otherwise by a tap (`/post`). Run signed in; the folder makes and archives its own test account.

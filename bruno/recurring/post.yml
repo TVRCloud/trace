@@ -1,0 +1,30 @@
+info:
+  name: Add the next one now
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/recurring/{{recId}}/post"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with the transaction", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.transaction).to.include({ amount: 1500000, type: "expense" });
+          expect(res.body.series.nextDue > res.body.transaction.localDate || res.body.series.nextDue === null).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Add the next one now
+  
+  `POST /api/recurring/{id}/post` adds the next occurrence as a transaction (dated its due date, or today when it is later) and moves the series on. The same occurrence is never added twice.

@@ -1,0 +1,48 @@
+info:
+  name: End date before start
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/recurring"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{recBadId}}",
+        "type": "expense",
+        "amount": 100,
+        "accountId": "{{recAccountId}}",
+        "categoryId": "{{recCategoryId}}",
+        "unit": "week",
+        "startDate": "2026-12-10",
+        "endDate": "2026-12-01"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("recBadId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("400 with an issue on endDate", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.issues[0].path).to.equal("endDate");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # End date before start
+  
+  400 `VALIDATION_ERROR` with an issue on `endDate`.

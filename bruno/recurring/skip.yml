@@ -1,0 +1,29 @@
+info:
+  name: Skip the next one
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/recurring/{{recId}}/skip"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 moved on", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.nextDue > bru.getVar("recNextDue")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Skip the next one
+  
+  `POST /api/recurring/{id}/skip`: the series moves to the following date and nothing is added.

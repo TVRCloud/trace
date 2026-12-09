@@ -47,7 +47,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 | Feature | Status | Notes |
 |---|---|---|
 | Credit cards and statements | planned | Card details (limit, bill and due day) are done with Accounts (ADR 0024); this adds statements, dues, pay, rewards |
-| Recurring transactions and bills | planned | Own table for series (the old app mixed series into transaction rows) |
+| Recurring transactions and bills | in progress | Issue #41, ADR 0029. Own table `recurring_series` (migration 0010); every N days, weeks, months or years from a start date, optional end, auto-post or wait as "Due". Posted occurrences are ordinary transactions tagged with the series and date (unique, so never twice). The 30-minute cron posts auto-post series (12 missed at most per run); `POST /api/recurring/{id}/post` and `/skip` for a tap. API and Bruno done; web and Android screens next |
 | Bill reminders | planned | |
 | Goals | planned | |
 | Sinking funds | planned | |

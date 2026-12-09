@@ -14,6 +14,7 @@ import { categoriesRoutes } from "./modules/categories/categories.routes";
 import { configRoutes } from "./modules/config/config.routes";
 import { healthRoutes } from "./modules/health/health.routes";
 import { insightsRoutes } from "./modules/insights/insights.routes";
+import { recurringRoutes } from "./modules/recurring/recurring.routes";
 import { overviewRoutes } from "./modules/overview/overview.routes";
 import { reviewRoutes } from "./modules/review/review.routes";
 import { settingsRoutes } from "./modules/settings/settings.routes";
@@ -43,6 +44,7 @@ const app = root
   .route("/", overviewRoutes)
   .route("/", budgetsRoutes)
   .route("/", insightsRoutes)
+  .route("/", recurringRoutes)
   .route("/", reviewRoutes);
 
 // Better Auth handles /auth/*. Session checks skip it when the signed cookie
