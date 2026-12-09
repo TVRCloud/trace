@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { budgetsQuery } from "../api/budgets-api";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { DetailPanel } from "@/components/layout/detail-panel";
-import { useWide } from "@/components/layout/master-detail";
+import { useWide } from "@/hooks/use-wide";
 import { BudgetForm, type BudgetDialogState, budgetHeading } from "./budget-form";
 import { BudgetRing, LEVEL_COLOR } from "./budget-ring";
 

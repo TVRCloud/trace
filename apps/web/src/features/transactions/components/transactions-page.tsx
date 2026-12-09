@@ -90,7 +90,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
       <MasterDetail
         title="Edit transaction"
         description="Change anything; balances follow."
-        detail={editing ? <TransactionForm key={editing.id} transaction={editing} onDone={() => open(undefined)} /> : openId && single.isPending ? <Skeleton className="h-72 rounded-xl" /> : null}
+        detail={editing ? <TransactionForm key={editing.id} transaction={editing} onDone={() => open(undefined)} /> : openId && single.isPending ? <Skeleton className="h-72 rounded-xl" /> : openId && single.isError ? <InlineMessage warn message="This transaction didn't load. It may have been deleted." /> : null}
         onClose={() => open(undefined)}
         emptyIcon={ReceiptText}
         emptyTitle="Pick a transaction"

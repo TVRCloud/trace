@@ -22,7 +22,7 @@ export function DetailDialog({
   unsaved?: boolean;
   children: ReactNode;
 }) {
-  const guard = useCloseGuard(unsaved, onClose);
+  const guard = useCloseGuard(unsaved, onClose, open);
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? null : guard.request())}>
       {open ? (

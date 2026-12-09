@@ -66,7 +66,7 @@ export async function restoreTransaction(id: string) {
 }
 
 /** Everything a transaction change can move: lists, balances, totals, budgets. */
-export const MONEY_KEYS = [["transactions"], ["accounts"], ["overview"], ["budgets"], ["settings"]] as const;
+export const MONEY_KEYS = [["transactions"], ["transaction"], ["accounts"], ["overview"], ["budgets"], ["settings"]] as const;
 
 export async function getTransaction(id: string) {
   return ok<Transaction>(await api.api.transactions[":id"].$get({ param: { id } }));

@@ -1,14 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useWide } from "@/hooks/use-wide";
 import { DetailDialog } from "./detail-dialog";
 import { DetailPanel } from "./detail-panel";
-
-/** From this width a list has room for a panel beside it (the sidebar takes about 16 rem of it). */
-export const WIDE = "(min-width: 80rem)";
-
-/** Whether the window is wide enough to show the opened item in a panel instead of a dialog. */
-export const useWide = () => useMediaQuery(WIDE);
 
 /**
  * A list with the opened item beside it. On a wide window the item shows in a panel on the right (with a short hint

@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { accountsQuery } from "@/lib/accounts";
 import { useAccountControls } from "../hooks/use-account-controls";
 import { DetailPanel } from "@/components/layout/detail-panel";
-import { useWide } from "@/components/layout/master-detail";
+import { useWide } from "@/hooks/use-wide";
 import { AccountDialog } from "./account-dialog";
 import { AccountForm, accountTitle } from "./account-form";
 import { creditLines } from "@trace/shared/accounts";
