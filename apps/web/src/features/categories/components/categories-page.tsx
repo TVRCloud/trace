@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { type Category, type CategoryKind, pickable } from "@trace/shared/categories";
-import { Archive, Ellipsis, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Archive, Ellipsis, Pencil, Plus, RotateCcw, Shapes } from "lucide-react";
 import { useState } from "react";
 import { CategoryToken } from "@/components/brand/category-token";
 import { InlineMessage } from "@/components/feedback/inline-message";
+import { MasterDetail } from "@/components/layout/master-detail";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -11,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { categoriesQuery } from "@/lib/categories";
 import { useCategoryActions } from "../hooks/use-category-actions";
-import { type CategoryDialogState, CategoryDialog } from "./category-dialog";
+import { type CategoryDialogState, CategoryForm, categoryTitle } from "./category-form";
 
 /** Manage categories: expense and income lists, add, edit, archive with Undo, archived ones to restore. */
 export function CategoriesPage() {
@@ -34,6 +35,15 @@ export function CategoriesPage() {
           </Button>
         }
       />
+      <MasterDetail
+        title={dialog ? categoryTitle(dialog) : "Category"}
+        description="A name, an icon and a colour."
+        detail={dialog ? <CategoryForm state={dialog} onClose={() => setDialog(null)} /> : null}
+        onClose={() => setDialog(null)}
+        emptyIcon={Shapes}
+        emptyTitle="Pick a category"
+        emptyBody="Open one to rename it, change its icon or colour, or add a new one."
+      >
       <div className="flex max-w-3xl flex-col gap-4">
         <Tabs value={kind} onValueChange={(v) => setKind(v as CategoryKind)}>
           <TabsList aria-label="Kind">
@@ -76,7 +86,7 @@ export function CategoriesPage() {
           </>
         )}
       </div>
-      <CategoryDialog state={dialog} onClose={() => setDialog(null)} />
+      </MasterDetail>
     </>
   );
 }

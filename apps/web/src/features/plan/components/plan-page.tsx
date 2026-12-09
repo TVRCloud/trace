@@ -15,7 +15,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { categoriesQuery } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 import { budgetsQuery } from "../api/budgets-api";
-import { BudgetDialog, type BudgetDialogState } from "./budget-dialog";
+import { DetailDialog } from "@/components/layout/detail-dialog";
+import { DetailPanel } from "@/components/layout/detail-panel";
+import { useWide } from "@/components/layout/master-detail";
+import { BudgetForm, type BudgetDialogState, budgetHeading } from "./budget-form";
 import { BudgetRing, LEVEL_COLOR } from "./budget-ring";
 
 const STATUS: Record<ReturnType<typeof budgetLevel>, string> = { ok: "On track", near: "Close to the limit", over: "Over", paused: "Paused" };
@@ -38,6 +41,9 @@ export function PlanPage() {
   const thisMonth = month === today.slice(0, 7);
   const daysLeft = thisMonth ? daysBetween(today, `${month}-${String(daysInMonth(`${month}-01`)).padStart(2, "0")}`) : 0;
   const pace = thisMonth ? dailyPace(totals.left, daysLeft) : null;
+  const wide = useWide();
+  const heading = dialog ? budgetHeading(dialog, dialog.mode === "edit" ? categories.get(dialog.budget.categoryId)?.name : undefined) : null;
+  const close = () => setDialog(null);
   const add = () => setDialog({ mode: "create", month, taken: list.map((b) => b.categoryId) });
 
   return (
@@ -45,6 +51,12 @@ export function PlanPage() {
       <PageHeader title="Plan" subtitle="Monthly limits by category." actions={<Button onClick={add}><Plus /> <span className="max-sm:sr-only">Add budget</span></Button>} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex flex-col gap-4">
+          {wide && dialog && heading ? (
+            <DetailPanel title={heading.title} description={heading.description} onClose={close}>
+              <BudgetForm state={dialog} onClose={close} />
+            </DetailPanel>
+          ) : (
+          <>
           <div className="flex items-center justify-between rounded-full bg-card p-1 ring-1 ring-line2">
             <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => setMonth(addMonths(month, -1))}>
               <ChevronLeft />
@@ -83,6 +95,8 @@ export function PlanPage() {
               </div>
             ))}
           </section>
+          </>
+          )}
         </div>
 
         <div className="flex flex-col gap-3">
@@ -102,7 +116,9 @@ export function PlanPage() {
           )}
         </div>
       </div>
-      <BudgetDialog state={dialog} onClose={() => setDialog(null)} />
+      <DetailDialog open={!wide && !!dialog} title={heading?.title ?? ""} description={heading?.description} onClose={close}>
+        {dialog ? <BudgetForm state={dialog} onClose={close} /> : null}
+      </DetailDialog>
     </>
   );
 }
