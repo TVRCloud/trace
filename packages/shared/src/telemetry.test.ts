@@ -24,6 +24,9 @@ describe("redact", () => {
   it("masks sensitive-looking text inside values", () => {
     expect(redactText("user a.b@example.com failed")).toBe("user [email] failed");
     expect(redactText("Authorization: Bearer abc.def-123")).toBe("Authorization: [credential]");
+    // drizzle's query errors carry the bound values, which can span lines.
+    expect(redactText("Failed query: insert\nparams: id,u1,expense,Rahul\nnote line two")).toBe("Failed query: insert\nparams: [redacted]");
+    expect(redactText("Failed query: x\nparams: a,b\n    at f (x.ts:1)")).toBe("Failed query: x\nparams: [redacted]\n    at f (x.ts:1)");
     expect(redactText("card 4111 1111 1111 1111")).toBe("card [number]");
     expect(redactText("paid swiggy@icici")).toBe("paid [upi]");
     expect(redactText("Rs 349.00 debited, ₹1,200 left")).toBe("[amount] debited, [amount] left");

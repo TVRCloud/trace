@@ -15,12 +15,12 @@ export function log(level: Level, event: string, fields: Record<string, unknown>
   const line = {
     level,
     event,
-    ts: Date.now(),
-    requestId: ctx?.requestId,
-    // anonymous: a line that must not be tied to a person (ADR 0030).
+    // anonymous (ADR 0030): nothing that ties the line to a person or to their request line.
+    ts: opts.anonymous ? Math.floor(Date.now() / 86_400_000) * 86_400_000 : Date.now(),
+    requestId: opts.anonymous ? undefined : ctx?.requestId,
     userId: opts.anonymous ? undefined : ctx?.userId,
-    platform: ctx?.platform,
-    version: ctx?.version,
+    platform: opts.anonymous ? undefined : ctx?.platform,
+    version: opts.anonymous ? undefined : ctx?.version,
     ...(redact(fields) as Record<string, unknown>),
   };
   const text = JSON.stringify(line);
