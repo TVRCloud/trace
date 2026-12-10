@@ -5,7 +5,7 @@ import { newId } from "@trace/shared/id";
 import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
 import { log } from "../../lib/telemetry/log";
-import { FORMAT_ROWS_MAX, formatId, sanitizeFormat } from "./capture-format";
+import { FORMAT_ROWS_MAX, formatId, sanitizeFormat, sanitizeSender } from "./capture-format";
 import { matchAccount, matchRule, uniqueByHash } from "./captures.utils";
 
 // Capture ingest (ADR 0025): one batch from the phone, one D1 batch of reads
@@ -169,9 +169,10 @@ async function recordFormats(d1: D1Database, unmatched: { item: CaptureItem; rea
   for (const { item, reason } of unmatched) {
     const format = sanitizeFormat(item.format);
     if (!format) continue;
-    const sender = item.sender ?? item.packageName ?? "unknown";
+    const sender = sanitizeSender(item.sender ?? item.packageName);
     const { parserId, parserVersion } = item.parse;
-    log("info", "capture.unmatched", { reason, sender, parserId, parserVersion, format });
+    // The outline itself stays out of the logs (Workers Logs keep more than we need); it is read from capture_formats.
+    log("info", "capture.unmatched", { reason, sender, parserId, parserVersion });
     const id = await formatId(sender, format);
     const row = seen.get(id);
     if (row) row.hits += 1;

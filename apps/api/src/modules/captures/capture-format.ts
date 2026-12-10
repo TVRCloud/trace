@@ -15,20 +15,62 @@ const URL = /(?:https?:\/\/|www\.)[^\s]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,
 const PHONE = /\+?\d[\d\s-]{8,}\d/g;
 const DIGITS = /\d+/g;
 
+// Words a bank message is built from. Any other word (a person's or shop's name,
+// a note someone typed) becomes {w}, so names never reach the table or the logs.
+// Keep it to the vocabulary of the messages, never names of people.
+const VOCAB = new Set(
+  `a ac acct account accounts active added again alert amount amt an and any app apply at atm auto autopay available avbl avl
+  bal balance bank be been beneficiary bill blocked by call can cancel card cash cc charge charges check clear cleared closing
+  collect contact cr credit credited current customer cvv date day days dear debit debited deducted deposit deposited details
+  do dr due e emi end ending eur failed fee fees for fraud from fund funds gbp has have helpline hold if imps in info inr into is
+  it its kindly last limit linked mandate max min minimum mmt mobile month mr mrs ms neft net new no not notice now of on online
+  only or otp outstanding paid pay payee payment payments pending per please pos posted purchase purchased ref refund refunded
+  reg registered remaining reply request requested reversal reversed rs rtgs salary savings sb sbi sent service share sms
+  spend spent statement status successful successfully sum team thank thanks the this to total towards transaction
+  transactions transfer transferred txn upi usd use used using vpa via wallet was we will with withdrawal withdrawn you your
+  about c click email help mail ok visit x xx xxx xxxx
+  hdfc icici axis kotak idfc indusind yes pnb bob canara union federal rbl au paytm phonepe gpay amazon payzapp citi hsbc sc`
+    .split(/\s+/)
+    .filter(Boolean),
+);
+const WORDS = /\{[a-z]+\}|[A-Za-z]+/g;
+
+/** Every word not in the bank-message vocabulary becomes {w}; runs of them merge into one. */
+function maskWords(text: string): string {
+  return text
+    .replace(WORDS, (w) => (w.startsWith("{") || VOCAB.has(w.toLowerCase()) ? w : "{w}"))
+    .replace(/\{w\}(?:[\s.'&-]*\{w\})+/g, "{w}");
+}
+
+// A bank sender id (VM-HDFCBK, AD-ICICIT, HDFCBK) or an app package name; anything else, such as a phone number
+// or a person's name from a sender the person allowed, is not kept.
+const DLT_SENDER = /^(?:[A-Z]{2}-)?[A-Z0-9]{3,9}(?:-[A-Z])?$/i;
+const PACKAGE = /^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+$/;
+
+/** The sender as stored and logged: a bank sender id or a package name, else {other}. */
+export function sanitizeSender(sender: string | null | undefined): string {
+  const s = (sender ?? "").trim();
+  if (!s) return "unknown";
+  if (/\d{5,}/.test(s)) return "{other}";
+  return DLT_SENDER.test(s) || PACKAGE.test(s) ? s : "{other}";
+}
+
 /**
- * Letters and words stay. Emails, links and phone-like numbers become
+ * Words from the bank-message vocabulary stay; every other word (names, notes) becomes {w}. Emails, links and phone-like numbers become
  * {email}, {upi}, {url}, {phone}; every other digit run becomes 9; spaces collapse;
  * 400 characters at most. Returns null when nothing is left. Applying it twice
  * changes nothing, so a template the phone already masked passes through as it is.
  */
 export function sanitizeFormat(text: string | null | undefined): string | null {
   if (!text) return null;
-  const out = text
+  const out = maskWords(
+    text
     .replace(EMAIL, "{email}")
     .replace(UPI, "{upi}")
     .replace(URL, "{url}")
     .replace(PHONE, "{phone}")
-    .replace(DIGITS, "9")
+    .replace(DIGITS, "9"),
+  )
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, FORMAT_MAX)

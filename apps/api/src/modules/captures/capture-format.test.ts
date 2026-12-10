@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FORMAT_MAX, formatId, sanitizeFormat } from "./capture-format";
+import { FORMAT_MAX, formatId, sanitizeFormat, sanitizeSender } from "./capture-format";
 
 describe("sanitizeFormat", () => {
   it("collapses every digit run to 9 and keeps the words", () => {
@@ -30,7 +30,7 @@ describe("sanitizeFormat", () => {
     expect(sanitizeFormat("a 1 b 22 c 3.45 d 0")).toMatch(/^[^0-8]*$/);
   });
   it("collapses whitespace and trims", () => {
-    expect(sanitizeFormat("  a \n\t b   c ")).toBe("a b c");
+    expect(sanitizeFormat("  rs \n\t debited   to ")).toBe("rs debited to");
   });
   it("caps the length", () => {
     expect(sanitizeFormat("word ".repeat(300))!.length).toBeLessThanOrEqual(FORMAT_MAX);
@@ -51,5 +51,22 @@ describe("formatId", () => {
   it("differs by sender and by format", async () => {
     expect(await formatId("HDFCBK", "x 9")).not.toBe(await formatId("ICICIB", "x 9"));
     expect(await formatId("HDFCBK", "x 9")).not.toBe(await formatId("HDFCBK", "y 9"));
+  });
+  it("masks names and free text with {w}, merging runs", () => {
+    expect(sanitizeFormat("Rs 500 paid to RAHUL KUMAR SHARMA via UPI. Note: dinner at Rohan's")).toBe(
+      "Rs 9 paid to {w} via UPI. {w}: {w} at {w}",
+    );
+  });
+});
+
+describe("sanitizeSender", () => {
+  it("keeps bank sender ids and package names", () => {
+    expect(sanitizeSender("VM-HDFCBK")).toBe("VM-HDFCBK");
+    expect(sanitizeSender("com.snapwork.hdfc")).toBe("com.snapwork.hdfc");
+  });
+  it("drops phone numbers and names", () => {
+    expect(sanitizeSender("+919876543210")).toBe("{other}");
+    expect(sanitizeSender("Rahul Kumar")).toBe("{other}");
+    expect(sanitizeSender(null)).toBe("unknown");
   });
 });
