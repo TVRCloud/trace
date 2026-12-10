@@ -20,7 +20,8 @@
     "./weekly-review": "./src/weekly-review.ts",
     "./recurring": "./src/recurring.ts",
     "./budgets": "./src/budgets.ts",
-    "./captures": "./src/captures.ts"
+    "./captures": "./src/captures.ts",
+    "./institutions": "./src/institutions.ts"
   },
   "scripts": {
     "typecheck": "tsc"
