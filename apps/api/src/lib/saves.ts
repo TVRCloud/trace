@@ -1,5 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
+import { sql } from "drizzle-orm";
 import { ErrorSchema } from "./errors";
 
 // Saves that survive a weak connection (ADR 0032, issue #56): helpers every
@@ -12,6 +13,18 @@ export const BASE_HEADER = "x-base-updated-at";
 /** True for SQLite's UNIQUE (primary key or unique index) failure, however D1 wraps it. */
 export function isUniqueError(e: unknown): boolean {
   return e instanceof Error && /UNIQUE constraint failed/i.test(`${e.message} ${String(e.cause ?? "")}`);
+}
+
+/**
+ * A batch statement placed right after a guarded UPDATE: when that UPDATE matched no row, it fails, and D1 rolls the
+ * whole batch back (a batch is one transaction), so nothing after the guard applies. SQLite has no RAISE outside
+ * triggers; `json()` of text that is not JSON is the error, and `case` only evaluates it when `changes()` is 0.
+ */
+export const GUARD_MISSED = sql`select case when changes() = 0 then json('guard missed') end`;
+
+/** True when a batch failed because its guard (GUARD_MISSED) matched nothing: the row changed or went away. */
+export function isGuardMissed(e: unknown): boolean {
+  return e instanceof Error && /malformed JSON/i.test(`${e.message} ${String(e.cause ?? "")}`);
 }
 
 /**

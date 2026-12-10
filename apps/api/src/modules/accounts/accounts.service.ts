@@ -11,7 +11,7 @@ import { and, asc, count, eq, getTableColumns, isNotNull, isNull, max, or, sql }
 import type { BatchItem } from "drizzle-orm/batch";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
-import { alreadyApplied, isUniqueError } from "../../lib/saves";
+import { GUARD_MISSED, alreadyApplied, isGuardMissed, isUniqueError } from "../../lib/saves";
 import { cardValues, cardsOnLine, dropEmptyLine, lineDays, lineOfCard, setLineLimit } from "./accounts.lines";
 import { toAccount } from "./accounts.utils";
 
@@ -139,21 +139,11 @@ export async function createAccount(d1: D1Database, userId: string, input: Creat
   return account ? { ok: true, value: account, created: true } : { ok: false, error: "NOT_FOUND" };
 }
 
-export async function updateAccount(
-  d1: D1Database,
-  userId: string,
-  id: string,
-  input: UpdateAccountInput,
-  base?: number,
-): Promise<Result<Account>> {
+export async function updateAccount(d1: D1Database, userId: string, id: string, input: UpdateAccountInput, base?: number): Promise<Result<Account>> {
   const current = await findAccount(d1, userId, id);
   if (!current) return { ok: false, error: "NOT_FOUND" };
   // Edited from an older copy (ADR 0032): a conflict, unless the account already holds this edit (a retry).
-  if (base !== undefined && current.updatedAt !== base) {
-    return alreadyApplied(input, { ...current, archived: current.archivedAt !== null })
-      ? { ok: true, value: current }
-      : { ok: false, error: "CONFLICT", current };
-  }
+  if (base !== undefined && current.updatedAt !== base) return staleOrSame(input, current);
   const db = createDb(d1);
 
   const fields: Partial<typeof accounts.$inferInsert> = { updatedAt: Date.now() };
@@ -192,8 +182,13 @@ export async function updateAccount(
     }
   }
 
-  await db.batch([
-    db.update(accounts).set(fields).where(scoped),
+  // The account's UPDATE goes first and holds the check (ADR 0032): still live and, with a base, still at that
+  // updatedAt. If it matched nothing, GUARD_MISSED fails the batch, so no card, line or digits write applies either.
+  const guard = and(scoped, isNull(accounts.deletedAt), base === undefined ? undefined : eq(accounts.updatedAt, base));
+  try {
+    await db.batch([
+    db.update(accounts).set(fields).where(guard),
+    db.run(GUARD_MISSED),
     ...lineWrites,
     ...(card ? lineDays(db, userId, lineId, card, true) : []),
     ...(card === null ? [db.delete(accountCards).where(ownedCard)] : []),
@@ -207,9 +202,7 @@ export async function updateAccount(
       : []),
     ...(oldLine && (card === null || (card && lineId !== oldLine)) ? [dropEmptyLine(db, userId, oldLine)] : []),
     ...(digits ? [db.delete(accountMatchDigits).where(ownedDigits)] : []),
-    ...(digits?.length
-      ? [db.insert(accountMatchDigits).values(digits.map((d) => ({ accountId: id, userId, digits: d })))]
-      : []),
+    ...(digits?.length ? [db.insert(accountMatchDigits).values(digits.map((d) => ({ accountId: id, userId, digits: d })))] : []),
     // Restoring an archived account lets the cron post its blocked series again (ADR 0029).
     ...(input.archived === false
       ? [
@@ -225,9 +218,22 @@ export async function updateAccount(
             ),
         ]
       : []),
-  ]);
+    ]);
+  } catch (e) {
+    if (!isGuardMissed(e)) throw e;
+    // Changed or deleted between the read and the write.
+    const now = await findAccount(d1, userId, id);
+    return now && base !== undefined ? staleOrSame(input, now) : { ok: false, error: "NOT_FOUND" };
+  }
   const account = await findAccount(d1, userId, id);
   return account ? { ok: true, value: account } : { ok: false, error: "NOT_FOUND" };
+}
+
+/** A based edit on a changed account: a CONFLICT, unless the account already holds this edit (a retry). */
+function staleOrSame(input: UpdateAccountInput, current: Account): Result<Account> {
+  return alreadyApplied(input, { ...current, archived: current.archivedAt !== null })
+    ? { ok: true, value: current }
+    : { ok: false, error: "CONFLICT", current };
 }
 
 /** Only an account no transaction uses can be deleted; others are archived instead. Deleting it again is a success (ADR 0032). */

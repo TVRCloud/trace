@@ -1,15 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DELETE_ACCOUNT_ERROR, deleteRequestProblem, wouldOrphanAdmins } from "./account-deletion";
-
-describe("wouldOrphanAdmins", () => {
-  it("refuses the only admin", () => expect(wouldOrphanAdmins("admin", 1)).toBe(true));
-  it("refuses when the count is somehow zero", () => expect(wouldOrphanAdmins("admin", 0)).toBe(true));
-  it("lets an admin go when another admin exists", () => expect(wouldOrphanAdmins("admin", 2)).toBe(false));
-  it("never blocks a normal user", () => {
-    expect(wouldOrphanAdmins("user", 1)).toBe(false);
-    expect(wouldOrphanAdmins(undefined, 1)).toBe(false);
-  });
-});
+import { DELETE_ACCOUNT_ERROR, deleteRequestProblem } from "./account-deletion";
 
 describe("deleteRequestProblem", () => {
   it("requires the password on /delete-user", () => {

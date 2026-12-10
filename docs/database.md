@@ -185,7 +185,8 @@ A rule that repeats (issue #41, ADR 0029): the same shape as a transaction (`typ
 | next_index, next_due | integer, text nullable | The next occurrence and its date; `next_due` is null once the series has ended |
 | auto_post | integer bool, default 0 | The cron posts it by itself; off waits as "Due" for a tap |
 | paused_at | integer ms, nullable | Paused series are not posted |
-| blocked_reason | text, nullable: `account`, `category`, `failed` | Why the cron stopped posting it by itself: its account was deleted or archived, its category deleted, or a post failed. Cleared by an edit, a successful tap (Add), or restoring the account. Migration 0012 |
+| blocked_reason | text, nullable: `account`, `category`, `failed` | Why the cron stopped posting it by itself: its account was deleted or archived, its category deleted, or 3 posts in a row failed. Cleared by an edit, a successful tap (Add), or restoring the account. Migration 0012 |
+| fail_count | integer, default 0 | Posts by the cron that failed in a row; the third sets `blocked_reason = failed`. A post that lands, an edit or a tap resets it. Migration 0014 |
 
 Indexes: `(user_id, deleted_at, next_due)`; the cron's queue, a partial index on `(next_due, id)` for auto-post, unpaused, live, unblocked series (migration 0012; read in that order, no sort).
 

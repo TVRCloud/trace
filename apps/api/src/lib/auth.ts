@@ -4,8 +4,9 @@ import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { count, eq } from "drizzle-orm";
-import { DELETE_ACCOUNT_ERROR, deleteRequestProblem, wouldOrphanAdmins } from "./account-deletion";
+import { isAdminRole } from "@trace/shared/admin";
+import { eq } from "drizzle-orm";
+import { DELETE_ACCOUNT_ERROR, deleteRequestProblem, stepDownAdmin } from "./account-deletion";
 import { createDb } from "./db";
 import { emailCheck } from "./email-check";
 import { setRequestUser } from "./telemetry/request-context";
@@ -45,10 +46,13 @@ function buildAuth(env: Bindings) {
       deleteUser: {
         enabled: true,
         beforeDelete: async (user) => {
-          const admins = await db.select({ n: count() }).from(schema.user).where(eq(schema.user.role, "admin")).get();
           // Read the role from the database, not from the session copy.
           const row = await db.select({ role: schema.user.role }).from(schema.user).where(eq(schema.user.id, user.id)).get();
-          if (wouldOrphanAdmins(row?.role, admins?.n ?? 0)) throw new APIError("FORBIDDEN", DELETE_ACCOUNT_ERROR.ONLY_ADMIN);
+          if (!isAdminRole(row?.role)) return;
+          // An admin steps down first, in one statement that only matches while another admin exists. D1 runs one
+          // statement at a time, so two admins deleting at once cannot both pass: the second finds no other admin.
+          // (A delete that then fails leaves the person as a normal user; an admin can grant the role again.)
+          if (!(await stepDownAdmin(env.DB, user.id))) throw new APIError("FORBIDDEN", DELETE_ACCOUNT_ERROR.ONLY_ADMIN);
         },
       },
     },

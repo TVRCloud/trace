@@ -1,9 +1,9 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { meter, startD1 } from "../../lib/d1-test-harness";
+import { meter, raceBeforeWrite, startD1 } from "../../lib/d1-test-harness";
 import { updateAccount } from "../accounts/accounts.service";
-import { CRON_QUERY_BUDGET, postDueSeries } from "./recurring.cron";
-import { updateRecurring } from "./recurring.service";
+import { CRON_FAILS_TO_BLOCK, CRON_QUERY_BUDGET, postDueSeries } from "./recurring.cron";
+import { postNext, skipNext, updateRecurring } from "./recurring.service";
 
 // The recurring cron (ADR 0029) against a real local D1: due is judged in each
 // owner's time zone inside the query, not-yet-due series are neither read nor
@@ -33,9 +33,11 @@ async function series(n: number, user: string, nextDue: string, over: { account?
 }
 
 const row = (n: number) =>
-  DB.prepare("select next_due as nextDue, next_index as nextIndex, updated_at as updatedAt, blocked_reason as blocked from recurring_series where id = ?")
+  DB.prepare(
+    "select next_due as nextDue, next_index as nextIndex, updated_at as updatedAt, blocked_reason as blocked, fail_count as fails from recurring_series where id = ?",
+  )
     .bind(ser(n))
-    .first<{ nextDue: string | null; nextIndex: number; updatedAt: number; blocked: string | null }>();
+    .first<{ nextDue: string | null; nextIndex: number; updatedAt: number; blocked: string | null; fails: number }>();
 const postedFor = async (n: number) =>
   (await DB.prepare("select recurring_date as d from transactions where recurring_id = ? order by d").bind(ser(n)).all<{ d: string }>()).results.map((r) => r.d);
 
@@ -112,5 +114,90 @@ describe("postDueSeries", () => {
     expect(second.posted).toBeGreaterThan(0);
     // Oldest due first: the first series is caught up before later ones start.
     expect((await postedFor(10)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("a change racing a post", () => {
+  // Only the series each test makes is in the queue.
+  const only = async (n: number, nextDue = "2026-11-01") => {
+    await DB.prepare("update recurring_series set deleted_at = 1 where deleted_at is null").run();
+    await series(n, IN, nextDue);
+  };
+  // Another device's skip or pause, landing between the post's read and its write.
+  const skip = (n: number) => () => skipNext(DB, IN, ser(n));
+  const pause = (n: number) => () => updateRecurring(DB, IN, ser(n), { paused: true });
+
+  it("the cron posts nothing when a skip lands first, and does not count it as a failure", async () => {
+    await only(50);
+    const result = await postDueSeries(raceBeforeWrite(DB, skip(50)), NOW);
+    expect(result).toMatchObject({ posted: 0, failed: 0, blocked: 0 });
+    expect(await postedFor(50)).toEqual([]);
+    // Moved on once, by the skip only.
+    expect(await row(50)).toMatchObject({ nextIndex: 1, nextDue: "2026-12-01", blocked: null, fails: 0 });
+  });
+
+  it("the cron posts nothing when a pause lands first", async () => {
+    await only(51);
+    const result = await postDueSeries(raceBeforeWrite(DB, pause(51)), NOW);
+    expect(result).toMatchObject({ posted: 0, failed: 0 });
+    expect(await postedFor(51)).toEqual([]);
+    expect(await row(51)).toMatchObject({ nextIndex: 0, nextDue: "2026-11-01" });
+  });
+
+  it("a tap on Add racing a skip is a CONFLICT with the series as it is now, and posts nothing", async () => {
+    await only(52);
+    const result = await postNext(raceBeforeWrite(DB, skip(52)), IN, ser(52));
+    expect(result).toMatchObject({ ok: false, error: { kind: "CONFLICT", current: { nextDue: "2026-12-01" } } });
+    expect(await postedFor(52)).toEqual([]);
+  });
+
+  it("a tap on Add racing a pause posts nothing", async () => {
+    await only(53);
+    const result = await postNext(raceBeforeWrite(DB, pause(53)), IN, ser(53));
+    expect(result).toMatchObject({ ok: false, error: { kind: "CONFLICT", current: { paused: true } } });
+    expect(await postedFor(53)).toEqual([]);
+    expect((await row(53))?.nextIndex).toBe(0);
+  });
+
+  it("a tap on Add with nothing racing posts and moves on", async () => {
+    await only(54);
+    const result = await postNext(DB, IN, ser(54));
+    expect(result).toMatchObject({ ok: true, value: { transaction: { localDate: "2026-11-01" }, series: { nextDue: "2026-12-01" } } });
+    expect(await postedFor(54)).toEqual(["2026-11-01"]);
+  });
+});
+
+describe("failed posts", () => {
+  // A D1 binding whose batches fail (a network blip, an overloaded database); reads still work.
+  const broken = (db: D1Database) =>
+    new Proxy(db, {
+      get(target, key) {
+        if (key === "batch") return () => Promise.reject(new Error("D1_ERROR: Network connection lost."));
+        const value = Reflect.get(target, key) as unknown;
+        return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+      },
+    });
+
+  it(`block a series only after ${CRON_FAILS_TO_BLOCK} in a row, and a post that lands resets the count`, async () => {
+    await DB.prepare("update recurring_series set deleted_at = 1 where deleted_at is null").run();
+    await series(60, IN, "2026-11-01");
+    expect(await postDueSeries(broken(DB), NOW)).toMatchObject({ failed: 1, blocked: 0 });
+    expect(await row(60)).toMatchObject({ fails: 1, blocked: null, updatedAt: T0 });
+    // A post that lands resets it.
+    expect((await postDueSeries(DB, NOW)).posted).toBe(2);
+    expect(await row(60)).toMatchObject({ fails: 0, blocked: null });
+
+    await series(61, IN, "2026-11-01");
+    for (let i = 1; i < CRON_FAILS_TO_BLOCK; i++) {
+      expect(await postDueSeries(broken(DB), NOW)).toMatchObject({ failed: 1, blocked: 0 });
+      expect(await row(61)).toMatchObject({ fails: i, blocked: null });
+    }
+    expect(await postDueSeries(broken(DB), NOW)).toMatchObject({ failed: 1, blocked: 1 });
+    expect(await row(61)).toMatchObject({ fails: CRON_FAILS_TO_BLOCK, blocked: "failed" });
+    // Blocked: out of the queue, so the next run does not touch it.
+    expect(await postDueSeries(broken(DB), NOW)).toMatchObject({ failed: 0, blocked: 0 });
+    // An edit clears the block and the count.
+    await updateRecurring(DB, IN, ser(61), { note: "fixed" });
+    expect(await row(61)).toMatchObject({ fails: 0, blocked: null });
   });
 });

@@ -27,4 +27,4 @@ settings:
 docs: |-
   # Add the next one now
   
-  `POST /api/recurring/{id}/post` adds the next occurrence as a transaction (dated its due date, or today when it is later) and moves the series on. The same occurrence is never added twice.
+  `POST /api/recurring/{id}/post` adds the next occurrence as a transaction (dated its due date, or today when it is later) and moves the series on. The same occurrence is never added twice. If the series was skipped, paused, edited or deleted in the same moment, nothing is added and the answer is 409 `CONFLICT` with `current` (the series as it is now).

@@ -84,10 +84,7 @@ export async function createCategory(d1: D1Database, userId: string, input: z.ou
 export async function updateCategory(d1: D1Database, userId: string, id: string, input: UpdateCategoryInput, base?: number): Promise<Result<Category>> {
   const current = await findCategory(d1, userId, id);
   if (!current) return { ok: false, error: "NOT_FOUND" };
-  if (base !== undefined && current.updatedAt !== base) {
-    const now = toCategory(current);
-    return alreadyApplied(input, { ...now, archived: now.archivedAt !== null }) ? { ok: true, value: now } : { ok: false, error: "CONFLICT", current: now };
-  }
+  if (base !== undefined && current.updatedAt !== base) return staleOrSame(input, current);
   const { archived, ...fields } = input;
   try {
     const [row] = await createDb(d1)
@@ -97,11 +94,21 @@ export async function updateCategory(d1: D1Database, userId: string, id: string,
         ...(archived === undefined ? {} : { archivedAt: archived ? (current.archivedAt ?? Date.now()) : null }),
         updatedAt: Date.now(),
       })
-      .where(and(eq(categories.id, id), eq(categories.userId, userId)))
+      // With a base the check is part of the UPDATE (ADR 0032), so two devices cannot both pass it.
+      .where(and(eq(categories.id, id), eq(categories.userId, userId), isNull(categories.deletedAt), base === undefined ? undefined : eq(categories.updatedAt, base)))
       .returning();
-    return { ok: true, value: toCategory(row!) };
+    if (row) return { ok: true, value: toCategory(row) };
   } catch (e) {
     if (isUniqueError(e)) return { ok: false, error: "NAME_TAKEN" };
     throw e;
   }
+  // Changed (or deleted) between the read and the write.
+  const now = await findCategory(d1, userId, id);
+  return now ? staleOrSame(input, now) : { ok: false, error: "NOT_FOUND" };
+}
+
+/** A based edit on a changed category: a CONFLICT with the row as it is now, unless it already holds this edit (a retry). */
+function staleOrSame(input: UpdateCategoryInput, row: Row): Result<Category> {
+  const now = toCategory(row);
+  return alreadyApplied(input, { ...now, archived: now.archivedAt !== null }) ? { ok: true, value: now } : { ok: false, error: "CONFLICT", current: now };
 }

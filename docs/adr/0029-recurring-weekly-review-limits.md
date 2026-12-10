@@ -32,6 +32,10 @@ Issues #41 (recurring transactions and bill reminders) and #42 (weekly review, d
 ## Update 2026-12-10: the cron queue
 
 - The cron reads its queue from the partial index on `(next_due, id)` in that order. "Due" is judged per owner's time zone inside the query: a date up to yesterday (UTC) is due everywhere; for today and tomorrow one small read finds the zones involved and the query compares with each zone's own day. A series that is not due yet is neither read nor written (it used to get `updated_at` touched to move it to the back).
-- A series whose account was deleted or archived, or whose category was deleted, gets `blocked_reason` (`account`, `category`) and leaves the queue; one whose post fails gets `failed`, so it cannot fail every run. It stays due for a tap. An edit, a successful tap, or restoring the account clears it. The API returns it as `blocked`.
-- A run sends at most 40 D1 queries (D1 Free: 50 per invocation; a batch counts as one). Each series is one batch of its catch-up inserts plus one move-on update.
+- A series whose account was deleted or archived, or whose category was deleted, gets `blocked_reason` (`account`, `category`) and leaves the queue. A failed post adds one to `fail_count` (migration 0014); the third failure in a row sets `failed`, so a series that always fails cannot use every run while one bad moment does not stop a bill. A post that lands resets the count. A blocked series stays due for a tap. An edit, a successful tap, or restoring the account clears it (an edit or tap also resets the count). The API returns it as `blocked`.
+- A run sends at most 40 D1 queries (D1 Free: 50 per invocation; a batch counts as one). Each series is one batch: the guarded move-on update first, then `GUARD_MISSED` (ADR 0032), then the catch-up inserts.
+
+## Update 2026-12-10: a change racing a post
+
+- The move-on only matches a series exactly as it was read: same `next_index` and `updated_at`, not deleted, and for the cron still `auto_post`, not paused and not blocked. A skip, pause, edit or delete in between changes one of these, the guard matches nothing, the batch is rolled back, and nothing is posted. The cron leaves that series for its next run (not counted as a failure); a tap on Add answers 409 `CONFLICT` with the series as it is now.
 

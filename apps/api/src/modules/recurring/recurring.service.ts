@@ -13,7 +13,7 @@ import type { Transaction } from "@trace/shared/transactions";
 import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
-import { alreadyApplied, isUniqueError } from "../../lib/saves";
+import { GUARD_MISSED, alreadyApplied, isGuardMissed, isUniqueError } from "../../lib/saves";
 import { getDaySettings } from "../settings/settings.service";
 import { checkRefs, toTransaction } from "../transactions/transactions.service";
 
@@ -146,6 +146,7 @@ export async function updateRecurring(
       ...next,
       // Its accounts and category passed the checks above: the cron may post it by itself again.
       blockedReason: null,
+      failCount: 0,
       updatedAt: Date.now(),
     })
     .where(and(owned(userId, id), base === undefined ? undefined : eq(recurringSeries.updatedAt, base)))
@@ -201,12 +202,29 @@ export function occurrenceInsert(db: Db, row: Row, date: string, today: string) 
     .onConflictDoNothing();
 }
 
-/** Moves the series on to occurrence `to`. The guard makes a second run a no-op: only a run that still sees `row.nextIndex` moves it. */
-export function moveOn(db: Db, row: Row, to: number) {
+/**
+ * Moves the series on to occurrence `to`, only while it is exactly as read: same next occurrence and the same
+ * `updated_at` (a skip, a pause, an edit or a delete since all change it), still live and, for the cron (`queue`),
+ * still set to post by itself, not paused and not blocked. A post sends this first, then GUARD_MISSED, then the
+ * occurrence inserts, in one batch: if the series changed, the batch fails at the guard and nothing is posted.
+ * A post that lands resets the failure count and any block.
+ */
+export function moveOn(db: Db, row: Row, to: number, queue = false) {
   return db
     .update(recurringSeries)
-    .set({ nextIndex: to, nextDue: dueAt(row, row.endDate, to), blockedReason: null, updatedAt: Date.now() })
-    .where(and(eq(recurringSeries.id, row.id), eq(recurringSeries.nextIndex, row.nextIndex)));
+    .set({ nextIndex: to, nextDue: dueAt(row, row.endDate, to), blockedReason: null, failCount: 0, updatedAt: Date.now() })
+    .where(
+      and(
+        eq(recurringSeries.id, row.id),
+        eq(recurringSeries.userId, row.userId),
+        eq(recurringSeries.nextIndex, row.nextIndex),
+        eq(recurringSeries.updatedAt, row.updatedAt),
+        isNull(recurringSeries.deletedAt),
+        queue
+          ? and(eq(recurringSeries.autoPost, true), isNull(recurringSeries.pausedAt), isNull(recurringSeries.blockedReason))
+          : undefined,
+      ),
+    );
 }
 
 /** Add the next occurrence now (the "Add" tap on a due bill). Returns the transaction and the series, moved on. */
@@ -218,7 +236,19 @@ export async function postNext(d1: D1Database, userId: string, id: string): Prom
   if (issues.length) return { ok: false, error: { kind: "INVALID", issues } };
   const settings = await getDaySettings(d1, userId);
   const db = createDb(d1);
-  const [inserted] = await db.batch([occurrenceInsert(db, row, row.nextDue, todayIn(settings.timezone)).returning(), moveOn(db, row, row.nextIndex + 1)]);
+  let inserted: (typeof transactions.$inferSelect)[];
+  try {
+    [, , inserted] = await db.batch([
+      moveOn(db, row, row.nextIndex + 1),
+      db.run(GUARD_MISSED),
+      occurrenceInsert(db, row, row.nextDue, todayIn(settings.timezone)).returning(),
+    ]);
+  } catch (e) {
+    if (!isGuardMissed(e)) throw e;
+    // Skipped, paused, edited or deleted since the read (another device, or the cron): nothing was posted.
+    const now = await findRow(d1, userId, id);
+    return now ? { ok: false, error: { kind: "CONFLICT", current: toSeries(now) } } : { ok: false, error: { kind: "NOT_FOUND" } };
+  }
   const fresh = await findRow(d1, userId, id);
   return { ok: true, value: { transaction: inserted[0] ? toTransaction(inserted[0]) : null, series: toSeries(fresh!) } };
 }

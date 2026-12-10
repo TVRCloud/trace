@@ -213,6 +213,8 @@ export const recurringSeries = sqliteTable(
      * Null when fine. Cleared when the series is edited, posted by a tap, or its account is restored.
      */
     blockedReason: text("blocked_reason", { enum: RECURRING_BLOCKED }),
+    /** Cron posts that failed in a row; the third blocks it as `failed`. A post, an edit or a tap resets it (ADR 0029). */
+    failCount: integer("fail_count").notNull().default(0),
     ...timestamps,
   },
   (t) => [

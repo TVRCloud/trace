@@ -113,4 +113,15 @@ describe("POST /api/auth/delete-user", () => {
     expect((await call("/delete-user", { password: PASSWORD }, first)).status).toBe(200);
     expect(await users("admin1@example.com")).toBe(0);
   });
+
+  it("two admins deleting at the same moment: one goes, the other stays as the last admin", async () => {
+    const a = await signUp("race-a@example.com");
+    const b = await signUp("race-b@example.com");
+    await DB.prepare("update user set role = 'user'").run();
+    await DB.prepare("update user set role = 'admin' where email in ('race-a@example.com', 'race-b@example.com')").run();
+    const statuses = (await Promise.all([a, b].map((cookie) => call("/delete-user", { password: PASSWORD }, cookie)))).map((r) => r.status);
+    expect(statuses.sort()).toEqual([200, 403]);
+    const admins = await DB.prepare("select count(*) n from user where role = 'admin'").first<{ n: number }>();
+    expect(admins!.n).toBe(1);
+  });
 });

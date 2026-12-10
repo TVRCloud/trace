@@ -1,7 +1,7 @@
-import { isAdminRole } from "@trace/shared/admin";
+import type { D1Database } from "@cloudflare/workers-types";
 
-// Deleting an account (issue #43, ADR 0031). The rules live here as pure
-// functions so they are tested without Better Auth.
+// Deleting an account (issue #43, ADR 0031). The request rules are pure
+// functions, tested without Better Auth; the last-admin guard is one statement.
 
 export const DELETE_USER_PATH = "/delete-user";
 
@@ -25,7 +25,19 @@ export function deleteRequestProblem(path: string, body: unknown): (typeof DELET
   return null;
 }
 
-/** True when deleting this user would leave the app with no admin. */
-export function wouldOrphanAdmins(role: unknown, adminCount: number): boolean {
-  return isAdminRole(role) && adminCount <= 1;
+/**
+ * Turns an admin into a normal user only while another admin exists, in one guarded statement, so two admins
+ * deleting their accounts at the same moment cannot leave the app with none. False when this is the last admin
+ * (or not an admin at all): the delete is refused.
+ */
+export async function stepDownAdmin(d1: D1Database, userId: string): Promise<boolean> {
+  const result = await d1
+    .prepare(
+      `update user set role = 'user'
+        where id = ?1 and role = 'admin'
+          and exists (select 1 from user other where other.role = 'admin' and other.id <> ?1)`,
+    )
+    .bind(userId)
+    .run();
+  return result.meta.changes > 0;
 }

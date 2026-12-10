@@ -103,3 +103,42 @@ export function meter(db: D1Database): Meter {
   });
   return m;
 }
+
+const WRITE = /^\s*(insert|update|delete)\b/i;
+
+/**
+ * Wraps a D1 binding so `race` runs once, just before the first write (a write statement or a batch) reaches the
+ * database: another device's change landing between a service's read and its write.
+ */
+export function raceBeforeWrite(db: D1Database, race: () => Promise<unknown>): D1Database {
+  let pending: Promise<unknown> | null = null;
+  const once = () => (pending ??= race());
+  const real = new WeakMap<object, { stmt: D1PreparedStatement; sql: string }>();
+  const wrap = (sql: string, stmt: D1PreparedStatement): D1PreparedStatement => {
+    const before = async () => {
+      if (WRITE.test(sql)) await once();
+    };
+    const w = {
+      bind: (...values: unknown[]) => wrap(sql, stmt.bind(...values)),
+      all: async () => (await before(), stmt.all()),
+      run: async () => (await before(), stmt.run()),
+      first: async (col?: string) => (await before(), col ? stmt.first(col) : stmt.first()),
+      raw: async (opts?: { columnNames?: boolean }) => (await before(), stmt.raw(opts as { columnNames: true })),
+    } as unknown as D1PreparedStatement;
+    real.set(w, { stmt, sql });
+    return w;
+  };
+  return new Proxy(db, {
+    get(target, key) {
+      if (key === "prepare") return (sql: string) => wrap(sql, target.prepare(sql));
+      if (key === "batch") {
+        return async (stmts: D1PreparedStatement[]) => {
+          if (stmts.some((s) => WRITE.test(real.get(s)?.sql ?? ""))) await once();
+          return target.batch(stmts.map((s) => real.get(s)?.stmt ?? s));
+        };
+      }
+      const value = Reflect.get(target, key) as unknown;
+      return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+    },
+  });
+}

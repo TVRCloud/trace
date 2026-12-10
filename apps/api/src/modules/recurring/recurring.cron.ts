@@ -5,6 +5,7 @@ import { todayIn } from "@trace/shared/overview";
 import { MAX_CATCH_UP, RECURRING_BLOCKED, dueAt } from "@trace/shared/recurring";
 import { type SQL, and, inArray, isNull, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
+import { GUARD_MISSED, isGuardMissed } from "../../lib/saves";
 import { log } from "../../lib/telemetry/log";
 import { type Row, moveOn, occurrenceInsert } from "./recurring.service";
 
@@ -19,6 +20,8 @@ export const CRON_SERIES_LIMIT = 25;
  * run (30 minutes).
  */
 export const CRON_QUERY_BUDGET = 40;
+/** Failed posts in a row after which a series is blocked as `failed`; a post that lands resets the count. */
+export const CRON_FAILS_TO_BLOCK = 3;
 /** Distinct time zones the due check spells out; series in other zones wait until they are due everywhere (at most a day). */
 export const CRON_ZONES_MAX = 40;
 
@@ -31,8 +34,10 @@ type DueRow = Row & { timezone: string; accountOk: number; categoryOk: number };
  * day (one small read finds the zones), so a series that is not due yet is never read and never touched.
  *
  * A series whose account was deleted or archived, or whose category was deleted, is marked blocked and leaves the
- * queue until it is edited, posted by a tap, or its account is restored; a series whose post fails is marked
- * blocked too, so it cannot fail every run. Up to MAX_CATCH_UP occurrences per series per run, oldest first, and
+ * queue until it is edited, posted by a tap, or its account is restored. A failed post adds one to `fail_count`;
+ * the CRON_FAILS_TO_BLOCK-th in a row blocks it as `failed`, so a series that always fails cannot use every run,
+ * while one bad moment (a D1 hiccup) does not stop a bill. Each post is one batch: the guarded move-on first, then
+ * the occurrences; a series changed since it was read (skipped, paused, edited, deleted) posts nothing. Up to MAX_CATCH_UP occurrences per series per run, oldest first, and
  * never more than CRON_QUERY_BUDGET D1 queries in all; the rest waits for the next run.
  */
 export async function postDueSeries(
@@ -58,7 +63,7 @@ export async function postDueSeries(
     try {
       cases.push(sql`when ${timezone} then ${todayIn(timezone, now)}`);
     } catch {
-      // A zone this runtime cannot read: its series wait until due everywhere, then fail below and are blocked.
+      // A zone this runtime cannot read: its series wait until due everywhere, then fail below (blocked after a few runs).
     }
   }
   const dueBy = cases.length ? sql`(case s.timezone ${sql.join(cases, sql` `)} else ${dueEverywhere} end)` : sql`${dueEverywhere}`;
@@ -111,11 +116,13 @@ export async function postDueSeries(
     if (!inserts.length) continue;
     try {
       queries++;
-      await db.batch([...inserts, moveOn(db, row, next.nextIndex)] as unknown as Parameters<typeof db.batch>[0]);
+      await db.batch([moveOn(db, row, next.nextIndex, true), db.run(GUARD_MISSED), ...inserts] as unknown as Parameters<typeof db.batch>[0]);
       touched++;
       posted += inserts.length;
     } catch (error) {
-      // All or nothing: nothing was half-posted. Blocked, so a series that always fails cannot use every run's room.
+      // Changed since the read: the batch stopped at the guard and posted nothing. Not a failure; it is re-read next run.
+      if (isGuardMissed(error)) continue;
+      // All or nothing: nothing was half-posted. Counted; blocked after CRON_FAILS_TO_BLOCK in a row.
       failed++;
       blockedIds.failed.push(row.id);
       log("error", "recurring.post_failed", { series: row.id, error });
@@ -127,6 +134,10 @@ export async function postDueSeries(
     const ids = blockedIds[reason];
     if (!ids.length) continue;
     queries++;
+    if (reason === "failed") {
+      blocked += await countFailures(db, ids);
+      continue;
+    }
     await db
       .update(recurringSeries)
       .set({ blockedReason: reason })
@@ -136,6 +147,32 @@ export async function postDueSeries(
     log("warn", "recurring.blocked", { reason, count: ids.length });
   }
   return { series: touched, posted, failed, blocked, queries };
+}
+
+/**
+ * One more failed post for each series; the CRON_FAILS_TO_BLOCK-th in a row blocks it as `failed`. Only a block is a
+ * change the person sees, so only a block moves `updated_at` (a count alone would turn their next based edit into a
+ * conflict). Returns how many were blocked now.
+ */
+async function countFailures(db: ReturnType<typeof createDb>, ids: string[]): Promise<number> {
+  const reaches = sql`${recurringSeries.failCount} + 1 >= ${CRON_FAILS_TO_BLOCK}`;
+  try {
+    const rows = await db
+      .update(recurringSeries)
+      .set({
+        failCount: sql`${recurringSeries.failCount} + 1`,
+        blockedReason: sql`case when ${reaches} then 'failed' else ${recurringSeries.blockedReason} end`,
+        updatedAt: sql`case when ${reaches} then ${Date.now()} else ${recurringSeries.updatedAt} end`,
+      })
+      .where(and(inArray(recurringSeries.id, ids), isNull(recurringSeries.blockedReason)))
+      .returning({ blocked: recurringSeries.blockedReason });
+    const blocked = rows.filter((r) => r.blocked === "failed").length;
+    if (blocked) log("warn", "recurring.blocked", { reason: "failed", count: blocked });
+    return blocked;
+  } catch (error) {
+    log("error", "recurring.block_failed", { reason: "failed", error });
+    return 0;
+  }
 }
 
 /** The raw SQL row has the column names the table has; map the snake_case ones the join returns. */
@@ -160,6 +197,7 @@ function toRow(r: Record<string, unknown>): Row {
     autoPost: Boolean(x.auto_post),
     pausedAt: (x.paused_at as number | null) ?? null,
     blockedReason: (x.blocked_reason as Row["blockedReason"]) ?? null,
+    failCount: (x.fail_count as number | null) ?? 0,
     createdAt: x.created_at as number,
     updatedAt: x.updated_at as number,
     deletedAt: (x.deleted_at as number | null) ?? null,

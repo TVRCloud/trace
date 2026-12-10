@@ -7,7 +7,7 @@ import { createCategory, updateCategory } from "../modules/categories/categories
 import { createRecurring, deleteRecurring, updateRecurring } from "../modules/recurring/recurring.service";
 import { discardCapture } from "../modules/review/review.service";
 import { createTransaction, deleteTransaction, updateTransaction } from "../modules/transactions/transactions.service";
-import { startD1 } from "./d1-test-harness";
+import { raceBeforeWrite, startD1 } from "./d1-test-harness";
 import { WRITE_LIMITS, limitWrites } from "./rate-limit";
 
 // Saves that survive a weak connection (ADR 0032, issue #56) against a real
@@ -149,6 +149,45 @@ describe("edits with a base updatedAt", () => {
     if (!rec.ok) throw new Error("setup");
     expect(await updateRecurring(DB, U, id(800), { amount: 2 }, 1)).toMatchObject({ ok: false, error: { kind: "CONFLICT", current: { amount: 500 } } });
     expect(await updateRecurring(DB, U, id(800), { amount: 2 }, rec.value.updatedAt)).toMatchObject({ ok: true, value: { amount: 2 } });
+  });
+});
+
+describe("a change landing between the read and the write", () => {
+  it("accounts: a based edit is a CONFLICT and nothing in its batch applies (not even the match digits)", async () => {
+    const created = await createAccount(DB, U, { id: id(220), name: "Savings", type: "bank", openingBalance: 0, color: null, matchDigits: ["1111"] } as never);
+    if (!created.ok) throw new Error("setup");
+    const base = created.value.updatedAt;
+    const racing = raceBeforeWrite(DB, () => DB.prepare("update accounts set name = 'Joint', updated_at = ? where id = ?").bind(base + 5, id(220)).run());
+    const result = await updateAccount(racing, U, id(220), { name: "Mine", matchDigits: ["2222"] }, base);
+    expect(result).toMatchObject({ ok: false, error: "CONFLICT", current: { name: "Joint", matchDigits: ["1111"] } });
+    const digits = await DB.prepare("select digits from account_match_digits where account_id = ?").bind(id(220)).all<{ digits: string }>();
+    expect(digits.results.map((d) => d.digits)).toEqual(["1111"]);
+  });
+
+  it("accounts: an edit racing a delete is NOT_FOUND and writes nothing", async () => {
+    await createAccount(DB, U, { id: id(221), name: "Old", type: "bank", openingBalance: 0, color: null, matchDigits: [] } as never);
+    const racing = raceBeforeWrite(DB, () => DB.prepare("update accounts set deleted_at = 1 where id = ?").bind(id(221)).run());
+    expect(await updateAccount(racing, U, id(221), { matchDigits: ["3333"] })).toEqual({ ok: false, error: "NOT_FOUND" });
+    const digits = await DB.prepare("select count(*) n from account_match_digits where account_id = ?").bind(id(221)).first<{ n: number }>();
+    expect(digits!.n).toBe(0);
+  });
+
+  it("categories: a based edit is a CONFLICT carrying the row as it is now", async () => {
+    const created = await createCategory(DB, U, { id: id(320), kind: "expense", name: "Pets", icon: "tag", color: "graphite" } as never);
+    if (!created.ok) throw new Error("setup");
+    const base = created.value.updatedAt;
+    const racing = raceBeforeWrite(DB, () => DB.prepare("update categories set name = 'Dog', updated_at = ? where id = ?").bind((base ?? 0) + 5, id(320)).run());
+    expect(await updateCategory(racing, U, id(320), { name: "Cat" }, base)).toMatchObject({ ok: false, error: "CONFLICT", current: { name: "Dog" } });
+    const row = await DB.prepare("select name from categories where id = ?").bind(id(320)).first<{ name: string }>();
+    expect(row!.name).toBe("Dog");
+  });
+
+  it("transactions: an edit without a base writes only its own fields, keeping another device's change to others", async () => {
+    const created = await createTransaction(DB, U, tx(710));
+    if (!created.ok) throw new Error("setup");
+    const racing = raceBeforeWrite(DB, () => DB.prepare("update transactions set note = 'from the phone', updated_at = updated_at + 5 where id = ?").bind(id(710)).run());
+    const result = await updateTransaction(racing, U, id(710), { amount: 777 });
+    expect(result).toMatchObject({ ok: true, value: { amount: 777, note: "from the phone" } });
   });
 });
 

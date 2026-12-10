@@ -147,21 +147,22 @@ export async function updateTransaction(
   else merged.toAccountId = null;
   const issues = await checkRefs(d1, userId, merged, input.accountId !== undefined || input.toAccountId !== undefined);
   if (issues.length) return { ok: false, error: { kind: "INVALID", issues } };
+  // Only the fields this edit sends (and what a type switch clears), so a field changed meanwhile on another device
+  // is not written back from the copy read above.
+  const fields: Partial<typeof transactions.$inferInsert> = { ...input, updatedAt: Date.now() };
+  if (merged.type === "transfer" && (input.type !== undefined || input.categoryId !== undefined)) fields.categoryId = null;
+  if (merged.type !== "transfer" && (input.type !== undefined || input.toAccountId !== undefined)) fields.toAccountId = null;
   const [row] = await createDb(d1)
     .update(transactions)
-    .set({
-      type: merged.type,
-      amount: merged.amount,
-      accountId: merged.accountId,
-      toAccountId: merged.toAccountId,
-      categoryId: merged.categoryId,
-      occurredAt: merged.occurredAt,
-      localDate: merged.localDate,
-      payee: merged.payee,
-      note: merged.note,
-      updatedAt: Date.now(),
-    })
-    .where(and(eq(transactions.id, id), eq(transactions.userId, userId), base === undefined ? undefined : eq(transactions.updatedAt, base)))
+    .set(fields)
+    .where(
+      and(
+        eq(transactions.id, id),
+        eq(transactions.userId, userId),
+        isNull(transactions.deletedAt),
+        base === undefined ? undefined : eq(transactions.updatedAt, base),
+      ),
+    )
     .returning();
   if (row) return { ok: true, value: toTransaction(row) };
   // Changed (or deleted) between the read and the write.
