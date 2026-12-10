@@ -114,7 +114,7 @@ describe("postDueSeries", () => {
     expect(second.posted).toBeGreaterThan(0);
     // Oldest due first: the first series is caught up before later ones start.
     expect((await postedFor(10)).length).toBeGreaterThan(0);
-  });
+  }, 30_000); // 360 occurrences on a real D1: the CI runner can take over 5 s.
 });
 
 describe("a change racing a post", () => {
