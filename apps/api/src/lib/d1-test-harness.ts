@@ -1,0 +1,105 @@
+/// <reference types="node" />
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { D1Database, D1PreparedStatement, D1Result } from "@cloudflare/workers-types";
+import { getPlatformProxy } from "wrangler";
+
+// Test helpers for *.d1.test.ts only (never imported by the Worker): a real
+// local D1 with every migration as shipped, and a wrapper that adds up D1's
+// own `rows_read` and statement count, the numbers the free plan bills.
+
+const DRIZZLE = join(import.meta.dirname, "../../drizzle");
+
+/** A fresh local D1 in a temp folder with all migrations applied. */
+export async function startD1(): Promise<{ DB: D1Database; dispose: () => Promise<void> }> {
+  const dir = mkdtempSync(join(tmpdir(), "trace-d1-"));
+  const proxy = await getPlatformProxy<{ DB: D1Database }>({ configPath: join(DRIZZLE, "../wrangler.jsonc"), persist: { path: dir } });
+  const DB = proxy.env.DB;
+  for (const file of readdirSync(DRIZZLE).filter((f) => f.endsWith(".sql")).sort()) {
+    for (const sql of readFileSync(join(DRIZZLE, file), "utf8").split("--> statement-breakpoint")) if (sql.trim()) await DB.prepare(sql).run();
+  }
+  return {
+    DB,
+    dispose: async () => {
+      await proxy.dispose();
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
+
+/** rowsRead: D1's rows_read; statements: every SQL statement; queries: D1 calls (a batch is one, as D1's per-invocation limit counts). */
+export type Meter = { DB: D1Database; rowsRead: number; statements: number; queries: number; reset: () => void };
+
+const READ = /^\s*(select|with)\b/i;
+
+/**
+ * Wraps a D1 binding and counts rows read and statements sent. `raw()` returns
+ * no meta, so for a read the statement also runs once through `all()` to learn
+ * its rows_read (reads only, so nothing is written twice).
+ */
+export function meter(db: D1Database): Meter {
+  const m: Meter = {
+    DB: undefined as unknown as D1Database,
+    rowsRead: 0,
+    statements: 0,
+    queries: 0,
+    reset() {
+      m.rowsRead = 0;
+      m.statements = 0;
+      m.queries = 0;
+    },
+  };
+  const add = <T>(r: D1Result<T>) => {
+    m.rowsRead += r.meta.rows_read ?? 0;
+    return r;
+  };
+  const real = new WeakMap<object, D1PreparedStatement>();
+  const wrap = (sql: string, stmt: D1PreparedStatement): D1PreparedStatement => {
+    const w = {
+      bind: (...values: unknown[]) => wrap(sql, stmt.bind(...values)),
+      all: async () => {
+        m.statements++;
+        m.queries++;
+        return add(await stmt.all());
+      },
+      run: async () => {
+        m.statements++;
+        m.queries++;
+        return add(await stmt.run());
+      },
+      first: async (col?: string) => {
+        m.statements++;
+        m.queries++;
+        const r = add(await stmt.all<Record<string, unknown>>());
+        const row = r.results[0] ?? null;
+        return col && row ? row[col] : row;
+      },
+      raw: async (opts?: { columnNames?: boolean }) => {
+        m.statements++;
+        m.queries++;
+        if (READ.test(sql)) add(await stmt.all());
+        return stmt.raw(opts as { columnNames: true });
+      },
+    } as unknown as D1PreparedStatement;
+    real.set(w, stmt);
+    return w;
+  };
+  m.DB = new Proxy(db, {
+    get(target, key) {
+      if (key === "prepare") return (sql: string) => wrap(sql, target.prepare(sql));
+      if (key === "batch") {
+        return async (stmts: D1PreparedStatement[]) => {
+          m.statements += stmts.length;
+          m.queries++;
+          const results = await target.batch(stmts.map((s) => real.get(s) ?? s));
+          for (const r of results) add(r);
+          return results;
+        };
+      }
+      const value = Reflect.get(target, key) as unknown;
+      return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+    },
+  });
+  return m;
+}

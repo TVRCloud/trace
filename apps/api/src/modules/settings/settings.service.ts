@@ -1,30 +1,62 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { accounts, transactions, userSettings } from "@trace/db";
-import type { Currency, Settings, UpdateSettingsInput } from "@trace/shared/settings";
-import { eq, sql } from "drizzle-orm";
+import { userSettings } from "@trace/db";
+import { type Currency, DEFAULT_SETTINGS, type Settings, type UpdateSettingsInput } from "@trace/shared/settings";
+import { eq, getTableColumns, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
 import { ensureUserSetup } from "../../lib/user-setup";
 
-/** Your settings; made with defaults the first time. */
+// Settings (issue #17). Reads never write (performance rule 7): the row is
+// made at sign-up, and only a person from before settings existed gets it made
+// on a read, once.
+
+/** Any money in the app locks the currency: an account with a balance, or any transaction. Two `exists`, a row or two read. */
+const moneyExists = (userId: string) => sql<number>`(
+  exists (select 1 from accounts where user_id = ${userId} and deleted_at is null and opening_balance <> 0)
+  or exists (select 1 from transactions where user_id = ${userId} and deleted_at is null))`;
+
+/** Your settings, and whether the currency is locked: one statement. Made with defaults the first time. */
 export async function getSettings(d1: D1Database, userId: string): Promise<Settings> {
-  await ensureUserSetup(d1, userId);
-  const db = createDb(d1);
-  const [row, money] = await Promise.all([
-    db.select().from(userSettings).where(eq(userSettings.userId, userId)),
-    // Any money in the app locks the currency: an account with a balance, or any transaction.
-    db.all<{ n: number }>(sql`
-      select (select count(*) from ${accounts} where ${accounts.userId} = ${userId} and ${accounts.deletedAt} is null and ${accounts.openingBalance} <> 0)
-           + (select count(*) from ${transactions} where ${transactions.userId} = ${userId} and ${transactions.deletedAt} is null) as n`),
-  ]);
-  const s = row[0]!;
+  const read = () =>
+    createDb(d1)
+      .select({ ...getTableColumns(userSettings), locked: moneyExists(userId) })
+      .from(userSettings)
+      .where(eq(userSettings.userId, userId))
+      .get();
+  let s = await read();
+  if (!s) {
+    await ensureUserSetup(d1, userId);
+    s = await read();
+  }
+  if (!s) throw new Error("settings row missing after setup");
   return {
     baseCurrency: s.baseCurrency as Currency,
     timezone: s.timezone,
     weekStartsOn: s.weekStartsOn,
     dailyLimit: s.dailyLimit,
     weeklyLimit: s.weeklyLimit,
-    currencyLocked: (money[0]?.n ?? 0) > 0,
+    currencyLocked: Boolean(s.locked),
   };
+}
+
+export type DaySettings = Pick<Settings, "timezone" | "weekStartsOn" | "dailyLimit" | "weeklyLimit">;
+
+/**
+ * What screens need to work out "today" and the limits: time zone, week start
+ * and limits, from the primary key (one row read). Defaults when the row does
+ * not exist yet, without writing it (a GET never writes).
+ */
+export async function getDaySettings(d1: D1Database, userId: string): Promise<DaySettings> {
+  const row = await createDb(d1)
+    .select({
+      timezone: userSettings.timezone,
+      weekStartsOn: userSettings.weekStartsOn,
+      dailyLimit: userSettings.dailyLimit,
+      weeklyLimit: userSettings.weeklyLimit,
+    })
+    .from(userSettings)
+    .where(eq(userSettings.userId, userId))
+    .get();
+  return row ?? { timezone: DEFAULT_SETTINGS.timezone, weekStartsOn: DEFAULT_SETTINGS.weekStartsOn, dailyLimit: null, weeklyLimit: null };
 }
 
 export type SettingsError = "CURRENCY_LOCKED";
@@ -44,4 +76,3 @@ export async function updateSettings(
     .where(eq(userSettings.userId, userId));
   return { ok: true, value: { ...current, ...input } as Settings };
 }
-

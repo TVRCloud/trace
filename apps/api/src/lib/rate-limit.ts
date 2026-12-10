@@ -1,0 +1,71 @@
+import { rateLimit } from "@trace/db";
+import { ErrorCode } from "@trace/shared";
+import type { MiddlewareHandler } from "hono";
+import { sql } from "drizzle-orm";
+import { createDb } from "./db";
+import { apiError } from "./errors";
+import type { Bindings } from "../env";
+import type { AuthVariables } from "./session";
+import { log } from "./telemetry/log";
+
+// Per-person limits on signed-in writes. The counters live in D1's rate_limit
+// table, next to Better Auth's sign-in limits (the auth object, and memory,
+// are per isolate, so an in-memory count would reset). Keys start with "api:"
+// so they never meet Better Auth's ("<ip><path>"). Fixed one-minute windows,
+// one upsert per write. Limits are generous: they stop a runaway client or a
+// script, never a person typing.
+
+export const WRITE_LIMITS = {
+  /** Every signed-in write (add, edit, delete, reorder, review). */
+  write: { max: 120, windowMs: 60_000 },
+  /** The phone's capture upload: up to SYNC_BATCH_MAX messages a request. */
+  sync: { max: 30, windowMs: 60_000 },
+} as const;
+export type WriteBucket = keyof typeof WRITE_LIMITS;
+
+/** Seconds until a window that started at `windowStart` ends, at least 1: the Retry-After value. */
+export function retryAfterSeconds(windowStart: number, windowMs: number, now: number): number {
+  return Math.max(1, Math.ceil((windowStart + windowMs - now) / 1000));
+}
+
+/**
+ * Counts this write against the person's bucket and refuses it with 429 and
+ * Retry-After once the window is full (ADR 0016). Reads pass untouched. Runs
+ * after requireAuth and rejectCrossOrigin. If the counter itself fails the
+ * write goes through: a limiter fault must not block saving money.
+ */
+export function limitWrites(bucket: WriteBucket): MiddlewareHandler<{ Bindings: Bindings; Variables: AuthVariables }> {
+  const { max, windowMs } = WRITE_LIMITS[bucket];
+  return async (c, next) => {
+    if (c.req.method === "GET" || c.req.method === "HEAD") return next();
+    const userId = c.var.user?.id;
+    if (!userId) return next();
+    const key = `api:${bucket}:${userId}`;
+    const now = Date.now();
+    let row: { count: number; lastRequest: number } | undefined;
+    try {
+      // `last_request` holds when the window started; a window older than windowMs starts again at 1.
+      const fresh = sql`${rateLimit.lastRequest} <= ${now - windowMs}`;
+      row = await createDb(c.env.DB)
+        .insert(rateLimit)
+        .values({ id: key, key, count: 1, lastRequest: now })
+        .onConflictDoUpdate({
+          target: rateLimit.key,
+          set: {
+            count: sql`case when ${fresh} then 1 else ${rateLimit.count} + 1 end`,
+            lastRequest: sql`case when ${fresh} then ${now} else ${rateLimit.lastRequest} end`,
+          },
+        })
+        .returning({ count: rateLimit.count, lastRequest: rateLimit.lastRequest })
+        .get();
+    } catch (error) {
+      log("warn", "rate_limit.failed", { bucket, error: error instanceof Error ? error.message : "unknown" });
+    }
+    if (row && row.count > max) {
+      log("warn", "rate_limit.hit", { bucket });
+      c.header("retry-after", String(retryAfterSeconds(row.lastRequest, windowMs, now)));
+      return apiError(c, 429, ErrorCode.RATE_LIMITED, "Too many changes at once. Wait a moment and try again.");
+    }
+    await next();
+  };
+}

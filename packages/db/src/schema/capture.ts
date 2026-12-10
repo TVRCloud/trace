@@ -74,7 +74,8 @@ export const categoryRules = sqliteTable(
  * message shape that ended up in Review, counted. Deliberately NO user_id: it
  * cannot be traced to a person and stays when an account is deleted. The id is
  * sha-256 hex of "sender|format". Read it to write better parsers; capped at
- * 5000 rows.
+ * 5000 rows (checked with max(rowid): one row read). No index on count: the
+ * owner's occasional "order by count" read sorts 5000 rows at most.
  */
 export const captureFormats = sqliteTable(
   "capture_formats",
@@ -92,5 +93,4 @@ export const captureFormats = sqliteTable(
     firstSeenAt: integer("first_seen_at").notNull(),
     lastSeenAt: integer("last_seen_at").notNull(),
   },
-  (t) => [index("capture_formats_count_idx").on(t.count)],
 );

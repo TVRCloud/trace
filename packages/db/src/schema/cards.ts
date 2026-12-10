@@ -3,7 +3,28 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { accounts, id, userId } from "./app";
 
-// Credit cards and their credit lines (ADR 0028), apart from app.ts to keep each file readable.
+// Credit cards and their credit lines (ADR 0028), and the balance rollup (ADR 0033), apart from app.ts to keep each
+// file readable.
+
+/**
+ * Each account's transaction total, a cache for fast balances (ADR 0033). Kept
+ * by SQLite triggers on `transactions` (migration 0013), in the same statement
+ * as every insert, edit, delete and restore, so no app code writes it and no
+ * write path can forget it. `delta` is what the live transactions add to the
+ * opening balance; `n` counts them (incoming transfers too).
+ */
+export const accountBalances = sqliteTable(
+  "account_balances",
+  {
+    accountId: text("account_id")
+      .primaryKey()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    userId: userId(),
+    delta: integer("delta").notNull().default(0),
+    n: integer("n").notNull().default(0),
+  },
+  (t) => [index("account_balances_user_idx").on(t.userId)],
+);
 
 /**
  * A bank's credit limit (ADR 0028). Every credit card is on exactly one line:

@@ -8,5 +8,7 @@ docs: |-
 
   Expense, income and transfer (issue #20). Run signed in, in order: it adds
   a test account, finds the Food category, adds a payment, reads, changes,
-  searches, deletes and restores it, deletes it again, then archives the
-  test account (an account with transactions can't be deleted).
+  tries a change from an old copy (409 with the current row), searches,
+  deletes and restores it, deletes it again twice (a repeat is a success),
+  then archives the test account (an account with transactions can't be
+  deleted).

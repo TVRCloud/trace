@@ -27,14 +27,20 @@ Each rule comes from a measured cause in the old app (`expense-tracker`, investi
 | 4 | **Keyset paging, no total counts.** Lists page on `(local_date, occurred_at, id)` with an index made for it. Never `OFFSET`, never "load more" by raising the limit, never `COUNT(*)` for a list | "Load more" re-read 50, 100, 150… rows and counted the user's whole history each time (`transaction-query.ts`) |
 | 5 | **Store what queries filter on.** `local_date` is a column, not calculated in the query | Activity date was computed at query time, so indexes couldn't serve it (`stats-service.ts`) |
 | 6 | **Few, exact indexes.** Each index serves a named query; check new queries with `EXPLAIN QUERY PLAN` | About 20 indexes on transactions slowed every write; `$ne` filters used indexes badly |
-| 7 | **No writes on read.** A GET never writes | Net worth wrote a snapshot on every GET (`net-worth.ts`) |
-| 8 | **Derived numbers: measure, then cache.** Balances and totals are computed from indexed data ([ADR 0005](adr/0005-derived-balances-and-local-date.md)). If one gets slow, add a rollup table as a cache, never as the source of truth | Stats and subscription detection rescanned history on every read; Redis cache cleared on every edit |
+| 7 | **No writes on read.** A GET never writes (settings and categories seed only for a person who has none, once) | Net worth wrote a snapshot on every GET (`net-worth.ts`) |
+| 8 | **Derived numbers: measure, then cache.** Balances and totals are computed from indexed data ([ADR 0005](adr/0005-derived-balances-and-local-date.md)). If one gets slow, add a rollup table as a cache, never as the source of truth. Account balances are such a cache, kept by triggers ([ADR 0033](adr/0033-account-balance-rollup.md)) | Stats and subscription detection rescanned history on every read; Redis cache cleared on every edit |
 | 9a | **Same origin.** The browser calls `/api` on the `app` origin, forwarded to `api` over a service binding: no CORS preflight ([ADR 0011](adr/0011-separate-app-and-api-workers.md)) | — |
 | 9b | **Batch mobile sync.** Captured messages sync in batches, never one call per message ([ADR 0012](adr/0012-batched-capture-sync.md)) | Old mobile app posted each capture and polled every 25 s |
 | 9 | **Cheap auth.** Session read from a signed cookie cache (5 min) by `lib/session.ts`, without running Better Auth or the database ([ADR 0014](adr/0014-fast-session-check.md)) | Every API route did a Mongo session lookup; a 30 s in-memory patch was added later (`session-cache.ts`) |
 | 10 | **Light app shell.** Few global providers; native `fetch` (the Hono client) not axios; charts and other heavy screens load on demand; one variable font; no page-transition animation library on every route | 6 global providers, `motion` on every page, axios, 7 font weights, blur effects |
 | 11 | **Jobs out of the request path.** Scheduled work runs in Cron Triggers, never in the web server | 9 timers ran inside the web server, including a pass over all users every 3 hours (`server.ts`) |
 | 12 | **Batch writes.** Bulk work (imports, sync push) uses `db.batch()` in chunks, not one row at a time | CSV import wrote rows one at a time (`docs/backup.md`) |
+
+## D1 Free limits
+
+- **Rows read: 5 million a day.** Count rows read, not just time: an `exists (... )` or a keyed read instead of a `count(*)` or a scan of the person's history. D1 counts every index entry scanned, so a covering index does not lower rows read.
+- **50 queries per Worker invocation** (a `db.batch()` is one). Long loops, the cron above all, budget their queries (`CRON_QUERY_BUDGET`).
+- Measure in a `*.d1.test.ts` with `meter()` from `lib/d1-test-harness.ts` (D1's own `rows_read` and the query count).
 
 ## How to check
 

@@ -37,3 +37,5 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0029 | [Recurring bills, weekly review and spend limits](0029-recurring-weekly-review-limits.md) | Accepted |
 | 0030 | [Log the format of messages no parser could use](0030-capture-formats.md) | Accepted |
 | 0031 | [Deleting your account: immediate and permanent](0031-delete-account.md) | Accepted |
+| 0032 | [Saves that survive a weak connection](0032-saves-that-survive-a-weak-connection.md) | Accepted |
+| 0033 | [Account balances from a rollup kept by triggers](0033-account-balance-rollup.md) | Accepted |

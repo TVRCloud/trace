@@ -34,7 +34,7 @@ afterAll(async () => {
 });
 
 let n = 0;
-const item = (over: { sender?: string; format?: string | null } = {}): CaptureItem => {
+const item = (over: { sender?: string; format?: string | null; kind?: "money" | "unknown" } = {}): CaptureItem => {
   n += 1;
   return captureItemSchema.parse({
     id: crypto.randomUUID(),
@@ -44,7 +44,7 @@ const item = (over: { sender?: string; format?: string | null } = {}): CaptureIt
     contentHash: n.toString(16).padStart(64, "0"),
     receivedAt: Date.now(),
     localDate: "2026-12-10",
-    parse: { kind: "unknown", parserId: "generic", parserVersion: 6, confidence: 0.2, type: null, amount: null, currency: null, last4: null, instrument: null, merchant: null, ref: null, bankName: null, occurredAt: null, atm: false, cardPayment: false, balance: null },
+    parse: { kind: over.kind ?? "unknown", parserId: "generic", parserVersion: 6, confidence: 0.2, type: null, amount: null, currency: null, last4: null, instrument: null, merchant: null, ref: null, bankName: null, occurredAt: null, atm: false, cardPayment: false, balance: null },
     ...("format" in over ? { format: over.format } : { format: "Dear customer your bill is 9 due" }),
   });
 };
@@ -71,6 +71,12 @@ describe("capture_formats", () => {
   it("stores nothing for a capture without a format", async () => {
     const before = (await rows()).length;
     await syncCaptures(DB, "u1", [item({ format: null }), item({ format: undefined as unknown as null })]);
+    expect((await rows()).length).toBe(before);
+  });
+
+  it("ignores an outline on a message that was read as money", async () => {
+    const before = (await rows()).length;
+    await syncCaptures(DB, "u1", [item({ kind: "money", format: "Money shape the phone should not send 9" })]);
     expect((await rows()).length).toBe(before);
   });
 

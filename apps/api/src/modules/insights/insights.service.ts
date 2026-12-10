@@ -7,14 +7,14 @@ import { WEEKLY_BIGGEST, WEEKLY_TOP_CATEGORIES, type WeeklyReview, weekEnd, week
 import { sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
 import { listBudgets } from "../budgets/budgets.service";
-import { getSettings } from "../settings/settings.service";
+import { getDaySettings } from "../settings/settings.service";
 
 // Weekly review (issue #42, ADR 0029): one week in numbers, worked out from the
 // transactions when asked. Four small grouped reads in one round trip.
 
 /** The review of the week `week` falls in (any day of it), or the running week when omitted. */
 export async function getWeeklyReview(d1: D1Database, userId: string, week?: string): Promise<WeeklyReview | null> {
-  const settings = await getSettings(d1, userId);
+  const settings = await getDaySettings(d1, userId);
   const today = todayIn(settings.timezone);
   const from = weekStartOf(week ?? today, settings.weekStartsOn);
   // A week that has not started has nothing to review.

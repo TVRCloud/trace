@@ -57,3 +57,5 @@ docs: |-
   # Send a matched message
   
   `POST /api/captures/sync` with up to 50 items: parsed fields and a SHA-256 `contentHash`, never the text. Confident rupee money with an account matching `last4` becomes an unreviewed transaction.
+  
+  Limited to 30 syncs a minute per person (other writes: 120 a minute): past it, 429 `RATE_LIMITED` with `Retry-After` in seconds. A `format` outline is only kept for a message no parser read (`parse.kind` `unknown`).

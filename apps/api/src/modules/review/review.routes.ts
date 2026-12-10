@@ -3,6 +3,7 @@ import { ErrorCode } from "@trace/shared";
 import { confirmSchema, resolveCaptureSchema, syncCapturesSchema } from "@trace/shared/captures";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
+import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
 import { type AuthVariables, requireAuth } from "../../lib/session";
 import { log } from "../../lib/telemetry/log";
@@ -25,7 +26,7 @@ const sync = createRoute({
       description: "What happened to each: created, queued for Review, or duplicate",
       ...json(z.object({ results: z.array(z.object({ id: z.string(), outcome: z.enum(["created", "queued", "duplicate", "rejected"]), reason: z.string().nullable(), transactionId: z.string().nullable() })) })),
     },
-    ...errorResponses(400, 401, 403),
+    ...errorResponses(400, 401, 403, 429),
   },
 });
 
@@ -69,15 +70,15 @@ const resolve = createRoute({
 const discard = createRoute({
   method: "delete",
   path: "/review/captures/{id}",
-  summary: "Remove a message from Review (not a payment)",
+  summary: "Remove a message from Review (not a payment). Removing it again is a success",
   request: { params: idParam },
   responses: { 200: { description: "Removed", ...json(z.object({ id: z.string() })) }, ...errorResponses(400, 401, 403, 404) },
 });
 
 const router = createRouter<AuthVariables>();
-router.use("/captures/*", requireAuth(), rejectCrossOrigin);
+router.use("/captures/*", requireAuth(), rejectCrossOrigin, limitWrites("sync"));
 router.use("/review", requireAuth());
-router.use("/review/*", requireAuth(), rejectCrossOrigin);
+router.use("/review/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
 
 const notFound = (what: string) => errorBody(ErrorCode.NOT_FOUND, `That ${what} isn't waiting in Review.`);
 

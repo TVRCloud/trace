@@ -28,3 +28,10 @@ Issues #41 (recurring transactions and bill reminders) and #42 (weekly review, d
 - A skipped occurrence is not kept as a record: the series just moves on.
 - A series made with a start date in the past begins at the first occurrence from today; it does not post what came before.
 - Posted rows keep `source = manual` (the sources are not a database check, but the apps read them): the series link is `recurring_id`.
+
+## Update 2026-12-10: the cron queue
+
+- The cron reads its queue from the partial index on `(next_due, id)` in that order. "Due" is judged per owner's time zone inside the query: a date up to yesterday (UTC) is due everywhere; for today and tomorrow one small read finds the zones involved and the query compares with each zone's own day. A series that is not due yet is neither read nor written (it used to get `updated_at` touched to move it to the back).
+- A series whose account was deleted or archived, or whose category was deleted, gets `blocked_reason` (`account`, `category`) and leaves the queue; one whose post fails gets `failed`, so it cannot fail every run. It stays due for a tap. An edit, a successful tap, or restoring the account clears it. The API returns it as `blocked`.
+- A run sends at most 40 D1 queries (D1 Free: 50 per invocation; a batch counts as one). Each series is one batch of its catch-up inserts plus one move-on update.
+

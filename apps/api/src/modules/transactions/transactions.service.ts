@@ -14,6 +14,7 @@ import {
 import { type AnyColumn, type SQL, and, desc, eq, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
+import { alreadyApplied, isUniqueError } from "../../lib/saves";
 
 // Transactions (issue #20). Scoped by user. Balances are derived from these
 // rows (ADR 0005), so editing any field is safe. Deletes are soft, so Undo
@@ -23,7 +24,11 @@ type Row = typeof transactions.$inferSelect;
 type CreateInput = z.output<typeof createTransactionSchema>;
 type Issue = { path: string; message: string };
 
-export type TxError = { kind: "NOT_FOUND" } | { kind: "ID_TAKEN" } | { kind: "INVALID"; issues: Issue[] };
+export type TxError =
+  | { kind: "NOT_FOUND" }
+  | { kind: "ID_TAKEN" }
+  | { kind: "INVALID"; issues: Issue[] }
+  | { kind: "CONFLICT"; current: Transaction };
 export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: TxError };
 
 export function toTransaction(row: Row): Transaction {
@@ -95,19 +100,47 @@ async function findRow(d1: D1Database, userId: string, id: string, includeDelete
     .get();
 }
 
-export async function createTransaction(d1: D1Database, userId: string, input: CreateInput): Promise<Result<Transaction>> {
-  const db = createDb(d1);
-  const existing = await db.select().from(transactions).where(eq(transactions.id, input.id)).get();
-  if (existing) return existing.userId === userId ? { ok: true, value: toTransaction(existing) } : { ok: false, error: { kind: "ID_TAKEN" } };
-  const issues = await checkRefs(d1, userId, input, true);
-  if (issues.length) return { ok: false, error: { kind: "INVALID", issues } };
-  const [row] = await db.insert(transactions).values({ ...input, userId }).returning();
-  return { ok: true, value: toTransaction(row!), created: true };
+/** A create whose id is already used: yours comes back as it is (a retry), anyone else's is refused. */
+async function existingById(d1: D1Database, userId: string, id: string): Promise<Result<Transaction> | null> {
+  const existing = await createDb(d1).select().from(transactions).where(eq(transactions.id, id)).get();
+  if (!existing) return null;
+  return existing.userId === userId ? { ok: true, value: toTransaction(existing) } : { ok: false, error: { kind: "ID_TAKEN" } };
 }
 
-export async function updateTransaction(d1: D1Database, userId: string, id: string, input: UpdateTransactionInput): Promise<Result<Transaction>> {
+export async function createTransaction(d1: D1Database, userId: string, input: CreateInput): Promise<Result<Transaction>> {
+  const known = await existingById(d1, userId, input.id);
+  if (known) return known;
+  const issues = await checkRefs(d1, userId, input, true);
+  if (issues.length) return { ok: false, error: { kind: "INVALID", issues } };
+  try {
+    const [row] = await createDb(d1).insert(transactions).values({ ...input, userId }).returning();
+    return { ok: true, value: toTransaction(row!), created: true };
+  } catch (e) {
+    // Two tries of the same save raced past the check above (ADR 0032): the other one made the row.
+    if (isUniqueError(e)) {
+      const raced = await existingById(d1, userId, input.id);
+      if (raced) return raced;
+    }
+    throw e;
+  }
+}
+
+/**
+ * Edits any field. With `base` (the updatedAt the edit started from) a row
+ * changed since is a CONFLICT carrying the row as it is now, unless it already
+ * holds this edit (a retry whose first try landed). The check is part of the
+ * UPDATE, so two devices cannot both pass it.
+ */
+export async function updateTransaction(
+  d1: D1Database,
+  userId: string,
+  id: string,
+  input: UpdateTransactionInput,
+  base?: number,
+): Promise<Result<Transaction>> {
   const current = await findRow(d1, userId, id);
   if (!current) return { ok: false, error: { kind: "NOT_FOUND" } };
+  if (base !== undefined && current.updatedAt !== base) return staleOrSame(current, input);
   const merged = { ...current, ...input };
   // Switching to or from a transfer clears what the new type doesn't use.
   if (merged.type === "transfer") merged.categoryId = null;
@@ -128,15 +161,28 @@ export async function updateTransaction(d1: D1Database, userId: string, id: stri
       note: merged.note,
       updatedAt: Date.now(),
     })
-    .where(and(eq(transactions.id, id), eq(transactions.userId, userId)))
+    .where(and(eq(transactions.id, id), eq(transactions.userId, userId), base === undefined ? undefined : eq(transactions.updatedAt, base)))
     .returning();
-  return { ok: true, value: toTransaction(row!) };
+  if (row) return { ok: true, value: toTransaction(row) };
+  // Changed (or deleted) between the read and the write.
+  const now = await findRow(d1, userId, id);
+  return now ? staleOrSame(now, input) : { ok: false, error: { kind: "NOT_FOUND" } };
 }
 
-/** Soft delete (Undo restores it). */
+function staleOrSame(row: Row, input: UpdateTransactionInput): Result<Transaction> {
+  const current = toTransaction(row);
+  return alreadyApplied(input, current) ? { ok: true, value: current } : { ok: false, error: { kind: "CONFLICT", current } };
+}
+
+/**
+ * Soft delete (Undo restores it). Both are safe to repeat (ADR 0032): deleting
+ * a deleted row, or restoring a live one, returns it unchanged. Another
+ * person's row is NOT_FOUND.
+ */
 export async function deleteTransaction(d1: D1Database, userId: string, id: string, restore = false): Promise<Result<Transaction>> {
-  const current = await findRow(d1, userId, id, restore);
+  const current = await findRow(d1, userId, id, true);
   if (!current) return { ok: false, error: { kind: "NOT_FOUND" } };
+  if ((current.deletedAt !== null) !== restore) return { ok: true, value: toTransaction(current) };
   const [row] = await createDb(d1)
     .update(transactions)
     .set({ deletedAt: restore ? null : Date.now(), updatedAt: Date.now() })

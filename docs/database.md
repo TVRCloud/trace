@@ -31,7 +31,7 @@ Owned by Better Auth. We don't add product fields to them; user preferences live
 | `session` | id, user_id, token (unique), expires_at, ip_address, user_agent, created_at, updated_at |
 | `account` | id, user_id, account_id, provider_id, password (hash), access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, created_at, updated_at |
 | `verification` | id, identifier, value, expires_at, created_at, updated_at (email verification and password reset) |
-| `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates |
+| `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates. The API's per-person write limits share it (`lib/rate-limit.ts`, keys `api:<bucket>:<user id>`, `last_request` holds when the one-minute window started) |
 
 Sign-up works the same from web and mobile: both call Better Auth's email and password endpoints. The Flutter app reads the session cookie from `Set-Cookie` and keeps it in encrypted native storage (ADR 0026).
 
@@ -46,7 +46,7 @@ Sign-up works the same from web and mobile: both call Better Auth's email and pa
 | daily_limit, weekly_limit | integer, nullable | Optional spend limits in minor units (issue #42, migration 0009). Null means none |
 | updated_at | integer ms | |
 
-Created with these defaults at sign-up, together with the default categories (`lib/user-setup.ts`); people who signed up earlier get them on their first read. `base_currency` can't change once an account has a balance or any transaction exists.
+Created with these defaults at sign-up, together with the default categories (`lib/user-setup.ts`); people who signed up earlier get them on their first read, and only then (a read that finds the row never writes). `base_currency` can't change once an account has a balance or any transaction exists: two `exists` checks, a row or two read, not a count. Overview, weekly review and recurring read only time zone, week start and limits by primary key (`getDaySettings`, one row).
 
 Theme, language and other display choices stay on the device, not in the database.
 
@@ -66,6 +66,19 @@ Theme, language and other display choices stay on the device, not in the databas
 | created_at, updated_at, deleted_at | integer ms | |
 
 Index: `(user_id, deleted_at, sort_order)`. Delete (soft) only when no transaction uses the account; otherwise archive ([0024](adr/0024-accounts.md)). At most 100 per user.
+
+### `account_balances` (ADR 0033)
+
+A cache of what each account's live transactions add to its opening balance, so reading balances does not scan the transactions. Never written by app code: three SQLite triggers on `transactions` (insert, update of type/amount/accounts/deleted_at, delete) keep it in the same statement as every write, whoever makes it (API, cron, capture sync, Review). Migration 0012 (table) and 0013 (triggers and backfill). `account-balances.d1.test.ts` checks the triggers exist and the cache equals a full recount.
+
+| Field | Type | Notes |
+|---|---|---|
+| account_id | text PK → accounts, cascade | |
+| user_id | text → user, cascade | |
+| delta | integer, default 0 | Income in, expense and transfers out, incoming transfers in (minor units) |
+| n | integer, default 0 | Live transactions touching the account (incoming transfers too): `hasTransactions` |
+
+Index: `(user_id)`. Balance = `opening_balance + delta`. A migration that rebuilds `transactions` drops the triggers and must create them again.
 
 ### `credit_lines`
 
@@ -172,8 +185,9 @@ A rule that repeats (issue #41, ADR 0029): the same shape as a transaction (`typ
 | next_index, next_due | integer, text nullable | The next occurrence and its date; `next_due` is null once the series has ended |
 | auto_post | integer bool, default 0 | The cron posts it by itself; off waits as "Due" for a tap |
 | paused_at | integer ms, nullable | Paused series are not posted |
+| blocked_reason | text, nullable: `account`, `category`, `failed` | Why the cron stopped posting it by itself: its account was deleted or archived, its category deleted, or a post failed. Cleared by an edit, a successful tap (Add), or restoring the account. Migration 0012 |
 
-Indexes: `(user_id, deleted_at, next_due)`; a partial index on `next_due` for auto-post, unpaused, live series (the cron's read).
+Indexes: `(user_id, deleted_at, next_due)`; the cron's queue, a partial index on `(next_due, id)` for auto-post, unpaused, live, unblocked series (migration 0012; read in that order, no sort).
 
 ### `budgets`
 
@@ -233,7 +247,7 @@ A captured bank message's parsed fields; never the raw text, which stays on the 
 
 ### `capture_formats` (ADR 0030)
 
-What the parsers could not read: an anonymised template of each message shape that went to Review, counted. **No `user_id`, on purpose**: it cannot be traced to a person and survives account deletion. `id` is the SHA-256 hex of `sender|format` (primary key). Columns: sender (bank sender id or app package), channel, parser_id, parser_version, reason, format (masked: words kept, digits as 9, amounts as `{amt}`, 400 characters at most), count, first_seen_at, last_seen_at. Index on `count`. Stops taking new formats at 5000 rows. Migration 0011. Read: `select reason,sender,format,count from capture_formats order by count desc limit 50`.
+What the parsers could not read: an anonymised template of each message shape that went to Review, counted. **No `user_id`, on purpose**: it cannot be traced to a person and survives account deletion. `id` is the SHA-256 hex of `sender|format` (primary key). Columns: sender (bank sender id or app package), channel, parser_id, parser_version, reason, format (masked: words kept, digits as 9, amounts as `{amt}`, 400 characters at most), count, first_seen_at, last_seen_at. No index on `count` (dropped in migration 0012: the read below sorts 5000 rows at most). Stops taking new formats at 5000 rows, checked with `max(rowid)` (one row read). Only messages no parser read (`parse.kind` `unknown`) add a format. Migration 0011. Read: `select reason,sender,format,count from capture_formats order by count desc limit 50`.
 
 ### Deleting an account (ADR 0031)
 

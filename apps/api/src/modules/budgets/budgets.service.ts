@@ -2,18 +2,17 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { budgets, categories } from "@trace/db";
 import { type Budget, type BudgetMonth, type UpdateBudgetInput, carriedOver, type createBudgetSchema } from "@trace/shared/budgets";
 import { addMonths } from "@trace/shared/dates";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
+import { alreadyApplied, isUniqueError } from "../../lib/saves";
 
 // Budgets (issue #22). Spend per category is summed from transactions for the
 // month; rollover adds last month's leftover for the same category.
 
 type Row = typeof budgets.$inferSelect;
-export type BudgetError = "NOT_FOUND" | "EXISTS" | "BAD_CATEGORY" | "ID_TAKEN";
-export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: BudgetError };
-
-const isUniqueError = (e: unknown) => e instanceof Error && /UNIQUE constraint failed/i.test(`${e.message} ${String(e.cause ?? "")}`);
+export type BudgetError = "NOT_FOUND" | "EXISTS" | "BAD_CATEGORY" | "ID_TAKEN" | "CONFLICT";
+export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: BudgetError; current?: Budget };
 
 function spentByCategory(db: ReturnType<typeof createDb>, userId: string, month: string) {
   return db.all<{ categoryId: string; spent: number }>(sql`
@@ -53,6 +52,7 @@ function toBudget(r: Row, spent: number, prev: Row | undefined, prevSpent: numbe
     carried,
     limit: r.amount + carried,
     spent,
+    updatedAt: r.updatedAt,
   };
 }
 
@@ -66,16 +66,21 @@ async function one(d1: D1Database, userId: string, id: string): Promise<Budget |
   return (await listBudgets(d1, userId, row.month)).budgets.find((b) => b.id === id) ?? null;
 }
 
+/** A create whose id is already used: a retry, or Undo of a delete (the row comes back); another person's id is refused. */
+async function existingById(d1: D1Database, userId: string, id: string): Promise<Result<Budget> | null> {
+  const db = createDb(d1);
+  const existing = await db.select().from(budgets).where(eq(budgets.id, id)).get();
+  if (!existing) return null;
+  if (existing.userId !== userId) return { ok: false, error: "ID_TAKEN" };
+  if (existing.deletedAt) await db.update(budgets).set({ deletedAt: null, updatedAt: Date.now() }).where(eq(budgets.id, id));
+  const budget = await one(d1, userId, id);
+  return budget ? { ok: true, value: budget } : { ok: false, error: "NOT_FOUND" };
+}
+
 export async function createBudget(d1: D1Database, userId: string, input: z.output<typeof createBudgetSchema>): Promise<Result<Budget>> {
   const db = createDb(d1);
-  const existing = await db.select().from(budgets).where(eq(budgets.id, input.id)).get();
-  if (existing) {
-    if (existing.userId !== userId) return { ok: false, error: "ID_TAKEN" };
-    // A retried create, or Undo of a delete: bring the row back.
-    if (existing.deletedAt) await db.update(budgets).set({ deletedAt: null, updatedAt: Date.now() }).where(eq(budgets.id, input.id));
-    const budget = await one(d1, userId, input.id);
-    return budget ? { ok: true, value: budget } : { ok: false, error: "NOT_FOUND" };
-  }
+  const known = await existingById(d1, userId, input.id);
+  if (known) return known;
   const category = await db
     .select({ kind: categories.kind })
     .from(categories)
@@ -85,30 +90,37 @@ export async function createBudget(d1: D1Database, userId: string, input: z.outp
   try {
     await db.insert(budgets).values({ ...input, userId });
   } catch (e) {
-    if (isUniqueError(e)) return { ok: false, error: "EXISTS" };
-    throw e;
+    if (!isUniqueError(e)) throw e;
+    // The same save raced in (same id: ADR 0032), or another budget holds this category and month.
+    return (await existingById(d1, userId, input.id)) ?? { ok: false, error: "EXISTS" };
   }
   const budget = await one(d1, userId, input.id);
   return budget ? { ok: true, value: budget, created: true } : { ok: false, error: "NOT_FOUND" };
 }
 
-export async function updateBudget(d1: D1Database, userId: string, id: string, input: UpdateBudgetInput): Promise<Result<Budget>> {
+/** Changes a budget. With `base` (the updatedAt it was edited from) the check is part of the UPDATE (ADR 0032). */
+export async function updateBudget(d1: D1Database, userId: string, id: string, input: UpdateBudgetInput, base?: number): Promise<Result<Budget>> {
   const db = createDb(d1);
-  const scoped = and(eq(budgets.id, id), eq(budgets.userId, userId), isNull(budgets.deletedAt));
+  const scoped = and(eq(budgets.id, id), eq(budgets.userId, userId), isNull(budgets.deletedAt), base === undefined ? undefined : eq(budgets.updatedAt, base));
   const updated = await db.update(budgets).set({ ...input, updatedAt: Date.now() }).where(scoped).returning({ id: budgets.id });
-  if (!updated.length) return { ok: false, error: "NOT_FOUND" };
   const budget = await one(d1, userId, id);
-  return budget ? { ok: true, value: budget } : { ok: false, error: "NOT_FOUND" };
+  if (updated.length) return budget ? { ok: true, value: budget } : { ok: false, error: "NOT_FOUND" };
+  // Nothing matched: gone, or (with a base) changed since. A retry of this same edit is a success.
+  if (!budget || base === undefined) return { ok: false, error: "NOT_FOUND" };
+  return alreadyApplied(input, budget) ? { ok: true, value: budget } : { ok: false, error: "CONFLICT", current: budget };
 }
 
-/** Soft delete; creating with the same id again (Undo) restores it. */
+/** Soft delete; creating with the same id again (Undo) restores it. Deleting it again is a success (ADR 0032). */
 export async function deleteBudget(d1: D1Database, userId: string, id: string): Promise<Result<null>> {
-  const done = await createDb(d1)
+  const db = createDb(d1);
+  const done = await db
     .update(budgets)
     .set({ deletedAt: Date.now(), updatedAt: Date.now() })
     .where(and(eq(budgets.id, id), eq(budgets.userId, userId), isNull(budgets.deletedAt)))
     .returning({ id: budgets.id });
-  return done.length ? { ok: true, value: null } : { ok: false, error: "NOT_FOUND" };
+  if (done.length) return { ok: true, value: null };
+  const gone = await db.select({ id: budgets.id }).from(budgets).where(and(eq(budgets.id, id), eq(budgets.userId, userId), isNotNull(budgets.deletedAt))).get();
+  return gone ? { ok: true, value: null } : { ok: false, error: "NOT_FOUND" };
 }
 
 /** This month's active budgets in total, for the Overview's Budgets tile. */

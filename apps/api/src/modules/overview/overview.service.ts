@@ -5,14 +5,14 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
 import { budgetSummary } from "../budgets/budgets.service";
 import { reviewCounts } from "../review/review.service";
-import { getSettings } from "../settings/settings.service";
+import { getDaySettings } from "../settings/settings.service";
 import { toTransaction } from "../transactions/transactions.service";
 
 // Overview (issue #21): one request fills the screen. Two grouped reads and
 // the latest rows in one D1 batch; the week and month maths is shared code.
 
 export async function getOverview(d1: D1Database, userId: string): Promise<Overview> {
-  const settings = await getSettings(d1, userId);
+  const settings = await getDaySettings(d1, userId);
   const today = todayIn(settings.timezone);
   const from = overviewStart(today, settings.weekStartsOn);
   const monthFrom = `${today.slice(0, 7)}-01`;

@@ -1,0 +1,45 @@
+info:
+  name: Change it from an old copy
+  type: http
+  seq: 6
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/transactions/{{txId}}"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: X-Base-Updated-At
+      value: "1"
+  body:
+    type: json
+    data: |-
+      { "amount": 99900 }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("409 CONFLICT with the row as it is now", function () {
+          expect(res.status).to.equal(409);
+          expect(res.body.code).to.equal("CONFLICT");
+          expect(res.body.current.id).to.equal(bru.getVar("txId"));
+          expect(res.body.current.amount).to.equal(30000);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Change it from an old copy
+
+  `PATCH /api/transactions/{id}` with `X-Base-Updated-At` set to an `updatedAt`
+  the row no longer has (here 1): another device changed it since. Answers 409
+  `CONFLICT` with `current`, the row as it is now, so the app can say "Changed
+  on another device" (ADR 0032). Sending the base of the current row saves; a
+  retry of an edit that already landed is 200. Without the header an edit is
+  last-write-wins. Applies to accounts, categories, budgets and recurring too.

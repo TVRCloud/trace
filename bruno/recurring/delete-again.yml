@@ -12,9 +12,8 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        test("404 not found", function () {
-          expect(res.status).to.equal(404);
-          expect(res.body.code).to.equal("NOT_FOUND");
+        test("204: a repeated delete is a success", function () {
+          expect(res.status).to.equal(204);
         });
 
 settings:
@@ -26,4 +25,5 @@ settings:
 docs: |-
   # Delete it again
   
-  404 `NOT_FOUND`.
+  The same `DELETE` again, as a retry after a lost response would send it:
+  204, not 404 (ADR 0032). Another person's id is still 404.
