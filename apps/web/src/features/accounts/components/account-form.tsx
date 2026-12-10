@@ -1,27 +1,25 @@
-import {
-  type AccountFormValues,
-  type FormErrors,
-  accountFormFrom,
-  emptyAccountForm,
-  fieldForIssue,
-  toCreateInput,
-  toUpdateInput,
-} from "@trace/shared/account-form";
+import { type AccountFormValues, accountFormFrom, emptyAccountForm } from "@trace/shared/account-form";
 import { type Account, type AccountType, shareableCards } from "@trace/shared/accounts";
 import { parseAmount } from "@trace/shared/money";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { InlineMessage } from "@/components/feedback/inline-message";
+import { useRef, useState } from "react";
+import { DraftNotice } from "@/components/feedback/draft-notice";
+import { PendingHint } from "@/components/feedback/pending-hint";
+import { SaveProblem } from "@/components/feedback/save-problem";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useFocusFirstError } from "@/hooks/use-focus-first-error";
+import { useFormDraft } from "@/hooks/use-form-draft";
 import { useReportDirty } from "@/hooks/use-report-dirty";
 import { accountsQuery } from "@/lib/accounts";
-import { AccountsApiError } from "../api/accounts-api";
-import { useSaveAccount } from "../hooks/use-save-account";
+import { readDraft } from "@/lib/drafts";
+import { useAccountSubmit } from "../hooks/use-account-submit";
 import { AccountFormFields } from "./account-form-fields";
 import { CardFace } from "./card-face";
 
-export type DialogState = { mode: "create"; type: AccountType } | { mode: "edit"; account: Account } | null;
+/** A save from the pending list reopened to fix (issue #56): what was typed, and the queued entry it replaces. */
+type Fix = { draft?: AccountFormValues; outboxKey?: string; createId?: string };
+export type DialogState = ({ mode: "create"; type: AccountType } & Fix) | ({ mode: "edit"; account: Account } & Fix) | null;
 
 /** The title of the add or edit view for this state. */
 export function accountTitle(state: NonNullable<DialogState>): string {
@@ -50,7 +48,7 @@ export function AccountForm({
   const loaded = !useQuery(accountsQuery).isPending;
   return (
     <AccountFormBody
-      key={`${state.mode === "edit" ? state.account.id : `new-${state.type}`}-${loaded}`}
+      key={`${state.mode === "edit" ? state.account.id : `new-${state.type}`}-${state.outboxKey ?? ""}-${loaded}`}
       state={state}
       onClose={onClose}
       onArchive={onArchive}
@@ -75,54 +73,26 @@ function AccountFormBody({
 }) {
   const account = state.mode === "edit" ? state.account : null;
   const all = useQuery(accountsQuery).data ?? [];
+  const formRef = useRef<HTMLFormElement>(null);
   // Taken once: the accounts can change under an open form (another is archived), which must not look like an edit.
   const [initial] = useState(() => (account ? accountFormFrom(account, all) : emptyAccountForm(state.mode === "create" ? state.type : "bank")));
-  const [values, setValues] = useState<AccountFormValues>(initial);
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [formError, setFormError] = useState<string>();
-  const save = useSaveAccount();
+  // A fix from the pending list opens with what was queued; otherwise a draft kept from a reload, if any.
+  const draftKey = `account.${account?.id ?? "new"}`;
+  const [restored] = useState(() => state.draft ?? readDraft<AccountFormValues>(draftKey));
+  const [values, setValues] = useState<AccountFormValues>(restored ?? initial);
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
+  const draft = useFormDraft(draftKey, values, dirty);
+  const [showDraft, setShowDraft] = useState(!state.draft && !!restored);
+  const s = useAccountSubmit({ account, all, values, setValues, createId: state.createId, outboxKey: state.outboxKey, onClose });
+  useFocusFirstError(formRef, s.attempt);
 
   const set = <K extends keyof AccountFormValues>(key: K, value: AccountFormValues[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
-    setErrors((e) => ({ ...e, [key]: undefined }));
+    s.setErrors((e) => ({ ...e, [key]: undefined }));
   };
 
   // Tell the frame while there are unsaved edits; a saved form is not "unsaved" while it closes.
-  useReportDirty(dirty && !save.isSuccess, onDirtyChange);
-
-  function showErrors(next: FormErrors) {
-    setErrors(next);
-    const first = Object.keys(next)[0];
-    if (first) document.querySelector<HTMLElement>(`[data-field="${first}"] input, [data-field="${first}"] button`)?.focus();
-  }
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setFormError(undefined);
-    try {
-      if (account) {
-        const parsed = toUpdateInput(values, account, all);
-        if (!parsed.ok) return showErrors(parsed.errors);
-        if (parsed.input) await save.mutateAsync({ kind: "update", account, input: parsed.input });
-      } else {
-        const parsed = toCreateInput(values, save.createId);
-        if (!parsed.ok) return showErrors(parsed.errors);
-        await save.mutateAsync({ kind: "create", input: parsed.input });
-      }
-      onClose();
-    } catch (error) {
-      if (error instanceof AccountsApiError && error.issues.length) {
-        const next: FormErrors = {};
-        for (const issue of error.issues) {
-          const field = fieldForIssue(issue.path);
-          if (field) next[field] = issue.message;
-        }
-        if (Object.keys(next).length) return showErrors(next);
-      }
-      setFormError(error instanceof Error ? error.message : "Couldn't save. Try again.");
-    }
-  }
+  useReportDirty(dirty && !s.save.isSuccess, onDirtyChange);
 
   const preview = {
     name: values.name,
@@ -137,12 +107,28 @@ function AccountFormBody({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+    <form
+      ref={formRef}
+      onSubmit={(e) => {
+        e.preventDefault();
+        s.submit();
+      }}
+      noValidate
+      className="flex flex-col gap-6"
+    >
       <div className="mx-auto w-[min(100%,20rem)] py-2" style={{ filter: "drop-shadow(0 1.5rem 2.5rem rgb(0 0 0 / 0.3))" }}>
         <CardFace account={preview} />
       </div>
-      <InlineMessage message={formError} warn />
-      <AccountFormFields values={values} errors={errors} set={set} editing={!!account} shareable={shareableCards(all, account?.id ?? null)} />
+      {showDraft ? (
+        <DraftNotice
+          onStartOver={() => {
+            draft.discardDraft();
+            setValues(initial);
+            setShowDraft(false);
+          }}
+        />
+      ) : null}
+      <AccountFormFields values={values} errors={s.errors} set={set} editing={!!account} shareable={shareableCards(all, account?.id ?? null)} />
 
       {account && !account.archivedAt ? (
         <div className="flex flex-col gap-2 border-t border-line2 pt-4">
@@ -157,17 +143,28 @@ function AccountFormBody({
         </div>
       ) : null}
 
-      <Button type="submit" size="lg" className="w-full" disabled={save.isPending || (!!account && !dirty)}>
-        {save.isPending ? (
-          <>
-            <Spinner /> Saving…
-          </>
-        ) : account ? (
-          "Save changes"
-        ) : (
-          "Create account"
-        )}
-      </Button>
+      <SaveProblem
+        error={s.saveError}
+        action="save the account"
+        onQueue={s.queue}
+        onRetry={s.submit}
+        onUseLatest={() => void s.takeLatest()}
+        onKeepMine={() => void s.keepMine()}
+      />
+      <div className="flex flex-col gap-2">
+        <Button type="submit" size="lg" className="w-full" disabled={s.save.isPending || (!!account && !dirty)}>
+          {s.save.isPending ? (
+            <>
+              <Spinner /> Saving…
+            </>
+          ) : account ? (
+            "Save changes"
+          ) : (
+            "Create account"
+          )}
+        </Button>
+        <PendingHint pending={s.save.isPending} />
+      </div>
     </form>
   );
 }

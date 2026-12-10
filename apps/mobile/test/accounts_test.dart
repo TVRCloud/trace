@@ -137,7 +137,7 @@ class FakeAccounts extends AccountsApi {
   }
 
   @override
-  Future<Account> update(String id, Map<String, Object?> changes) async {
+  Future<Account> update(String id, Map<String, Object?> changes, {int? baseUpdatedAt}) async {
     calls.add('update:$id');
     lastChanges = changes;
     return accounts.firstWhere((a) => a.id == id);
@@ -692,11 +692,11 @@ void main() {
         ..listError = const ApiException(code: 'NETWORK', message: '');
       await tester.pumpWidget(screen(fake));
       await tester.pumpAndSettle();
-      expect(find.textContaining("Couldn't reach the server"), findsOneWidget);
+      expect(find.text("Couldn't load your accounts"), findsOneWidget);
       fake
         ..listError = null
         ..accounts = [bank];
-      await tester.tap(find.text('Try again'));
+      await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.byType(AccountCard), findsOneWidget);
     });

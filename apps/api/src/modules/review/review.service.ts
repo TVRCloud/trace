@@ -105,11 +105,19 @@ export async function resolveCapture(d1: D1Database, userId: string, id: string,
   return { ok: true as const, value: { ...created.value, source: capture.channel, reviewStatus: "confirmed" as const } };
 }
 
+/** Removes a message from Review. Removing it again is a success (ADR 0032); one already made into a transaction is not found. */
 export async function discardCapture(d1: D1Database, userId: string, id: string): Promise<boolean> {
-  const done = await createDb(d1)
+  const db = createDb(d1);
+  const done = await db
     .update(captures)
     .set({ status: "discarded", updatedAt: Date.now() })
     .where(and(eq(captures.id, id), eq(captures.userId, userId), eq(captures.status, "pending")))
     .returning({ id: captures.id });
-  return done.length > 0;
+  if (done.length) return true;
+  const gone = await db
+    .select({ id: captures.id })
+    .from(captures)
+    .where(and(eq(captures.id, id), eq(captures.userId, userId), eq(captures.status, "discarded")))
+    .get();
+  return !!gone;
 }

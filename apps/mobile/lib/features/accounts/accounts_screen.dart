@@ -16,6 +16,8 @@ import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../activity/add_transaction_sheet.dart' show addTransactionFlow;
 import '../../shared/large_title_scaffold.dart';
+import '../../shared/async_view.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../shared/window_class.dart';
 import '../../theme/app_theme.dart';
@@ -61,14 +63,14 @@ class AccountsScreen extends ConsumerWidget {
       ),
     ];
     final children = [
-      switch (accounts) {
-        AsyncData(:final value) => _Wallet(accounts: value, hidden: hidden),
-        AsyncError(:final error) => _Failure(
-          error: error,
-          onRetry: () => ref.invalidate(managedAccountsProvider),
-        ),
-        _ => const _Loading(),
-      },
+      // Value first: a refresh that fails keeps the accounts on screen with a line above them.
+      AsyncView<List<Account>>(
+        value: accounts,
+        subject: 'your accounts',
+        loading: const _Loading(),
+        onRetry: () => ref.invalidate(managedAccountsProvider),
+        data: (value) => _Wallet(accounts: value, hidden: hidden),
+      ),
     ];
     if (!asTab) {
       return DetailScaffold(
@@ -632,23 +634,19 @@ class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Loading accounts',
-      child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: const [
-            Skeleton(height: 280, radius: AppRadii.xl),
-            SizedBox(height: AppSpace.xl),
-            Skeleton(height: 180, radius: AppRadii.lg),
-            SizedBox(height: AppSpace.l),
-            Skeleton(height: 120, radius: AppRadii.lg),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SkeletonRegion(
+    label: 'Loading accounts',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SkeletonHero(height: 280),
+        SizedBox(height: AppSpace.xl),
+        SkeletonListRow(count: 3),
+        SizedBox(height: AppSpace.l),
+        SkeletonListRow(count: 2),
+      ],
+    ),
+  );
 }
 
 /// Nothing yet: a ghost card inviting the first account.
@@ -703,19 +701,3 @@ class _Empty extends StatelessWidget {
   }
 }
 
-class _Failure extends StatelessWidget {
-  const _Failure({required this.error, required this.onRetry});
-  final Object error;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final e = error;
-    final text = e is ApiException ? e.plainMessage : "Couldn't load your accounts.";
-    return InlineMessage(
-      warn: true,
-      message: text,
-      action: TextButton(onPressed: onRetry, child: const Text('Try again')),
-    );
-  }
-}

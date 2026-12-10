@@ -1,11 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search, Users } from "lucide-react";
 import { useId, useState } from "react";
 import { UserAvatar } from "@/components/brand/user-avatar";
+import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { type AdminUser, adminUsersQuery } from "../api/admin-api";
 import { useDebounced } from "../hooks/use-debounced";
 import { relativeTime } from "../utils/relative-time";
@@ -32,18 +34,13 @@ function Row({ user }: { user: AdminUser }) {
 }
 
 function Page({ q, before, onMore }: { q: string; before?: number; onMore?: (next: number) => void }) {
-  const { data, isPending, isError, refetch } = useQuery(adminUsersQuery(q, before));
-  if (isPending) return <Skeleton className="my-2 h-48 rounded-lg" aria-label="Loading users" />;
-  if (isError || !data) {
-    return (
-      <p role="alert" className="py-4 text-body-sm text-ink2">
-        Couldn't load users.{" "}
-        <button type="button" className="font-semibold text-link underline-offset-4 hover:underline" onClick={() => void refetch()}>
-          Try again
-        </button>
-      </p>
-    );
-  }
+  // The first page keeps the last answer on screen while a new search loads (no flash back to a skeleton).
+  const { data, isPending, isError, error, refetch, isRefetching, isPlaceholderData } = useQuery({
+    ...adminUsersQuery(q, before),
+    placeholderData: before ? undefined : keepPreviousData,
+  });
+  if (isPending) return <SkeletonRows count={before ? 3 : 6} label="Loading users" className="-mx-3" />;
+  if (isError || !data) return <CardError error={error} what="load users" onRetry={() => void refetch()} retrying={isRefetching} className="my-3" />;
   if (!before && data.users.length === 0) {
     return q ? (
       <p className="py-8 text-center text-body-sm text-ink2">No users match “{q}”. Try part of a name or email.</p>
@@ -52,7 +49,7 @@ function Page({ q, before, onMore }: { q: string; before?: number; onMore?: (nex
     );
   }
   return (
-    <>
+    <div aria-busy={isPlaceholderData} className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
       {!before ? (
         <p className="pt-2 text-caption2 text-ink3" aria-live="polite">
           {data.total} {data.total === 1 ? "user" : "users"}
@@ -71,7 +68,7 @@ function Page({ q, before, onMore }: { q: string; before?: number; onMore?: (nex
           </Button>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -104,7 +101,8 @@ export function UsersList() {
         />
       </div>
       <div className="rounded-xl bg-card px-5 py-1 ring-1 ring-line2">
-        <Page key={`first-${q}`} q={q} onMore={(next) => setPages([next])} />
+        {/* One first page for every search, so it can keep showing the last results while the next load. */}
+        <Page q={q} onMore={(next) => setPages([next])} />
         {pages.map((before, i) => (
           <Page key={`${q}-${before}`} q={q} before={before} onMore={i === pages.length - 1 ? (next) => setPages([...pages, next]) : undefined} />
         ))}

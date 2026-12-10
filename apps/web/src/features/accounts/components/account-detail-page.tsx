@@ -2,13 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, creditLines, netWorthOf, ordinalDay } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
-import { ArrowLeftRight, ChevronLeft, Banknote, Pencil, ReceiptText, RotateCcw } from "lucide-react";
+import { ArrowLeftRight, ChevronLeft, Banknote, Pencil, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { InlineMessage } from "@/components/feedback/inline-message";
+import { NotFound } from "@/components/feedback/not-found";
+import { QueryState } from "@/components/feedback/query-state";
+import { SkeletonCard } from "@/components/feedback/skeleton-card";
+import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { accountsQuery } from "@/lib/accounts";
 import { useAccountControls } from "../hooks/use-account-controls";
 import { AccountDialog } from "./account-dialog";
@@ -36,24 +37,39 @@ export function AccountDetailPage({ accountId }: { accountId: string }) {
         </Link>
       </div>
 
-      {query.isPending ? (
-        <Skeleton className="h-96 rounded-xl" />
-      ) : query.isError ? (
-        <div className="flex flex-col items-start gap-3">
-          <InlineMessage warn message="This account didn't load. Check your connection and try again." />
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            Try again
-          </Button>
-        </div>
-      ) : !account ? (
-        <EmptyState icon={ReceiptText} title="This account isn't here" body="It may have been deleted. Your other accounts are on the Accounts page." />
-      ) : (
-        <AccountDetail account={account} all={all} controls={controls} />
-      )}
+      <QueryState query={query} what="load this account" skeleton={<DetailSkeleton />}>
+        {() =>
+          account ? (
+            <AccountDetail account={account} all={all} controls={controls} />
+          ) : (
+            <NotFound
+              title="This account isn't here"
+              body="It may have been deleted on another device. Your other accounts are on the Accounts page."
+              action={
+                <Button asChild size="lg">
+                  <Link to="/accounts">Back to accounts</Link>
+                </Button>
+              }
+            />
+          )
+        }
+      </QueryState>
 
       <AccountDialog state={controls.dialog} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} gate={controls.gate} />
       <ConfirmDialog confirm={controls.confirm} onClose={controls.closeConfirm} />
     </>
+  );
+}
+
+/** The detail page's shape while loading: the card panel, then recent rows. */
+function DetailSkeleton() {
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <SkeletonCard label="Loading the account" lines={6} />
+      <section className="rounded-xl bg-card p-2 ring-1 ring-line2">
+        <SkeletonRows count={4} label="Loading recent transactions" />
+      </section>
+    </div>
   );
 }
 

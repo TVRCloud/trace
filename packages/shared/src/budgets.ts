@@ -44,6 +44,8 @@ export type Budget = {
   /** amount + carried. */
   limit: Paise;
   spent: Paise;
+  /** Last change (Unix ms): send it back as `X-Base-Updated-At` to catch edits from another device (ADR 0032). */
+  updatedAt?: number;
 };
 
 export type BudgetMonth = { month: string; budgets: Budget[] };

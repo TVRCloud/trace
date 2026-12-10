@@ -59,8 +59,12 @@
   --color-warning: var(--t-warning-surface);
   --color-toast: var(--t-toast);
   --color-on-warning: var(--t-on-warning-surface);
+  --color-hero-surface: var(--t-hero-surface);
+  --color-hero-surface2: var(--t-hero-surface2);
   --color-hero-ink: var(--t-hero-ink);
   --color-hero-ink2: var(--t-hero-ink2);
+  --color-hero-line: var(--t-hero-line);
+  --color-hero-bar: var(--t-hero-bar);
 
   --radius-sm: var(--t-radius-sm);
   --radius-md: var(--t-radius-md);
@@ -265,4 +269,10 @@
   55% { transform: translateX(-0.375rem); }
   75% { transform: translateX(0.25rem); }
   90% { transform: translateX(-0.125rem); }
+}
+
+/* The thin refresh line slides across while data on screen refreshes (states.md section 2). */
+@keyframes refetch-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
 }

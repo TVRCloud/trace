@@ -3,6 +3,7 @@ import { ErrorCode } from "@trace/shared";
 import { CURRENCIES, updateSettingsSchema } from "@trace/shared/settings";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
+import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
 import { type AuthVariables, requireAuth } from "../../lib/session";
 import { getSettings, updateSettings } from "./settings.service";
@@ -34,11 +35,11 @@ const patch = createRoute({
   path: "/settings",
   summary: "Change currency, time zone, week start or the daily and weekly spend limits (null clears one)",
   request: { body: json(updateSettingsSchema) },
-  responses: { 200: { description: "Saved", ...json(SettingsSchema) }, ...errorResponses(400, 401, 403, 409) },
+  responses: { 200: { description: "Saved", ...json(SettingsSchema) }, ...errorResponses(400, 401, 403, 409, 429) },
 });
 
 const router = createRouter<AuthVariables>();
-router.use("/settings", requireAuth(), rejectCrossOrigin);
+router.use("/settings", requireAuth(), rejectCrossOrigin, limitWrites("write"));
 
 export const settingsRoutes = router
   .openapi(get, async (c) => c.json(await getSettings(c.env.DB, c.var.user.id), 200))

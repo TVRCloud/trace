@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trace_money/shared/widgets.dart' show RoundIconButton;
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/overview_api.dart';
 import 'package:trace_money/core/api/weekly_review_api.dart';
@@ -9,7 +10,6 @@ import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/core/weekly_review.dart';
 import 'package:trace_money/features/home/spend_limit_card.dart';
 import 'package:trace_money/features/weekly_review/weekly_review_screen.dart';
-import 'package:trace_money/shared/widgets.dart' show Skeleton;
 
 import 'helpers/fake_native.dart';
 import 'helpers/fixtures.dart';
@@ -227,21 +227,23 @@ void main() {
           extra: [weeklyReviewProvider.overrideWith((ref, week) => c.future)],
         ),
       );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(Skeleton), findsWidgets);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.bySemanticsLabel('Loading this week'), findsOneWidget);
       c.complete(WeeklyReview.fromJson(weeklyJson()));
       await tester.pumpAndSettle();
     });
 
-    testWidgets('an error offers Try again, which loads again', (tester) async {
+    testWidgets('an error offers Retry, which loads again', (tester) async {
       var calls = 0;
       await pump(tester, (_) async {
         calls++;
         if (calls == 1) throw const ApiException(code: 'NETWORK', message: '');
         return WeeklyReview.fromJson(weeklyJson());
       });
-      expect(find.text('Try again'), findsOneWidget);
-      await tester.tap(find.text('Try again'));
+      expect(find.text('Retry'), findsOneWidget);
+      // The arrows stay usable while the week failed.
+      expect(tester.widget<RoundIconButton>(find.widgetWithIcon(RoundIconButton, Icons.chevron_left_rounded)).onPressed, isNotNull);
+      await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('Top categories'), findsOneWidget);
     });

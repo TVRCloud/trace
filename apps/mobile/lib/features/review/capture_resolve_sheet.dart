@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/offline/save_runner.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/idempotency.dart';
 import '../../core/api/models.dart';
@@ -73,7 +74,8 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
       _error = null;
     });
     try {
-      await ref
+      // Retried on a weak connection with the same transaction id and key (ticket 56).
+      await ref.read(saveRunnerProvider).orThrow(() => ref
           .read(reviewApiProvider)
           .resolveCapture(
             cap.id,
@@ -85,12 +87,12 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
             payee: _draft.descriptionCtrl.text,
             rememberDigits: cap.last4 != null && _remember,
             idempotencyKey: _key,
-          );
+          ));
       unawaited(forgetMessage(ref.read(captureNativeProvider), cap.id));
       Haptics.success();
       if (mounted) Navigator.of(context).pop(ResolveSheetResult.created);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.userMessage);
+    } catch (e) {
+      if (mounted) setState(() => _error = e is ApiException ? e.userMessage : 'Something went wrong. Try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -109,12 +111,13 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
       _error = null;
     });
     try {
-      await ref.read(reviewApiProvider).discardCapture(cap.id);
+      // Gone already counts as discarded.
+      await ref.read(saveRunnerProvider).orThrow(() => ref.read(reviewApiProvider).discardCapture(cap.id), deleting: true);
       unawaited(forgetMessage(ref.read(captureNativeProvider), cap.id));
       Haptics.success();
       if (mounted) Navigator.of(context).pop(ResolveSheetResult.discarded);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.userMessage);
+    } catch (e) {
+      if (mounted) setState(() => _error = e is ApiException ? e.userMessage : 'Something went wrong. Try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

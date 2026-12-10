@@ -10,7 +10,7 @@ import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/core/recurring.dart';
 import 'package:trace_money/features/plan/plan_figures.dart';
 import 'package:trace_money/features/plan/plan_screen.dart';
-import 'package:trace_money/shared/widgets.dart' show Skeleton;
+import 'package:trace_money/shared/skeleton.dart' show SkeletonBox;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -256,11 +256,11 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(Skeleton), findsWidgets);
+      expect(find.byType(SkeletonBox), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a failed load falls back to the plain tiles', (tester) async {
+    testWidgets('a failed load says so with Retry, never the invite', (tester) async {
       usePhone(tester, logical: const Size(360, 1400));
       await tester.pumpWidget(
         plan(
@@ -271,8 +271,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Plan your month'), findsOneWidget);
-      expect(find.text('Monthly limits per category'), findsOneWidget);
+      expect(find.text('Plan your month'), findsNothing);
+      expect(find.text("Couldn't load your budgets"), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      // The Budgets tile says it failed; the other tiles keep their plain subtitle.
+      expect(find.text("Couldn't load"), findsOneWidget);
     });
 
     for (final brightness in Brightness.values) {

@@ -1,4 +1,5 @@
 import { runScheduledJobs } from "./jobs";
+import { apiHeaders, localOnly } from "./lib/api-headers";
 import { createAuth } from "./lib/auth";
 import { notFound, onError } from "./lib/errors";
 import { createRouter } from "./lib/router";
@@ -30,6 +31,8 @@ import { transactionsRoutes } from "./modules/transactions/transactions.routes";
 const root = createRouter();
 // Request id, client, user and the access log line for every request (ADR 0019).
 root.use("*", requestContext);
+// nosniff and no-store on every JSON answer.
+root.use("*", apiHeaders);
 
 const app = root
   .basePath("/api")
@@ -63,6 +66,8 @@ app.on(["GET", "POST"], "/auth/*", async (c) => {
 app.notFound(notFound);
 app.onError(onError);
 
+// The route map is for local development (Bruno, tests); production answers 404.
+app.use("/openapi.json", localOnly);
 app.doc("/openapi.json", {
   openapi: "3.1.0",
   info: { title: "Trace API", version: "0.0.0" },

@@ -9,8 +9,12 @@ import '../../core/currencies.dart';
 import '../../core/home.dart';
 import '../../core/weekly_review.dart';
 import '../../core/money.dart';
+import '../../core/offline/pending_writes.dart';
+import '../../core/offline/save_runner.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
+import '../../shared/error_text.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import 'spend_limit_sheet.dart';
@@ -40,22 +44,62 @@ String timeZoneLabel(String zone) {
   return parts.length > 1 ? '$city (${parts.first})' : city;
 }
 
-/// The preference rows backed by Trace settings: currency, time zone, week start. Empty until the settings load.
+/// The preference rows backed by Trace settings: currency, time zone, week start, the daily and weekly limits.
+/// Skeleton rows while they first load, a line with Retry when they could not load, nothing when the server has no
+/// settings.
 List<Widget> preferenceRows(BuildContext context, WidgetRef ref) {
-  final s = ref.watch(settingsProvider).value;
-  if (s == null) return const [];
+  final async = ref.watch(settingsProvider);
+  final s = async.value;
+  if (s == null) {
+    if (isNotConnected(async.error)) return const [];
+    if (async.hasError && !async.isLoading) {
+      return [
+        Padding(
+          padding: const EdgeInsets.all(AppSpace.m),
+          child: InlineMessage(
+            warn: true,
+            icon: Icons.cloud_off_outlined,
+            message: "Couldn't load your preferences. ${errorText(async.error)}",
+            action: TextButton(onPressed: () => ref.invalidate(settingsProvider), child: const Text('Retry')),
+          ),
+        ),
+      ];
+    }
+    if (async.isLoading) {
+      // The five rows' shape (icon, title, value), one "Loading preferences" node.
+      return const [
+        SkeletonRegion(label: 'Loading preferences', child: SkeletonListRow(count: 5, card: false)),
+      ];
+    }
+    return const [];
+  }
+  // Through the shared save helper (ticket 56): a weak connection is retried with the same change, every error ends
+  // in a plain line, and offline the change can wait on the phone ("Save when connection is back").
   Future<void> save(Map<String, Object?> changes, String done) async {
     final messenger = ScaffoldMessenger.of(context);
-    try {
-      await ref.read(settingsProvider.notifier).save(changes);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(done)));
-    } on ApiException catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.status == 409 ? 'Your currency is fixed once you have money in the app.' : e.plainMessage)));
+    final pending = ref.read(pendingWritesProvider.notifier);
+    final result = await ref.read(saveRunnerProvider).run<void>(() => ref.read(settingsProvider.notifier).save(changes));
+    final String text;
+    SnackBarAction? action;
+    switch (result) {
+      case Saved<void>():
+        text = done;
+      case SaveOffline<void>(:final writes):
+        text = "You're offline. Your change isn't saved yet.";
+        action = SnackBarAction(
+          label: 'Save when back',
+          onPressed: () => unawaited(pending.add(kind: 'settings', label: done, writes: writes)),
+        );
+      case SaveConflict<void>():
+        text = 'Your currency is fixed once you have money in the app.';
+      case SaveFailed<void>(:final error):
+        text = error is ApiException && error.status == 409
+            ? 'Your currency is fixed once you have money in the app.'
+            : result.message;
     }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text), action: action));
   }
 
   return [

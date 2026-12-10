@@ -11,6 +11,8 @@ import '../../core/budgets.dart';
 import '../../core/category_style.dart';
 import '../../core/categories.dart';
 import '../../core/money.dart';
+import '../../core/offline/pending_writes.dart';
+import '../../core/offline/save_runner.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/sheet_kit.dart';
@@ -77,6 +79,77 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
   /// The new budget's id, made once per sheet: a retry of the same save returns the same budget, never a second.
   final String _budgetId = newUuidV7();
 
+  /// Over 3 seconds into a save: "Weak connection, still saving…".
+  bool _slow = false;
+
+  /// A save that could not reach the server: "Save when connection is back".
+  SaveOffline<Object?>? _offline;
+
+  /// One write through the shared save helper (ticket 56). True when it went through; otherwise the sheet says why
+  /// and its button is usable again.
+  Future<bool> _write(Future<void> Function() call, {bool queueable = false, bool deleting = false}) async {
+    setState(() {
+      _phase = SavePhase.busy;
+      _error = null;
+      _offline = null;
+      _slow = false;
+    });
+    var ok = false;
+    try {
+      final result = await ref.read(saveRunnerProvider).run<Object?>(
+        () async {
+          await call();
+          return null;
+        },
+        deleting: deleting,
+        onSlow: () {
+          if (mounted) setState(() => _slow = true);
+        },
+      );
+      if (!mounted) return false;
+      switch (result) {
+        case Saved<Object?>():
+          ok = true;
+        case SaveOffline<Object?>():
+          if (queueable) {
+            Haptics.warn();
+            setState(() => _offline = result);
+          } else {
+            _fail("Couldn't reach the server. Check your connection and try again.");
+          }
+        case SaveConflict<Object?>():
+          ref.invalidate(budgetsProvider);
+          _fail('Changed on another device. Close this and open it again to see the latest values.');
+        case SaveFailed<Object?>(:final error):
+          _fail(_messageFor(error));
+      }
+      return ok;
+    } finally {
+      if (mounted && !ok) {
+        setState(() {
+          if (_phase == SavePhase.busy) _phase = SavePhase.idle;
+          _slow = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _queue() async {
+    final offline = _offline;
+    if (offline == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    await ref.read(pendingWritesProvider.notifier).add(
+      kind: 'budget',
+      label: '${_categoryName.trim().isEmpty ? 'Budget' : '${_categoryName.trim()} budget'} ${formatPaise(parseRupeesToPaise(_limit.text) ?? 0)}',
+      writes: offline.writes,
+    );
+    if (!mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text("Saved on this phone. It's sent when the connection is back.")));
+    Navigator.of(context).pop(false);
+  }
+
   bool get _editing => widget.budget != null;
   bool get _busy => _phase != SavePhase.idle;
 
@@ -130,22 +203,22 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
       _fail(problem);
       return;
     }
-    setState(() {
-      _phase = SavePhase.busy;
-      _error = null;
-    });
     final api = ref.read(budgetsApiProvider);
     final limit = parseRupeesToPaise(_limit.text)!;
-    try {
-      if (_editing) {
-        await api.update(
+    final bool saved;
+    if (_editing) {
+      saved = await _write(
+        () => api.update(
           widget.budget!.id,
           amount: limit,
           alertPercent: _alertAt.round(),
           active: _active,
           rollover: _rollover,
-        );
-      } else {
+          baseUpdatedAt: widget.budget!.updatedAt,
+        ),
+        queueable: true,
+      );
+    } else {
         final id = ref
             .read(categoriesProvider)
             .value
@@ -156,21 +229,21 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
           _fail('Pick a category');
           return;
         }
-        await api.create(
-          id: _budgetId,
-          categoryId: id,
-          year: widget.month.year,
-          month: widget.month.month,
-          amount: limit,
-          alertPercent: _alertAt.round(),
-          rollover: _rollover,
-          active: _active,
+        saved = await _write(
+          () => api.create(
+            id: _budgetId,
+            categoryId: id,
+            year: widget.month.year,
+            month: widget.month.month,
+            amount: limit,
+            alertPercent: _alertAt.round(),
+            rollover: _rollover,
+            active: _active,
+          ),
+          queueable: true,
         );
       }
-      if (mounted) await _finish();
-    } catch (e) {
-      if (mounted) _fail(_messageFor(e));
-    }
+    if (saved && mounted) await _finish();
   }
 
   String _messageFor(Object e) {
@@ -193,16 +266,8 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
     final container = ProviderScope.containerOf(context);
     final messenger = ScaffoldMessenger.of(context);
     final month = widget.month;
-    setState(() {
-      _phase = SavePhase.busy;
-      _error = null;
-    });
-    try {
-      await api.delete(b.id);
-    } catch (e) {
-      if (mounted) _fail(_messageFor(e));
-      return;
-    }
+    // A repeated delete that finds it already gone counts as done.
+    if (!await _write(() => api.delete(b.id), deleting: true)) return;
     Haptics.success();
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
@@ -414,7 +479,26 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                ProgressButton(label: _editing ? 'Save' : 'Add budget', phase: _phase, onPressed: _save),
+                if (_slow && _busy)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: AppSpace.s),
+                    child: InlineMessage(message: 'Weak connection, still saving…', icon: Icons.cloud_queue_outlined),
+                  ),
+                if (_offline != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpace.s),
+                    child: InlineMessage(
+                      key: const Key('saveOffline'),
+                      icon: Icons.cloud_off_outlined,
+                      message: "You're offline. What you typed is still here.",
+                      action: TextButton(onPressed: _queue, child: const Text('Save when connection is back')),
+                    ),
+                  ),
+                ProgressButton(
+                  label: _offline != null ? 'Try again' : (_editing ? 'Save' : 'Add budget'),
+                  phase: _phase,
+                  onPressed: _save,
+                ),
                 if (_editing) ...[
                   const SizedBox(height: AppSpace.xs),
                   TextButton(

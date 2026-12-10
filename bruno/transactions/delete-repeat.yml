@@ -1,0 +1,30 @@
+info:
+  name: Delete it once more
+  type: http
+  seq: 11
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/transactions/{{txId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200: a repeated delete is a success", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.id).to.equal(bru.getVar("txId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Delete it once more
+
+  The same `DELETE` again, as a retry after a lost response would send it: 200
+  with the row, not 404 (ADR 0032). Another person's id is still 404.

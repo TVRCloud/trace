@@ -1,27 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
-import { type AdminPermission, type AppConfig, type AppControlKey, isApiErrorBody } from "@trace/shared";
+import type { AdminPermission, AppConfig, AppControlKey } from "@trace/shared";
+import { ok } from "@/lib/api-error";
 import { api } from "@/lib/api-client";
+import { request } from "@/lib/request";
 
 // The admin area's API calls (ADR 0021). The server checks everything; the
 // client only uses the answers to decide what to show.
-
-/** A non-2xx answer, with the status and code so the UI can react (403 forbidden, 409 conflict). */
-export class AdminApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-async function ok<T>(res: Response): Promise<T> {
-  if (res.ok) return (await res.json()) as T;
-  const body: unknown = await res.json().catch(() => null);
-  if (isApiErrorBody(body)) throw new AdminApiError(res.status, body.code, body.message);
-  throw new AdminApiError(res.status, "INTERNAL_ERROR", "Something went wrong. Try again.");
-}
 
 export type AdminMe = { userId: string; role: string; permissions: AdminPermission[] };
 export type AdminConfig = { config: AppConfig; meta: Partial<Record<AppControlKey, { updatedAt: number; updatedBy: string | null }>> };
@@ -50,7 +34,7 @@ export const adminMeQuery = queryOptions({
 
 export const adminConfigQuery = queryOptions({
   queryKey: ["admin", "config"],
-  queryFn: async () => ok<AdminConfig>(await api.api.admin.config.$get()),
+  queryFn: async () => request<AdminConfig>(() => api.api.admin.config.$get()),
   staleTime: 15_000,
   retry: false,
 });
@@ -59,8 +43,8 @@ export const adminAuditQuery = (before?: number) =>
   queryOptions({
     queryKey: ["admin", "audit", before ?? "latest"],
     queryFn: async () =>
-      ok<{ entries: AuditEntry[]; nextBefore: number | null }>(
-        await api.api.admin.audit.$get({ query: { limit: "50", ...(before ? { before: String(before) } : {}) } }),
+      request<{ entries: AuditEntry[]; nextBefore: number | null }>(() =>
+        api.api.admin.audit.$get({ query: { limit: "50", ...(before ? { before: String(before) } : {}) } }),
       ),
     staleTime: 15_000,
     retry: false,
@@ -80,15 +64,16 @@ export const adminUsersQuery = (q: string, before?: number) =>
   queryOptions({
     queryKey: ["admin", "users", q, before ?? "latest"],
     queryFn: async () =>
-      ok<{ users: AdminUser[]; nextBefore: number | null; total: number }>(
-        await api.api.admin.users.$get({ query: { limit: "50", ...(q ? { q } : {}), ...(before ? { before: String(before) } : {}) } }),
+      request<{ users: AdminUser[]; nextBefore: number | null; total: number }>(() =>
+        api.api.admin.users.$get({ query: { limit: "50", ...(q ? { q } : {}), ...(before ? { before: String(before) } : {}) } }),
       ),
     staleTime: 30_000,
     retry: false,
   });
 
 export async function saveAppControl(key: AppControlKey, value: unknown, expectedUpdatedAt: number | null) {
-  return ok<{ key: string; value: unknown; updatedAt: number }>(
-    await api.api.admin.config[":key"].$put({ param: { key }, json: { value, expectedUpdatedAt } }),
+  return request<{ key: string; value: unknown; updatedAt: number }>(
+    // Not retried by itself: the version check would turn a landed retry into a false conflict.
+    () => api.api.admin.config[":key"].$put({ param: { key }, json: { value, expectedUpdatedAt } }),
   );
 }

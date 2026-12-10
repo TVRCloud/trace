@@ -36,8 +36,8 @@ Options considered:
 | 401 | `UNAUTHORIZED`, `INVALID_EMAIL_OR_PASSWORD` | No session, wrong credentials |
 | 403 | `FORBIDDEN`, `SESSION_NOT_FRESH`, `INVALID_ORIGIN` | Not allowed, sign-in too old for a sensitive action, cross-site request |
 | 404 | `NOT_FOUND` | Unknown route, or a record that isn't the caller's (never 403, so record ids can't be probed) |
-| 409 | `CONFLICT` | Duplicate or stale write |
-| 429 | `RATE_LIMITED`, plus a `Retry-After` header | Too many attempts |
+| 409 | `CONFLICT` | Duplicate or stale write. A stale edit (ADR 0032) also carries `current`: the row as it is now |
+| 429 | `RATE_LIMITED`, plus a `Retry-After` header | Too many attempts (sign-in, and per-person writes: ADR 0032) |
 | 500 | `INTERNAL_ERROR` | Anything unexpected. Details go to Workers logs only |
 
 **Success.**

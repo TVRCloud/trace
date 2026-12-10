@@ -77,6 +77,8 @@ class _RecurringRowState extends State<RecurringRow> {
     final credit = s.type == 'income';
     final schedule = scheduleLine(s, today: widget.today);
     final mode = autoPostLabel(s);
+    // The server stopped adding it (its account or category went, or a post failed): say so, with the reason.
+    final blocked = blockedLine(s.blocked);
     final amount = widget.hidden
         ? Text(
             hiddenMoney(),
@@ -90,7 +92,7 @@ class _RecurringRowState extends State<RecurringRow> {
             neutral: s.isTransfer,
           );
     final spoken =
-        '$name, ${widget.hidden ? 'amount hidden' : spokenPaise(s.amount)}, $schedule${widget.compact ? '' : ', $mode'}';
+        '$name, ${widget.hidden ? 'amount hidden' : spokenPaise(s.amount)}, $schedule${widget.compact ? '' : ', $mode'}${blocked == null ? '' : ', $blocked'}';
     final actions = widget.onAdd == null && widget.onSkip == null
         ? null
         : Padding(
@@ -172,6 +174,23 @@ class _RecurringRowState extends State<RecurringRow> {
                             Text(
                               mode,
                               style: t.bodySmall?.copyWith(color: c.ink3),
+                            ),
+                          if (blocked != null)
+                            Padding(
+                              key: ValueKey('blocked-${s.id}'),
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 1, right: AppSpace.xs),
+                                    child: Icon(Icons.error_outline_rounded, size: 14, color: c.expense),
+                                  ),
+                                  Expanded(
+                                    child: Text(blocked, style: t.bodySmall?.copyWith(color: c.expense)),
+                                  ),
+                                ],
+                              ),
                             ),
                         ],
                       ),

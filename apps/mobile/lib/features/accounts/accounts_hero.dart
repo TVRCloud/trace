@@ -163,7 +163,7 @@ class _Body extends StatelessWidget {
             ExcludeSemantics(
               child: SizedBox(
                 height: 56,
-                child: _Sparkline(trend: w, range: range, color: c.hero, glow: c.hero),
+                child: _Sparkline(trend: w, range: range, color: c.ink, accent: c.hero),
               ),
             ),
           ],
@@ -233,13 +233,13 @@ class _Change extends StatelessWidget {
 
 /// The trend as a thin line over a soft wash, drawn in once from the left
 /// whenever the range or figures change. No axes: the full chart lives on
-/// Net worth.
+/// Net worth: the line in the hero ink, only today's end dot in the ember accent.
 class _Sparkline extends StatelessWidget {
-  const _Sparkline({required this.trend, required this.range, required this.color, required this.glow});
+  const _Sparkline({required this.trend, required this.range, required this.color, required this.accent});
   final NetWorthTrend trend;
   final TrendRange range;
   final Color color;
-  final Color glow;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -256,6 +256,7 @@ class _Sparkline extends StatelessWidget {
           xs: trendXs(trend.dates),
           reveal: reveal,
           color: color,
+          accent: accent,
         ),
       ),
     );
@@ -263,11 +264,18 @@ class _Sparkline extends StatelessWidget {
 }
 
 class _SparkPainter extends CustomPainter {
-  _SparkPainter({required this.values, required this.xs, required this.reveal, required this.color});
+  _SparkPainter({
+    required this.values,
+    required this.xs,
+    required this.reveal,
+    required this.color,
+    required this.accent,
+  });
   final List<int> values;
   final List<double> xs;
   final double reveal;
   final Color color;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -300,7 +308,7 @@ class _SparkPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [color.withValues(alpha: 0.24), color.withValues(alpha: 0)],
+          colors: [color.withValues(alpha: 0.08), color.withValues(alpha: 0)],
         ).createShader(Offset.zero & size),
     );
     canvas.drawPath(
@@ -315,13 +323,14 @@ class _SparkPainter extends CustomPainter {
     canvas.restore();
     if (reveal >= 0.98) {
       final end = pts.last;
-      canvas.drawCircle(end, 6, Paint()..color = color.withValues(alpha: 0.25));
-      canvas.drawCircle(end, 3, Paint()..color = color);
+      canvas.drawCircle(end, 6, Paint()..color = accent.withValues(alpha: 0.25));
+      canvas.drawCircle(end, 3, Paint()..color = accent);
     }
   }
 
   @override
-  bool shouldRepaint(_SparkPainter old) => old.reveal != reveal || old.values != values || old.color != color;
+  bool shouldRepaint(_SparkPainter old) =>
+      old.reveal != reveal || old.values != values || old.color != color || old.accent != accent;
 }
 
 /// What the change says in words: "Up ₹12,300 (4.2%) in 3 months". Direction is a word and an icon, never only a colour.
@@ -339,10 +348,11 @@ String changeText(NetWorthTrend t, TrendRange range, {required bool hidden}) {
 Color splitColor(BuildContext context, SplitKind k) {
   final c = context.colors;
   return switch (k) {
-    SplitKind.cash => c.hero,
+    // Same hues as the web's net worth hero. Not the ember accent (it marks today) and not the income green (money in).
+    SplitKind.cash => RowColors.blue,
     SplitKind.savings => RowColors.teal,
-    SplitKind.investments => c.income,
-    SplitKind.other => c.ink3,
+    SplitKind.investments => RowColors.indigo,
+    SplitKind.other => RowColors.graphite,
     SplitKind.owed => c.expense,
   };
 }

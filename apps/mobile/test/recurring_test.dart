@@ -18,7 +18,7 @@ import 'package:trace_money/features/home/due_this_week_card.dart';
 import 'package:trace_money/features/home/home_screen.dart';
 import 'package:trace_money/features/recurring/recurring_screen.dart';
 import 'package:trace_money/features/recurring/recurring_sheet.dart';
-import 'package:trace_money/shared/widgets.dart' show Skeleton;
+import 'package:trace_money/shared/skeleton.dart' show SkeletonRegion;
 
 import 'helpers/fake_native.dart';
 import 'helpers/fixtures.dart';
@@ -477,7 +477,10 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.byType(Skeleton), findsWidgets);
+      // Nothing for the first 300 ms (no flash on a fast answer), then the skeleton.
+      expect(find.byType(SkeletonRegion), findsNothing);
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.bySemanticsLabel('Loading bills'), findsOneWidget);
       expect(find.text('Due now'), findsNothing);
     });
 
@@ -491,15 +494,15 @@ void main() {
       expect(find.text('New recurring'), findsOneWidget);
     });
 
-    testWidgets('an error says so and Try again reloads', (tester) async {
+    testWidgets('an error says so and Retry reloads', (tester) async {
       var fail = true;
       await pump(tester, () {
         if (fail) throw const ApiException(code: 'NETWORK', message: '');
         return [series('a')];
       });
-      expect(find.textContaining("Couldn't reach the server"), findsOneWidget);
+      expect(find.text("Couldn't load your bills"), findsOneWidget);
       fail = false;
-      await tester.tap(find.text('Try again'));
+      await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('Netflix'), findsOneWidget);
     });
@@ -545,6 +548,10 @@ void main() {
       );
       await pump(tester, () => mixed, recurringApi: a);
       await tester.tap(find.byKey(const ValueKey('add-due')));
+      // A server error is retried (1, 2 and 4 seconds) before the reason shows.
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(seconds: 3));
+      }
       await tester.pumpAndSettle();
       expect(find.text('The server had a problem. Try again.'), findsOneWidget);
     });

@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { CircleAlert, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CardError } from "@/components/feedback/card-error";
+import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { type AuditEntry, adminAuditQuery } from "../api/admin-api";
 import { describeAudit } from "../utils/describe-audit";
 
@@ -34,18 +35,9 @@ function Entry({ entry }: { entry: AuditEntry }) {
 }
 
 function Page({ before, onMore }: { before?: number; onMore: (next: number) => void }) {
-  const { data, isPending, isError, refetch } = useQuery(adminAuditQuery(before));
-  if (isPending) return <Skeleton className="h-40 rounded-xl" aria-label="Loading activity" />;
-  if (isError || !data) {
-    return (
-      <p role="alert" className="py-4 text-body-sm text-ink2">
-        Couldn't load activity.{" "}
-        <button type="button" className="font-semibold text-link underline-offset-4 hover:underline" onClick={() => void refetch()}>
-          Try again
-        </button>
-      </p>
-    );
-  }
+  const { data, isPending, isError, error, refetch, isRefetching } = useQuery(adminAuditQuery(before));
+  if (isPending) return <SkeletonRows count={before ? 3 : 5} label="Loading activity" className="-mx-3" />;
+  if (isError || !data) return <CardError error={error} what="load admin activity" onRetry={() => void refetch()} retrying={isRefetching} className="my-3" />;
   if (!before && data.entries.length === 0) {
     return <p className="py-6 text-center text-body-sm text-ink2">No admin activity yet. Changes and user-list views appear here.</p>;
   }

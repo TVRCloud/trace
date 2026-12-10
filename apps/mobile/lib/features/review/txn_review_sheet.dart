@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/offline/save_runner.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/idempotency.dart';
 import '../../core/api/models.dart';
@@ -99,14 +100,15 @@ class _TxnReviewSheetState extends ConsumerState<TxnReviewSheet> {
       _error = null;
     });
     try {
-      await action();
+      // Retried on a weak connection with the same keys; every error is caught below (ticket 56).
+      await ref.read(saveRunnerProvider).orThrow(action);
       unawaited(forgetMessage(ref.read(captureNativeProvider), t.capture?.id));
       Haptics.success();
       if (!mounted) return;
       SheetDiscardGuard.setDirty(context, false);
       Navigator.of(context).pop(result);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.userMessage);
+    } catch (e) {
+      if (mounted) setState(() => _error = e is ApiException ? e.userMessage : 'Something went wrong. Try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

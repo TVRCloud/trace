@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/alerts.dart';
+import '../../core/api/api_error.dart';
 import '../../core/auth/session.dart';
 import '../../core/native/capture_native.dart';
 import '../../core/home.dart';
@@ -26,6 +27,7 @@ import '../../shared/profile_button.dart';
 import '../../theme/app_theme.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
+import 'delete_account_sheet.dart';
 import 'preference_rows.dart';
 import '../update/update_sheet.dart';
 
@@ -92,6 +94,44 @@ class SettingsScreen extends ConsumerWidget {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(const SnackBar(content: Text("Couldn't sign out of this phone. Try again. Capture may be switched off.")));
+    }
+  }
+
+  /// Deletes the account on the server, then forgets everything on this phone the way sign-out does. Same rule as
+  /// [_signOut]: after the first await only the container is used, never `ref`.
+  Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.of(context);
+    // Captures not sent yet are deleted with the account: offer to send or discard first (no plain confirm here, the
+    // sheet is the confirmation).
+    final ok = await resolveUnsent(
+      context,
+      ref,
+      title: 'Delete your account?',
+      body: 'Your account and everything in it will be deleted, and anything not yet sent is deleted from the phone.',
+      action: 'Delete account',
+      onlyIfWaiting: true,
+    );
+    if (!ok || !context.mounted) return;
+    final deleted = await showDeleteAccountSheet(
+      context,
+      delete: (password) async {
+        // The cookie is read for this one request and not kept.
+        final header = await container.read(authSourceProvider).header();
+        final cookie = header?.authorization;
+        if (cookie == null || cookie.isEmpty) {
+          throw const ApiException(code: 'UNAUTHORIZED', message: '', status: 401);
+        }
+        await container.read(authApiProvider).deleteAccount(cookie, password);
+      },
+    );
+    if (deleted != true) return;
+    // The server already deleted everything: only the phone is wiped, with no sign-out call.
+    final done = await endSession(container, notice: 'Your account was deleted.', tellServer: false);
+    if (!done) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text("Your account was deleted, but this phone couldn't clear its sign-in. Sign out to finish.")));
     }
   }
 
@@ -366,12 +406,20 @@ class SettingsScreen extends ConsumerWidget {
             ListRow(leading: const RowIcon(Icons.person_rounded), title: 'Name', value: user?.name ?? '—'),
             ListRow(leading: const RowIcon(Icons.alternate_email_rounded), title: 'Email', value: user?.email ?? '—'),
             ListRow(leading: const RowIcon(Icons.dns_rounded), title: 'Server', value: creds?.host ?? 'Not signed in'),
+            ListRow(
+              leading: const RowIcon(Icons.delete_forever_rounded, color: RowColors.red),
+              title: 'Delete account',
+              destructive: true,
+              chevron: true,
+              onTap: () => _deleteAccount(context, ref),
+            ),
           ],
         ),
         GroupedSection(
           header: 'About',
           footer: caps.autoCapture
               ? 'Bank messages are filtered on this phone. OTPs and personal messages never leave it. '
+                    'For a message it cannot read, the phone sends only a masked outline of the wording (names, numbers, amounts, codes, emails and links hidden), never the message itself. '
                     'No analytics. If the app crashes, a report with no personal data (no amounts, messages, names or emails) is sent so the bug can be fixed.'
               : 'No analytics. If the app crashes, a report with no personal data is sent so the bug can be fixed.',
           children: [

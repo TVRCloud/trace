@@ -3,7 +3,9 @@ import { ErrorCode } from "@trace/shared";
 import { createBudgetSchema, updateBudgetSchema } from "@trace/shared/budgets";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
+import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
+import { BASE_HEADER, badBaseBody, baseHeaderDoc, conflictBody, conflictResponse, parseBase } from "../../lib/saves";
 import { type AuthVariables, requireAuth } from "../../lib/session";
 import { type BudgetError, createBudget, deleteBudget, listBudgets, updateBudget } from "./budgets.service";
 
@@ -21,6 +23,7 @@ const BudgetSchema = z
     carried: z.number().openapi({ description: "Left over from last month (rollover)" }),
     limit: z.number().openapi({ description: "amount + carried" }),
     spent: z.number(),
+    updatedAt: z.number().optional().openapi({ description: "Last change (Unix ms); send back as X-Base-Updated-At" }),
   })
   .openapi("Budget");
 
@@ -42,7 +45,7 @@ const create = createRoute({
   responses: {
     201: { description: "Created", ...json(BudgetSchema) },
     200: { description: "Already there, or restored", ...json(BudgetSchema) },
-    ...errorResponses(400, 401, 403, 409),
+    ...errorResponses(400, 401, 403, 409, 429),
   },
 });
 
@@ -50,16 +53,17 @@ const update = createRoute({
   method: "patch",
   path: "/budgets/{id}",
   summary: "Change the limit, warning level, rollover or pause",
+  description: baseHeaderDoc,
   request: { params: z.object({ id: z.uuid() }), body: json(updateBudgetSchema) },
-  responses: { 200: { description: "Saved", ...json(BudgetSchema) }, ...errorResponses(400, 401, 403, 404) },
+  responses: { 200: { description: "Saved", ...json(BudgetSchema) }, ...errorResponses(400, 401, 403, 404, 429), ...conflictResponse(BudgetSchema) },
 });
 
 const remove = createRoute({
   method: "delete",
   path: "/budgets/{id}",
-  summary: "Delete a budget (Undo: create it again with the same id)",
+  summary: "Delete a budget (Undo: create it again with the same id). Deleting it again is a success",
   request: { params: z.object({ id: z.uuid() }) },
-  responses: { 200: { description: "Deleted", ...json(z.object({ id: z.string() })) }, ...errorResponses(400, 401, 403, 404) },
+  responses: { 200: { description: "Deleted", ...json(z.object({ id: z.string() })) }, ...errorResponses(400, 401, 403, 404, 429) },
 });
 
 const MESSAGES: Record<BudgetError, { status: 400 | 404 | 409; code: string; message: string }> = {
@@ -67,11 +71,12 @@ const MESSAGES: Record<BudgetError, { status: 400 | 404 | 409; code: string; mes
   EXISTS: { status: 409, code: ErrorCode.CONFLICT, message: "There is already a budget for this category this month." },
   BAD_CATEGORY: { status: 400, code: ErrorCode.VALIDATION_ERROR, message: "Pick a spending category." },
   ID_TAKEN: { status: 409, code: ErrorCode.CONFLICT, message: "Something went wrong saving this budget. Please try again." },
+  CONFLICT: { status: 409, code: ErrorCode.CONFLICT, message: "This was changed on another device." },
 };
 
 const router = createRouter<AuthVariables>();
 router.use("/budgets", requireAuth(), rejectCrossOrigin);
-router.use("/budgets/*", requireAuth(), rejectCrossOrigin);
+router.use("/budgets/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
 
 export const budgetsRoutes = router
   .openapi(list, async (c) => c.json(await listBudgets(c.env.DB, c.var.user.id, c.req.valid("query").month), 200))
@@ -85,8 +90,12 @@ export const budgetsRoutes = router
     return c.json(result.value, result.created ? 201 : 200);
   })
   .openapi(update, async (c) => {
-    const result = await updateBudget(c.env.DB, c.var.user.id, c.req.valid("param").id, c.req.valid("json"));
-    return result.ok ? c.json(result.value, 200) : c.json(errorBody(ErrorCode.NOT_FOUND, MESSAGES.NOT_FOUND.message), 404);
+    const base = parseBase(c.req.header(BASE_HEADER));
+    if (base === null) return c.json(badBaseBody, 400);
+    const result = await updateBudget(c.env.DB, c.var.user.id, c.req.valid("param").id, c.req.valid("json"), base);
+    if (result.ok) return c.json(result.value, 200);
+    if (result.current) return c.json(conflictBody(result.current), 409);
+    return c.json(errorBody(ErrorCode.NOT_FOUND, MESSAGES.NOT_FOUND.message), 404);
   })
   .openapi(remove, async (c) => {
     const { id } = c.req.valid("param");

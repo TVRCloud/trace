@@ -2,7 +2,6 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { recurringSeries, transactions } from "@trace/db";
 import { newId } from "@trace/shared";
 import {
-  MAX_CATCH_UP,
   type RecurringSeries,
   type UpdateRecurringInput,
   type createRecurringSchema,
@@ -11,11 +10,11 @@ import {
 } from "@trace/shared/recurring";
 import { todayIn } from "@trace/shared/overview";
 import type { Transaction } from "@trace/shared/transactions";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
-import { log } from "../../lib/telemetry/log";
-import { getSettings } from "../settings/settings.service";
+import { GUARD_MISSED, alreadyApplied, isGuardMissed, isUniqueError } from "../../lib/saves";
+import { getDaySettings } from "../settings/settings.service";
 import { checkRefs, toTransaction } from "../transactions/transactions.service";
 
 // Recurring transactions (issue #41, ADR 0029). A series is a rule; each occurrence
@@ -23,11 +22,16 @@ import { checkRefs, toTransaction } from "../transactions/transactions.service";
 // occurrence date, and a unique index on that pair means posting twice (a retry, a
 // second cron run, a tap racing the cron) adds one row.
 
-type Row = typeof recurringSeries.$inferSelect;
+export type Row = typeof recurringSeries.$inferSelect;
 type CreateInput = z.output<typeof createRecurringSchema>;
 type Issue = { path: string; message: string };
 
-export type RecurringError = { kind: "NOT_FOUND" } | { kind: "ID_TAKEN" } | { kind: "INVALID"; issues: Issue[] } | { kind: "ENDED" };
+export type RecurringError =
+  | { kind: "NOT_FOUND" }
+  | { kind: "ID_TAKEN" }
+  | { kind: "INVALID"; issues: Issue[] }
+  | { kind: "ENDED" }
+  | { kind: "CONFLICT"; current: RecurringSeries };
 export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: RecurringError };
 
 export function toSeries(r: Row): RecurringSeries {
@@ -47,6 +51,7 @@ export function toSeries(r: Row): RecurringSeries {
     nextDue: r.nextDue ?? null,
     autoPost: r.autoPost,
     paused: r.pausedAt !== null,
+    blocked: r.blockedReason ?? null,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };
@@ -74,25 +79,48 @@ function schedule(rule: { startDate: string; every: number; unit: Row["unit"]; e
   return { nextIndex, nextDue: dueAt(rule, rule.endDate, nextIndex) };
 }
 
-export async function createRecurring(d1: D1Database, userId: string, input: CreateInput): Promise<Result<RecurringSeries>> {
-  const db = createDb(d1);
-  const existing = await db.select().from(recurringSeries).where(eq(recurringSeries.id, input.id)).get();
-  if (existing) return existing.userId === userId ? { ok: true, value: toSeries(existing) } : { ok: false, error: { kind: "ID_TAKEN" } };
-  const issues = await checkRefs(d1, userId, input, true);
-  if (issues.length) return { ok: false, error: { kind: "INVALID", issues } };
-  const settings = await getSettings(d1, userId);
-  // A start in the past begins at the first occurrence from today: it does not post what came before (the person entered that already).
-  const next = schedule(input, todayIn(settings.timezone));
-  const [row] = await db
-    .insert(recurringSeries)
-    .values({ ...input, userId, ...next })
-    .returning();
-  return { ok: true, value: toSeries(row!), created: true };
+/** A create whose id is already used: yours comes back (a retry), anyone else's is refused. */
+async function existingById(d1: D1Database, userId: string, id: string): Promise<Result<RecurringSeries> | null> {
+  const existing = await createDb(d1).select().from(recurringSeries).where(eq(recurringSeries.id, id)).get();
+  if (!existing) return null;
+  return existing.userId === userId ? { ok: true, value: toSeries(existing) } : { ok: false, error: { kind: "ID_TAKEN" } };
 }
 
-export async function updateRecurring(d1: D1Database, userId: string, id: string, input: UpdateRecurringInput): Promise<Result<RecurringSeries>> {
+export async function createRecurring(d1: D1Database, userId: string, input: CreateInput): Promise<Result<RecurringSeries>> {
+  const known = await existingById(d1, userId, input.id);
+  if (known) return known;
+  const issues = await checkRefs(d1, userId, input, true);
+  if (issues.length) return { ok: false, error: { kind: "INVALID", issues } };
+  const settings = await getDaySettings(d1, userId);
+  // A start in the past begins at the first occurrence from today: it does not post what came before (the person entered that already).
+  const next = schedule(input, todayIn(settings.timezone));
+  try {
+    const [row] = await createDb(d1)
+      .insert(recurringSeries)
+      .values({ ...input, userId, ...next })
+      .returning();
+    return { ok: true, value: toSeries(row!), created: true };
+  } catch (e) {
+    // Two tries of the same save raced past the check above (ADR 0032).
+    if (isUniqueError(e)) {
+      const raced = await existingById(d1, userId, input.id);
+      if (raced) return raced;
+    }
+    throw e;
+  }
+}
+
+/** Edits a series. With `base` (the updatedAt it was edited from) a change since is a CONFLICT, checked inside the UPDATE (ADR 0032). */
+export async function updateRecurring(
+  d1: D1Database,
+  userId: string,
+  id: string,
+  input: UpdateRecurringInput,
+  base?: number,
+): Promise<Result<RecurringSeries>> {
   const current = await findRow(d1, userId, id);
   if (!current) return { ok: false, error: { kind: "NOT_FOUND" } };
+  if (base !== undefined && current.updatedAt !== base) return staleOrSame(current, input);
   const { paused, ...fields } = input;
   const merged = { ...current, ...fields };
   const issues = await checkRefs(d1, userId, merged, false);
@@ -104,7 +132,7 @@ export async function updateRecurring(d1: D1Database, userId: string, id: string
   const retimed = ["startDate", "every", "unit"].some((k) => k in fields);
   let next = {};
   if (retimed || resuming) {
-    const settings = await getSettings(d1, userId);
+    const settings = await getDaySettings(d1, userId);
     next = schedule(merged, todayIn(settings.timezone));
   } else if ("endDate" in fields) {
     next = { nextDue: dueAt(merged, merged.endDate, current.nextIndex) };
@@ -116,53 +144,87 @@ export async function updateRecurring(d1: D1Database, userId: string, id: string
       ...(merged.type === "transfer" ? { categoryId: null } : { toAccountId: null }),
       ...(paused === undefined ? {} : { pausedAt: paused ? (current.pausedAt ?? Date.now()) : null }),
       ...next,
+      // Its accounts and category passed the checks above: the cron may post it by itself again.
+      blockedReason: null,
+      failCount: 0,
       updatedAt: Date.now(),
     })
-    .where(owned(userId, id))
+    .where(and(owned(userId, id), base === undefined ? undefined : eq(recurringSeries.updatedAt, base)))
     .returning();
-  return { ok: true, value: toSeries(row!) };
+  if (row) return { ok: true, value: toSeries(row) };
+  const now = await findRow(d1, userId, id);
+  return now ? staleOrSame(now, input) : { ok: false, error: { kind: "NOT_FOUND" } };
 }
 
+function staleOrSame(row: Row, input: UpdateRecurringInput): Result<RecurringSeries> {
+  const current = toSeries(row);
+  return alreadyApplied(input, current) ? { ok: true, value: current } : { ok: false, error: { kind: "CONFLICT", current } };
+}
+
+/** Deletes a series (what it posted stays). Deleting it again is a success (ADR 0032). */
 export async function deleteRecurring(d1: D1Database, userId: string, id: string): Promise<Result<null>> {
-  const [row] = await createDb(d1).update(recurringSeries).set({ deletedAt: Date.now(), updatedAt: Date.now() }).where(owned(userId, id)).returning({ id: recurringSeries.id });
-  return row ? { ok: true, value: null } : { ok: false, error: { kind: "NOT_FOUND" } };
+  const db = createDb(d1);
+  const [row] = await db.update(recurringSeries).set({ deletedAt: Date.now(), updatedAt: Date.now() }).where(owned(userId, id)).returning({ id: recurringSeries.id });
+  if (row) return { ok: true, value: null };
+  const gone = await db
+    .select({ id: recurringSeries.id })
+    .from(recurringSeries)
+    .where(and(eq(recurringSeries.id, id), eq(recurringSeries.userId, userId), isNotNull(recurringSeries.deletedAt)))
+    .get();
+  return gone ? { ok: true, value: null } : { ok: false, error: { kind: "NOT_FOUND" } };
 }
 
-/** Occurrence `row.nextIndex` as an insert, and the series moved on to the occurrence after it. One batch. */
-function postStatements(db: ReturnType<typeof createDb>, row: Row, today: string) {
-  const date = row.nextDue!;
-  const after = row.nextIndex + 1;
-  const rule = { startDate: row.startDate, every: row.every, unit: row.unit };
+export type Db = ReturnType<typeof createDb>;
+
+/** Occurrence `index` of a series (due on `date`) as a transaction insert. Posting the same occurrence twice adds nothing (unique index). */
+export function occurrenceInsert(db: Db, row: Row, date: string, today: string) {
   const localDate = date <= today ? date : today;
   // Noon UTC of the day: only orders rows within the day; the date itself is `local_date`.
   const occurredAt = Date.parse(`${localDate}T12:00:00Z`);
-  return [
-    db
-      .insert(transactions)
-      .values({
-        id: newId(),
-        userId: row.userId,
-        type: row.type,
-        amount: row.amount,
-        accountId: row.accountId,
-        toAccountId: row.toAccountId,
-        categoryId: row.categoryId,
-        occurredAt,
-        localDate,
-        payee: row.payee,
-        note: row.note,
-        source: "manual",
-        recurringId: row.id,
-        recurringDate: date,
-      })
-      .onConflictDoNothing()
-      .returning(),
-    db
-      .update(recurringSeries)
-      .set({ nextIndex: after, nextDue: dueAt(rule, row.endDate, after), updatedAt: Date.now() })
-      // The guard makes a second run a no-op: only the run that still sees this occurrence as next moves it on.
-      .where(and(eq(recurringSeries.id, row.id), eq(recurringSeries.nextIndex, row.nextIndex))),
-  ] as const;
+  return db
+    .insert(transactions)
+    .values({
+      id: newId(),
+      userId: row.userId,
+      type: row.type,
+      amount: row.amount,
+      accountId: row.accountId,
+      toAccountId: row.toAccountId,
+      categoryId: row.categoryId,
+      occurredAt,
+      localDate,
+      payee: row.payee,
+      note: row.note,
+      source: "manual",
+      recurringId: row.id,
+      recurringDate: date,
+    })
+    .onConflictDoNothing();
+}
+
+/**
+ * Moves the series on to occurrence `to`, only while it is exactly as read: same next occurrence and the same
+ * `updated_at` (a skip, a pause, an edit or a delete since all change it), still live and, for the cron (`queue`),
+ * still set to post by itself, not paused and not blocked. A post sends this first, then GUARD_MISSED, then the
+ * occurrence inserts, in one batch: if the series changed, the batch fails at the guard and nothing is posted.
+ * A post that lands resets the failure count and any block.
+ */
+export function moveOn(db: Db, row: Row, to: number, queue = false) {
+  return db
+    .update(recurringSeries)
+    .set({ nextIndex: to, nextDue: dueAt(row, row.endDate, to), blockedReason: null, failCount: 0, updatedAt: Date.now() })
+    .where(
+      and(
+        eq(recurringSeries.id, row.id),
+        eq(recurringSeries.userId, row.userId),
+        eq(recurringSeries.nextIndex, row.nextIndex),
+        eq(recurringSeries.updatedAt, row.updatedAt),
+        isNull(recurringSeries.deletedAt),
+        queue
+          ? and(eq(recurringSeries.autoPost, true), isNull(recurringSeries.pausedAt), isNull(recurringSeries.blockedReason))
+          : undefined,
+      ),
+    );
 }
 
 /** Add the next occurrence now (the "Add" tap on a due bill). Returns the transaction and the series, moved on. */
@@ -172,9 +234,21 @@ export async function postNext(d1: D1Database, userId: string, id: string): Prom
   if (row.nextDue === null) return { ok: false, error: { kind: "ENDED" } };
   const issues = await checkRefs(d1, userId, row, false);
   if (issues.length) return { ok: false, error: { kind: "INVALID", issues } };
-  const settings = await getSettings(d1, userId);
+  const settings = await getDaySettings(d1, userId);
   const db = createDb(d1);
-  const [inserted] = await db.batch(postStatements(db, row, todayIn(settings.timezone)));
+  let inserted: (typeof transactions.$inferSelect)[];
+  try {
+    [, , inserted] = await db.batch([
+      moveOn(db, row, row.nextIndex + 1),
+      db.run(GUARD_MISSED),
+      occurrenceInsert(db, row, row.nextDue, todayIn(settings.timezone)).returning(),
+    ]);
+  } catch (e) {
+    if (!isGuardMissed(e)) throw e;
+    // Skipped, paused, edited or deleted since the read (another device, or the cron): nothing was posted.
+    const now = await findRow(d1, userId, id);
+    return now ? { ok: false, error: { kind: "CONFLICT", current: toSeries(now) } } : { ok: false, error: { kind: "NOT_FOUND" } };
+  }
   const fresh = await findRow(d1, userId, id);
   return { ok: true, value: { transaction: inserted[0] ? toTransaction(inserted[0]) : null, series: toSeries(fresh!) } };
 }
@@ -191,97 +265,4 @@ export async function skipNext(d1: D1Database, userId: string, id: string): Prom
     .where(and(owned(userId, id), eq(recurringSeries.nextIndex, row.nextIndex)))
     .returning();
   return { ok: true, value: toSeries(updated ?? (await findRow(d1, userId, id))!) };
-}
-
-/** How many series one cron run looks at: keeps a run inside the free plan's CPU limit. */
-export const CRON_SERIES_LIMIT = 25;
-
-/**
- * Cron: post what is due for series set to post by themselves. Each person's "today" is in their own time zone,
- * so the read takes everything due by tomorrow (UTC) and each is checked against its owner's local date. Up to
- * Only series whose accounts and category are still live and not archived are read (a bill into a deleted or archived
- * account would put money somewhere the person cannot see); those stay due for a tap. Up to MAX_CATCH_UP occurrences per series per run, oldest first; the rest wait for the next run. A series that fails is
- * logged and skipped; the others still post.
- */
-export async function postDueSeries(d1: D1Database, now = new Date()): Promise<{ series: number; posted: number; failed: number }> {
-  const db = createDb(d1);
-  const horizon = new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10);
-  const rows = await db.all<Row & { timezone: string }>(sql`
-    select r.*, s.timezone as timezone
-      from recurring_series r join user_settings s on s.user_id = r.user_id
-     where r.auto_post = 1 and r.paused_at is null and r.deleted_at is null
-       and r.next_due is not null and r.next_due <= ${horizon}
-       and exists (select 1 from accounts a where a.id = r.account_id and a.user_id = r.user_id and a.deleted_at is null and a.archived_at is null)
-       and (r.to_account_id is null or exists (select 1 from accounts a where a.id = r.to_account_id and a.user_id = r.user_id and a.deleted_at is null and a.archived_at is null))
-       and (r.category_id is null or exists (select 1 from categories c where c.id = r.category_id and c.user_id = r.user_id and c.deleted_at is null))
-     order by r.updated_at limit ${CRON_SERIES_LIMIT}`);
-  let posted = 0;
-  let touched = 0;
-  let failed = 0;
-  for (const raw of rows) {
-    let n = 0;
-    const batch: ReturnType<typeof postStatements>[number][] = [];
-    try {
-      // Inside the guard: a stored time zone this runtime cannot read must not stop the other people's series.
-      const today = todayIn(raw.timezone, now);
-      let row = toRow(raw);
-      while (row.nextDue !== null && row.nextDue <= today && n < MAX_CATCH_UP) {
-        batch.push(...postStatements(db, row, today));
-        const after = row.nextIndex + 1;
-        row = { ...row, nextIndex: after, nextDue: dueAt(row, row.endDate, after) };
-        n++;
-      }
-    } catch (error) {
-      failed++;
-      log("error", "recurring.post_failed", { series: raw.id, error });
-      await db.update(recurringSeries).set({ updatedAt: Date.now() }).where(eq(recurringSeries.id, raw.id)).catch(() => undefined);
-      continue;
-    }
-    if (n === 0) {
-      // Due tomorrow in UTC but not yet in this person's own day: the read cannot tell. Send it to the back of the queue
-      // so rows that are not due yet can never use up every run's slots and starve the ones that are.
-      await db.update(recurringSeries).set({ updatedAt: Date.now() }).where(eq(recurringSeries.id, raw.id)).catch(() => undefined);
-      continue;
-    }
-    try {
-      await db.batch(batch as unknown as [(typeof batch)[number], ...(typeof batch)[number][]]);
-      touched++;
-      posted += n;
-    } catch (error) {
-      // One bad series (its account or category was deleted, say) must not stop the others. The batch is all or nothing,
-      // so nothing was half-posted; touching `updated_at` sends it to the back of the next run's queue (rows are read
-      // oldest-touched first), so a few broken series cannot starve the rest.
-      failed++;
-      log("error", "recurring.post_failed", { series: raw.id, error });
-      await db.update(recurringSeries).set({ updatedAt: Date.now() }).where(eq(recurringSeries.id, raw.id)).catch(() => undefined);
-    }
-  }
-  return { series: touched, posted, failed };
-}
-
-/** The raw SQL row has the column names the table has; map the snake_case ones the join returns. */
-function toRow(r: Record<string, unknown>): Row {
-  const x = r as Record<string, unknown>;
-  return {
-    id: x.id as string,
-    userId: x.user_id as string,
-    type: x.type as Row["type"],
-    amount: x.amount as number,
-    accountId: x.account_id as string,
-    toAccountId: (x.to_account_id as string | null) ?? null,
-    categoryId: (x.category_id as string | null) ?? null,
-    payee: (x.payee as string | null) ?? null,
-    note: (x.note as string | null) ?? null,
-    every: x.every as number,
-    unit: x.unit as Row["unit"],
-    startDate: x.start_date as string,
-    endDate: (x.end_date as string | null) ?? null,
-    nextIndex: x.next_index as number,
-    nextDue: (x.next_due as string | null) ?? null,
-    autoPost: Boolean(x.auto_post),
-    pausedAt: (x.paused_at as number | null) ?? null,
-    createdAt: x.created_at as number,
-    updatedAt: x.updated_at as number,
-    deletedAt: (x.deleted_at as number | null) ?? null,
-  };
 }

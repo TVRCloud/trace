@@ -1,0 +1,16 @@
+info:
+  name: delete-account
+  type: folder
+  seq: 30
+
+docs: |-
+  # auth / delete-account
+
+  Deleting an account (issue #43, ADR 0031): immediate and permanent, the
+  password is required. Self-contained: it signs up a throwaway account of its
+  own (`delete-<random>@example.com`), tries the refusals, deletes it and checks
+  it is gone. Your test account from `bruno/.env` is not touched, but this run
+  replaces Bruno's session cookies with the throwaway's, so **run it last** and
+  sign in again afterwards.
+
+  On Production it needs `TRACE_ALLOW_PROD_WRITES=true`; it leaves nothing behind.

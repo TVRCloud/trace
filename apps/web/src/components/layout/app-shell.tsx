@@ -1,8 +1,14 @@
-import { type ReactNode, Suspense, lazy, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { OfflineBanner } from "@/components/feedback/offline-banner";
+import { RefetchBar } from "@/components/feedback/refetch-bar";
+import { SessionExpiredGate } from "@/components/feedback/session-expired-gate";
 import { AppSidebar } from "@/components/navigation/app-sidebar";
 import { BottomTabBar } from "@/components/navigation/bottom-tab-bar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { startOutbox } from "@/lib/outbox";
+import { NewEntryLoading } from "./new-entry-loading";
 import { ShellContext, type ShellContextValue } from "./shell-context";
 
 // The New entry dialog loads on first open, not with every signed-in page.
@@ -31,7 +37,10 @@ export function AppShell({
   newEntry: (close: () => void) => ReactNode;
   children: ReactNode;
 }) {
+  const queryClient = useQueryClient();
   const [entryOpen, setEntryOpen] = useState(false);
+  // Saves waiting for the connection go out on reconnect and on return to the tab (issue #56).
+  useEffect(() => startOutbox(queryClient), [queryClient]);
   const [entryLoaded, setEntryLoaded] = useState(false);
   const value = useMemo<ShellContextValue>(
     () => ({ user, signOut, signingOut, reviewCount, openNewEntry: () => {
@@ -48,17 +57,22 @@ export function AppShell({
           <AppSidebar />
           <SidebarInset className="min-w-0 bg-background">
             {/* Room under the content for the bottom bar on smaller windows. */}
-            <div className="app-page pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-16 lg:pl-[clamp(0.5rem,1.5vw,1.5rem)]">{children}</div>
+            <div className="app-page pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-16 lg:pl-[clamp(0.5rem,1.5vw,1.5rem)]">
+              <OfflineBanner />
+              {children}
+            </div>
           </SidebarInset>
           <BottomTabBar />
         </SidebarProvider>
         {entryLoaded ? (
-          <Suspense>
+          <Suspense fallback={entryOpen ? <NewEntryLoading onClose={() => setEntryOpen(false)} /> : null}>
             <NewEntryDialog open={entryOpen} onOpenChange={setEntryOpen}>
               {newEntry(() => setEntryOpen(false))}
             </NewEntryDialog>
           </Suspense>
         ) : null}
+        <RefetchBar />
+        <SessionExpiredGate email={user.email || null} />
       </TooltipProvider>
     </ShellContext.Provider>
   );

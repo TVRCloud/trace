@@ -3,38 +3,45 @@ import { localDate } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
 import type { CreateRecurringInput, RecurringSeries, UpdateRecurringInput } from "@trace/shared/recurring";
 import { toast } from "sonner";
+import { describeError } from "@/lib/api-error";
 import { createRecurring, deleteRecurring, postRecurring, recurringQuery, skipRecurring, updateRecurring } from "@/lib/recurring";
-import { MONEY_KEYS } from "@/lib/transactions";
+import { refreshMoney } from "@/lib/transactions";
 import { shortDay } from "@/lib/recurring-view";
 
 /** Add, change, delete, post and skip recurring series, then refresh what each one moves. */
 export function useRecurringActions() {
   const queryClient = useQueryClient();
   const refreshList = () => void queryClient.invalidateQueries({ queryKey: recurringQuery.queryKey });
-  const refreshMoney = () => {
-    for (const key of MONEY_KEYS) void queryClient.invalidateQueries({ queryKey: [...key] });
-  };
-  const create = useMutation({ mutationFn: (input: CreateRecurringInput) => createRecurring(input), onSuccess: refreshList });
-  const update = useMutation({ mutationFn: ({ id, input }: { id: string; input: UpdateRecurringInput }) => updateRecurring(id, input), onSuccess: refreshList });
+  // Create and update are awaited by the form, which shows their errors itself.
+  const create = useMutation({
+    mutationFn: (input: CreateRecurringInput) => createRecurring(input),
+    onSuccess: refreshList,
+    meta: { inline: true, action: "save the recurring payment" },
+  });
+  const update = useMutation({
+    mutationFn: ({ id, input, base }: { id: string; input: UpdateRecurringInput; base?: number }) => updateRecurring(id, input, base),
+    onSuccess: refreshList,
+    meta: { inline: true, action: "save the recurring payment" },
+  });
   const remove = useMutation({
     mutationFn: (s: RecurringSeries) => deleteRecurring(s.id),
     onSuccess: () => {
       refreshList();
       toast("Deleted");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(describeError(e, "delete the recurring payment")),
   });
   const post = useMutation({
     mutationFn: (s: RecurringSeries) => postRecurring(s.id),
     onSuccess: ({ transaction }) => {
       refreshList();
-      refreshMoney();
+      refreshMoney(queryClient);
       // null: that occurrence was already added (a second tap, or the cron got there first).
       toast(transaction ? `Added ${formatMoney(transaction.amount)}` : "Already added");
     },
     onError: (e) => {
       refreshList();
-      toast.error(e.message);
+      toast.error(describeError(e, "add the payment"));
     },
   });
   const skip = useMutation({
@@ -43,7 +50,7 @@ export function useRecurringActions() {
       refreshList();
       toast(s.nextDue ? `Skipped ${shortDay(s.nextDue, localDate())}` : "Skipped");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(describeError(e, "skip this payment")),
   });
   return { create, update, remove, post, skip };
 }

@@ -116,11 +116,11 @@ export async function fastGetSession(c: Context<{ Bindings: Bindings }>) {
  * Hardens a Better Auth response before it leaves the Worker:
  * - errors get the shared shape (ADR 0016);
  * - removes the session token from JSON bodies (it lives in the HttpOnly cookie only);
- * - on sign-out, tells the browser to clear cookies and stored data for the site.
+ * - on sign-out and account deletion, tells the browser to clear cookies and stored data for the site.
  */
 export async function secureAuthResponse(path: string, response: Response): Promise<Response> {
   if (response.status >= 400) return normalizeAuthError(response);
-  const isSignOut = path === "/api/auth/sign-out" && response.ok;
+  const isSignOut = (path === "/api/auth/sign-out" || path === "/api/auth/delete-user") && response.ok;
   const stripToken =
     TOKEN_BEARING_PATHS.has(path) && response.headers.get("content-type")?.includes("application/json");
   if (!isSignOut && !stripToken) return response;

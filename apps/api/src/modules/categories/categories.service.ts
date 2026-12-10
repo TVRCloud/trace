@@ -4,14 +4,15 @@ import { CATEGORIES_MAX, type Category, type UpdateCategoryInput, type createCat
 import { and, asc, count, eq, isNull, max } from "drizzle-orm";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
+import { alreadyApplied, isUniqueError } from "../../lib/saves";
 import { ensureUserSetup } from "../../lib/user-setup";
 
 // Categories (issue #19). Scoped by user; archived ones stay for history and
 // leave the pickers. Names are unique per kind among live rows (database index).
 
 type Row = typeof categories.$inferSelect;
-export type CategoriesError = "NOT_FOUND" | "NAME_TAKEN" | "LIMIT" | "ID_TAKEN";
-export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: CategoriesError };
+export type CategoriesError = "NOT_FOUND" | "NAME_TAKEN" | "LIMIT" | "ID_TAKEN" | "CONFLICT";
+export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: CategoriesError; current?: Category };
 
 export function toCategory(row: Row): Category {
   return {
@@ -22,19 +23,23 @@ export function toCategory(row: Row): Category {
     color: row.color ?? "graphite",
     sortOrder: row.sortOrder,
     archivedAt: row.archivedAt ?? null,
+    updatedAt: row.updatedAt,
   };
 }
 
-const isUniqueError = (e: unknown) => e instanceof Error && /UNIQUE constraint failed/i.test(`${e.message} ${String(e.cause ?? "")}`);
-
 export async function listCategories(d1: D1Database, userId: string): Promise<Category[]> {
+  const read = () =>
+    createDb(d1)
+      .select()
+      .from(categories)
+      .where(and(eq(categories.userId, userId), isNull(categories.deletedAt)))
+      .orderBy(asc(categories.kind), asc(categories.sortOrder), asc(categories.name));
+  const rows = await read();
+  if (rows.length) return rows.map(toCategory);
+  // Categories are only archived, never deleted: none at all means a person from before categories (or a seed that
+  // failed). Seed once; every later read is the plain list (a GET does not write, performance rule 7).
   await ensureUserSetup(d1, userId);
-  const rows = await createDb(d1)
-    .select()
-    .from(categories)
-    .where(and(eq(categories.userId, userId), isNull(categories.deletedAt)))
-    .orderBy(asc(categories.kind), asc(categories.sortOrder), asc(categories.name));
-  return rows.map(toCategory);
+  return (await read()).map(toCategory);
 }
 
 async function findCategory(d1: D1Database, userId: string, id: string) {
@@ -45,10 +50,17 @@ async function findCategory(d1: D1Database, userId: string, id: string) {
     .get();
 }
 
+/** A create whose id is already used: yours comes back (a retry), anyone else's is refused. */
+async function existingById(d1: D1Database, userId: string, id: string): Promise<Result<Category> | null> {
+  const existing = await createDb(d1).select().from(categories).where(eq(categories.id, id)).get();
+  if (!existing) return null;
+  return existing.userId === userId ? { ok: true, value: toCategory(existing) } : { ok: false, error: "ID_TAKEN" };
+}
+
 export async function createCategory(d1: D1Database, userId: string, input: z.output<typeof createCategorySchema>): Promise<Result<Category>> {
   const db = createDb(d1);
-  const existing = await db.select().from(categories).where(eq(categories.id, input.id)).get();
-  if (existing) return existing.userId === userId ? { ok: true, value: toCategory(existing) } : { ok: false, error: "ID_TAKEN" };
+  const known = await existingById(d1, userId, input.id);
+  if (known) return known;
   const stats = await db
     .select({ n: count(), last: max(categories.sortOrder) })
     .from(categories)
@@ -62,14 +74,17 @@ export async function createCategory(d1: D1Database, userId: string, input: z.ou
       .returning();
     return { ok: true, value: toCategory(row!), created: true };
   } catch (e) {
-    if (isUniqueError(e)) return { ok: false, error: "NAME_TAKEN" };
-    throw e;
+    if (!isUniqueError(e)) throw e;
+    // The same save raced in (same id: ADR 0032), or another category has this name.
+    return (await existingById(d1, userId, input.id)) ?? { ok: false, error: "NAME_TAKEN" };
   }
 }
 
-export async function updateCategory(d1: D1Database, userId: string, id: string, input: UpdateCategoryInput): Promise<Result<Category>> {
+/** Rename, recolour, archive. With `base` (the updatedAt it was edited from) a change since is a CONFLICT (ADR 0032). */
+export async function updateCategory(d1: D1Database, userId: string, id: string, input: UpdateCategoryInput, base?: number): Promise<Result<Category>> {
   const current = await findCategory(d1, userId, id);
   if (!current) return { ok: false, error: "NOT_FOUND" };
+  if (base !== undefined && current.updatedAt !== base) return staleOrSame(input, current);
   const { archived, ...fields } = input;
   try {
     const [row] = await createDb(d1)
@@ -79,11 +94,21 @@ export async function updateCategory(d1: D1Database, userId: string, id: string,
         ...(archived === undefined ? {} : { archivedAt: archived ? (current.archivedAt ?? Date.now()) : null }),
         updatedAt: Date.now(),
       })
-      .where(and(eq(categories.id, id), eq(categories.userId, userId)))
+      // With a base the check is part of the UPDATE (ADR 0032), so two devices cannot both pass it.
+      .where(and(eq(categories.id, id), eq(categories.userId, userId), isNull(categories.deletedAt), base === undefined ? undefined : eq(categories.updatedAt, base)))
       .returning();
-    return { ok: true, value: toCategory(row!) };
+    if (row) return { ok: true, value: toCategory(row) };
   } catch (e) {
     if (isUniqueError(e)) return { ok: false, error: "NAME_TAKEN" };
     throw e;
   }
+  // Changed (or deleted) between the read and the write.
+  const now = await findCategory(d1, userId, id);
+  return now ? staleOrSame(input, now) : { ok: false, error: "NOT_FOUND" };
+}
+
+/** A based edit on a changed category: a CONFLICT with the row as it is now, unless it already holds this edit (a retry). */
+function staleOrSame(input: UpdateCategoryInput, row: Row): Result<Category> {
+  const now = toCategory(row);
+  return alreadyApplied(input, { ...now, archived: now.archivedAt !== null }) ? { ok: true, value: now } : { ok: false, error: "CONFLICT", current: now };
 }

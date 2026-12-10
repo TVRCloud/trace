@@ -14,6 +14,7 @@ export function PrivacyPolicyPage() {
           <li><strong>Your account:</strong> your name, your email address and your password (stored only as a hash, never in plain text).</li>
           <li><strong>What you enter:</strong> accounts, cards, transactions, categories, budgets and settings.</li>
           <li><strong>Payments read from your phone:</strong> only the parsed result: amount, direction, merchant, the last four digits of the account or card, the time, and the sender or bank-app name. Not the message itself.</li>
+          <li><strong>The outline of messages we could not read:</strong> when a message does not become a payment on its own, the app also sends an anonymous outline of it: the words with every number, amount, email address, link and phone number blanked out (for example "Rs &lbrace;amt&rbrace; debited from A/c XX9 on 9-9-9"). It is kept without your name, email or account id, so it cannot be traced back to you, and it is used only to teach Trace to read more banks' messages. See "Bank messages on your phone".</li>
           <li><strong>Sign-in records:</strong> when you sign in we keep a session with your IP address and browser or device name, so you stay signed in and we can spot misuse.</li>
           <li><strong>Crash reports:</strong> if the app or site fails, a report is sent with the error and your account id (a code, not your name or email). Names, emails, amounts, message text and account numbers are removed before it leaves your device.</li>
         </ul>
@@ -25,6 +26,7 @@ export function PrivacyPolicyPage() {
           <li>On the phone, before anything is stored, the app drops one-time passwords, messages from personal numbers, messages with no payment amount, and notifications from apps you did not pick.</li>
           <li>The original text of a message stays on your phone, encrypted with a key held in the Android Keystore. It is never uploaded.</li>
           <li>We keep it so you can read it in Review: up to 30 days, and it is erased when you finish the item. Messages the app could not read are kept in a log on your phone for up to 90 days (200 at most) so you can see what was missed. Clear them any time in Settings.</li>
+          <li>For a message that goes to Review, the app sends the outline described above (numbers and amounts blanked out, never the original wording of your message) along with the sender name and why it could not be used. We store it with a count, not linked to your account, so we cannot tell whose message it was. Because it is not linked to you, deleting your account does not remove it; it holds no personal details.</li>
           <li>If you choose Share on that log, a copy with numbers and details masked is created and sent to the app you pick. That only happens when you tap it.</li>
         </ul>
       </LegalSection>
@@ -37,7 +39,7 @@ export function PrivacyPolicyPage() {
         <ul>
           <li>No advertising and no analytics or tracking.</li>
           <li>We do not sell your data or share it with anyone for marketing.</li>
-          <li>We do not read your SMS inbox as a whole, and we do not upload message text.</li>
+          <li>We do not read your SMS inbox as a whole, and we do not upload message text: only the parsed result and, for messages we could not read, the blanked-out outline.</li>
         </ul>
         <p>We may share data only if the law requires it.</p>
       </LegalSection>
@@ -47,12 +49,12 @@ export function PrivacyPolicyPage() {
           <li>Turn SMS or notification capture off in the app's Settings. Reading stops at once. You can also remove the permission in Android settings.</li>
           <li>Sign out in the app to remove your session and the data cached on that phone. Uninstalling the app removes everything it stored on the phone.</li>
           <li>Edit or delete your transactions and accounts in the app or on the web at any time.</li>
-          <li>To see, correct or delete everything we hold about you, or to close your account, contact us (below). There is no button for deleting an account yet, so we do it on request.</li>
+          <li>Delete your account yourself in Settings, on the web or in the app: it is immediate and permanent, and needs your password. You can also contact us (below) to see or correct what we hold about you.</li>
         </ul>
       </LegalSection>
 
       <LegalSection title="How long we keep it">
-        <p>Your account data stays until you ask us to delete it or you delete it yourself. Sign-in sessions expire. On deletion, your data is removed from the database; routine copies held by our host fall away on their normal schedule.</p>
+        <p>Your account data stays until you delete your account. When you do, in Settings, it is deleted at once and for good: your account, accounts, transactions, budgets, recurring bills, captured payments, categories, settings and sign-in sessions are removed from our database, and we cannot restore them. Routine copies held by our host fall away on their normal schedule. Sign-in sessions also expire on their own. The anonymous outlines of unreadable messages are kept without any link to you, up to a fixed number, to improve the readers.</p>
       </LegalSection>
 
       <LegalSection title="Security">

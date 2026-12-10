@@ -37,6 +37,8 @@ class RecurringSeries {
     required this.nextDue,
     required this.autoPost,
     required this.paused,
+    this.blocked,
+    this.updatedAt = 0,
   });
 
   /// Throws [ApiException] `BAD_RESPONSE` for a row that is not a series.
@@ -73,6 +75,8 @@ class RecurringSeries {
       nextDue: m['nextDue'] as String?,
       autoPost: m['autoPost'] == true,
       paused: m['paused'] == true,
+      blocked: m['blocked'] is String ? m['blocked'] as String : null,
+      updatedAt: m['updatedAt'] is num ? (m['updatedAt'] as num).toInt() : 0,
     );
   }
 
@@ -100,6 +104,13 @@ class RecurringSeries {
   final bool autoPost;
   final bool paused;
 
+  /// Why it no longer adds itself, or null when it is fine: `account` (its account was deleted or archived),
+  /// `category` (its category was deleted) or `failed` (the server could not add it).
+  final String? blocked;
+
+  /// Unix ms of the last change (0 from an older server): an edit sends it as its base (ADR 0032).
+  final int updatedAt;
+
   bool get isTransfer => type == 'transfer';
 
   /// The payee, else the note, else null (the caller falls back to the category or "Transfer").
@@ -120,6 +131,14 @@ class RecurringSeries {
         : RecurringState.upcoming;
   }
 }
+
+/// The line a series shows when it stopped adding itself ([RecurringSeries.blocked]), or null when it is fine.
+String? blockedLine(String? blocked) => switch (blocked) {
+  null => null,
+  'account' => 'Stopped adding itself: its account was deleted or archived. Edit it to pick another.',
+  'category' => 'Stopped adding itself: its category was deleted. Edit it to pick another.',
+  _ => 'Stopped adding itself: Trace could not add it. Open it to try again.',
+};
 
 /// "Every month", "Every 2 weeks".
 String repeatLabel(int every, String unit) {
@@ -318,11 +337,18 @@ class RecurringApi {
   }
 
   /// Sends only [changes] (any field, and `paused`); a schedule change restarts the series from the next date.
+  /// [baseUpdatedAt]: the series' `updatedAt` when the edit was opened (ADR 0032).
   Future<RecurringSeries> update(
     String id,
-    Map<String, Object?> changes,
-  ) async => RecurringSeries.fromJson(
-    await _api.request('PATCH', '/api/recurring/$id', body: changes),
+    Map<String, Object?> changes, {
+    int? baseUpdatedAt,
+  }) async => RecurringSeries.fromJson(
+    await _api.request(
+      'PATCH',
+      '/api/recurring/$id',
+      body: changes,
+      headers: ReviewApi.baseHeaders(baseUpdatedAt),
+    ),
   );
 
   Future<void> delete(String id) async {

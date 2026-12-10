@@ -6,6 +6,7 @@ import 'package:trace_money/shared/app_shell.dart' show NewEntryButton;
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/api/review_api.dart';
+import 'package:trace_money/core/offline/pending_writes.dart';
 import 'package:trace_money/core/api/transactions_api.dart';
 import 'package:trace_money/core/api/uuid.dart';
 import 'package:trace_money/features/activity/txn_sheet_parts.dart';
@@ -15,6 +16,7 @@ import 'package:trace_money/features/activity/ledger_detail_sheet.dart';
 import 'package:trace_money/features/home/home_screen.dart';
 import 'package:trace_money/shared/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_native.dart';
@@ -67,10 +69,16 @@ class _FakeTx extends TransactionsApi {
   final restored = <String>[];
   ApiException? failNext;
 
+  /// How many calls in a row [failNext] fails (1: only the next one).
+  int failTimes = 1;
+
+  /// The id of every create try, failed ones too.
+  final tries = <String?>[];
+
   void _maybeFail() {
     final f = failNext;
     if (f != null) {
-      failNext = null;
+      if (--failTimes <= 0) failNext = null;
       throw f;
     }
   }
@@ -97,6 +105,7 @@ class _FakeTx extends TransactionsApi {
     String? note,
     String? id,
   }) async {
+    tries.add(id);
     _maybeFail();
     created.add({
       'id': id,
@@ -114,15 +123,16 @@ class _FakeTx extends TransactionsApi {
   @override
   Future<LedgerTransaction> update(
     String id,
-    Map<String, Object?> changes,
-  ) async {
+    Map<String, Object?> changes, {
+    int? baseUpdatedAt,
+  }) async {
     _maybeFail();
     updated.add({'id': id, ...changes});
     return _row(id, 'expense', 100);
   }
 
   @override
-  Future<LedgerTransaction> delete(String id) async {
+  Future<LedgerTransaction?> delete(String id) async {
     _maybeFail();
     deleted.add(id);
     return _row(id, 'expense', 100);
@@ -488,7 +498,7 @@ void main() {
     });
 
     testWidgets(
-      'a failed save keeps the form filled and says why; the retry reuses the same id',
+      'a dropped connection is retried on its own with the same id, and the save goes through',
       (tester) async {
         await openAdd(tester);
         await typeAmount(tester, '40');
@@ -496,23 +506,48 @@ void main() {
         await tester.pumpAndSettle();
         tx.failNext = const ApiException(code: 'NETWORK', message: '');
         await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+        await tester.pump();
+        // The first retry waits about a second.
+        await tester.pump(const Duration(seconds: 2));
         await closeSheet(tester);
-
-        expect(
-          find.text("Couldn't reach the server. Check your connection."),
-          findsOneWidget,
-        );
-        expect(
-          find.text('New entry'),
-          findsOneWidget,
-          reason: 'sheet stays open',
-        );
-        expect(find.text('₹40'), findsOneWidget, reason: 'amount still there');
-        expect(tx.created, isEmpty);
-
-        await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
-        await closeSheet(tester);
+        expect(tx.tries, hasLength(2));
+        expect(tx.tries.toSet(), hasLength(1), reason: 'the retry carries the same id');
         expect(tx.created.single['amount'], 4000);
+        expect(find.text('New entry'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'still offline: the form stays, says so, and "Save when connection is back" keeps it on the phone',
+      (tester) async {
+        await openAdd(tester);
+        await typeAmount(tester, '40');
+        await tester.tap(cat('Rent'));
+        await tester.pumpAndSettle();
+        tx
+          ..failNext = const ApiException(code: 'NETWORK', message: '')
+          ..failTimes = 99;
+        await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 4));
+        expect(find.text('Weak connection, still saving…'), findsOneWidget);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(seconds: 4));
+        }
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('saveOffline')), findsOneWidget);
+        expect(find.text('New entry'), findsOneWidget, reason: 'sheet stays open');
+        expect(find.text('₹40'), findsOneWidget, reason: 'amount still there');
+        expect(tx.tries, hasLength(4), reason: 'the first try and three retries');
+        expect(tx.tries.toSet(), hasLength(1));
+
+        final c = ProviderScope.containerOf(tester.element(find.byType(ActivityScreen)));
+        await tester.tap(find.byKey(const Key('saveWhenBack')));
+        await tester.pumpAndSettle();
+        expect(find.text('New entry'), findsNothing);
+        expect(find.text(queuedText), findsOneWidget);
+        expect(c.read(pendingWritesProvider).single.label, 'Expense ₹40.00');
+        expect(c.read(pendingWritesProvider).single.draft?['amount'], '40');
       },
     );
 

@@ -1,54 +1,42 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { newId } from "@trace/shared";
-import { accountCards, accountMatchDigits, accounts, creditLines } from "@trace/db";
+import { accountBalances, accountCards, accountMatchDigits, accounts, creditLines, recurringSeries } from "@trace/db";
 import {
   ACCOUNTS_MAX,
   type Account,
   type UpdateAccountInput,
   type createAccountSchema,
 } from "@trace/shared/accounts";
-import { and, asc, count, eq, isNull, max, sql } from "drizzle-orm";
+import { and, asc, count, eq, getTableColumns, isNotNull, isNull, max, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
+import { GUARD_MISSED, alreadyApplied, isGuardMissed, isUniqueError } from "../../lib/saves";
 import { cardValues, cardsOnLine, dropEmptyLine, lineDays, lineOfCard, setLineLimit } from "./accounts.lines";
-import { toAccount, type BalanceRow } from "./accounts.utils";
+import { toAccount } from "./accounts.utils";
 
 // Accounts for one user. Every query is scoped by user_id; another user's
-// account is simply "not found". Balances are derived, never stored (ADR 0005).
+// account is simply "not found". The balance is the opening balance plus the
+// account's transactions (ADR 0005), read from the account_balances rollup that
+// triggers keep in step with every transaction write (ADR 0033).
 
-type Db = ReturnType<typeof createDb>;
 type CreateInput = z.output<typeof createAccountSchema>;
 
-export type AccountsError = "NOT_FOUND" | "LIMIT" | "ID_TAKEN" | "HAS_TRANSACTIONS" | "BAD_LINK";
-export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: AccountsError };
+export type AccountsError = "NOT_FOUND" | "LIMIT" | "ID_TAKEN" | "HAS_TRANSACTIONS" | "BAD_LINK" | "CONFLICT";
+export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: AccountsError; current?: Account };
 
-/** Sum of each account's transactions: money in and out, and incoming transfers. */
-function balanceRows(db: Db, userId: string) {
-  return db.all<BalanceRow>(sql`
-    select account_id as id,
-           sum(case type when 'income' then amount else -amount end) as delta,
-           count(*) as n
-      from transactions
-     where user_id = ${userId} and deleted_at is null
-     group by account_id
-    union all
-    select to_account_id as id, sum(amount) as delta, count(*) as n
-      from transactions
-     where user_id = ${userId} and deleted_at is null and type = 'transfer'
-     group by to_account_id`);
-}
+const balanceColumns = { id: accountBalances.accountId, delta: accountBalances.delta, n: accountBalances.n };
 
-/** Every live account (archived ones too) with its balance: one round trip to D1. */
+/** Every live account (archived ones too) with its balance: one round trip, one row read per account (no transaction scan). */
 export async function listAccounts(d1: D1Database, userId: string): Promise<Account[]> {
   const db = createDb(d1);
-  const [rows, balances, cards, digits, lines] = await Promise.all([
+  const [rows, balances, cards, digits, lines] = await db.batch([
     db
       .select()
       .from(accounts)
       .where(and(eq(accounts.userId, userId), isNull(accounts.deletedAt)))
       .orderBy(asc(accounts.sortOrder), asc(accounts.createdAt)),
-    balanceRows(db, userId),
+    db.select(balanceColumns).from(accountBalances).where(eq(accountBalances.userId, userId)),
     db.select().from(accountCards).where(eq(accountCards.userId, userId)),
     db.select().from(accountMatchDigits).where(eq(accountMatchDigits.userId, userId)),
     db.select().from(creditLines).where(eq(creditLines.userId, userId)),
@@ -56,22 +44,47 @@ export async function listAccounts(d1: D1Database, userId: string): Promise<Acco
   return rows.map((row) => toAccount(row, balances, cards, digits, lines));
 }
 
-async function findAccount(d1: D1Database, userId: string, id: string): Promise<Account | null> {
-  // At personal scale (ACCOUNTS_MAX) reading the list is as cheap as a
-  // single-account query and keeps the balance logic in one place.
-  const all = await listAccounts(d1, userId);
-  return all.find((a) => a.id === id) ?? null;
+/** One live account with its balance, card, line and digits: one round trip, a handful of rows by key. */
+export async function findAccount(d1: D1Database, userId: string, id: string): Promise<Account | null> {
+  const db = createDb(d1);
+  const [rows, balances, cards, digits, lines] = await db.batch([
+    db
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.id, id), eq(accounts.userId, userId), isNull(accounts.deletedAt))),
+    db.select(balanceColumns).from(accountBalances).where(and(eq(accountBalances.accountId, id), eq(accountBalances.userId, userId))),
+    db.select().from(accountCards).where(and(eq(accountCards.accountId, id), eq(accountCards.userId, userId))),
+    db.select().from(accountMatchDigits).where(and(eq(accountMatchDigits.accountId, id), eq(accountMatchDigits.userId, userId))),
+    db
+      .select(getTableColumns(creditLines))
+      .from(creditLines)
+      .innerJoin(accountCards, eq(accountCards.creditLineId, creditLines.id))
+      .where(and(eq(accountCards.accountId, id), eq(creditLines.userId, userId))),
+  ]);
+  const row = rows[0];
+  return row ? toAccount(row, balances, cards, digits, lines) : null;
+}
+
+/** Whether this person has an account with this id that was deleted (a repeated delete). */
+async function wasDeleted(d1: D1Database, userId: string, id: string): Promise<boolean> {
+  const where = and(eq(accounts.id, id), eq(accounts.userId, userId), isNotNull(accounts.deletedAt));
+  return !!(await createDb(d1).select({ id: accounts.id }).from(accounts).where(where).get());
+}
+
+/** A create whose id is already used: yours comes back (a retry), anyone else's is refused. */
+async function existingById(d1: D1Database, userId: string, id: string): Promise<Result<Account> | null> {
+  const existing = await createDb(d1).select({ userId: accounts.userId }).from(accounts).where(eq(accounts.id, id)).get();
+  if (!existing) return null;
+  if (existing.userId !== userId) return { ok: false, error: "ID_TAKEN" };
+  const account = await findAccount(d1, userId, id);
+  return account ? { ok: true, value: account } : { ok: false, error: "ID_TAKEN" };
 }
 
 export async function createAccount(d1: D1Database, userId: string, input: CreateInput): Promise<Result<Account>> {
   const db = createDb(d1);
   // A retried create (same id, same user) returns the account it already made.
-  const existing = await db.select({ userId: accounts.userId }).from(accounts).where(eq(accounts.id, input.id)).get();
-  if (existing) {
-    if (existing.userId !== userId) return { ok: false, error: "ID_TAKEN" };
-    const account = await findAccount(d1, userId, input.id);
-    return account ? { ok: true, value: account } : { ok: false, error: "ID_TAKEN" };
-  }
+  const known = await existingById(d1, userId, input.id);
+  if (known) return known;
 
   const stats = await db
     .select({ n: count(), last: max(accounts.sortOrder) })
@@ -94,7 +107,8 @@ export async function createAccount(d1: D1Database, userId: string, input: Creat
     }
   }
   const newLine = card && !card.shareLimitWith;
-  await db.batch([
+  try {
+    await db.batch([
     db.insert(accounts).values({
       id: input.id,
       userId,
@@ -112,19 +126,24 @@ export async function createAccount(d1: D1Database, userId: string, input: Creat
     ...(digits.length
       ? [db.insert(accountMatchDigits).values(digits.map((d) => ({ accountId: input.id, userId, digits: d })))]
       : []),
-  ]);
+    ]);
+  } catch (e) {
+    // Two tries of the same save raced past the check above (ADR 0032); the batch is all or nothing, so the other made it.
+    if (isUniqueError(e)) {
+      const raced = await existingById(d1, userId, input.id);
+      if (raced) return raced;
+    }
+    throw e;
+  }
   const account = await findAccount(d1, userId, input.id);
   return account ? { ok: true, value: account, created: true } : { ok: false, error: "NOT_FOUND" };
 }
 
-export async function updateAccount(
-  d1: D1Database,
-  userId: string,
-  id: string,
-  input: UpdateAccountInput,
-): Promise<Result<Account>> {
+export async function updateAccount(d1: D1Database, userId: string, id: string, input: UpdateAccountInput, base?: number): Promise<Result<Account>> {
   const current = await findAccount(d1, userId, id);
   if (!current) return { ok: false, error: "NOT_FOUND" };
+  // Edited from an older copy (ADR 0032): a conflict, unless the account already holds this edit (a retry).
+  if (base !== undefined && current.updatedAt !== base) return staleOrSame(input, current);
   const db = createDb(d1);
 
   const fields: Partial<typeof accounts.$inferInsert> = { updatedAt: Date.now() };
@@ -163,8 +182,13 @@ export async function updateAccount(
     }
   }
 
-  await db.batch([
-    db.update(accounts).set(fields).where(scoped),
+  // The account's UPDATE goes first and holds the check (ADR 0032): still live and, with a base, still at that
+  // updatedAt. If it matched nothing, GUARD_MISSED fails the batch, so no card, line or digits write applies either.
+  const guard = and(scoped, isNull(accounts.deletedAt), base === undefined ? undefined : eq(accounts.updatedAt, base));
+  try {
+    await db.batch([
+    db.update(accounts).set(fields).where(guard),
+    db.run(GUARD_MISSED),
     ...lineWrites,
     ...(card ? lineDays(db, userId, lineId, card, true) : []),
     ...(card === null ? [db.delete(accountCards).where(ownedCard)] : []),
@@ -178,18 +202,44 @@ export async function updateAccount(
       : []),
     ...(oldLine && (card === null || (card && lineId !== oldLine)) ? [dropEmptyLine(db, userId, oldLine)] : []),
     ...(digits ? [db.delete(accountMatchDigits).where(ownedDigits)] : []),
-    ...(digits?.length
-      ? [db.insert(accountMatchDigits).values(digits.map((d) => ({ accountId: id, userId, digits: d })))]
+    ...(digits?.length ? [db.insert(accountMatchDigits).values(digits.map((d) => ({ accountId: id, userId, digits: d })))] : []),
+    // Restoring an archived account lets the cron post its blocked series again (ADR 0029).
+    ...(input.archived === false
+      ? [
+          db
+            .update(recurringSeries)
+            .set({ blockedReason: null })
+            .where(
+              and(
+                eq(recurringSeries.userId, userId),
+                eq(recurringSeries.blockedReason, "account"),
+                or(eq(recurringSeries.accountId, id), eq(recurringSeries.toAccountId, id)),
+              ),
+            ),
+        ]
       : []),
-  ]);
+    ]);
+  } catch (e) {
+    if (!isGuardMissed(e)) throw e;
+    // Changed or deleted between the read and the write.
+    const now = await findAccount(d1, userId, id);
+    return now && base !== undefined ? staleOrSame(input, now) : { ok: false, error: "NOT_FOUND" };
+  }
   const account = await findAccount(d1, userId, id);
   return account ? { ok: true, value: account } : { ok: false, error: "NOT_FOUND" };
 }
 
-/** Only an account no transaction uses can be deleted; others are archived instead. */
+/** A based edit on a changed account: a CONFLICT, unless the account already holds this edit (a retry). */
+function staleOrSame(input: UpdateAccountInput, current: Account): Result<Account> {
+  return alreadyApplied(input, { ...current, archived: current.archivedAt !== null })
+    ? { ok: true, value: current }
+    : { ok: false, error: "CONFLICT", current };
+}
+
+/** Only an account no transaction uses can be deleted; others are archived instead. Deleting it again is a success (ADR 0032). */
 export async function deleteAccount(d1: D1Database, userId: string, id: string): Promise<Result<null>> {
   const current = await findAccount(d1, userId, id);
-  if (!current) return { ok: false, error: "NOT_FOUND" };
+  if (!current) return (await wasDeleted(d1, userId, id)) ? { ok: true, value: null } : { ok: false, error: "NOT_FOUND" };
   const db = createDb(d1);
   // Soft-deleted transactions still point at the account, so count them too.
   const used = await db.get<{ n: number }>(sql`

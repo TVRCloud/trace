@@ -4,12 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/accounts.dart';
-import '../../core/api/api_error.dart';
 import '../../core/credit_cards.dart';
 import '../../core/money.dart';
 import '../../core/providers.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/async_view.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import '../accounts/account_sheet.dart';
@@ -32,12 +33,14 @@ class CreditCardsScreen extends ConsumerWidget {
         await ref.read(creditSummaryProvider.future).then<void>((_) {}).catchError((_) {});
       },
       children: [
-        switch (summary) {
-          AsyncData(:final value) when value.cards.isEmpty => const _Empty(),
-          AsyncData(:final value) => _Loaded(summary: value, hidden: hidden),
-          AsyncError(:final error) => _Failure(error: error),
-          _ => const CardsSkeleton(),
-        },
+        // Value first: editing an account invalidates the accounts, and the cards stay on screen while they reload.
+        AsyncView<CreditSummary>(
+          value: summary,
+          subject: 'your cards',
+          loading: const CardsSkeleton(),
+          onRetry: () => ref.invalidate(managedAccountsProvider),
+          data: (value) => value.cards.isEmpty ? const _Empty() : _Loaded(summary: value, hidden: hidden),
+        ),
         const SizedBox(height: AppSpace.l),
       ],
     );
@@ -311,18 +314,19 @@ class CardsSkeleton extends StatelessWidget {
   const CardsSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const Column(
+  Widget build(BuildContext context) => const SkeletonRegion(
+    label: 'Loading cards',
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Skeleton(height: 148, radius: AppRadii.xl),
+        SkeletonHero(height: 148, ring: true),
         SizedBox(height: AppSpace.l),
-        Skeleton(height: 150, radius: AppRadii.lg),
+        SkeletonBox(height: 150, radius: AppRadii.lg),
         SizedBox(height: AppSpace.m),
-        Skeleton(height: 150, radius: AppRadii.lg),
+        SkeletonBox(height: 150, radius: AppRadii.lg),
       ],
-    );
-  }
+    ),
+  );
 }
 
 class _Empty extends StatelessWidget {
@@ -363,15 +367,3 @@ class _Empty extends StatelessWidget {
   }
 }
 
-class _Failure extends ConsumerWidget {
-  const _Failure({required this.error});
-  final Object error;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return ErrorState(
-      message: error is ApiException ? (error as ApiException).plainMessage : "Couldn't load your cards.",
-      onRetry: () => ref.invalidate(managedAccountsProvider),
-    );
-  }
-}

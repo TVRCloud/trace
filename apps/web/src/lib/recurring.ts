@@ -1,52 +1,36 @@
 import { queryOptions } from "@tanstack/react-query";
-import { isApiErrorBody } from "@trace/shared";
 import type { RecurringSeries, CreateRecurringInput, UpdateRecurringInput } from "@trace/shared/recurring";
 import type { Transaction } from "@trace/shared/transactions";
 import { api } from "@/lib/api-client";
+import { baseOptions, request } from "@/lib/request";
 
 // Recurring transactions and bills (issue #41), shared by the Bills page and Overview.
-
-export class RecurringError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-    readonly issues: { path: string; message: string }[] = [],
-  ) {
-    super(message);
-  }
-}
-
-async function ok<T>(res: { ok: boolean; json(): Promise<unknown> }): Promise<T> {
-  const body: unknown = await res.json().catch(() => null);
-  if (res.ok) return body as T;
-  if (isApiErrorBody(body)) throw new RecurringError(body.code, body.message, body.issues);
-  throw new RecurringError("INTERNAL_ERROR", "Something went wrong. Try again.");
-}
 
 /** Every series, soonest due first, ended last. */
 export const recurringQuery = queryOptions({
   queryKey: ["recurring"],
-  queryFn: async () => (await ok<{ items: RecurringSeries[] }>(await api.api.recurring.$get())).items,
+  queryFn: async () => (await request<{ items: RecurringSeries[] }>(() => api.api.recurring.$get())).items,
 });
 
 export async function createRecurring(input: CreateRecurringInput) {
-  return ok<RecurringSeries>(await api.api.recurring.$post({ json: input }));
+  return request<RecurringSeries>(() => api.api.recurring.$post({ json: input }), { write: true });
 }
 
-export async function updateRecurring(id: string, input: UpdateRecurringInput) {
-  return ok<RecurringSeries>(await api.api.recurring[":id"].$patch({ param: { id }, json: input }));
+/** `base` is the series' updatedAt the edit started from: the API answers 409 CONFLICT when it changed elsewhere. */
+export async function updateRecurring(id: string, input: UpdateRecurringInput, base?: number) {
+  return request<RecurringSeries>(() => api.api.recurring[":id"].$patch({ param: { id }, json: input }, baseOptions(base)), { write: true });
 }
 
 export async function deleteRecurring(id: string) {
-  const res = await api.api.recurring[":id"].$delete({ param: { id } });
-  if (!res.ok) await ok<never>(res);
+  await request<unknown>(() => api.api.recurring[":id"].$delete({ param: { id } }), { write: true });
 }
 
 /** Adds the next occurrence now. */
 export async function postRecurring(id: string) {
-  return ok<{ transaction: Transaction | null; series: RecurringSeries }>(await api.api.recurring[":id"].post.$post({ param: { id } }));
+  return request<{ transaction: Transaction | null; series: RecurringSeries }>(() => api.api.recurring[":id"].post.$post({ param: { id } }), { write: true });
 }
 
 export async function skipRecurring(id: string) {
-  return ok<RecurringSeries>(await api.api.recurring[":id"].skip.$post({ param: { id } }));
+  // Not retried by itself: a second skip after a lost answer would skip the next date too.
+  return request<RecurringSeries>(() => api.api.recurring[":id"].skip.$post({ param: { id } }));
 }

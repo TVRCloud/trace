@@ -1,116 +1,166 @@
-import { ACCOUNT_SWATCHES, type AccountColor } from "@trace/shared/accounts";
-import { CATEGORY_ICONS, CATEGORY_NAME_MAX, type Category, type CategoryIcon, type CategoryKind, createCategorySchema, updateCategorySchema } from "@trace/shared/categories";
-import { newId } from "@trace/shared/id";
+import { ACCOUNT_SWATCHES } from "@trace/shared/accounts";
+import { CATEGORY_ICONS, CATEGORY_NAME_MAX, type Category, type CategoryKind } from "@trace/shared/categories";
 import { Check } from "lucide-react";
 import { useRef, useState } from "react";
 import { CATEGORY_ICON_COMPONENTS, CategoryToken } from "@/components/brand/category-token";
-import { InlineMessage } from "@/components/feedback/inline-message";
+import { DraftNotice } from "@/components/feedback/draft-notice";
+import { PendingHint } from "@/components/feedback/pending-hint";
+import { SaveProblem } from "@/components/feedback/save-problem";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useFocusFirstError } from "@/hooks/use-focus-first-error";
+import { useFormDraft } from "@/hooks/use-form-draft";
 import { useReportDirty } from "@/hooks/use-report-dirty";
+import { readDraft } from "@/lib/drafts";
 import { cn } from "@/lib/utils";
-import { useCategoryActions } from "../hooks/use-category-actions";
+import { useCategorySave } from "../hooks/use-category-save";
+import { type CategoryValues, categoryValuesFrom } from "../utils/category-values";
 
-export type CategoryDialogState = { mode: "create"; kind: CategoryKind } | { mode: "edit"; category: Category } | null;
+export type CategoryDialogState =
+  | { mode: "create"; kind: CategoryKind }
+  | { mode: "edit"; category: Category }
+  /** A queued save that failed, reopened with what was typed (issue #56). */
+  | { mode: "fix"; kind: CategoryKind; category: Category | null; draft: CategoryValues; outboxKey: string; createId: string | null }
+  | null;
 
 /** The title of the add or edit view for this state. */
-export const categoryTitle = (state: NonNullable<CategoryDialogState>) => (state.mode === "edit" ? `Edit ${state.category.name}` : "New category");
+export const categoryTitle = (state: NonNullable<CategoryDialogState>) => (state.mode === "edit" ? `Edit ${state.category.name}` : state.mode === "fix" ? "Fix and save" : "New category");
 
 /** Add or edit a category: live token preview, name, icon grid, colour dots. Shown in a side panel or a dialog by its page. */
 export function CategoryForm({ state, onClose, onDirtyChange }: { state: NonNullable<CategoryDialogState>; onClose: () => void; onDirtyChange?: (dirty: boolean) => void }) {
-  return <Body key={state.mode === "edit" ? state.category.id : state.kind} state={state} onClose={onClose} onDirtyChange={onDirtyChange} />;
+  const key = state.mode === "edit" ? state.category.id : state.mode === "fix" ? state.outboxKey : state.kind;
+  return <Body key={key} state={state} onClose={onClose} onDirtyChange={onDirtyChange} />;
 }
 
 function Body({ state, onClose, onDirtyChange }: { state: NonNullable<CategoryDialogState>; onClose: () => void; onDirtyChange?: (dirty: boolean) => void }) {
-  const editing = state.mode === "edit" ? state.category : null;
-  const [name, setName] = useState(editing?.name ?? "");
-  const [icon, setIcon] = useState<CategoryIcon>(editing?.icon ?? "tag");
-  const [color, setColor] = useState<AccountColor>(editing?.color ?? "blue");
+  const editing = state.mode === "edit" ? state.category : state.mode === "fix" ? state.category : null;
+  const fix = state.mode === "fix" ? state : null;
+  const draftKey = `category.${editing?.id ?? fix?.outboxKey ?? `new.${state.mode === "edit" ? "" : state.kind}`}`;
+  const [baseline, setBaseline] = useState<CategoryValues>(() => categoryValuesFrom(editing));
+  const [restored, setRestored] = useState(() => (fix ? null : readDraft<CategoryValues>(draftKey)));
+  const [values, setValues] = useState<CategoryValues>(() => fix?.draft ?? restored ?? baseline);
   const [error, setError] = useState<string>();
-  const [initial] = useState({ name, icon, color });
-  useReportDirty(name !== initial.name || icon !== initial.icon || color !== initial.color, onDirtyChange);
-  const [formError, setFormError] = useState<string>();
-  const id = useRef(newId());
-  const { create, update } = useCategoryActions();
-  const pending = create.isPending || update.isPending;
+  const [attempt, setAttempt] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, attempt);
+  const kind = state.mode === "edit" ? state.category.kind : state.kind;
+  const cat = useCategorySave({ editing, kind, outboxKey: fix?.outboxKey, createId: fix?.createId ?? undefined, onSaved: onClose });
+  const dirty = JSON.stringify(values) !== JSON.stringify(baseline);
+  const { discardDraft } = useFormDraft(draftKey, values, dirty);
+  useReportDirty(dirty, onDirtyChange);
+  const { name, icon, color } = values;
+  const set = (next: Partial<CategoryValues>) => setValues((v) => ({ ...v, ...next }));
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setFormError(undefined);
-    const parsed = editing
-      ? updateCategorySchema.safeParse({ name, icon, color })
-      : createCategorySchema.safeParse({ id: id.current, kind: state.mode === "create" ? state.kind : "expense", name, icon, color });
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message);
-    try {
-      if (editing) await update.mutateAsync({ id: editing.id, input: { name, icon, color } });
-      else await create.mutateAsync(parsed.data as Parameters<typeof create.mutateAsync>[0]);
-      onClose();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Couldn't save. Try again.");
+  async function submit(e?: React.FormEvent, base?: number) {
+    e?.preventDefault();
+    if (cat.pending) return;
+    const found = await cat.save(values, base);
+    if (found) {
+      setError(found);
+      setAttempt((n) => n + 1);
     }
   }
 
+  const latest = cat.latest;
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <div className="flex flex-col gap-5">
-          <div className="flex items-center gap-3">
-            <CategoryToken category={{ icon, color }} className="size-14" />
-            <p className="font-display text-title3">{name || "Category"}</p>
-          </div>
-          <InlineMessage warn message={formError} />
-          <Field data-invalid={!!error}>
-            <FieldLabel htmlFor="category-name" className="text-subhead text-ink">
-              Name
-            </FieldLabel>
-            <Input id="category-name" value={name} maxLength={CATEGORY_NAME_MAX} autoFocus aria-invalid={!!error} onChange={(e) => { setName(e.target.value); setError(undefined); }} />
-            {error ? <FieldError>{error}</FieldError> : null}
-          </Field>
-          <fieldset>
-            <legend className="mb-2 text-subhead">Icon</legend>
-            <div role="radiogroup" aria-label="Icon" className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2">
-              {CATEGORY_ICONS.map((key) => {
-                const Icon = CATEGORY_ICON_COMPONENTS[key];
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="radio"
-                    aria-checked={icon === key}
-                    aria-label={key}
-                    onClick={() => setIcon(key)}
-                    className={cn("grid size-11 place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/40", icon === key ? "bg-primary text-primary-foreground" : "bg-card2 text-ink2 hover:text-ink")}
-                  >
-                    <Icon className="size-5" />
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend className="mb-2 text-subhead">Colour</legend>
-            <div role="radiogroup" aria-label="Colour" className="flex flex-wrap gap-3">
-              {ACCOUNT_SWATCHES.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  role="radio"
-                  aria-checked={color === c}
-                  aria-label={c}
-                  onClick={() => setColor(c)}
-                  className="grid size-9 place-items-center rounded-full text-white outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
-                  style={{ backgroundColor: `var(--t-row-${c})` }}
-                >
-                  {color === c ? <Check className="size-4" strokeWidth={3} aria-hidden="true" /> : null}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-5">
+      {restored ? (
+        <DraftNotice
+          onStartOver={() => {
+            discardDraft();
+            setRestored(null);
+            setValues(baseline);
+            setError(undefined);
+          }}
+        />
+      ) : null}
+      <div className="flex items-center gap-3">
+        <CategoryToken category={{ icon, color }} className="size-14" />
+        <p className="font-display text-title3">{name || "Category"}</p>
       </div>
-      <Button type="submit" size="lg" disabled={pending}>
-        {pending ? <Spinner /> : null} {editing ? "Save changes" : "Add category"}
+      <Field data-invalid={!!error}>
+        <FieldLabel htmlFor="category-name" className="text-subhead text-ink">
+          Name
+        </FieldLabel>
+        <Input
+          id="category-name"
+          value={name}
+          maxLength={CATEGORY_NAME_MAX}
+          autoFocus
+          aria-invalid={!!error}
+          aria-describedby={error ? "category-name-error" : undefined}
+          onChange={(e) => {
+            set({ name: e.target.value });
+            setError(undefined);
+          }}
+        />
+        {error ? <FieldError id="category-name-error">{error}</FieldError> : null}
+      </Field>
+      <fieldset>
+        <legend className="mb-2 text-subhead">Icon</legend>
+        <div role="radiogroup" aria-label="Icon" className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2">
+          {CATEGORY_ICONS.map((key) => {
+            const Icon = CATEGORY_ICON_COMPONENTS[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={icon === key}
+                aria-label={key}
+                onClick={() => set({ icon: key })}
+                className={cn("grid size-11 place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/40", icon === key ? "bg-primary text-primary-foreground" : "bg-card2 text-ink2 hover:text-ink")}
+              >
+                <Icon className="size-5" />
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-subhead">Colour</legend>
+        <div role="radiogroup" aria-label="Colour" className="flex flex-wrap gap-3">
+          {ACCOUNT_SWATCHES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={color === c}
+              aria-label={c}
+              onClick={() => set({ color: c })}
+              className="grid size-9 place-items-center rounded-full text-white outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+              style={{ backgroundColor: `var(--t-row-${c})` }}
+            >
+              {color === c ? <Check className="size-4" strokeWidth={3} aria-hidden="true" /> : null}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <SaveProblem
+        error={cat.error}
+        action="save the category"
+        onQueue={() => cat.queue(name || "Category", values)}
+        onRetry={() => void submit()}
+        latest={latest ? <p>Now called {latest.name}. Use it, or save yours over it.</p> : undefined}
+        onUseLatest={() => {
+          if (!latest) return onClose();
+          const next = categoryValuesFrom(latest);
+          setBaseline(next);
+          setValues(next);
+          cat.rebase(latest.updatedAt);
+          cat.clearError();
+        }}
+        onKeepMine={() => {
+          if (latest) cat.rebase(latest.updatedAt);
+          void submit(undefined, latest?.updatedAt);
+        }}
+      />
+      <Button type="submit" size="lg" disabled={cat.pending}>
+        {cat.pending ? <Spinner /> : null} {editing ? "Save changes" : "Add category"}
       </Button>
+      <PendingHint pending={cat.pending} />
     </form>
   );
 }

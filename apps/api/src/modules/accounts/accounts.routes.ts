@@ -11,6 +11,8 @@ import { errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { createRouter } from "../../lib/router";
 import { type AuthVariables, requireAuth } from "../../lib/session";
+import { limitWrites } from "../../lib/rate-limit";
+import { BASE_HEADER, badBaseBody, baseHeaderDoc, conflictBody, conflictResponse, parseBase } from "../../lib/saves";
 import { log } from "../../lib/telemetry/log";
 import {
   createAccount,
@@ -76,7 +78,7 @@ const create = createRoute({
   responses: {
     201: { description: "Created", ...json(AccountSchema) },
     200: { description: "Already created by an earlier try", ...json(AccountSchema) },
-    ...errorResponses(400, 401, 403, 409),
+    ...errorResponses(400, 401, 403, 409, 429),
   },
 });
 
@@ -84,21 +86,23 @@ const update = createRoute({
   method: "patch",
   path: "/accounts/{id}",
   summary: "Change an account: name, opening balance, colour, card, digits, or archive and restore",
+  description: baseHeaderDoc,
   request: { params: idParam, body: json(updateAccountSchema) },
   responses: {
     200: { description: "Saved", ...json(AccountSchema) },
-    ...errorResponses(400, 401, 403, 404),
+    ...errorResponses(400, 401, 403, 404, 429),
+    ...conflictResponse(AccountSchema),
   },
 });
 
 const remove = createRoute({
   method: "delete",
   path: "/accounts/{id}",
-  summary: "Delete an account no transaction uses (others are archived instead)",
+  summary: "Delete an account no transaction uses (others are archived instead). Deleting it again is a success",
   request: { params: idParam },
   responses: {
     200: { description: "Deleted", ...json(z.object({ id: z.string() })) },
-    ...errorResponses(400, 401, 403, 404, 409),
+    ...errorResponses(400, 401, 403, 404, 409, 429),
   },
 });
 
@@ -109,7 +113,7 @@ const reorder = createRoute({
   request: { body: json(reorderAccountsSchema) },
   responses: {
     200: { description: "Saved", ...json(z.object({ ids: z.array(z.string()) })) },
-    ...errorResponses(400, 401, 403),
+    ...errorResponses(400, 401, 403, 429),
   },
 });
 
@@ -137,7 +141,7 @@ const netWorth = createRoute({
 });
 
 const router = createRouter<AuthVariables>();
-router.use("/accounts/*", requireAuth(), rejectCrossOrigin);
+router.use("/accounts/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
 
 export const accountsRoutes = router
   .openapi(list, async (c) => c.json({ accounts: await listAccounts(c.env.DB, c.var.user.id) }, 200))
@@ -160,8 +164,11 @@ export const accountsRoutes = router
     return c.json({ ids }, 200);
   })
   .openapi(update, async (c) => {
-    const result = await updateAccount(c.env.DB, c.var.user.id, c.req.valid("param").id, c.req.valid("json"));
+    const base = parseBase(c.req.header(BASE_HEADER));
+    if (base === null) return c.json(badBaseBody, 400);
+    const result = await updateAccount(c.env.DB, c.var.user.id, c.req.valid("param").id, c.req.valid("json"), base);
     if (!result.ok) {
+      if (result.current) return c.json(conflictBody(result.current), 409);
       const { status, body } = accountsFailure(result.error);
       return status === 400 ? c.json(body, 400) : c.json(body, 404);
     }

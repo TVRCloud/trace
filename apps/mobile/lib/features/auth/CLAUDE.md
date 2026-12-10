@@ -4,11 +4,12 @@ Purpose: sign-in and sign-up screens (email and password, Better Auth) in two lo
 ## Files
 - auth_screen.dart: `AuthScreen(initialMode, again)`: switches sign-in and sign-up in place (one shared email controller). Reads `authLookProvider` once when it opens, so a new look applies the next time. `dark` forces the dark theme; `sheet` follows the system. `again` (route `?again=1`) is for a signed-in phone whose session was rejected: back button, goes Home after.
 - auth_layout.dart: the frame of each look. dark: `AuthBackdrop`, scrolling form, actions pinned above the keyboard. sheet: `AuthVisual` on top (shrinks to fit), a bottom-attached squircle card with a grab handle holding the form and actions.
-- auth_backdrop.dart: graphite gradient, ember and slate glows, 10px dot grid at white 7%. auth_visual.dart: tilted spend card with pulsing ember rings (still under "remove animations").
+- auth_backdrop.dart: always dark: graphite gradient (`AppFixed.graphite` to `nearBlack`), ember and slate glows, 10px dot grid at white 7%. auth_visual.dart: tilted spend card on the theme-following hero surface (`HeroCard.decoration`, bars in `heroBar`, the tallest in the ember accent) with pulsing ember rings (still under "remove animations").
 - auth_widgets.dart: `AuthTextField` (label above, solid squircle, 1px border, 1.5 focused or error, no glow, eye toggle with fixed room), `AuthTitle`, `AuthTopBar` (back or brand mark, step bar), `AuthButton`, `ModeLink`, `AuthMessage`, `PasswordChecklist`, `squircle()`, `AuthLookScope`.
 - (sign_up_form.dart) the password step ends with `LegalAgreement` (Terms and Privacy policy links, one short wrapping line: a taller block pushed the field error off the short test phone).
 - sign_in_form.dart, sign_up_form.dart: the two forms. Sign-up has three steps; the email step calls `AuthApi.emailAvailable`; a server error goes back to its step.
 - sign_up_steps.dart: pure rules (name, email, password 10 to 128, not the email), steps, checklist. auth_errors.dart: ApiException into form and field messages (INVALID_EMAIL_OR_PASSWORD, USER_ALREADY_EXISTS, RATE_LIMITED with seconds, VALIDATION_ERROR issues).
+- reauth_sheet.dart: `showReauthSheet`, `ReauthSheet`, `reauthSignedOutText`, `reauthNotFreshText`: the bottom sheet a 401 or 403 `SESSION_NOT_FRESH` opens over the current route ("You've been signed out. Sign in to continue. Your changes are kept."): the signed-in email, a password, Sign in (same person: `reauthenticate` stores the cookie in place and the failed call is sent again; someone else: `completeSignIn` wipes) and Sign out instead (`endSession`). Shown by `ReauthCoordinator` (`lib/core/auth/reauth.dart`), registered in `lib/app.dart`.
 
 ## Talks to
 - `lib/core/auth/`: `authApiProvider`, `completeSignIn` (cookie into native storage, renews the client, clears the home cache, drops the old account's data), `sessionNoticeProvider` (shown once on sign-in), `authLookProvider`. Web API: `POST /api/auth/sign-in/email`, `sign-up/email`, `sign-up/check-email`, `GET /api/config`.
@@ -17,9 +18,13 @@ Purpose: sign-in and sign-up screens (email and password, Better Auth) in two lo
 - Colours only from tokens. Fields use `DecoratedBox` so the border width change cannot move text. Layouts use `SliverFillRemaining` and `Expanded`, no fixed widths, and are tested at 200% text on a short phone.
 - The cookie is never held in Dart longer than the call; native storage keeps it (`setCredentials(apiUrl, cookie)`).
 - Look is cached in prefs (`pref.authLook.v1`), refreshed at start and on resume, never awaited by a screen.
+- A 401 no longer signs out at once: only Sign out, the start-up check finding no session (`validateStoredSession`) or another account signing in wipes the phone.
+- `GET /api/config` is one shared request (`appConfigProvider`, 5 minute TTL) for the look and the screenshot policy.
 
 ## Tests
 - `test/auth_logic_test.dart` (cookie parsing, steps, errors, look), `test/auth_screen_test.dart` (both looks: validation, wrong password, success, sign-up steps, 200% text).
 
 ## Last changed
+Ticket 56 (re-auth sheet over the current screen; shared config fetch);
+Ticket 55 (the sheet look's spend card follows the theme; the backdrop keeps its own graphite);
 Expo to Flutter move (Trace API sign-in replaces the old URL and API key Connect screen).

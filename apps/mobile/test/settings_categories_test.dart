@@ -97,7 +97,7 @@ class _FakeCategories extends CategoriesApi {
   }
 
   @override
-  Future<Category> update(String id, Map<String, Object?> changes) async {
+  Future<Category> update(String id, Map<String, Object?> changes, {int? baseUpdatedAt}) async {
     calls.add(
       'update:$id:${changes.entries.map((e) => '${e.key}=${e.value}').join(',')}',
     );

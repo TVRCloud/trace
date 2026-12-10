@@ -1,10 +1,12 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
-import { RECURRING_UNITS, createRecurringSchema, updateRecurringSchema } from "@trace/shared/recurring";
+import { RECURRING_BLOCKED, RECURRING_UNITS, createRecurringSchema, updateRecurringSchema } from "@trace/shared/recurring";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
+import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
+import { BASE_HEADER, badBaseBody, baseHeaderDoc, conflictBody, conflictResponse, parseBase } from "../../lib/saves";
 import { type AuthVariables, requireAuth } from "../../lib/session";
 import { type RecurringError, createRecurring, deleteRecurring, listRecurring, postNext, skipNext, updateRecurring } from "./recurring.service";
 
@@ -27,6 +29,11 @@ const SeriesSchema = z
     nextDue: z.string().nullable().openapi({ description: "The next date it is due; null once it has ended" }),
     autoPost: z.boolean(),
     paused: z.boolean(),
+    blocked: z
+      .enum(RECURRING_BLOCKED)
+      .nullable()
+      .optional()
+      .openapi({ description: "Why it no longer adds itself: account (deleted or archived), category (deleted) or failed. Null when fine" }),
     createdAt: z.number(),
     updatedAt: z.number(),
   })
@@ -51,22 +58,23 @@ const create = createRoute({
   responses: {
     201: { description: "Created", ...json(SeriesSchema) },
     200: { description: "Already created by an earlier try", ...json(SeriesSchema) },
-    ...errorResponses(400, 401, 403, 409),
+    ...errorResponses(400, 401, 403, 409, 429),
   },
 });
 const update = createRoute({
   method: "patch",
   path: "/recurring/{id}",
   summary: "Change any field, or pause (`paused`). Changing the schedule restarts it from the next date on or after today",
+  description: baseHeaderDoc,
   request: { params: idParam, body: json(updateRecurringSchema) },
-  responses: { 200: { description: "Saved", ...json(SeriesSchema) }, ...errorResponses(400, 401, 403, 404) },
+  responses: { 200: { description: "Saved", ...json(SeriesSchema) }, ...errorResponses(400, 401, 403, 404, 429), ...conflictResponse(SeriesSchema) },
 });
 const remove = createRoute({
   method: "delete",
   path: "/recurring/{id}",
-  summary: "Delete a series (what it already posted stays)",
+  summary: "Delete a series (what it already posted stays). Deleting it again is a success",
   request: { params: idParam },
-  responses: { 204: { description: "Deleted" }, ...errorResponses(400, 401, 403, 404) },
+  responses: { 204: { description: "Deleted" }, ...errorResponses(400, 401, 403, 404, 429) },
 });
 const post = createRoute({
   method: "post",
@@ -75,7 +83,7 @@ const post = createRoute({
   request: { params: idParam },
   responses: {
     200: { description: "The transaction (null if that occurrence was already posted) and the series", ...json(z.object({ transaction: TransactionSchema.nullable(), series: SeriesSchema })) },
-    ...errorResponses(400, 401, 403, 404, 409),
+    ...errorResponses(400, 401, 403, 404, 409, 429),
   },
 });
 const skip = createRoute({
@@ -83,19 +91,21 @@ const skip = createRoute({
   path: "/recurring/{id}/skip",
   summary: "Skip the next occurrence: the series moves on without adding a transaction",
   request: { params: idParam },
-  responses: { 200: { description: "The series, moved on", ...json(SeriesSchema) }, ...errorResponses(400, 401, 403, 404, 409) },
+  responses: { 200: { description: "The series, moved on", ...json(SeriesSchema) }, ...errorResponses(400, 401, 403, 404, 409, 429) },
 });
 
 function failure(error: RecurringError) {
   if (error.kind === "NOT_FOUND") return { status: 404 as const, body: errorBody(ErrorCode.NOT_FOUND, "That recurring transaction doesn't exist or was deleted.") };
   if (error.kind === "ENDED") return { status: 409 as const, body: errorBody(ErrorCode.CONFLICT, "This series has ended, so there is nothing left to add.") };
   if (error.kind === "ID_TAKEN") return { status: 409 as const, body: errorBody(ErrorCode.CONFLICT, "Something went wrong saving this. Please try again.") };
+  if (error.kind === "CONFLICT") return { status: 409 as const, body: conflictBody(error.current) };
   return { status: 400 as const, body: errorBody(ErrorCode.VALIDATION_ERROR, "Some details are missing or not valid.", error.issues) };
 }
 
 const router = createRouter<AuthVariables>();
 router.use("/recurring", requireAuth(), rejectCrossOrigin);
-router.use("/recurring/*", requireAuth(), rejectCrossOrigin);
+// "/recurring/*" also matches "/recurring": the limiter goes here only, so a write counts once.
+router.use("/recurring/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
 
 export const recurringRoutes = router
   .openapi(list, async (c) => c.json({ items: await listRecurring(c.env.DB, c.var.user.id) }, 200))
@@ -108,10 +118,12 @@ export const recurringRoutes = router
     return result.created ? c.json(result.value, 201) : c.json(result.value, 200);
   })
   .openapi(update, async (c) => {
-    const result = await updateRecurring(c.env.DB, c.var.user.id, c.req.valid("param").id, c.req.valid("json"));
+    const base = parseBase(c.req.header(BASE_HEADER));
+    if (base === null) return c.json(badBaseBody, 400);
+    const result = await updateRecurring(c.env.DB, c.var.user.id, c.req.valid("param").id, c.req.valid("json"), base);
     if (!result.ok) {
       const f = failure(result.error);
-      return f.status === 400 ? c.json(f.body, 400) : c.json(f.body, 404);
+      return f.status === 400 ? c.json(f.body, 400) : f.status === 409 ? c.json(f.body, 409) : c.json(f.body, 404);
     }
     return c.json(result.value, 200);
   })

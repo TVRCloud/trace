@@ -491,25 +491,16 @@ class _PrivacyVisual extends StatelessWidget {
             builder: (context, v) => CustomPaint(
               painter: _RingsPainter(t: v, color: c.hero),
               child: Center(
+                // The lock on the hero surface (same stops, hairline and shadow as the hero card), the accent on the
+                // glyph only: no glow.
                 child: Container(
                   width: 96,
                   height: 96,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(30),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: AppGradients.hero,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppFixed.glowEmber.withValues(alpha: 0.28),
-                        blurRadius: 28,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
+                  decoration: HeroCard.decoration(
+                    context,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                   ),
-                  child: const Icon(Icons.lock_rounded, size: 46, color: AppFixed.glowEmber),
+                  child: Icon(Icons.lock_rounded, size: 46, color: c.hero),
                 ),
               ),
             ),

@@ -1,19 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
-import { type Category, type CategoryKind, pickable } from "@trace/shared/categories";
-import { Archive, Ellipsis, Pencil, Plus, RotateCcw, Shapes } from "lucide-react";
+import { type CategoryKind, pickable } from "@trace/shared/categories";
+import { Plus, RotateCcw, Shapes } from "lucide-react";
 import { useState } from "react";
 import { CategoryToken } from "@/components/brand/category-token";
-import { InlineMessage } from "@/components/feedback/inline-message";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { PendingWrites } from "@/components/feedback/pending-writes";
+import { QueryState } from "@/components/feedback/query-state";
+import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { MasterDetail } from "@/components/layout/master-detail";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCanWrite } from "@/hooks/use-can-write";
+import { usePendingWrites } from "@/hooks/use-pending-writes";
 import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
+import { useOutbox } from "@/lib/outbox";
+import type { OutboxEntry } from "@/lib/outbox-queue";
 import { categoriesQuery } from "@/lib/categories";
 import { useCategoryActions } from "../hooks/use-category-actions";
+import type { CategoryValues } from "../utils/category-values";
 import { type CategoryDialogState, CategoryForm, categoryTitle } from "./category-form";
+import { CategoryRow } from "./category-row";
 
 /** Manage categories: expense and income lists, add, edit, archive with Undo, archived ones to restore. */
 export function CategoriesPage() {
@@ -25,6 +32,22 @@ export function CategoriesPage() {
   const all = query.data ?? [];
   const live = pickable(all, kind);
   const archived = all.filter((c) => c.kind === kind && c.archivedAt !== null);
+  // Saves waiting for the connection (issue #56): new ones on top, failed edits too so they can be fixed.
+  const pending = usePendingWrites("category");
+  const outbox = useOutbox();
+  const waiting = [...pending.creates, ...outbox.filter((e) => e.kind === "category.update" && e.status === "failed")];
+  const { canWrite, reason } = useCanWrite("archive or restore categories");
+  const fix = (entry: OutboxEntry) =>
+    gate.ask(() =>
+      setDialog({
+        mode: "fix",
+        kind,
+        category: entry.kind === "category.update" ? (all.find((c) => c.id === entry.entityId) ?? null) : null,
+        draft: entry.draft as CategoryValues,
+        outboxKey: entry.key,
+        createId: entry.kind === "category.create" ? entry.entityId : null,
+      }),
+    );
 
   return (
     <>
@@ -54,68 +77,49 @@ export function CategoriesPage() {
             <TabsTrigger value="income">Income</TabsTrigger>
           </TabsList>
         </Tabs>
-        {query.isPending ? (
-          <Skeleton className="h-96 rounded-xl" />
-        ) : query.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <InlineMessage warn message="Your categories didn't load. Check your connection and try again." />
-            <Button variant="secondary" onClick={() => void query.refetch()}>
-              Try again
-            </Button>
-          </div>
-        ) : (
-          <>
-            <ul className="grid grid-cols-1 gap-1 rounded-xl bg-card p-2 ring-1 ring-line2 sm:grid-cols-2">
-              {live.map((c) => (
-                <Row key={c.id} category={c} onEdit={() => gate.ask(() => setDialog({ mode: "edit", category: c }))} onArchive={() => actions.archive(c)} />
-              ))}
-            </ul>
-            {archived.length ? (
-              <section className="rounded-xl bg-card p-2 ring-1 ring-line2">
-                <h2 className="px-3 pt-2 pb-1 text-headline">Archived</h2>
-                <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                  {archived.map((c) => (
-                    <li key={c.id} className="flex items-center gap-3 rounded-lg px-3 py-2 opacity-80">
-                      <CategoryToken category={c} className="size-9" />
-                      <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                      <Button variant="ghost" size="sm" onClick={() => actions.restore(c)}>
-                        <RotateCcw /> Restore
-                      </Button>
-                    </li>
+        <PendingWrites entries={waiting} onFix={fix} />
+        <QueryState query={query} what="load your categories" skeleton={<SkeletonRows count={8} label="Loading categories" className="rounded-xl bg-card p-2 ring-1 ring-line2" />}>
+          {() => (
+            <>
+              {live.length === 0 ? (
+                <EmptyState
+                  icon={Shapes}
+                  title={kind === "expense" ? "No spending categories" : "No income categories"}
+                  body="Categories sort what you spend and receive. Add one with a name, an icon and a colour."
+                  action={
+                    <Button onClick={() => gate.ask(() => setDialog({ mode: "create", kind }))}>
+                      <Plus /> Add category
+                    </Button>
+                  }
+                />
+              ) : (
+                <ul className="grid grid-cols-1 gap-1 rounded-xl bg-card p-2 ring-1 ring-line2 sm:grid-cols-2">
+                  {live.map((c) => (
+                    <CategoryRow key={c.id} category={c} sending={pending.pendingIds.has(c.id)} onEdit={() => gate.ask(() => setDialog({ mode: "edit", category: c }))} onArchive={() => actions.archive(c)} />
                   ))}
                 </ul>
-              </section>
-            ) : null}
-          </>
-        )}
+              )}
+              {archived.length ? (
+                <section className="rounded-xl bg-card p-2 ring-1 ring-line2">
+                  <h2 className="px-3 pt-2 pb-1 text-headline">Archived</h2>
+                  <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                    {archived.map((c) => (
+                      <li key={c.id} className="flex items-center gap-3 rounded-lg px-3 py-2 opacity-80">
+                        <CategoryToken category={c} className="size-9" />
+                        <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                        <Button variant="ghost" size="sm" disabled={!canWrite} title={reason} onClick={() => actions.restore(c)}>
+                          <RotateCcw /> Restore
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+            </>
+          )}
+        </QueryState>
       </div>
       </MasterDetail>
     </>
-  );
-}
-
-function Row({ category, onEdit, onArchive }: { category: Category; onEdit: () => void; onArchive: () => void }) {
-  return (
-    <li className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-card2">
-      <CategoryToken category={category} className="size-10" />
-      <button type="button" onClick={onEdit} className="min-w-0 flex-1 truncate text-left text-body outline-none focus-visible:underline">
-        {category.name}
-      </button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`More for ${category.name}`} className="text-ink2">
-            <Ellipsis />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={onEdit}>
-            <Pencil /> Edit
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onArchive}>
-            <Archive /> Archive
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </li>
   );
 }

@@ -1,0 +1,38 @@
+# 0032. Saves that survive a weak connection
+
+- Status: Accepted (server side built; web and Android clients to follow)
+- Date: 2026-12-10
+
+## Context
+
+Issue #56. On a slow or dropping connection a save shows one error after up to 45 s, a request that timed out after it actually saved shows as failed, and closing the sheet loses the entry. Saving again then risked a duplicate, a second delete answered 404, and an edit made on a stale copy silently overwrote a newer one from another device. The rules below make every write safe to repeat, so the apps can retry and queue without asking the person.
+
+## Decision
+
+**Server (built)**
+
+- **Creates are idempotent by id.** The app makes every id (UUIDv7, ADR 0002) before the first try and reuses it on every retry. A create whose id exists for the same person returns that row with 200 (201 only for the try that made it). Two tries racing past the existence check meet the primary key: the UNIQUE failure is caught and the row re-read, so the answer is the row, never a 500. Another person's id is 409 `CONFLICT` (ID_TAKEN), never theirs. Transactions, accounts, budgets (a create of a deleted budget's id restores it: Undo), recurring series and categories. Capture sync was already idempotent per item.
+- **Deletes are idempotent.** Deleting an item that is already deleted returns the same success as the first time (200, or 204 for recurring) for its owner; another person's id is still 404. Restoring a live transaction returns it unchanged. Transactions, accounts, budgets, recurring, Review captures.
+- **Edits stay last-write-wins, with an optional check.** A PATCH may send `X-Base-Updated-At: <updatedAt>`, the `updatedAt` of the copy the edit was made from (every row in a response carries it; categories and budgets gained it). If the row changed since, the answer is 409 `CONFLICT` with `current`, the row as it is now, so the app can say "Changed on another device" and offer to keep theirs or reload. If the row already holds exactly the fields sent (a retried edit whose first try landed), it is 200. The check is part of the `UPDATE`'s `WHERE` for every row type, so two devices cannot both pass it; a guarded `UPDATE` that matches nothing is answered from a fresh read (409 with `current`, or 200 for a landed retry). An account edit is a batch (card, credit line, match digits): the account's guarded `UPDATE` goes first, followed by a statement that fails when it changed no row (`GUARD_MISSED`: `select case when changes() = 0 then json('…') end`), so D1 rolls the whole batch back and no other write in it applies. Without a base, an edit writes only the fields it sends (plus what a type switch clears), never the whole row from the copy it read, so a concurrent change to another field is kept. Settings stay last-write-wins (one row, no `updatedAt` in the response yet). A header, not a body field, so request schemas and the typed client do not change.
+- **Writes are rate limited per person** (generous: 120 writes and 30 capture syncs a minute) with 429 `RATE_LIMITED` and `Retry-After` (ADR 0016). A retrying client honours `Retry-After`.
+
+**Clients (to build, web and Android)**
+
+1. **Retry with the same id and body:** network errors, timeouts and 5xx, about 3 times with exponential backoff and jitter; per try 8 s to connect and 15 s for the reply, about 25 s overall. 4xx other than 408 and 429 are final.
+2. **"Weak connection, still saving…"** after about 3 s; no error while trying.
+3. **A timeout after the request was sent is "unknown", not failed.** The same-id retry settles it (create returns the row, delete succeeds, a based edit returns 200 or a conflict).
+4. **Pending list.** Still failing: "Save when connection is back" puts the write (method, path, body, base header) in a pending list: on the phone in encrypted storage, on the web in IndexedDB. The item shows "Sending…"; the list is sent on network change, app resume, and in the background (Android WorkManager). A final failure shows "Couldn't save, tap to fix".
+5. **Dependency order.** The list is sent in order, and an item waits for anything it needs: a transaction on a new account or category waits until that create has succeeded; an edit or delete waits for the create of the same id. If a create fails for good, the items that need it fail with it, shown together.
+6. **Drafts.** An open add or edit sheet is saved as a draft as the person types; after an app kill or a closed tab the app offers "Restore unsaved expense?". A draft is dropped once its save succeeds or the person discards it.
+7. **Conflicts.** A queued edit is sent with the base `updatedAt` it was made from. A 409 with `current` asks the person; it is never overwritten silently.
+
+## Consequences
+
+- Retrying is always safe, so the apps can retry without asking and the pending list can be sent as many times as it takes.
+- A delete can no longer tell a client "already gone" (404) for its own row; clients that need that can read the row.
+- The conflict check costs nothing when unused, and one guarded `UPDATE` when used (plus one tiny statement in the account batch).
+- `GUARD_MISSED` relies on `changes()` carrying over between the statements of one D1 batch (one connection, one transaction): proven on local D1 (`saves.d1.test.ts`); check once on production D1.
+- Rate limiting adds one small upsert per write (D1 writes, free tier: 100k a day). If the counter fails, the write goes through.
+- Still open: the cron or a capture sync changing a row is a "change since" too, which is correct; the client work (items 1 to 7) and the Dart clients.
+
+Sources: Stripe's idempotent requests (client-made keys, retry with the same key), RFC 9110 section 13 (conditional requests; we answer 409 with the current representation instead of 412 so the body carries what changed), Android WorkManager for deferred sends, [D1 limits](https://developers.cloudflare.com/d1/platform/limits/).

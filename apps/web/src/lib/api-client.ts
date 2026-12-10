@@ -1,5 +1,17 @@
 import { createApiClient } from "@trace/api-client";
 import { CLIENT_HEADER, formatClient } from "@trace/shared/telemetry";
+import { REQUEST_TIMEOUT_MS } from "./retry";
+
+// Every request gives up after REQUEST_TIMEOUT_MS (fetch has no timeout of its
+// own, so a dead connection used to hang a save for minutes; issue #56). Hono's
+// client spreads `init` into each fetch, so a getter hands every request its
+// own fresh timeout signal.
+const init: RequestInit = {
+  credentials: "include",
+  get signal() {
+    return AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  },
+};
 
 // Same origin: the `app` Worker forwards /api to the `api` Worker (ADR 0011),
 // and Vite does the same in development. Cookies go with every call.
@@ -7,6 +19,6 @@ import { CLIENT_HEADER, formatClient } from "@trace/shared/telemetry";
 // The header goes in the third argument, never in the RequestInit: Hono's client
 // lets `init.headers` replace its own headers, which drops
 // `Content-Type: application/json` and the API then refuses every write.
-export const api = createApiClient(window.location.origin, { credentials: "include" }, () => ({
+export const api = createApiClient(window.location.origin, init, () => ({
   [CLIENT_HEADER]: formatClient("web", __APP_RELEASE__),
 }));

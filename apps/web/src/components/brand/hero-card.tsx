@@ -1,8 +1,10 @@
+import { TrendingDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HeroSurface } from "./hero-surface";
 
-// The hero card from the mobile app (HeroCard + OverviewHero): the one bold
-// surface (see hero-surface.tsx) holding the one bold figure. Sample data, for show.
+// The hero card from the mobile app (HeroCard + OverviewHero) on the theme's
+// hero surface (hero-surface.tsx): one big figure, day bars in a neutral step
+// with the ember accent only on today. Sample data, for show.
 
 const days = [
   { d: "M", v: 0.42 },
@@ -13,23 +15,23 @@ const days = [
   { d: "S", v: 1 },
   { d: "S", v: 0.24 },
 ];
+const TODAY = 5;
 
 export function HeroCard({ className }: { className?: string }) {
   return (
     <HeroSurface
       as="figure"
-      className={cn("p-6 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)]", className)}
+      className={cn("p-6", className)}
       aria-label="Example: spent this week ₹8,420, with a Swiggy payment of ₹412 captured from an HDFC SMS"
     >
       <figcaption className="flex items-baseline justify-between text-caption text-hero-ink2">
         <span>Spent this week</span>
         <span>Nov 22 – 28</span>
       </figcaption>
-      <p className="tabular mt-2 font-display text-figure">
-        ₹8,420
-      </p>
-      <p className="mt-1 text-footnote text-hero-ink2">
-        <span className="text-[var(--t-fixed-glow-gold)]">₹1,230 less</span> than by now last week
+      <p className="tabular mt-2 font-display text-figure">₹8,420</p>
+      <p className="mt-1 flex items-center gap-1.5 text-footnote text-hero-ink2">
+        <TrendingDown className="size-4 text-income" aria-hidden="true" />
+        ₹1,230 less than by now last week
       </p>
 
       <div className="mt-6 flex h-28 gap-2" aria-hidden="true">
@@ -39,17 +41,17 @@ export function HeroCard({ className }: { className?: string }) {
               <div
                 className={cn(
                   "w-full origin-bottom animate-[grow_700ms_var(--ease-settle)_both] rounded-[0.25rem]",
-                  day.v === 1 ? "bg-hero-ink" : "bg-white/16",
+                  i === TODAY ? "bg-hero" : "bg-hero-bar",
                 )}
                 style={{ height: `${Math.round(day.v * 100)}%`, animationDelay: `${i * 45}ms` }}
               />
             </div>
-            <span className={cn("text-caption2", day.v === 1 ? "text-hero-ink" : "text-hero-ink2/70")}>{day.d}</span>
+            <span className={cn("text-caption2", i === TODAY ? "font-semibold text-hero-ink" : "text-hero-ink2")}>{day.d}</span>
           </div>
         ))}
       </div>
 
-      <div className="mt-6 flex items-center gap-3 rounded-lg bg-white/6 p-3 ring-1 ring-white/8 backdrop-blur-sm">
+      <div className="mt-6 flex items-center gap-3 rounded-lg bg-card2/60 p-3">
         <span className="grid size-10 place-items-center rounded-full bg-[var(--t-row-amber)] text-subhead font-semibold text-white" aria-hidden="true">
           S
         </span>

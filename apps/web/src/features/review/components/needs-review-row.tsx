@@ -6,11 +6,14 @@ import { formatMoney } from "@trace/shared/money";
 import { dayLabel } from "@trace/shared/transactions";
 import { Check, X } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { CategoryToken } from "@/components/brand/category-token";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useTransactionActions } from "@/hooks/use-transaction-actions";
 import { accountsQuery } from "@/lib/accounts";
+import { describeError } from "@/lib/api-error";
+import { updateTransaction } from "@/lib/transactions";
 import { useReviewActions } from "../hooks/use-review-actions";
 import { SourceLine } from "./source-line";
 
@@ -18,13 +21,27 @@ export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; cate
   const accounts = new Map((useQuery(accountsQuery).data ?? []).map((a) => [a.id, a]));
   const [categoryId, setCategoryId] = useState(t.categoryId ?? "");
   const [remember, setRemember] = useState(false);
+  const [refiling, setRefiling] = useState(false);
   const { confirm } = useReviewActions();
-  const { update, remove } = useTransactionActions();
+  const { remove } = useTransactionActions();
   const category = categories.find((c) => c.id === categoryId);
   const kind = t.type === "income" ? "income" : "expense";
 
+  const busy = confirm.isPending || refiling || remove.isPending;
+
+  /** Re-files the payment when its category changed, then confirms it. A failure says so and leaves the row as it was. */
   const save = async () => {
-    if (t.type !== "transfer" && categoryId && categoryId !== t.categoryId) await update.mutateAsync({ id: t.id, input: { categoryId } });
+    if (t.type !== "transfer" && categoryId && categoryId !== t.categoryId) {
+      setRefiling(true);
+      try {
+        await updateTransaction(t.id, { categoryId });
+      } catch (error) {
+        toast.error(describeError(error, "change the category"));
+        return;
+      } finally {
+        setRefiling(false);
+      }
+    }
     confirm.mutate({ id: t.id, remember });
   };
 
@@ -62,13 +79,13 @@ export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; cate
         </div>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => void save()} disabled={confirm.isPending || update.isPending}>
+        <Button onClick={() => void save()} disabled={busy}>
           <Check /> Confirm
         </Button>
-        <Button variant="ghost" onClick={() => remove.mutate(t)}>
+        <Button variant="ghost" onClick={() => remove.mutate(t)} disabled={busy}>
           <X /> Not mine
         </Button>
-        <Button variant="ghost" onClick={() => remove.mutate(t)}>
+        <Button variant="ghost" onClick={() => remove.mutate(t)} disabled={busy}>
           Mark duplicate
         </Button>
       </div>

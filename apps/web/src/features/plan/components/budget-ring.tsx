@@ -15,7 +15,7 @@ export function BudgetRing({ share, level, children }: { share: number; level: B
   return (
     <div className="relative mx-auto aspect-square w-[min(100%,12rem)]">
       <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
-        <circle cx="50" cy="50" r={r} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth="8" />
+        <circle cx="50" cy="50" r={r} fill="none" style={{ stroke: "var(--t-card2)" }} strokeWidth="8" />
         <circle
           cx="50"
           cy="50"

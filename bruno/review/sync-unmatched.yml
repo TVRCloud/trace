@@ -27,7 +27,8 @@ http:
               "type": "expense", "amount": 45000, "currency": "INR", "last4": "9999", "instrument": "account",
               "merchant": "BRUNO MART", "ref": null, "bankName": "HDFC Bank", "occurredAt": null,
               "atm": false, "cardPayment": false, "balance": null
-            }
+            },
+            "format": "Rs {amt} debited from A/c XX9 at BRUNO MART on 9-9-9"
           }
         ]
       }
@@ -55,3 +56,12 @@ docs: |-
   # Send an unmatched message
   
   Digits no account has: it waits in "Couldn't match".
+
+  `format` (optional, up to 400 characters) is the phone's masked template of
+  the message (ADR 0030): words kept, every digit run replaced by `9`, an
+  amount like `Rs 1,234.50` replaced by `{amt}`. Never the raw text. For a
+  capture that is queued, the server masks it again (digits to 9, emails, UPI
+  ids, links and phone numbers removed) and counts it in `capture_formats`,
+  which has no user column, and logs one `capture.unmatched` line. A capture
+  that creates a transaction ignores `format`. Read the counts with:
+  `pnpm --filter @trace/api wrangler d1 execute DB --remote --command "select reason,sender,format,count from capture_formats order by count desc limit 50"`.

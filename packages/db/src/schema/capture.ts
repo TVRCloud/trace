@@ -68,3 +68,29 @@ export const categoryRules = sqliteTable(
   },
   (t) => [uniqueIndex("category_rules_user_match_uq").on(t.userId, t.match)],
 );
+
+/**
+ * What the parsers could not read (ADR 0030): an anonymised template of each
+ * message shape that ended up in Review, counted. Deliberately NO user_id: it
+ * cannot be traced to a person and stays when an account is deleted. The id is
+ * sha-256 hex of "sender|format". Read it to write better parsers; capped at
+ * 5000 rows (checked with max(rowid): one row read). No index on count: the
+ * owner's occasional "order by count" read sorts 5000 rows at most.
+ */
+export const captureFormats = sqliteTable(
+  "capture_formats",
+  {
+    id: text("id").primaryKey(),
+    /** The bank's sender id, or the app package for a notification. */
+    sender: text("sender").notNull(),
+    channel: text("channel", { enum: CAPTURE_CHANNELS }).notNull(),
+    parserId: text("parser_id").notNull(),
+    parserVersion: integer("parser_version").notNull(),
+    reason: text("reason", { enum: CAPTURE_REASONS }).notNull(),
+    /** The masked template: words kept, digits as 9, amounts as {amt}. */
+    format: text("format").notNull(),
+    count: integer("count").notNull().default(1),
+    firstSeenAt: integer("first_seen_at").notNull(),
+    lastSeenAt: integer("last_seen_at").notNull(),
+  },
+);

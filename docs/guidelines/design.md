@@ -36,7 +36,8 @@ How Trace looks, reads and moves, on web and mobile. Every UI change follows thi
 | `ink`, `ink2`, `ink3` | Primary, secondary and tertiary text | `ink3` for anything you must read to act |
 | `primary` / `onPrimary` | The main button fill: black in light, off-white in dark | As a text colour |
 | `link` | The ember accent **as text**: links, text buttons, small highlights | As a button fill |
-| `hero` | The ember **as light**: glows, rings, small fills | As body text |
+| `hero` | The ember **as a fill**: today's day bar, rings, small fills | As body text |
+| `heroSurface`, `heroSurface2`, `heroInk`, `heroInk2`, `heroLine`, `heroBar` | The hero card, per theme (see below) | Coloured glows, washes or grain on it |
 | `income` / `expense` | Money direction, always with a sign or icon too | As the only signal |
 | `toast` / `onToast` | Toasts and snackbars | Deriving toasts from `ink` or `bg` |
 | `rowColors` | One solid fill behind a white glyph per category or row icon | Large areas |
@@ -65,7 +66,8 @@ Rules:
   - **Exempt:** circles and pills (`rounded-full`: avatars, dots, pill buttons) keep their exact shape, as on iOS.
   - **Mobile:** React Native's `borderCurve: "continuous"` is iOS-only, so rounded surfaces (cards, fields, tiles, messages) use `<Squircle radius fill stroke>` from `components/ui/squircle.tsx`: Figma corner smoothing 0.6 (`figma-squircle`) drawn as SVG behind the content. It doesn't clip children: SVG-drawn surfaces clip to `squirclePath` with an SVG `ClipPath` (the hero card); only the blurred side rail keeps `borderRadius`. Buttons are `md` squircle rectangles, not pills, so the shape reads at a glance. With a native build, swap the component's internals for `react-native-fast-squircle`.
 - **Elevation:** light mode uses soft, wide shadows; dark mode separates surfaces by tone, with a hairline (`ring-line2`) instead of shadows.
-- **Colour lives in one place.** Only the bold surface (`HeroSurface`) and rendered objects (account card faces) carry gradients or light. Page backgrounds, nav, buttons, avatars and the logo are flat: no colour washes, glows, glowing bars or gradient fills (unslop audit, issue #31).
+- **The hero card follows the theme** (ticket #55). Light: a raised white card, `heroSurface` #FFFFFF to `heroSurface2` #FBFBF9 top to bottom, a 1px `heroLine` hairline (ink at 9%) and a soft small neutral shadow. Dark: one lifted step above `card`, #202023 to #18181A, a 1px top highlight (`heroLine`, white at 8%) and no shadow. Its text is `heroInk` / `heroInk2` (7:1 on both stops, Apple's aim for small custom text in dark mode). No glow, wash or grain: the richness is the content, the figure set large in Bricolage and the day bars in `heroBar` (3:1) with the `hero` accent only on today or the picked day. Controls on it use the theme's own roles (`card2` track, `primary` for the selected segment).
+- **Colour lives in content.** Rendered objects (account card faces) carry gradients; charts carry their data hues. The hero card carries no light of its own. Page backgrounds, nav, buttons, avatars and the logo are flat: no colour washes, glows, glowing bars or gradient fills (unslop audit, issue #31).
 - **Sizes:**
   - Minimum touch target 44; main buttons 56 tall (mobile) or `size="lg"` (web).
   - Icons: 18–20 inline, 24 in tiles.
@@ -130,7 +132,7 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Grouped rows, section titles, raised cards | — | `GroupedSection`, `ListRow`, `RowIcon` (tinted 32 circle), `SectionHeader`, `DayHeader`, `Slab`, `LedgerRow` (old app's measurements) |
 | Shake on error | `animate-[shake_380ms_…]` | `Shake` |
 | Toast | `toast()` from sonner (lazy-loaded) | `Snackbar` (one action, like Undo) |
-| The bold surface | `HeroSurface` (the one graphite-and-ember recipe), used by `HeroCard`, the Overview hero and the landing privacy band | `HeroCard` |
+| The bold surface | `HeroSurface` (the theme-following hero card surface), used by `HeroCard`, the Overview, net worth and Plan heroes and the landing privacy band | `HeroCard` (`HeroCard.decoration` for a small drawn piece) |
 | Brand | `BrandMark` (flat graphite tile), `BrandLockup` | `BrandMark` |
 | Category icon | `CategoryToken` | `CategoryToken`: tinted like the old app (colour at 15%, glyph in the colour), circle on rows, rounded square as a tile |
 | Account card (drawn) | `CardFace` (`features/accounts`), colours from `cardFaces` tokens | `CardFace`, `WalletPager` |

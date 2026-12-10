@@ -343,7 +343,7 @@ void main() {
       expect(find.text('Update the server'), findsOneWidget);
     });
 
-    testWidgets('a failed load says why and offers Try again', (tester) async {
+    testWidgets('a failed load says why and offers Retry', (tester) async {
       usePhone(tester);
       await tester.pumpWidget(
         screen(
@@ -354,8 +354,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Try again'), findsOneWidget);
-      expect(find.textContaining("Couldn't reach the server"), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text("Couldn't load your budgets"), findsOneWidget);
+      expect(find.textContaining('Check your connection'), findsOneWidget);
     });
 
     testWidgets('the month picker moves a month at a time', (tester) async {

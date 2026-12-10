@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet } from "@tanstack/react-router";
+import { PageError } from "@/components/feedback/page-error";
 import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { adminMeQuery } from "../api/admin-api";
@@ -12,7 +13,7 @@ import { AdminNav } from "./admin-nav";
  * the API refuses them on every route regardless.
  */
 export function AdminLayout() {
-  const { data: me, isPending, isError, refetch } = useQuery(adminMeQuery);
+  const { data: me, isPending, isError, error, refetch, isRefetching } = useQuery(adminMeQuery);
   if (isPending) {
     return (
       <div className="grid gap-4 pt-8" aria-busy="true" aria-label="Loading admin">
@@ -23,12 +24,10 @@ export function AdminLayout() {
   }
   if (isError) {
     return (
-      <section role="alert" className="py-12 text-center text-body-sm text-ink2">
-        Couldn't check your access.{" "}
-        <button type="button" className="font-semibold text-link underline-offset-4 hover:underline" onClick={() => void refetch()}>
-          Try again
-        </button>
-      </section>
+      <>
+        <PageHeader title="Admin" />
+        <PageError error={error} what="check your admin access" onRetry={() => void refetch()} retrying={isRefetching} />
+      </>
     );
   }
   if (!me) return <AdminForbidden />;

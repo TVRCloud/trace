@@ -14,6 +14,7 @@ Purpose: a pushed page (`/plan/recurring`, from the Plan tile and Overview's "Du
 - Realtime: `transactions` events invalidate `recurringProvider` (`realtime_dispatcher.dart`).
 
 ## Rules and gotchas
+- The list is an `AsyncView`: a reload keeps the bills (a failed one adds the stale line), the skeleton is one "Loading bills" region, a first failure is `ErrorState` by cause with Retry.
 - Amounts are paise. "Today" is the phone's local day (`localDateOf`); the server judges "due" in the person's time zone, so around midnight the two can differ by a day until the next refresh.
 - Due means `nextDue <= today` and not paused; ended means `nextDue` is null (ended wins over paused). A series that adds itself (`autoPost`) is still listed as due until the cron posts it.
 - An edit sends only the changed fields; a schedule change restarts the series from the next date on or after today (server rule). Nothing changed closes the sheet without a request.
@@ -21,7 +22,12 @@ Purpose: a pushed page (`/plan/recurring`, from the Plan tile and Overview's "Du
 - Add posts an occurrence that may already exist: the server answers `transaction: null` and the snackbar says it was already added.
 - Delete is soft on the server and not undoable here (the confirm says so). What a series already added stays.
 - The new series' id is made once per sheet so a retry cannot add two.
+- (Ticket 56) `recurring_sheet.dart` saves, pauses and deletes through `SaveRunner` (`_write`); a create or edit offline can wait in the pending list; an edit sends `X-Base-Updated-At` (`RecurringSeries.updatedAt`). `recurring_actions.dart`: Add now is retried (the server adds an occurrence once); Skip is never retried on its own (each landed skip moves the series on) but every error ends in a snackbar. A row whose series stopped adding itself (`RecurringSeries.blocked`: account, category or failed) shows `blockedLine` in the expense colour (key `blocked-<id>`) and TalkBack reads it.
 
 ## Tests
 - `test/recurring_test.dart` (model, grouping and due logic, API calls, provider refresh, screen states at 1x and 2x text in both themes, Add and Skip, hidden amounts, Home card, sheet validation and saving), `test/plan_test.dart` (the Plan tile).
 - `docs/qa-matrix.md` row 275.
+
+## Last changed
+Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032); `blocked` on the row
+States audit (`AsyncView`, skeleton region, Retry).

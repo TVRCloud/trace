@@ -4,18 +4,18 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/accounts.dart';
 import '../../core/budgets.dart';
 import '../../core/credit_cards.dart';
 import '../../core/api/recurring_api.dart';
 import '../../core/api/transactions_api.dart' show localDateOf;
-import '../../core/home.dart';
 import '../../core/money.dart';
 import '../../core/providers.dart';
 import '../../core/recurring.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/window_class.dart';
+import '../../shared/error_text.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -123,7 +123,6 @@ class PlanScreen extends ConsumerWidget {
     var at = 1;
     for (final g in planGroups) {
       final ready = g.entries.where((e) => e.ready).toList();
-      final soon = g.entries.where((e) => !e.ready).toList();
       sections.addAll([
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.l, AppSpace.xs, AppSpace.s),
@@ -181,13 +180,22 @@ class _Hero extends ConsumerWidget {
     }
 
     final worth = accounts.hasValue ? AccountTotals.of(accounts.requireValue) : null;
-    if (budgets.hasValue || budgets.hasError) {
-      if (worth != null) return _WorthHero(worth: worth, hidden: hidden);
-      if (accounts.hasValue || accounts.hasError || budgets.hasError) {
-        return const _InviteHero();
-      }
+    final budgetsSettled = budgets.hasValue || (budgets.hasError && !budgets.isLoading);
+    if (!budgetsSettled) return const _HeroSkeleton();
+    if (worth != null) return _WorthHero(worth: worth, hidden: hidden);
+    if (!accounts.hasValue && !(accounts.hasError && !accounts.isLoading)) return const _HeroSkeleton();
+    // Budgets failed and there is no net worth to show instead: say so, never the "plan your month" invite.
+    if (!budgets.hasValue) {
+      return InlineError(
+        error: budgets.error,
+        subject: 'your budgets',
+        onRetry: () {
+          ref.invalidate(budgetsProvider);
+          ref.invalidate(accountsProvider);
+        },
+      );
     }
-    return const _HeroSkeleton();
+    return const _InviteHero();
   }
 }
 
@@ -329,29 +337,8 @@ class _HeroSkeleton extends StatelessWidget {
   const _HeroSkeleton();
 
   @override
-  Widget build(BuildContext context) {
-    return const Slab(
-      radius: AppRadii.xl,
-      padding: EdgeInsets.all(AppSpace.l - 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(width: 140, child: Skeleton(height: 14, radius: 7)),
-                SizedBox(height: AppSpace.m),
-                SizedBox(width: 190, child: Skeleton(height: 36, radius: 10)),
-                SizedBox(height: AppSpace.m),
-                SizedBox(width: 160, child: Skeleton(height: 12, radius: 6)),
-              ],
-            ),
-          ),
-          SizedBox(width: 76, height: 76, child: Skeleton(height: 76, radius: 38)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      const SkeletonRegion(label: 'Loading your plan', child: SkeletonHero(height: 140, ring: true));
 }
 
 /// The live tools as tiles, two to a row (three on an expanded window); one left alone takes the full row.
@@ -409,14 +396,21 @@ class _Tile extends ConsumerWidget {
   final PlanEntry entry;
   final bool wide;
 
-  /// Null while loading; falls back to the plain subtitle on errors or
-  /// when there is nothing to show yet.
+  /// What a tile says when its figures failed to load (the page is still usable: the tile opens the tool, which
+  /// has its own Retry).
+  static const _failed = _Live(caption: "Couldn't load", spoken: "couldn't load");
+
+  /// No session (after Sign out) is not a failure: the plain subtitle, nothing alarming.
+  static _Live _failedOr(Object? error) => isNotConnected(error) ? const _Live() : _failed;
+
+  /// Null while loading; "Couldn't load" on an error; the plain subtitle when there is nothing to show yet.
   (_Live?, bool) _live(WidgetRef ref, bool hidden) {
     final c = ref.context.colors;
     switch (entry.section) {
       case PlanSection.accounts:
         final a = ref.watch(accountsProvider);
         if (a.isLoading && !a.hasValue) return (null, true);
+        if (a.hasError && !a.hasValue) return (_failedOr(a.error), false);
         final w = a.hasValue ? AccountTotals.of(a.requireValue) : null;
         if (w == null) return (const _Live(), false);
         return (
@@ -431,6 +425,7 @@ class _Tile extends ConsumerWidget {
       case PlanSection.budgets:
         final b = ref.watch(budgetsProvider(_thisMonth()));
         if (b.isLoading && !b.hasValue) return (null, true);
+        if (b.hasError && !b.hasValue) return (_failedOr(b.error), false);
         final tot = b.hasValue ? BudgetTotals.of(b.requireValue) : null;
         if (tot == null) return (const _Live(), false);
         final tone = tot.over ? c.expense : (tot.percent >= 80 ? c.amber : c.income);
@@ -450,6 +445,7 @@ class _Tile extends ConsumerWidget {
       case PlanSection.cards:
         final cc = ref.watch(creditSummaryProvider);
         if (cc.isLoading && !cc.hasValue) return (null, true);
+        if (cc.hasError && !cc.hasValue) return (_failedOr(cc.error), false);
         final sum = cc.hasValue ? cc.requireValue : null;
         if (sum == null || sum.cards.isEmpty) return (const _Live(), false);
         final due = sum.totalOwed;
@@ -462,15 +458,14 @@ class _Tile extends ConsumerWidget {
             ring: sum.used,
             ringLabel: '${(sum.used * 100).round()}%',
             tone: tone,
-            spoken: due > 0
-                ? '${hidden ? 'amount hidden' : spokenPaise(due)} owed on cards'
-                : 'nothing owed on cards',
+            spoken: due > 0 ? '${hidden ? 'amount hidden' : spokenPaise(due)} owed on cards' : 'nothing owed on cards',
           ),
           false,
         );
       case PlanSection.recurring:
         final r = ref.watch(recurringProvider);
         if (r.isLoading && !r.hasValue) return (null, true);
+        if (r.hasError && !r.hasValue) return (_failedOr(r.error), false);
         if (!r.hasValue || r.requireValue.isEmpty) return (const _Live(), false);
         final today = localDateOf(DateTime.now());
         final due = dueNowCount(r.requireValue, today);
@@ -511,7 +506,7 @@ class _Tile extends ConsumerWidget {
 
     Widget figure;
     if (loading) {
-      figure = const SizedBox(width: 90, child: Skeleton(height: 18, radius: 9));
+      figure = const SkeletonRegion(child: SkeletonBox(width: 90, height: 18, radius: 9));
     } else if (l.figure != null || l.figureText != null) {
       figure = HeroFigure(
         text: l.figureText ?? '',

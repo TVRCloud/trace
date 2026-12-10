@@ -76,7 +76,8 @@ object CaptureParsing {
 
 /**
  * Builds the `POST /api/captures/sync` body (`syncCapturesSchema` in `packages/shared/src/captures.ts`).
- * The server never gets the message text: only parsed fields and a content hash. A confident read (0.8 or more,
+ * The server never gets the message text: only parsed fields and a content hash, plus, for a message the parser
+ * could not read, a masked template of its wording (`format`, see [MessageFormat]). A confident read (0.8 or more,
  * a rupee amount) is booked by the server; the rest waits in Review.
  */
 object UploadPayload {
@@ -114,6 +115,9 @@ object UploadPayload {
             put("receivedAt", row.receivedAt)
             put("localDate", Instant.ofEpochMilli(row.receivedAt).atZone(zone).toLocalDate().toString())
             put("parse", parse)
+            // Only for a message that will land unmatched (the same test that flags the unmatched log): a masked
+            // template, never the text. Absent for everything the parser read.
+            if (money == null) MessageFormat.mask(text)?.let { put("format", it) }
         }
     }
 }

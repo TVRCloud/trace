@@ -1,6 +1,7 @@
 import type { accountCards, accountMatchDigits, accounts, creditLines } from "@trace/db";
 import { type ApiErrorBody, ErrorCode } from "@trace/shared";
 import type { Account } from "@trace/shared/accounts";
+import { CONFLICT_MESSAGE } from "../../lib/saves";
 import type { AccountsError } from "./accounts.service";
 
 // Pure helpers for the accounts service: turning rows into the API shape.
@@ -65,6 +66,7 @@ const MESSAGES: Record<AccountsError, { status: 400 | 404 | 409; code: string; m
   NOT_FOUND: { status: 404, code: ErrorCode.NOT_FOUND, message: "That account doesn't exist or was deleted." },
   LIMIT: { status: 409, code: ErrorCode.LIMIT_REACHED, message: "You've reached 100 accounts. Archive or delete one to add another." },
   ID_TAKEN: { status: 409, code: ErrorCode.CONFLICT, message: "Something went wrong saving this account. Please try again." },
+  CONFLICT: { status: 409, code: ErrorCode.CONFLICT, message: CONFLICT_MESSAGE },
   HAS_TRANSACTIONS: {
     status: 409,
     code: ErrorCode.IN_USE,

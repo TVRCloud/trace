@@ -16,6 +16,7 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 - Routes: `/plan/credit-cards` and `/plan/credit-cards/:id`, pushed on the root navigator.
 
 ## Rules and gotchas
+- Both screens are `AsyncView`s over `creditSummaryProvider`: invalidating the accounts (an edit anywhere) keeps the cards on screen instead of flashing `CardsSkeleton`. Card detail: a card that is gone is "Card not found" with **Back to cards** (pops, or goes to `/plan/credit-cards` when opened by a link).
 - Owed is the balance below zero (`CardSummary.owed`); a card in credit owes nothing. Utilisation is owed over the limit and can pass 100%.
 - The due date is the next time the due day of the month falls (today counts; a day past the month's end lands on its last day). Trace keeps no statements, so there is no "statement due", minimum payment, overdue state or closed-cycle history: do not invent them.
 - A card with no due day says "Due day not set" and points to Edit card; one with no limit shows no bar.
@@ -28,4 +29,5 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 - `docs/qa-matrix.md` rows 101 and 114.
 
 ## Last changed
+States audit (`AsyncView` on the list and the detail: no skeleton flash when the accounts reload; Back to cards on a missing card);
 Trace conversion: dues and limits from the card accounts; statements and rewards removed.

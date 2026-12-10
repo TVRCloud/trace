@@ -108,6 +108,13 @@ export const updateRecurringSchema = z
   .refine((v) => Object.keys(v).length > 0, "Send at least one change.");
 export type UpdateRecurringInput = z.infer<typeof updateRecurringSchema>;
 
+/**
+ * Why the cron stopped posting a series by itself: its account was deleted or archived, its category deleted, or a
+ * post failed. A blocked series stays due for a tap; editing it, a successful tap or restoring its account clears it.
+ */
+export const RECURRING_BLOCKED = ["account", "category", "failed"] as const;
+export type RecurringBlocked = (typeof RECURRING_BLOCKED)[number];
+
 export type RecurringSeries = {
   id: string;
   type: TransactionType;
@@ -125,6 +132,8 @@ export type RecurringSeries = {
   nextDue: string | null;
   autoPost: boolean;
   paused: boolean;
+  /** Set when the cron stopped posting it by itself (RECURRING_BLOCKED); null when fine. Optional for older clients. */
+  blocked?: RecurringBlocked | null;
   createdAt: number;
   updatedAt: number;
 };

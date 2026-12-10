@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readCachedSession } from "./session";
+import { readCachedSession, secureAuthResponse } from "./session";
 
 // Builds cookies the way Better Auth 1.7 does for its "compact" cookie cache
 // (better-auth/dist/cookies: setCookieCache), so these tests break loudly if an
@@ -83,5 +83,18 @@ describe("readCachedSession", () => {
     const httpsEnv = { ...env, BETTER_AUTH_URL: "https://app.example.com" };
     expect(await readCachedSession(await cookies({ prefix: "__Secure-" }), httpsEnv)).not.toBeNull();
     expect(await readCachedSession(await cookies(), httpsEnv)).toBeNull();
+  });
+});
+
+describe("secureAuthResponse", () => {
+  const ok = () => new Response(JSON.stringify({ success: true }), { status: 200, headers: { "content-type": "application/json" } });
+  it("tells the browser to clear its site data after sign-out and after account deletion", async () => {
+    for (const path of ["/api/auth/sign-out", "/api/auth/delete-user"]) {
+      expect((await secureAuthResponse(path, ok())).headers.get("clear-site-data")).toBe('"cookies", "storage"');
+    }
+  });
+  it("does not clear anything for a failed deletion", async () => {
+    const refused = new Response(JSON.stringify({ code: "ONLY_ADMIN", message: "no" }), { status: 403, headers: { "content-type": "application/json" } });
+    expect((await secureAuthResponse("/api/auth/delete-user", refused)).headers.get("clear-site-data")).toBeNull();
   });
 });

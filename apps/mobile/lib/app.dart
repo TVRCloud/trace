@@ -5,13 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/alerts.dart';
 import 'core/auth/auth_look.dart';
+import 'core/auth/reauth.dart';
 import 'core/auth/session.dart';
+import 'core/offline/pending_writes.dart';
+import 'core/offline/resume_gate.dart';
 import 'core/app_lock.dart';
 import 'core/currencies.dart';
 import 'core/prefs.dart';
 import 'core/update.dart';
 import 'core/widget_sync.dart';
 import 'features/activity/add_transaction_sheet.dart';
+import 'features/auth/reauth_sheet.dart';
 import 'core/providers.dart';
 import 'core/screen_events.dart';
 import 'core/realtime/realtime_dispatcher.dart';
@@ -55,11 +59,19 @@ class _TraceAppState extends ConsumerState<TraceApp> {
   /// balances, so a cover is drawn (Settings > Privacy).
   bool _away = false;
 
-  bool _foreground = true;
+  /// A return to the app refreshes from the server only after a real trip to the background, and at most once per
+  /// 90 seconds (audit H4).
+  final _resume = ResumeGate();
 
   @override
   void initState() {
     super.initState();
+    // A 401 or SESSION_NOT_FRESH opens the re-auth sheet over the current route instead of wiping the phone.
+    ref.read(reauthCoordinatorProvider).prompt = ({required bool notFresh}) async {
+      final ctx = rootNavigatorContext;
+      if (ctx == null || !ctx.mounted) return ReauthOutcome.dismissed;
+      return showReauthSheet(ctx, notFresh: notFresh);
+    };
     // Coming back from system Settings (permissions, notification access)
     // or from the background: refresh native status.
     // Quiet check for a newer version shortly after launch.
@@ -73,20 +85,30 @@ class _TraceAppState extends ConsumerState<TraceApp> {
       ref.read(widgetSyncProvider);
       ref.read(widgetLaunchProvider.notifier).check();
       ref.read(alertsLaunchProvider.notifier).check();
+      // Saves kept while offline (or by an app that was killed): send what waits.
+      if (ref.read(sessionProvider)) unawaited(ref.read(pendingWritesProvider.notifier).flush());
     });
     ScreenEvents.listen(() => ref.read(appLockedProvider.notifier).onScreenOff());
     _lifecycle = AppLifecycleListener(
       onResume: () {
+        // On the phone only: no request to the server.
         ref.read(outboxTickProvider.notifier).bump();
         ref.read(widgetLaunchProvider.notifier).check();
         ref.read(alertsLaunchProvider.notifier).check();
         ref.read(alertsProvider.notifier).refresh();
+        final update = ref.read(appUpdateProvider.notifier);
+        if (!_resume.resumed()) {
+          unawaited(update.onResume());
+          return;
+        }
         unawaited(ref.read(authLookProvider.notifier).refresh());
         unawaited(ref.read(screenshotPolicyProvider.notifier).refresh());
-        // Whatever happened while away (web edits, delivered captures).
-        _foreground = true;
-        if (ref.read(sessionProvider)) ref.read(realtimeDispatcherProvider).requestFull();
-        final update = ref.read(appUpdateProvider.notifier);
+        // Whatever happened while away (web edits, delivered captures), and saves the background job may have sent.
+        if (ref.read(sessionProvider)) {
+          ref.read(realtimeDispatcherProvider).requestFull();
+          final pending = ref.read(pendingWritesProvider.notifier);
+          unawaited(pending.load(force: true).then((_) => pending.flush()));
+        }
         update.onResume().then((_) => update.check());
       },
       onStateChange: (state) {
@@ -94,8 +116,8 @@ class _TraceAppState extends ConsumerState<TraceApp> {
         if (state == AppLifecycleState.paused ||
             state == AppLifecycleState.hidden ||
             state == AppLifecycleState.detached) {
-          _foreground = false;
-            }
+          _resume.left();
+        }
         final away = state != AppLifecycleState.resumed;
         if (away != _away && mounted) setState(() => _away = away);
       },

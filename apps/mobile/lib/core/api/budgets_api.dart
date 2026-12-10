@@ -17,6 +17,7 @@ class Budget {
     required this.carried,
     required this.limit,
     required this.spent,
+    this.updatedAt = 0,
   });
 
   final String id;
@@ -46,6 +47,9 @@ class Budget {
 
   /// Spent this month in this category.
   final int spent;
+
+  /// Unix ms of the last change (0 from an older server): an edit sends it as its base (ADR 0032).
+  final int updatedAt;
 
   int get left => limit - spent;
 
@@ -91,6 +95,7 @@ class Budget {
       carried: carried,
       limit: n('limit', base + carried),
       spent: n('spent'),
+      updatedAt: n('updatedAt'),
     );
   }
 }
@@ -157,10 +162,20 @@ class BudgetsApi {
     return Budget.fromJson(data);
   }
 
-  Future<Budget> update(String id, {int? amount, int? alertPercent, bool? active, bool? rollover}) async {
+  /// [baseUpdatedAt]: the budget's `updatedAt` when the edit was opened (409 `CONFLICT` with `current` when it
+  /// changed elsewhere since; ADR 0032).
+  Future<Budget> update(
+    String id, {
+    int? amount,
+    int? alertPercent,
+    bool? active,
+    bool? rollover,
+    int? baseUpdatedAt,
+  }) async {
     final data = await _api.request(
       'PATCH',
       '/api/budgets/$id',
+      headers: ReviewApi.baseHeaders(baseUpdatedAt),
       body: {'amount': ?amount, 'alertPercent': ?alertPercent, 'active': ?active, 'rollover': ?rollover},
     );
     return Budget.fromJson(data);

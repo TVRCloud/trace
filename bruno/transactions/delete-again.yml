@@ -1,7 +1,7 @@
 info:
   name: Delete it again
   type: http
-  seq: 9
+  seq: 10
 
 http:
   method: DELETE
@@ -25,4 +25,4 @@ settings:
 docs: |-
   # Delete it again
   
-  Cleans up.
+  Deletes it again after the Undo (cleans up).

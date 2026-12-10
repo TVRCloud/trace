@@ -49,7 +49,7 @@ Sources: NN/g, GOV.UK Design System, IBM Carbon, Android permission guidance, SA
   - a card or widget: in place, with Retry;
   - the page's data: an in-page error, with the shell kept;
   - a crash: the error boundary (`RouteError` web, `ScreenError` mobile).
-- **Every message says** what happened and what to do, and offers Retry when retrying can help.
+- **Every message says** what happened and what to do, and offers Retry when retrying can help. On mobile the button reads **Retry** on every screen.
 - **Never blame the person.** Don't use "invalid", "illegal", "oops" or a raw code as the headline (NN/g, GOV.UK).
 - **Keep what they typed.** A failure never clears a form (except the password on a failed sign-in).
 - **Reference:** show it in small secondary text with a copy button ("Reference 8f3a2c1d"). It's the request id or the report reference, so support can find the log line (ADR 0019). Never show stack traces.
@@ -60,7 +60,7 @@ Sources: NN/g, GOV.UK Design System, IBM Carbon, Android permission guidance, SA
 | Couldn't load | "Couldn't load your accounts. Check your connection and try again." | **Retry** |
 | 404 | "This page doesn't exist. It may have moved or been deleted." | **Go home** |
 | 500 | "Something went wrong on our side. Your data is safe. Try again in a minute." | **Retry**, plus the reference |
-| Crash | "This page didn't load. Something went wrong on our side, not yours. Your data is safe." | **Try again**, **Go home**, plus the reference |
+| Crash | "This page didn't load. Something went wrong on our side, not yours. Your data is safe." | **Retry**, **Go home**, plus the reference |
 
 - **Boundaries:** one per route on web and per screen on mobile, so one broken part never blanks the app. Each reports the error (ADR 0019).
 - **Accessibility:**
@@ -74,8 +74,8 @@ Sources: NN/g, GOV.UK Design System, IBM Carbon, Android permission guidance, SA
 - **A banner, not a page:** a persistent, non-blocking banner at the top: "You're offline. Showing saved data." It stays as long as the condition lasts, so it isn't a toast.
 - **Writes while offline:**
   - Mobile: reads come from local SQLite (ADR 0012); safe writes (add or edit a transaction) are queued and marked "Waiting to sync".
-  - Web: write actions are disabled with the reason: "Connect to the internet to add transactions."
-  - Destructive or bulk actions are never queued.
+  - Web (issue #56): a save that can't reach the API keeps the form open with **Save when connection is back** and **Try again**. A queued save goes to a pending list in browser storage (same id, so a repeat is safe), shows as "Sending…" in its list, and is sent on reconnect or return to the tab; writes that point at a queued new account wait for it. If the API then says no, the item reads "Couldn't save, tap to fix" and reopens the form with what was typed. Sign-out clears the list.
+  - Destructive or bulk actions are never queued: on web they're disabled with the reason: "Connect to the internet to delete this."
 - **Reconnecting:**
   - Retry with backoff: 1 s, 2 s, 4 s, up to 30 s.
   - The banner turns to "Back online" for 3 s, then sync runs quietly.
@@ -90,8 +90,9 @@ Sources: NN/g, GOV.UK Design System, IBM Carbon, Android permission guidance, SA
 | 0 to 300 ms | Nothing |
 | 300 ms to 5 s | Skeleton or spinner |
 | After 5 s *(ours)* | Add "Still loading. Your connection seems slow." |
-| After 15 s *(ours)* | Stop: the error state with **Retry** (mobile auth already times out at 10 s) |
+| After 15 s *(ours)* | Stop: the error state with **Retry** (mobile auth already times out at 10 s). Web requests time out at 15 s |
 
+- **Saves on a weak line (issue #56):** a lost connection or timeout is retried about 3 times with backoff and jitter, sending the same id. After 3 s the form says "Weak connection, still saving…" (no error while it tries). A timeout is "not confirmed", never "failed": the same-id retry settles it. Open forms keep a draft that survives a reload ("Restored what you were typing", **Start over**). A 409 on an edit reads "Changed on another device" with **Use the latest** and **Keep mine**.
 - **Long jobs (import, export):** offer **Cancel**, let people keep navigating, and finish in the background with a toast (or a notification on mobile).
 - **Stay usable:** navigation, back and already-loaded sections keep working. Never a full-screen blocking spinner for a read.
 - **Partial first:** show what arrives (balances before the chart) instead of waiting for everything.
@@ -128,7 +129,7 @@ Sources: NN/g, GOV.UK Design System, IBM Carbon, Android permission guidance, SA
 ## 8. Session expired
 
 - **Never lose input.** Form state stays in memory; mobile also saves drafts while typing.
-- **Sign in again in place:** a dialog (web) or bottom sheet (mobile).
+- **Sign in again in place:** a dialog (web) or bottom sheet (mobile), for the same account only (another account would receive these unsaved changes).
   - Copy: "You've been signed out. Sign in to continue. Your changes are kept."
   - After sign-in, retry the failed request and close the dialog; the person stays on the same screen.
 - **When in-place sign-in isn't possible** (session revoked from another device): go to sign-in with a return path and restore the draft afterwards.
@@ -189,7 +190,7 @@ Sources: NN/g, GOV.UK Design System, IBM Carbon, Android permission guidance, SA
 | Short message | Toast (sonner), bottom right; bottom centre on narrow screens | Toast above the tab bar |
 | Sign in again, confirm | Dialog | Bottom sheet |
 | Refresh | Thin top progress line | Pull to refresh |
-| Offline writes | Disabled, with the reason | Queued, "Waiting to sync" |
+| Offline writes | Saves: "Save when connection is back", then "Sending…". Deletes and bulk: disabled, with the reason | Queued, "Waiting to sync" |
 | Haptics | None | `expo-haptics` |
 | Reduce motion | `prefers-reduced-motion` | `useReducedMotion` (Reanimated) |
 

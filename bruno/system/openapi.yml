@@ -12,11 +12,18 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        test("returns the OpenAPI 3.1 document", function () {
-          expect(res.status).to.equal(200);
-          expect(res.body.openapi).to.equal("3.1.0");
-          expect(res.body.paths).to.have.property("/api/health");
-        });
+        if (bru.getEnvName() === "Production") {
+          test("is not served in production", function () {
+            expect(res.status).to.equal(404);
+            expect(res.body.code).to.equal("NOT_FOUND");
+          });
+        } else {
+          test("returns the OpenAPI 3.1 document", function () {
+            expect(res.status).to.equal(200);
+            expect(res.body.openapi).to.equal("3.1.0");
+            expect(res.body.paths).to.have.property("/api/health");
+          });
+        }
 
 settings:
   encodeUrl: true
@@ -28,4 +35,5 @@ docs: |-
   # OpenAPI document
 
   `GET /api/openapi.json`: every route defined with zod-openapi. Auth routes
-  (Better Auth) are not in it; they're in the `auth` folder here.
+  (Better Auth) are not in it; they're in the `auth` folder here. Served only by
+  a local API; production answers 404 (the route map is not public).

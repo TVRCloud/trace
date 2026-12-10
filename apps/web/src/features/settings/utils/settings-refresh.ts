@@ -1,0 +1,17 @@
+import type { UpdateSettingsInput } from "@trace/shared/settings";
+
+/**
+ * The queries a settings change moves, and only those (performance rule 1).
+ * Settings itself is set from the API's answer, not refetched.
+ * - Currency, time zone and week start: every total counted by day, week or
+ *   month (Overview, budgets, the weekly review, the net worth trend).
+ * - Spend limits: only Overview shows them.
+ */
+export function settingsRefreshKeys(input: UpdateSettingsInput): string[][] {
+  const keys: string[][] = [];
+  if (input.baseCurrency !== undefined || input.timezone !== undefined || input.weekStartsOn !== undefined) {
+    keys.push(["overview"], ["budgets"], ["weekly-review"], ["accounts", "net-worth"]);
+  }
+  if ((input.dailyLimit !== undefined || input.weeklyLimit !== undefined) && !keys.some((k) => k[0] === "overview")) keys.push(["overview"]);
+  return keys;
+}

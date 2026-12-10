@@ -111,8 +111,29 @@ function isSensitiveKey(key: string): boolean {
   return SENSITIVE_EXACT.has(k) || SENSITIVE_PARTS.some((s) => k.includes(s));
 }
 
+const PARAMS = "\nparams:";
+// A stack frame line ("\n    at f (x.ts:1)"); a fixed-width match, so it runs in linear time on any input.
+const FRAME = /\n[ \t]+at /g;
+
+/** Replaces each "\nparams: …" run, up to the next stack frame or the end, with "\nparams: [redacted]". No backtracking regex. */
+function cutQueryParams(text: string): string {
+  let out = "";
+  let from = 0;
+  for (let i = text.indexOf(PARAMS); i !== -1; i = text.indexOf(PARAMS, from)) {
+    FRAME.lastIndex = i + PARAMS.length;
+    const frame = FRAME.exec(text);
+    const end = frame ? frame.index : text.length;
+    out += text.slice(from, i) + "\nparams: [redacted]";
+    from = end;
+  }
+  return out + text.slice(from);
+}
+
 /** Masks sensitive values in text. */
 export function redactText(text: string): string {
+  // drizzle's DrizzleQueryError message is "Failed query: <sql>\nparams: <values>": the values are a person's data.
+  // Values may span lines (a multi-line note), so cut up to the first stack frame or the end.
+  text = cutQueryParams(text);
   return SENSITIVE_PATTERNS.reduce((out, [pattern, label]) => out.replace(pattern, label), text);
 }
 

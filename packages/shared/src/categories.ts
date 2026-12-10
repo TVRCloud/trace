@@ -83,6 +83,8 @@ export type Category = {
   color: AccountColor;
   sortOrder: number;
   archivedAt: number | null;
+  /** Last change (Unix ms): send it back as `X-Base-Updated-At` to catch edits from another device (ADR 0032). */
+  updatedAt?: number;
 };
 
 /** Live categories of a kind, in order, for pickers. */

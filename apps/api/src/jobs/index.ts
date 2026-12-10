@@ -2,7 +2,7 @@ import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-
 import type { Bindings } from "../env";
 import { log } from "../lib/telemetry/log";
 import { createReporter } from "../lib/telemetry/reporter";
-import { postDueSeries } from "../modules/recurring/recurring.service";
+import { postDueSeries } from "../modules/recurring/recurring.cron";
 
 /**
  * Entry point for the single Cron Trigger (every 30 minutes). Each job checks

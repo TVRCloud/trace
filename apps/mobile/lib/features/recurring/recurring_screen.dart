@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api/api_error.dart';
 import '../../core/api/models.dart' show Category;
 import '../../core/api/recurring_api.dart';
 import '../../core/api/transactions_api.dart' show localDateOf;
@@ -11,6 +10,8 @@ import '../../core/recurring.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/async_view.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import 'recurring_actions.dart';
@@ -54,37 +55,30 @@ class RecurringScreen extends ConsumerWidget {
         ),
       ],
       children: [
-        switch (async) {
-          AsyncData(:final value) when value.isEmpty => Card(
-            child: EmptyState(
-              icon: Icons.event_repeat_rounded,
-              title: 'Nothing repeats yet',
-              message: 'Add rent, a subscription or a salary, and Trace reminds you or adds it for you.',
-              action: FilledButton(
-                onPressed: add,
-                child: const Text('Add one'),
-              ),
-            ),
-          ),
-          AsyncData(:final value) => _Groups(
-            groups: RecurringGroups.of(value, today),
-            categories: categories,
-            today: today,
-            hidden: hidden,
-          ),
-          AsyncError(:final error) when !async.hasValue => InlineMessage(
-            message: error is ApiException
-                ? error.userMessage
-                : "Couldn't load your bills.",
-            icon: Icons.cloud_off_outlined,
-            warn: true,
-            action: TextButton(
-              onPressed: () => ref.invalidate(recurringProvider),
-              child: const Text('Try again'),
-            ),
-          ),
-          _ => const _Loading(),
-        },
+        AsyncView<List<RecurringSeries>>(
+          value: async,
+          subject: 'your bills',
+          loading: const _Loading(),
+          onRetry: () => ref.invalidate(recurringProvider),
+          data: (value) => value.isEmpty
+              ? Card(
+                  child: EmptyState(
+                    icon: Icons.event_repeat_rounded,
+                    title: 'Nothing repeats yet',
+                    message: 'Add rent, a subscription or a salary, and Trace reminds you or adds it for you.',
+                    action: FilledButton(
+                      onPressed: add,
+                      child: const Text('Add one'),
+                    ),
+                  ),
+                )
+              : _Groups(
+                  groups: RecurringGroups.of(value, today),
+                  categories: categories,
+                  today: today,
+                  hidden: hidden,
+                ),
+        ),
       ],
     );
   }
@@ -94,13 +88,17 @@ class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
-  Widget build(BuildContext context) => const Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Skeleton(height: 24, radius: AppRadii.md),
-      SizedBox(height: AppSpace.m),
-      SkeletonRows(count: 4),
-    ],
+  Widget build(BuildContext context) => SkeletonRegion(
+    label: 'Loading bills',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The group header ("Due now"), then its rows.
+        SkeletonText(style: Theme.of(context).textTheme.titleMedium, widths: const [0.3]),
+        const SizedBox(height: AppSpace.m),
+        const SkeletonListRow(count: 4),
+      ],
+    ),
   );
 }
 

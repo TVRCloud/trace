@@ -25,6 +25,7 @@ open class MainActivity : FlutterFragmentActivity() {
     private var hostApi: CaptureHostApiImpl? = null
     private var alertsApi: AlertsHostApiImpl? = null
     private var screenOff: ScreenOffChannel? = null
+    private var offline: OfflineChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +59,7 @@ open class MainActivity : FlutterFragmentActivity() {
             AlertsHostApi.setUp(messenger, alerts)
         }
         HapticsChannel(applicationContext).register(messenger)
+        if (!isQuickWindow) offline = OfflineChannel(applicationContext).also { it.register(messenger) }
         SecureWindowChannel { this }.register(messenger)
         MunshiChannel { this }.register(messenger)
         if (!isQuickWindow) {
@@ -74,6 +76,8 @@ open class MainActivity : FlutterFragmentActivity() {
         alertsApi = null
         SecureWindowChannel { this }.unregister(flutterEngine.dartExecutor.binaryMessenger)
         MunshiChannel { this }.unregister(flutterEngine.dartExecutor.binaryMessenger)
+        offline?.unregister(flutterEngine.dartExecutor.binaryMessenger)
+        offline = null
         if (!isQuickWindow) CaptureEvents.api = null
         hostApi = null
         screenOff?.unregister()

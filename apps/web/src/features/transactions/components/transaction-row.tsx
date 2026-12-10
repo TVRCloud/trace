@@ -20,6 +20,7 @@ export function TransactionRow({
   category,
   accounts,
   selected = false,
+  sending = false,
   onOpen,
 }: {
   transaction: Transaction;
@@ -27,6 +28,8 @@ export function TransactionRow({
   accounts: Map<string, Account>;
   /** The row open in the side panel. */
   selected?: boolean;
+  /** An edit of this row waits for the connection (issue #56). */
+  sending?: boolean;
   onOpen: () => void;
 }) {
   const from = accounts.get(t.accountId)?.name ?? "Account";
@@ -44,7 +47,7 @@ export function TransactionRow({
         <CategoryToken category={category} transfer={t.type === "transfer"} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-medium">{transactionTitle(t, category)}</span>
-          <span className="block truncate text-footnote text-ink2">{subtitle}</span>
+          <span className="block truncate text-footnote text-ink2">{sending ? `Sending… · ${subtitle}` : subtitle}</span>
         </span>
         <span className={cn("tabular shrink-0 text-headline", t.type === "income" ? "text-income" : "text-ink")}>{amount}</span>
       </button>

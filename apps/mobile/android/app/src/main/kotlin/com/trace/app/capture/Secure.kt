@@ -123,7 +123,24 @@ class SecureCreds(context: Context) {
     data class Creds(val baseUrl: String, val apiKey: String)
 
     fun set(baseUrl: String, apiKey: String) {
-        prefs.edit().putString("url", baseUrl).putString("key", apiKey).apply()
+        // A new session token: the old session's cache cookie belongs to it, so it goes.
+        prefs.edit().putString("url", baseUrl).putString("key", apiKey).remove("session_data").apply()
+    }
+
+    /**
+     * Better Auth's signed session cache cookie (`name=value`), kept beside the token so the API can answer from it
+     * instead of the database (ADR 0014, audit H3). Null removes it. Cleared with everything in [clear].
+     */
+    fun setSessionData(pair: String?) {
+        if (pair.isNullOrEmpty()) prefs.edit().remove("session_data").apply()
+        else prefs.edit().putString("session_data", pair).apply()
+    }
+
+    /** The `Cookie` header for a request: the session token, then the cache cookie when there is one. */
+    fun cookieHeader(): String? {
+        val key = prefs.getString("key", null) ?: return null
+        val data = prefs.getString("session_data", null)
+        return if (data.isNullOrEmpty()) key else "$key; $data"
     }
 
     fun clear() {

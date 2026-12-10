@@ -1,7 +1,7 @@
 import { newId } from "@trace/shared";
 import { ACCOUNT_COLORS, ACCOUNT_TYPES } from "@trace/shared/accounts";
 import { CATEGORY_ICONS, CATEGORY_KINDS } from "@trace/shared/categories";
-import { RECURRING_UNITS } from "@trace/shared/recurring";
+import { RECURRING_BLOCKED, RECURRING_UNITS } from "@trace/shared/recurring";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { sql } from "drizzle-orm";
 import {
@@ -208,11 +208,21 @@ export const recurringSeries = sqliteTable(
     /** Post it by itself when due; off means it waits as "Due" for a tap. */
     autoPost: integer("auto_post", { mode: "boolean" }).notNull().default(false),
     pausedAt: integer("paused_at"),
+    /**
+     * Why the cron stopped posting it by itself (RECURRING_BLOCKED): its account or category is gone, or a post failed.
+     * Null when fine. Cleared when the series is edited, posted by a tap, or its account is restored.
+     */
+    blockedReason: text("blocked_reason", { enum: RECURRING_BLOCKED }),
+    /** Cron posts that failed in a row; the third blocks it as `failed`. A post, an edit or a tap resets it (ADR 0029). */
+    failCount: integer("fail_count").notNull().default(0),
     ...timestamps,
   },
   (t) => [
     index("recurring_user_due_idx").on(t.userId, t.deletedAt, t.nextDue),
-    index("recurring_auto_due_idx").on(t.nextDue).where(sql`auto_post = 1 and paused_at is null and deleted_at is null`),
+    // The cron's queue: due date order, blocked series left out until fixed.
+    index("recurring_auto_due_idx")
+      .on(t.nextDue, t.id)
+      .where(sql`auto_post = 1 and paused_at is null and deleted_at is null and blocked_reason is null`),
     check("recurring_amount_check", sql`${t.amount} > 0`),
     check("recurring_every_check", sql`${t.every} between 1 and 365`),
     check("recurring_next_due_check", sql`${t.nextDue} is null or ${t.nextDue} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`),

@@ -8,9 +8,13 @@ import '../../core/api/models.dart';
 import '../../core/api/uuid.dart';
 import '../../core/categories.dart';
 import '../../core/category_style.dart';
+import '../../core/offline/pending_writes.dart';
+import '../../core/offline/save_runner.dart';
 import '../../shared/haptics.dart';
 import '../../shared/premium.dart';
 import '../../shared/sheets.dart';
+import '../../shared/async_view.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import '../accounts/account_style.dart' show accountSwatches;
@@ -49,18 +53,27 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         ),
       ],
       children: [
-        switch (async) {
-          AsyncData(:final value) => _Lists(
+        AsyncView<List<Category>>(
+          value: async,
+          subject: 'your categories',
+          onRetry: () => ref.invalidate(categoriesProvider),
+          loading: const SkeletonRegion(
+            label: 'Loading categories',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SkeletonListRow(count: 5, trailing: false),
+                SizedBox(height: AppSpace.l),
+                SkeletonListRow(count: 2, trailing: false),
+              ],
+            ),
+          ),
+          data: (value) => _Lists(
             categories: value,
             showArchived: _showArchived,
             onToggleArchived: () => setState(() => _showArchived = !_showArchived),
           ),
-          AsyncError(:final error) => ErrorState(
-            message: error is ApiException ? error.plainMessage : "Couldn't load your categories.",
-            onRetry: () => ref.invalidate(categoriesProvider),
-          ),
-          _ => const Column(children: [Skeleton(height: 200), SizedBox(height: AppSpace.m), Skeleton(height: 120)]),
-        },
+        ),
         const SizedBox(height: AppSpace.l),
       ],
     );
@@ -140,6 +153,8 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
   String? _error;
   String _createId = newUuidV7();
   String? _lastFingerprint;
+  bool _slow = false;
+  SaveOffline<Object?>? _offline;
 
   bool get _busy => _phase != SubmitPhase.idle;
   bool get _editing => c != null;
@@ -173,30 +188,82 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
     setState(() => _error = null);
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  /// One write through the shared save helper (ticket 56): retries a weak connection with the same id, says "Weak
+  /// connection, still saving…", catches every error and always resets the button. A create or rename that cannot
+  /// reach the server can be kept for later ([queueable]).
+  Future<void> _run(Future<void> Function() action, {bool queueable = false}) async {
     setState(() {
       _phase = SubmitPhase.busy;
       _error = null;
+      _offline = null;
+      _slow = false;
     });
     try {
-      await action();
-      Haptics.success();
-      ref.invalidate(categoriesProvider);
+      final result = await ref.read(saveRunnerProvider).run<Object?>(
+        () async {
+          await action();
+          return null;
+        },
+        onSlow: () {
+          if (mounted) setState(() => _slow = true);
+        },
+      );
       if (!mounted) return;
-      SheetDiscardGuard.setDirty(context, false);
-      setState(() => _phase = SubmitPhase.done);
-      await Future<void>.delayed(doneHold(context));
-      if (mounted) Navigator.of(context).pop(true);
-    } on ApiException catch (e) {
-      Haptics.warn();
-      if (mounted) {
+      switch (result) {
+        case Saved<Object?>():
+          Haptics.success();
+          ref.invalidate(categoriesProvider);
+          SheetDiscardGuard.setDirty(context, false);
+          setState(() => _phase = SubmitPhase.done);
+          await Future<void>.delayed(doneHold(context));
+          if (mounted) Navigator.of(context).pop(true);
+        case SaveOffline<Object?>():
+          Haptics.warn();
+          setState(() {
+            if (queueable) {
+              _offline = result;
+            } else {
+              _error = "Couldn't reach the server. Check your connection and try again.";
+            }
+          });
+        case SaveConflict<Object?>():
+          Haptics.warn();
+          ref.invalidate(categoriesProvider);
+          setState(() => _error = 'Changed on another device. Close this and open it again to see the latest values.');
+        case SaveFailed<Object?>(:final error):
+          Haptics.warn();
+          setState(() {
+            final e = error is ApiException ? error : null;
+            // The API's own sentence for a name already used or the 200 category limit.
+            _error = e != null && e.status == 409 && e.message.isNotEmpty ? e.message : result.message;
+          });
+      }
+    } finally {
+      if (mounted && _phase == SubmitPhase.busy) {
         setState(() {
           _phase = SubmitPhase.idle;
-          // The API's own sentence for a name already used or the 200 category limit.
-          _error = e.status == 409 && e.message.isNotEmpty ? e.message : e.plainMessage;
+          _slow = false;
         });
       }
     }
+  }
+
+  Future<void> _queue() async {
+    final offline = _offline;
+    if (offline == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final name = _name.text.trim();
+    await ref.read(pendingWritesProvider.notifier).add(
+      kind: 'category',
+      label: _editing ? 'Changes to $name' : 'New category $name',
+      writes: offline.writes,
+    );
+    if (!mounted) return;
+    SheetDiscardGuard.setDirty(context, false);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text("Saved on this phone. It's sent when the connection is back.")));
+    Navigator.of(context).pop(false);
   }
 
   Future<void> _save() async {
@@ -212,7 +279,7 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
         Navigator.of(context).pop(false);
         return;
       }
-      await _run(() => api.update(c!.id, changes));
+      await _run(() => api.update(c!.id, changes, baseUpdatedAt: c!.updatedAt), queueable: true);
       return;
     }
     final f = '$_kind|$name|$_icon|$_color';
@@ -220,7 +287,7 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
       _lastFingerprint = f;
       _createId = newUuidV7();
     }
-    await _run(() => api.create(id: _createId, kind: _kind, name: name, icon: _icon, color: _color));
+    await _run(() => api.create(id: _createId, kind: _kind, name: name, icon: _icon, color: _color), queueable: true);
   }
 
   Widget _heading(String text) => Padding(
@@ -245,6 +312,13 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
             inSheet: true,
             actions: [
               if (_error != null) InlineMessage(warn: true, message: _error!),
+              if (_offline != null)
+                InlineMessage(
+                  key: const Key('saveOffline'),
+                  icon: Icons.cloud_off_outlined,
+                  message: "You're offline. What you typed is still here.",
+                  action: TextButton(onPressed: _queue, child: const Text('Save when connection is back')),
+                ),
               if (_archived)
                 SheetPrimaryButton(
                   label: 'Restore category',
@@ -254,8 +328,8 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
                 )
               else
                 SheetPrimaryButton(
-                  label: _editing ? 'Save changes' : 'Add category',
-                  busyLabel: 'Saving…',
+                  label: _offline != null ? 'Try again' : (_editing ? 'Save changes' : 'Add category'),
+                  busyLabel: _slow ? 'Weak connection, still saving…' : 'Saving…',
                   phase: _phase,
                   onPressed: canSave ? _save : null,
                 ),

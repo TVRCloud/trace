@@ -1,5 +1,7 @@
 package com.trace.app.capture
 
+import com.trace.app.pending.PendingScheduler
+import com.trace.app.pending.PendingStore
 import android.Manifest
 import android.app.Activity
 import android.content.ComponentName
@@ -81,6 +83,9 @@ class CaptureHostApiImpl(
         WidgetRefreshScheduler.onDisconnect(context)
         graph.repo.clearAll()
         graph.settings.reconnectNeeded = false
+        // Saves waiting for the connection belong to the session that ends (Dart wipes them too).
+        PendingScheduler.cancel(context)
+        PendingStore.get(context).clear()
     }
 
     override suspend fun credentialStatus(): CredentialStatus = withContext(Dispatchers.IO) {
@@ -95,7 +100,8 @@ class CaptureHostApiImpl(
     }
 
     override suspend fun authHeader(): AuthHeader? = withContext(Dispatchers.IO) {
-        graph.creds.get()?.let { AuthHeader(baseUrl = it.baseUrl, authorization = it.apiKey) }
+        // The token and, when kept, the session cache cookie (audit H3): one Cookie header value.
+        graph.creds.get()?.let { AuthHeader(baseUrl = it.baseUrl, authorization = graph.creds.cookieHeader() ?: it.apiKey) }
     }
 
     private fun smsGranted() =

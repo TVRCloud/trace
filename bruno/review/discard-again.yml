@@ -1,0 +1,28 @@
+info:
+  name: Discard it again
+  type: http
+  seq: 11
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/review/captures/{{captureId3}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200: removing it again is a success", function () {
+          expect(res.status).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Discard it again
+
+  The same `DELETE` again: 200, not 404 (ADR 0032).

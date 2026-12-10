@@ -1,4 +1,4 @@
-import { brandGradient, type ColorRoles, colors, fixed, fluidType, fonts, hero, motion, radii, rowColors, space, type } from "./index.ts";
+import { brandGradient, type ColorRoles, colors, fixed, fluidType, fonts, motion, radii, rowColors, space, type } from "./index.ts";
 
 // Builds tokens.css from the tokens: CSS variables for the web app. Light on
 // :root, dark under .dark (the web app toggles that class). Run
@@ -49,10 +49,6 @@ export function tokensCss(): string {
   const fixedVars = [
     ...Object.entries(fixed).map(([k, v]) => `  --t-fixed-${kebab(k)}: ${v};`),
     ...brandGradient.map((v, i) => `  --t-brand-${i + 1}: ${v};`),
-    `  --t-hero-from: ${hero.gradient[0]};`,
-    `  --t-hero-to: ${hero.gradient[1]};`,
-    `  --t-hero-ink: ${hero.ink};`,
-    `  --t-hero-ink2: ${hero.ink2};`,
     ...Object.entries(rowColors).map(([k, v]) => `  --t-row-${kebab(k)}: ${v};`),
     ...Object.entries(radii).map(([k, v]) => `  --t-radius-${kebab(k)}: ${rem(v)};`),
     ...Object.entries(space).map(([k, v]) => `  --t-space-${kebab(k)}: ${rem(v)};`),

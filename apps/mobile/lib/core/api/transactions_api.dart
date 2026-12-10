@@ -85,16 +85,28 @@ class TransactionsApi {
   }
 
   /// PATCH /api/transactions/{id} with only the fields that changed: type, amount, accountId, toAccountId,
-  /// categoryId, occurredAt, localDate, payee, note (the server checks the merged result).
+  /// categoryId, occurredAt, localDate, payee, note (the server checks the merged result). [baseUpdatedAt] is the
+  /// row's `updatedAt` when the edit was opened: a 409 `CONFLICT` with the current row answers a change made on
+  /// another device in between (ADR 0032).
   Future<LedgerTransaction> update(
     String id,
-    Map<String, Object?> changes,
-  ) async =>
-      _one(await _api.request('PATCH', '/api/transactions/$id', body: changes));
+    Map<String, Object?> changes, {
+    int? baseUpdatedAt,
+  }) async => _one(
+    await _api.request(
+      'PATCH',
+      '/api/transactions/$id',
+      body: changes,
+      headers: ReviewApi.baseHeaders(baseUpdatedAt),
+    ),
+  );
 
-  /// DELETE /api/transactions/{id}: a soft delete; [restore] undoes it.
-  Future<LedgerTransaction> delete(String id) async =>
-      _one(await _api.request('DELETE', '/api/transactions/$id'));
+  /// DELETE /api/transactions/{id}: a soft delete; [restore] undoes it. A repeated delete answers 204 with no body
+  /// (it is already gone): that is a success too, and answers null.
+  Future<LedgerTransaction?> delete(String id) async {
+    final data = await _api.request('DELETE', '/api/transactions/$id');
+    return data == null ? null : _one(data);
+  }
 
   /// POST /api/transactions/{id}/restore: Undo a delete.
   Future<LedgerTransaction> restore(String id) async => _one(

@@ -375,6 +375,7 @@ _Category _$CategoryFromJson(Map<String, dynamic> json) => _Category(
   color: json['color'] as String? ?? 'graphite',
   sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
   archivedAt: (json['archivedAt'] as num?)?.toInt(),
+  updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$CategoryToJson(_Category instance) => <String, dynamic>{
@@ -385,6 +386,7 @@ Map<String, dynamic> _$CategoryToJson(_Category instance) => <String, dynamic>{
   'color': instance.color,
   'sortOrder': instance.sortOrder,
   'archivedAt': instance.archivedAt,
+  'updatedAt': instance.updatedAt,
 };
 
 _Settings _$SettingsFromJson(Map<String, dynamic> json) => _Settings(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+
 import '../core/api/api_error.dart' show ApiException;
 import '../core/api/models.dart' show Category;
 import '../core/category_style.dart';
@@ -10,7 +12,9 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'haptics.dart';
 import 'liquid_glass.dart';
+import 'error_text.dart';
 import 'motion.dart';
+import 'skeleton.dart';
 
 /// Signed amount (tabular figures) with a spoken label for TalkBack:
 /// "Debit, 250 rupees, Swiggy". Direction is carried by the sign and the
@@ -844,24 +848,13 @@ class ListRow extends StatelessWidget {
   }
 }
 
-/// Loading placeholder block.
+/// Loading placeholder block, its own "Loading" node. Inside a [SkeletonRegion] use [SkeletonBox] instead.
 class Skeleton extends StatelessWidget {
   const Skeleton({super.key, required this.height, this.radius = AppRadii.row});
   final double height;
   final double radius;
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Loading',
-    child: Shimmer(
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: Color.alphaBlend(context.colors.card2, context.colors.bg),
-          borderRadius: BorderRadius.circular(radius),
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => SkeletonRegion(child: SkeletonBox(height: height, radius: radius));
 }
 
 /// Loading placeholder shaped like a list of transaction rows (avatar,
@@ -905,10 +898,7 @@ class SkeletonRows extends StatelessWidget {
       decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(AppRadii.row)),
       child: child,
     );
-    return Semantics(
-      label: 'Loading',
-      excludeSemantics: true,
-      child: Shimmer(
+    return SkeletonRegion(
         child: standalone
             ? Column(
                 children: [
@@ -928,7 +918,6 @@ class SkeletonRows extends StatelessWidget {
                   ],
                 ),
               ),
-      ),
     );
   }
 }
@@ -962,20 +951,192 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Error state with a Try again action.
-class ErrorState extends StatelessWidget {
-  const ErrorState({super.key, required this.message, required this.onRetry});
-  final String message;
-  final VoidCallback onRetry;
+/// The words for a failed load, by cause (`docs/guidelines/states.md`, Errors): what happened and what to do.
+({String title, String message}) errorCopy(Object? error, {String? subject, String? message}) {
+  final couldnt = subject == null ? "Couldn't load" : "Couldn't load $subject";
+  return switch (errorCauseOf(error)) {
+    ErrorCause.offline => (title: couldnt, message: 'Check your connection and try again.'),
+    ErrorCause.server => (
+      title: 'Something went wrong on our side',
+      message: 'Your data is safe. Try again in a minute.',
+    ),
+    ErrorCause.notFound => (title: "This isn't here any more", message: 'It may have moved or been deleted.'),
+    ErrorCause.other => (title: couldnt, message: message ?? errorText(error)),
+  };
+}
+
+/// "Reference 8f3a2c1d" in small secondary text with a copy button, so support can find the log line.
+class ErrorReference extends StatelessWidget {
+  const ErrorReference(this.reference, {super.key, this.center = true});
+  final String reference;
+  final bool center;
+
   @override
-  Widget build(BuildContext context) => message == ApiException.notConnectedMessage
-      ? const SizedBox.shrink() // no key (after Disconnect): nothing to retry, nothing to flash
-      : EmptyState(
-    icon: Icons.cloud_off_outlined,
-    title: "Couldn't load",
-    message: message,
-    action: OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
-  );
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: center ? MainAxisAlignment.center : MainAxisAlignment.start,
+      children: [
+        Flexible(child: SelectableText('Reference $reference', style: t.bodySmall)),
+        IconButton(
+          tooltip: 'Copy reference',
+          visualDensity: VisualDensity.compact,
+          iconSize: 18,
+          icon: Icon(Icons.copy_rounded, color: context.colors.ink2),
+          onPressed: () async {
+            final messenger = ScaffoldMessenger.maybeOf(context);
+            await Clipboard.setData(ClipboardData(text: reference));
+            messenger
+              ?..hideCurrentSnackBar()
+              ..showSnackBar(const SnackBar(content: Text('Reference copied')));
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// A page region that failed to load: an icon, a title and a line per cause (offline, server, not found, other),
+/// Retry, and the reference when there is one. Pass [error] for the copy by cause; [message] alone keeps the old
+/// single-line form. Shows nothing when there is simply no session (after Sign out). Announced when it appears.
+class ErrorState extends StatelessWidget {
+  const ErrorState({
+    super.key,
+    this.message,
+    this.error,
+    required this.onRetry,
+    this.subject,
+    this.reference,
+    this.action,
+  });
+
+  /// Overrides the line under the title for an error the copy by cause does not know.
+  final String? message;
+  final Object? error;
+  final VoidCallback? onRetry;
+
+  /// What failed to load, for the title: "your accounts" reads "Couldn't load your accounts".
+  final String? subject;
+
+  /// Shown under the button; [error]'s request id when null.
+  final String? reference;
+
+  /// A way out instead of Retry (a not-found page: "Back to cards").
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    if (message == ApiException.notConnectedMessage || isNotConnected(error)) {
+      return const SizedBox.shrink(); // no key (after Disconnect): nothing to retry, nothing to flash
+    }
+    final t = Theme.of(context).textTheme;
+    final copy = errorCopy(error, subject: subject, message: message);
+    final cause = errorCauseOf(error);
+    final ref = reference ?? errorReference(error);
+    final retry = onRetry == null || (cause == ErrorCause.notFound && action != null)
+        ? null
+        : OutlinedButton(onPressed: onRetry, child: const Text('Retry'));
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.xl, horizontal: AppSpace.l),
+        child: Column(
+          children: [
+            TileIcon(
+              switch (cause) {
+                ErrorCause.offline => Icons.cloud_off_outlined,
+                ErrorCause.notFound => Icons.search_off_rounded,
+                _ => Icons.error_outline_rounded,
+              },
+              size: 56,
+            ),
+            const SizedBox(height: AppSpace.m),
+            Semantics(header: true, child: Text(copy.title, style: t.titleMedium, textAlign: TextAlign.center)),
+            const SizedBox(height: AppSpace.xs),
+            Text(copy.message, style: t.bodyMedium, textAlign: TextAlign.center),
+            if (retry != null || action != null) ...[
+              const SizedBox(height: AppSpace.gutter),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpace.s,
+                runSpacing: AppSpace.s,
+                children: [?action, ?retry],
+              ),
+            ],
+            if (ref != null) ...[const SizedBox(height: AppSpace.s), ErrorReference(ref)],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The card-sized form of [ErrorState], for one part of a page that failed while the rest stands (a hero, a group of
+/// rows): an icon, a title and a line by cause, and Retry, in a quiet warning card.
+class InlineError extends StatelessWidget {
+  const InlineError({super.key, required this.error, required this.onRetry, this.subject, this.message});
+  final Object? error;
+  final VoidCallback? onRetry;
+  final String? subject;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isNotConnected(error)) return const SizedBox.shrink();
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final copy = errorCopy(error, subject: subject, message: message);
+    final ref = errorReference(error);
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.gutter, AppSpace.gutter, AppSpace.s),
+        decoration: BoxDecoration(color: c.warningSurface, borderRadius: BorderRadius.circular(AppRadii.md)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  errorCauseOf(error) == ErrorCause.offline ? Icons.cloud_off_outlined : Icons.error_outline_rounded,
+                  size: 20,
+                  color: c.onWarningSurface,
+                ),
+                const SizedBox(width: AppSpace.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(copy.title, style: t.titleSmall?.copyWith(color: c.onWarningSurface)),
+                      const SizedBox(height: 2),
+                      Text(copy.message, style: t.bodyMedium?.copyWith(color: c.onWarningSurface)),
+                      if (ref != null) ErrorReference(ref, center: false),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (onRetry != null)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: onRetry,
+                  style: TextButton.styleFrom(foregroundColor: c.onWarningSurface),
+                  child: const Text('Retry'),
+                ),
+              )
+            else
+              const SizedBox(height: AppSpace.s),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Tinted filter chip with a chevron, used to pick an account. Quiet by
@@ -1037,6 +1198,17 @@ class AccountPill extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Marks what sits on the hero card ([HeroCard] puts it there), so a control can pick the colours that read on that
+/// surface instead of the page's.
+class HeroSurfaceScope extends InheritedWidget {
+  const HeroSurfaceScope({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<HeroSurfaceScope>() != null;
+
+  @override
+  bool updateShouldNotify(HeroSurfaceScope old) => false;
 }
 
 /// iOS segmented control: capsule track, raised thumb on the selection.
@@ -1115,11 +1287,15 @@ class SegmentedPills<T> extends StatelessWidget {
       );
     }
 
+    // Dark on the hero card: the card tone almost matches the lifted hero surface, so the track sinks to the page tone
+    // (a recessed well) with the hero's hairline round it; the thumb then stands clear of it (test/contrast_test.dart).
+    final onHero = !light && HeroSurfaceScope.of(context);
     return Container(
       padding: const EdgeInsets.all(3),
       // Wrapped onto several lines at large text, a pill radius would make an oval: a card radius there.
       decoration: BoxDecoration(
-        color: light ? c.card2 : c.card,
+        color: light ? c.card2 : (onHero ? c.bg : c.card),
+        border: onHero ? Border.all(color: c.heroLine) : null,
         borderRadius: BorderRadius.circular(large ? AppRadii.lg : AppRadii.pill),
       ),
       child: large

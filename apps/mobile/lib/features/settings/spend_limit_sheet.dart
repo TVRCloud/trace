@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/api/api_error.dart';
 import '../../core/money.dart';
+import '../../core/offline/save_runner.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheet_kit.dart';
 import '../../shared/sheets.dart';
@@ -66,23 +67,19 @@ class _SpendLimitSheetState extends State<SpendLimitSheet> {
       _phase = SavePhase.busy;
       _error = null;
     });
-    try {
-      await widget.save(_empty ? null : _paise);
-    } on ApiException catch (e) {
+    // The shared save helper (ticket 56): retries a weak connection with the same value and catches every error,
+    // so the button never stays spinning.
+    final result = await SaveRunner().run<void>(() => widget.save(_empty ? null : _paise));
+    if (result is! Saved<void>) {
       if (mounted) {
         Haptics.warn();
         setState(() {
           _phase = SavePhase.idle;
-          _error = e.plainMessage;
-        });
-      }
-      return;
-    } catch (_) {
-      if (mounted) {
-        Haptics.warn();
-        setState(() {
-          _phase = SavePhase.idle;
-          _error = "Couldn't save. Try again.";
+          _error = switch (result) {
+            SaveFailed<void>(:final error) => error is ApiException ? error.plainMessage : "Couldn't save. Try again.",
+            SaveOffline<void>() => "Couldn't reach the server. Check your connection and try again.",
+            _ => "Couldn't save. Try again.",
+          };
         });
       }
       return;
