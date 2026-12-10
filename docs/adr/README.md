@@ -34,3 +34,6 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0026 | [The Android app is Flutter, not Expo](0026-flutter-android-app.md) | Accepted |
 | 0027 | [Messages kept on the phone: Review preview and unmatched log](0027-messages-kept-on-the-phone.md) | Accepted |
 | 0028 | [Credit lines: cards that share one limit](0028-credit-lines.md) | Accepted |
+| 0029 | [Recurring bills, weekly review and spend limits](0029-recurring-weekly-review-limits.md) | Accepted |
+| 0030 | [Log the format of messages no parser could use](0030-capture-formats.md) | Accepted |
+| 0031 | [Deleting your account: immediate and permanent](0031-delete-account.md) | Accepted |

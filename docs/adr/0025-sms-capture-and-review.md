@@ -1,6 +1,6 @@
 # 0025. SMS and notification capture, and the Review inbox
 
-- Status: Accepted (the capture code now lives in the Flutter app's Kotlin, [ADR 0026](0026-flutter-android-app.md); the Expo module and JavaScript parse described here were removed. The server contract is unchanged)
+- Status: Accepted (the capture code now lives in the Flutter app's Kotlin, [ADR 0026](0026-flutter-android-app.md); the Expo module and JavaScript parse described here were removed. The server contract is unchanged; amended by [0030](0030-capture-formats.md): a masked message format is logged for messages that go to Review)
 - Date: 2026-11-29
 
 ## Context

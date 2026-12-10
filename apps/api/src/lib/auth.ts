@@ -3,8 +3,9 @@ import { newId } from "@trace/shared";
 import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { createAuthMiddleware } from "better-auth/api";
-import { eq } from "drizzle-orm";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { count, eq } from "drizzle-orm";
+import { DELETE_ACCOUNT_ERROR, deleteRequestProblem, wouldOrphanAdmins } from "./account-deletion";
 import { createDb } from "./db";
 import { emailCheck } from "./email-check";
 import { setRequestUser } from "./telemetry/request-context";
@@ -36,7 +37,21 @@ function buildAuth(env: Bindings) {
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
     // The role lives on the user (ADR 0020). input: false: no client can set
     // it through sign-up or update-user; only the database (admin:grant) can.
-    user: { additionalFields: { role: { type: "string", defaultValue: "user", input: false } } },
+    user: {
+      additionalFields: { role: { type: "string", defaultValue: "user", input: false } },
+      // Immediate, permanent delete (issue #43, ADR 0031). Every table that holds
+      // a person's data has user_id ON DELETE CASCADE, so removing the user row
+      // removes it all (account-deletion.d1.test.ts proves it on a real D1).
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (user) => {
+          const admins = await db.select({ n: count() }).from(schema.user).where(eq(schema.user.role, "admin")).get();
+          // Read the role from the database, not from the session copy.
+          const row = await db.select({ role: schema.user.role }).from(schema.user).where(eq(schema.user.id, user.id)).get();
+          if (wouldOrphanAdmins(row?.role, admins?.n ?? 0)) throw new APIError("FORBIDDEN", DELETE_ACCOUNT_ERROR.ONLY_ADMIN);
+        },
+      },
+    },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 10,
@@ -56,6 +71,8 @@ function buildAuth(env: Bindings) {
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // Deleting an account always needs the password (fresh re-authentication).
+        if (deleteRequestProblem(ctx.path, ctx.body)) throw new APIError("BAD_REQUEST", DELETE_ACCOUNT_ERROR.PASSWORD_REQUIRED);
         const forced = forceRevokeOtherSessions(ctx.path, ctx.body);
         if (forced) return { context: { ...ctx, ...forced } };
       }),
@@ -90,7 +107,12 @@ function buildAuth(env: Bindings) {
     },
     // The auth object is built per request (D1 is only bound inside a request),
     // so in-memory rate limits would reset every time. Keep them in D1.
-    rateLimit: { enabled: true, storage: "database" },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      // Re-authentication guess protection: the password is checked on this route.
+      customRules: { "/delete-user": { window: 60, max: 5 } },
+    },
     advanced: {
       database: { generateId: () => newId() },
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },

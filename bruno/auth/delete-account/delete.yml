@@ -1,0 +1,52 @@
+info:
+  name: Delete account
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/delete-user"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      { "password": "throwaway-password-1" }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200: deleted", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.success).to.equal(true);
+        });
+        test("the session cookies are cleared", function () {
+          const cookies = [].concat(res.headers["set-cookie"] || []).join("\n");
+          expect(cookies).to.include("session_token");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Delete account
+
+  `POST /api/auth/delete-user` with `{ "password": "..." }` (Better Auth, enabled
+  in `apps/api/src/lib/auth.ts`). Immediate and permanent, no grace period:
+
+  - Removes the person's accounts, transactions, budgets, recurring bills,
+    captures, categories, rules, credit lines and settings, and their sessions
+    (every table has `user_id` ON DELETE CASCADE).
+  - Keeps the anonymous `capture_formats` rows (no user link, ADR 0030) and the
+    admin log, whose actor is set to null.
+  - Refused with 403 `ONLY_ADMIN` when this is the only admin; make someone
+    else an admin first.
+  - Needs the password: 400 `PASSWORD_REQUIRED` / `INVALID_PASSWORD`.
+  - Origin must match the app, like every other auth write.
+  - Logged as the audit event `auth.account_delete`.

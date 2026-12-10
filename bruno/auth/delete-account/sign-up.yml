@@ -1,0 +1,43 @@
+info:
+  name: Sign up a throwaway account
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/sign-up/email"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Delete Me",
+        "email": "{{deleteEmail}}",
+        "password": "throwaway-password-1"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("deleteEmail", "delete-" + require("crypto").randomBytes(6).toString("hex") + "@example.com");
+    - type: tests
+      code: |-
+        test("creates the account and signs in", function () {
+          expect(res.status).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Sign up a throwaway account
+
+  Makes `delete-<random>@example.com` so the delete steps never touch the
+  real test account. The next requests use this session.

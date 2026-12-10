@@ -1,0 +1,37 @@
+info:
+  name: Delete account (signed out)
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/delete-user"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      { "password": "anything-at-all-1" }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("401 UNAUTHORIZED without a session", function () {
+          expect(res.status).to.equal(401);
+          expect(res.body.code).to.equal("UNAUTHORIZED");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Delete account (signed out)
+
+  Deleting needs a session and the password. The signed-in cases are in
+  `auth/delete-account/`.

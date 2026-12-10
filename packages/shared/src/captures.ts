@@ -54,6 +54,14 @@ export const captureItemSchema = z.object({
   /** The person's day when it was received (or happened). */
   localDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   parse: parsed,
+  /**
+   * The phone's masked template of a message it could not use (ADR 0030), sent
+   * for the Review queue only: letters and words kept, every digit run replaced
+   * by `9`, an amount like `Rs 1,234.50` replaced by `{amt}`, nothing else of
+   * the message. Never the raw text. The server masks it again and stores it
+   * with no link to the person; it is read to improve the parsers.
+   */
+  format: z.string().max(400).nullable().optional(),
 });
 export type CaptureItem = z.infer<typeof captureItemSchema>;
 

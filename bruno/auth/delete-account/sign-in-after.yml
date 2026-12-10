@@ -1,0 +1,40 @@
+info:
+  name: Sign in after deletion
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/sign-in/email"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{deleteEmail}}",
+        "password": "throwaway-password-1"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("401: the account is gone", function () {
+          expect(res.status).to.equal(401);
+          expect(res.body.code).to.equal("INVALID_EMAIL_OR_PASSWORD");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Sign in after deletion
+
+  The deleted email no longer signs in. (Sign-in is rate limited to 3 per 10
+  seconds per IP.)

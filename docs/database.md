@@ -14,7 +14,7 @@ These come from the ADRs in [adr/](adr/). Each table follows them unless it says
 | Money as integer minor units | `INTEGER`, paise for INR. Never `REAL` | No float rounding errors | [0003](adr/0003-money-integer-minor-units.md) |
 | Timestamps as integer ms | `created_at`, `updated_at`: Unix ms, UTC | Cheap to compare and index, same on phone and server | [0004](adr/0004-sync-columns-and-soft-delete.md) |
 | Soft delete | `deleted_at INTEGER NULL`. A delete sets it; rows are never removed by the app | The phone must learn about deletes during sync | [0004](adr/0004-sync-columns-and-soft-delete.md) |
-| Owned by a user | `user_id TEXT NOT NULL` → `user.id`, `ON DELETE CASCADE` | Every query is scoped by user; deleting an account removes its data | |
+| Owned by a user | `user_id TEXT NOT NULL` → `user.id`, `ON DELETE CASCADE` | Every query is scoped by user; deleting an account removes its data in one statement (`schema-cascade.test.ts` fails if a table lacks it) | [0031](adr/0031-delete-account.md) |
 | Indexes start with `user_id` | Composite indexes lead with `user_id` | All reads are per user | |
 | snake_case columns | Drizzle maps them to camelCase in TypeScript | SQL convention | |
 | Calendar days as text | `YYYY-MM-DD`, in the user's time zone | A day doesn't move when the user travels; month and day grouping is a plain index range | [0005](adr/0005-derived-balances-and-local-date.md) |
@@ -230,6 +230,14 @@ See [features.md](features.md) for the phase each one belongs to. In short:
 ### `captures` (ADR 0025)
 
 A captured bank message's parsed fields; never the raw text, which stays on the phone. Unique `(user_id, content_hash)` drops duplicates. `status`: `pending` (waiting in Review, with a `reason`), `resolved` (a transaction exists: `transaction_id`), `discarded`. Columns: channel, sender, package_name, content_hash, received_at, local_date, parser_id, parser_version, confidence, type, amount (minor units), currency, last4, instrument, merchant, ref, bank_name, balance, reason, account_id (matched by digits), transaction_id, status, created_at, updated_at. Index `(user_id, status, received_at)`.
+
+### `capture_formats` (ADR 0030)
+
+What the parsers could not read: an anonymised template of each message shape that went to Review, counted. **No `user_id`, on purpose**: it cannot be traced to a person and survives account deletion. `id` is the SHA-256 hex of `sender|format` (primary key). Columns: sender (bank sender id or app package), channel, parser_id, parser_version, reason, format (masked: words kept, digits as 9, amounts as `{amt}`, 400 characters at most), count, first_seen_at, last_seen_at. Index on `count`. Stops taking new formats at 5000 rows. Migration 0011. Read: `select reason,sender,format,count from capture_formats order by count desc limit 50`.
+
+### Deleting an account (ADR 0031)
+
+`delete from user where id = ?` removes the person's rows from every table with a `user_id` (all cascade). `admin_audit.actor_id` and `app_config.updated_by` are set to null; `capture_formats` has no user link and stays.
 
 ### `category_rules`
 

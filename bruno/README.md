@@ -33,7 +33,8 @@ bruno/
 ├── .env.sample             Variable names for bruno/.env
 ├── system/                 health, OpenAPI document, unknown route
 ├── auth/                   Better Auth endpoints, in run order (seq)
-│   └── errors/             error cases: wrong password, invalid input, foreign origin, signed out
+│   ├── errors/             error cases: wrong password, invalid input, foreign origin, signed out
+│   └── delete-account/     sign up a throwaway account, delete it (run last; replaces your session)
 ├── config/, admin/, app/   app controls, the admin area, in-app updates
 ├── accounts/               list, add, change, archive, reorder, net worth, delete
 │   └── errors/             invalid input, not found, foreign origin, signed out

@@ -1,6 +1,6 @@
 # 0027. Messages kept on the phone: Review preview and unmatched log
 
-- Status: Accepted
+- Status: Accepted (amended by [0030](0030-capture-formats.md): a masked message format is logged for messages that go to Review)
 - Date: 2026-11-30
 
 ## Context

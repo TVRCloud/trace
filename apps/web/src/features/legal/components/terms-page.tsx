@@ -50,7 +50,7 @@ export function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Ending">
-        <p>You can stop using Trace and ask us to delete your account at any time. We may suspend an account that breaks these terms or harms the service.</p>
+        <p>You can stop using Trace and delete your account yourself at any time in Settings. Deleting is immediate and permanent: your data cannot be restored. We may suspend an account that breaks these terms or harms the service.</p>
       </LegalSection>
 
       <LegalSection title="Changes to these terms">

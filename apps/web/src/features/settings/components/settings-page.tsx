@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
 import type { ThemeChoice } from "@/lib/theme-store";
 import { cn } from "@/lib/utils";
+import { DeleteAccountSection } from "./delete-account-section";
 import { PreferencesSection } from "./preferences-section";
 import { SpendLimitsSection } from "./spend-limits-section";
 
@@ -17,7 +18,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "dark", label: "Dark", icon: Moon },
 ];
 
-/** Settings (the mobile app's Profile): who's signed in, currency and region, appearance, a link to the admin area (admins only), sign out. */
+/** Settings (the mobile app's Profile): who's signed in, currency and region, appearance, a link to the admin area (admins only), sign out, delete account. */
 export function SettingsPage() {
   const { user, signOut, signingOut } = useShell();
   const { choice, setTheme } = useTheme();
@@ -85,6 +86,7 @@ export function SettingsPage() {
             <LogOut /> Sign out
           </Button>
         </div>
+        <DeleteAccountSection />
       </div>
     </>
   );
