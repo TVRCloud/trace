@@ -166,4 +166,12 @@ class AuthApi {
   /// Ends the session on the server. A failure is ignored by the caller: the phone forgets the cookie either way.
   Future<void> signOut(String cookie) async =>
       _throwIfFailed(await _post('/sign-out', const {}, cookie: cookie));
+
+  /// Deletes the account and everything in it on the server (Better Auth `delete-user`, password checked there).
+  /// Throws [ApiException] on a wrong password, a refusal (for example the only admin) or no network; nothing is
+  /// deleted then. [cookie] is used for this one request and never kept or logged.
+  Future<void> deleteAccount(String cookie, String password) async =>
+      _throwIfFailed(
+        await _post('/delete-user', {'password': password}, cookie: cookie),
+      );
 }
