@@ -17,7 +17,7 @@
     "db:generate": "drizzle-kit generate",
     "admin:grant": "sh scripts/set-role.sh admin",
     "admin:revoke": "sh scripts/set-role.sh user",
-    "db:migrate:local": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler d1 migrations apply trace-db --local",
+    "db:migrate:local": "CI=true XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler d1 migrations apply trace-db --local",
     "db:migrate:remote": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler d1 migrations apply trace-db --remote",
     "typecheck": "tsc"
   },
