@@ -19,7 +19,8 @@ export function PendingWrites({ entries, onFix }: { entries: OutboxEntry[]; onFi
           {entry.status === "failed" ? (
             <button type="button" onClick={() => onFix(entry)} className="min-w-0 flex-1 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
               <span className="block truncate text-body font-medium">{entry.label}</span>
-              <span className="block truncate text-footnote text-expense">Couldn't save, tap to fix</span>
+              {/* One that failed with a row it needs says which, so they're fixed together. */}
+              <span className="block truncate text-footnote text-expense">{entry.blockedBy && entry.error ? entry.error : "Couldn't save, tap to fix"}</span>
             </button>
           ) : (
             <span className="min-w-0 flex-1">

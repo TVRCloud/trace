@@ -39,6 +39,8 @@ export type OutboxEntry = {
   status: "pending" | "sending" | "failed";
   /** Why it failed, in plain words, when status is "failed". */
   error?: string;
+  /** The failed entry (key) this one failed with: it needs a row that couldn't be saved. */
+  blockedBy?: string;
 };
 
 /** Every string value in a request body, one level deep (ids it points at). */
@@ -57,27 +59,95 @@ export function dependenciesOf(entries: OutboxEntry[], input: unknown, entityId:
     .map((e) => e.key);
 }
 
+/** The entity an entry's kind is about: "transaction", "account", "settings". */
+function entityOf(kind: OutboxKind): string {
+  return kind.split(".")[0] ?? kind;
+}
+
 /**
  * Adds a write. A second write to the same row while the first still waits
  * folds into it (an edit of a queued create changes the create), so the list
- * never sends stale values after fresh ones.
+ * never sends stale values after fresh ones. An entry being sent right now is
+ * never changed: its request is already on the wire and it leaves the list by
+ * key when it lands, so the new write is queued after it instead.
  */
 export function addEntry(entries: OutboxEntry[], entry: OutboxEntry): OutboxEntry[] {
-  const same = entry.entityId === null
-    ? entries.find((e) => e.kind === entry.kind && e.userId === entry.userId)
-    : entries.find((e) => e.entityId === entry.entityId && e.kind.split(".")[0] === entry.kind.split(".")[0] && e.status !== "sending");
-  if (!same) return [...entries, entry];
+  const same = entries.find(
+    (e) =>
+      e.status !== "sending" &&
+      e.userId === entry.userId &&
+      entityOf(e.kind) === entityOf(entry.kind) &&
+      (entry.entityId === null ? e.entityId === null : e.entityId === entry.entityId),
+  );
+  if (!same) {
+    // An edit of a row whose create is on its way waits for that create (ADR 0032, item 5).
+    const creates = entry.entityId === null
+      ? []
+      : entries.filter((e) => e.entityId === entry.entityId && e.kind.endsWith(".create") && entityOf(e.kind) === entityOf(entry.kind)).map((e) => e.key);
+    return [...entries, { ...entry, dependsOn: [...new Set([...entry.dependsOn, ...creates])] }];
+  }
   const merged: OutboxEntry = {
     ...same,
     // The first write's kind stays: an edit folded into a queued create is still a create.
     input: { ...(same.input as object), ...(entry.input as object) },
+    // The new write's base: a conflicted edit made again from the latest row must not keep the stale one.
+    base: entry.base,
     label: entry.label,
     draft: entry.draft,
     dependsOn: [...new Set([...same.dependsOn, ...entry.dependsOn])],
     status: "pending",
     error: undefined,
+    blockedBy: undefined,
   };
-  return entries.map((e) => (e.key === same.key ? merged : e));
+  return releaseDependents(entries.map((e) => (e.key === same.key ? merged : e)), same.key);
+}
+
+/** Entries that failed only because `key` failed go back to waiting (it was fixed and queued again). */
+function releaseDependents(entries: OutboxEntry[], key: string): OutboxEntry[] {
+  const freed = new Set([key]);
+  let list = entries;
+  for (let changed = true; changed; ) {
+    changed = false;
+    list = list.map((e) => {
+      if (e.status !== "failed" || !e.blockedBy || !freed.has(e.blockedBy)) return e;
+      changed = true;
+      freed.add(e.key);
+      return { ...e, status: "pending", error: undefined, blockedBy: undefined };
+    });
+  }
+  return list;
+}
+
+/**
+ * Fails every waiting entry that needs a failed one (a payment on a new
+ * account that couldn't be saved), so they're fixed together instead of
+ * waiting forever (ADR 0032, item 5; Android does the same).
+ */
+export function failDependents(entries: OutboxEntry[]): OutboxEntry[] {
+  let list = entries;
+  for (let changed = true; changed; ) {
+    changed = false;
+    const failed = new Map(list.filter((e) => e.status === "failed").map((e) => [e.key, e]));
+    list = list.map((e) => {
+      if (e.status !== "pending") return e;
+      const broken = e.dependsOn.map((k) => failed.get(k)).find((d) => d !== undefined);
+      if (!broken) return e;
+      changed = true;
+      return { ...e, status: "failed", error: `Couldn't save: it needs "${broken.label}", which couldn't be saved.`, blockedBy: broken.key };
+    });
+  }
+  return list;
+}
+
+/**
+ * Whether a failed send is final (the entry shows "Couldn't save, tap to
+ * fix"). Only a 4xx is: the API said no to this request. A lost connection,
+ * a 408, a 429 or a 5xx can pass, so the entry keeps waiting; a 401 means the
+ * person left the sign-in dialog, and the save goes once they're back.
+ */
+export function isFinalFailure({ network, status }: { network: boolean; status: number }): boolean {
+  if (network || status === 401 || status === 408 || status === 429) return false;
+  return status >= 400 && status < 500;
 }
 
 /**

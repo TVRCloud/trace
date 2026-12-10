@@ -3,22 +3,40 @@ import { useSyncExternalStore } from "react";
 import { newId } from "@trace/shared/id";
 import { ApiError, describeError } from "./api-error";
 import { isReachable, subscribeConnection } from "./connection";
-import { type OutboxEntry, type OutboxKind, addEntry, dependenciesOf, nextToSend, parseEntries } from "./outbox-queue";
+import { deviceOwner, onOwnerChange } from "./device-owner";
+import { type OutboxEntry, type OutboxKind, addEntry, dependenciesOf, failDependents, isFinalFailure, nextToSend, parseEntries } from "./outbox-queue";
 import { OUTBOX_REFRESH, sendEntry } from "./outbox-senders";
+import { outboxRetryDelay } from "./retry";
 
 // Saves waiting for the connection (issue #56, "Save when connection is
 // back"). The list lives in this browser's localStorage so it survives a
 // reload; every read and write is guarded because storage can be blocked or
-// full. Sign-out clears it, so nothing of one account lingers for the next.
+// full. The list is kept per person ("trace.outbox.v2.<userId>") and only
+// while someone is signed in: sign-out, a session that ran out and another
+// person signing in clear it (device-owner.ts), so nothing of one account
+// lingers for the next.
 
-const STORAGE_KEY = "trace.outbox.v1";
+const STORAGE_PREFIX = "trace.outbox.v2.";
+
+/** The storage key of `owner`'s list; null when nobody is signed in. */
+function storageKey(owner: string | null): string | null {
+  return owner ? STORAGE_PREFIX + owner : null;
+}
 
 let entries: OutboxEntry[] = load();
 const listeners = new Set<() => void>();
 
+// Signed in as someone else, or the session ended: the stored list was wiped; show the new owner's.
+onOwnerChange(() => {
+  resetHold();
+  set(load(), false);
+});
+
 function load(): OutboxEntry[] {
+  const key = storageKey(deviceOwner());
+  if (!key) return [];
   try {
-    return parseEntries(localStorage.getItem(STORAGE_KEY));
+    return parseEntries(localStorage.getItem(key));
   } catch {
     // Storage blocked (private window, policy): the list only lives in memory.
     return [];
@@ -26,9 +44,14 @@ function load(): OutboxEntry[] {
 }
 
 function persist() {
+  const key = storageKey(deviceOwner());
+  // Nobody signed in: the list stays in this tab's memory only.
+  if (!key) return;
   try {
-    if (entries.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-    else localStorage.removeItem(STORAGE_KEY);
+    // Only the owner's entries are stored under the owner's key.
+    const mine = entries.filter((e) => e.userId === deviceOwner());
+    if (mine.length) localStorage.setItem(key, JSON.stringify(mine));
+    else localStorage.removeItem(key);
   } catch {
     // Storage full or blocked: the list still works for this tab.
   }
@@ -73,7 +96,7 @@ export function enqueue(write: { kind: OutboxKind; entityId: string | null; inpu
     status: "pending",
     dependsOn: dependenciesOf(entries, write.input, write.entityId),
   };
-  set(addEntry(entries, entry));
+  set(failDependents(addEntry(entries, entry)));
 }
 
 /** Takes an entry off the list (sent from its form, or discarded). */
@@ -83,15 +106,39 @@ export function removeEntry(key: string) {
 
 /** Empties the list (sign-out). */
 export function clearOutbox() {
+  resetHold();
   set([]);
 }
 
 let flushing = false;
 
-/** Sends what waits, oldest first, one at a time; stops at the first lost connection. */
+// After a 429 or a 5xx the list waits before sending again (Retry-After or backoff), whatever triggers a flush.
+let holdUntil = 0;
+let holdTimer: ReturnType<typeof setTimeout> | undefined;
+let serverFailures = 0;
+
+function holdFor(ms: number) {
+  holdUntil = Date.now() + ms;
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => void flushOutbox(), ms);
+}
+
+function resetHold() {
+  holdUntil = 0;
+  serverFailures = 0;
+  clearTimeout(holdTimer);
+  holdTimer = undefined;
+}
+
+/**
+ * Sends what waits, oldest first, one at a time. Stops at the first lost
+ * connection (sent again on reconnect), 429 or 5xx (sent again after
+ * Retry-After or a backoff). Only another 4xx fails an entry, and the entries
+ * that need it fail with it.
+ */
 export async function flushOutbox() {
   const userId = currentUserId();
-  if (flushing || !client || !userId || !navigator.onLine) return;
+  if (flushing || !client || !userId || !navigator.onLine || Date.now() < holdUntil) return;
   flushing = true;
   try {
     for (let entry = nextToSend(entries, userId); entry; entry = nextToSend(entries, userId)) {
@@ -99,14 +146,20 @@ export async function flushOutbox() {
       set(entries.map((e) => (e.key === current.key ? { ...e, status: "sending" } : e)));
       try {
         await sendEntry(current);
+        serverFailures = 0;
         set(entries.filter((e) => e.key !== current.key));
         for (const key of OUTBOX_REFRESH[current.kind]) void client.invalidateQueries({ queryKey: [...key] });
       } catch (error) {
-        if (error instanceof ApiError && error.network) {
+        if (error instanceof ApiError && !isFinalFailure(error)) {
           set(entries.map((e) => (e.key === current.key ? { ...e, status: "pending" } : e)));
+          if (error.status === 429 || error.status >= 500) {
+            serverFailures += 1;
+            holdFor(outboxRetryDelay(serverFailures, error.status === 429 ? error.retryAfterSeconds : null));
+          }
           return;
         }
-        set(entries.map((e) => (e.key === current.key ? { ...e, status: "failed", error: describeError(error, "save this") } : e)));
+        // A 4xx (or a bug): this entry needs the person, and so does everything waiting on it.
+        set(failDependents(entries.map((e) => (e.key === current.key ? { ...e, status: "failed", error: describeError(error, "save this") } : e))));
       }
     }
   } finally {
@@ -126,7 +179,7 @@ export function startOutbox(queryClient: QueryClient): () => void {
   document.addEventListener("visibilitychange", onVisible);
   // Another tab changed the list.
   const onStorage = (e: StorageEvent) => {
-    if (e.key === STORAGE_KEY) set(load(), false);
+    if (e.key !== null && e.key === storageKey(deviceOwner())) set(load(), false);
   };
   window.addEventListener("storage", onStorage);
   // Reachable again (a request or the health check answered): send what waits and reload what failed.
@@ -141,6 +194,7 @@ export function startOutbox(queryClient: QueryClient): () => void {
   });
   flush();
   return () => {
+    resetHold();
     stopConnection();
     window.removeEventListener("online", flush);
     window.removeEventListener("focus", flush);

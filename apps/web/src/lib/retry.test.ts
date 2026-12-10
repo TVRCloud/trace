@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WRITE_BUDGET_MS, WRITE_RETRIES, backoffDelay, rateLimitDelay, shouldRetryWrite } from "./retry";
+import { OUTBOX_MAX_WAIT_MS, WRITE_BUDGET_MS, WRITE_RETRIES, backoffDelay, outboxRetryDelay, rateLimitDelay, shouldRetryWrite } from "./retry";
 
 describe("backoffDelay", () => {
   it("doubles from one second", () => {
@@ -46,5 +46,20 @@ describe("shouldRetryWrite", () => {
     expect(shouldRetryWrite({ ...base, network: false, status: 500 })).toBe(false);
     expect(shouldRetryWrite({ ...base, network: false, status: 429 })).toBe(true);
     expect(shouldRetryWrite({ ...base, network: false, status: 429, attempt: 1 })).toBe(false);
+  });
+});
+
+describe("outboxRetryDelay", () => {
+  it("honours Retry-After, at least a second and at most five minutes", () => {
+    expect(outboxRetryDelay(1, 30)).toBe(30_000);
+    expect(outboxRetryDelay(1, 0)).toBe(1000);
+    expect(outboxRetryDelay(1, 3600)).toBe(OUTBOX_MAX_WAIT_MS);
+  });
+
+  it("backs off from five seconds when the server sent no wait", () => {
+    expect(outboxRetryDelay(1, null, 0.5)).toBe(5000);
+    expect(outboxRetryDelay(2, null, 0.5)).toBe(10_000);
+    expect(outboxRetryDelay(3, null, 0)).toBe(10_000);
+    expect(outboxRetryDelay(20, null, 0.5)).toBe(OUTBOX_MAX_WAIT_MS);
   });
 });

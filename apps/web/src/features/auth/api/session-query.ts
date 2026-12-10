@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { CLIENT_HEADER, formatClient } from "@trace/shared/telemetry";
 import type { authClient } from "@/lib/auth-client";
+import { claimDevice } from "@/lib/device-owner";
 
 // The session lives in TanStack Query so route guards (beforeLoad) and
 // components read the same cached value. The API answers from its signed
@@ -21,7 +22,10 @@ export const sessionQuery = queryOptions({
       headers: { [CLIENT_HEADER]: formatClient("web", __APP_RELEASE__) },
     });
     if (!res.ok) throw new Error(`Session check failed (${res.status})`);
-    return (await res.json()) as Session | null;
+    const session = (await res.json()) as Session | null;
+    // Waiting saves and drafts belong to this person only: nobody signed in, or someone else, wipes them.
+    claimDevice(session?.user.id ?? null);
+    return session;
   },
   staleTime: 60_000,
   retry: false,

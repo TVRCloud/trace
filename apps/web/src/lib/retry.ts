@@ -46,3 +46,17 @@ export function shouldRetryWrite({ attempt, elapsedMs, network, status, online }
   if (network) return online;
   return status === 429 && attempt < 1;
 }
+
+/** The longest the pending-saves list waits before trying the server again. */
+export const OUTBOX_MAX_WAIT_MS = 5 * 60_000;
+
+/**
+ * How long the pending-saves list waits after a 429 or a 5xx before sending
+ * again. A 429's Retry-After is honoured as sent (at least 1 s); otherwise
+ * 5 s, 10 s, 20 s… by `failures` in a row, with ±50% jitter. Capped at 5 minutes.
+ */
+export function outboxRetryDelay(failures: number, retryAfterSeconds: number | null, random: number = Math.random()): number {
+  if (retryAfterSeconds !== null) return Math.min(OUTBOX_MAX_WAIT_MS, Math.max(1000, retryAfterSeconds * 1000));
+  const base = 5000 * 2 ** Math.max(0, failures - 1);
+  return Math.min(OUTBOX_MAX_WAIT_MS, Math.round(base * (0.5 + random)));
+}
