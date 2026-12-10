@@ -72,6 +72,7 @@ class PendingWrite {
     PendingStatus? status,
     String? error,
     Map<String, Object?>? current,
+    List<String>? dependsOn,
   }) => PendingWrite(
     id: id,
     kind: kind,
@@ -79,7 +80,7 @@ class PendingWrite {
     writes: writes,
     createdAt: createdAt,
     entityId: entityId,
-    dependsOn: dependsOn,
+    dependsOn: dependsOn ?? this.dependsOn,
     sent: sent ?? this.sent,
     status: status ?? this.status,
     error: error ?? this.error,
@@ -162,6 +163,16 @@ Set<String> _mentions(List<RecordedWrite> writes) {
   return out;
 }
 
+/// The rows in [others] that [writes] names and that are still waiting to be made.
+List<String> _dependsOn(List<RecordedWrite> writes, Iterable<PendingWrite> others) {
+  final named = _mentions(writes);
+  return [
+    for (final other in others)
+      if (other.entityId != null && named.contains(other.entityId))
+        other.entityId!,
+  ];
+}
+
 /// What sending one entry came to.
 enum _Sent { done, failed, stop }
 
@@ -172,6 +183,14 @@ enum _Sent { done, failed, stop }
 class PendingWrites extends Notifier<List<PendingWrite>> {
   bool _flushing = false;
   Future<void>? _loading;
+
+  /// True once the stored list was read (or found missing, or wiped) in this run. Until then the file on the phone
+  /// may hold saves this run has not seen, so nothing here ever writes or clears it.
+  bool _loaded = false;
+
+  /// Ids of entries added while the stored list could not be read: kept in memory only, merged behind the stored
+  /// ones (and written) once a read succeeds.
+  final Set<String> _unsaved = {};
   Timer? _probe;
   int _probeStep = 0;
 
@@ -196,32 +215,64 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
 
   OfflineNative get _native => ref.read(offlineNativeProvider);
 
-  /// Reads the list from the phone (once per app run; [force] reads again, after the background job ran).
+  /// False while a save made in this run is only in memory: the stored list could not be read yet, so it was not
+  /// written (a read is tried again before every add, send and probe). An app kill now loses that save.
+  bool get keptOnPhone => _loaded && _unsaved.isEmpty;
+
+  /// Reads the list from the phone (once per app run; [force] reads again, after the background job ran). A read
+  /// that fails is tried again by the next call.
   Future<void> load({bool force = false}) {
     if (force || _loading == null) _loading = _load(force);
     return _loading!;
   }
 
   Future<void> _load(bool force) async {
+    final String? raw;
     try {
-      final raw = await _native.loadPending();
-      if (!ref.mounted) return;
-      if (raw == null || raw.isEmpty) {
-        if (force) state = const [];
-        return;
-      }
-      final j = jsonDecode(raw);
-      final items = j is Map ? j['items'] : null;
-      state = [
-        for (final i in (items as List? ?? const []))
-          if (i is Map) PendingWrite.fromJson(i.cast<String, Object?>()),
-      ];
+      raw = await _native.loadPending();
     } on Object {
-      // Damaged or unreadable (key gone): nothing to send.
+      // Not readable right now (a channel or Keystore hiccup, an IO error): the file is kept as it is, and never
+      // overwritten until a read succeeds (`_persist`). The next load() tries again.
+      _loading = null;
+      return;
     }
+    if (!ref.mounted) return;
+    var stored = const <PendingWrite>[];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final j = jsonDecode(raw);
+        final items = j is Map ? j['items'] : null;
+        stored = [
+          for (final i in (items as List? ?? const []))
+            if (i is Map) PendingWrite.fromJson(i.cast<String, Object?>()),
+        ];
+      } on Object {
+        // Decrypted but not a list this app can read: nothing to send. Native already removes a file it cannot
+        // decrypt for good (`PendingStore.load`).
+      }
+    }
+    final wasLoaded = _loaded;
+    _loaded = true;
+    if (!wasLoaded && _unsaved.isNotEmpty) {
+      // Saves added while the read failed go behind the stored ones (oldest first), with their dependencies
+      // worked out again against the stored rows.
+      final storedIds = {for (final i in stored) i.id};
+      final merged = [...stored];
+      for (final i in state) {
+        if (!_unsaved.contains(i.id) || storedIds.contains(i.id)) continue;
+        merged.add(i.copyWith(dependsOn: {...i.dependsOn, ..._dependsOn(i.writes, merged)}.toList()));
+      }
+      state = merged;
+      await _persist();
+      return;
+    }
+    if (stored.isNotEmpty || force) state = stored;
   }
 
+  /// Writes the list to the phone. Never while the stored list is unread: that would replace saves still waiting
+  /// in the file with only what this run holds.
   Future<void> _persist() async {
+    if (!_loaded) return;
     try {
       if (state.isEmpty) {
         await _native.clearPending();
@@ -235,6 +286,7 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
         );
         if (state.any((i) => !i.failed)) await _native.schedulePending();
       }
+      _unsaved.clear();
     } on Object {
       // Storage unavailable: the list still lives in memory for this run.
     }
@@ -248,7 +300,8 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
     Map<String, Object?>? draft,
   }) async {
     await load();
-    final named = _mentions(writes);
+    // One more try: a failed start-up read must not decide where this save goes.
+    if (!_loaded) await load();
     final entity = entityIdOf(writes);
     final item = PendingWrite(
       id: newUuidV7(),
@@ -257,14 +310,12 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
       writes: writes,
       createdAt: DateTime.now().millisecondsSinceEpoch,
       entityId: entity,
-      dependsOn: [
-        for (final other in state)
-          if (other.entityId != null && named.contains(other.entityId))
-            other.entityId!,
-      ],
+      dependsOn: _dependsOn(writes, state),
       draft: draft,
     );
     state = [...state, item];
+    // Still unread: kept in memory only (never written over the stored list) and merged in by the next good read.
+    if (!_loaded) _unsaved.add(item.id);
     await _persist();
     _scheduleProbe();
     return item;
@@ -293,6 +344,10 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
   Future<void> wipe() async {
     _probe?.cancel();
     state = const [];
+    _unsaved.clear();
+    // The old account's stored list is never read back into this run, and the next save may replace it.
+    _loaded = true;
+    _loading = Future.value();
     try {
       await _native.clearPending();
       await _native.cancelPending();

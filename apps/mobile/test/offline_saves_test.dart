@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -457,6 +458,53 @@ void main() {
       expect(c2.read(pendingWritesProvider), isEmpty);
     });
 
+    test('a failed start-up read never overwrites the stored list; the new save joins it once a read works', () async {
+      final offline = _FlakyOfflineNative();
+      // A list from an earlier run, with a row the new save names.
+      final first = container(offline, ScriptAdapter([DioExceptionType.connectionError]));
+      await first.read(pendingWritesProvider.notifier).add(kind: 'account', label: 'Old account', writes: [create('/api/accounts', {'id': 'acc-1'})]);
+      final stored = offline.pending;
+      expect(stored, isNotNull);
+
+      // New run: every read fails (a channel or Keystore hiccup).
+      offline.failLoads = 1 << 30;
+      final c = container(offline, ScriptAdapter([DioExceptionType.connectionError]));
+      final pending = c.read(pendingWritesProvider.notifier);
+      final t = await pending.add(kind: 'transaction', label: 'New', writes: [create('/api/transactions', {'id': 'txn-1', 'accountId': 'acc-1'})]);
+      expect(offline.pending, stored, reason: 'the file is not replaced with only the new save');
+      expect(offline.saves, 1, reason: 'nothing written while unread');
+      expect(pending.keptOnPhone, isFalse);
+      expect([for (final i in c.read(pendingWritesProvider)) i.label], ['New']);
+
+      // The read works again: stored first, the new save behind it, its dependency found, all written.
+      offline.failLoads = 0;
+      await pending.load();
+      final items = c.read(pendingWritesProvider);
+      expect([for (final i in items) i.label], ['Old account', 'New']);
+      expect(items.last.id, t.id);
+      expect(items.last.dependsOn, ['acc-1']);
+      expect(pending.keptOnPhone, isTrue);
+      final c2 = container(offline, ScriptAdapter([DioExceptionType.connectionError]));
+      await c2.read(pendingWritesProvider.notifier).load();
+      expect([for (final i in c2.read(pendingWritesProvider)) i.label], ['Old account', 'New']);
+    });
+
+    test('add tries the read again first, so one transient failure loses nothing', () async {
+      final offline = _FlakyOfflineNative();
+      final first = container(offline, ScriptAdapter([DioExceptionType.connectionError]));
+      await first.read(pendingWritesProvider.notifier).add(kind: 'account', label: 'Old', writes: [create('/api/accounts', {'id': 'acc-1'})]);
+      offline.failLoads = 1; // only the start-up read fails
+      final c = container(offline, ScriptAdapter([DioExceptionType.connectionError]));
+      final pending = c.read(pendingWritesProvider.notifier);
+      await pending.load();
+      expect(c.read(pendingWritesProvider), isEmpty);
+      await pending.add(kind: 'transaction', label: 'New', writes: [create('/api/transactions', {'id': 'txn-1'})]);
+      expect(pending.keptOnPhone, isTrue);
+      final c2 = container(offline, ScriptAdapter([DioExceptionType.connectionError]));
+      await c2.read(pendingWritesProvider.notifier).load();
+      expect([for (final i in c2.read(pendingWritesProvider)) i.label], ['Old', 'New']);
+    });
+
     test('sign-out wipes the list', () async {
       final offline = MemoryOfflineNative();
       final c = container(offline, ScriptAdapter([DioExceptionType.connectionError]));
@@ -598,5 +646,26 @@ class _SameUserAuth extends AuthApi {
       user: const SignedInUser(id: 'u1', name: 'Amegh', email: 'a@example.com', role: 'user'),
       cookie: 'better-auth.session_token=new',
     );
+  }
+}
+
+/// Memory storage whose next [failLoads] reads throw, as the channel does when the Keystore or the file is busy.
+class _FlakyOfflineNative extends MemoryOfflineNative {
+  int failLoads = 0;
+  int saves = 0;
+
+  @override
+  Future<String?> loadPending() async {
+    if (failLoads > 0) {
+      failLoads--;
+      throw PlatformException(code: 'offline_failed', message: 'Offline storage failed');
+    }
+    return super.loadPending();
+  }
+
+  @override
+  Future<void> savePending(String json) async {
+    saves++;
+    return super.savePending(json);
   }
 }

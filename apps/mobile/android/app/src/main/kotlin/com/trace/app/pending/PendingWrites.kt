@@ -1,7 +1,6 @@
 package com.trace.app.pending
 
 import android.content.Context
-import android.util.Base64
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -18,40 +17,102 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.KeyStore
+import java.util.Base64
 import java.util.concurrent.TimeUnit
+import javax.crypto.AEADBadTagException
+
+/** The cipher the list file is sealed with, behind an interface so the file rules run in plain JVM tests. */
+interface PendingCipher {
+    /** True when the key the file was sealed with still exists. Must never make one. */
+    fun hasKey(): Boolean
+    fun encrypt(plain: String): ByteArray
+    fun decrypt(blob: ByteArray): String
+}
+
+/** The Keystore key `pending_writes_key`: non-exportable AES-GCM ([KeystoreTextCipher]). */
+class KeystorePendingCipher(private val alias: String = "pending_writes_key") : PendingCipher {
+    private val cipher = KeystoreTextCipher(alias)
+    override fun hasKey(): Boolean = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.containsAlias(alias)
+    override fun encrypt(plain: String): ByteArray = cipher.encrypt(plain)
+    override fun decrypt(blob: ByteArray): String = cipher.decrypt(blob)
+}
 
 /**
- * The pending writes list (ticket 56): one file in no-backup app storage, AES-GCM with its own non-exportable
- * Keystore key, never plain text. Written by the app (`OfflineChannel`) and by [PendingWritesWorker]; the lease
- * keeps the two from sending at the same moment. A damaged file or a lost key reads as an empty list.
+ * The list file itself: base64 of IV + AES-GCM text, written through a temp file. Pure JVM (tested in
+ * `PendingFileTest`). [load] deletes the file only when it can never be read again: its key is gone (the Keystore
+ * was reset, the app data was restored elsewhere), the text is not base64 or too short, or the GCM tag fails on the
+ * key that exists. Any other failure (an IO error, a Keystore that is busy or locked) throws and keeps the file, so
+ * the caller tries again later and the waiting saves are not lost.
  */
-class PendingStore private constructor(context: Context) {
-    private val file = File(context.noBackupFilesDir, "pending_writes.bin")
-    private val cipher = KeystoreTextCipher("pending_writes_key")
-    private val meta = context.getSharedPreferences("pending_writes_meta", Context.MODE_PRIVATE)
-    private val lock = Any()
-
-    fun load(): String? = synchronized(lock) {
+class PendingFile(private val file: File, private val cipher: PendingCipher) {
+    fun load(): String? {
         if (!file.exists()) return null
-        try {
-            cipher.decrypt(Base64.decode(file.readText(), Base64.NO_WRAP))
-        } catch (_: Exception) {
-            file.delete()
-            null
+        val text = file.readText() // IOException: thrown, file kept
+        val blob = try {
+            Base64.getDecoder().decode(text.trim())
+        } catch (_: IllegalArgumentException) {
+            return damaged()
+        }
+        if (blob.size <= GCM_IV_BYTES) return damaged()
+        // Checked first: decrypting with no key would make a new key and then fail the tag, which reads as damage.
+        if (!cipher.hasKey()) return damaged()
+        return try {
+            cipher.decrypt(blob)
+        } catch (e: Exception) {
+            if (e.isBadTag()) damaged() else throw e
         }
     }
 
-    fun save(json: String) = synchronized(lock) {
+    fun save(json: String) {
         val tmp = File(file.parentFile, "${file.name}.tmp")
-        tmp.writeText(Base64.encodeToString(cipher.encrypt(json), Base64.NO_WRAP))
+        tmp.writeText(Base64.getEncoder().encodeToString(cipher.encrypt(json)))
         if (!tmp.renameTo(file)) {
             tmp.delete()
             throw IOException("could not store")
         }
     }
 
-    fun clear() = synchronized(lock) {
+    fun delete() {
         file.delete()
+    }
+
+    private fun damaged(): String? {
+        file.delete()
+        return null
+    }
+
+    private fun Throwable.isBadTag(): Boolean {
+        var e: Throwable? = this
+        while (e != null) {
+            if (e is AEADBadTagException) return true
+            e = e.cause
+        }
+        return false
+    }
+
+    private companion object {
+        const val GCM_IV_BYTES = 12
+    }
+}
+
+/**
+ * The pending writes list (ticket 56): one file in no-backup app storage, AES-GCM with its own non-exportable
+ * Keystore key, never plain text. Written by the app (`OfflineChannel`) and by [PendingWritesWorker]; the lease
+ * keeps the two from sending at the same moment. A file that can never be read again (key gone, damaged) reads as
+ * an empty list and is removed; any other read failure throws, so Dart and the job try again and keep the file.
+ */
+class PendingStore private constructor(context: Context) {
+    private val list = PendingFile(File(context.noBackupFilesDir, "pending_writes.bin"), KeystorePendingCipher())
+    private val meta = context.getSharedPreferences("pending_writes_meta", Context.MODE_PRIVATE)
+    private val lock = Any()
+
+    fun load(): String? = synchronized(lock) { list.load() }
+
+    fun save(json: String) = synchronized(lock) { list.save(json) }
+
+    fun clear() = synchronized(lock) {
+        list.delete()
         meta.edit().clear().apply()
     }
 
