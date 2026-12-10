@@ -113,6 +113,8 @@ function isSensitiveKey(key: string): boolean {
 
 /** Masks sensitive values in text. */
 export function redactText(text: string): string {
+  // drizzle's DrizzleQueryError message is "Failed query: <sql>\nparams: <values>": the values are a person's data.
+  text = text.replace(/\nparams:[^\n]*/g, "\nparams: [redacted]");
   return SENSITIVE_PATTERNS.reduce((out, [pattern, label]) => out.replace(pattern, label), text);
 }
 

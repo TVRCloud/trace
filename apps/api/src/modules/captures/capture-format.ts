@@ -6,14 +6,17 @@
 export const FORMAT_MAX = 400;
 /** Stop adding new formats past this many rows (D1 free tier is small); known ones still count. */
 export const FORMAT_ROWS_MAX = 5000;
+/** At most this many outlines are recorded from one sync request, so one account cannot fill the table. */
+export const FORMATS_PER_REQUEST = 5;
 
 const EMAIL = /[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]+/g;
 // UPI ids (name@bank) have no dot after the @.
 const UPI = /[A-Za-z0-9._-]{2,}@[A-Za-z]{2,}/g;
 const URL = /(?:https?:\/\/|www\.)[^\s]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/[^\s]*/gi;
 // +91 98765 43210, 098765-43210 and the like: a run of 10 or more digits with spaces or dashes between.
-const PHONE = /\+?\d[\d\s-]{8,}\d/g;
-const DIGITS = /\d+/g;
+const PHONE = /\+?\p{Nd}[\p{Nd}\s-]{8,}\p{Nd}/gu;
+// Digits of any script (Devanagari, full width), not only 0-9.
+const DIGITS = /\p{Nd}+/gu;
 
 // Words a bank message is built from. Any other word (a person's or shop's name,
 // a note someone typed) becomes {w}, so names never reach the table or the logs.

@@ -10,14 +10,15 @@ type Level = "debug" | "info" | "warn" | "error";
  * can't end up in the logs. `event` is a fixed dotted name, e.g.
  * "auth.sign_in", "http.request", "job.failed".
  */
-export function log(level: Level, event: string, fields: Record<string, unknown> = {}) {
+export function log(level: Level, event: string, fields: Record<string, unknown> = {}, opts: { anonymous?: boolean } = {}) {
   const ctx = currentContext();
   const line = {
     level,
     event,
     ts: Date.now(),
     requestId: ctx?.requestId,
-    userId: ctx?.userId,
+    // anonymous: a line that must not be tied to a person (ADR 0030).
+    userId: opts.anonymous ? undefined : ctx?.userId,
     platform: ctx?.platform,
     version: ctx?.version,
     ...(redact(fields) as Record<string, unknown>),

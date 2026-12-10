@@ -5,7 +5,7 @@ import { newId } from "@trace/shared/id";
 import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
 import { log } from "../../lib/telemetry/log";
-import { FORMAT_ROWS_MAX, formatId, sanitizeFormat, sanitizeSender } from "./capture-format";
+import { FORMATS_PER_REQUEST, FORMAT_ROWS_MAX, formatId, sanitizeFormat, sanitizeSender } from "./capture-format";
 import { matchAccount, matchRule, uniqueByHash } from "./captures.utils";
 
 // Capture ingest (ADR 0025): one batch from the phone, one D1 batch of reads
@@ -166,19 +166,20 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
  */
 async function recordFormats(d1: D1Database, unmatched: { item: CaptureItem; reason: CaptureReason }[]) {
   const seen = new Map<string, typeof captureFormats.$inferInsert & { hits: number }>();
-  for (const { item, reason } of unmatched) {
+  // Day precision, so a row's times cannot be matched to one person's request in the logs.
+  const today = Math.floor(Date.now() / 86_400_000) * 86_400_000;
+  for (const { item, reason } of unmatched.slice(0, FORMATS_PER_REQUEST)) {
     const format = sanitizeFormat(item.format);
     if (!format) continue;
     const sender = sanitizeSender(item.sender, item.packageName);
     const { parserId, parserVersion } = item.parse;
     // The outline itself stays out of the logs (Workers Logs keep more than we need); it is read from capture_formats.
-    log("info", "capture.unmatched", { reason, sender, parserId, parserVersion });
+    log("info", "capture.unmatched", { reason, sender, parserId, parserVersion }, { anonymous: true });
     const id = await formatId(sender, format);
     const row = seen.get(id);
     if (row) row.hits += 1;
     else {
-      const now = Date.now();
-      seen.set(id, { id, sender, channel: item.channel, parserId, parserVersion, reason, format, firstSeenAt: now, lastSeenAt: now, hits: 1 });
+      seen.set(id, { id, sender, channel: item.channel, parserId, parserVersion, reason, format, firstSeenAt: today, lastSeenAt: today, hits: 1 });
     }
   }
   if (!seen.size) return;
