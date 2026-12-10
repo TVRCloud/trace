@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/api/api_error.dart';
 import '../../core/api/models.dart' show Category;
 import '../../core/api/weekly_review_api.dart';
 import '../../core/categories.dart';
@@ -12,6 +11,8 @@ import '../../core/providers.dart';
 import '../../core/weekly_review.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/async_view.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -57,7 +58,7 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
   /// A day in the shown week; null is the current week.
   String? _week;
 
-  void _go(String from) => setState(() => _week = from);
+  void _go(String? from) => setState(() => _week = from);
 
   Future<void> _refresh() async {
     ref.invalidate(weeklyReviewProvider(_week));
@@ -68,6 +69,18 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
     }
   }
 
+  /// The shown week moved by [weeks] (-1 or 1) from [from], a day in it. Forward never passes the current week:
+  /// a day on or after today means "this week" (null).
+  void _step(String from, int weeks) {
+    final next = shiftWeek(from, weeks);
+    _go(weeks > 0 && next.compareTo(_today()) >= 0 ? null : next);
+  }
+
+  static String _today() {
+    final n = DateTime.now();
+    return '${n.year.toString().padLeft(4, '0')}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final review = ref.watch(weeklyReviewProvider(_week));
@@ -75,37 +88,33 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
     final categories =
         ref.watch(categoriesProvider).value ?? const <Category>[];
     final r = review.value;
+    // While a week loads or fails the arrows still work, from the day asked for (today for this week).
+    final at = r?.from ?? _week ?? _today();
+    final running = r?.running ?? _week == null;
     return DetailScaffold(
       title: 'Weekly review',
       onRefresh: _refresh,
       children: [
         _WeekBar(
-          label: r == null ? null : weekRangeLabel(r.from, r.to),
-          onPrevious: r == null ? null : () => _go(shiftWeek(r.from, -1)),
-          onNext: r == null || r.running
-              ? null
-              : () => _go(shiftWeek(r.from, 1)),
+          label: r != null
+              ? weekRangeLabel(r.from, r.to)
+              : (_week == null ? 'This week' : 'Week of ${DateFormat('d MMM').format(DateTime.parse(_week!))}'),
+          onPrevious: () => _step(at, -1),
+          onNext: running ? null : () => _step(at, 1),
         ),
         const SizedBox(height: AppSpace.m),
-        switch (review) {
-          AsyncData(:final value) => _Body(
+        AsyncView<WeeklyReview>(
+          value: review,
+          subject: 'this week',
+          loading: const _Loading(),
+          onRetry: () => ref.invalidate(weeklyReviewProvider(_week)),
+          data: (value) => _Body(
             review: value,
             hidden: hidden,
             categories: categories,
+            onEarlier: () => _step(value.from, -1),
           ),
-          AsyncError(:final error) => InlineMessage(
-            message: error is ApiException
-                ? error.userMessage
-                : "Couldn't load this week.",
-            icon: Icons.cloud_off_outlined,
-            warn: true,
-            action: TextButton(
-              onPressed: () => ref.invalidate(weeklyReviewProvider(_week)),
-              child: const Text('Try again'),
-            ),
-          ),
-          _ => const _Loading(),
-        },
+        ),
       ],
     );
   }
@@ -157,15 +166,18 @@ class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
-  Widget build(BuildContext context) => const Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Skeleton(height: 168, radius: AppRadii.xl),
-      SizedBox(height: AppSpace.m),
-      Skeleton(height: 140, radius: AppRadii.lg),
-      SizedBox(height: AppSpace.m),
-      SkeletonRows(count: 3),
-    ],
+  Widget build(BuildContext context) => const SkeletonRegion(
+    label: 'Loading this week',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SkeletonHero(height: 168),
+        SizedBox(height: AppSpace.l),
+        SkeletonListRow(count: 3, trailing: false),
+        SizedBox(height: AppSpace.l),
+        SkeletonListRow(count: 3),
+      ],
+    ),
   );
 }
 
@@ -174,10 +186,14 @@ class _Body extends StatelessWidget {
     required this.review,
     required this.hidden,
     required this.categories,
+    required this.onEarlier,
   });
   final WeeklyReview review;
   final bool hidden;
   final List<Category> categories;
+
+  /// Goes one week back (the empty state's way out).
+  final VoidCallback onEarlier;
 
   String _money(int p) => hidden ? hiddenMoney() : formatLimit(p);
 
@@ -200,6 +216,10 @@ class _Body extends StatelessWidget {
           message: r.running
               ? 'Payments you add or capture show up here.'
               : 'No payments or income in this week.',
+          // A past week with nothing in it: the way out is the week before it (states.md, "Nothing in this period").
+          action: r.running
+              ? null
+              : OutlinedButton(onPressed: onEarlier, child: const Text('Go to the week before')),
         ),
       );
     }

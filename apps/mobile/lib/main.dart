@@ -24,11 +24,14 @@ import 'core/version.dart';
 import 'core/providers.dart';
 import 'core/realtime/realtime_dispatcher.dart';
 import 'features/onboarding/onboarding_store.dart';
+import 'shared/screen_error.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // First, so an error while the app starts is reported too (release builds only).
   await initTelemetry();
+  // A widget that throws while it builds shows the crash screen (Retry, Go home, a reference), not a red or grey box.
+  installCrashBoundary();
   final caps = PlatformCapabilities.forPlatform(defaultTargetPlatform);
   final native = PigeonCaptureNative();
   // Read the saved home data now so the first frame can show it; runs

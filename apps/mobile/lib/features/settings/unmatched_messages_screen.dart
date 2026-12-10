@@ -63,7 +63,11 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
     final items = log.value ?? const <KeptMessage>[];
     return DetailScaffold(
       title: 'Unmatched messages',
-      onRefresh: () async => ref.invalidate(unmatchedMessagesProvider),
+      // Awaited, so the pull spinner stays until the log is read again (a failure shows below, not here).
+      onRefresh: () async {
+        ref.invalidate(unmatchedMessagesProvider);
+        await ref.read(unmatchedMessagesProvider.future).then<void>((_) {}, onError: (_) {});
+      },
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.m),
@@ -74,34 +78,55 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
           ),
         ),
         switch (log) {
-          AsyncData() when items.isEmpty => const EmptyState(
+          _ when log.hasValue && items.isEmpty => const EmptyState(
             icon: Icons.mark_email_read_outlined,
             title: 'Nothing unmatched',
             message: 'Every message Trace has read so far matched a format.',
           ),
-          AsyncData() => Column(
+          _ when log.hasValue => Column(
             children: [
               GroupedSection(header: '${items.length} ${items.length == 1 ? 'message' : 'messages'}', children: [for (final m in items) _Row(m)]),
               const SizedBox(height: AppSpace.m),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(onPressed: () => _share(context, items), icon: const Icon(Icons.ios_share_rounded), label: const Text('Share masked copy')),
-                    ),
-                    const SizedBox(width: AppSpace.s),
-                    OutlinedButton(onPressed: () => _clear(context, ref), child: const Text('Clear')),
-                  ],
-                ),
+                // Side by side; stacked full width at large text so neither label is cut.
+                child: MediaQuery.textScalerOf(context).scale(1) > 1.3
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FilledButton.icon(onPressed: () => _share(context, items), icon: const Icon(Icons.ios_share_rounded), label: const Text('Share masked copy')),
+                          const SizedBox(height: AppSpace.s),
+                          OutlinedButton(onPressed: () => _clear(context, ref), child: const Text('Clear')),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(onPressed: () => _share(context, items), icon: const Icon(Icons.ios_share_rounded), label: const Text('Share masked copy')),
+                          ),
+                          const SizedBox(width: AppSpace.s),
+                          OutlinedButton(onPressed: () => _clear(context, ref), child: const Text('Clear')),
+                        ],
+                      ),
               ),
             ],
           ),
           AsyncError() => Padding(
             padding: const EdgeInsets.all(AppSpace.gutter),
-            child: InlineMessage(message: "Couldn't read the log. Pull down to try again.", icon: Icons.error_outline, warn: true),
+            child: InlineMessage(
+              message: "Couldn't read the log on this phone.",
+              icon: Icons.error_outline,
+              warn: true,
+              action: TextButton(
+                onPressed: () => ref.invalidate(unmatchedMessagesProvider),
+                child: const Text('Retry'),
+              ),
+            ),
           ),
-          _ => const Padding(padding: EdgeInsets.all(AppSpace.xl), child: Center(child: CircularProgressIndicator())),
+          _ => const Padding(
+            padding: EdgeInsets.all(AppSpace.xl),
+            child: Center(child: CircularProgressIndicator(semanticsLabel: 'Loading unmatched messages')),
+          ),
         },
       ],
     );
@@ -121,9 +146,12 @@ class _Row extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          // Wraps the time under the sender at large text instead of overflowing.
+          Wrap(
+            spacing: AppSpace.s,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(child: Text(m.sender, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Text(m.sender, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
               Text(when, style: t.bodySmall),
             ],
           ),

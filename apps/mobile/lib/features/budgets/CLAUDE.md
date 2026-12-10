@@ -15,6 +15,7 @@ Purpose: monthly budgets by category on the phone: a month ring with the money l
 - Realtime: `budgets` and `transactions` events invalidate `budgetsProvider` (`realtime_dispatcher.dart`).
 
 ## Rules and gotchas
+- The month is an `AsyncView`: a reload keeps the budgets, a failed one adds the stale line; an older server still shows "Update the server" (the `error` builder); any other failure is `ErrorState` by cause with Retry.
 - Amounts are paise. `amount` is what the person set; `carried` is last month's unspent amount when rollover is on; `limit` is the two added, and the bar and "left" use it. The server works `spent` out per category for the month.
 - A budget belongs to a category id (an expense category) and a month (`YYYY-MM`). `Budget.category` is the name looked up from `/api/categories`, empty when unknown.
 - Level: over when spent is above the limit, near at or above `alertPercent` (50 to 100), paused when not `active`. Every state has words as well as colour.
@@ -28,10 +29,13 @@ Purpose: monthly budgets by category on the phone: a month ring with the money l
 - Deleting a budget is undoable instead of confirmed: Undo creates it again with its own id (`BudgetsApi.restore`), which brings back its limit, alert level, rollover and paused state in one call. The Undo callback holds the API, the `ProviderContainer` and the messenger, not the sheet, because the sheet is gone by then.
 - Picking a tile moves focus to the amount when it is empty. Tiles for categories that already have a budget are not shown, and there is no free text: a budget needs one of the person's existing expense categories.
 - Budget totals on Overview come from `GET /api/overview` (`budgets`), not from this list.
+- (Ticket 56) `budget_sheet.dart` saves and deletes through `SaveRunner` (`_write`): retries with the same id, "Weak connection, still saving…", every error caught; a create or edit offline can wait in the pending list; a repeated delete counts as done; an edit sends `X-Base-Updated-At` (`Budget.updatedAt`); a 409 without `current` (a budget that exists) keeps the server's own reason.
 
 ## Tests
 - `test/budgets_test.dart` (levels, API calls and keys, old server, screen states at 1x and 2x text in both themes, swipe, buzz, pace, sheet validation and saving, colour contrast), `test/realtime_test.dart`, `test/plan_test.dart`.
 - `docs/qa-matrix.md` rows 86 and 90.
 
 ## Last changed
+Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032);
+States audit (`AsyncView` for the month, Retry);
 Trace budgets (`/api/budgets`, category ids, restore by id); ticket 89 (Budgets redesign); ticket 92 (sheets redesign); ticket 39 (Budgets).

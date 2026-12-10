@@ -128,11 +128,14 @@ class AccountsApi {
   }
 
   /// PATCH /api/accounts/{id} with only what changed (name, openingBalance, color, card, matchDigits, archived).
-  Future<Account> update(String id, Map<String, Object?> changes) async {
+  /// [baseUpdatedAt]: the account's `updatedAt` when the edit was opened (409 `CONFLICT` with `current` when it
+  /// changed on another device since; ADR 0032).
+  Future<Account> update(String id, Map<String, Object?> changes, {int? baseUpdatedAt}) async {
     final data = await _api.request(
       'PATCH',
       '/api/accounts/$id',
       body: changes,
+      headers: ReviewApi.baseHeaders(baseUpdatedAt),
     );
     return _one(data);
   }

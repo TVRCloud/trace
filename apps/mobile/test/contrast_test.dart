@@ -72,6 +72,16 @@ void main() {
     });
   }
 
+  // The Week / Month switch on the dark hero: its track sinks to the page tone (a recessed well), so it reads as a
+  // control on the lifted surface and the thumb stands clear of it. The card tone it used before was 1.04:1 against
+  // the hero top, which made the track vanish.
+  test('dark: the segmented track on the hero is a visible step and the thumb clears it', () {
+    final c = AppColors.dark;
+    expect(contrast(c.bg, c.heroSurface), greaterThanOrEqualTo(1.15));
+    expect(contrast(c.card, c.heroSurface), lessThan(1.1));
+    expect(contrast(AppFixed.segmentThumbDark, c.bg), greaterThanOrEqualTo(1.5));
+  });
+
   test('dark: primary on card still meets 3:1', () {
     expect(contrast(AppColors.dark.primary, AppColors.dark.card), greaterThanOrEqualTo(3));
   });

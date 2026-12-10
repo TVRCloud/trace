@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/accounts.dart';
-import '../../core/api/api_error.dart';
 import '../../core/credit_cards.dart';
 import '../../core/money.dart';
 import '../../core/providers.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/async_view.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -37,25 +39,33 @@ class CardDetailScreen extends ConsumerWidget {
       await ref.read(creditSummaryProvider.future).then<void>((_) {}).catchError((_) {});
     }
 
-    final Widget body;
-    if (card == null && summary.isLoading && !summary.hasError) {
-      body = const Skeleton(height: 220, radius: AppRadii.xl);
-    } else if (card == null) {
-      body = summary.hasError
-          ? ErrorState(
-              message: summary.error is ApiException
-                  ? (summary.error! as ApiException).plainMessage
-                  : "Couldn't load this card.",
-              onRetry: refresh,
-            )
-          : const EmptyState(
+    final body = AsyncView<CreditSummary>(
+      value: summary,
+      subject: 'this card',
+      onRetry: () => ref.invalidate(managedAccountsProvider),
+      loading: const SkeletonRegion(
+        label: 'Loading card',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SkeletonBox(height: 220, radius: AppRadii.xl),
+            SizedBox(height: AppSpace.l),
+            SkeletonListRow(count: 3, trailing: false),
+          ],
+        ),
+      ),
+      data: (_) => card == null
+          ? EmptyState(
               icon: LucideIcons.creditCard,
               title: 'Card not found',
-              message: 'It may have been archived or removed. Pull back to the list.',
-            );
-    } else {
-      body = _Loaded(card: card, hidden: hidden);
-    }
+              message: 'It may have been archived or removed.',
+              action: OutlinedButton(
+                onPressed: () => context.canPop() ? context.pop() : context.go('/plan/credit-cards'),
+                child: const Text('Back to cards'),
+              ),
+            )
+          : _Loaded(card: card, hidden: hidden),
+    );
     return DetailScaffold(
       title: card?.name ?? 'Credit card',
       onRefresh: refresh,

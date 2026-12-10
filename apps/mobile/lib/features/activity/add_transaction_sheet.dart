@@ -14,6 +14,9 @@ import '../../core/categories.dart';
 import '../../core/home.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
+import '../../core/offline/drafts.dart';
+import '../../core/offline/pending_writes.dart';
+import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
 import '../../shared/account_picker.dart';
 import '../../shared/haptics.dart';
@@ -26,11 +29,14 @@ import 'txn_sheet_parts.dart';
 
 /// What was added, so the caller can say so in a toast. The id lets the toast offer Undo (a delete).
 class AddedTransaction {
-  const AddedTransaction({required this.id, required this.amount, required this.type, this.toName});
+  const AddedTransaction({required this.id, required this.amount, required this.type, this.toName, this.queued = false});
   final String id;
   final int amount;
   final String type;
   final String? toName;
+
+  /// Kept on the phone to send when the connection is back ("Save when connection is back"): no Undo yet.
+  final bool queued;
 
   bool get isTransfer => type == 'transfer';
 }
@@ -38,16 +44,32 @@ class AddedTransaction {
 /// Opens the add form. [kind] opens it on `expense`, `income` or `transfer`;
 /// [fromAccountId] preselects the account money leaves (or the account of a
 /// debit or credit). Returns what was added, or null when cancelled.
-Future<AddedTransaction?> showAddTransaction(BuildContext context, {String kind = 'expense', String? fromAccountId}) =>
-    showAppSheet<AddedTransaction>(
-      context,
-      guardDiscard: true,
-      builder: (_) => AddTransactionSheet(initialKind: kind, fromAccountId: fromAccountId),
-    );
+Future<AddedTransaction?> showAddTransaction(
+  BuildContext context, {
+  String kind = 'expense',
+  String? fromAccountId,
+  Map<String, Object?>? draft,
+}) => showAppSheet<AddedTransaction>(
+  context,
+  guardDiscard: true,
+  builder: (_) => AddTransactionSheet(initialKind: kind, fromAccountId: fromAccountId, draft: draft),
+);
 
 /// Opens the same sheet on an existing transaction to change any field. True when it was saved.
-Future<bool?> showEditTransaction(BuildContext context, LedgerTransaction txn) =>
-    showAppSheet<bool>(context, guardDiscard: true, builder: (_) => AddTransactionSheet(edit: txn));
+Future<bool?> showEditTransaction(BuildContext context, LedgerTransaction txn, {Map<String, Object?>? draft}) =>
+    showAppSheet<bool>(context, guardDiscard: true, builder: (_) => AddTransactionSheet(edit: txn, draft: draft));
+
+/// Reopens a save that waited on this phone and was refused ("Couldn't save, tap to fix") with the values it had.
+/// [current] is the row as the server has it now, after "Changed on another device". True when it was saved.
+Future<bool> reopenTransactionDraft(
+  BuildContext context,
+  Map<String, Object?> draft, {
+  Map<String, Object?>? current,
+}) async {
+  final base = current != null ? LedgerTransaction.fromJson(Map<String, dynamic>.from(current)) : null;
+  if (base != null) return await showEditTransaction(context, base, draft: draft) ?? false;
+  return await showAddTransaction(context, draft: draft) != null;
+}
 
 /// The whole add flow for an entry point (Home, Activity, an account): the sheet, then a toast saying what was
 /// added. The toast has Undo, which deletes the new row again.
@@ -57,6 +79,12 @@ Future<void> addTransactionFlow(BuildContext context, {String kind = 'expense', 
   Haptics.select();
   final added = await showAddTransaction(context, kind: kind, fromAccountId: fromAccountId);
   if (added == null) return;
+  if (added.queued) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(queuedText)));
+    return;
+  }
   final text = added.isTransfer
       ? 'Moved ${formatPaise(added.amount)}${added.toName == null ? '' : ' to ${added.toName}'}'
       : 'Added ${formatPaise(added.amount)}';
@@ -84,6 +112,9 @@ Future<void> addTransactionFlow(BuildContext context, {String kind = 'expense', 
     );
 }
 
+/// The toast after "Save when connection is back".
+const queuedText = "Saved on this phone. It's sent when the connection is back.";
+
 /// Refreshes everything a transaction write changes, for code that has a container, not a widget ref (the Undo on
 /// a toast outlives the sheet).
 void refreshLedger(ProviderContainer c) {
@@ -108,14 +139,19 @@ void refreshAfterLedgerWrite(WidgetRef ref) {
 /// Add or edit a transaction by hand: the amount is the hero, typed on a keypad that sits under the thumb;
 /// Spent, Received or Moved recolours the whole sheet. A spend or income asks for the account and date as chips,
 /// a grid of categories and an optional payee; a transfer asks for From and To. With [edit] it changes that row
-/// (any field). Needs a connection; on a failure the form stays as it is, with the reason above the button.
+/// (any field). A save retries a weak connection on its own (`SaveRunner`); when the connection is gone the form stays
+/// and offers "Save when connection is back". What is typed is kept as an encrypted draft until the sheet closes, so an
+/// app kill offers "Restore unsaved entry?" the next time.
 class AddTransactionSheet extends ConsumerStatefulWidget {
-  const AddTransactionSheet({super.key, this.initialKind = 'expense', this.fromAccountId, this.edit});
+  const AddTransactionSheet({super.key, this.initialKind = 'expense', this.fromAccountId, this.edit, this.draft});
 
   /// `expense`, `income` or `transfer`.
   final String initialKind;
   final String? fromAccountId;
   final LedgerTransaction? edit;
+
+  /// Values to start from (a save that waited on this phone and is being fixed).
+  final Map<String, Object?>? draft;
 
   @override
   ConsumerState<AddTransactionSheet> createState() => _AddTransactionSheetState();
@@ -138,29 +174,53 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   int _rejected = 0;
   String? _error;
 
+  /// The row an edit is made from: the opened one, or the latest after "Changed on another device".
+  LedgerTransaction? _base;
+
+  /// The save has taken over 3 seconds: the button says "Weak connection, still saving…".
+  bool _slow = false;
+
+  /// Every try failed for want of a connection: the form offers "Save when connection is back".
+  SaveOffline<LedgerTransaction>? _offline;
+
+  /// A draft from before (an app kill): "Restore unsaved entry?".
+  Map<String, Object?>? _restorable;
+  String _draftSig = '';
+
+  /// Kept from initState: `ref` must not be used in dispose.
+  late final DraftStore _drafts;
+
   // One id for the same values, so a retry after a dropped connection returns the same row instead of adding a
   // second. Changing anything makes a new id.
   String _id = newUuidV7();
   String? _idFor;
 
   bool get _busy => _phase != SubmitPhase.idle;
-  bool get _editing => widget.edit != null;
+  bool get _editing => _base != null;
+  String get _draftName => widget.edit == null ? newTransactionDraft : 'txn.edit.${widget.edit!.id}';
   bool get _income => _kind == 'income';
   bool get _transfer => _kind == 'transfer';
 
   @override
   void initState() {
     super.initState();
-    final e = widget.edit;
-    _kind = e?.type ?? widget.initialKind;
-    _accountId = e?.accountId ?? widget.fromAccountId;
-    _toId = e?.toAccountId;
-    _categoryId = e?.categoryId;
-    _date = e?.date ?? DateTime.now();
-    if (e != null) {
-      _amountCtrl.text = paiseToInput(e.amount);
-      _noteCtrl.text = e.note ?? '';
-      _payeeCtrl.text = e.payee ?? '';
+    _drafts = ref.read(draftStoreProvider);
+    _base = widget.edit;
+    _kind = widget.initialKind;
+    _accountId = widget.fromAccountId;
+    _date = DateTime.now();
+    if (_base != null) _loadRow(_base!);
+    final draft = widget.draft;
+    if (draft != null) {
+      _applyDraft(draft);
+    } else {
+      // A draft left by an app kill: offered, never applied on its own.
+      final store = _drafts;
+      if (store.has(_draftName)) {
+        store.read(_draftName).then((v) {
+          if (mounted && v != null) setState(() => _restorable = v);
+        });
+      }
     }
     for (final c in [_amountCtrl, _noteCtrl, _payeeCtrl]) {
       c.addListener(_onChanged);
@@ -171,8 +231,68 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     });
   }
 
+  void _loadRow(LedgerTransaction e) {
+    _kind = e.type;
+    _accountId = e.accountId;
+    _toId = e.toAccountId;
+    _categoryId = e.categoryId;
+    _date = e.date;
+    _amountCtrl.text = paiseToInput(e.amount);
+    _noteCtrl.text = e.note ?? '';
+    _payeeCtrl.text = e.payee ?? '';
+  }
+
+  /// What the sheet holds, for a draft or a pending save.
+  Map<String, Object?> _draftValues() => {
+    'kind': _kind,
+    'amount': _amountCtrl.text,
+    'accountId': _accountId,
+    'toId': _toId,
+    'categoryId': _categoryId,
+    'date': _date.millisecondsSinceEpoch,
+    'note': _noteCtrl.text,
+    'payee': _payeeCtrl.text,
+    'id': _id,
+  };
+
+  void _applyDraft(Map<String, Object?> v) {
+    final kind = v['kind'];
+    if (kind is String && const ['expense', 'income', 'transfer'].contains(kind)) _kind = kind;
+    _accountId = v['accountId'] as String? ?? _accountId;
+    _toId = v['toId'] as String?;
+    _categoryId = v['categoryId'] as String?;
+    final date = v['date'];
+    if (date is num) _date = DateTime.fromMillisecondsSinceEpoch(date.toInt());
+    _amountCtrl.text = v['amount'] as String? ?? '';
+    _noteCtrl.text = v['note'] as String? ?? '';
+    _payeeCtrl.text = v['payee'] as String? ?? '';
+    final id = v['id'];
+    if (id is String && id.isNotEmpty && !_editing) {
+      _id = id;
+      _idFor = _signature();
+    }
+  }
+
+  void _restoreDraft() {
+    final v = _restorable;
+    if (v == null) return;
+    setState(() {
+      _applyDraft(v);
+      _restorable = null;
+    });
+    _onChanged();
+  }
+
+  void _dropDraft() {
+    setState(() => _restorable = null);
+    unawaited(_drafts.clear(_draftName));
+  }
+
   @override
   void dispose() {
+    // Closed on purpose (saved, cancelled, kept for later): nothing to restore. An app kill never gets here, so its
+    // draft stays for "Restore unsaved entry?".
+    unawaited(_drafts.clear(_draftName));
     _noteFocus.dispose();
     _amountCtrl.dispose();
     _noteCtrl.dispose();
@@ -186,7 +306,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
 
   /// What an edit would change, against the row as it was opened.
   Map<String, Object?> _changes() {
-    final e = widget.edit!;
+    final e = _base!;
     final out = <String, Object?>{};
     final typeChanged = _kind != e.type;
     if (typeChanged) out['type'] = _kind;
@@ -256,46 +376,107 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     setState(() {
       _phase = SubmitPhase.busy;
       _error = null;
+      _offline = null;
+      _slow = false;
     });
     final api = ref.read(transactionsApiProvider);
+    final base = _base;
+    final changes = base == null ? null : _changes();
     try {
-      final LedgerTransaction saved;
-      if (_editing) {
-        saved = await api.update(widget.edit!.id, _changes());
-      } else {
-        saved = await api.create(
-          id: _id,
-          type: _kind,
-          amount: _amount!,
-          accountId: _accountId!,
-          toAccountId: _toId,
-          categoryId: _categoryId,
-          date: _date,
-          payee: _payeeCtrl.text,
-          note: _noteCtrl.text,
-        );
-      }
-      Haptics.success();
+      final result = await ref.read(saveRunnerProvider).run<LedgerTransaction>(
+        () => base != null
+            ? api.update(base.id, changes!, baseUpdatedAt: base.updatedAt)
+            : api.create(
+                id: _id,
+                type: _kind,
+                amount: _amount!,
+                accountId: _accountId!,
+                toAccountId: _toId,
+                categoryId: _categoryId,
+                date: _date,
+                payee: _payeeCtrl.text,
+                note: _noteCtrl.text,
+              ),
+        onSlow: () {
+          if (mounted) setState(() => _slow = true);
+        },
+      );
       if (!mounted) return;
-      refreshAfterLedgerWrite(ref);
-      SheetDiscardGuard.setDirty(context, false);
-      setState(() => _phase = SubmitPhase.done);
-      final accounts = ref.read(accountsProvider).value ?? const <Account>[];
-      final toName = accounts.where((a) => a.id == _toId).firstOrNull?.name;
-      final Object result = _editing
-          ? true
-          : AddedTransaction(id: saved.id, amount: saved.amount, type: saved.type, toName: toName);
-      await Future<void>.delayed(doneHold(context));
-      if (mounted) Navigator.of(context).pop(result);
-    } on ApiException catch (e) {
-      Haptics.warn();
-      if (mounted) {
+      switch (result) {
+        case Saved<LedgerTransaction>(:final value):
+          await _saved(value);
+        case SaveOffline<LedgerTransaction>():
+          Haptics.warn();
+          setState(() => _offline = result);
+        case SaveConflict<LedgerTransaction>(:final current):
+          Haptics.warn();
+          setState(() {
+            if (current != null) {
+              _base = LedgerTransaction.fromJson(Map<String, dynamic>.from(current));
+              _loadRow(_base!);
+            }
+            _error = 'Changed on another device. These are the latest values; make your change again.';
+          });
+        case SaveFailed<LedgerTransaction>():
+          Haptics.warn();
+          setState(() => _error = result.message);
+      }
+    } finally {
+      // Whatever happened, the button never stays spinning.
+      if (mounted && _phase == SubmitPhase.busy) {
         setState(() {
           _phase = SubmitPhase.idle;
-          _error = e.plainMessage;
+          _slow = false;
         });
       }
     }
+  }
+
+  Future<void> _saved(LedgerTransaction? saved) async {
+    Haptics.success();
+    refreshAfterLedgerWrite(ref);
+    SheetDiscardGuard.setDirty(context, false);
+    setState(() => _phase = SubmitPhase.done);
+    final accounts = ref.read(accountsProvider).value ?? const <Account>[];
+    final toName = accounts.where((a) => a.id == _toId).firstOrNull?.name;
+    final Object result = _editing
+        ? true
+        : AddedTransaction(
+            id: saved?.id ?? _id,
+            amount: saved?.amount ?? _amount ?? 0,
+            type: saved?.type ?? _kind,
+            toName: toName,
+          );
+    await Future<void>.delayed(doneHold(context));
+    if (mounted) Navigator.of(context).pop(result);
+  }
+
+  /// "Save when connection is back": the exact writes go to the encrypted pending list on the phone and the sheet
+  /// closes. They are sent when the connection returns, on app resume or by the background job.
+  Future<void> _queue() async {
+    final offline = _offline;
+    if (offline == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final amount = _amount ?? 0;
+    final what = _transfer ? 'Transfer' : (_income ? 'Income' : 'Expense');
+    final payee = _payeeCtrl.text.trim();
+    await ref.read(pendingWritesProvider.notifier).add(
+      kind: 'transaction',
+      label: '$what ${formatPaise(amount)}${payee.isEmpty ? '' : ' at $payee'}',
+      writes: offline.writes,
+      draft: _draftValues(),
+    );
+    if (!mounted) return;
+    SheetDiscardGuard.setDirty(context, false);
+    final Object result = _editing
+        ? true
+        : AddedTransaction(id: _id, amount: amount, type: _kind, queued: true);
+    if (_editing) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(queuedText)));
+    }
+    Navigator.of(context).pop(result);
   }
 
   void _setKind(String kind) {
@@ -414,10 +595,20 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     };
   }
 
+  /// Keeps the draft in step with what is on the sheet (debounced in the store), once something was typed.
+  void _keepDraft() {
+    if (_busy || _restorable != null) return;
+    final sig = '${_signature()}|$_id';
+    if (sig == _draftSig) return;
+    _draftSig = sig;
+    if (_dirty) _drafts.save(_draftName, _draftValues());
+  }
+
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
     final c = context.colors;
+    _keepDraft();
     final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
     if (_accountId == null && accounts.isNotEmpty) {
       // First account until the person picks another.
@@ -497,14 +688,43 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                     ? AmountKeypad(onKey: _pressKey, enabled: !_busy)
                     : const SizedBox(width: double.infinity),
               ),
+              if (_restorable != null)
+                InlineMessage(
+                  key: const Key('restoreDraft'),
+                  message: 'Restore unsaved entry?',
+                  icon: Icons.restore,
+                  action: Wrap(
+                    children: [
+                      TextButton(onPressed: _restoreDraft, child: const Text('Restore')),
+                      TextButton(onPressed: _dropDraft, child: const Text('Discard')),
+                    ],
+                  ),
+                ),
               if (_error != null) InlineMessage(message: _error!, icon: Icons.error_outline, warn: true),
+              if (_offline != null)
+                InlineMessage(
+                  key: const Key('saveOffline'),
+                  message: _offline!.unknown
+                      ? "The connection dropped while saving. It may have gone through; keep it and it's checked when you're back online."
+                      : "You're offline. Your entry is still here.",
+                  icon: Icons.cloud_off_outlined,
+                  action: TextButton(
+                    key: const Key('saveWhenBack'),
+                    onPressed: _queue,
+                    child: const Text('Save when connection is back'),
+                  ),
+                ),
               if (accounts.isEmpty)
                 Text('Add an account first.', textAlign: TextAlign.center, style: tt.bodySmall)
               else if (_transfer && accounts.length < 2)
                 Text('A transfer needs two accounts. Add another first.', textAlign: TextAlign.center, style: tt.bodySmall),
               SheetPrimaryButton(
-                label: _editing ? 'Save changes' : (_transfer ? 'Move money' : (_income ? 'Add income' : 'Add expense')),
-                busyLabel: _editing ? 'Saving…' : (_transfer ? 'Moving…' : 'Adding…'),
+                label: _offline != null
+                    ? 'Try again'
+                    : (_editing ? 'Save changes' : (_transfer ? 'Move money' : (_income ? 'Add income' : 'Add expense'))),
+                busyLabel: _slow
+                    ? 'Weak connection, still saving…'
+                    : (_editing ? 'Saving…' : (_transfer ? 'Moving…' : 'Adding…')),
                 phase: _phase,
                 onPressed: _canSave ? _save : null,
               ),

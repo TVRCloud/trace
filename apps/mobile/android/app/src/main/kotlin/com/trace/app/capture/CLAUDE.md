@@ -31,10 +31,12 @@ Purpose: native pipeline from SMS or notification to server ack: filter, encrypt
 - Release builds use R8 (`android/app/proguard-rules.pro`); keep rules for Room, WorkManager and security-crypto if classes disappear in release.
 - Never log message text, sender or the session cookie. Receiver and listener ship disabled until the user turns capture on.
 - Keep rules in `OutboxRepository` and `UploadPolicy` free of Android types so JVM tests cover them. See `docs/architecture.md`, `docs/security.md`.
+- (Ticket 56, audit H3) `SecureCreds` also keeps Better Auth's `session_data` cookie (`setSessionData`, set from Dart through `OfflineChannel.kt`), cleared by `set` (a new token) and `clear`; `cookieHeader()` is the token plus it, and `authHeader()` hands that to Dart so the API's fast session check hits. `clearCredentials` also cancels the pending writes job and clears its list (`../pending/`).
 
 ## Tests
 - `android/app/src/test/kotlin/com/trace/app/capture/`: `CaptureFilterTest`, `CaptureParsingTest`, `DeviceMatcherTest`, `OutboxMergeTest`, `UploadPolicyTest`, `MiscTest`, `MessageKeepTest` (what text is kept, for how long, when it goes). `CaptureFilterTest` covers the sender rule. Run `(cd android && ./gradlew testDebugUnitTest)`.
 - Device: `scripts/e2e_native.sh`, `integration_test/`. `docs/qa-matrix.md` rows 1 to 14, 19, 56, 57, 80, 81.
 
 ## Last changed
+Ticket 56 (session cache cookie beside the token; sign-out clears the pending list);
 Ticket 146 (disconnect and new server reach the alerts check); PR #72 (stricter SMS senders, Home cache cipher, R8); PR #30 (wipe unsent captures on disconnect).

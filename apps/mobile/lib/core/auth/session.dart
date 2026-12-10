@@ -9,6 +9,8 @@ import '../alerts.dart';
 import '../api/api_error.dart';
 import '../home.dart';
 import '../native/capture_native.dart';
+import '../offline/drafts.dart';
+import '../offline/pending_writes.dart';
 import '../prefs.dart';
 import '../private_files.dart';
 import '../providers.dart';
@@ -92,11 +94,16 @@ const sessionEndedNotice = 'Your session ended. Sign in again.';
 Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
   final native = container.read(captureNativeProvider);
   final homeCache = container.read(homeCacheProvider);
+  final pending = container.read(pendingWritesProvider.notifier);
+  final drafts = container.read(draftStoreProvider);
   await native.setCredentials(apiUrl, result.cookie);
   // Right away: the old cookie header is cached in `authSourceProvider` and the client is built on it.
   container.invalidate(authSourceProvider);
   container.invalidate(reviewApiProvider);
   await homeCache.clear();
+  // Nothing saved for a previous account is sent under this one.
+  await pending.wipe();
+  await drafts.wipe();
   resetAccountData(container);
   container.read(signedInUserProvider.notifier).set(result.user);
   setTelemetryUser(result.user.id);
@@ -104,6 +111,24 @@ Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
   container.read(sessionProvider.notifier).set(true);
   // Never holds the screen up.
   unawaited(container.read(privateFilesWiperProvider)());
+}
+
+/// The re-auth sheet signed in again (states.md section 8): the same person keeps everything (open sheets, pending
+/// writes, drafts, the screen they were on) and the new cookie is stored in place, without rebuilding the API client,
+/// so the call that failed can be sent again. Someone else signing in is a new account: [completeSignIn] wipes.
+/// Returns true when it was the same person.
+Future<bool> reauthenticate(ProviderContainer container, SignIn result) async {
+  final current = container.read(signedInUserProvider);
+  if (current != null && current.id.isNotEmpty && current.id != result.user.id) {
+    await completeSignIn(container, result);
+    return false;
+  }
+  await container.read(captureNativeProvider).setCredentials(apiUrl, result.cookie);
+  final auth = container.read(authSourceProvider);
+  if (auth is NativeAuth) auth.reload();
+  container.read(signedInUserProvider.notifier).set(result.user);
+  container.read(sessionNoticeProvider.notifier).set(null);
+  return true;
 }
 
 /// Ends the session on this phone: no request goes out with the old cookie from the first step, capture is switched
@@ -119,6 +144,8 @@ Future<bool> endSession(
   final alerts = container.read(alertsProvider.notifier);
   final homeCache = container.read(homeCacheProvider);
   final api = container.read(authApiProvider);
+  final pending = container.read(pendingWritesProvider.notifier);
+  final drafts = container.read(draftStoreProvider);
   // The cookie for the server's sign-out, read before the auth source goes quiet.
   String? cookie;
   if (tellServer) {
@@ -158,6 +185,10 @@ Future<bool> endSession(
     );
   }
   await homeCache.clear();
+  container.invalidate(homeRefreshErrorProvider);
+  // Saves waiting for the connection and unsaved sheets belong to the account: they go with it.
+  await pending.wipe();
+  await drafts.wipe();
   resetAccountData(container);
   await container.read(privateFilesWiperProvider)();
   return true;

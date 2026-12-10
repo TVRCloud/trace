@@ -27,6 +27,7 @@ import 'features/settings/rationale_screen.dart';
 import 'features/settings/sender_allowlist_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'shared/app_shell.dart';
+import 'shared/screen_error.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -61,6 +62,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: _rootKey,
     initialLocation: '/home',
     refreshListenable: refresh,
+    // A link to a page the app does not have: "This page doesn't exist" with Go home, never go_router's own page.
+    errorBuilder: (_, _) => const NotFoundScreen(),
     redirect: (context, state) {
       final signedIn = ref.read(sessionProvider);
       final seenTour = ref.read(onboardingDoneProvider);

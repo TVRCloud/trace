@@ -32,6 +32,7 @@ Purpose: Profile (route `/settings`, opened by the avatar at the end of every ta
 - API: `GET` and `POST /api/categories`, `PATCH /api/categories/{id}` (the Categories screen); `GET` and `PATCH /api/settings` (Currency, Time zone, Week starts on) through `SettingsApi` and `settingsProvider` (`lib/core/currencies.dart`).
 
 ## Rules and gotchas
+- Preferences (`preference_rows.dart`, display part): skeleton rows (one "Loading preferences" node) while settings first load, a warning line with Retry when they could not load, nothing when the server has none or there is no session. Categories' list is an `AsyncView`. Unmatched messages: pull to refresh awaits the log, a failed read offers Retry, the spinner is labelled "Loading unmatched messages", the sender and time wrap and the two buttons stack at large text.
 - Privacy copy (About footer) must stay honest about `format`: for a message the phone cannot read, the upload carries a masked outline of the wording (`MessageFormat`, `android/.../capture/MessageFormat.kt`): bank-message words kept (the server list, `VOCAB` in `capture-format.ts`), every other word `{w}` so no name leaves the phone, every number run becomes `9`, amounts `{amt}`, codes, emails, links and phone numbers `{x}`, 400 characters at most, never the raw text, never logged. Phone storage is unchanged (ADR 0027).
 - Delete account: the server deletes first; only then the phone wipes (a failed request wipes nothing). If the local wipe fails afterwards a snack bar says so and Sign out finishes it.
 - Rows that need something the phone may not have (the Capture section, Alerts on this phone, Bank apps, Extra SMS senders, Check capture, Keep capture running, Check for updates) are shown from `platformCapabilitiesProvider` (`lib/core/platform_capabilities.dart`), not from the operating system. On iOS none of them show, the status card says Connected and the About footer drops the capture sentence. Do not call `bankApps` or `senderAllowlist` without the capability: the counts are only watched when it is on.
@@ -44,6 +45,8 @@ Purpose: Profile (route `/settings`, opened by the avatar at the end of every ta
 - Widgets: only Hide balance (and Hide balance on open) masks the home screen widgets; the Lock the app switch does not (a widget is read without opening the app). `WidgetSync` (`lib/core/widget_sync.dart`) sends the Hide balance flag to native at every start and on every change, so flipping it redraws the widgets at once. There is no widget switch here.
 - The Design system row appears in debug builds only.
 - See `docs/security.md` (app lock, recent-apps cover).
+
+- (Ticket 56) The category sheet (`categories_screen.dart`) saves through `SaveRunner` (retries, "Weak connection, still saving…", every error caught, offline create or rename can wait in the pending list, `X-Base-Updated-At` from `Category.updatedAt`; a 409 without `current` keeps the server's sentence). `preference_rows.dart` saves through it too, and offline the snackbar offers Save when back; `spend_limit_sheet.dart` catches every error through it.
 
 ## Tests
 - `test/hardening_ui_test.dart` (check capture, unsent prompt), `test/screens_test.dart`, `test/ui_polish_test.dart`, `test/settings_features_test.dart`, `test/settings_categories_test.dart` (settings and categories calls, the preference rows, the Categories screen), `test/app_lock_test.dart`, `test/labels_test.dart`, `test/update_test.dart`, `test/currency_test.dart` (Currency row states).
@@ -58,6 +61,8 @@ Purpose: Profile (route `/settings`, opened by the avatar at the end of every ta
 - Navigate here with `context.push('/settings')`, never `go` (it would drop the tabs).
 
 ## Last changed
+Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032);
+States audit (preference rows skeleton and Retry; Categories list `AsyncView`; Unmatched messages Retry, awaited refresh, 200% layout);
 Ticket 43 (Delete account row and sheet);
 Ticket 196 (Graphite colours on the hero card);
 Ticket 194 (Settings becomes Profile: pushed page, ledger header with avatar, name, host and figures, regrouped sections, version line at the foot);

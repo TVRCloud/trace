@@ -16,6 +16,7 @@ Purpose: first tab, labelled Overview; the hero card (spent this week or month, 
 - Trace API (via `homeFetcherProvider`, in parallel): `GET /api/overview` (today, week and month with daily bars, `previousSpent`, `usualDay`, `byCategory` by id, the latest 3 transactions, budget totals, `reviewCount`, `limits` daily and weekly), `GET /api/accounts` (balance and cards; archived ones are dropped), `GET /api/categories` (names for the spending rows), and `GET /api/transactions?limit=N` only while a widget wants more than 3 rows. Models: `lib/core/api/overview_api.dart` (`Overview`, `OverviewApi`).
 
 ## Rules and gotchas
+- The stale banner says why by cause: offline (`connectivityProvider` says the last request could not reach the server) "You're offline. Showing numbers from …", otherwise "Couldn't refresh: something went wrong on our side. …" (`homeStaleText`). Every error line's button is Retry. The payments-to-review slab has no corner glow (it read as a brown smudge under the dark hero).
 - The setup checklist, the Capture section, the Turn on capture card, the battery warning and the update banner appear only where `platformCapabilitiesProvider` says the phone has them (`lib/core/platform_capabilities.dart`); on iOS Home has none of them and the empty state says "Add a transaction to get started."
 - The Hide balance toggle on Home (`balanceHiddenProvider`) reaches the home screen widgets at once through `WidgetSync` (only Hide balance masks them; the app lock does not).
 - The overview carries only 3 latest rows (`homeRecentShown`). The Recent activity widget wants 8 (`homeLatestCount`, 20 while a large Spent widget is placed, `homeLatestWantedProvider`), so then the fetcher also reads `GET /api/transactions?limit=N`; the answer remembers its count as `HomeData.asked`.
@@ -23,7 +24,7 @@ Purpose: first tab, labelled Overview; the hero card (spent this week or month, 
 - Home shows the cached copy on the first frame and refreshes in the background; a failed refresh keeps the cache. No skeletons on a normal launch.
 - The capture-log landing animation runs only on the transition to acked, never on first paint, never with animations disabled.
 - The checklist has a fifth step, Check capture (`/settings/check`). After the checklist is hidden, a battery warning with a Fix button stays while capture is on and Android may pause the app.
-- Every error banner offers Try again; the stale banner says how old the saved numbers are.
+- Every error banner offers Retry; the stale banner says how old the saved numbers are and why (offline or the server).
 - Hiding the balance also hides the card number and masks spending amounts.
 - Skip counts are counts only; skipped text is never kept (`docs/architecture.md`).
 - Realtime: transactions, accounts and captures refresh Home (and `recurringProvider`) (`docs/realtime.md`).
@@ -43,6 +44,7 @@ Purpose: first tab, labelled Overview; the hero card (spent this week or month, 
 - On an expanded window (840 and up) the screen builds two lists, `left` (hero, review card, setup, accounts, plan tiles) and `right` (latest transactions, spending, capture), side by side in a column widened to `AppLayout.contentTwoColumn`; on every other width they are one column in the same order as before. The banners stay full width above.
 
 ## Last changed
+States audit (stale banner by cause, Retry, no glow on the review slab);
 Ticket 55 (the hero card follows the theme; bars in `heroBar` with the accent on today); The Trace overview (`GET /api/overview`; spend limit and streak removed); Ticket 196 (Graphite colours on the hero card);
 Ticket 194 (Overview: ledger hero with day bars, review card, plan tiles, avatar; Add moved to the shell; `hero_balance.dart` removed);
 Ticket 184 (two columns on an expanded window);

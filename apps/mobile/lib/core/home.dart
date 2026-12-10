@@ -4,8 +4,10 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'accounts.dart';
 import 'api/models.dart';
 import 'api/overview_api.dart';
+import 'categories.dart';
 import 'native/capture_native.dart';
 import 'providers.dart';
 import 'review.dart';
@@ -29,6 +31,12 @@ class HomeData {
 
   final Map<String, dynamic> raw;
   final Overview overview;
+
+  /// Every account the bundle carried, archived ones included (the Accounts manager's list when offline).
+  List<Account> get allAccounts => [
+    for (final e in (raw['accounts'] as List? ?? const []))
+      if (e is Map) Account.fromJson(Map<String, dynamic>.from(e)),
+  ];
 
   /// Live (not archived) accounts.
   final List<Account> accounts;
@@ -81,7 +89,18 @@ abstract class HomeCache {
   HomeData? read();
   Future<void> write(HomeData data);
   Future<void> clear();
+
+  /// Other saved copies for a cold offline start (ticket 56): [categoriesSection] and [activitySection] (the first
+  /// Activity page). JSON values, encrypted like the home copy; cleared with it.
+  Object? readSection(String name);
+  Future<void> writeSection(String name, Object? json);
 }
+
+/// The saved categories list (`{categories: [...]}` as `/api/categories` answers it).
+const categoriesSection = 'categories';
+
+/// The first page of Activity with no filter (`{items, nextCursor}`).
+const activitySection = 'activity';
 
 /// Home data kept in app preferences, encrypted with a non-exportable
 /// Keystore key (see `CaptureHostApi.encryptCache`). Balances and
@@ -94,8 +113,11 @@ class PrefsHomeCache implements HomeCache {
   final SharedPreferences _prefs;
   final CaptureNative _native;
   HomeData? _data;
+  final Map<String, Object?> _sections = {};
 
   static const _key = 'home.v3';
+  static const sectionNames = [categoriesSection, activitySection];
+  static String _sectionKey(String name) => '$_key.$name';
 
   /// Plain-text copy written by builds before the cache was encrypted.
   static const legacyKey = 'home.v1';
@@ -115,6 +137,15 @@ class PrefsHomeCache implements HomeCache {
       }
     }
     final cache = PrefsHomeCache._(prefs, native, data);
+    for (final name in sectionNames) {
+      final blob = prefs.getString(_sectionKey(name));
+      if (blob == null) continue;
+      try {
+        cache._sections[name] = jsonDecode(await native.decryptCache(blob));
+      } catch (_) {
+        await prefs.remove(_sectionKey(name));
+      }
+    }
     final legacy = prefs.getString(legacyKey);
     if (legacy != null) {
       if (data == null) {
@@ -156,19 +187,45 @@ class PrefsHomeCache implements HomeCache {
   @override
   Future<void> clear() async {
     _data = null;
+    _sections.clear();
     await _prefs.remove(_key);
     await _prefs.remove(legacyKey);
+    for (final name in sectionNames) {
+      await _prefs.remove(_sectionKey(name));
+    }
+  }
+
+  @override
+  Object? readSection(String name) => _sections[name];
+
+  @override
+  Future<void> writeSection(String name, Object? json) async {
+    _sections[name] = json;
+    try {
+      await _prefs.setString(_sectionKey(name), await _native.encryptCache(jsonEncode(json)));
+    } catch (_) {
+      await _prefs.remove(_sectionKey(name)); // never plain text
+    }
   }
 }
 
 class MemoryHomeCache implements HomeCache {
   HomeData? _data;
+  final Map<String, Object?> _sections = {};
   @override
   HomeData? read() => _data;
   @override
   Future<void> write(HomeData data) async => _data = data;
   @override
-  Future<void> clear() async => _data = null;
+  Future<void> clear() async {
+    _data = null;
+    _sections.clear();
+  }
+
+  @override
+  Object? readSection(String name) => _sections[name];
+  @override
+  Future<void> writeSection(String name, Object? json) async => _sections[name] = json;
 }
 
 /// Overridden in main() with the on-device cache.
@@ -198,13 +255,15 @@ typedef HomeFetcher = Future<HomeData> Function();
 final homeFetcherProvider = Provider<HomeFetcher>((ref) {
   final api = ref.watch(reviewApiProvider);
   // The overview carries 3 latest rows; the Recent activity widget lists the newest 8 (20 for the largest Spent
-  // layout), so more are read from the list when it asks.
+  // layout), so more are read from the list when it asks. Accounts come from the one shared accounts fetch (also
+  // behind `accountsProvider` and `managedAccountsProvider`), categories from `categoriesProvider`, which is kept for
+  // the session: a Home refresh no longer reads them again (audit H4).
   return () async {
     final n = ref.read(homeLatestWantedProvider);
-    final results = await Future.wait([
+    final results = await Future.wait<Object?>([
       api.getJson('/api/overview'),
-      api.getJson('/api/accounts'),
-      api.getJson('/api/categories'),
+      ref.read(accountsLoaderProvider).load(),
+      ref.read(categoriesProvider.future).then<Object?>((v) => v, onError: (_) => const <Category>[]),
       if (n > homeRecentShown) api.getJson('/api/transactions?limit=$n'),
     ]);
     List<Object?> field(Object? body, String key) {
@@ -214,13 +273,16 @@ final homeFetcherProvider = Provider<HomeFetcher>((ref) {
 
     return HomeData.fromJson({
       'overview': results[0],
-      'accounts': field(results[1], 'accounts'),
-      'categories': field(results[2], 'categories'),
+      'accounts': [for (final a in results[1]! as List<Account>) accountJson(a)],
+      'categories': [for (final c in results[2]! as List<Category>) c.toJson()],
       if (results.length > 3) 'latest': field(results[3], 'items'),
       '_asked': n,
     });
   };
 });
+
+/// An account as plain JSON (the nested card too), the shape `/api/accounts` answers and the cache keeps.
+Map<String, dynamic> accountJson(Account a) => {...a.toJson(), 'card': a.card?.toJson()};
 
 /// Home screen data. Shows the cached copy immediately (no skeletons on a
 /// normal launch) and refreshes it in the background; with nothing cached
@@ -236,20 +298,30 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
     return _fetch();
   }
 
-  Future<HomeData> _fetch() async {
-    final data = await ref.read(homeFetcherProvider)();
-    ref.read(homeUpdatedProvider.notifier).set(DateTime.now());
-    unawaited(ref.read(homeCacheProvider).write(data).catchError((_) {}));
-    return data;
-  }
+  Future<HomeData>? _inFlight;
+
+  /// One fetch at a time: a refresh asked while one runs shares it (start-up, resume and realtime can ask together).
+  Future<HomeData> _fetch() => _inFlight ??= () async {
+    try {
+      final data = await ref.read(homeFetcherProvider)();
+      ref.read(homeUpdatedProvider.notifier).set(DateTime.now());
+      unawaited(ref.read(homeCacheProvider).write(data).catchError((_) {}));
+      return data;
+    } finally {
+      _inFlight = null;
+    }
+  }();
 
   /// Pull-to-refresh and after changes elsewhere (review, sync).
   Future<void> refresh() async {
     try {
       final data = await _fetch();
       ref.read(homeStaleProvider.notifier).set(false);
+      ref.read(homeRefreshErrorProvider.notifier).set(null);
       state = AsyncData(data);
     } catch (e, st) {
+      // Kept so the stale line can say why (offline, server) and show the reference.
+      ref.read(homeRefreshErrorProvider.notifier).set(e);
       if (state.hasValue) {
         ref.read(homeStaleProvider.notifier).set(true);
       } else {
@@ -276,6 +348,15 @@ class HomeStale extends Notifier<bool> {
 }
 
 final homeStaleProvider = NotifierProvider<HomeStale, bool>(HomeStale.new);
+
+/// Why the last Home refresh failed (an [ApiException] with its `requestId`, usually), or null after a good one.
+class HomeRefreshError extends Notifier<Object?> {
+  @override
+  Object? build() => null;
+  void set(Object? e) => state = e;
+}
+
+final homeRefreshErrorProvider = NotifierProvider<HomeRefreshError, Object?>(HomeRefreshError.new);
 
 /// When the numbers on Home last came from the server (not the saved copy).
 class HomeUpdated extends Notifier<DateTime?> {

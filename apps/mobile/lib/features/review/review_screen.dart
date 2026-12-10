@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api/api_error.dart';
+import '../../core/offline/save_runner.dart';
 import '../../core/api/idempotency.dart';
 import '../../core/api/models.dart';
 import '../../core/api/review_models.dart';
@@ -17,6 +17,8 @@ import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/sheets.dart';
+import '../../shared/error_text.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import 'capture_resolve_sheet.dart';
@@ -87,6 +89,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     });
     final api = ref.read(reviewApiProvider);
     final native = ref.read(captureNativeProvider); // read now: the screen may be gone when the Undo window ends
+    // Also kept for after the Undo window: the person may have left Review by then, and a failure must still be
+    // told (through the app's messenger) and the lists still reloaded.
+    final container = ProviderScope.containerOf(context, listen: false);
     final keys = {for (final t in fresh) t.id: _confirmKeys.putIfAbsent('${act.name}:${t.id}', newIdempotencyKey)};
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
@@ -119,12 +124,26 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           }
           var failed = 0;
           Object? lastError;
+          // The shared save helper (ticket 56): a weak connection is retried with the same Idempotency-Key, a remove
+          // that finds the row already gone counts as done, and every error is caught.
+          final runner = container.read(saveRunnerProvider);
           for (final t in fresh) {
             try {
-              if (act == _Act.confirm) {
-                await api.confirm(t.id, idempotencyKey: keys[t.id]);
-              } else {
-                await api.removeCaptured(t.id, idempotencyKey: keys[t.id]);
+              final outcome = await runner.run<void>(
+                () => act == _Act.confirm
+                    ? api.confirm(t.id, idempotencyKey: keys[t.id])
+                    : api.removeCaptured(t.id, idempotencyKey: keys[t.id]),
+                deleting: act != _Act.confirm,
+              );
+              switch (outcome) {
+                case Saved<void>():
+                  break;
+                case SaveFailed<void>(:final error):
+                  throw error;
+                case SaveOffline<void>(:final error):
+                  throw error;
+                case SaveConflict<void>(:final error):
+                  throw error;
               }
               unawaited(forgetMessage(native, t.capture?.id));
               if (mounted) {
@@ -144,10 +163,25 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               }
             }
           }
-          if (!mounted) return;
-          _reload();
+          if (mounted) {
+            _reload();
+          } else {
+            container.invalidate(reviewInboxProvider);
+            container.read(homeProvider.notifier).refresh().ignore();
+          }
           if (failed > 0) {
-            _say(lastError is ApiException ? lastError.userMessage : "Couldn't ${act.name} $failed. Try again.");
+            final what = failed == 1 ? '1 payment' : '$failed payments';
+            final verbNow = act == _Act.confirm ? 'confirm' : 'remove';
+            messenger
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(
+                    "Couldn't $verbNow $what. ${errorText(lastError, fallback: 'Try again.')} "
+                    "${failed == 1 ? "It's" : "They're"} back in Review.",
+                  ),
+                ),
+              );
           }
         });
   }
@@ -179,7 +213,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   _reload();
                 } catch (e) {
                   messenger.showSnackBar(
-                    SnackBar(content: Text(e is ApiException ? e.userMessage : "Couldn't undo. Try again.")),
+                    SnackBar(content: Text(errorText(e, fallback: "Couldn't undo. Try again."))),
                   );
                 }
               },
@@ -272,17 +306,18 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       // keeps its last value); skeletons are only for the very first load.
       children: switch (inbox) {
         _ when inbox.hasValue => _buildList(context, inbox.requireValue),
-        AsyncError(:final error) => [
-          ErrorState(
-            message: error is ApiException ? error.userMessage : "Couldn't load items to review.",
-            onRetry: _reload,
-          ),
-        ],
+        AsyncError(:final error) => [ErrorState(error: error, subject: 'items to review', onRetry: _reload)],
         _ => [
-          const Skeleton(height: 44, radius: AppRadii.pill),
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpace.m),
-            child: SkeletonRows(count: 3, standalone: true),
+          const SkeletonRegion(
+            label: 'Loading items to review',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SkeletonBox(height: 44, radius: AppRadii.pill),
+                SizedBox(height: AppSpace.m),
+                SkeletonListRow(count: 3),
+              ],
+            ),
           ),
         ],
       },

@@ -10,9 +10,13 @@ Purpose: a pushed page (`/plan`, opened with `context.push` from Overview): the 
 - Reads `budgetsProvider` (this month, same key as the Budgets screen), `accountsProvider`, `creditSummaryProvider`, `recurringProvider` and `balanceHiddenProvider`; pull to refresh invalidates them.
 
 ## Rules and gotchas
+- When budgets fail and there is no net worth to show, the hero is an `InlineError` with Retry (budgets and accounts again), never the "Plan your month" invite (that is only for no budgets). A tile whose figures failed says "Couldn't load" (spoken too); it still opens its tool, which has its own Retry.
 - To add a tool: build it in its own `lib/features/<name>/` against a real Trace endpoint, add its route in `lib/router.dart`, then add an entry here. No "Soon" rows and no mock data.
 - Tiles stack to one column above 130% text; ring labels stop growing at 120%. Hidden balances (`balanceHiddenProvider`) show dots and never count up. A loading tile shows `Skeleton`s; an error or no data shows the plain subtitle.
 - Built from `Slab`, `ProgressRing` and `HeroFigure` in `lib/shared/premium.dart`.
 
 ## Tests
 - `test/plan_test.dart`, `test/recurring_test.dart`, `test/wide_screens_test.dart`, `test/app_test.dart`.
+
+## Last changed
+States audit (hero error with Retry instead of the invite; tiles say Couldn't load; skeleton region).

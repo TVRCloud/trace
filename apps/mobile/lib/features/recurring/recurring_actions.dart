@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api/api_error.dart';
 import '../../core/api/recurring_api.dart';
 import '../../core/money.dart';
+import '../../core/offline/save_runner.dart';
 import '../../core/recurring.dart';
 import '../../shared/haptics.dart';
 import '../activity/add_transaction_sheet.dart' show refreshLedger;
@@ -21,8 +21,11 @@ Future<void> addSeriesNow(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
-  try {
-    final result = await container.read(recurringApiProvider).post(s.id);
+  // Through the shared save helper: a weak connection is retried (the server adds the occurrence once), and every
+  // error ends in a plain snackbar, never a stuck row.
+  final outcome = await container.read(saveRunnerProvider).run(() => container.read(recurringApiProvider).post(s.id));
+  if (outcome case Saved<RecurringPost>(:final value)) {
+    final result = value;
     Haptics.success();
     refreshLedger(container);
     container.invalidate(recurringProvider);
@@ -31,20 +34,26 @@ Future<void> addSeriesNow(
       ..showSnackBar(
         SnackBar(
           content: Text(
-            result.posted
+            result == null || result.posted
                 ? 'Added ${formatPaise(s.amount)} for $title'
                 : '$title was already added',
           ),
         ),
       );
-  } on ApiException catch (e) {
-    Haptics.warn();
-    container.invalidate(recurringProvider);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(e.plainMessage)));
+    return;
   }
+  Haptics.warn();
+  container.invalidate(recurringProvider);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(_failText(outcome))));
 }
+
+String _failText(SaveResult<Object?> r) => switch (r) {
+  SaveFailed(:final message) => message,
+  SaveOffline() => "Couldn't reach the server. Check your connection and try again.",
+  _ => 'Something went wrong. Try again.',
+};
 
 /// Moves [s] on without adding anything (`POST /api/recurring/{id}/skip`). A skip cannot be undone, so the
 /// snackbar only says what happened.
@@ -55,18 +64,19 @@ Future<void> skipSeriesOnce(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
-  try {
-    await container.read(recurringApiProvider).skip(s.id);
+  // A skip moves the series on each time it lands, so it is never sent twice on its own: no automatic retry, but
+  // every error is still caught.
+  final outcome = await SaveRunner(delays: const []).run(() => container.read(recurringApiProvider).skip(s.id));
+  container.invalidate(recurringProvider);
+  if (outcome is Saved) {
     Haptics.success();
-    container.invalidate(recurringProvider);
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('Skipped $title this time')));
-  } on ApiException catch (e) {
-    Haptics.warn();
-    container.invalidate(recurringProvider);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(e.plainMessage)));
+    return;
   }
+  Haptics.warn();
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(_failText(outcome))));
 }

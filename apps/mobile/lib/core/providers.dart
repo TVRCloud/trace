@@ -1,14 +1,21 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'api/accounts_api.dart';
+import 'accounts.dart';
 import 'api/api_error.dart';
 import 'api/models.dart';
 import 'api/review_api.dart';
 import 'api/transactions_api.dart';
 import 'api/review_models.dart';
 import 'native/capture_native.dart';
-import 'auth/session.dart';
+import 'auth/auth_api.dart';
+import 'home.dart';
+import 'auth/reauth.dart';
+import 'offline/connectivity.dart';
+import 'offline/offline_native.dart';
 import 'prefs.dart';
 
 /// Overridden in main() (real Pigeon bridge) and in tests (fake).
@@ -17,10 +24,11 @@ final captureNativeProvider = Provider<CaptureNative>(
 );
 
 class NativeAuth implements AuthSource {
-  NativeAuth(this._native, {bool Function()? isDisconnecting})
+  NativeAuth(this._native, {bool Function()? isDisconnecting, this._offline})
     : _isDisconnecting = isDisconnecting ?? (() => false);
   final CaptureNative _native;
   final bool Function() _isDisconnecting;
+  final OfflineNative? _offline;
 
   // The header is read from encrypted native storage; keep it once found
   // instead of a Pigeon call plus a decrypt on every request. A new key
@@ -29,6 +37,27 @@ class NativeAuth implements AuthSource {
   ({String baseUrl, String authorization})? _cached;
 
   bool _retired = false;
+
+  /// Reads the cookie from native storage again on the next call (after a re-auth stored a new one in place).
+  void reload() => _cached = null;
+
+  /// Keeps Better Auth's `session_data` cookie (from a response's Set-Cookie) beside the session token: in native
+  /// encrypted storage (cleared with the token) and in the header handed out from now on, so the API answers from the
+  /// signed cookie instead of the database (ADR 0014, audit H3). [pair] empty or null removes it.
+  Future<void> setSessionData(String? pair) async {
+    if (_retired || _isDisconnecting()) return;
+    final c = _cached;
+    if (c != null) {
+      final next = AuthApi.withSessionData(c.authorization, pair);
+      if (next == c.authorization) return;
+      _cached = (baseUrl: c.baseUrl, authorization: next);
+    }
+    try {
+      await _offline?.setSessionData(pair == null || pair.isEmpty ? null : pair);
+    } on Object {
+      // Not kept: the next answer sets it again.
+    }
+  }
 
   /// Called when `authSourceProvider` drops this instance (Disconnect, a new key). From then on the instance has no key:
   /// a client captured before (a sheet finishing an `await` after Disconnect) must not send the old key.
@@ -67,25 +96,62 @@ final authSourceProvider = Provider<AuthSource>((ref) {
   final auth = NativeAuth(
     ref.watch(captureNativeProvider),
     isDisconnecting: () => ref.read(disconnectingProvider),
+    offline: ref.watch(offlineNativeProvider),
   );
   ref.onDispose(auth.retire);
   return auth;
 });
 
-/// Every API call goes through this client. A 401 means the session is gone (expired or revoked): the app root hears
-/// it through [unauthorizedTickProvider] and signs the person out.
-final reviewApiProvider = Provider<ReviewApi>((ref) {
-  final dio = Dio();
+/// Every API call goes through this client. Its interceptor:
+/// - keeps the `session_data` cookie a response sets ([NativeAuth.setSessionData]);
+/// - tells [connectivityProvider] the server was reached, or could not be (network error, timeout);
+/// - after a write that went through, drops the kept accounts answer so the next read is fresh.
+/// A 401 or 403 `SESSION_NOT_FRESH` opens the re-auth sheet over the current screen ([ReauthCoordinator]) and the
+/// call is sent again after sign-in; the phone is not wiped.
+/// Test seam: makes the transport under [reviewApiProvider] (a new one each time the client is rebuilt; its
+/// interceptors are added on top).
+final reviewDioProvider = Provider<Dio Function()>((ref) => Dio.new);
+
+final Provider<ReviewApi> reviewApiProvider = Provider<ReviewApi>((ref) {
+  final auth = ref.watch(authSourceProvider);
+  final dio = ref.watch(reviewDioProvider)();
   dio.interceptors.add(
     InterceptorsWrapper(
       onResponse: (res, handler) {
-        if (res.statusCode == 401 && ref.mounted)
-          ref.read(unauthorizedTickProvider.notifier).bump();
+        if (ref.mounted) {
+          ref.read(connectivityProvider.notifier).reached();
+          final data = AuthApi.sessionDataCookie(res.headers);
+          if (data != null && auth is NativeAuth) auth.setSessionData(data).ignore();
+          final status = res.statusCode ?? 0;
+          if (res.requestOptions.method != 'GET' && status >= 200 && status < 300) {
+            if (ref.exists(accountsLoaderProvider)) ref.read(accountsLoaderProvider).clear();
+          }
+        }
         handler.next(res);
+      },
+      onError: (e, handler) {
+        if (ref.mounted) {
+          switch (e.type) {
+            case DioExceptionType.connectionError:
+            case DioExceptionType.connectionTimeout:
+            case DioExceptionType.sendTimeout:
+            case DioExceptionType.receiveTimeout:
+              ref.read(connectivityProvider.notifier).failed();
+            case DioExceptionType.unknown when e.response == null:
+              ref.read(connectivityProvider.notifier).failed();
+            default:
+              if (e.response != null) ref.read(connectivityProvider.notifier).reached();
+          }
+        }
+        handler.next(e);
       },
     ),
   );
-  return ReviewApi(auth: ref.watch(authSourceProvider), dio: dio);
+  return ReviewApi(
+    auth: auth,
+    dio: dio,
+    onAuthFailure: (e) => ref.mounted ? ref.read(reauthCoordinatorProvider).handle(e) : Future.value(false),
+  );
 });
 
 /// Bumped whenever Kotlin reports an outbox change or the app resumes.
@@ -115,7 +181,7 @@ final outboxLogProvider = FutureProvider<List<OutboxEntry>>((ref) async {
 /// The live (not archived) accounts in the person's order, for pickers and Home. The Accounts manager reads the
 /// full list (`managedAccountsProvider`).
 final accountsProvider = FutureProvider<List<Account>>((ref) async {
-  final all = await AccountsApi(ref.watch(reviewApiProvider)).list();
+  final all = await ref.watch(accountsLoaderProvider).load();
   return [
     for (final a in all)
       if (!a.isArchived) a,
@@ -251,6 +317,7 @@ class ActivityState {
     this.loading = true,
     this.loadingMore = false,
     this.error,
+    this.loadMoreError,
   });
   final ActivityFilter filter;
   final List<LedgerTransaction> items;
@@ -260,6 +327,10 @@ class ActivityState {
   final bool loading;
   final bool loadingMore;
   final Object? error;
+
+  /// Set (with [error]) when the next page failed, so [ActivityFeed.loadMore] may run again (the screen's Retry under
+  /// the list); null when the error came from a refresh.
+  final Object? loadMoreError;
 
   bool get hasMore => nextCursor != null;
 }
@@ -272,8 +343,45 @@ class ActivityFeed extends Notifier<ActivityState> {
 
   @override
   ActivityState build() {
+    // The first page saved by the last answer shows at once (a cold start offline still has rows); the server's
+    // answer replaces it quietly.
+    final saved = _savedFirstPage();
+    if (saved != null) {
+      Future.microtask(() => refresh(quiet: true));
+      return ActivityState(items: saved.items, nextCursor: saved.nextCursor, loading: false);
+    }
     Future.microtask(refresh);
     return const ActivityState();
+  }
+
+  TransactionPage? _savedFirstPage() {
+    final raw = ref.read(homeCacheProvider).readSection(activitySection);
+    if (raw is! Map) return null;
+    try {
+      return TransactionPage.fromJson(Map<String, dynamic>.from(raw));
+    } on Object {
+      return null;
+    }
+  }
+
+  static bool _isFirstPageUnfiltered(ActivityFilter f) =>
+      f.type == null &&
+      f.accountId == null &&
+      f.search.isEmpty &&
+      f.categoryId == null &&
+      f.dateFrom == null &&
+      f.dateTo == null;
+
+  void _saveFirstPage(ActivityFilter f, TransactionPage page) {
+    if (!_isFirstPageUnfiltered(f)) return;
+    // Through JSON text, so nested values are plain maps whichever store keeps it.
+    final json = jsonDecode(
+      jsonEncode({
+        'items': [for (final t in page.items.take(pageSize)) t.toJson()],
+        'nextCursor': page.nextCursor,
+      }),
+    );
+    unawaited(ref.read(homeCacheProvider).writeSection(activitySection, json).catchError((_) {}));
   }
 
   Future<void> setFilter(ActivityFilter f) async {
@@ -308,6 +416,7 @@ class ActivityFeed extends Notifier<ActivityState> {
         nextCursor: page.nextCursor,
         loading: false,
       );
+      _saveFirstPage(f, page);
     } catch (e) {
       if (gen != _generation) return;
       if (quiet) return;
@@ -329,7 +438,8 @@ class ActivityFeed extends Notifier<ActivityState> {
 
   Future<void> loadMore() async {
     final s = state;
-    if (s.loading || s.loadingMore || !s.hasMore || s.error != null) return;
+    // A failed refresh blocks loading more; a failed next page may be tried again.
+    if (s.loading || s.loadingMore || !s.hasMore || (s.error != null && s.loadMoreError == null)) return;
     final gen = _generation;
     state = ActivityState(
       filter: s.filter,
@@ -355,6 +465,7 @@ class ActivityFeed extends Notifier<ActivityState> {
         nextCursor: s.nextCursor,
         loading: false,
         error: e,
+        loadMoreError: e,
       );
     }
   }

@@ -72,9 +72,11 @@ class CategoriesApi {
     return _one(data);
   }
 
-  /// PATCH /api/categories/{id} with only what changed (name, icon, color, archived).
-  Future<Category> update(String id, Map<String, Object?> changes) async =>
-      _one(await _api.request('PATCH', '/api/categories/$id', body: changes));
+  /// PATCH /api/categories/{id} with only what changed (name, icon, color, archived). [baseUpdatedAt]: the
+  /// category's `updatedAt` when the edit was opened (409 `CONFLICT` with `current` when it changed elsewhere).
+  Future<Category> update(String id, Map<String, Object?> changes, {int? baseUpdatedAt}) async => _one(
+    await _api.request('PATCH', '/api/categories/$id', body: changes, headers: ReviewApi.baseHeaders(baseUpdatedAt)),
+  );
 
   Category _one(Object? data) {
     if (data is! Map)

@@ -272,6 +272,8 @@ abstract class Category with _$Category {
     @Default('graphite') String color,
     @Default(0) int sortOrder,
     int? archivedAt,
+    // Unix ms of the last change (0 from an older server): an edit sends it as its base (ADR 0032).
+    @Default(0) int updatedAt,
   }) = _Category;
 
   factory Category.fromJson(Map<String, dynamic> json) =>

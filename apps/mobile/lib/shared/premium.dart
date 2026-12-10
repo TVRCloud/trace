@@ -652,7 +652,7 @@ class HeroCard extends StatelessWidget {
             style: TextStyle(color: c.heroInk),
             // The card's own animations (count-up, bars, press) repaint inside this boundary.
             child: RepaintBoundary(
-              child: Padding(padding: padding, child: child),
+              child: HeroSurfaceScope(child: Padding(padding: padding, child: child)),
             ),
           ),
         ),

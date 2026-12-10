@@ -16,6 +16,7 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 - Trace API (`ReviewApi`): `GET /api/review`, `GET /api/review/counts`, `POST /api/review/transactions/{id}/confirm` `{remember}`, `POST /api/review/confirm-all`, `POST /api/review/captures/{id}/resolve`, `DELETE /api/review/captures/{id}`; corrections and removals are ordinary transaction calls: `PATCH`, `DELETE` and `POST .../restore` on `/api/transactions/{id}`; `GET /api/categories` for names.
 
 ## Rules and gotchas
+- A confirm or remove that fails after the Undo window is told even when Review was left: the screen keeps the messenger and the `ProviderContainer` from before the window, reloads the inbox and Home through them, and says "Couldn't confirm 2 payments. <reason> They're back in Review.". First load: one `SkeletonRegion`; failure: `ErrorState` by cause with Retry.
 - A swipe does not send at once: the call waits until the Undo snackbar closes (`reviewUndoWindow`, 8 s), so a swipe's Undo needs no server call. A removal from the sheet is sent at once, and its Undo is `restoreCaptured` (`POST /transactions/{id}/restore`).
 - A swipe commits only past half the row width (`reviewSwipeThreshold = 0.5`).
 - Trace has no idempotency keys: a create carries an id the app made (`resolveCapture` takes a UUIDv7 made once per sheet, so a retry cannot add it twice). Confirm, edit and remove are idempotent by nature.
@@ -25,10 +26,13 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 - The raw message text stays on the phone (ADR 0025, 0027): the sheets show it through `messageText(captureId)` (the outbox row id is the capture id). It is kept 30 days at most and wiped when the item is finished, so after a reinstall or a phone change the sheet says it is not on this phone any more.
 - Source banner text must stay icon + words, never colour alone (`docs/architecture.md`, Outcome chips).
 - Balance preview mirrors the server's reverse-then-apply math (`lib/core/balance_preview.dart`).
+- (Ticket 56) Confirm, remove (Review list), the review sheet's confirm and fix, and the resolve sheet's add and discard go through `SaveRunner` with the same Idempotency-Key and transaction id on every try; a remove or discard of something already gone counts as done; every error, not only `ApiException`, resets the sheet.
 
 ## Tests
 - `test/api_client_test.dart` (review group), `test/ui_polish_test.dart` (swipe to confirm), `test/screens_test.dart`, `test/hardening_ui_test.dart`, the preview cases in `test/review_test.dart`.
 - `docs/qa-matrix.md` rows 22, 26, 27, 29 to 31, 43, 44, 58, 66, 105, 111.
 
 ## Last changed
+Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032);
+States audit (failure told after leaving Review; errorText; skeleton region; Retry);
 Trace Review (ADR 0025): the new inbox, confirm, correct as a transaction edit, remove with Undo, resolve and discard; refund matching, correction reasons and the original-message peek removed.

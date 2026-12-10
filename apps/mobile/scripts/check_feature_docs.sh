@@ -2,7 +2,7 @@
 # Feature docs gate. Usage: scripts/check_feature_docs.sh [base-ref]   (default origin/main)
 #
 # Fails when
-#  1. a file changed in `git diff --name-only <base>...HEAD` sits under a
+#  1. a file changed in `git diff --relative --name-only <base>...HEAD` sits under a
 #     directory that has a CLAUDE.md, but that CLAUDE.md did not change; or
 #  2. a lib/features/* directory has no CLAUDE.md.
 #
@@ -22,9 +22,9 @@ if ! git rev-parse --verify --quiet "$base" >/dev/null; then
   exit 2
 fi
 
-changed=$(git diff --name-only "$base"...HEAD)
+changed=$(git diff --relative --name-only "$base"...HEAD)
 if [[ ${INCLUDE_WORKTREE:-0} == 1 ]]; then
-  changed=$(printf '%s\n%s\n%s\n' "$changed" "$(git diff --name-only HEAD)" "$(git ls-files --others --exclude-standard)")
+  changed=$(printf '%s\n%s\n%s\n' "$changed" "$(git diff --relative --name-only HEAD)" "$(git ls-files --others --exclude-standard)")
 fi
 fail=0
 

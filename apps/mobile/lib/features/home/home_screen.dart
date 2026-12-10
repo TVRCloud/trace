@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
 import '../../core/auth/session.dart';
 import '../../core/api/overview_api.dart' show OverviewBudgets;
 import '../../core/home.dart';
+import '../../core/offline/connectivity.dart';
 import '../../core/platform_capabilities.dart';
 import '../../core/native/capture_native.dart';
 import '../../core/prefs.dart';
@@ -21,6 +21,7 @@ import '../../core/update_models.dart';
 import '../../shared/haptics.dart';
 import '../../shared/large_title_scaffold.dart';
 import '../../shared/motion.dart';
+import '../../shared/error_text.dart';
 import '../../shared/widgets.dart';
 import '../../shared/window_class.dart';
 import '../../theme/tokens.dart';
@@ -92,6 +93,8 @@ class HomeScreen extends ConsumerWidget {
     final first = ref.watch(signedInUserProvider)?.name.trim().split(RegExp(r'\s+')).first;
 
     final stale = ref.watch(homeStaleProvider);
+    // Why the numbers are the saved copy: no connection (the last request could not reach the server) or the server.
+    final offline = ref.watch(connectivityProvider);
     final updated = ref.watch(homeUpdatedProvider);
 
     final twoColumns = windowClassOf(context) == WindowClass.expanded;
@@ -114,12 +117,12 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
         AsyncError(:final error) => InlineMessage(
-          message: error is ApiException ? error.userMessage : "Couldn't load your balance.",
+          message: errorText(error, fallback: "Couldn't load your balance."),
           icon: Icons.cloud_off_outlined,
           warn: true,
           action: TextButton(
             onPressed: () => ref.read(homeProvider.notifier).refresh(),
-            child: const Text('Try again'),
+            child: const Text('Retry'),
           ),
         ),
         _ => const Skeleton(height: 340, radius: AppRadii.xl),
@@ -214,11 +217,11 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
         AsyncError(:final error) => InlineMessage(
-          message: error is ApiException ? error.userMessage : "Couldn't load recent transactions.",
+          message: errorText(error, fallback: "Couldn't load recent transactions."),
           icon: Icons.cloud_off_outlined,
           action: TextButton(
             onPressed: () => ref.read(homeProvider.notifier).refresh(),
-            child: const Text('Try again'),
+            child: const Text('Retry'),
           ),
         ),
         _ => const SkeletonRows(count: 3),
@@ -254,7 +257,7 @@ class HomeScreen extends ConsumerWidget {
           AsyncError() => InlineMessage(
             message: "Couldn't read capture status on this phone.",
             warn: true,
-            action: TextButton(onPressed: () => ref.invalidate(captureStatusProvider), child: const Text('Try again')),
+            action: TextButton(onPressed: () => ref.invalidate(captureStatusProvider), child: const Text('Retry')),
           ),
           _ => const Skeleton(height: 64),
         },
@@ -289,13 +292,11 @@ class HomeScreen extends ConsumerWidget {
         ],
         if (stale && summary.hasValue) ...[
           InlineMessage(
-            message: updated == null
-                ? "Can't reach the server. Showing what was saved."
-                : "Can't reach the server. Showing numbers from ${relativeTime(updated)}.",
-            icon: Icons.cloud_off_outlined,
+            message: homeStaleText(offline: offline, updated: updated),
+            icon: offline ? Icons.cloud_off_outlined : Icons.sync_problem_rounded,
             action: TextButton(
               onPressed: () => ref.read(homeProvider.notifier).refresh(),
-              child: const Text('Try again'),
+              child: const Text('Retry'),
             ),
           ),
           const SizedBox(height: AppSpace.m),
@@ -330,8 +331,8 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Payments brought in from bank messages that wait for a yes, an edit or a no. A quiet slab with a warm edge
-/// glow, the count popping when it changes.
+/// Payments brought in from bank messages that wait for a yes, an edit or a no. A plain slab (no corner glow: in
+/// dark it read as a brown smudge under the hero), the count popping when it changes.
 class _ReviewCard extends StatelessWidget {
   const _ReviewCard({required this.count, required this.onTap});
   final int count;
@@ -343,7 +344,6 @@ class _ReviewCard extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final what = count == 1 ? '1 payment to review' : '$count payments to review';
     return Slab(
-      tint: c.hero,
       onTap: onTap,
       semanticLabel: '$what. Opens Review',
       child: Row(
@@ -696,4 +696,11 @@ class _CaptureStatusRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The line over Home's saved numbers when a refresh failed, by cause: [offline] (the last request could not reach the
+/// server) or the server itself; with when the numbers are from when that is known.
+String homeStaleText({required bool offline, DateTime? updated}) {
+  final from = updated == null ? 'Showing what was saved.' : 'Showing numbers from ${relativeTime(updated)}.';
+  return offline ? "You're offline. $from" : "Couldn't refresh: something went wrong on our side. $from";
 }

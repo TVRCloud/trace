@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
 import '../../core/categories.dart';
 import '../../core/category_style.dart';
@@ -18,6 +18,9 @@ import '../../shared/haptics.dart';
 import '../../shared/account_picker.dart';
 import '../../shared/large_title_scaffold.dart';
 import '../../shared/motion.dart';
+import '../../shared/async_view.dart' show StaleNotice;
+import '../../shared/error_text.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../shared/window_class.dart';
@@ -51,6 +54,16 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   /// it: on top of the All tab it filters the feed to `type=transfer`. Any change of the shared tab clears it.
   bool _transfers = false;
 
+  /// The feed's error came from loading the next page (not from a refresh): it shows under the list with its own
+  /// Retry, and the rows above stay as they are.
+  bool _moreFailed = false;
+
+  /// A Retry of the next page is running.
+  bool _retryingMore = false;
+
+  /// Announces the number of search results once typing has paused (states.md, No search results).
+  Timer? _announce;
+
   static String? _typeFor(ActivityTab t) => switch (t) {
     ActivityTab.income => 'income',
     ActivityTab.expense => 'expense',
@@ -74,13 +87,49 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       _search.selection = TextSelection.collapsed(offset: q.length);
       ref.read(activitySearchRequestProvider.notifier).set(null);
     }, fireImmediately: true);
+    ref.listenManual<ActivityState>(activityFeedProvider, (prev, next) {
+      // Which call failed: the state before the error says (loadMore sets loadingMore, a refresh sets loading).
+      final fromMore = next.error != null && (prev?.error == null ? prev?.loadingMore ?? false : _moreFailed);
+      if (fromMore != _moreFailed) setState(() => _moreFailed = fromMore);
+      _scheduleAnnouncement(prev, next);
+    });
     ref.listenManual<ActivityTab>(activityTabProvider, (prev, next) {
       if (prev != next && _transfers) setState(() => _transfers = false);
     });
   }
 
+  /// "3 results" or "No results", said politely 500 ms after a search's answer lands, never on every keystroke.
+  void _scheduleAnnouncement(ActivityState? prev, ActivityState next) {
+    final q = next.filter.search;
+    final landed = (prev?.loading ?? true) && !next.loading && next.error == null;
+    if (q.isEmpty || !landed) return;
+    _announce?.cancel();
+    _announce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted || ref.read(activityFeedProvider).filter.search != q) return;
+      final n = next.items.length;
+      final text = n == 0
+          ? 'No results'
+          : (next.hasMore ? 'More than $n results' : (n == 1 ? '1 result' : '$n results'));
+      SemanticsService.sendAnnouncement(View.of(context), text, Directionality.of(context));
+    });
+  }
+
+  /// Retry for the next page. The feed only loads more while it holds no error, so the shown rows are first read
+  /// again quietly (that clears the error and keeps the rows), then the next page is asked for.
+  Future<void> _retryMore() async {
+    setState(() => _retryingMore = true);
+    final feed = ref.read(activityFeedProvider.notifier);
+    try {
+      await feed.refresh(quiet: true);
+      await feed.loadMore();
+    } finally {
+      if (mounted) setState(() => _retryingMore = false);
+    }
+  }
+
   @override
   void dispose() {
+    _announce?.cancel();
     _debounce?.cancel();
     _scroll.dispose();
     _search.dispose();
@@ -346,7 +395,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           switch (ref.watch(outboxLogProvider)) {
             AsyncData(:final value) => CaptureLog(entries: value),
             AsyncError() => ErrorState(
-              message: "Couldn't read the capture log.",
+              subject: 'the capture log',
+              message: 'The log lives on this phone. Retry, or restart the app if it keeps failing.',
               onRetry: () => ref.read(outboxTickProvider.notifier).bump(),
             ),
             _ => const _RowsSkeleton(),
@@ -432,18 +482,33 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   ) {
     if (feed.loading && feed.items.isEmpty) return const [_RowsSkeleton()];
     if (feed.error != null && feed.items.isEmpty) {
-      final e = feed.error;
       return [
         ErrorState(
-          message: e is ApiException ? e.userMessage : "Couldn't load transactions.",
+          error: feed.error,
+          subject: 'your transactions',
           onRetry: () => ref.read(activityFeedProvider.notifier).refresh(),
         ),
       ];
     }
     if (feed.items.isEmpty) {
       final f = feed.filter;
-      final narrowed = f.search.isNotEmpty || f.accountId != null || f.hasSheetFilters;
-      if (narrowed) {
+      final filtered = f.accountId != null || f.hasSheetFilters;
+      if (f.search.isNotEmpty) {
+        return [
+          EmptyState(
+            icon: LucideIcons.searchX,
+            title: "No results for '${f.search}'",
+            message: filtered
+                ? 'Nothing matches this search with these filters on. Clear them, or try a merchant, an amount like 499, or a note.'
+                : 'Try a merchant, an amount like 499, or a word from the note.',
+            action: OutlinedButton(
+              onPressed: _clearFilters,
+              child: Text(filtered ? 'Clear filters' : 'Clear search'),
+            ),
+          ),
+        ];
+      }
+      if (filtered) {
         return [
           EmptyState(
             icon: LucideIcons.searchX,
@@ -473,7 +538,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       ];
     }
     return [
-      for (final (n, d) in groupByDay(feed.items, (x) => DateTime.parse(x.localDate)).indexed)
+      // A refresh failed with rows on screen: they stay, with the reason and Retry above them.
+      if (feed.error != null && !_moreFailed)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpace.m),
+          child: StaleNotice(error: feed.error, onRetry: () => ref.read(activityFeedProvider.notifier).refresh()),
+        ),
+      // A malformed date never breaks the list: the row falls back to the day it happened on the phone.
+      for (final (n, d) in groupByDay(feed.items, (x) => DateTime.tryParse(x.localDate) ?? x.date).indexed)
         Entrance(
           key: ValueKey('day-${d.label}'),
           index: n,
@@ -501,7 +573,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             ],
           ),
         ),
-      if (feed.loadingMore)
+      if (feed.loadingMore || _retryingMore)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: AppSpace.l),
           child: Center(
@@ -511,16 +583,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             ),
           ),
         )
-      else if (feed.error != null)
+      else if (feed.error != null && _moreFailed)
         Padding(
           padding: const EdgeInsets.only(top: AppSpace.m),
           child: InlineMessage(
-            icon: Icons.cloud_off_outlined,
-            message: "Couldn't load more transactions.",
-            action: TextButton(
-              onPressed: () => ref.read(activityFeedProvider.notifier).refresh(),
-              child: const Text('Try again'),
-            ),
+            key: const Key('loadMoreError'),
+            icon: errorCauseOf(feed.error) == ErrorCause.offline ? Icons.cloud_off_outlined : Icons.sync_problem_rounded,
+            message: "Couldn't load more transactions. ${errorText(feed.error)}",
+            action: TextButton(onPressed: _retryMore, child: const Text('Retry')),
           ),
         )
       else if (!feed.hasMore && feed.items.length > 8)
@@ -710,15 +780,19 @@ class _CapturesPill extends StatelessWidget {
 class _RowsSkeleton extends StatelessWidget {
   const _RowsSkeleton();
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.only(top: AppSpace.l),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(width: 90, child: Skeleton(height: 16, radius: 6)),
-        SizedBox(height: AppSpace.m),
-        SkeletonRows(count: 4),
-      ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpace.l),
+    child: SkeletonRegion(
+      label: 'Loading transactions',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The day header, then its rows.
+          SkeletonText(style: Theme.of(context).textTheme.titleSmall, widths: const [0.25]),
+          const SizedBox(height: AppSpace.s),
+          const SkeletonListRow(count: 4),
+        ],
+      ),
     ),
   );
 }

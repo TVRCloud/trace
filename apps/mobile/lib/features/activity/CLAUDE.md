@@ -14,6 +14,7 @@ Purpose: the Transactions tab (`/activity`; search, filters, day totals) with ad
 - API: `GET /api/transactions` (keyset: `limit`, `cursor`, `type`, `accountId`, `categoryId`, `q`, `from`, `to`), `POST /api/transactions` (id made by the app), `PATCH` and `DELETE /api/transactions/{id}`, `POST /api/transactions/{id}/restore`; all through `TransactionsApi` (`lib/core/api/transactions_api.dart`, `transactionsApiProvider`).
 
 ## Rules and gotchas
+- Errors are split by what failed (`_moreFailed`, read from the state before the error: `loadingMore` means the next page). A failed refresh with rows on screen shows `StaleNotice` above them; a failed next page shows "Couldn't load more transactions" under the list (key `loadMoreError`) whose Retry quietly re-reads the shown rows (that clears the feed's error, which `loadMore` refuses to run with) and then calls `loadMore`. A search with no rows says "No results for '<q>'" with a hint (a merchant, an amount like 499, a note) and Clear search or Clear filters; the count ("3 results", "More than 30 results", "No results") is announced politely 500 ms after the answer lands. A row whose `localDate` does not parse is grouped by its `occurredAt` day instead of throwing.
 - Lists return `{items, nextCursor}`; `ActivityState.nextCursor` null is the last page (`hasMore`). There is no total.
 - Creates carry a UUIDv7 `id` made by the app (`newUuidV7`); no Idempotency-Key. The id is kept across retries of the same values and renewed when a value changes (`_signature`).
 - A transaction is expense, income or transfer. Amounts are positive paise; an expense or income needs a category, a transfer needs `toAccountId` and has no category (the API enforces it; the sheet only enables Save when it holds).
@@ -24,15 +25,18 @@ Purpose: the Transactions tab (`/activity`; search, filters, day totals) with ad
 - Nested `AnimatedSize` at zero duration (Remove animations) re-dirties itself during layout, so the panel and `SlideSwap` skip it under reduced motion.
 - The kind colours the panel, figure and switch thumb: spent red, received green, moved graphite. The primary button is the theme's primary for every kind.
 - A save shows a check for about half a second, then closes (no wait under Remove animations). Tests call `pump(1s)` after a save: `pumpAndSettle` alone ends before that timer.
-- Writes need a connection (no offline queue). A failed save keeps the form filled and shows the reason above the button (`ApiException.plainMessage`).
+- A refused save keeps the form filled and shows the reason above the button (`SaveFailed.message`); offline it can wait in the pending list (below).
 - A filter change restarts the feed at page one and drops stale responses from the older filter (`ActivityFeed` in `providers.dart`). A quiet refresh re-reads as many rows as are shown (up to the API's limit of 100).
 - `activityTabProvider` lives outside the screen so Home's "See all" can open a specific segment. Search history is stored in prefs and cleared on sign-out.
 - Amounts use `AmountText` and `lib/core/money.dart` (integer paise, in the base currency from Trace settings); see `docs/design-system.md` for layout rules (200% text).
 - On an expanded window (840 and up, not on the Captures segment) Activity is a `Row`: the ledger list, and a fixed details pane (`AppLayout.detailPane`, key `detailPane`) holding `LedgerDetailSheet` with `onClose` set. A tap sets `_selected`; narrower windows open the sheet (`showLedgerDetail`).
+- (Ticket 56) Every save goes through `SaveRunner` (`lib/core/offline/save_runner.dart`): a network error or timeout is retried with the same id (1, 2, 4 s), the button says "Weak connection, still saving…" after 3 s, every error is caught and the button never stays spinning. Still failing, the form keeps its values and offers "Save when connection is back" (key `saveWhenBack`), which puts the recorded writes in the pending list and closes with `AddedTransaction.queued` (toast `queuedText`, no Undo). An edit sends the opened row's `updatedAt` as `X-Base-Updated-At`; a 409 with `current` loads the latest values and says "Changed on another device". The sheet keeps an encrypted draft (`txn.new`, `txn.edit.<id>`) while open and clears it in `dispose` (an app kill never reaches it), and opening it with a draft left offers "Restore unsaved entry?" (key `restoreDraft`). `reopenTransactionDraft` reopens a refused pending save. `ref` is not used in `dispose`: the draft store is a field. The detail sheet's Delete treats an already deleted row as done.
 
 ## Tests
 - `test/manual_transaction_test.dart` (the API requests, add, edit, delete and Undo, transfers, errors, layout at 1x and 2x text), `test/activity_features_test.dart` (Transactions tab, filter sheet, dates, empty state), `test/ui_logic_test.dart` (cursor paging, day grouping), `test/wide_screens_test.dart`, `test/screens_test.dart`, `test/hardening_ui_test.dart`.
 - `docs/qa-matrix.md` rows 262, 34, 35, 36, 66, 89, 90, 105, 124, 125 to 128.
 
 ## Last changed
+Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032);
+States audit (refresh vs load-more errors, no-results copy and announcement, date parse guard, skeleton region, Retry);
 Trace conversion (ADR 0016, issue 20): the real `/api/transactions` with keyset paging, Trace categories, Undo through restore; tags, splits, receipts, foreign currencies and Lent removed.

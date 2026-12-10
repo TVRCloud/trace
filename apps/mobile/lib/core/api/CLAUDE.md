@@ -37,6 +37,10 @@ Purpose: typed Dio client for the backend's integration API, with envelope unwra
 - backup_api.dart: `BackupApi` (`create` a backup from a passphrase, `restore` a picked file with `dryRun`), `BackupMade`, `RestoreReport`, `RestoreCount`, `BackupFile`, `parseBackupFile` and `parseBackupBytes` (size and format check of a picked file; the bytes version runs on another isolate and keeps only the text and made-at time), `backupErrorText` (fixed sentences by the server's code and `reason`, never its text), `backupKinds`, `BackupApi.wait` (65 s answer wait), `BaseCurrencyChange`. The passphrase is only ever in the request body of one call.
 - models.dart: freezed models (`Account`, `CardDetails`, `Category`, `Settings`, `LedgerTransaction`, `TransactionPage`, `Capture`, `ReviewInbox`, `Summary`, ...). `models.freezed.dart` and `models.g.dart` are generated.
 
+- (Ticket 56) `ReviewApi`: every write made inside a save is recorded by the zone's `WriteRecorder` (`lib/core/offline/`) and keeps one Idempotency-Key across tries; `request(headers:)` adds request headers, `ReviewApi.baseHeader` / `baseHeaders(updatedAt)` give an edit's `X-Base-Updated-At`; `onAuthFailure` (a `ReauthHandler`) is asked on 401 and 403 `SESSION_NOT_FRESH` and the call is sent once more when it answers true. `connectTimeout`, `receiveTimeout` are constants.
+- (Ticket 56) `ApiException`: `isTimeout`, `isSessionNotFresh`, `isConflict`, `current` (the row a 409 sends), `requestId` from `x-request-id` on every path (`requestIdOf`, `fromDio`, `fromEnvelope(requestId:)`, `unwrapEnvelope(requestId:)`); a Trace error's `details` keeps `issues`, `current` and any `details` object.
+- (Ticket 56) `update` on `TransactionsApi`, `AccountsApi`, `CategoriesApi`, `BudgetsApi` and `RecurringApi` takes `baseUpdatedAt`; `Category`, `Budget` and `RecurringSeries` carry `updatedAt`; `RecurringSeries.blocked` and `blockedLine`; `TransactionsApi.delete` answers null for a repeated delete (204, no body).
+
 ## Talks to
 Web routes under `/api/integrations/`:
 - GET `spend-limit`; PUT `spend-limit` (`ReviewApi.spendLimitJson`, `saveSpendLimit`).
@@ -68,15 +72,17 @@ Web routes under `/api/integrations/`:
 - Every mutation sends an Idempotency-Key; callers pass one per user action so a retry is applied once.
 - Credentials come per request from `AuthSource` (native encrypted storage); no key or Authorization value is stored or logged here.
 - `validateStatus` accepts every status and the body is decoded by hand, so an HTML proxy error maps to a server error, not a parse failure.
-- No redirects followed; 15 s connect and 30 s receive timeouts; the event stream has no receive timeout.
+- No redirects followed; 8 s connect and 15 s receive timeouts per try (ticket 56: `SaveRunner` retries, so one slow try must not take the whole wait); the event stream has no receive timeout.
 - After editing `models.dart` run `dart run build_runner build --delete-conflicting-outputs`.
 - Envelope and routes are defined in the web repo; see `docs/feature-map.md` for paths.
 
-- `ReviewApi.request(..., receiveTimeout:)` lifts the default 30 s wait for a call the server may take longer over (import preview and Add).
+- `ReviewApi.request(..., receiveTimeout:)` lifts the default 15 s wait for a call the server may take longer over (import preview and Add).
 - `ReviewApi.getText(path)` is for answers that are a plain file, not the JSON envelope (the CSV export); a failure still decodes the envelope. `ApiException.details` holds the envelope's `error.details` object when there is one (import answers `code`, `headers`, `missingColumns` there).
 
 ## Tests
+- `test/offline_saves_test.dart` (retries with the same id and key, base header, conflict, request id, re-auth retry).
 - `test/household_test.dart` (sharing calls, models, error words), `test/budgets_test.dart` (budgets calls), `test/envelopes_test.dart` (envelope calls), `test/manual_transaction_test.dart` (TransactionsApi requests), `test/api_client_test.dart` (envelope, error mapping, Idempotency-Key on mutations, app update, goals api), `test/realtime_test.dart`.
 
 ## Last changed
+Ticket 56 (per-try timeouts, recorded writes, base header, re-auth retry, request id everywhere, `updatedAt` and `blocked` on the models);
 Ticket 66 (Account Aggregator calls); Ticket 65 (household sharing calls); Ticket 64 (holdings calls); Ticket 63 (tax calls; `LedgerTransaction.deductible`); Ticket 55 (sinking funds and savings rate calls); PR for ticket 38 (accounts calls); PR #28 (account models); PR #22 (changes and events calls).

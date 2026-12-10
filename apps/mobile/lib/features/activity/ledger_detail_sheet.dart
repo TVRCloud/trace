@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/offline/save_runner.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
 import '../../core/api/transactions_api.dart';
@@ -74,7 +75,8 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
       _error = null;
     });
     try {
-      await ref.read(transactionsApiProvider).delete(txn.id);
+      // Retried on a weak connection; a delete that finds it already gone counts as done (ticket 56).
+      await ref.read(saveRunnerProvider).orThrow(() => ref.read(transactionsApiProvider).delete(txn.id), deleting: true);
       Haptics.success();
       if (!mounted) return;
       refreshAfterLedgerWrite(ref);
@@ -101,9 +103,9 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
             ),
           ),
         );
-    } on ApiException catch (e) {
+    } catch (e) {
       Haptics.warn();
-      if (mounted) setState(() => _error = e.plainMessage);
+      if (mounted) setState(() => _error = e is ApiException ? e.plainMessage : 'Something went wrong. Try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

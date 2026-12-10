@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api/api_error.dart';
 import '../../core/api/budgets_api.dart';
 import '../../core/budgets.dart';
 import '../../core/category_style.dart';
@@ -12,6 +11,8 @@ import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/async_view.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import 'budget_look.dart';
@@ -92,32 +93,32 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         MonthSwipe(
           key: _swipe,
           onShift: ref.read(budgetsMonthProvider.notifier).shift,
-          child: switch (async) {
-            AsyncData(:final value) when value.isEmpty => _Empty(
-              month: month,
-              onAdd: () => _edit(month, value),
-            ),
-            AsyncData(:final value) => _Budgets(
-              key: ValueKey(month),
-              month: month,
-              budgets: value,
-              hidden: hidden,
-              onTap: (b) => _edit(month, value, b),
-            ),
-            AsyncError(:final error) when isOldServer(error) =>
-              const EmptyState(
-                icon: Icons.system_update_alt_rounded,
-                title: 'Update the server',
-                message: 'This server is too old to show budgets here.',
-              ),
-            AsyncError(:final error) => ErrorState(
-              message: error is ApiException
-                  ? error.userMessage
-                  : 'Something went wrong.',
-              onRetry: () => ref.invalidate(budgetsProvider),
-            ),
-            _ => const _Loading(),
-          },
+          child: AsyncView<List<Budget>>(
+            value: async,
+            subject: 'your budgets',
+            loading: const _Loading(),
+            onRetry: () => ref.invalidate(budgetsProvider),
+            error: (error) => isOldServer(error)
+                ? const EmptyState(
+                    icon: Icons.system_update_alt_rounded,
+                    title: 'Update the server',
+                    message: 'This server is too old to show budgets here.',
+                  )
+                : ErrorState(
+                    error: error,
+                    subject: 'your budgets',
+                    onRetry: () => ref.invalidate(budgetsProvider),
+                  ),
+            data: (value) => value.isEmpty
+                ? _Empty(month: month, onAdd: () => _edit(month, value))
+                : _Budgets(
+                    key: ValueKey(month),
+                    month: month,
+                    budgets: value,
+                    hidden: hidden,
+                    onTap: (b) => _edit(month, value, b),
+                  ),
+          ),
         ),
       ],
     );
@@ -173,20 +174,19 @@ class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Loading budgets',
-      child: const Column(
-        children: [
-          Skeleton(height: 316, radius: AppRadii.lg),
-          SizedBox(height: AppSpace.m),
-          Skeleton(height: 118, radius: AppRadii.lg),
-          SizedBox(height: AppSpace.m),
-          Skeleton(height: 118, radius: AppRadii.lg),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SkeletonRegion(
+    label: 'Loading budgets',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SkeletonHero(height: 316, ring: true),
+        SizedBox(height: AppSpace.m),
+        SkeletonBox(height: 118, radius: AppRadii.lg),
+        SizedBox(height: AppSpace.m),
+        SkeletonBox(height: 118, radius: AppRadii.lg),
+      ],
+    ),
+  );
 }
 
 class _Empty extends StatelessWidget {

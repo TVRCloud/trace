@@ -20,9 +20,11 @@ Purpose: keep Home, Activity, the review inbox and accounts current while the ap
 - Flow, timings and resource table: `docs/realtime.md`.
 
 - (Ticket 64) `holdingsProvider` and `holdingDetailProvider` reload on `holdings` only while the Investments screen has them open.
+- (Ticket 56, audit H4) An `accounts` refresh clears the shared accounts fetch (`accountsLoaderProvider`) and invalidates `accountsProvider` and `managedAccountsProvider` too. The pending list asks for a full refresh after it sends.
 
 ## Tests
 - `test/realtime_test.dart` (SSE parser, dispatcher, service).
 
 ## Last changed
+Ticket 56 (managed accounts on `accounts`);
 Ticket 154 (the notifications inbox is kept alive for the Alerts bell while signed in); Ticket 68 (the `envelopes` resource reloads the open envelope month); Ticket 66 (the `aa` resource reloads an open `bankSyncProvider`); PR for the Disconnect clean-up (`restart()`); Ticket 63 (the tax year reloads on `transactions`); Ticket 55 (sinking funds and the savings rate: the `sinkingFunds` resource reloads an open `sinkingFundsProvider`, and spending reloads an open `savingsRateProvider`); Ticket 57 (the weekly review reloads on transactions); Ticket 50 (subscriptions: the `subscriptions` resource reloads an open `subscriptionsProvider`); Ticket 51 (bills reload on transactions, loans, repayments, accounts, statements); Ticket 44 (recurring payments); PR #22 (live sync).

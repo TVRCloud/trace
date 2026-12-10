@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'api/api_error.dart';
 import 'api/categories_api.dart';
 import 'api/models.dart';
+import 'home.dart';
 import 'providers.dart';
 
 final categoriesApiProvider = Provider<CategoriesApi>(
@@ -10,10 +14,34 @@ final categoriesApiProvider = Provider<CategoriesApi>(
 
 /// Every category, archived ones included (rows keep pointing at an archived one, so names must resolve).
 /// Pickers use [pickableCategories]. Kept for the session; writes invalidate it.
-final categoriesProvider = FutureProvider<List<Category>>((ref) {
+///
+/// Each answer is also saved (encrypted, with the Home copy) so a cold start without a connection still names every
+/// row: a network failure answers the saved list when there is one.
+final categoriesProvider = FutureProvider<List<Category>>((ref) async {
   ref.watch(sessionProvider);
-  return ref.watch(categoriesApiProvider).list();
+  final cache = ref.watch(homeCacheProvider);
+  try {
+    final list = await ref.watch(categoriesApiProvider).list();
+    unawaited(cache.writeSection(categoriesSection, {'categories': [for (final c in list) c.toJson()]}).catchError((_) {}));
+    return list;
+  } on ApiException catch (e) {
+    final saved = savedCategories(cache);
+    if (e.isNetwork && saved != null) return saved;
+    rethrow;
+  }
 });
+
+/// The categories saved by the last answer, or null.
+List<Category>? savedCategories(HomeCache cache) {
+  final raw = cache.readSection(categoriesSection);
+  final list = raw is Map ? raw['categories'] : null;
+  if (list is! List) return null;
+  try {
+    return [for (final c in list) Category.fromJson(Map<String, dynamic>.from(c as Map))];
+  } on Object {
+    return null;
+  }
+}
 
 /// Live categories of one kind in the person's order, for pickers.
 List<Category> pickableCategories(Iterable<Category> all, String kind) =>

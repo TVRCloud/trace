@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
 import '../../shared/large_title_scaffold.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/app_shell.dart' show NewEntryButton;
 import '../../shared/profile_button.dart';
+import '../../shared/async_view.dart' show StaleNotice;
+import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -234,11 +237,28 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
         const SizedBox(height: AppSpace.m),
         const Card(child: EmptyState(icon: Icons.inbox_outlined, title: 'Empty state', message: 'What goes here and why.')),
         const SizedBox(height: AppSpace.m),
-        ErrorState(message: 'Error state with a retry.', onRetry: () {}),
+        ErrorState(error: const ApiException(code: 'NETWORK', message: ''), subject: 'your accounts', onRetry: () {}),
         const SizedBox(height: AppSpace.m),
-        const Skeleton(height: 64),
+        ErrorState(
+          error: const ApiException(code: 'INTERNAL_ERROR', message: '', status: 500, requestId: '8f3a2c1d'),
+          onRetry: () {},
+        ),
         const SizedBox(height: AppSpace.m),
-        const SkeletonRows(count: 2),
+        InlineError(error: const ApiException(code: 'NETWORK', message: ''), subject: 'your budgets', onRetry: () {}),
+        const SizedBox(height: AppSpace.m),
+        StaleNotice(error: const ApiException(code: 'NETWORK', message: ''), onRetry: () {}),
+        const SizedBox(height: AppSpace.m),
+        const SkeletonRegion(
+          label: 'Loading example',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SkeletonHero(height: 160, ring: true),
+              SizedBox(height: AppSpace.m),
+              SkeletonListRow(count: 2),
+            ],
+          ),
+        ),
       ],
     );
   }

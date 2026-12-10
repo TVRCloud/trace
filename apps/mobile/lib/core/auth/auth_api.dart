@@ -101,6 +101,39 @@ class AuthApi {
     return null;
   }
 
+  /// Better Auth's signed session cache cookie (`better-auth.session_data`, `__Secure-` on https) out of a
+  /// response, as `name=value`. An empty string means the server cleared it (empty value or `Max-Age=0`); null means
+  /// the response did not touch it. Sent back on every call it lets the API answer from the cookie instead of running
+  /// Better Auth against the database (ADR 0014, audit H3).
+  static String? sessionDataCookie(Headers headers) {
+    for (final line in headers['set-cookie'] ?? const <String>[]) {
+      final parts = line.split(';');
+      final pair = parts.first.trim();
+      final eq = pair.indexOf('=');
+      if (eq <= 0) continue;
+      final name = pair.substring(0, eq);
+      if (!name.endsWith('better-auth.session_data')) continue;
+      final value = pair.substring(eq + 1);
+      final expired = parts.skip(1).any((p) {
+        final a = p.trim().toLowerCase();
+        return a == 'max-age=0' || a.startsWith('max-age=-');
+      });
+      return value.isEmpty || expired ? '' : pair;
+    }
+    return null;
+  }
+
+  /// [cookie] (a Cookie header value) with the session cache cookie replaced by [pair], or removed when [pair] is
+  /// null or empty. The session token and anything else are kept as they are.
+  static String withSessionData(String cookie, String? pair) {
+    final kept = [
+      for (final part in cookie.split(';'))
+        if (part.trim().isNotEmpty && !part.trim().split('=').first.endsWith('better-auth.session_data')) part.trim(),
+    ];
+    if (pair != null && pair.isNotEmpty) kept.add(pair);
+    return kept.join('; ');
+  }
+
   SignIn _signedIn(Response<String> res) {
     _throwIfFailed(res);
     final cookie = sessionCookie(res.headers);

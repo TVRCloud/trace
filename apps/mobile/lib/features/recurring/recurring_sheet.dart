@@ -14,6 +14,8 @@ import '../../core/api/uuid.dart';
 import '../../core/categories.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
+import '../../core/offline/pending_writes.dart';
+import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart' show accountsProvider;
 import '../../core/recurring.dart';
 import '../../shared/account_picker.dart';
@@ -135,6 +137,84 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
 
   /// The new series' id, made once per sheet: a retry of the same save returns the same series.
   final String _id = newUuidV7();
+
+  /// Over 3 seconds into a save: "Weak connection, still saving…".
+  bool _slow = false;
+
+  /// A save that could not reach the server: "Save when connection is back".
+  SaveOffline<Object?>? _offline;
+
+  /// Sends one write through the shared save helper (ticket 56): retries a weak connection with the same id, catches
+  /// every error and always resets the button. True when it went through.
+  Future<bool> _write(Future<void> Function() call, {bool queueable = false, bool deleting = false}) async {
+    setState(() {
+      _phase = SavePhase.busy;
+      _error = null;
+      _issues = const {};
+      _offline = null;
+      _slow = false;
+    });
+    var ok = false;
+    try {
+      final result = await ref.read(saveRunnerProvider).run<Object?>(
+        () async {
+          await call();
+          return null;
+        },
+        deleting: deleting,
+        onSlow: () {
+          if (mounted) setState(() => _slow = true);
+        },
+      );
+      if (!mounted) return false;
+      switch (result) {
+        case Saved<Object?>():
+          ok = true;
+          return true;
+        case SaveOffline<Object?>():
+          if (queueable) {
+            Haptics.warn();
+            setState(() {
+              _phase = SavePhase.idle;
+              _offline = result;
+            });
+          } else {
+            _fail(message: "Couldn't reach the server. Check your connection and try again.");
+          }
+        case SaveConflict<Object?>():
+          ref.invalidate(recurringProvider);
+          _fail(message: 'Changed on another device. Close this and open it again to see the latest values.');
+        case SaveFailed<Object?>(:final error):
+          _failFrom(error);
+      }
+      return false;
+    } finally {
+      if (mounted && !ok) {
+        setState(() {
+          if (_phase == SavePhase.busy) _phase = SavePhase.idle;
+          _slow = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _queue() async {
+    final offline = _offline;
+    if (offline == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final amount = parseRupeesToPaise(_amount.text) ?? 0;
+    final payee = _payee.text.trim();
+    await ref.read(pendingWritesProvider.notifier).add(
+      kind: 'recurring',
+      label: '${_editing ? 'Changes to repeating' : 'Repeating'} ${formatPaise(amount)}${payee.isEmpty ? '' : ' $payee'}',
+      writes: offline.writes,
+    );
+    if (!mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text("Saved on this phone. It's sent when the connection is back.")));
+    Navigator.of(context).pop(false);
+  }
 
   static DateTime _today() {
     final n = DateTime.now();
@@ -264,27 +344,18 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
         Navigator.of(context).pop(false);
         return;
       }
-      setState(() {
-        _phase = SavePhase.busy;
-        _error = null;
-        _issues = const {};
-      });
-      try {
-        await ref.read(recurringApiProvider).update(widget.series!.id, changes);
+      final base = widget.series!;
+      if (await _write(
+        () => ref.read(recurringApiProvider).update(base.id, changes, baseUpdatedAt: base.updatedAt),
+        queueable: true,
+      )) {
         ref.invalidate(recurringProvider);
         if (mounted) await _finish();
-      } catch (e) {
-        if (mounted) _failFrom(e);
       }
       return;
     }
-    setState(() {
-      _phase = SavePhase.busy;
-      _error = null;
-      _issues = const {};
-    });
-    try {
-      await ref
+    final saved = await _write(
+      () => ref
           .read(recurringApiProvider)
           .create(
             id: _id,
@@ -299,12 +370,12 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
             startDate: localDateOf(_start),
             endDate: _end == null ? null : localDateOf(_end!),
             autoPost: _autoPost,
-          );
-      ref.invalidate(recurringProvider);
-      if (mounted) await _finish();
-    } catch (e) {
-      if (mounted) _failFrom(e);
-    }
+          ),
+      queueable: true,
+    );
+    if (!saved) return;
+    ref.invalidate(recurringProvider);
+    if (mounted) await _finish();
   }
 
   static const _fields = {
@@ -342,24 +413,10 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
 
   Future<void> _togglePause() async {
     final s = widget.series!;
-    setState(() {
-      _phase = SavePhase.busy;
-      _error = null;
-    });
-    try {
-      await ref.read(recurringApiProvider).update(s.id, {'paused': !s.paused});
-      ref.invalidate(recurringProvider);
-      Haptics.success();
-      if (mounted) Navigator.of(context).pop(true);
-    } catch (e) {
-      if (mounted) {
-        _fail(
-          message: e is ApiException
-              ? e.plainMessage
-              : 'Something went wrong. Try again.',
-        );
-      }
-    }
+    if (!await _write(() => ref.read(recurringApiProvider).update(s.id, {'paused': !s.paused}))) return;
+    ref.invalidate(recurringProvider);
+    Haptics.success();
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   Future<void> _delete() async {
@@ -376,22 +433,8 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
     );
     if (!ok || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    setState(() {
-      _phase = SavePhase.busy;
-      _error = null;
-    });
-    try {
-      await ref.read(recurringApiProvider).delete(s.id);
-    } catch (e) {
-      if (mounted) {
-        _fail(
-          message: e is ApiException
-              ? e.plainMessage
-              : 'Something went wrong. Try again.',
-        );
-      }
-      return;
-    }
+    // A repeated delete that finds it already gone counts as done.
+    if (!await _write(() => ref.read(recurringApiProvider).delete(s.id), deleting: true)) return;
     ref.invalidate(recurringProvider);
     Haptics.success();
     messenger
@@ -785,8 +828,23 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (_slow && _busy)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: AppSpace.s),
+                    child: InlineMessage(message: 'Weak connection, still saving…', icon: Icons.cloud_queue_outlined),
+                  ),
+                if (_offline != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpace.s),
+                    child: InlineMessage(
+                      key: const Key('saveOffline'),
+                      icon: Icons.cloud_off_outlined,
+                      message: "You're offline. What you typed is still here.",
+                      action: TextButton(onPressed: _queue, child: const Text('Save when connection is back')),
+                    ),
+                  ),
                 ProgressButton(
-                  label: _editing ? 'Save' : 'Add',
+                  label: _offline != null ? 'Try again' : (_editing ? 'Save' : 'Add'),
                   phase: _phase,
                   onPressed: _save,
                 ),

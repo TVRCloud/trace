@@ -495,7 +495,8 @@ class SheetPrimaryButton extends StatelessWidget {
                   children: [
                     SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: on)),
                     const SizedBox(width: 10),
-                    Text(busyLabel),
+                    // "Weak connection, still saving…" wraps at large text instead of overflowing.
+                    Flexible(child: Text(busyLabel, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis)),
                   ],
                 ),
                 SubmitPhase.done => Icon(

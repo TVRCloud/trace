@@ -11,6 +11,8 @@ import '../../core/api/models.dart';
 import '../../core/home.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
+import '../../core/offline/pending_writes.dart';
+import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
@@ -90,6 +92,12 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   SubmitPhase _phase = SubmitPhase.idle;
   String? _error;
   String? _lastFingerprint;
+
+  /// Over 3 seconds into a save: "Weak connection, still saving…".
+  bool _slow = false;
+
+  /// A create or edit that could not reach the server: "Save when connection is back".
+  SaveOffline<Object?>? _offline;
 
   // The id a new account is created with: one per distinct set of values, so a retry after a dropped connection
   // returns the same account instead of adding a second.
@@ -202,35 +210,95 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     return null;
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  /// Runs one write through the shared save helper (retries, weak-connection words, every error caught, busy always
+  /// reset). [queueable] lets a create or edit that cannot reach the server be kept for later; an archive or delete is
+  /// never queued (states.md section 4). [deleting] makes "not found" a success.
+  Future<void> _run(Future<void> Function() action, {bool queueable = false, bool deleting = false}) async {
     setState(() {
       _phase = SubmitPhase.busy;
       _error = null;
+      _offline = null;
+      _slow = false;
     });
     try {
-      await action();
-      Haptics.success();
-      ref.invalidate(managedAccountsProvider);
-      ref.invalidate(accountsProvider);
-      ref.read(homeProvider.notifier).refresh().ignore();
+      final result = await ref.read(saveRunnerProvider).run<Object?>(
+        () async {
+          await action();
+          return null;
+        },
+        deleting: deleting,
+        onSlow: () {
+          if (mounted) setState(() => _slow = true);
+        },
+      );
       if (!mounted) return;
-      SheetDiscardGuard.setDirty(context, false);
-      setState(() => _phase = SubmitPhase.done);
-      await Future<void>.delayed(doneHold(context));
-      if (mounted) Navigator.of(context).pop(true);
-    } on ApiException catch (e) {
-      Haptics.warn();
-      if (mounted) {
+      switch (result) {
+        case Saved<Object?>():
+          Haptics.success();
+          _refresh();
+          SheetDiscardGuard.setDirty(context, false);
+          setState(() => _phase = SubmitPhase.done);
+          await Future<void>.delayed(doneHold(context));
+          if (mounted) Navigator.of(context).pop(true);
+        case SaveOffline<Object?>():
+          Haptics.warn();
+          setState(() {
+            if (queueable) {
+              _offline = result;
+            } else {
+              _error = "Couldn't reach the server. Check your connection and try again.";
+            }
+          });
+        case SaveConflict<Object?>():
+          Haptics.warn();
+          _refresh();
+          setState(() => _error = 'Changed on another device. Close this and open the account again to see the latest values.');
+        case SaveFailed<Object?>(:final error):
+          Haptics.warn();
+          setState(() {
+            final e = error is ApiException ? error : null;
+            _error = e != null && (e.status == 404 || e.code == 'NOT_FOUND')
+                ? 'That account no longer exists. Pull to refresh and try again.'
+                : result.message;
+            // The API's own sentence for a rule it enforces (the 100 account limit, "has transactions").
+            if (e != null && e.status == 409 && e.message.isNotEmpty) _error = e.message;
+          });
+      }
+    } finally {
+      if (mounted && _phase == SubmitPhase.busy) {
         setState(() {
           _phase = SubmitPhase.idle;
-          _error = e.status == 404 || e.code == 'NOT_FOUND'
-              ? 'That account no longer exists. Pull to refresh and try again.'
-              : e.plainMessage;
-          // The API's own sentence for a rule it enforces (the 100 account limit, "has transactions").
-          if (e.status == 409 && e.message.isNotEmpty) _error = e.message;
+          _slow = false;
         });
       }
     }
+  }
+
+  void _refresh() {
+    if (ref.exists(accountsLoaderProvider)) ref.read(accountsLoaderProvider).clear();
+    ref.invalidate(managedAccountsProvider);
+    ref.invalidate(accountsProvider);
+    ref.read(homeProvider.notifier).refresh().ignore();
+  }
+
+  /// "Save when connection is back" for a create or edit: kept encrypted on the phone and sent later, in order (a
+  /// transaction that names this new account waits for it).
+  Future<void> _queue() async {
+    final offline = _offline;
+    if (offline == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final name = _name.text.trim();
+    await ref.read(pendingWritesProvider.notifier).add(
+      kind: 'account',
+      label: _editing ? 'Changes to $name' : 'New account $name',
+      writes: offline.writes,
+    );
+    if (!mounted) return;
+    SheetDiscardGuard.setDirty(context, false);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text("Saved on this phone. It's sent when the connection is back.")));
+    Navigator.of(context).pop(false);
   }
 
   Future<void> _save() async {
@@ -259,6 +327,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
           card: card,
           matchDigits: digits,
         ),
+        queueable: true,
       );
       return;
     }
@@ -267,7 +336,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
       Navigator.of(context).pop(false);
       return;
     }
-    await _run(() => api.update(a!.id, changes));
+    await _run(() => api.update(a!.id, changes, baseUpdatedAt: a!.updatedAt), queueable: true);
   }
 
   Future<void> _archive() async {
@@ -291,7 +360,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
       action: 'Delete',
     );
     if (!ok || !mounted) return;
-    await _run(() => ref.read(accountsApiProvider).delete(a!.id));
+    await _run(() => ref.read(accountsApiProvider).delete(a!.id), deleting: true);
   }
 
   /// The colour being picked, or the type's own when none is chosen.
@@ -627,6 +696,17 @@ class _AccountFormState extends ConsumerState<AccountForm> {
             inSheet: true,
             actions: [
               if (_error != null) InlineMessage(warn: true, message: _error!),
+              if (_offline != null)
+                InlineMessage(
+                  key: const Key('saveOffline'),
+                  icon: Icons.cloud_off_outlined,
+                  message: "You're offline. What you typed is still here.",
+                  action: TextButton(
+                    key: const Key('saveWhenBack'),
+                    onPressed: _queue,
+                    child: const Text('Save when connection is back'),
+                  ),
+                ),
               if (_archived)
                 SheetPrimaryButton(
                   label: 'Restore account',
@@ -636,8 +716,8 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                 )
               else
                 SheetPrimaryButton(
-                  label: _editing ? 'Save changes' : 'Create account',
-                  busyLabel: 'Saving…',
+                  label: _offline != null ? 'Try again' : (_editing ? 'Save changes' : 'Create account'),
+                  busyLabel: _slow ? 'Weak connection, still saving…' : 'Saving…',
                   phase: _phase,
                   onPressed: canSave ? _save : null,
                 ),

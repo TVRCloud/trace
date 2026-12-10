@@ -109,7 +109,8 @@ only for links and small highlights. Apple's craft in how it moves and reads.
 - **Progress is drawn, not written.** `ProgressRing`, `GlowBar` and the hero's day bars sweep or grow to the value,
   with the number beside them. Words and an icon still carry the state (never colour alone).
 - **Pushed screens use `DetailScaffold`** (large title, blurred bar, round back button), never `Scaffold` + `AppBar`.
-  Loading uses `Skeleton`s shaped like the content, not a spinner.
+  Loading uses skeletons shaped like the content (`SkeletonRegion` and its primitives, through `AsyncView`), not a
+  spinner; a reload never swaps loaded data back to a skeleton.
 - **Motion answers the finger.** Press scales on touch-down (`Slab`, `Pressable`, the New entry button), figures
   count to their value, bars grow in left to right and can be scrubbed with a haptic tick per day, a segment thumb
   slides, a month or tab change follows the direction of travel. Springs have no overshoot unless a flick caused them.
@@ -190,10 +191,15 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `GroupedSection`, `ListRow`, `RowIcon` | `widgets.dart` | Settings, pickers and fact lists (grouped list, sentence-case headers, round tinted row tokens) |
 | `TxnRow`, `AppTile`, `CategoryTile`, `TileIcon`, `InitialsAvatar` | `widgets.dart` | Transaction and capture rows, leading tiles |
 | `AmountText`, `moneyStyle`, `displayMoney` | `widgets.dart`, `theme/app_theme.dart`, `motion.dart` (`displayMoney`) | Every money figure |
-| `SegmentedPills`, `AccountPill`, `RoundIconButton` | `widgets.dart` | Filters, pickers, nav-bar actions |
+| `SegmentedPills`, `AccountPill`, `RoundIconButton` | `widgets.dart` | Filters, pickers, nav-bar actions. On the dark hero card (`HeroSurfaceScope`, set by `HeroCard`) the segmented track sinks to the page tone `bg` with the hero hairline, since `card` is 1.04:1 against the hero surface (`test/contrast_test.dart`) |
 | `AlertsBell` | `alerts_bell.dart` | The Alerts button: a `RoundIconButton` with a badge dot while alerts are unread. `LargeTitleScaffold` and `DetailScaffold` add it as the right-most bar button on every screen; `showAlertsBell: false` opts out (Profile and its pages, Alerts). Never place one by hand. |
 | `SectionHeader`, `DayHeader`, `SectionCard` | `widgets.dart` | Grouping and headings |
-| `InlineMessage`, `StatusPill`, `EmptyState`, `ErrorState`, `Skeleton`, `SkeletonRows` | `widgets.dart` | Feedback: status, warning, empty, error, loading (`SkeletonRows` is shaped like transaction rows so content lands where it was) |
+| `InlineMessage`, `StatusPill`, `EmptyState` | `widgets.dart` | Feedback: status, warning, empty |
+| `ErrorState`, `InlineError`, `ErrorReference`, `errorCopy` | `widgets.dart` | A failed load. `ErrorState` (a page region) and `InlineError` (a card, for one part of a page) take the `error` and pick the words by cause: offline "Couldn't load your accounts. Check your connection and try again.", server "Something went wrong on our side. Your data is safe. Try again in a minute." with the reference, not found "This isn't here any more" (an `action` such as Back to cards replaces Retry). The button is always **Retry**. A live region; nothing at all without a session. |
+| `errorText`, `errorCauseOf`, `errorReference`, `staleText` | `error_text.dart` | The one way to turn any error into words (`ApiException.plainMessage`, never a raw server string) and its cause (offline, server, not found, other) |
+| `AsyncView<T>`, `StaleNotice` | `async_view.dart` | One data region in every state: value first (a reload keeps the data; a failed reload adds `StaleNotice` above it, never a skeleton or an error in its place), nothing for 300 ms, then the skeleton for at least 500 ms, "Still loading. Your connection seems slow." after 5 s, `ErrorState` when nothing loaded. Use it for every `AsyncValue` list or page (Accounts, Budgets, Categories, Credit cards, Card detail, Weekly review, Bills and recurring). |
+| `SkeletonRegion`, `SkeletonBox`, `SkeletonText`, `SkeletonListRow`, `SkeletonHero`, `SkeletonPulse`; `Skeleton`, `SkeletonRows` | `skeleton.dart`, `widgets.dart` | Loading shaped like the content. One `SkeletonRegion(label)` per area: one screen-reader node ("Loading accounts"), the bars hidden, a slow opacity pulse (1.5 s, no shimmer) that holds still under "remove animations". `SkeletonText` bars follow the text size, so they grow at 200%. `Skeleton` and `SkeletonRows` are the older one-piece forms (each its own region). |
+| `ScreenError`, `installCrashBoundary`, `NotFoundScreen` | `screen_error.dart` | The crash boundary (`ErrorWidget.builder`, set in `main.dart`): "This page didn't load. Something went wrong on our side, not yours. Your data is safe." with Retry (builds the broken part again), Go home and the reference (also the Sentry event's `reference` tag); a one-line note where the broken part is small. `NotFoundScreen` is `GoRouter.errorBuilder`: "This page doesn't exist" with Go home. |
 | `RawTextBlock`, `AmountKeypad` | `widgets.dart` | Original message text, amount entry |
 | `showAppSheet`, `SheetHeader`, `SheetAction` | `sheets.dart` | Bottom sheets (detents, discard guard) |
 | `confirmDestructive` | `dialogs.dart` | Irreversible confirmations |

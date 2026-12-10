@@ -76,7 +76,10 @@ class RealtimeDispatcher {
     try {
       if (spending) _ref.invalidate(reviewInboxProvider);
       if (accounts) {
+        // One shared accounts fetch feeds Home, the pickers and the Accounts manager: forget its kept answer first.
+        if (_ref.exists(accountsLoaderProvider)) _ref.read(accountsLoaderProvider).clear();
         _ref.invalidate(accountsProvider);
+        _ref.invalidate(managedAccountsProvider);
         _ref.invalidate(creditSummaryProvider);
       }
       if (budgets) _ref.invalidate(budgetsProvider);

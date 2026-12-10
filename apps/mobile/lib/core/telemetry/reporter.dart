@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:sentry_flutter/sentry_flutter.dart';
 
@@ -14,7 +16,37 @@ const sentryDsn = String.fromEnvironment(
 /// Only release builds report: a debug run or a test never sends anything.
 bool get telemetryOn => kReleaseMode && sentryDsn.startsWith('https://');
 
+/// Short references for crashes the person saw (the crash screen shows "Reference 8f3a2c1d"), kept beside the
+/// thrown object so the report Sentry sends for it carries the same reference as its `reference` tag.
+final _crashReferences = Expando<String>('crashReference');
+final _random = Random();
+
+/// The reference for [error]: the same one every time it is asked for the same thrown object. Eight hex digits,
+/// nothing about the person or the error in it.
+String crashReference(Object error) {
+  try {
+    return _crashReferences[error] ??= _newReference();
+  } on ArgumentError {
+    // A string, number or bool was thrown: it cannot carry the reference, so this one is shown without a tag.
+    return _newReference();
+  }
+}
+
+String _newReference() => _random.nextInt(1 << 32).toRadixString(16).padLeft(8, '0');
+
+String? _referenceOf(Object? error) {
+  if (error == null) return null;
+  try {
+    return _crashReferences[error];
+  } on ArgumentError {
+    return null;
+  }
+}
+
 SentryEvent? _scrub(SentryEvent event, Hint hint) {
+  // The crash screen's reference, when the person saw one, so support can find this event from it.
+  final reference = _referenceOf(event.throwable as Object?);
+  if (reference != null) event.tags = {...?event.tags, 'reference': reference};
   // Only the user's id ever leaves the phone, never email, name or address.
   final id = event.user?.id;
   event.user = id == null ? null : SentryUser(id: id);

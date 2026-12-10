@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../prefs.dart';
-import 'trace_config.dart';
+import 'app_config.dart';
 
 /// How the sign-in and sign-up screens look. The admin picks it in the web app (app control `auth_look`, ADR 0020);
 /// the app reads it from the public `GET /api/config`. `dark` is the default when nothing is known yet.
@@ -21,23 +20,10 @@ typedef AuthLookFetcher = Future<AuthLook?> Function();
 
 final authLookFetcherProvider = Provider<AuthLookFetcher>(
   (ref) => () async {
-    try {
-      final dio = Dio(
-        BaseOptions(
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-          responseType: ResponseType.json,
-          validateStatus: (s) => s != null && s >= 200 && s < 300,
-        ),
-      );
-      final res = await dio.get<Object?>('$apiUrl/api/config');
-      final body = res.data;
-      final config = body is Map ? body['config'] : null;
-      if (config is! Map || !config.containsKey('auth_look')) return null;
-      return parseAuthLook(config['auth_look']);
-    } on Object {
-      return null;
-    }
+    // One shared `GET /api/config` with the screenshot policy, kept a few minutes (audit H4).
+    final config = await ref.read(appConfigProvider).get();
+    if (config == null || !config.containsKey('auth_look')) return null;
+    return parseAuthLook(config['auth_look']);
   },
 );
 

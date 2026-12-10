@@ -38,6 +38,22 @@ class ApiException implements Exception {
   bool get isRateLimited => code == 'RATE_LIMITED' || status == 429;
   bool get isNetwork => code == 'NETWORK' || code == 'TIMEOUT';
 
+  /// A timeout: the request may have reached the server, so its result is unknown until a retry with the same id
+  /// settles it. Never shown as a failure on its own.
+  bool get isTimeout => code == 'TIMEOUT';
+
+  /// 403 `SESSION_NOT_FRESH` (ADR 0015): a sensitive action needs a recent sign-in. Re-auth in place, then retry.
+  bool get isSessionNotFresh => code == 'SESSION_NOT_FRESH';
+
+  /// 409 `CONFLICT`: the row changed on another device since the edit was opened (`expectedUpdatedAt`).
+  bool get isConflict => code == 'CONFLICT' || status == 409;
+
+  /// The row as the server has it now, sent with a 409 `CONFLICT` (`current` in the error body), or null.
+  Map<String, Object?>? get current {
+    final c = details?['current'];
+    return c is Map ? c.cast<String, Object?>() : null;
+  }
+
   /// What the person is told when there is no key on the phone. The shared error widgets show nothing for this: a
   /// screen still on its way out after Disconnect must not flash it as an error.
   static const notConnectedMessage = 'Not signed in. Sign in first.';
@@ -45,6 +61,7 @@ class ApiException implements Exception {
   /// The fixed copy for failures the app understands, or null for anything else.
   String? get _knownMessage {
     if (isUnauthorized) return 'Your session ended. Sign in again.';
+    if (isSessionNotFresh) return 'For your security, sign in again to continue.';
     if (isRateLimited) {
       final s = retryAfterSeconds;
       return s == null
@@ -85,7 +102,9 @@ class ApiException implements Exception {
     if (code == 'VALIDATION_ERROR')
       return "That didn't go through. Check what you entered and try again.";
     if (code == 'CONFLICT')
-      return 'That clashes with what is already saved. Refresh and try again.';
+      return current != null
+          ? 'Changed on another device. The latest values are shown.'
+          : 'That clashes with what is already saved. Refresh and try again.';
     return 'Something went wrong. Try again.';
   }
 
@@ -96,15 +115,22 @@ class ApiException implements Exception {
     Object? data,
     int? status, {
     int? retryAfter,
+    String? requestId,
   }) {
-    // Trace: { code, message, issues? }.
+    // Trace: { code, message, issues?, current? }.
     if (data is Map && data['code'] is String) {
+      final details = <String, Object?>{
+        if (data['issues'] is List) 'issues': data['issues'],
+        if (data['current'] is Map) 'current': data['current'],
+        if (data['details'] is Map) ...(data['details'] as Map).cast<String, Object?>(),
+      };
       return ApiException(
         code: data['code'] as String,
         message: data['message']?.toString() ?? '',
         status: status,
         retryAfterSeconds: retryAfter,
-        details: data['issues'] is List ? {'issues': data['issues']} : null,
+        requestId: requestId ?? data['requestId']?.toString(),
+        details: details.isEmpty ? null : details,
       );
     }
     // The old backend's envelope, kept so older clients and tests still map.
@@ -117,7 +143,7 @@ class ApiException implements Exception {
         status: status,
         retryAfterSeconds: retry is num ? retry.toInt() : null,
         reason: e['reason']?.toString(),
-        requestId: data['requestId']?.toString(),
+        requestId: data['requestId']?.toString() ?? requestId,
         details: e['details'] is Map
             ? (e['details'] as Map).cast<String, Object?>()
             : null,
@@ -132,32 +158,45 @@ class ApiException implements Exception {
       message: '',
       status: status,
       retryAfterSeconds: retryAfter,
+      requestId: requestId,
     );
   }
 
+  /// Every path keeps the server's `x-request-id` (when an answer came back) as [requestId], so an error shown to
+  /// the person carries the reference support needs (ADR 0019).
   static ApiException fromDio(DioException e) {
+    final rid = requestIdOf(e.response?.headers);
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return const ApiException(code: 'TIMEOUT', message: '');
+        return ApiException(code: 'TIMEOUT', message: '', requestId: rid);
       case DioExceptionType.connectionError:
-        return const ApiException(code: 'NETWORK', message: '');
+        return ApiException(code: 'NETWORK', message: '', requestId: rid);
       case DioExceptionType.badResponse:
         return fromEnvelope(
           e.response?.data,
           e.response?.statusCode,
           retryAfter: retryAfterOf(e.response?.headers),
+          requestId: rid,
         );
       default:
-        if (e.error is ApiException) return e.error! as ApiException;
+        final inner = e.error;
+        if (inner is ApiException) return inner;
         return ApiException(
           code: 'NETWORK',
           message: '',
           status: e.response?.statusCode,
+          requestId: rid,
         );
     }
   }
+}
+
+/// The server's `x-request-id` answer header, or null.
+String? requestIdOf(Headers? headers) {
+  final v = headers?.value('x-request-id');
+  return v == null || v.isEmpty ? null : v;
 }
 
 /// Seconds from a Retry-After header, or null.
@@ -167,9 +206,9 @@ int? retryAfterOf(Headers? headers) =>
 /// The body of a 2xx answer as it is (Trace sends the resource itself, no wrapper);
 /// throws the mapped [ApiException] for any other status. The old backend's
 /// {success:true, data} wrapper is still unwrapped.
-Object? unwrapEnvelope(Object? body, int? status, {int? retryAfter}) {
+Object? unwrapEnvelope(Object? body, int? status, {int? retryAfter, String? requestId}) {
   if (body is Map && body['success'] == true && body.containsKey('data'))
     return body['data'];
   if (status != null && status >= 200 && status < 300) return body;
-  throw ApiException.fromEnvelope(body, status, retryAfter: retryAfter);
+  throw ApiException.fromEnvelope(body, status, retryAfter: retryAfter, requestId: requestId);
 }

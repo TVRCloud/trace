@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/accounts.dart';
-import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
+import '../../core/offline/pending_writes.dart';
+import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
@@ -27,7 +28,9 @@ class AccountOrderSheet extends ConsumerStatefulWidget {
 class _AccountOrderSheetState extends ConsumerState<AccountOrderSheet> {
   late final List<Account> _order = [...widget.accounts];
   bool _busy = false;
+  bool _slow = false;
   String? _error;
+  SaveOffline<void>? _offline;
 
   bool get _changed {
     for (var i = 0; i < _order.length; i++) {
@@ -39,23 +42,49 @@ class _AccountOrderSheetState extends ConsumerState<AccountOrderSheet> {
   Future<void> _save() async {
     setState(() {
       _busy = true;
+      _slow = false;
       _error = null;
+      _offline = null;
     });
     try {
-      await ref.read(accountsApiProvider).reorder([for (final a in _order) a.id]);
-      Haptics.success();
-      ref.invalidate(managedAccountsProvider);
-      ref.invalidate(accountsProvider);
-      if (mounted) Navigator.of(context).pop(true);
-    } on ApiException catch (e) {
-      Haptics.warn();
-      if (mounted) {
+      final result = await ref.read(saveRunnerProvider).run<void>(
+        () => ref.read(accountsApiProvider).reorder([for (final a in _order) a.id]),
+        onSlow: () {
+          if (mounted) setState(() => _slow = true);
+        },
+      );
+      if (!mounted) return;
+      switch (result) {
+        case Saved<void>():
+          Haptics.success();
+          if (ref.exists(accountsLoaderProvider)) ref.read(accountsLoaderProvider).clear();
+          ref.invalidate(managedAccountsProvider);
+          ref.invalidate(accountsProvider);
+          Navigator.of(context).pop(true);
+        case SaveOffline<void>():
+          Haptics.warn();
+          setState(() => _offline = result);
+        case SaveConflict<void>():
+        case SaveFailed<void>():
+          Haptics.warn();
+          setState(() => _error = result is SaveFailed<void> ? result.message : 'Changed on another device. Try again.');
+      }
+    } finally {
+      // Never left spinning, whatever went wrong.
+      if (mounted && _busy) {
         setState(() {
           _busy = false;
-          _error = e.plainMessage;
+          _slow = false;
         });
       }
     }
+  }
+
+  Future<void> _queue() async {
+    final offline = _offline;
+    if (offline == null) return;
+    await ref.read(pendingWritesProvider.notifier).add(kind: 'account', label: 'Account order', writes: offline.writes);
+    if (mounted) Navigator.of(context).pop(false);
   }
 
   @override
@@ -69,7 +98,22 @@ class _AccountOrderSheetState extends ConsumerState<AccountOrderSheet> {
           leading: SheetAction('Cancel', onPressed: _busy ? null : () => Navigator.of(context).pop()),
           trailing: SheetAction('Save', strong: true, onPressed: _busy || !_changed ? null : _save),
         ),
+        if (_slow && _busy)
+          const Padding(
+            padding: EdgeInsets.all(AppSpace.gutter),
+            child: InlineMessage(message: 'Weak connection, still saving…', icon: Icons.cloud_queue_outlined),
+          ),
         if (_error != null) Padding(padding: const EdgeInsets.all(AppSpace.gutter), child: InlineMessage(message: _error!, warn: true)),
+        if (_offline != null)
+          Padding(
+            padding: const EdgeInsets.all(AppSpace.gutter),
+            child: InlineMessage(
+              key: const Key('saveOffline'),
+              icon: Icons.cloud_off_outlined,
+              message: "You're offline. The new order is still here.",
+              action: TextButton(onPressed: _queue, child: const Text('Save when connection is back')),
+            ),
+          ),
         Flexible(
           child: ReorderableListView(
             shrinkWrap: true,

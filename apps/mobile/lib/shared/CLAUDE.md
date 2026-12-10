@@ -21,11 +21,18 @@ Purpose: reusable widgets and behaviours used by more than one screen (shell, sh
 - `CategoryTile.of(Category?)` (widgets.dart) draws a stored Trace category (icon and colour keys, `categoryStyleOf` in `lib/core/category_style.dart`); the string constructor stays for screens that still hold a name.
 - account_picker.dart: account picker sheet (`showAccountPicker`; `allLabel` and `title` rename the "all" row and header, e.g. "None, just track the loan").
 - brand_mark.dart: drawn app mark used by splash and onboarding.
+- async_view.dart: `AsyncView<T>` (one `AsyncValue` region in every state: value first through reloads and failed reloads, nothing for 300 ms then `loading` for at least 500 ms, "Still loading. Your connection seems slow." after 5 s, `ErrorState` by cause or the `error` builder when nothing loaded) and `StaleNotice` (key `staleNotice`: the reason by cause and Retry over data that stayed). Tested in `test/states_test.dart`.
+- skeleton.dart: `SkeletonRegion(label)` (one screen-reader node, bars hidden, `SkeletonPulse`: 1.5 s opacity pulse, still under remove animations), `SkeletonBox`, `SkeletonText` (bars the height of a text line at the person's text size), `SkeletonListRow` (tile, two lines, amount; grouped card with dividers), `SkeletonHero`, `skeletonFill`.
+- error_text.dart: `errorText(error, fallback)` (the one sentence for any error, `ApiException.plainMessage`), `errorCauseOf` (offline, server, not found, other), `errorReference` (the request id), `isNotConnected`, `staleText`.
+- screen_error.dart: `installCrashBoundary()` (called in `main.dart`: `ErrorWidget.builder` returns `ScreenError`), `ScreenError` (page: title, line, Retry rebuilds the broken widget, Go home, `ErrorReference`; a one-line note when the broken part is small; plain text when above `MaterialApp`), `NotFoundScreen` (the router's `errorBuilder`). The reference is `crashReference` in `lib/core/telemetry/reporter.dart`, sent as the Sentry event's `reference` tag.
+- widgets.dart also has `ErrorState` by cause (`error`, `subject`, `reference`, `action`; button Retry; live region), `InlineError` (the card form), `ErrorReference` (copy button), `errorCopy`, and `HeroSurfaceScope` (set by `HeroCard`; `SegmentedPills` sinks its dark track to `bg` with the hero hairline there).
+- offline_banner.dart: `OfflineBanner` (ticket 56), mounted at the top of `AppShell` above the pages (which then drop their own top padding): "You're offline. Showing saved data." (key `offlineBanner`, from `connectivityProvider`) while it lasts, "Back online" for 3 s, "Sending… <label>" or "Sending N saves…" (key `pendingSending`) and one "Couldn't save, tap to fix: <label>" line per refused save (key `pendingFailed-<id>`); a polite live region that never takes focus. `fixPendingWrite` reopens a refused transaction's sheet with its values (on the latest row after a conflict), anything else gets Try again or Discard. `offlineText`, `backOnlineText`.
 
 ## Talks to
 - Reads `lib/theme/tokens.dart`; `app_shell.dart` also reads `appLockedProvider`, `homeProvider` (badge) and prefs. Haptics call the `HapticsChannel` in `android/.../HapticsChannel.kt`.
 
 ## Rules and gotchas
+- Loading and errors: `AsyncView<T>` (async_view.dart) for every `AsyncValue` region (value first, 300 ms delay, 500 ms minimum, 5 s slow line, stale line with Retry, `ErrorState` by cause); skeletons from skeleton.dart (`SkeletonRegion` is one "Loading" node, opacity pulse, still under remove animations; `Shimmer` is gone); words from error_text.dart (`errorText`, never a raw server string); the crash boundary and the not-found page in screen_error.dart. Buttons read Retry.
 - Tokens only: no raw `Color(0x...)`, spacing or radii outside `tokens.dart` (test fails the build).
 - Reversible actions use an Undo snackbar; `confirmDestructive` only for what cannot be undone.
 - Adding or changing a component: update `docs/design-system.md`, the demo in `lib/features/design_system/`, and the design system artifact (root `CLAUDE.md`).
@@ -40,6 +47,8 @@ Purpose: reusable widgets and behaviours used by more than one screen (shell, sh
 - `docs/qa-matrix.md` rows 20 to 27, 32, 33, 45, 51 to 54, 62, 66, 178, 269.
 
 ## Last changed
+Ticket 56 (`OfflineBanner` in the shell);
+States audit (`AsyncView`, skeleton primitives, `ErrorState` by cause and `InlineError`, `errorText`, `ScreenError` crash boundary, `NotFoundScreen`, `HeroSurfaceScope` for the dark segmented track on the hero);
 Ticket 55 (`HeroCard` follows the theme, no glow or grain, `HeroCard.decoration`);
 Ticket 196 (`LedgerPage` is now `HeroCard`: graphite with a grain; the New entry button has a plain lift, no glow; dragging a sheet down slides it whole, pinned keypad and button included; forms have no medium detent);
 Ticket 194 (three tabs and the New entry button, `ProfileButton`, `HeroCard`, round tinted `RowIcon`, sentence-case group headers);

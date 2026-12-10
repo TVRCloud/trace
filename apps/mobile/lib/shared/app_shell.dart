@@ -8,12 +8,15 @@ import 'package:go_router/go_router.dart';
 
 import '../core/app_lock.dart';
 import '../core/home.dart';
+import '../core/offline/connectivity.dart';
+import '../core/offline/pending_writes.dart';
 import '../core/prefs.dart';
 import '../features/activity/add_transaction_sheet.dart';
 import '../theme/tokens.dart';
 import 'haptics.dart';
 import 'liquid_glass.dart';
 import 'motion.dart';
+import 'offline_banner.dart';
 import 'window_class.dart';
 
 /// Time source for the double-back window. Tests move it; the app never does.
@@ -120,15 +123,29 @@ class _AppShellState extends ConsumerState<AppShell> {
       shell.goBranch(i, initialLocation: i == shell.currentIndex);
     }
 
-    final content = Stack(
-      fit: StackFit.expand,
+    // The offline banner and the saves waiting on this phone sit above the pages; while it shows, it takes the status
+    // bar's room so the page below does not leave it a second time.
+    final banner = ref.watch(connectivityProvider) || ref.watch(pendingWritesProvider).isNotEmpty;
+    final content = Column(
       children: [
-        PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) _onBack();
-          },
-          child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: shell),
+        OfflineBanner(onFix: (item) => fixPendingWrite(context, item)),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: banner,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                PopScope(
+                  canPop: false,
+                  onPopInvokedWithResult: (didPop, _) {
+                    if (!didPop) _onBack();
+                  },
+                  child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: shell),
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );

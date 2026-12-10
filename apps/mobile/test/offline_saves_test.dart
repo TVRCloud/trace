@@ -1,0 +1,602 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trace_money/core/accounts.dart';
+import 'package:trace_money/core/api/accounts_api.dart';
+import 'package:trace_money/core/api/api_error.dart';
+import 'package:trace_money/core/api/models.dart';
+import 'package:trace_money/core/api/review_api.dart';
+import 'package:trace_money/core/api/transactions_api.dart';
+import 'package:trace_money/core/auth/app_config.dart';
+import 'package:trace_money/core/auth/auth_api.dart';
+import 'package:trace_money/core/auth/reauth.dart';
+import 'package:trace_money/core/auth/session.dart';
+import 'package:trace_money/features/auth/reauth_sheet.dart';
+import 'package:trace_money/core/home.dart';
+import 'package:trace_money/core/offline/connectivity.dart';
+import 'package:trace_money/core/offline/drafts.dart';
+import 'package:trace_money/core/offline/offline_native.dart';
+import 'package:trace_money/core/offline/pending_writes.dart';
+import 'package:trace_money/core/offline/resume_gate.dart';
+import 'package:trace_money/core/offline/save_runner.dart';
+import 'package:trace_money/core/offline/write_recorder.dart';
+import 'package:trace_money/core/prefs.dart';
+import 'package:trace_money/core/providers.dart';
+
+import 'helpers/fake_native.dart';
+import 'helpers/fixtures.dart';
+import 'helpers/harness.dart';
+
+typedef Answer = ({int status, Object? body, Map<String, List<String>>? headers});
+
+/// Answers each request from [answers] in turn (the last one repeats); an [Exception] in the list is thrown.
+class ScriptAdapter implements HttpClientAdapter {
+  ScriptAdapter(this.answers);
+  final List<Object> answers;
+  final requests = <({RequestOptions o, Object? body})>[];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    Object? body;
+    if (requestStream != null) {
+      final bytes = await requestStream.expand((b) => b).toList();
+      body = bytes.isEmpty ? null : jsonDecode(utf8.decode(bytes));
+    }
+    requests.add((o: options, body: body));
+    final a = answers[(requests.length - 1).clamp(0, answers.length - 1)];
+    if (a is DioExceptionType) throw DioException(requestOptions: options, type: a);
+    final r = a as Answer;
+    return ResponseBody.fromString(
+      r.body == null ? '' : jsonEncode(r.body),
+      r.status,
+      headers: {Headers.contentTypeHeader: ['application/json'], ...?r.headers},
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+Answer ans(int status, [Object? body, Map<String, List<String>>? headers]) => (status: status, body: body, headers: headers);
+
+class _Auth implements AuthSource {
+  @override
+  Future<({String baseUrl, String authorization})?> header() async =>
+      (baseUrl: 'https://api.test', authorization: 'better-auth.session_token=t');
+}
+
+ReviewApi apiOver(ScriptAdapter a, {ReauthHandler? onAuthFailure}) =>
+    ReviewApi(auth: _Auth(), dio: Dio()..httpClientAdapter = a, onAuthFailure: onAuthFailure);
+
+Map<String, Object?> txnJson(String id) => {
+  'id': id,
+  'type': 'expense',
+  'amount': 25000,
+  'accountId': 'a1',
+  'occurredAt': 1,
+  'localDate': '2026-12-10',
+};
+
+/// A runner that never really waits, and remembers how long it would have.
+SaveRunner quickRunner(List<Duration> slept, {Duration budget = const Duration(seconds: 25)}) => SaveRunner(
+  sleep: (d) async => slept.add(d),
+  maxJitter: Duration.zero,
+  budget: budget,
+);
+
+void main() {
+  group('SaveRunner', () {
+    test('retries a network error and a timeout with the same id and body, then saves', () async {
+      final a = ScriptAdapter([
+        DioExceptionType.connectionError,
+        DioExceptionType.receiveTimeout,
+        ans(201, txnJson('t-1')),
+      ]);
+      final slept = <Duration>[];
+      final api = TransactionsApi(apiOver(a));
+      final r = await quickRunner(slept).run(
+        () => api.create(id: 't-1', type: 'expense', amount: 25000, accountId: 'a1', categoryId: 'c1', date: DateTime(2026, 12, 10)),
+      );
+      expect(r, isA<Saved<LedgerTransaction>>());
+      expect(a.requests, hasLength(3));
+      final bodies = {for (final q in a.requests) jsonEncode(q.body)};
+      expect(bodies, hasLength(1), reason: 'every try sends the same body');
+      expect((a.requests.first.body! as Map)['id'], 't-1');
+      expect(slept, const [Duration(seconds: 1), Duration(seconds: 2)]);
+    });
+
+    test('every try of a write keeps one Idempotency-Key', () async {
+      final a = ScriptAdapter([DioExceptionType.connectionError, ans(200, {})]);
+      final api = apiOver(a);
+      final r = await quickRunner([]).run(() => api.write('POST', '/api/review/confirm-all'));
+      expect(r, isA<Saved<Object?>>());
+      final keys = {for (final q in a.requests) q.o.headers['Idempotency-Key']};
+      expect(keys, hasLength(1));
+      expect(keys.single, isNotNull);
+    });
+
+    test('a timeout on every try is offline and unknown, never a failure, with the writes to queue', () async {
+      final a = ScriptAdapter([DioExceptionType.receiveTimeout]);
+      final api = TransactionsApi(apiOver(a));
+      final r = await quickRunner([]).run(
+        () => api.create(id: 't-2', type: 'expense', amount: 100, accountId: 'a1', categoryId: 'c1', date: DateTime(2026)),
+      );
+      expect(r, isA<SaveOffline<LedgerTransaction>>());
+      final off = r as SaveOffline<LedgerTransaction>;
+      expect(off.unknown, isTrue);
+      expect(a.requests, hasLength(4), reason: 'the first try and three retries');
+      expect(off.writes.single.method, 'POST');
+      expect((off.writes.single.body! as Map)['id'], 't-2');
+    });
+
+    test('stops retrying when the overall budget would be passed', () async {
+      final a = ScriptAdapter([DioExceptionType.connectionError]);
+      final r = await quickRunner([], budget: const Duration(milliseconds: 1500)).run(
+        () => apiOver(a).request('POST', '/api/x', body: const {}),
+      );
+      expect(r, isA<SaveOffline<Object?>>());
+      expect(a.requests.length, lessThan(4));
+    });
+
+    test('a repeated delete that answers not found, or 204 with no body, counts as done', () async {
+      final gone = ScriptAdapter([ans(404, {'code': 'NOT_FOUND', 'message': 'gone'})]);
+      final r1 = await quickRunner([]).run(() => TransactionsApi(apiOver(gone)).delete('t'), deleting: true);
+      expect(r1, isA<Saved<LedgerTransaction?>>());
+      final empty = ScriptAdapter([ans(204)]);
+      final r2 = await quickRunner([]).run(() => TransactionsApi(apiOver(empty)).delete('t'), deleting: true);
+      expect(r2, isA<Saved<LedgerTransaction?>>());
+      expect((r2 as Saved<LedgerTransaction?>).value, isNull);
+    });
+
+    test('an edit sends its base updatedAt; a 409 with other values is a conflict with the latest row', () async {
+      final a = ScriptAdapter([
+        ans(409, {'code': 'CONFLICT', 'message': 'changed', 'current': {...txnJson('t'), 'amount': 999}}),
+      ]);
+      final r = await quickRunner([]).run(
+        () => TransactionsApi(apiOver(a)).update('t', {'amount': 500}, baseUpdatedAt: 1234),
+      );
+      expect(a.requests.single.o.headers['X-Base-Updated-At'], '1234');
+      expect(r, isA<SaveConflict<LedgerTransaction>>());
+      expect((r as SaveConflict<LedgerTransaction>).current?['amount'], 999);
+    });
+
+    test('a retried edit answered 409 with exactly what it sent is settled, not a conflict', () async {
+      final a = ScriptAdapter([
+        DioExceptionType.receiveTimeout,
+        ans(409, {'code': 'CONFLICT', 'message': 'changed', 'current': {...txnJson('t'), 'amount': 500}}),
+      ]);
+      final r = await quickRunner([]).run(() => TransactionsApi(apiOver(a)).update('t', {'amount': 500}, baseUpdatedAt: 1));
+      expect(r, isA<Saved<LedgerTransaction>>());
+    });
+
+    test('429 waits for Retry-After, then tries again', () async {
+      final a = ScriptAdapter([
+        ans(429, {'code': 'RATE_LIMITED', 'message': 'slow down'}, {'retry-after': ['3']}),
+        ans(200, {}),
+      ]);
+      final slept = <Duration>[];
+      final r = await quickRunner(slept).run(() => apiOver(a).request('PATCH', '/api/settings', body: const {}));
+      expect(r, isA<Saved<Object?>>());
+      expect(slept, const [Duration(seconds: 3)]);
+    });
+
+    test('a refusal is not retried; any error, not only ApiException, ends as SaveFailed', () async {
+      final a = ScriptAdapter([ans(400, {'code': 'VALIDATION_ERROR', 'message': 'bad'})]);
+      final r = await quickRunner([]).run(() => apiOver(a).request('POST', '/api/x', body: const {}));
+      expect(r, isA<SaveFailed<Object?>>());
+      expect(a.requests, hasLength(1));
+      final crash = await quickRunner([]).run<void>(() async => throw StateError('bug'));
+      expect(crash, isA<SaveFailed<void>>());
+      expect((crash as SaveFailed<void>).message, 'Something went wrong. Try again.');
+    });
+
+    test('says the connection is weak after the slow mark', () async {
+      var slow = false;
+      final r = await SaveRunner(slowAfter: const Duration(milliseconds: 1)).run(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        return 1;
+      }, onSlow: () => slow = true);
+      expect(r, isA<Saved<int>>());
+      expect(slow, isTrue);
+    });
+  });
+
+  group('request id', () {
+    test('every error path keeps x-request-id', () async {
+      final a = ScriptAdapter([ans(400, {'code': 'VALIDATION_ERROR', 'message': 'bad'}, {'x-request-id': ['rid-9']})]);
+      await expectLater(
+        apiOver(a).request('POST', '/api/x', body: const {}),
+        throwsA(isA<ApiException>().having((e) => e.requestId, 'requestId', 'rid-9')),
+      );
+      final o = RequestOptions(path: '/x');
+      final dio = DioException(
+        requestOptions: o,
+        type: DioExceptionType.badResponse,
+        response: Response(requestOptions: o, statusCode: 500, headers: Headers.fromMap({'x-request-id': ['rid-1']})),
+      );
+      expect(ApiException.fromDio(dio).requestId, 'rid-1');
+      expect(ApiException.fromDio(DioException(requestOptions: o, type: DioExceptionType.connectionError)).requestId, isNull);
+    });
+  });
+
+  group('re-auth', () {
+    test('a 401 asks for sign-in again and sends the same call once more', () async {
+      final a = ScriptAdapter([ans(401, {'code': 'UNAUTHORIZED', 'message': 'sign in'}), ans(200, {'ok': true})]);
+      var asked = 0;
+      final api = apiOver(a, onAuthFailure: (_) async {
+        asked++;
+        return true;
+      });
+      expect(await api.request('GET', '/api/overview'), {'ok': true});
+      expect(asked, 1);
+      expect(a.requests, hasLength(2));
+    });
+
+    test('SESSION_NOT_FRESH asks too; a refused sign-in throws the original error', () async {
+      final a = ScriptAdapter([ans(403, {'code': 'SESSION_NOT_FRESH', 'message': 'again'})]);
+      final api = apiOver(a, onAuthFailure: (e) async => !e.isSessionNotFresh);
+      await expectLater(api.request('POST', '/api/x', body: const {}), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'SESSION_NOT_FRESH')));
+      expect(a.requests, hasLength(1));
+    });
+
+    test('calls failing together share one sheet; closing it keeps quiet for a while', () async {
+      final c = ProviderContainer(overrides: [sessionProvider.overrideWith(() => Session(true))]);
+      addTearDown(c.dispose);
+      final coordinator = c.read(reauthCoordinatorProvider);
+      var shown = 0;
+      final gate = Completer<ReauthOutcome>();
+      coordinator.prompt = ({required bool notFresh}) {
+        shown++;
+        return gate.future;
+      };
+      const e = ApiException(code: 'UNAUTHORIZED', message: '', status: 401);
+      final both = Future.wait([coordinator.handle(e), coordinator.handle(e)]);
+      gate.complete(ReauthOutcome.dismissed);
+      expect(await both, [false, false]);
+      expect(shown, 1);
+      expect(await coordinator.handle(e), isFalse);
+      expect(shown, 1, reason: 'dismissed: no new sheet for 30 seconds');
+    });
+  });
+
+  group('re-auth sheet', () {
+    Future<(FakeNative, _SameUserAuth, ValueNotifier<ReauthOutcome?>)> open(WidgetTester tester, {double scale = 1}) async {
+      usePhone(tester);
+      final native = FakeNative();
+      final auth = _SameUserAuth();
+      final outcome = ValueNotifier<ReauthOutcome?>(null);
+      await tester.pumpWidget(
+        harness(
+          brightness: Brightness.light,
+          textScale: scale,
+          native: native,
+          extra: [authApiProvider.overrideWithValue(auth)],
+          screen: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async => outcome.value = await showReauthSheet(context, notFresh: false),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      return (native, auth, outcome);
+    }
+
+    testWidgets('says the changes are kept; signing in again as the same person stores the cookie in place', (tester) async {
+      final (native, auth, outcome) = await open(tester);
+      expect(find.text(reauthSignedOutText), findsOneWidget);
+      expect(find.text('a@example.com'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('reauthPassword')), 'pw-123456789');
+      await tester.pump();
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      expect(auth.signIns, 1);
+      expect(native.storedKey, 'better-auth.session_token=new');
+      expect(outcome.value, ReauthOutcome.signedIn);
+    });
+
+    testWidgets('a wrong password says so and keeps the sheet', (tester) async {
+      final (_, auth, outcome) = await open(tester);
+      auth.error = const ApiException(code: 'INVALID_EMAIL_OR_PASSWORD', message: '', status: 401);
+      await tester.enterText(find.byKey(const Key('reauthPassword')), 'nope-nope-nope');
+      await tester.pump();
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("don't match"), findsOneWidget);
+      expect(outcome.value, isNull);
+    });
+
+    testWidgets('fits at 200% text', (tester) async {
+      await open(tester, scale: 2);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Sign out instead'), findsOneWidget);
+    });
+  });
+
+  group('session cache cookie', () {
+    test('parses, replaces and clears session_data', () {
+      Headers h(List<String> v) => Headers.fromMap({'set-cookie': v});
+      expect(AuthApi.sessionDataCookie(h(['__Secure-better-auth.session_data=abc; Path=/; HttpOnly'])), '__Secure-better-auth.session_data=abc');
+      expect(AuthApi.sessionDataCookie(h(['better-auth.session_data=; Max-Age=0'])), '');
+      expect(AuthApi.sessionDataCookie(h(['other=1'])), isNull);
+      const token = 'better-auth.session_token=t.s';
+      expect(AuthApi.withSessionData(token, 'better-auth.session_data=d1'), '$token; better-auth.session_data=d1');
+      expect(AuthApi.withSessionData('$token; better-auth.session_data=d1', 'better-auth.session_data=d2'), '$token; better-auth.session_data=d2');
+      expect(AuthApi.withSessionData('$token; better-auth.session_data=d1', ''), token);
+    });
+
+    test('a Set-Cookie session_data is stored natively and sent on the next call; a network error marks offline', () async {
+      final offline = MemoryOfflineNative();
+      final adapter = ScriptAdapter([
+        ans(200, {}, {'set-cookie': ['better-auth.session_data=cache1; Path=/; HttpOnly']}),
+        ans(200, {}),
+        DioExceptionType.connectionError,
+        ans(200, {}),
+      ]);
+      final c = ProviderContainer(overrides: [
+        captureNativeProvider.overrideWithValue(FakeNative()),
+        offlineNativeProvider.overrideWithValue(offline),
+        reviewDioProvider.overrideWithValue(() => Dio()..httpClientAdapter = adapter),
+      ]);
+      addTearDown(c.dispose);
+      final api = c.read(reviewApiProvider);
+      await api.request('GET', '/api/overview');
+      await Future<void>.delayed(Duration.zero);
+      expect(offline.sessionData, 'better-auth.session_data=cache1');
+      await api.request('GET', '/api/overview');
+      expect(adapter.requests[1].o.headers['Cookie'], contains('better-auth.session_data=cache1'));
+      await expectLater(api.request('GET', '/api/overview'), throwsA(isA<ApiException>()));
+      expect(c.read(connectivityProvider), isTrue);
+      await api.request('GET', '/api/overview');
+      expect(c.read(connectivityProvider), isFalse);
+    });
+  });
+
+  group('pending writes', () {
+    ProviderContainer container(MemoryOfflineNative offline, ScriptAdapter adapter) {
+      final c = ProviderContainer(overrides: [
+        offlineNativeProvider.overrideWithValue(offline),
+        sessionProvider.overrideWith(() => Session(true)),
+        reviewApiProvider.overrideWithValue(apiOver(adapter)),
+      ]);
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    RecordedWrite create(String path, Map<String, Object?> body) => RecordedWrite(method: 'POST', path: path, body: body);
+
+    test('kept encrypted natively, survive a restart, and a write needing a new account waits for it', () async {
+      final offline = MemoryOfflineNative();
+      final adapter = ScriptAdapter([DioExceptionType.connectionError]);
+      final c = container(offline, adapter);
+      final pending = c.read(pendingWritesProvider.notifier);
+      await pending.add(kind: 'account', label: 'New account Cash', writes: [create('/api/accounts', {'id': 'acc-1', 'name': 'Cash'})]);
+      final t = await pending.add(
+        kind: 'transaction',
+        label: 'Expense',
+        writes: [create('/api/transactions', {'id': 'txn-1', 'accountId': 'acc-1'})],
+        draft: {'amount': '250'},
+      );
+      expect(t.dependsOn, ['acc-1']);
+      expect(offline.pending, isNotNull);
+      expect(offline.schedules, greaterThan(0), reason: 'the WorkManager job is asked for');
+
+      // A new app run reads the same list back.
+      final c2 = container(offline, adapter);
+      await c2.read(pendingWritesProvider.notifier).load();
+      final items = c2.read(pendingWritesProvider);
+      expect([for (final i in items) i.label], ['New account Cash', 'Expense']);
+      expect(items.last.draft, {'amount': '250'});
+    });
+
+    test('an edit of a row still waiting to be created waits for that create', () async {
+      final offline = MemoryOfflineNative();
+      final c = container(offline, ScriptAdapter([DioExceptionType.connectionError]));
+      final pending = c.read(pendingWritesProvider.notifier);
+      await pending.add(kind: 'transaction', label: 'add', writes: [create('/api/transactions', {'id': 'txn-1'})]);
+      final edit = await pending.add(
+        kind: 'transaction',
+        label: 'edit',
+        writes: [const RecordedWrite(method: 'PATCH', path: '/api/transactions/txn-1', body: {'amount': 1})],
+      );
+      expect(edit.dependsOn, ['txn-1']);
+    });
+
+    test('sends dependencies first, in order, then empties the list', () async {
+      final offline = MemoryOfflineNative();
+      final adapter = ScriptAdapter([ans(201, {})]);
+      final c = container(offline, adapter);
+      final pending = c.read(pendingWritesProvider.notifier);
+      await pending.add(kind: 'account', label: 'a', writes: [create('/api/accounts', {'id': 'acc-1'})]);
+      await pending.add(kind: 'transaction', label: 't', writes: [create('/api/transactions', {'id': 'txn-1', 'accountId': 'acc-1'})]);
+      await pending.flush();
+      expect([for (final r in adapter.requests) r.o.path], ['https://api.test/api/accounts', 'https://api.test/api/transactions']);
+      expect(c.read(pendingWritesProvider), isEmpty);
+      expect(offline.pending, isNull);
+      expect(offline.cancels, greaterThan(0));
+    });
+
+    test('a refused account fails ("tap to fix") and the transaction on it fails with it, unsent', () async {
+      final offline = MemoryOfflineNative();
+      final adapter = ScriptAdapter([ans(400, {'code': 'VALIDATION_ERROR', 'message': 'bad'})]);
+      final c = container(offline, adapter);
+      final pending = c.read(pendingWritesProvider.notifier);
+      await pending.add(kind: 'account', label: 'a', writes: [create('/api/accounts', {'id': 'acc-1'})]);
+      await pending.add(kind: 'transaction', label: 't', writes: [create('/api/transactions', {'id': 'txn-1', 'accountId': 'acc-1'})]);
+      await pending.flush();
+      final items = c.read(pendingWritesProvider);
+      expect(adapter.requests, hasLength(1));
+      expect(items.first.failed, isTrue);
+      expect(items.first.error, "Couldn't save, tap to fix.");
+      expect(items.last.failed, isTrue, reason: 'it needs the account, so it fails with it');
+      expect(items.last.error, contains('needs "a"'));
+    });
+
+    test('a network error stops the run and keeps the list; a repeated delete answered 404 is done', () async {
+      final offline = MemoryOfflineNative();
+      final down = ScriptAdapter([DioExceptionType.connectionError]);
+      final c = container(offline, down);
+      final pending = c.read(pendingWritesProvider.notifier);
+      await pending.add(kind: 'transaction', label: 'del', writes: [const RecordedWrite(method: 'DELETE', path: '/api/transactions/x')]);
+      await pending.flush();
+      expect(c.read(pendingWritesProvider), hasLength(1));
+      final gone = ScriptAdapter([ans(404, {'code': 'NOT_FOUND', 'message': 'gone'})]);
+      final c2 = container(offline, gone);
+      await c2.read(pendingWritesProvider.notifier).flush();
+      expect(c2.read(pendingWritesProvider), isEmpty);
+    });
+
+    test('sign-out wipes the list', () async {
+      final offline = MemoryOfflineNative();
+      final c = container(offline, ScriptAdapter([DioExceptionType.connectionError]));
+      final pending = c.read(pendingWritesProvider.notifier);
+      await pending.add(kind: 'x', label: 'x', writes: [create('/api/x', {'id': 'i'})]);
+      await pending.wipe();
+      expect(c.read(pendingWritesProvider), isEmpty);
+      expect(offline.pending, isNull);
+    });
+  });
+
+  group('drafts', () {
+    test('kept encrypted, read back after a restart, wiped on sign-out', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      ProviderContainer make() {
+        final c = ProviderContainer(overrides: [
+          prefsProvider.overrideWithValue(prefs),
+          captureNativeProvider.overrideWithValue(FakeNative()),
+        ]);
+        addTearDown(c.dispose);
+        return c;
+      }
+
+      final store = make().read(draftStoreProvider);
+      await store.saveNow(newTransactionDraft, {'amount': '250', 'payee': 'Swiggy'});
+      final raw = prefs.getString('draft.v1.$newTransactionDraft')!;
+      expect(raw, isNot(contains('Swiggy')), reason: 'never plain text');
+      final again = make().read(draftStoreProvider);
+      expect(again.has(newTransactionDraft), isTrue);
+      expect(await again.read(newTransactionDraft), {'amount': '250', 'payee': 'Swiggy'});
+      await again.wipe();
+      expect(again.has(newTransactionDraft), isFalse);
+    });
+
+    test('no Keystore: nothing is kept', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final c = ProviderContainer(overrides: [
+        prefsProvider.overrideWithValue(prefs),
+        captureNativeProvider.overrideWithValue(FakeNative()..cacheCryptoBroken = true),
+      ]);
+      addTearDown(c.dispose);
+      await c.read(draftStoreProvider).saveNow('x', {'a': 1});
+      expect(prefs.getKeys().where((k) => k.startsWith('draft.')), isEmpty);
+    });
+  });
+
+  group('traffic', () {
+    test('resume refreshes only after a real trip to the background, at most once per gap', () {
+      var now = DateTime(2026, 12, 10, 9);
+      final gate = ResumeGate(minGap: const Duration(seconds: 90), clock: () => now);
+      expect(gate.resumed(), isFalse, reason: 'inactive to resumed (the shade) is not a return');
+      gate.left();
+      expect(gate.resumed(), isTrue);
+      now = now.add(const Duration(seconds: 30));
+      gate.left();
+      expect(gate.resumed(), isFalse, reason: 'within 90 s');
+      now = now.add(const Duration(seconds: 61));
+      gate.left();
+      expect(gate.resumed(), isTrue);
+    });
+
+    test('GET /api/config is asked once for the look and the screenshot policy, then kept for the TTL', () async {
+      var calls = 0;
+      var now = DateTime(2026);
+      final gate = Completer<Map<String, Object?>?>();
+      final cache = AppConfigCache(() {
+        calls++;
+        return calls == 1 ? gate.future : Future.value({'auth_look': 'dark'});
+      }, clock: () => now);
+      final both = Future.wait([cache.get(), cache.get()]);
+      gate.complete({'auth_look': 'sheet', 'screenshots_allowed': false});
+      expect((await both).first?['auth_look'], 'sheet');
+      expect(calls, 1);
+      await cache.get();
+      expect(calls, 1);
+      now = now.add(const Duration(minutes: 6));
+      expect((await cache.get())?['auth_look'], 'dark');
+      expect(calls, 2);
+    });
+
+    test('one accounts fetch feeds every reader, cleared after a write', () async {
+      final fake = _CountingAccounts();
+      final loader = AccountsLoader(fake, MemoryHomeCache());
+      final r = await Future.wait([loader.load(), loader.load()]);
+      expect(r.first.single.id, 'a1');
+      await loader.load();
+      expect(fake.lists, 1);
+      loader.clear();
+      await loader.load();
+      expect(fake.lists, 2);
+    });
+
+    test('offline, the accounts saved with Home are answered', () async {
+      final fake = _CountingAccounts()..fail = true;
+      final cache = MemoryHomeCache();
+      await cache.write(HomeData.fromJson({
+        'overview': overviewJson(),
+        'accounts': [
+          {'id': 'saved', 'name': 'Saved', 'type': 'bank'},
+        ],
+        'categories': const [],
+      }));
+      expect((await AccountsLoader(fake, cache).load()).single.id, 'saved');
+    });
+  });
+}
+
+class _NoAuth implements AuthSource {
+  @override
+  Future<({String baseUrl, String authorization})?> header() async => null;
+}
+
+class _CountingAccounts extends AccountsApi {
+  _CountingAccounts() : super(ReviewApi(auth: _NoAuth()));
+  int lists = 0;
+  bool fail = false;
+
+  @override
+  Future<List<Account>> list() async {
+    lists++;
+    if (fail) throw const ApiException(code: 'NETWORK', message: '');
+    await Future<void>.delayed(Duration.zero);
+    return const [Account(id: 'a1', name: 'Bank', type: 'bank')];
+  }
+}
+
+class _SameUserAuth extends AuthApi {
+  _SameUserAuth() : super(baseUrl: 'https://api.test');
+  int signIns = 0;
+  ApiException? error;
+
+  @override
+  Future<SignIn> signIn({required String email, required String password}) async {
+    signIns++;
+    if (error != null) throw error!;
+    return (
+      user: const SignedInUser(id: 'u1', name: 'Amegh', email: 'a@example.com', role: 'user'),
+      cookie: 'better-auth.session_token=new',
+    );
+  }
+}

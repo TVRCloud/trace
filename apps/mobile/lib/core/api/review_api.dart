@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 
 import 'api_error.dart';
 import 'idempotency.dart';
+import '../offline/write_recorder.dart';
 import '../offload.dart';
 import '../version.dart';
 import '../update_models.dart';
@@ -36,15 +37,20 @@ Map<String, Object> traceHeaders(String cookie) => {
   'x-trace-client': 'android/${appVersion.split('+').first}',
 };
 
+/// Asked when a call answers 401 or 403 `SESSION_NOT_FRESH`: shows the re-auth sheet over the current screen and
+/// answers true once the person signed in again (the call is then sent once more), false otherwise.
+typedef ReauthHandler = Future<bool> Function(ApiException error);
+
 /// Typed client for /api/integrations/{summary,accounts,transactions,review/...}.
 /// Every mutation sends an Idempotency-Key (required by the backend).
 class ReviewApi {
-  ReviewApi({required this._auth, Dio? dio, String Function()? idempotencyKeys})
+  ReviewApi({required this._auth, Dio? dio, String Function()? idempotencyKeys, this.onAuthFailure})
     : _dio = dio ?? Dio(),
       _newKey = idempotencyKeys ?? newIdempotencyKey {
     _dio.options
-      ..connectTimeout = const Duration(seconds: 15)
-      ..receiveTimeout = const Duration(seconds: 30)
+      // Per try (ticket 56): a save retries on its own (`SaveRunner`), so one slow try must not eat the whole wait.
+      ..connectTimeout = connectTimeout
+      ..receiveTimeout = receiveTimeout
       ..followRedirects = false
       // Decode ourselves: a proxy's HTML error page must map to a server
       // error, not a JSON parse failure.
@@ -52,9 +58,15 @@ class ReviewApi {
       ..validateStatus = (_) => true; // map every status ourselves
   }
 
+  static const connectTimeout = Duration(seconds: 8);
+  static const receiveTimeout = Duration(seconds: 15);
+
   final AuthSource _auth;
   final Dio _dio;
   final String Function() _newKey;
+
+  /// See [ReauthHandler]. Null in tests and on the Connect check: a 401 is then simply thrown.
+  final ReauthHandler? onAuthFailure;
 
   Future<Object?> _send(
     String method,
@@ -62,10 +74,39 @@ class ReviewApi {
     Object? body,
     String? idempotencyKey,
     Duration? receiveTimeout,
+    Map<String, String>? headers,
+  }) async {
+    if (method != 'GET') WriteRecorder.current?.record(method, path, body, idempotencyKey, headers);
+    Future<Object?> once() => _sendOnce(
+      method,
+      path,
+      body: body,
+      idempotencyKey: idempotencyKey,
+      receiveTimeout: receiveTimeout,
+      extra: headers,
+    );
+    try {
+      return await once();
+    } on ApiException catch (e) {
+      final handler = onAuthFailure;
+      if (handler == null || !(e.isUnauthorized || e.isSessionNotFresh)) rethrow;
+      // The person signs in again over the screen they are on; then the same call goes once more.
+      if (!await handler(e)) rethrow;
+      return once();
+    }
+  }
+
+  Future<Object?> _sendOnce(
+    String method,
+    String path, {
+    Object? body,
+    String? idempotencyKey,
+    Duration? receiveTimeout,
+    Map<String, String>? extra,
   }) async {
     final h = await _auth.header();
     if (h == null) throw const ApiException(code: 'NOT_CONNECTED', message: '');
-    final headers = <String, Object>{...traceHeaders(h.authorization), 'Accept': 'application/json'};
+    final headers = <String, Object>{...?extra, ...traceHeaders(h.authorization), 'Accept': 'application/json'};
     if (idempotencyKey != null) headers['Idempotency-Key'] = idempotencyKey;
     try {
       final res = await _dio.request<String>(
@@ -78,7 +119,12 @@ class ReviewApi {
           receiveTimeout: receiveTimeout,
         ),
       );
-      return unwrapEnvelope(await _decodeBig(res.data), res.statusCode, retryAfter: retryAfterOf(res.headers));
+      return unwrapEnvelope(
+        await _decodeBig(res.data),
+        res.statusCode,
+        retryAfter: retryAfterOf(res.headers),
+        requestId: requestIdOf(res.headers),
+      );
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
@@ -105,7 +151,7 @@ class ReviewApi {
           headers: {for (final e in res.headers.map.entries) e.key.toLowerCase(): e.value.join(',')},
         );
       }
-      throw ApiException.fromEnvelope(_decode(res.data), status);
+      throw ApiException.fromEnvelope(_decode(res.data), status, requestId: requestIdOf(res.headers));
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
@@ -114,15 +160,31 @@ class ReviewApi {
   /// One authenticated call for feature APIs that live in their own files
   /// (see accounts_api.dart), so this class does not grow with every screen.
   ///
-  /// [receiveTimeout] lifts the wait for the answer for one call (the shared limit is 30 seconds); a [body] that is
-  /// already a JSON `String` is sent as it is.
+  /// [receiveTimeout] lifts the wait for the answer for one call (the shared limit is 15 seconds); a [body] that is
+  /// already a JSON `String` is sent as it is. [headers] adds request headers (an edit's [baseHeader]).
   Future<Object?> request(
     String method,
     String path, {
     Object? body,
     String? idempotencyKey,
     Duration? receiveTimeout,
-  }) => _send(method, path, body: body, idempotencyKey: idempotencyKey, receiveTimeout: receiveTimeout);
+    Map<String, String>? headers,
+  }) => _send(
+    method,
+    path,
+    body: body,
+    idempotencyKey: idempotencyKey,
+    receiveTimeout: receiveTimeout,
+    headers: headers,
+  );
+
+  /// The header an edit carries with the `updatedAt` it was made from (ADR 0032): the server answers 409 `CONFLICT`
+  /// with the row as it is now when it changed on another device in between.
+  static const baseHeader = 'X-Base-Updated-At';
+
+  /// [baseHeader] for an edit made from [updatedAt], or null when it is not known (0).
+  static Map<String, String>? baseHeaders(int? updatedAt) =>
+      updatedAt == null || updatedAt <= 0 ? null : {baseHeader: '$updatedAt'};
 
   /// An answer past this many characters is decoded on another isolate: a backup comes back as a few megabytes of
   /// JSON, and decoding that on the UI isolate would freeze the screen.
@@ -155,7 +217,7 @@ class ReviewApi {
           sendTimeout: const Duration(seconds: 90),
         ),
       );
-      return unwrapEnvelope(_decode(res.data), res.statusCode);
+      return unwrapEnvelope(_decode(res.data), res.statusCode, requestId: requestIdOf(res.headers));
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
@@ -181,12 +243,13 @@ class ReviewApi {
       final status = res.statusCode ?? 0;
       final data = res.data;
       if (status >= 200 && status < 300 && data != null && data.isNotEmpty) return Uint8List.fromList(data);
-      unwrapEnvelope(_decodeBytes(data), status);
-      throw ApiException(code: 'BAD_RESPONSE', message: '', status: status);
+      unwrapEnvelope(_decodeBytes(data), status, requestId: requestIdOf(res.headers));
+      throw ApiException(code: 'BAD_RESPONSE', message: '', status: status, requestId: requestIdOf(res.headers));
     } on DioException catch (e) {
       final body = e.response?.data;
       if (e.type == DioExceptionType.badResponse && body is List<int>) {
-        unwrapEnvelope(_decodeBytes(body), e.response?.statusCode); // throws the mapped error
+        // Throws the mapped error.
+        unwrapEnvelope(_decodeBytes(body), e.response?.statusCode, requestId: requestIdOf(e.response?.headers));
       }
       throw ApiException.fromDio(e);
     }
@@ -249,8 +312,8 @@ class ReviewApi {
       final status = res.statusCode;
       if (status != 200) {
         final raw = await utf8.decodeStream(body.stream);
-        unwrapEnvelope(_decode(raw), status); // throws the mapped error
-        throw ApiException(code: 'BAD_RESPONSE', message: '', status: status);
+        unwrapEnvelope(_decode(raw), status, requestId: requestIdOf(res.headers)); // throws the mapped error
+        throw ApiException(code: 'BAD_RESPONSE', message: '', status: status, requestId: requestIdOf(res.headers));
       }
       try {
         yield* utf8.decoder.bind(body.stream);
@@ -262,8 +325,13 @@ class ReviewApi {
     }
   }
 
-  Future<Object?> _mutate(String method, String path, {Object? body, String? idempotencyKey}) =>
-      _send(method, path, body: body ?? const <String, Object>{}, idempotencyKey: idempotencyKey ?? _newKey());
+  /// Inside a save (`SaveRunner`) every try of the same write keeps one Idempotency-Key, so the server applies it once.
+  Future<Object?> _mutate(String method, String path, {Object? body, String? idempotencyKey}) => _send(
+    method,
+    path,
+    body: body ?? const <String, Object>{},
+    idempotencyKey: idempotencyKey ?? WriteRecorder.current?.keyFor(method, path, _newKey) ?? _newKey(),
+  );
 
   /// Raw GET for feature clients that keep their own models (`budgets_api.dart`):
   /// same credentials, envelope unwrapping and error mapping as every call here.

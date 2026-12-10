@@ -8,9 +8,13 @@ Purpose: a pushed page (`/weekly-review`, from the Weekly review row on Overview
 - `weeklyReviewProvider(week)` (`lib/core/weekly_review.dart`, `GET /api/insights/weekly`), `categoriesProvider` (names and `categoryStyleOf`), `balanceHiddenProvider`.
 
 ## Rules and gotchas
-- States: skeleton while loading, an error with Try again, an empty-week card. Pull to refresh reloads.
+- The week is an `AsyncView` (stale line on a failed refresh, `ErrorState` by cause with Retry when nothing loaded). The arrows work in every state: while a week loads or fails they step from the day asked for (today for this week, `_step`), and forward never passes the current week. A past week with nothing in it offers **Go to the week before**.
+- States: skeleton while loading, an error with Retry, an empty-week card. Pull to refresh reloads.
 - Hide balance masks every amount. A payment with no payee shows its category name; a null category reads "No category".
 - Next week is disabled while the shown week is running.
 
 ## Tests
 - `test/weekly_review_test.dart`.
+
+## Last changed
+States audit (`AsyncView`; arrows usable on error; Go to the week before on an empty past week).

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../core/money.dart';
 import '../theme/app_theme.dart';
-import '../theme/tokens.dart' show AppThemeX;
 
 /// Motion tokens. Everything here collapses to an instant change under the
 /// system "remove animations" setting.
@@ -281,58 +280,6 @@ class _ShakeState extends State<Shake> with SingleTickerProviderStateMixin {
         Transform.translate(offset: Offset(math.sin(_c.value * math.pi * 6) * 8 * (1 - _c.value), 0), child: child),
     child: widget.child,
   );
-}
-
-/// Loading shimmer: a soft highlight sweeping across [child]'s shape.
-class Shimmer extends StatefulWidget {
-  const Shimmer({super.key, required this.child});
-  final Widget child;
-
-  @override
-  State<Shimmer> createState() => _ShimmerState();
-}
-
-class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (Motion.reduced(context)) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hi = context.brightness == Brightness.light
-        ? Colors.white.withValues(alpha: 0.7)
-        : Colors.white.withValues(alpha: 0.08);
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, child) => ShaderMask(
-        blendMode: BlendMode.srcATop,
-        shaderCallback: (r) {
-          final x = -1.5 + 3 * _c.value;
-          return LinearGradient(
-            begin: Alignment(x - 0.6, -0.3),
-            end: Alignment(x + 0.6, 0.3),
-            colors: [Colors.transparent, hi, Colors.transparent],
-          ).createShader(r);
-        },
-        child: child,
-      ),
-      child: widget.child,
-    );
-  }
 }
 
 /// The money style for animated figures (kept here so hero/sheet match).

@@ -478,9 +478,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
       fail = false;
-      await tester.tap(find.text('Try again'));
+      await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('Eva Novak'), findsOneWidget);
     });

@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'auth/trace_config.dart';
+import 'auth/app_config.dart';
 import 'prefs.dart';
 import 'secure_window.dart';
 
@@ -17,23 +16,10 @@ typedef ScreenshotPolicyFetcher = Future<bool?> Function();
 
 final screenshotPolicyFetcherProvider = Provider<ScreenshotPolicyFetcher>(
   (ref) => () async {
-    try {
-      final dio = Dio(
-        BaseOptions(
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-          responseType: ResponseType.json,
-          validateStatus: (s) => s != null && s >= 200 && s < 300,
-        ),
-      );
-      final res = await dio.get<Object?>('$apiUrl/api/config');
-      final body = res.data;
-      final config = body is Map ? body['config'] : null;
-      final value = config is Map ? config['screenshots_allowed'] : null;
-      return value is bool ? value : null;
-    } on Object {
-      return null;
-    }
+    // One shared `GET /api/config` with the sign-in look, kept a few minutes (audit H4).
+    final config = await ref.read(appConfigProvider).get();
+    final value = config?['screenshots_allowed'];
+    return value is bool ? value : null;
   },
 );
 
