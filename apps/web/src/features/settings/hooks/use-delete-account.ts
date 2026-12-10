@@ -3,6 +3,8 @@ import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { clearAllDrafts } from "@/lib/drafts";
+import { clearOutbox } from "@/lib/outbox";
 import { type DeleteAccountProblem, deleteAccountProblem } from "../utils/delete-account";
 
 /**
@@ -27,7 +29,10 @@ export function useDeleteAccount() {
     } finally {
       setPending(false);
     }
+    // Like sign-out: nothing of the deleted account stays in this browser (cache, waiting saves, drafts).
     queryClient.clear();
+    clearOutbox();
+    clearAllDrafts();
     await router.navigate({ to: "/" });
     toast.success("Your account and all its data were deleted.");
     return undefined;

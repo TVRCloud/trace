@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AppControlKey } from "@trace/shared";
 import { toast } from "sonner";
+import { describeError } from "@/lib/api-error";
 import { type AdminConfig, adminConfigQuery, saveAppControl } from "../api/admin-api";
 
 /**
@@ -24,7 +25,8 @@ export function useSaveAppControl() {
     },
     onError: (error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(adminConfigQuery.queryKey, context.previous);
-      toast.error(error instanceof Error ? error.message : "Couldn't save. Try again.");
+      // A 409 means another admin changed it meanwhile: the latest loads in onSettled.
+      toast.error(describeError(error, "save the app control"));
     },
     onSuccess: (_data, { label }) => toast.success(`${label} saved. Apps pick it up within a minute.`),
     onSettled: () => {

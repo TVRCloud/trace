@@ -5,12 +5,13 @@ import { type Category, pickable } from "@trace/shared/categories";
 import { newId } from "@trace/shared/id";
 import { formatMoney, parseAmount } from "@trace/shared/money";
 import { Check, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { InlineMessage } from "@/components/feedback/inline-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { accountsQuery } from "@/lib/accounts";
+import { describeError } from "@/lib/api-error";
 import { useReviewActions } from "../hooks/use-review-actions";
 import { SourceLine } from "./source-line";
 
@@ -24,6 +25,8 @@ export function CaptureRow({ capture: c, categories }: { capture: Capture; categ
   const [categoryId, setCategoryId] = useState("");
   const [error, setError] = useState<string>();
   const { resolve, discard } = useReviewActions();
+  // One id for this payment across retries: a lost answer then a second tap returns the same payment.
+  const transactionId = useRef(newId());
   const known = c.amount !== null && c.type !== null;
   const options = pickable(categories, type);
   const chosenAccount = accountId || live[0]?.id || "";
@@ -35,8 +38,8 @@ export function CaptureRow({ capture: c, categories }: { capture: Capture; categ
     if (!chosenAccount) return setError("Add an account first, then come back to add this payment.");
     setError(undefined);
     resolve.mutate(
-      { id: c.id, input: { transactionId: newId(), accountId: chosenAccount, categoryId: chosenCategory, type, amount, payee: c.merchant, rememberDigits: true } },
-      { onError: (e) => setError(e.message) },
+      { id: c.id, input: { transactionId: transactionId.current, accountId: chosenAccount, categoryId: chosenCategory, type, amount, payee: c.merchant, rememberDigits: true } },
+      { onError: (e) => setError(describeError(e, "add the payment")) },
     );
   };
 

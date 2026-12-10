@@ -3,7 +3,9 @@ import { type Account, accountOwes, netWorthOf } from "@trace/shared/accounts";
 import { HandCoins, Plus, Wallet } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
-import { InlineMessage } from "@/components/feedback/inline-message";
+import { PendingWrites } from "@/components/feedback/pending-writes";
+import { QueryState } from "@/components/feedback/query-state";
+import { usePendingWrites } from "@/hooks/use-pending-writes";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -47,6 +49,8 @@ export function AccountsPage() {
   const owe = shown.filter((a) => accountOwes(a));
   const worth = netWorthOf(all);
   const lines = new Map(creditLines(all).map((l) => [l.id, l]));
+  // New accounts saved on this device, waiting for the connection (issue #56).
+  const pending = <PendingWrites entries={usePendingWrites("account").creates} onFix={controls.fix} />;
 
   const addButton = (
     <Button onClick={() => controls.add()} aria-label="Add account">
@@ -58,76 +62,73 @@ export function AccountsPage() {
     <>
       <PageHeader title="Accounts" subtitle="Everything you own and owe, in one place." actions={addButton} />
 
-      {query.isPending ? (
-        <AccountsSkeleton />
-      ) : query.isError ? (
-        <div className="flex flex-col items-start gap-3">
-          <InlineMessage warn message="Your accounts didn't load. Check your connection and try again." />
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            Try again
-          </Button>
-        </div>
-      ) : live.length === 0 ? (
-        <div className="flex flex-col gap-4">
-          <EmptyState
-            icon={Wallet}
-            title="Your wallet is empty"
-            body="No accounts yet. Add a bank account, cash or a card to see where your money is."
-            action={<Button onClick={() => controls.add()}>Add account</Button>}
-          />
-          <ArchivedSection accounts={all.filter((a) => a.archivedAt !== null)} actions={controls.rowActions} startOpen />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <div className="flex flex-col gap-4 lg:sticky lg:top-6">
-            {panel ? (
-              <DetailPanel title={accountTitle(panel)} description="Name the account, pick its type and colour, and add its balance." onClose={controls.closeDialog} gate={controls.gate}>
-                <AccountForm state={panel} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} onDirtyChange={controls.gate.setUnsaved} />
-              </DetailPanel>
-            ) : (
-              <>
-                <NetWorthHero worth={worth} />
-                <AccountStats worth={worth} accounts={all} />
-              </>
-            )}
-          </div>
-          <div className="flex flex-col gap-4">
-            <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-              <TabsList aria-label="Show">
-                <TabsTrigger value="all">All</TabsTrigger>
-                <TabsTrigger value="cards">Credit cards</TabsTrigger>
-                <TabsTrigger value="banks">Banks and more</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            {filter !== "cards" || own.length ? (
-              <AccountSection
-                title="What you own"
-                total={ownTotal(own)}
-                accounts={own}
-                actions={controls.rowActions}
-                addLabel="Add an account"
-                onAdd={() => controls.add("bank")}
-                onReorder={controls.reorderGroup}
-                lines={lines}
+      <QueryState query={query} what="load your accounts" skeleton={<AccountsSkeleton />}>
+        {() =>
+          live.length === 0 ? (
+            <div className="flex flex-col gap-4">
+              {pending}
+              <EmptyState
+                icon={Wallet}
+                title="Your wallet is empty"
+                body="No accounts yet. Add a bank account, cash or a card to see where your money is."
+                action={<Button onClick={() => controls.add()}>Add account</Button>}
               />
-            ) : null}
-            {filter !== "banks" || owe.length ? (
-              <AccountSection
-                title="What you owe"
-                total={owedTotal(owe)}
-                accounts={owe}
-                actions={controls.rowActions}
-                addLabel="Add a card or loan"
-                onAdd={() => controls.add("credit_card")}
-                onReorder={controls.reorderGroup}
-                lines={lines}
-              />
-            ) : null}
-            <ComingSoonRow icon={HandCoins} color="indigo" title="Lent and borrowed" subtitle="Money you lent or borrowed" />
-            <ArchivedSection accounts={all.filter((a) => a.archivedAt !== null)} actions={controls.rowActions} />
-          </div>
-        </div>
-      )}
+              <ArchivedSection accounts={all.filter((a) => a.archivedAt !== null)} actions={controls.rowActions} startOpen />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+              <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+                {panel ? (
+                  <DetailPanel title={accountTitle(panel)} description="Name the account, pick its type and colour, and add its balance." onClose={controls.closeDialog} gate={controls.gate}>
+                    <AccountForm state={panel} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} onDirtyChange={controls.gate.setUnsaved} />
+                  </DetailPanel>
+                ) : (
+                  <>
+                    <NetWorthHero worth={worth} />
+                    <AccountStats worth={worth} accounts={all} />
+                  </>
+                )}
+              </div>
+              <div className="flex flex-col gap-4">
+                <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+                  <TabsList aria-label="Show">
+                    <TabsTrigger value="all">All</TabsTrigger>
+                    <TabsTrigger value="cards">Credit cards</TabsTrigger>
+                    <TabsTrigger value="banks">Banks and more</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+                {pending}
+                {filter !== "cards" || own.length ? (
+                  <AccountSection
+                    title="What you own"
+                    total={ownTotal(own)}
+                    accounts={own}
+                    actions={controls.rowActions}
+                    addLabel="Add an account"
+                    onAdd={() => controls.add("bank")}
+                    onReorder={controls.reorderGroup}
+                    lines={lines}
+                  />
+                ) : null}
+                {filter !== "banks" || owe.length ? (
+                  <AccountSection
+                    title="What you owe"
+                    total={owedTotal(owe)}
+                    accounts={owe}
+                    actions={controls.rowActions}
+                    addLabel="Add a card or loan"
+                    onAdd={() => controls.add("credit_card")}
+                    onReorder={controls.reorderGroup}
+                    lines={lines}
+                  />
+                ) : null}
+                <ComingSoonRow icon={HandCoins} color="indigo" title="Lent and borrowed" subtitle="Money you lent or borrowed" />
+                <ArchivedSection accounts={all.filter((a) => a.archivedAt !== null)} actions={controls.rowActions} />
+              </div>
+            </div>
+          )
+        }
+      </QueryState>
 
       <AccountDialog state={wide && panelShown ? null : controls.dialog} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} gate={controls.gate} />
       <ConfirmDialog confirm={controls.confirm} onClose={controls.closeConfirm} />

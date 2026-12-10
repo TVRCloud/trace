@@ -1,0 +1,48 @@
+// When a save tries again by itself (issue #56). Pure, so the rules are tested.
+
+/** Retries after the first try, at most. */
+export const WRITE_RETRIES = 3;
+/** One request gives up after this long without a reply. */
+export const REQUEST_TIMEOUT_MS = 15_000;
+/** No new try starts after this much time has gone; the person decides what next. */
+export const WRITE_BUDGET_MS = 20_000;
+/** "Weak connection, still saving…" appears after this long. */
+export const SLOW_SAVE_MS = 3_000;
+/** "Still loading. Your connection seems slow." appears after this long. */
+export const SLOW_LOAD_MS = 5_000;
+
+/**
+ * Wait before retry `attempt` (1-based): 1 s, 2 s, 4 s, each with ±50%
+ * jitter so many tabs or phones don't retry in step. `random` is in [0, 1).
+ */
+export function backoffDelay(attempt: number, random: number = Math.random()): number {
+  const base = 1000 * 2 ** Math.max(0, attempt - 1);
+  return Math.round(base * (0.5 + random));
+}
+
+/** Waits for a 429's Retry-After, capped so a save never hangs for long. */
+export function rateLimitDelay(retryAfterSeconds: number | null): number {
+  return Math.min(10_000, Math.max(1000, (retryAfterSeconds ?? 2) * 1000));
+}
+
+export type RetryInput = {
+  /** Retries already made. */
+  attempt: number;
+  elapsedMs: number;
+  /** The request got no answer (offline, dropped, timed out). */
+  network: boolean;
+  status: number;
+  /** navigator.onLine: false means trying again now cannot help. */
+  online: boolean;
+};
+
+/**
+ * Whether a write tries again with the same id. Only failures where the
+ * answer never arrived (or a short 429) are retried: the API returns the same
+ * row for a repeated create, edit or delete, so a retry is always safe.
+ */
+export function shouldRetryWrite({ attempt, elapsedMs, network, status, online }: RetryInput): boolean {
+  if (attempt >= WRITE_RETRIES || elapsedMs >= WRITE_BUDGET_MS) return false;
+  if (network) return online;
+  return status === 429 && attempt < 1;
+}

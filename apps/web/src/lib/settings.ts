@@ -1,8 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
-import { isApiErrorBody } from "@trace/shared";
 import { setDefaultCurrency } from "@trace/shared/money";
 import { DEFAULT_SETTINGS, type Settings, type UpdateSettingsInput } from "@trace/shared/settings";
 import { api } from "@/lib/api-client";
+import { request } from "@/lib/request";
 
 // Your settings (issue #17), shared by every feature: the base currency for
 // money, and the time zone and week start for "this week" and "today".
@@ -10,9 +10,7 @@ import { api } from "@/lib/api-client";
 export const settingsQuery = queryOptions({
   queryKey: ["settings"],
   queryFn: async (): Promise<Settings> => {
-    const res = await api.api.settings.$get();
-    if (!res.ok) throw new Error("Your settings didn't load.");
-    const settings = (await res.json()) as Settings;
+    const settings = await request<Settings>(() => api.api.settings.$get());
     setDefaultCurrency(settings.baseCurrency);
     return settings;
   },
@@ -23,10 +21,7 @@ export const settingsQuery = queryOptions({
 export const FALLBACK_SETTINGS: Settings = { ...DEFAULT_SETTINGS, dailyLimit: null, weeklyLimit: null, currencyLocked: true };
 
 export async function saveSettings(input: UpdateSettingsInput): Promise<Settings> {
-  const res = await api.api.settings.$patch({ json: input });
-  const body: unknown = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(isApiErrorBody(body) ? body.message : "Couldn't save. Try again.");
-  const settings = body as Settings;
+  const settings = await request<Settings>(() => api.api.settings.$patch({ json: input }), { write: true });
   setDefaultCurrency(settings.baseCurrency);
   return settings;
 }

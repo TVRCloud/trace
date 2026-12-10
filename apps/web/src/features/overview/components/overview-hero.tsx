@@ -22,7 +22,8 @@ function dayName(date: string): string {
  * picked day, the rest are a neutral step), then Came in, A usual day
  * and Balance.
  */
-export function OverviewHero({ overview, balance }: { overview: Overview; balance: number }) {
+/** `balance` is null when the accounts didn't load: it shows as not loaded, never as ₹0. */
+export function OverviewHero({ overview, balance }: { overview: Overview; balance: number | null }) {
   const [period, setPeriod] = usePeriodChoice();
   const [picked, setPicked] = useState<string | null>(null);
   const p = period === "week" ? overview.week : overview.month;
@@ -103,7 +104,16 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
         ].map(([label, value]) => (
           <div key={label as string} className="min-w-0">
             <dt className="text-caption text-hero-ink2">{label}</dt>
-            <dd className="tabular truncate text-headline">{formatMoney(value as number, { whole: true })}</dd>
+            <dd className="tabular truncate text-headline">
+              {value === null ? (
+                <>
+                  <span aria-hidden="true">—</span>
+                  <span className="sr-only">Not loaded</span>
+                </>
+              ) : (
+                formatMoney(value as number, { whole: true })
+              )}
+            </dd>
           </div>
         ))}
       </dl>

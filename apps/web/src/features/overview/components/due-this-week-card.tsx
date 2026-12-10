@@ -3,17 +3,25 @@ import { Link } from "@tanstack/react-router";
 import { formatMoney } from "@trace/shared/money";
 import { dueState } from "@trace/shared/recurring";
 import { CategoryToken } from "@/components/brand/category-token";
+import { CardError } from "@/components/feedback/card-error";
 import { Button } from "@/components/ui/button";
 import { useRecurringActions } from "@/hooks/use-recurring-actions";
 import { categoriesQuery } from "@/lib/categories";
 import { recurringQuery } from "@/lib/recurring";
 import { dueDayText, dueThisWeek } from "@/lib/recurring-view";
 
-/** Bills and repeats due today or in the next 7 days, with Add and Skip on the ones that are due. Hidden when there are none. */
+/**
+ * Bills and repeats due today or in the next 7 days, with Add and Skip on the
+ * ones that are due. Hidden when there are none (and while loading); when the
+ * list didn't load, a small error with Retry instead of a false "nothing due".
+ */
 export function DueThisWeekCard({ today }: { today: string }) {
   const query = useQuery(recurringQuery);
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
   const { post, skip } = useRecurringActions();
+  if (query.isError && !query.data) {
+    return <CardError error={query.error} what="load the bills due this week" onRetry={() => void query.refetch()} retrying={query.isFetching} />;
+  }
   const items = dueThisWeek(query.data ?? [], today);
   if (!items.length) return null;
   const busy = post.isPending || skip.isPending;

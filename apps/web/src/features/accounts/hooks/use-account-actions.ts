@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Account, UpdateAccountInput } from "@trace/shared/accounts";
 import { toast } from "sonner";
 import { accountsQuery } from "@/lib/accounts";
+import { describeError } from "@/lib/api-error";
 import { deleteAccount, reorderAccounts, updateAccount } from "../api/accounts-api";
 
 /** Replaces one account in the cached list (or removes it when `next` is null). */
@@ -33,9 +34,9 @@ export function useAccountActions() {
       }
       return { previous };
     },
-    onError: (error, _vars, context) => {
+    onError: (error, { input }, context) => {
       queryClient.setQueryData(key, context?.previous);
-      toast.error(error.message);
+      toast.error(describeError(error, input.archived === false ? "restore the account" : input.archived ? "archive the account" : "save the account"));
     },
     onSettled: refresh,
   });
@@ -48,9 +49,9 @@ export function useAccountActions() {
       queryClient.setQueryData(key, (list) => patchList(list, account.id, null));
       return { previous };
     },
-    onError: (error, _account, context) => {
+    onError: (error, account, context) => {
       queryClient.setQueryData(key, context?.previous);
-      toast.error(error.message);
+      toast.error(describeError(error, `delete ${account.name}`));
     },
     onSuccess: (_data, account) => toast.success(`Deleted ${account.name}`),
     onSettled: refresh,
@@ -68,7 +69,7 @@ export function useAccountActions() {
     },
     onError: (error, _ids, context) => {
       queryClient.setQueryData(key, context?.previous);
-      toast.error(error.message);
+      toast.error(describeError(error, "save the new order"));
     },
     onSettled: refresh,
   });

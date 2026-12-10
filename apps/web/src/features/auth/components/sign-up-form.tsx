@@ -35,7 +35,15 @@ export function SignUpForm({ redirect }: { redirect?: string }) {
 
   async function onSubmit(values: SignUpInput) {
     setFormError(undefined);
-    const { error } = await authClient.signUp.email(values);
+    let error: unknown;
+    try {
+      ({ error } = await authClient.signUp.email(values));
+    } catch {
+      // No answer at all (offline, dropped): say so instead of "Failed to fetch". Keep every field.
+      setFormError("Couldn't reach Trace. Check your connection and try again.");
+      setShake((n) => n + 1);
+      return;
+    }
     if (error) {
       const errors = authFormErrors(error, FIELDS);
       for (const [name, message] of Object.entries(errors.fields)) {

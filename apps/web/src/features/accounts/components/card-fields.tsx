@@ -90,7 +90,13 @@ export function CardFields({ values, errors, set, shareable }: Props) {
           <label htmlFor="account-card-share" className="text-footnote text-ink2">
             Credit limit
           </label>
-          <NativeSelect id="account-card-share" value={values.shareLimitWith} onChange={(e) => choose(e.target.value)}>
+          <NativeSelect
+            id="account-card-share"
+            value={values.shareLimitWith}
+            onChange={(e) => choose(e.target.value)}
+            aria-invalid={!!errors.shareLimitWith}
+            aria-describedby={errors.shareLimitWith ? "account-card-share-error" : undefined}
+          >
             <option value="">This card has its own limit</option>
             {shareable.map((c) => (
               <option key={c.id} value={c.id}>
@@ -98,7 +104,11 @@ export function CardFields({ values, errors, set, shareable }: Props) {
               </option>
             ))}
           </NativeSelect>
-          {errors.shareLimitWith ? <p className="text-footnote text-expense">{errors.shareLimitWith}</p> : null}
+          {errors.shareLimitWith ? (
+            <p id="account-card-share-error" role="alert" className="text-footnote text-expense">
+              {errors.shareLimitWith}
+            </p>
+          ) : null}
         </div>
       ) : null}
       <FormField

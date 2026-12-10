@@ -1,17 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { isReachable, subscribeConnection } from "@/lib/connection";
 
-/** The browser's online flag, live. Only a hint (states.md section 4): a failed request is the truth. */
+/**
+ * Whether Trace can reach the API, live: the browser's online flag, corrected
+ * by every request's outcome (states.md section 4: a failed request is the truth).
+ */
 export function useOnline(): boolean {
-  return useSyncExternalStore(
-    (notify) => {
-      window.addEventListener("online", notify);
-      window.addEventListener("offline", notify);
-      return () => {
-        window.removeEventListener("online", notify);
-        window.removeEventListener("offline", notify);
-      };
-    },
-    () => navigator.onLine,
-    () => true,
-  );
+  return useSyncExternalStore(subscribeConnection, isReachable, () => true);
 }

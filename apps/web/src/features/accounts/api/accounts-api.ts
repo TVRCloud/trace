@@ -1,29 +1,10 @@
 import { queryOptions } from "@tanstack/react-query";
-import { isApiErrorBody } from "@trace/shared";
 import type { Account, CreateAccountInput, UpdateAccountInput } from "@trace/shared/accounts";
 import { api } from "@/lib/api-client";
+import { baseOptions, request } from "@/lib/request";
 
 // Accounts API calls (ADR 0024). Balances come from the server; the client
 // never adds them up itself, except net worth across the list.
-
-/** A non-2xx answer, with the code so the UI can react (IN_USE: archive instead). */
-export class AccountsApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-    readonly issues: { path: string; message: string }[] = [],
-  ) {
-    super(message);
-  }
-}
-
-async function ok<T>(res: Response): Promise<T> {
-  if (res.ok) return (await res.json()) as T;
-  const body: unknown = await res.json().catch(() => null);
-  if (isApiErrorBody(body)) throw new AccountsApiError(res.status, body.code, body.message, body.issues);
-  throw new AccountsApiError(res.status, "INTERNAL_ERROR", "Something went wrong. Try again.");
-}
 
 export type NetWorthDeltas = { deltas: { date: string; delta: number }[]; firstDate: string | null };
 
@@ -31,22 +12,22 @@ export type NetWorthDeltas = { deltas: { date: string; delta: number }[]; firstD
 export const netWorthQuery = (from: string | null) =>
   queryOptions({
     queryKey: ["accounts", "net-worth", from ?? "all"],
-    queryFn: async () =>
-      ok<NetWorthDeltas>(await api.api.accounts["net-worth"].$get({ query: from ? { from } : {} })),
+    queryFn: async () => request<NetWorthDeltas>(() => api.api.accounts["net-worth"].$get({ query: from ? { from } : {} })),
   });
 
 export async function createAccount(input: CreateAccountInput) {
-  return ok<Account>(await api.api.accounts.$post({ json: input }));
+  return request<Account>(() => api.api.accounts.$post({ json: input }), { write: true });
 }
 
-export async function updateAccount(id: string, input: UpdateAccountInput) {
-  return ok<Account>(await api.api.accounts[":id"].$patch({ param: { id }, json: input }));
+/** `base` is the account's updatedAt the edit started from, sent as X-Base-Updated-At: the API answers 409 CONFLICT with `current` when it changed elsewhere. */
+export async function updateAccount(id: string, input: UpdateAccountInput, base?: number) {
+  return request<Account>(() => api.api.accounts[":id"].$patch({ param: { id }, json: input }, baseOptions(base)), { write: true });
 }
 
 export async function deleteAccount(id: string) {
-  return ok<{ id: string }>(await api.api.accounts[":id"].$delete({ param: { id } }));
+  return request<{ id: string }>(() => api.api.accounts[":id"].$delete({ param: { id } }), { write: true });
 }
 
 export async function reorderAccounts(ids: string[]) {
-  return ok<{ ids: string[] }>(await api.api.accounts.order.$put({ json: { ids } }));
+  return request<{ ids: string[] }>(() => api.api.accounts.order.$put({ json: { ids } }), { write: true });
 }

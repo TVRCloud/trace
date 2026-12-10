@@ -3,6 +3,7 @@ import { type Account, accountOwes, accountSubtitle } from "@trace/shared/accoun
 import { formatMoney } from "@trace/shared/money";
 import { GripVertical } from "lucide-react";
 import type { DragEvent } from "react";
+import { usePendingWrites } from "@/hooks/use-pending-writes";
 import { cn } from "@/lib/utils";
 import { AccountIcon } from "./account-icon";
 import { AccountRowMenu, type RowActions } from "./account-row-menu";
@@ -34,6 +35,8 @@ export function AccountRow({ account, actions, drag, line }: { account: Account;
   const limit = account.type === "credit_card" ? account.card?.creditLimit : null;
   // Cards on one limit show the limit's total use, not just this card's.
   const others = line?.shared ? line.cards.filter((c) => c.id !== account.id) : [];
+  // An edit saved on this device, waiting for the connection (issue #56).
+  const sending = usePendingWrites("account").pendingIds.has(account.id);
   return (
     <li
       draggable={!!drag}
@@ -53,7 +56,7 @@ export function AccountRow({ account, actions, drag, line }: { account: Account;
         <AccountIcon account={account} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-medium">{account.name}</span>
-          <span className="block truncate text-footnote text-ink2">{accountSubtitle(account)}</span>
+          <span className="block truncate text-footnote text-ink2">{sending ? "Sending…" : accountSubtitle(account)}</span>
           {limit ? (
             <span className="mt-2 block max-w-[28rem]">
               <CardUsageBar balance={line ? -line.used : account.balance} limit={limit} compact across={line?.shared ? line.cards.length : 1} />

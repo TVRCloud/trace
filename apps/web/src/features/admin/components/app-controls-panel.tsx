@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { APP_CONTROL_KEYS, APP_CONTROLS, type AppControlKey } from "@trace/shared";
 import { useState } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CardError } from "@/components/feedback/card-error";
+import { SkeletonCard } from "@/components/feedback/skeleton-card";
 import { cn } from "@/lib/utils";
 import { adminConfigQuery } from "../api/admin-api";
 import { useSaveAppControl } from "../hooks/use-save-app-control";
@@ -17,18 +18,22 @@ type Pending = { key: AppControlKey; value: unknown; expectedUpdatedAt: number |
  * else made meanwhile.
  */
 export function AppControlsPanel() {
-  const { data, isPending, isError, refetch } = useQuery(adminConfigQuery);
+  const { data, isPending, isError, error, refetch, isRefetching } = useQuery(adminConfigQuery);
   const save = useSaveAppControl();
   const [confirming, setConfirming] = useState<Pending | null>(null);
 
-  if (isPending) return <Skeleton className="h-64 rounded-xl" aria-label="Loading app controls" />;
+  if (isPending) {
+    return (
+      <div className="grid gap-4">
+        <SkeletonCard label="Loading app controls" lines={3} />
+        <SkeletonCard lines={3} />
+      </div>
+    );
+  }
   if (isError || !data) {
     return (
-      <section role="alert" className="rounded-xl bg-card p-5 text-body-sm text-ink2 ring-1 ring-line2">
-        Couldn't load app controls.{" "}
-        <button type="button" className="font-semibold text-link underline-offset-4 hover:underline" onClick={() => void refetch()}>
-          Try again
-        </button>
+      <section className="rounded-xl bg-card p-5 ring-1 ring-line2" aria-label="App controls">
+        <CardError error={error} what="load app controls" onRetry={() => void refetch()} retrying={isRefetching} />
       </section>
     );
   }

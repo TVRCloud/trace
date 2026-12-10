@@ -1,27 +1,11 @@
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import { isApiErrorBody } from "@trace/shared";
+import { type InfiniteData, type QueryClient, infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import type { Settings } from "@trace/shared/settings";
 import type { CreateTransactionInput, ListTransactionsQuery, Transaction, TransactionPage, UpdateTransactionInput } from "@trace/shared/transactions";
 import { api } from "@/lib/api-client";
+import { baseOptions, request } from "@/lib/request";
 
 // Transactions (issue #20), shared by the list, New entry, Overview and the
 // account page.
-
-export class TransactionError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-    readonly issues: { path: string; message: string }[] = [],
-  ) {
-    super(message);
-  }
-}
-
-async function ok<T>(res: { ok: boolean; json(): Promise<unknown> }): Promise<T> {
-  const body: unknown = await res.json().catch(() => null);
-  if (res.ok) return body as T;
-  if (isApiErrorBody(body)) throw new TransactionError(body.code, body.message, body.issues);
-  throw new TransactionError("INTERNAL_ERROR", "Something went wrong. Try again.");
-}
 
 export type TransactionFilters = Omit<ListTransactionsQuery, "cursor" | "limit">;
 
@@ -35,8 +19,8 @@ export const transactionsQuery = (filters: TransactionFilters = {}, limit = 30) 
   infiniteQueryOptions({
     queryKey: ["transactions", clean(filters), limit],
     queryFn: async ({ pageParam }) =>
-      ok<TransactionPage>(
-        await api.api.transactions.$get({ query: { ...clean(filters), limit: String(limit), ...(pageParam ? { cursor: pageParam } : {}) } }),
+      request<TransactionPage>(() =>
+        api.api.transactions.$get({ query: { ...clean(filters), limit: String(limit), ...(pageParam ? { cursor: pageParam } : {}) } }),
       ),
     initialPageParam: "",
     getNextPageParam: (last) => last.nextCursor ?? undefined,
@@ -46,28 +30,53 @@ export const transactionsQuery = (filters: TransactionFilters = {}, limit = 30) 
 export const transactionQuery = (id: string) =>
   queryOptions({
     queryKey: ["transaction", id],
-    queryFn: async () => ok<Transaction>(await api.api.transactions[":id"].$get({ param: { id } })),
+    queryFn: async () => request<Transaction>(() => api.api.transactions[":id"].$get({ param: { id } })),
   });
 
 export async function createTransaction(input: CreateTransactionInput) {
-  return ok<Transaction>(await api.api.transactions.$post({ json: input }));
+  return request<Transaction>(() => api.api.transactions.$post({ json: input }), { write: true });
 }
 
-export async function updateTransaction(id: string, input: UpdateTransactionInput) {
-  return ok<Transaction>(await api.api.transactions[":id"].$patch({ param: { id }, json: input }));
+/** `base` is the row's updatedAt the edit started from, sent as X-Base-Updated-At: the API answers 409 CONFLICT with `current` when it changed elsewhere. */
+export async function updateTransaction(id: string, input: UpdateTransactionInput, base?: number) {
+  return request<Transaction>(() => api.api.transactions[":id"].$patch({ param: { id }, json: input }, baseOptions(base)), { write: true });
 }
 
 export async function deleteTransaction(id: string) {
-  return ok<Transaction>(await api.api.transactions[":id"].$delete({ param: { id } }));
+  // A repeated delete is a success (the API answers the same), so it retries like any write.
+  return request<Transaction | undefined>(() => api.api.transactions[":id"].$delete({ param: { id } }), { write: true });
 }
 
 export async function restoreTransaction(id: string) {
-  return ok<Transaction>(await api.api.transactions[":id"].restore.$post({ param: { id } }));
+  return request<Transaction>(() => api.api.transactions[":id"].restore.$post({ param: { id } }), { write: true });
 }
 
 /** Everything a transaction change can move: lists, balances, totals, budgets. */
-export const MONEY_KEYS = [["transactions"], ["transaction"], ["accounts"], ["overview"], ["budgets"], ["settings"]] as const;
+export const MONEY_KEYS = [["transactions"], ["transaction"], ["accounts"], ["overview"], ["budgets"]] as const;
+
+/**
+ * Refreshes what a money change moves (performance rule 1). Loaded transaction
+ * lists drop to their first page before refetching, so a write costs one list
+ * request, not one per page scrolled. The first transaction locks the base
+ * currency; that is set in the cache instead of refetching settings.
+ */
+export function refreshMoney(queryClient: QueryClient) {
+  queryClient.setQueriesData<InfiniteData<TransactionPage, string>>({ queryKey: ["transactions"] }, (data) =>
+    data && data.pages.length > 1 ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data,
+  );
+  queryClient.setQueryData<Settings>(["settings"], (s) => (s && !s.currencyLocked ? { ...s, currencyLocked: true } : s));
+  for (const key of MONEY_KEYS) void queryClient.invalidateQueries({ queryKey: [...key] });
+}
+
+/** The transaction from any loaded list page, to show at once while its own request runs (?open=). */
+export function cachedTransaction(queryClient: QueryClient, id: string): Transaction | undefined {
+  for (const [, data] of queryClient.getQueriesData<InfiniteData<TransactionPage, string>>({ queryKey: ["transactions"] })) {
+    const found = data?.pages.flatMap((p) => p.items).find((t) => t.id === id);
+    if (found) return found;
+  }
+  return undefined;
+}
 
 export async function getTransaction(id: string) {
-  return ok<Transaction>(await api.api.transactions[":id"].$get({ param: { id } }));
+  return request<Transaction>(() => api.api.transactions[":id"].$get({ param: { id } }));
 }

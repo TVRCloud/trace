@@ -1,27 +1,39 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CreateTransactionInput, Transaction, UpdateTransactionInput } from "@trace/shared/transactions";
 import { toast } from "sonner";
-import { MONEY_KEYS, createTransaction, deleteTransaction, restoreTransaction, updateTransaction } from "@/lib/transactions";
+import { describeError } from "@/lib/api-error";
+import { createTransaction, deleteTransaction, refreshMoney, restoreTransaction, updateTransaction } from "@/lib/transactions";
 
 /**
- * Add, change and delete transactions, then refresh everything money touches
- * (lists, balances, Overview, budgets). Delete offers Undo.
+ * Add, change and delete transactions, then refresh what money touches (lists
+ * from their first page, balances, Overview, budgets). Delete offers Undo.
+ * Create and update are awaited by the form, which shows their errors itself.
  */
 export function useTransactionActions() {
   const queryClient = useQueryClient();
-  const refresh = () => {
-    for (const key of MONEY_KEYS) void queryClient.invalidateQueries({ queryKey: [...key] });
-  };
-  const create = useMutation({ mutationFn: (input: CreateTransactionInput) => createTransaction(input), onSuccess: refresh });
-  const update = useMutation({ mutationFn: ({ id, input }: { id: string; input: UpdateTransactionInput }) => updateTransaction(id, input), onSuccess: refresh });
-  const restore = useMutation({ mutationFn: (id: string) => restoreTransaction(id), onSuccess: refresh, onError: (e) => toast.error(e.message) });
+  const refresh = () => refreshMoney(queryClient);
+  const create = useMutation({
+    mutationFn: (input: CreateTransactionInput) => createTransaction(input),
+    onSuccess: refresh,
+    meta: { inline: true, action: "save the transaction" },
+  });
+  const update = useMutation({
+    mutationFn: ({ id, input, base }: { id: string; input: UpdateTransactionInput; base?: number }) => updateTransaction(id, input, base),
+    onSuccess: refresh,
+    meta: { inline: true, action: "save the transaction" },
+  });
+  const restore = useMutation({
+    mutationFn: (id: string) => restoreTransaction(id),
+    onSuccess: refresh,
+    onError: (e) => toast.error(describeError(e, "bring the transaction back")),
+  });
   const remove = useMutation({
     mutationFn: (t: Transaction) => deleteTransaction(t.id),
     onSuccess: (_data, t) => {
       refresh();
       toast("Deleted", { action: { label: "Undo", onClick: () => restore.mutate(t.id) } });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(describeError(e, "delete the transaction")),
   });
   return { create, update, remove };
 }

@@ -270,3 +270,9 @@
   75% { transform: translateX(0.25rem); }
   90% { transform: translateX(-0.125rem); }
 }
+
+/* The thin refresh line slides across while data on screen refreshes (states.md section 2). */
+@keyframes refetch-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}

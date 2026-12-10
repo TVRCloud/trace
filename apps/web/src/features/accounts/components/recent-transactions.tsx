@@ -4,7 +4,9 @@ import { localDate } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
 import { dayLabel } from "@trace/shared/transactions";
 import { CategoryToken } from "@/components/brand/category-token";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CardError } from "@/components/feedback/card-error";
+import { SkeletonRows } from "@/components/feedback/skeleton-rows";
+import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { categoriesQuery } from "@/lib/categories";
 import { transactionsQuery } from "@/lib/transactions";
 
@@ -14,6 +16,7 @@ export function RecentTransactions({ accountId }: { accountId: string }) {
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
   const items = list.data?.pages[0]?.items ?? [];
   const today = localDate();
+  const showSkeleton = useDelayedLoading(list.isPending);
   return (
     <section className="rounded-xl bg-card p-5 ring-1 ring-line2">
       <header className="flex items-baseline justify-between">
@@ -25,7 +28,9 @@ export function RecentTransactions({ accountId }: { accountId: string }) {
         ) : null}
       </header>
       {list.isPending ? (
-        <Skeleton className="mt-3 h-40 rounded-lg" />
+        showSkeleton ? <SkeletonRows count={4} label="Loading recent transactions" className="mt-2 -mx-3" /> : null
+      ) : list.isError && !list.data ? (
+        <CardError error={list.error} what="load the recent transactions" onRetry={() => void list.refetch()} retrying={list.isFetching} className="mt-3" />
       ) : items.length === 0 ? (
         <p className="mt-2 text-body-sm text-ink2">No transactions yet.</p>
       ) : (

@@ -1,6 +1,7 @@
 import type { Account } from "@trace/shared/accounts";
 import { Archive, ArrowDown, ArrowUp, Ellipsis, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useCanWrite } from "@/hooks/use-can-write";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +22,8 @@ export type RowActions = {
 /** Everything you can do to an account from the list. Delete shows only when no transaction uses it. */
 export function AccountRowMenu({ account, actions }: { account: Account; actions: RowActions }) {
   const archived = account.archivedAt !== null;
+  // A delete is never queued (states.md section 4): offline it waits, with the reason.
+  const { canWrite, reason } = useCanWrite("delete an account");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -56,9 +59,10 @@ export function AccountRowMenu({ account, actions }: { account: Account; actions
         {account.hasTransactions ? null : (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => actions.remove(account)}>
+            <DropdownMenuItem variant="destructive" disabled={!canWrite} onSelect={() => actions.remove(account)}>
               <Trash2 /> Delete
             </DropdownMenuItem>
+            {reason ? <p className="max-w-[16rem] px-2 pb-1.5 text-caption text-ink2">{reason}</p> : null}
           </>
         )}
       </DropdownMenuContent>

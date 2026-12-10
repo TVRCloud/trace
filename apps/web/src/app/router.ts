@@ -13,6 +13,19 @@ export const router = createRouter({
   // A crashed page or failed loader shows this and is reported (ADR 0019).
   // Loaded only when needed, so it never weighs on the first screen.
   defaultErrorComponent: lazyRouteComponent(() => import("@/components/feedback/route-error"), "RouteError"),
+  // An unknown address: a page that says so, with a way home (states.md section 3).
+  defaultNotFoundComponent: lazyRouteComponent(() => import("@/components/feedback/route-not-found"), "RouteNotFound"),
+});
+
+// A page loaded: a later "new version" error may reload once again (route-error.tsx).
+// Never cleared by a page that failed, or a broken deploy would reload forever.
+router.subscribe("onResolved", () => {
+  if (router.state.matches.some((m) => m.status === "error")) return;
+  try {
+    sessionStorage.removeItem("trace.chunk-reload");
+  } catch {
+    // Storage blocked: route-error never set the flag either.
+  }
 });
 
 declare module "@tanstack/react-router" {

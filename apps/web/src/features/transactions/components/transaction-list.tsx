@@ -11,12 +11,15 @@ export function TransactionList({
   categories,
   accounts,
   selectedId,
+  sendingIds,
   onOpen,
 }: {
   items: Transaction[];
   categories: Map<string, Category>;
   accounts: Map<string, Account>;
   selectedId?: string;
+  /** Rows with an edit waiting for the connection. */
+  sendingIds?: Set<string>;
   onOpen: (t: Transaction) => void;
 }) {
   const today = localDate();
@@ -35,7 +38,7 @@ export function TransactionList({
           </header>
           <ul>
             {day.items.map((t) => (
-              <TransactionRow key={t.id} transaction={t} category={categories.get(t.categoryId ?? "")} accounts={accounts} selected={t.id === selectedId} onOpen={() => onOpen(t)} />
+              <TransactionRow key={t.id} transaction={t} category={categories.get(t.categoryId ?? "")} accounts={accounts} selected={t.id === selectedId} sending={sendingIds?.has(t.id)} onOpen={() => onOpen(t)} />
             ))}
           </ul>
         </section>

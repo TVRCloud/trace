@@ -3,6 +3,7 @@ import { formatMoney } from "@trace/shared/money";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { HeroSurface } from "@/components/brand/hero-surface";
+import { describeError } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { useCountUp } from "../hooks/use-count-up";
 import { useNetWorthTrend } from "../hooks/use-net-worth-trend";
@@ -37,21 +38,41 @@ export function NetWorthHero({ worth, className }: { worth: NetWorth; className?
       <p className="tabular mt-1 font-display text-figure" aria-live="polite">
         {formatMoney(shown, { whole: true })}
       </p>
-      <p className="mt-1 flex items-center gap-1.5 text-footnote text-hero-ink2">
-        {trend.change === 0 ? (
-          `No change since ${RANGE_WORDS[range]}`
-        ) : (
-          <>
-            {up ? <TrendingUp className="size-4 text-income" aria-hidden="true" /> : <TrendingDown className="size-4 text-expense" aria-hidden="true" />}
-            <span className="text-hero-ink">
-              {formatMoney(Math.abs(trend.change), { whole: true })} {up ? "more" : "less"}
-            </span>
-            than {RANGE_WORDS[range]}
-          </>
-        )}
-      </p>
+      {trend.failed ? (
+        <div role="alert" className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-hero-ink2">
+          <span>{describeError(trend.error, "load how it moved")}</span>
+          <button
+            type="button"
+            onClick={trend.retry}
+            disabled={trend.retrying}
+            className="rounded-sm font-semibold text-link underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50"
+          >
+            Retry
+          </button>
+        </div>
+      ) : trend.loading ? (
+        <p className="mt-1 text-footnote text-hero-ink2" aria-busy="true">
+          <span className="sr-only">Loading how it moved</span>
+          <span aria-hidden="true" className="inline-block h-3.5 w-[45%] rounded-md bg-card2 motion-safe:animate-[pulse_1.5s_ease-in-out_infinite]" />
+        </p>
+      ) : (
+        <p className="mt-1 flex items-center gap-1.5 text-footnote text-hero-ink2">
+          {trend.change === 0 ? (
+            `No change since ${RANGE_WORDS[range]}`
+          ) : (
+            <>
+              {up ? <TrendingUp className="size-4 text-income" aria-hidden="true" /> : <TrendingDown className="size-4 text-expense" aria-hidden="true" />}
+              <span className="text-hero-ink">
+                {formatMoney(Math.abs(trend.change), { whole: true })} {up ? "more" : "less"}
+              </span>
+              than {RANGE_WORDS[range]}
+            </>
+          )}
+        </p>
+      )}
 
-      <Sparkline values={trend.values} className="mt-4 h-14 w-full text-hero-ink" />
+      {/* No line while it loads or failed: an empty band of the same height, never a fake flat trend. */}
+      {trend.values.length ? <Sparkline values={trend.values} className="mt-4 h-14 w-full text-hero-ink" /> : <div className="mt-4 h-14" aria-hidden="true" />}
 
       <div role="radiogroup" aria-label="Range" className="mt-3 flex gap-1 rounded-full bg-card2 p-1">
         {(Object.keys(NET_WORTH_RANGES) as NetWorthRange[]).map((r) => (
