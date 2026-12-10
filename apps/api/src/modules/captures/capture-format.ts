@@ -29,11 +29,12 @@ const VOCAB = new Set(
   spend spent statement status successful successfully sum team thank thanks the this to total towards transaction
   transactions transfer transferred txn upi usd use used using vpa via wallet was we will with withdrawal withdrawn you your
   about c click email help mail ok visit x xx xxx xxxx
-  hdfc icici axis kotak idfc indusind yes pnb bob canara union federal rbl au paytm phonepe gpay amazon payzapp citi hsbc sc`
+  hdfc icici axis kotak idfc indusind yes pnb canara union federal rbl au paytm phonepe gpay amazon payzapp citi hsbc sc`
     .split(/\s+/)
     .filter(Boolean),
 );
-const WORDS = /\{[a-z]+\}|[A-Za-z]+/g;
+// Letters of any script, so a name written in Hindi or Tamil is masked like one in English.
+const WORDS = /\{[a-z]+\}|[\p{L}\p{M}]+/gu;
 
 /** Every word not in the bank-message vocabulary becomes {w}; runs of them merge into one. */
 function maskWords(text: string): string {
@@ -44,15 +45,19 @@ function maskWords(text: string): string {
 
 // A bank sender id (VM-HDFCBK, AD-ICICIT, HDFCBK) or an app package name; anything else, such as a phone number
 // or a person's name from a sender the person allowed, is not kept.
-const DLT_SENDER = /^(?:[A-Z]{2}-)?[A-Z0-9]{3,9}(?:-[A-Z])?$/i;
+const DLT_SENDER = /^(?:[A-Z]{2}-)?[A-Z0-9]{6}(?:-[A-Z])?$/;
 const PACKAGE = /^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+$/;
 
-/** The sender as stored and logged: a bank sender id or a package name, else {other}. */
-export function sanitizeSender(sender: string | null | undefined): string {
+/**
+ * The sender as stored and logged: an SMS sender kept only when it is a bank header id (upper case, six characters,
+ * optional `VM-` prefix and `-S` suffix); a notification's app package name kept as it is; anything else is {other}.
+ */
+export function sanitizeSender(sender: string | null | undefined, packageName?: string | null): string {
   const s = (sender ?? "").trim();
-  if (!s) return "unknown";
-  if (/\d{5,}/.test(s)) return "{other}";
-  return DLT_SENDER.test(s) || PACKAGE.test(s) ? s : "{other}";
+  if (s) return DLT_SENDER.test(s) ? s : "{other}";
+  const p = (packageName ?? "").trim();
+  if (p) return PACKAGE.test(p) ? p : "{other}";
+  return "unknown";
 }
 
 /**

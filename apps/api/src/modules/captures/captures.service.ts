@@ -169,7 +169,7 @@ async function recordFormats(d1: D1Database, unmatched: { item: CaptureItem; rea
   for (const { item, reason } of unmatched) {
     const format = sanitizeFormat(item.format);
     if (!format) continue;
-    const sender = sanitizeSender(item.sender ?? item.packageName);
+    const sender = sanitizeSender(item.sender, item.packageName);
     const { parserId, parserVersion } = item.parse;
     // The outline itself stays out of the logs (Workers Logs keep more than we need); it is read from capture_formats.
     log("info", "capture.unmatched", { reason, sender, parserId, parserVersion });

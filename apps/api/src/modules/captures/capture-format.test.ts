@@ -52,6 +52,9 @@ describe("formatId", () => {
     expect(await formatId("HDFCBK", "x 9")).not.toBe(await formatId("ICICIB", "x 9"));
     expect(await formatId("HDFCBK", "x 9")).not.toBe(await formatId("HDFCBK", "y 9"));
   });
+  it("masks words in any script", () => {
+    expect(sanitizeFormat("Rs 500 paid to राहुल कुमार via UPI")).toBe("Rs 9 paid to {w} via UPI");
+  });
   it("masks names and free text with {w}, merging runs", () => {
     expect(sanitizeFormat("Rs 500 paid to RAHUL KUMAR SHARMA via UPI. Note: dinner at Rohan's")).toBe(
       "Rs 9 paid to {w} via UPI. {w}: {w} at {w}",
@@ -62,11 +65,14 @@ describe("formatId", () => {
 describe("sanitizeSender", () => {
   it("keeps bank sender ids and package names", () => {
     expect(sanitizeSender("VM-HDFCBK")).toBe("VM-HDFCBK");
-    expect(sanitizeSender("com.snapwork.hdfc")).toBe("com.snapwork.hdfc");
+    expect(sanitizeSender(null, "com.snapwork.hdfc")).toBe("com.snapwork.hdfc");
+    expect(sanitizeSender("AD-ICICIT-S")).toBe("AD-ICICIT-S");
   });
   it("drops phone numbers and names", () => {
     expect(sanitizeSender("+919876543210")).toBe("{other}");
     expect(sanitizeSender("Rahul Kumar")).toBe("{other}");
+    expect(sanitizeSender("rahul.kumar")).toBe("{other}");
+    expect(sanitizeSender("Rahul")).toBe("{other}");
     expect(sanitizeSender(null)).toBe("unknown");
   });
 });
