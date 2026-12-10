@@ -8,6 +8,7 @@ import { monthName } from "@trace/shared/transactions";
 import { CalendarClock, ChevronLeft, ChevronRight, HandCoins, PiggyBank, Plus, Target } from "lucide-react";
 import { useState } from "react";
 import { CategoryToken } from "@/components/brand/category-token";
+import { HeroSurface } from "@/components/brand/hero-surface";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { InlineMessage } from "@/components/feedback/inline-message";
 import { PageHeader } from "@/components/layout/page-header";
@@ -69,11 +70,7 @@ export function PlanPage() {
               <ChevronRight />
             </Button>
           </div>
-          <section
-            aria-label="This month"
-            className="relative isolate overflow-hidden rounded-xl p-6 text-hero-ink ring-1 ring-white/8"
-            style={{ background: "linear-gradient(160deg, var(--t-hero-from), var(--t-hero-to))" }}
-          >
+          <HeroSurface as="section" aria-label="This month" className="p-6">
             <BudgetRing share={totals.limit ? totals.spent / totals.limit : 0} level={totals.level}>
               <div>
                 <p className="tabular font-display text-title2">{formatMoney(Math.abs(totals.left), { whole: true })}</p>
@@ -84,7 +81,7 @@ export function PlanPage() {
               {formatMoney(totals.spent, { whole: true })} spent of {formatMoney(totals.limit, { whole: true })}
             </p>
             {pace ? <p className="text-center text-footnote text-hero-ink">About {formatMoney(pace, { whole: true })} a day for {daysLeft} more {daysLeft === 1 ? "day" : "days"}</p> : null}
-          </section>
+          </HeroSurface>
           <section className="flex flex-col gap-2">
             <Link to="/recurring" className="group flex items-center gap-3 rounded-xl bg-card p-4 ring-1 ring-line2 outline-none transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40">
               <CalendarClock className="size-5 text-ink2" aria-hidden="true" />

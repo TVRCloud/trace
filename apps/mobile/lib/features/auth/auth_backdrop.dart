@@ -28,7 +28,7 @@ class _BackdropPainter extends CustomPainter {
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = ui.Gradient.linear(Offset.zero, Offset(w * 0.3, h), [AppGradients.hero[0], AppFixed.nearBlack]),
+        ..shader = ui.Gradient.linear(Offset.zero, Offset(w * 0.3, h), [AppFixed.graphite, AppFixed.nearBlack]),
     );
     canvas.drawRect(
       rect,

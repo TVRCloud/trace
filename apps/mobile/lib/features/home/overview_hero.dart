@@ -299,7 +299,8 @@ class _BodyState extends State<_Body> {
   }
 }
 
-/// Day bars: today in the warm accent, the days before in quiet ink, days still to come as a short stub. Press and
+/// Day bars: today (or the picked day) in the ember accent, the days before in the hero card's neutral bar step,
+/// days still to come as a short stub. Press and
 /// drag to read one day; the figure is written above, so colour is never the only signal.
 class _Bars extends StatelessWidget {
   const _Bars({
@@ -357,7 +358,7 @@ class _Bars extends StatelessWidget {
                         picked: picked,
                         max: max,
                         grow: grow,
-                        bar: c.ink.withValues(alpha: 0.5),
+                        bar: c.heroBar,
                         stub: c.ink.withValues(alpha: 0.14),
                         lit: c.hero,
                         base: c.ink.withValues(alpha: 0.14),

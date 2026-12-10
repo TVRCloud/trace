@@ -35,9 +35,24 @@ export type ColorRoles = {
   glassBorder: string;
   warningSurface: string;
   onWarningSurface: string;
-  /** The ember accent as a fill / glow, and the ink drawn on it. */
+  /** The ember accent as a fill (today's day bar, rings, small fills), and the ink drawn on it. */
   hero: string;
   onHero: string;
+  /**
+   * The hero card: it follows the theme. Light: a raised white card with a tiny
+   * tonal step toward the page, a hairline and a small neutral shadow. Dark: one
+   * lifted step above `card`, a top hairline highlight, no shadow. No glow, no
+   * grain: the figure and the day bars carry it.
+   */
+  heroSurface: string;
+  heroSurface2: string;
+  /** Text on the hero card. `heroInk2` holds 7:1 on both surface stops. */
+  heroInk: string;
+  heroInk2: string;
+  /** Hairline round the light card; the top highlight on the dark one. */
+  heroLine: string;
+  /** Day bars that are not today: a neutral step at 3:1 on the surface. */
+  heroBar: string;
 };
 
 export const colors: { light: ColorRoles; dark: ColorRoles } = {
@@ -64,6 +79,12 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     onWarningSurface: "#6B4A00",
     hero: "#D9773A",
     onHero: "#111113",
+    heroSurface: "#FFFFFF",
+    heroSurface2: "#FBFBF9",
+    heroInk: "#111113",
+    heroInk2: "#55555B",
+    heroLine: "#11111317",
+    heroBar: "#8E8E93",
   },
   dark: {
     bg: "#101011",
@@ -88,6 +109,12 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     onWarningSurface: "#FFD98A",
     hero: "#E58A4B",
     onHero: "#111113",
+    heroSurface: "#202023",
+    heroSurface2: "#18181A",
+    heroInk: "#F2F1EE",
+    heroInk2: "#B4B4BA",
+    heroLine: "#FFFFFF14",
+    heroBar: "#6E6E74",
   },
 };
 
@@ -95,26 +122,12 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
 export const fixed = {
   white: "#FFFFFF",
   nearBlack: "#0A0A0B",
-  glowGold: "#FFC463",
-  /** Hero card grain: specks of light so the graphite reads matte. */
-  grain: "#FFFFFF0F",
-  /** Warm light in one corner of the hero card. */
-  glowEmber: "#E58A4B",
-  /** Cool light in the opposite corner. */
-  glowSlate: "#6E7380",
   /** The segmented switch's thumb in dark mode (old AppFixed.segmentThumbDark). */
   segmentThumbDark: "#3A3A3F",
 } as const;
 
 /** Brand gradient (onboarding, splash, the brand mark). Same in both themes. */
 export const brandGradient = ["#2A2A2E", "#4A3426", "#7A4322"] as const;
-
-/** The hero card: graphite in both themes, with its own ink. */
-export const hero = {
-  gradient: ["#2B2B2F", "#141416"] as const,
-  ink: "#F2F1EE",
-  ink2: "#B4B4BA",
-} as const;
 
 /** Solid fills behind white glyphs in row icons (one per row / category). */
 export const rowColors = {

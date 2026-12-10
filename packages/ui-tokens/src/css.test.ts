@@ -38,12 +38,43 @@ describe("contrast (4.5:1 for text, both themes)", () => {
       ["expense on card", c.expense, c.card],
       ["onToast on toast", c.onToast, c.toast],
       ["onWarningSurface on warningSurface", c.onWarningSurface, c.warningSurface],
+      // The hero card, on both ends of its surface.
+      ...[c.heroSurface, c.heroSurface2].flatMap((s, i): [string, string, string][] => [
+        [`heroInk on heroSurface stop ${i + 1}`, c.heroInk, s],
+        [`heroInk2 on heroSurface stop ${i + 1}`, c.heroInk2, s],
+        [`ink3 on heroSurface stop ${i + 1}`, c.ink3, s],
+        [`income on heroSurface stop ${i + 1}`, c.income, s],
+        [`expense on heroSurface stop ${i + 1}`, c.expense, s],
+      ]),
     ];
     for (const [name, fg, bg] of pairs) {
       it(`${theme}: ${name}`, () => {
         expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
       });
     }
+  }
+});
+
+// Apple HIG, Dark Mode › Dark Mode colors: aim for 7:1 for small custom text.
+describe("hero card secondary text reaches 7:1", () => {
+  for (const theme of ["light", "dark"] as const) {
+    const c = colors[theme];
+    it(theme, () => {
+      for (const s of [c.heroSurface, c.heroSurface2]) expect(contrast(c.heroInk2, s)).toBeGreaterThanOrEqual(7);
+    });
+  }
+});
+
+// Graphics that carry data (day bars) need 3:1 against the surface (WCAG 1.4.11).
+describe("hero day bars read against the hero surface", () => {
+  for (const theme of ["light", "dark"] as const) {
+    const c = colors[theme];
+    it(theme, () => {
+      for (const s of [c.heroSurface, c.heroSurface2]) {
+        expect(contrast(c.heroBar, s)).toBeGreaterThanOrEqual(3);
+        expect(contrast(c.hero, s)).toBeGreaterThanOrEqual(3);
+      }
+    });
   }
 });
 

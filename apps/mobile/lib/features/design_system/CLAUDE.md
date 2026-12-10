@@ -17,5 +17,6 @@ Purpose: debug-only living style guide that renders the real tokens and shared w
 - `test/design_system_test.dart` (no raw colour literals outside `tokens.dart`; renders at 1x and 2x text in both themes).
 
 ## Last changed
+Ticket 55 (the hero card demo reads the hero ink through the theme);
 Ticket 196 (Graphite colours on the hero card);
 Ticket 194 (Ledger page, ProfileAvatar and NewEntryButton demos); Ticket 182 (a Wide screens section shows the window classes and widths); Ticket 154 (the debug screen has no Alerts bell); PR #13 (introduced in `099706c`); PR #28 (account card demos).

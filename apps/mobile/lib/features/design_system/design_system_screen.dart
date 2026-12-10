@@ -56,14 +56,16 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
         ),
         const SectionHeader('Hero card'),
         HeroCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Spent this week', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppGradients.heroInk2)),
-              const SizedBox(height: AppSpace.s),
-              Text('₹4,820', style: displayMoney(context, size: 52, color: AppGradients.heroInk)),
-              const SizedBox(height: AppSpace.l),
-            ],
+          child: Builder(
+            builder: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Spent this week', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: context.colors.ink2)),
+                const SizedBox(height: AppSpace.s),
+                Text('₹4,820', style: displayMoney(context, size: 52, color: context.colors.ink)),
+                const SizedBox(height: AppSpace.l),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: AppSpace.m),

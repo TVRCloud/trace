@@ -4,7 +4,7 @@ Purpose: sign-in and sign-up screens (email and password, Better Auth) in two lo
 ## Files
 - auth_screen.dart: `AuthScreen(initialMode, again)`: switches sign-in and sign-up in place (one shared email controller). Reads `authLookProvider` once when it opens, so a new look applies the next time. `dark` forces the dark theme; `sheet` follows the system. `again` (route `?again=1`) is for a signed-in phone whose session was rejected: back button, goes Home after.
 - auth_layout.dart: the frame of each look. dark: `AuthBackdrop`, scrolling form, actions pinned above the keyboard. sheet: `AuthVisual` on top (shrinks to fit), a bottom-attached squircle card with a grab handle holding the form and actions.
-- auth_backdrop.dart: graphite gradient, ember and slate glows, 10px dot grid at white 7%. auth_visual.dart: tilted spend card with pulsing ember rings (still under "remove animations").
+- auth_backdrop.dart: always dark: graphite gradient (`AppFixed.graphite` to `nearBlack`), ember and slate glows, 10px dot grid at white 7%. auth_visual.dart: tilted spend card on the theme-following hero surface (`HeroCard.decoration`, bars in `heroBar`, the tallest in the ember accent) with pulsing ember rings (still under "remove animations").
 - auth_widgets.dart: `AuthTextField` (label above, solid squircle, 1px border, 1.5 focused or error, no glow, eye toggle with fixed room), `AuthTitle`, `AuthTopBar` (back or brand mark, step bar), `AuthButton`, `ModeLink`, `AuthMessage`, `PasswordChecklist`, `squircle()`, `AuthLookScope`.
 - (sign_up_form.dart) the password step ends with `LegalAgreement` (Terms and Privacy policy links, one short wrapping line: a taller block pushed the field error off the short test phone).
 - sign_in_form.dart, sign_up_form.dart: the two forms. Sign-up has three steps; the email step calls `AuthApi.emailAvailable`; a server error goes back to its step.
@@ -22,4 +22,5 @@ Purpose: sign-in and sign-up screens (email and password, Better Auth) in two lo
 - `test/auth_logic_test.dart` (cookie parsing, steps, errors, look), `test/auth_screen_test.dart` (both looks: validation, wrong password, success, sign-up steps, 200% text).
 
 ## Last changed
+Ticket 55 (the sheet look's spend card follows the theme; the backdrop keeps its own graphite);
 Expo to Flutter move (Trace API sign-in replaces the old URL and API key Connect screen).

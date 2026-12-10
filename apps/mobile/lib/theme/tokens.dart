@@ -29,6 +29,12 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onWarningSurface,
     required this.hero,
     required this.onHero,
+    required this.heroSurface,
+    required this.heroSurface2,
+    required this.heroInk,
+    required this.heroInk2,
+    required this.heroLine,
+    required this.heroBar,
     required this.brand,
   });
 
@@ -69,9 +75,25 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color warningSurface;
   final Color onWarningSurface;
 
-  /// Brand accent (system blue) and the ink drawn on it.
+  /// The warm ember accent as a fill (today's day bar, rings, small fills) and the ink drawn on it. As text use
+  /// [link].
   final Color hero;
   final Color onHero;
+
+  /// The hero card ([HeroCard]): it follows the theme. Light: a raised white card with a tiny tonal step toward the
+  /// page ([heroSurface] to [heroSurface2], top to bottom), a hairline ([heroLine], ink at 9%) and a small neutral
+  /// shadow. Dark: one lifted step above [card] with a top hairline highlight ([heroLine], white at 8%) and no shadow.
+  /// No glow, no grain. Mirrors `packages/ui-tokens` (`heroSurface` ... `heroBar`).
+  final Color heroSurface;
+  final Color heroSurface2;
+
+  /// Text on the hero card. [heroInk2] holds 7:1 on both surface stops (Apple HIG, Dark Mode colors).
+  final Color heroInk;
+  final Color heroInk2;
+  final Color heroLine;
+
+  /// Day bars that are not today or the picked day: a neutral step at 3:1 on the surface.
+  final Color heroBar;
 
   /// Brand gradient (violet, blue, cyan): the hero card, onboarding and
   /// the splash mark. The one place saturated colour is spent; never on
@@ -101,6 +123,12 @@ class AppColors extends ThemeExtension<AppColors> {
     onWarningSurface: Color(0xFF6B4A00),
     hero: Color(0xFFD9773A),
     onHero: Color(0xFF111113),
+    heroSurface: Color(0xFFFFFFFF),
+    heroSurface2: Color(0xFFFBFBF9),
+    heroInk: Color(0xFF111113),
+    heroInk2: Color(0xFF55555B),
+    heroLine: Color(0x17111113),
+    heroBar: Color(0xFF8E8E93),
     brand: [Color(0xFF2A2A2E), Color(0xFF4A3426), Color(0xFF7A4322)],
   );
 
@@ -127,11 +155,50 @@ class AppColors extends ThemeExtension<AppColors> {
     onWarningSurface: Color(0xFFFFD98A),
     hero: Color(0xFFE58A4B),
     onHero: Color(0xFF111113),
+    heroSurface: Color(0xFF202023),
+    heroSurface2: Color(0xFF18181A),
+    heroInk: Color(0xFFF2F1EE),
+    heroInk2: Color(0xFFB4B4BA),
+    heroLine: Color(0x14FFFFFF),
+    heroBar: Color(0xFF6E6E74),
     brand: [Color(0xFF2A2A2E), Color(0xFF4A3426), Color(0xFF7A4322)],
   );
 
   @override
-  AppColors copyWith() => this;
+  AppColors copyWith({Color? ink, Color? ink2}) => AppColors(
+    bg: bg,
+    card: card,
+    card2: card2,
+    ink: ink ?? this.ink,
+    ink2: ink2 ?? this.ink2,
+    ink3: ink3,
+    line: line,
+    line2: line2,
+    primary: primary,
+    onPrimary: onPrimary,
+    link: link,
+    toast: toast,
+    onToast: onToast,
+    toastAction: toastAction,
+    income: income,
+    expense: expense,
+    amber: amber,
+    glassBorder: glassBorder,
+    warningSurface: warningSurface,
+    onWarningSurface: onWarningSurface,
+    hero: hero,
+    onHero: onHero,
+    heroSurface: heroSurface,
+    heroSurface2: heroSurface2,
+    heroInk: heroInk,
+    heroInk2: heroInk2,
+    heroLine: heroLine,
+    heroBar: heroBar,
+    brand: brand,
+  );
+
+  /// The roles as the hero card draws them: its own ink for text, the rest unchanged.
+  AppColors get onHeroCard => copyWith(ink: heroInk, ink2: heroInk2);
 
   @override
   AppColors lerp(ThemeExtension<AppColors>? other, double t) {
@@ -160,6 +227,12 @@ class AppColors extends ThemeExtension<AppColors> {
       onWarningSurface: l(onWarningSurface, other.onWarningSurface),
       hero: l(hero, other.hero),
       onHero: l(onHero, other.onHero),
+      heroSurface: l(heroSurface, other.heroSurface),
+      heroSurface2: l(heroSurface2, other.heroSurface2),
+      heroInk: l(heroInk, other.heroInk),
+      heroInk2: l(heroInk2, other.heroInk2),
+      heroLine: l(heroLine, other.heroLine),
+      heroBar: l(heroBar, other.heroBar),
       brand: [for (var i = 0; i < brand.length; i++) l(brand[i], other.brand[i])],
     );
   }
@@ -216,13 +289,13 @@ abstract final class AppFixed {
   /// Dark-mode thumb of the segmented control (lighter than its track).
   static const segmentThumbDark = Color(0xFF3A3A3F);
 
-  /// The hero card's fine grain: specks of light so the graphite reads as a matte surface, not flat paint.
-  static const grain = Color(0x0FFFFFFF);
+  /// The always-dark sign-in look (`AuthBackdrop`): graphite at the top of its backdrop.
+  static const graphite = Color(0xFF2B2B2F);
 
-  /// Warm light pooling in one corner of the hero card; the lit day bar's glow.
+  /// Warm light in the always-dark sign-in backdrop and the "sheet" look's pulsing rings. Never on the hero card.
   static const glowEmber = Color(0xFFE58A4B);
 
-  /// Cool light in the opposite corner, so the card has depth without colour.
+  /// Cool light in the sign-in backdrop and low on the welcome tour's page. Never on the hero card.
   static const glowSlate = Color(0xFF6E7380);
 }
 
@@ -261,14 +334,6 @@ abstract final class AppGradients {
     'discover' => const [Color(0xFFA8501C), Color(0xFF5A2A0C)],
     _ => null,
   };
-
-  /// The hero card (Overview, Accounts, Profile): graphite, light end first, the same in both themes. Carries
-  /// [heroInk] text.
-  static const hero = [Color(0xFF2B2B2F), Color(0xFF141416)];
-
-  /// Text on the hero card: warm off-white and its quieter step. Both hold 4.5:1 on either end of [hero].
-  static const heroInk = Color(0xFFF2F1EE);
-  static const heroInk2 = Color(0xFFB4B4BA);
 }
 
 abstract final class CardArt {
@@ -371,6 +436,15 @@ abstract final class AppShadows {
           BoxShadow(color: Color(0x0F000000), blurRadius: 6, offset: Offset(0, 1)),
         ]
       : const [BoxShadow(color: Color(0x99000000), blurRadius: 32, offset: Offset(0, 12))];
+
+  /// The hero card: soft, small and neutral in light (ink at 4% and 12%, the web's `HeroSurface` shadow); none in
+  /// dark, where the surface step and the top hairline lift it.
+  static List<BoxShadow> hero(Brightness b) => b == Brightness.light
+      ? const [
+          BoxShadow(color: Color(0x0A111113), blurRadius: 2, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x1F111113), blurRadius: 24, offset: Offset(0, 8), spreadRadius: -12),
+        ]
+      : const [];
 }
 
 extension AppThemeX on BuildContext {

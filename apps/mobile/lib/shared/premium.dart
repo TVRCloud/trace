@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'haptics.dart';
 import 'large_title_scaffold.dart';
@@ -338,7 +337,6 @@ class DetailScaffold extends StatelessWidget {
   final Future<void> Function()? onRefresh;
   final Widget? bottomBar;
 
-
   @override
   Widget build(BuildContext context) {
     return LargeTitleScaffold(
@@ -589,10 +587,11 @@ class _Aurora extends CustomPainter {
   bool shouldRepaint(_Aurora old) => old.t != t || old.a != a || old.b != b;
 }
 
-/// The hero card: the one bold surface of a screen (the Overview and Accounts heroes, the Profile card). Graphite in
-/// both themes with a fine grain, warm light low in one corner and cool light in the other, and a lit rim. Whatever
-/// sits on it is drawn with the dark theme, so text and controls read on it in light mode too. Never put a [Slab] or
-/// another hero card on it.
+/// The hero card: the one bold surface of a screen (the Overview and Accounts heroes, the Profile card). It follows the
+/// theme. Light: a raised white card with a tiny tonal step toward the page, a hairline and a small neutral shadow.
+/// Dark: one lifted step above `card` with a 1px top highlight and no shadow (dark separates by tone). No glow, wash or
+/// grain: the figure, set large in Bricolage, and the day bars carry it. Whatever sits on it reads [AppColors] with
+/// the hero ink ([AppColors.onHeroCard]). Never put a [Slab] or another hero card on it.
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
@@ -606,42 +605,54 @@ class HeroCard extends StatelessWidget {
   final VoidCallback? onTap;
   final String? semanticLabel;
 
-  /// The dark theme, built once: what the page's contents are drawn with.
-  static final ThemeData _ink = buildTheme(Brightness.dark);
-
   /// Wraps a control that sits on a tappable page (a switch, the day bars): a touch that starts on it never presses
   /// the page in. Both tap recognisers report a touch-down before the arena decides, so without this the page sank
   /// while a finger rested on the bars.
   static Widget control({required Widget child}) => _Claim(child: child);
 
+  /// The hero surface for a small drawn piece that is not a whole card (the tour's lock tile, the sign-in sheet's
+  /// picture): the same two stops, hairline and shadow as the card.
+  static ShapeDecoration decoration(BuildContext context, {required OutlinedBorder shape}) {
+    final c = context.colors;
+    return ShapeDecoration(
+      shape: shape.copyWith(side: BorderSide(color: c.heroLine)),
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [c.heroSurface, c.heroSurface2],
+      ),
+      shadows: AppShadows.hero(context.brightness),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = context.colors;
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.xl));
     Widget body = DecoratedBox(
       decoration: ShapeDecoration(
         shape: shape,
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppGradients.hero),
-        // Tight under the page, so it never reads as a grey shelf on the light page.
-        shadows: [
-          BoxShadow(
-            color: AppFixed.nearBlack.withValues(alpha: context.brightness == Brightness.light ? 0.28 : 0.55),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-            spreadRadius: -10,
-          ),
-        ],
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [c.heroSurface, c.heroSurface2],
+        ),
+        shadows: AppShadows.hero(context.brightness),
       ),
-      child: ClipPath(
-        clipper: ShapeBorderClipper(shape: shape),
-        child: CustomPaint(
-          painter: const _HeroCardPainter(),
-          foregroundPainter: _Rim(radius: AppRadii.xl, light: false),
-          child: Theme(
-            data: _ink,
-            child: DefaultTextStyle.merge(
-              style: const TextStyle(color: AppGradients.heroInk),
-              // The card's own animations (count-up, bars, press) repaint inside this boundary, never the grain.
-              child: RepaintBoundary(child: Padding(padding: padding, child: child)),
+      child: CustomPaint(
+        foregroundPainter: _HeroEdge(
+          radius: AppRadii.xl,
+          line: c.heroLine,
+          topOnly: context.brightness == Brightness.dark,
+        ),
+        child: Theme(
+          data: theme.copyWith(extensions: [c.onHeroCard]),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: c.heroInk),
+            // The card's own animations (count-up, bars, press) repaint inside this boundary.
+            child: RepaintBoundary(
+              child: Padding(padding: padding, child: child),
             ),
           ),
         ),
@@ -655,6 +666,37 @@ class HeroCard extends StatelessWidget {
       child: _PagePress(onTap: onTap!, child: body),
     );
   }
+}
+
+/// The hero card's edge: a 1px hairline all round in light; in dark only a highlight along the top that fades out
+/// down the sides, like light catching the lip of a raised surface.
+class _HeroEdge extends CustomPainter {
+  const _HeroEdge({required this.radius, required this.line, required this.topOnly});
+  final double radius;
+  final Color line;
+  final bool topOnly;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    if (topOnly) {
+      paint.shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [line, line.withValues(alpha: 0)],
+        stops: [0, (radius * 1.5 / size.height).clamp(0.05, 1.0)],
+      ).createShader(rect);
+    } else {
+      paint.color = line;
+    }
+    canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(radius)), paint);
+  }
+
+  @override
+  bool shouldRepaint(_HeroEdge old) => old.line != line || old.topOnly != topOnly || old.radius != radius;
 }
 
 /// The page's own press: it sinks only while the page itself holds the tap, so a switch or the bars on it (which win
@@ -708,49 +750,6 @@ class _PagePressState extends State<_PagePress> {
       ),
     );
   }
-}
-
-class _HeroCardPainter extends CustomPainter {
-  const _HeroCardPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    // Warm light low in one corner, cool light high in the other: depth without colour.
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(1.15, 1.25),
-          radius: 1.0,
-          colors: [AppFixed.glowEmber.withValues(alpha: 0.22), AppFixed.glowEmber.withValues(alpha: 0)],
-        ).createShader(rect),
-    );
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-1.1, -1.2),
-          radius: 1.1,
-          colors: [AppFixed.glowSlate.withValues(alpha: 0.22), AppFixed.glowSlate.withValues(alpha: 0)],
-        ).createShader(rect),
-    );
-    // Fine grain: the same specks every time (a fixed seed), so nothing shimmers between frames.
-    final r = math.Random(11);
-    final n = (size.width * size.height / 90).round().clamp(0, 6000);
-    final specks = [for (var i = 0; i < n; i++) Offset(r.nextDouble() * size.width, r.nextDouble() * size.height)];
-    canvas.drawPoints(
-      PointMode.points,
-      specks,
-      Paint()
-        ..color = AppFixed.grain
-        ..strokeWidth = 1.1
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_HeroCardPainter old) => false;
 }
 
 class _ClaimScope extends InheritedWidget {

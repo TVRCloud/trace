@@ -94,9 +94,14 @@ only for links and small highlights. Apple's craft in how it moves and reads.
 - **Navigation.** Three tabs in a floating glass capsule (Overview, Transactions, Accounts) and beside it one round
   New entry button in the primary colour, the app's main action. The avatar at the right of every tab's top bar opens
   Profile (everything that was Settings). Review and Plan are pages pushed over the tabs; Overview has doors into both.
-- **One hero card per screen.** `HeroCard` is the bold element: graphite in both themes with a fine grain, warm light
-  low in one corner and cool light high in the other. It holds the one hero figure (spent this week, net worth, the
-  Profile card); the lit day bar on it is off-white. Everything else is quiet: `Card`, `GroupedSection`, `Slab`.
+- **One hero card per screen.** `HeroCard` is the bold element, and it follows the theme. Light: a raised white card
+  (`heroSurface` #FFFFFF to `heroSurface2` #FBFBF9 top to bottom), a 1px hairline (`heroLine`, ink at 9%) and a small
+  neutral shadow (`AppShadows.hero`). Dark: one lifted step above `card` (#202023 to #18181A) with a 1px top highlight
+  (white at 8%) and no shadow. No glow, wash or grain (ticket #55): the richness is the content. It holds the one hero
+  figure (spent this week, net worth, the Profile card), set large in Bricolage; the day bars are a neutral step
+  (`heroBar`, 3:1 on the surface) with the ember accent (`hero`) only on today or the picked day. Its text uses
+  `heroInk` and `heroInk2` (7:1 on both stops), handed to its contents as `ink` / `ink2` (`AppColors.onHeroCard`).
+  Everything else is quiet: `Card`, `GroupedSection`, `Slab`.
 - **Primary is monochrome.** Off-white on dark, black on light: the New entry button, primary buttons, switches when
   on. The warm ember (`link`, `hero`) is the only colour that is not data: links, the review count, small glows.
 - **Surfaces are quiet.** Cards one tone above the page, a hairline edge in dark, row icons as round tinted tokens.
@@ -140,7 +145,7 @@ Chosen for Analytics (`lib/features/analytics/`), reusable for any later chart.
 | Colour roles | `AppColors` (theme extension, `context.colors`) | Graphite palette: dark is a near-black page, grey cards, warm off-white ink and an off-white `primary`; light is a soft grey page, white cards and a black `primary`; `link` and `hero` are the warm ember accent. |
 | Row and category colours | `RowColors` | One solid fill per row icon / category. |
 | Fixed colours | `AppFixed` | Ink on saturated fills, brand glow. Do not change with theme. |
-| Gradients | `AppGradients`, `AppColors.brand` | Avatars; account cards by type and network (`account`, `network`: dark metals and jewel tones, no blue, white text at 4.5:1 on both ends); `AppGradients.hero` is the hero card's graphite, `heroInk`/`heroInk2` its text; `AppFixed.grain`, `glowEmber`, `glowSlate` draw its grain and light. The brand gradient is spent only on onboarding, splash and the brand tile. `AppColors.hero` is the warm gold accent (corner glows, rings on the money screens), `AppFixed.glowGold` the light on the Home hero. |
+| Gradients | `AppGradients`, `AppColors.brand` | Avatars; account cards by type and network (`account`, `network`: dark metals and jewel tones, no blue, white text at 4.5:1 on both ends); The hero card's colours are `AppColors` roles (`heroSurface`, `heroSurface2`, `heroInk`, `heroInk2`, `heroLine`, `heroBar`), per theme; `AppFixed.graphite`, `glowEmber` and `glowSlate` are only for the always-dark sign-in backdrop and the tour's page light, never the hero card. The brand gradient is spent only on onboarding, splash and the brand tile. `AppColors.hero` is the warm gold accent (corner glows, rings on the money screens), `AppFixed.glowGold` the light on the Home hero. |
 | Window width | `AppBreakpoints`, `AppLayout`, `WindowClass` (`lib/shared/window_class.dart`) | Compact under 600, medium 600 to 840, expanded 840 and up (by window width, never by device). Column caps 640 and 720 (1040 for a two-column page such as Home, a 400 wide details pane on Activity), form sheet 560, rail 76 wide with 64 tall tabs. See "Wide screens". |
 | Spacing | `AppSpace` | xs 4, s 8, m 12, gutter 16, l 24, xl 32, tab-bar clearance. |
 | Radius | `AppRadii` | sm 12, md 18, row 22, lg 26, xl 32, pill. |
@@ -194,7 +199,7 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `confirmDestructive` | `dialogs.dart` | Irreversible confirmations |
 | `LiquidGlass` | `liquid_glass.dart` | Translucent material |
 | `Pressable`, `Entrance`, `BlurSwitcher`, `Pop`, `Spinning` | `motion.dart` | Touch feedback and entrance/transition motion |
-| `HeroCard` | `premium.dart` | The one bold surface per screen (Overview hero, Accounts net worth, Profile card): graphite in both themes, a fine grain, warm and cool light in opposite corners; draws its contents with the dark theme |
+| `HeroCard` | `premium.dart` | The one bold surface per screen (Overview hero, Accounts net worth, Profile card): follows the theme (raised white card with a hairline and small shadow in light; a lifted step with a top highlight in dark), no glow or grain; its contents read the hero ink through `AppColors.onHeroCard`; `HeroCard.decoration` gives a small drawn piece the same surface |
 | `Slab`, `ProgressRing`, `GlowBar`, `DetailScaffold`, `ConfettiBurst`, `HeroFigure`, `AuroraBackdrop` | `premium.dart` | Money screens (Plan, Accounts, Budgets, Goals): raised surface with a lit rim and optional glow, animated ring and bar with a glow, the pushed-screen header, one-shot confetti, hero figure that counts up, slow colour backdrop. Slab never sits on another slab. |
 | `ProgressButton`, `HeroAmountField`, `LiveRing`, `EasedRing`, `ScrollFade` | `sheet_kit.dart` | Form sheets: save button that shows a spinner then a check, the amount typed as a big figure, a ring that follows a slider 1:1 or eases to a tapped value, a scroll body that fades into the pinned button. |
 | `MunshiOrb`, `MunshiPopover`, `VoiceLight` | `features/munshi/` | Voice assistant: a 52dp ink bead with a lit rim and gold light (`AppSizes.orb`, `AppFixed.orbInk`) that you drag to either edge; a glass popover that grows out of it (figure, one sentence, `GlowBar` rows); a gold light rising from the screen's bottom edge with the voice. Never stack it on another light translucent surface. |

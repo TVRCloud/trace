@@ -35,6 +35,14 @@ void main() {
       'expense on bg': (c.expense, c.bg),
       'on-warning on warning surface': (c.onWarningSurface, c.warningSurface),
       'on-primary on primary': (c.onPrimary, c.primary),
+      // The hero card, on both ends of its surface (top and bottom stop).
+      for (final (stop, s) in [('top', c.heroSurface), ('bottom', c.heroSurface2)]) ...{
+        'hero ink on hero $stop': (c.heroInk, s),
+        'hero ink2 on hero $stop': (c.heroInk2, s),
+        'ink3 on hero $stop': (c.ink3, s),
+        'income on hero $stop': (c.income, s),
+        'expense on hero $stop': (c.expense, s),
+      },
     };
     for (final e in pairs.entries) {
       test('$name: ${e.key} is at least 4.5:1', () {
@@ -42,6 +50,26 @@ void main() {
         expect(r, greaterThanOrEqualTo(4.5), reason: '${e.key} is ${r.toStringAsFixed(2)}:1');
       });
     }
+  }
+
+  // Apple HIG, Dark Mode › Dark Mode colors: aim for 7:1 for small custom text. The hero card's second ink meets it.
+  for (final (name, c) in [('light', AppColors.light), ('dark', AppColors.dark)]) {
+    test('$name: hero ink2 reaches 7:1 on both hero stops', () {
+      for (final s in [c.heroSurface, c.heroSurface2]) {
+        expect(contrast(c.heroInk2, s), greaterThanOrEqualTo(7));
+      }
+    });
+    // The day bars carry data, so they need 3:1 against the surface (WCAG 1.4.11): the neutral step and the accent.
+    test('$name: hero day bars reach 3:1 on both hero stops', () {
+      for (final s in [c.heroSurface, c.heroSurface2]) {
+        expect(contrast(c.heroBar, s), greaterThanOrEqualTo(3));
+        expect(contrast(c.hero, s), greaterThanOrEqualTo(3));
+      }
+    });
+    test('$name: onHeroCard swaps in the hero ink', () {
+      expect(c.onHeroCard.ink, c.heroInk);
+      expect(c.onHeroCard.ink2, c.heroInk2);
+    });
   }
 
   test('dark: primary on card still meets 3:1', () {

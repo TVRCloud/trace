@@ -18,7 +18,8 @@ function dayName(date: string): string {
 /**
  * The Overview hero (old OverviewHero): spent this week or month with a
  * Week/Month switch, the comparison with last week or month by now, day bars
- * (hover or tap one for its amount, today lit), then Came in, A usual day
+ * (hover or tap one for its amount; the ember accent marks today and the
+ * picked day, the rest are a neutral step), then Came in, A usual day
  * and Balance.
  */
 export function OverviewHero({ overview, balance }: { overview: Overview; balance: number }) {
@@ -31,10 +32,10 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
   const less = p.spent < p.previousSpent;
 
   return (
-    <HeroSurface as="section" aria-label="Spending" className="p-6 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)]">
+    <HeroSurface as="section" aria-label="Spending" className="p-6">
       <div className="flex items-center justify-between gap-3">
         <p className="text-caption text-hero-ink2">{period === "week" ? "Spent this week" : "Spent this month"}</p>
-        <div role="radiogroup" aria-label="Period" className="flex rounded-full bg-white/8 p-0.5">
+        <div role="radiogroup" aria-label="Period" className="flex rounded-full bg-card2 p-0.5">
           {(["week", "month"] as const).map((x) => (
             <button
               key={x}
@@ -42,7 +43,7 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
               role="radio"
               aria-checked={period === x}
               onClick={() => setPeriod(x)}
-              className={cn("h-8 rounded-full px-3 text-caption font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/40", period === x ? "bg-hero-ink text-[var(--t-hero-to)]" : "text-hero-ink2")}
+              className={cn("h-8 rounded-full px-3 text-caption font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/40", period === x ? "bg-primary text-primary-foreground" : "text-hero-ink2 hover:text-hero-ink")}
             >
               {x === "week" ? "Week" : "Month"}
             </button>
@@ -56,9 +57,9 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
         ) : (
           <>
             {p.spent !== p.previousSpent && (p.spent || p.previousSpent) ? (
-              less ? <TrendingDown className="size-4" aria-hidden="true" /> : <TrendingUp className="size-4" aria-hidden="true" />
+              less ? <TrendingDown className="size-4 text-income" aria-hidden="true" /> : <TrendingUp className="size-4 text-expense" aria-hidden="true" />
             ) : null}
-            <span className={less ? "text-[var(--t-fixed-glow-gold)]" : undefined}>{caption}</span>
+            <span>{caption}</span>
           </>
         )}
       </p>
@@ -82,18 +83,19 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
                 <span
                   className={cn(
                     "w-full origin-bottom animate-[grow_700ms_var(--ease-settle)_both] rounded-[0.2rem]",
-                    isToday ? "bg-hero-ink" : picked === d.date ? "bg-white/40" : "bg-white/16",
+                    // One lit bar: the picked day while one is picked, otherwise today.
+                    (picked ? picked === d.date : isToday) ? "bg-hero" : picked ? "bg-hero-bar/45" : "bg-hero-bar",
                   )}
                   style={{ height: d.future ? "0.25rem" : `${Math.max(4, (d.spent / max) * 100)}%`, animationDelay: `${Math.min(i, 30) * 20}ms` }}
                 />
               </span>
-              <span className={cn("h-3 text-caption2", isToday ? "text-hero-ink" : "text-hero-ink2/70")}>{label}</span>
+              <span className={cn("h-3 text-caption2", isToday ? "font-semibold text-hero-ink" : "text-hero-ink2")}>{label}</span>
             </button>
           );
         })}
       </div>
 
-      <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
+      <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-hero-line pt-4">
         {[
           ["Came in", p.income],
           ["A usual day", overview.month.usualDay],

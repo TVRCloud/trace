@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../shared/motion.dart';
+import '../../shared/premium.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'auth_widgets.dart';
@@ -11,7 +12,7 @@ const _stage = 250.0;
 const _bars = [0.4, 0.65, 0.3, 0.8, 1.0, 0.55];
 const _tallest = 4;
 
-/// The picture above the form on the "sheet" look: a tilted graphite "spent this month" card with ember rings pulsing
+/// The picture above the form on the "sheet" look: a tilted "spent this month" hero card (it follows the theme) with ember rings pulsing
 /// out behind it. Decorative (hidden from screen readers); the rings hold still under "remove animations". Shrinks to
 /// the room it gets, so a short phone or a big font never overflows it.
 class AuthVisual extends StatefulWidget {
@@ -96,29 +97,24 @@ class _SpendCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     // A picture, not content: it keeps its size whatever the font setting.
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
       child: Container(
         width: 210,
         padding: const EdgeInsets.all(AppSpace.gutter),
-        decoration: ShapeDecoration(
-          gradient: LinearGradient(colors: AppGradients.hero, begin: Alignment.topLeft, end: Alignment.bottomRight),
-          shape: squircle(AppRadii.lg, side: BorderSide(color: AppFixed.white.withValues(alpha: 0.08))),
-          shadows: [
-            BoxShadow(color: AppFixed.nearBlack.withValues(alpha: 0.25), blurRadius: 30, offset: const Offset(0, 18)),
-          ],
-        ),
+        decoration: HeroCard.decoration(context, shape: squircle(AppRadii.lg)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Spent this month',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppGradients.heroInk2),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: c.heroInk2),
             ),
             const SizedBox(height: 2),
-            Text('₹23,450', style: moneyStyle(context, size: 30, color: AppGradients.heroInk)),
+            Text('₹23,450', style: moneyStyle(context, size: 30, color: c.heroInk)),
             const SizedBox(height: AppSpace.m),
             SizedBox(
               height: 40,
@@ -133,7 +129,7 @@ class _SpendCard extends StatelessWidget {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(4),
-                            color: i == _tallest ? AppFixed.glowEmber : AppFixed.white.withValues(alpha: 0.18),
+                            color: i == _tallest ? c.hero : c.heroBar,
                           ),
                         ),
                       ),

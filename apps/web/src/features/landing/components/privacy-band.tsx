@@ -5,7 +5,7 @@ export function PrivacyBand() {
   return (
     <section className="page" aria-labelledby="privacy">
       <HeroSurface className="px-[clamp(1.5rem,6vw,6rem)] py-[clamp(3rem,7vw,7rem)]">
-        <ShieldCheck className="size-8 text-[var(--t-fixed-glow-gold)]" aria-hidden="true" />
+        <ShieldCheck className="size-8 text-hero" aria-hidden="true" />
         <h2 id="privacy" className="mt-5 max-w-2xl text-section text-hero-ink">
           Your messages stay on your phone.
         </h2>

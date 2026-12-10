@@ -29,7 +29,6 @@ void main() {
       final all = <String, List<Color>>{
         for (final t in types) 'type $t': AppGradients.account(t),
         for (final n in networks) 'network $n': AppGradients.network(n)!,
-        'hero': AppGradients.hero,
       };
       for (final e in all.entries) {
         for (final c in e.value) {

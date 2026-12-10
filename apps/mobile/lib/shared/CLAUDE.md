@@ -16,7 +16,7 @@ Purpose: reusable widgets and behaviours used by more than one screen (shell, sh
 - liquid_glass.dart: glass material for the tab bar and nav buttons only; opaque under high contrast.
 - motion.dart: `Motion` tokens, `Pressable`, `Entrance`, `AnimatedMoney`; all collapse under "remove animations".
 - haptics.dart: `Haptics` through the native vibrator; falls back to Flutter haptics.
-- premium.dart: the look of the money screens. `HeroCard` (the one bold surface: graphite in both themes, a fine grain, warm and cool light in opposite corners, a lit rim; its contents are drawn with the dark theme so they read in light mode too; one per screen: the Overview and Accounts heroes, the Profile card), `Slab` (raised card with a lit rim, optional corner glow, press and haptic), `ProgressRing`, `GlowBar`, `DetailScaffold` (large title and back button for pushed screens), `ConfettiBurst`, `HeroFigure`, `AuroraBackdrop`, `staggered()`.
+- premium.dart: the look of the money screens. `HeroCard` (the one bold surface; it follows the theme: a raised white card with a hairline and a small neutral shadow in light, a lifted step with a 1px top highlight and no shadow in dark; no glow or grain; its contents read `context.colors` with the hero ink swapped in (`AppColors.onHeroCard`), so controls on it use the page theme's own colours; `HeroCard.decoration` gives a small drawn piece the same surface; one per screen: the Overview and Accounts heroes, the Profile card), `Slab` (raised card with a lit rim, optional corner glow, press and haptic), `ProgressRing`, `GlowBar`, `DetailScaffold` (large title and back button for pushed screens), `ConfettiBurst`, `HeroFigure`, `AuroraBackdrop`, `staggered()`.
 - sheet_kit.dart: pieces for form sheets: `ProgressButton` (idle, spinner, check), `HeroAmountField` (big typed figure; its sign is the base currency's, `currencySymbol(baseCurrencyCode)`), `LiveRing` (ring drawn straight from a value, for a slider) and `EasedRing` (same, eased), `ScrollFade` (fades the scroll body into the pinned button).
 - `CategoryTile.of(Category?)` (widgets.dart) draws a stored Trace category (icon and colour keys, `categoryStyleOf` in `lib/core/category_style.dart`); the string constructor stays for screens that still hold a name.
 - account_picker.dart: account picker sheet (`showAccountPicker`; `allLabel` and `title` rename the "all" row and header, e.g. "None, just track the loan").
@@ -40,6 +40,7 @@ Purpose: reusable widgets and behaviours used by more than one screen (shell, sh
 - `docs/qa-matrix.md` rows 20 to 27, 32, 33, 45, 51 to 54, 62, 66, 178, 269.
 
 ## Last changed
+Ticket 55 (`HeroCard` follows the theme, no glow or grain, `HeroCard.decoration`);
 Ticket 196 (`LedgerPage` is now `HeroCard`: graphite with a grain; the New entry button has a plain lift, no glow; dragging a sheet down slides it whole, pinned keypad and button included; forms have no medium detent);
 Ticket 194 (three tabs and the New entry button, `ProfileButton`, `HeroCard`, round tinted `RowIcon`, sentence-case group headers);
 Ticket 184 (`LargeTitleScaffold.maxContentWidth` for a two-column page);
