@@ -7,6 +7,7 @@ import {
   reorderAccountsSchema,
   updateAccountSchema,
 } from "@trace/shared/accounts";
+import { INSTITUTION_IDS } from "@trace/shared/institutions";
 import { errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { createRouter } from "../../lib/router";
@@ -47,6 +48,11 @@ const AccountSchema = z
     openingBalance: z.number().openapi({ description: "Paise" }),
     balance: z.number().openapi({ description: "Paise: opening balance plus transactions. Below 0 means owed" }),
     color: z.enum(ACCOUNT_COLORS).nullable(),
+    institution: z
+      .enum(INSTITUTION_IDS)
+      .nullable()
+      .optional()
+      .openapi({ description: "The bank or provider (an id from @trace/shared/institutions), null when not known. Always sent" }),
     sortOrder: z.number(),
     archivedAt: z.number().nullable(),
     createdAt: z.number(),

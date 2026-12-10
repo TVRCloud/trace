@@ -60,6 +60,7 @@ Theme, language and other display choices stay on the device, not in the databas
 | type | text: `bank`, `cash`, `wallet`, `savings`, `investment`, `credit_card` | All six old types ([0024](adr/0024-accounts.md)). Fixed once created |
 | opening_balance | integer | Minor units, can be negative (owed). Balance shown = opening balance + transactions ([0005](adr/0005-derived-balances-and-local-date.md)); editable |
 | color | text, nullable | A `rowColors` token key (`ACCOUNT_COLORS`), never hex; empty uses the type's colour |
+| institution | text, nullable | The bank or provider: an id from `INSTITUTION_IDS` (`packages/shared/src/institutions.ts`, same list in the Android app), null when not known. No CHECK, so adding a bank needs no migration. A credit card shares a limit only with a card of the same institution; null on either side is allowed (ADR 0028 amendment). Migration 0015 adds it and fills it from the name for bank, savings and card accounts on the clearest hints (hdfc, icici, sbi, axis, kotak, idfc, indusind, amex, hsbc), without touching `updated_at` |
 | icon | text, nullable | Unused for now: the icon follows the type |
 | sort_order | integer, default 0 | The person's order (drag to reorder) |
 | archived_at | integer ms, nullable | Hidden from pickers and net worth, kept in history |

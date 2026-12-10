@@ -11,6 +11,7 @@ import {
   parseMatchDigits,
   updateAccountSchema,
 } from "./accounts";
+import type { InstitutionId } from "./institutions";
 
 // The account form works in text (what people type); these turn it into API
 // input and back. Rules and messages come from @trace/shared/accounts.
@@ -19,6 +20,8 @@ export type AccountFormValues = {
   name: string;
   type: AccountType;
   color: AccountColor | null;
+  /** The bank or provider (ADR 0028 amendment), null when not known. Optional so forms written before it still compile. */
+  institution?: InstitutionId | null;
   /** Rupees as typed. For a card: the amount owed, shown positive. */
   balance: string;
   network: CardNetwork | null;
@@ -42,6 +45,7 @@ export function emptyAccountForm(type: AccountType = "bank"): AccountFormValues 
     name: "",
     type,
     color: null,
+    institution: null,
     balance: "",
     network: null,
     nameOnCard: "",
@@ -70,6 +74,7 @@ export function accountFormFrom(account: Account, accounts: readonly Account[]):
     name: account.name,
     type: account.type,
     color: account.color,
+    institution: account.institution ?? null,
     balance: amountInputValue(balance),
     network: card?.network ?? null,
     nameOnCard: card?.nameOnCard ?? "",
@@ -86,6 +91,7 @@ export function accountFormFrom(account: Account, accounts: readonly Account[]):
 const ISSUE_FIELDS: Record<string, AccountFormField> = {
   name: "name",
   openingBalance: "balance",
+  institution: "institution",
   "card.network": "network",
   "card.nameOnCard": "nameOnCard",
   "card.lastFour": "lastFour",
@@ -120,6 +126,7 @@ function readCommon(values: AccountFormValues): Parsed<Omit<CreateAccountInput, 
       // A card's balance is what's owed: stored below zero (ADR 0024).
       openingBalance: isCard ? -(typed ?? 0) : (typed ?? 0),
       color: values.color,
+      institution: values.institution ?? null,
       card: isCard
         ? {
             network: values.network,
@@ -173,6 +180,10 @@ export function toUpdateInput(
   if (next.name?.trim() !== account.name) input.name = next.name;
   if (next.openingBalance !== account.openingBalance) input.openingBalance = next.openingBalance;
   if (next.color !== account.color) input.color = next.color ?? null;
+  // A form that does not show the bank yet (institution left out) never clears it.
+  if (values.institution !== undefined && (next.institution ?? null) !== (account.institution ?? null)) {
+    input.institution = next.institution ?? null;
+  }
   if (account.type === "credit_card" && JSON.stringify(next.card) !== JSON.stringify(cardInputOf(accountFormFrom(account, accounts)))) {
     input.card = next.card ?? null;
   }

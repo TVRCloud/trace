@@ -99,7 +99,7 @@ describe("account schemas", () => {
 
   it("fills defaults on create", () => {
     expect(createAccountSchema.parse({ id, name: " Cash ", type: "cash" })).toEqual({
-      id, name: "Cash", type: "cash", openingBalance: 0, color: null, card: null, matchDigits: [],
+      id, name: "Cash", type: "cash", openingBalance: 0, color: null, institution: null, card: null, matchDigits: [],
     });
   });
 
@@ -178,5 +178,24 @@ describe("shareableCards", () => {
     const all = [card("a"), card("b"), card("c", { archivedAt: 9 }), { ...card("d"), type: "bank" as const }];
     expect(shareableCards(all, "a").map((x) => x.id)).toEqual(["b"]);
     expect(shareableCards(all, null).map((x) => x.id)).toEqual(["a", "b"]);
+  });
+
+  it("with a bank, keeps only cards of that bank or of no known bank", () => {
+    const card = (id: string, institution: string | null) => ({ ...base, id, type: "credit_card" as const, institution }) as unknown as Account;
+    const all = [card("h", "hdfc"), card("s", "sbi"), card("n", null)];
+    expect(shareableCards(all, null, "hdfc").map((x) => x.id)).toEqual(["h", "n"]);
+    expect(shareableCards(all, null, null).map((x) => x.id)).toEqual(["h", "s", "n"]);
+  });
+});
+
+describe("institution on the account schemas", () => {
+  const id = "0195f3a0-0000-7000-8000-000000000000";
+  it("defaults to null on create and takes a known id", () => {
+    expect(createAccountSchema.parse({ id, name: "HDFC", type: "bank" }).institution).toBeNull();
+    expect(createAccountSchema.parse({ id, name: "HDFC", type: "bank", institution: "hdfc" }).institution).toBe("hdfc");
+  });
+  it("refuses an unknown id and lets an edit clear it", () => {
+    expect(createAccountSchema.safeParse({ id, name: "X", type: "bank", institution: "nope" }).success).toBe(false);
+    expect(updateAccountSchema.parse({ institution: null })).toEqual({ institution: null });
   });
 });

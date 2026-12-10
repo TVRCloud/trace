@@ -69,8 +69,28 @@ describe("toUpdateInput", () => {
   });
 });
 
+describe("institution", () => {
+  it("is sent on create, null when not picked", () => {
+    const base = { ...emptyAccountForm("bank"), name: "Savings" };
+    const none = toCreateInput(base, ID);
+    expect(none.ok && none.input.institution).toBeNull();
+    const picked = toCreateInput({ ...base, institution: "hdfc" }, ID);
+    expect(picked.ok && picked.input.institution).toBe("hdfc");
+  });
+
+  it("is sent on edit only when it changed, and never by a form that leaves it out", () => {
+    const hdfc: Account = { ...card, institution: "hdfc" };
+    expect(accountFormFrom(hdfc, [hdfc]).institution).toBe("hdfc");
+    expect(toUpdateInput(accountFormFrom(hdfc, [hdfc]), hdfc, [hdfc])).toEqual({ ok: true, input: null });
+    expect(toUpdateInput({ ...accountFormFrom(hdfc, [hdfc]), institution: null }, hdfc, [hdfc])).toEqual({ ok: true, input: { institution: null } });
+    const { institution: _left, ...older } = accountFormFrom(hdfc, [hdfc]);
+    expect(toUpdateInput(older, hdfc, [hdfc])).toEqual({ ok: true, input: null });
+  });
+});
+
 describe("fieldForIssue", () => {
   it("maps API paths to fields", () => {
+    expect(fieldForIssue("institution")).toBe("institution");
     expect(fieldForIssue("card.lastFour")).toBe("lastFour");
     expect(fieldForIssue("matchDigits.2")).toBe("matchDigits");
     expect(fieldForIssue("openingBalance")).toBe("balance");

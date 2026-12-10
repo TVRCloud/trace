@@ -1,7 +1,7 @@
 info:
   name: Change an account
   type: http
-  seq: 7
+  seq: 8
 
 http:
   method: PATCH
@@ -17,6 +17,7 @@ http:
       {
         "name": "Bruno card (renamed)",
         "openingBalance": -100000,
+        "institution": "icici",
         "matchDigits": ["4242", "1111"]
       }
   auth: inherit
@@ -27,7 +28,7 @@ runtime:
       code: |-
         test("200 with the changes", function () {
           expect(res.status).to.equal(200);
-          expect(res.body).to.include({ name: "Bruno card (renamed)", openingBalance: -100000, balance: -100000 });
+          expect(res.body).to.include({ name: "Bruno card (renamed)", openingBalance: -100000, balance: -100000, institution: "icici" });
           expect(res.body.matchDigits).to.deep.equal(["1111", "4242"]);
         });
 
@@ -41,6 +42,9 @@ docs: |-
   # Change an account
 
   `PATCH /api/accounts/{id}` with only the fields to change: `name`,
-  `openingBalance`, `color`, `card` (null removes it), `matchDigits` (replaces
-  the list), `archived`. The type is fixed once created. Errors: 400, 404
+  `openingBalance`, `color`, `institution` (a bank id, null clears it), `card`
+  (null removes it), `matchDigits` (replaces the list), `archived`. The type is
+  fixed once created. The card is alone on its limit by now, so it may change
+  bank; on a shared limit a new bank is a 400 on `card.shareLimitWith` unless
+  the same edit leaves the line. Errors: 400, 404
   `NOT_FOUND` (also for another person's account).

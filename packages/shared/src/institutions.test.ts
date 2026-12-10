@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INSTITUTIONS, guessInstitution, institutionById } from "./institutions";
+import { INSTITUTIONS, guessInstitution, institutionById, sameInstitution } from "./institutions";
 
 describe("institutions", () => {
   it("has unique ids", () => {
@@ -17,5 +17,11 @@ describe("institutions", () => {
     expect(institutionById("icici")?.short).toBe("ICICI");
     expect(institutionById(null)).toBeNull();
     expect(institutionById("nope")).toBeNull();
+  });
+  it("lets two cards share a limit only when their banks match or one is not known", () => {
+    expect(sameInstitution("hdfc", "hdfc")).toBe(true);
+    expect(sameInstitution("hdfc", "sbi")).toBe(false);
+    expect(sameInstitution("hdfc", null)).toBe(true);
+    expect(sameInstitution(undefined, "sbi")).toBe(true);
   });
 });

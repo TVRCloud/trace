@@ -1,0 +1,57 @@
+info:
+  name: Share a limit with another bank's card
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/accounts"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{otherBankId}}",
+        "name": "Bruno SBI card",
+        "type": "credit_card",
+        "institution": "sbi",
+        "card": { "network": "visa", "shareLimitWith": "{{accountId}}" }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("otherBankId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR on card.shareLimitWith", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          expect(res.body.message).to.equal("Cards share a limit only with a card from the same bank.");
+          expect(res.body.issues).to.deep.equal([
+            { path: "card.shareLimitWith", message: "Cards share a limit only with a card from the same bank." },
+          ]);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Share a limit with another bank's card
+
+  A limit is shared only within one bank (ADR 0028). The card from "Add a
+  credit card" is HDFC, so an SBI card asking to share its limit is refused
+  and nothing is created. It sits in this folder, not `errors/`, because it
+  needs that card. The same 400 comes from `PATCH /api/accounts/:id` when a
+  card moves onto another bank's line, or changes `institution` while it stays
+  on a shared line (send `card.shareLimitWith: null` in the same edit to leave
+  the line). Either card with no `institution` (old data) is allowed.

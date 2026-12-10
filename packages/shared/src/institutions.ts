@@ -68,3 +68,11 @@ export function guessInstitution(name: string): InstitutionId | null {
   }
   return best?.id ?? null;
 }
+
+/**
+ * Whether two accounts may share a credit limit by their institutions (ADR 0028 amendment): yes when both are the
+ * same, and also when either is not known (old data); the apps steer people to same-bank cards anyway.
+ */
+export function sameInstitution(a: string | null | undefined, b: string | null | undefined): boolean {
+  return !a || !b || a === b;
+}
