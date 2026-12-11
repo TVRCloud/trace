@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { resetPasswordEmail, resetPasswordLink, verifyEmailEmail, verifyEmailLink } from "./templates";
 
 const APP = "https://app.example.com/";
+const TO = "person@example.com";
 
 describe("mail links", () => {
   it("sends a reset to the web page with the token in the query", () => {
@@ -19,34 +20,108 @@ describe("mail links", () => {
   });
 });
 
+const both = () => [
+  { kind: "reset", url: resetPasswordLink(APP, "tok"), mail: resetPasswordEmail(resetPasswordLink(APP, "tok"), TO) },
+  { kind: "verify", url: verifyEmailLink(APP, "tok"), mail: verifyEmailEmail(verifyEmailLink(APP, "tok"), TO) },
+];
+
+/** The visible text of the HTML part, tags and the hidden preheader removed, entities decoded. */
+function visibleText(html: string): string {
+  return html
+    .replace(/<head>[\s\S]*<\/head>/, "")
+    .replace(/<div style="display:none[\s\S]*?<\/div>/, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ");
+}
+
 describe("mail templates", () => {
-  it("builds the reset email: subject, link in text and HTML, expiry, ignore line", () => {
-    const url = resetPasswordLink(APP, "tok");
-    const mail = resetPasswordEmail(url);
+  it("builds the reset email: subject, expiry, single use, ignore line", () => {
+    const mail = resetPasswordEmail(resetPasswordLink(APP, "tok"), TO);
     expect(mail.subject).toBe("Reset your Trace password");
-    expect(mail.text).toContain(url);
-    expect(mail.text).toContain("1 hour");
-    expect(mail.text).toContain("If you didn't ask for this, ignore this email.");
-    expect(mail.html).toContain(`href="${url}"`);
-  });
-
-  it("builds the verification email", () => {
-    const url = verifyEmailLink(APP, "tok");
-    const mail = verifyEmailEmail(url);
-    expect(mail.subject).toBe("Verify your email for Trace");
-    expect(mail.text).toContain(url);
-    expect(mail.text).toContain("24 hours");
-    // & in the link is escaped inside the HTML attribute.
-    expect(mail.html).toContain("token=tok&amp;callbackURL=%2Fverify-email");
-  });
-
-  it("has no images, scripts or remote content", () => {
-    for (const mail of [resetPasswordEmail("https://x.test/r?token=1"), verifyEmailEmail("https://x.test/v?token=1")]) {
-      expect(mail.html).not.toMatch(/<img|<script|<link|src=|url\(/i);
+    for (const part of [mail.text, visibleText(mail.html)]) {
+      expect(part).toContain("1 hour");
+      expect(part).toContain("only once");
+      expect(part).toContain("If you didn't ask for this, you can ignore this email. Your password stays the same.");
     }
   });
 
-  it("escapes HTML in a link", () => {
-    expect(resetPasswordEmail('https://x.test/"><script>').html).not.toContain("<script>");
+  it("builds the verification email: subject, expiry, why it matters", () => {
+    const mail = verifyEmailEmail(verifyEmailLink(APP, "tok"), TO);
+    expect(mail.subject).toBe("Verify your email for Trace");
+    for (const part of [mail.text, visibleText(mail.html)]) {
+      expect(part).toContain("24 hours");
+      expect(part).toContain("password reset links");
+    }
+    // & in the link is escaped inside the HTML.
+    expect(mail.html).toContain("token=tok&amp;callbackURL=%2Fverify-email");
+  });
+
+  it.each(both())("$kind: the button and the paste-this link both go to the action link", ({ url, mail }) => {
+    const href = url.replace(/&/g, "&amp;");
+    expect(mail.html).toMatch(new RegExp(`<a class="btn" href="${escapeRegExp(href)}"`));
+    expect(mail.html).toContain("Button not working? Paste this link into your browser:");
+    expect(mail.html).toContain(`>${href}</a>`);
+    expect(mail.html).toContain("word-break:break-all");
+  });
+
+  it.each(both())("$kind: has a hidden preheader, a title, lang and dark mode", ({ mail }) => {
+    expect(mail.html).toMatch(/<div style="display:none;[^"]*mso-hide:all;[^"]*">[^<&]+\./);
+    expect(mail.html).toContain(`<title>${mail.subject}</title>`);
+    expect(mail.html).toContain('<html lang="en" dir="ltr"');
+    expect(mail.html).toContain('<meta name="color-scheme" content="light dark">');
+    expect(mail.html).toContain("@media (prefers-color-scheme:dark)");
+    expect(mail.html).toContain("[data-ogsc]");
+    expect(mail.html).toContain('role="presentation"');
+  });
+
+  it.each(both())("$kind: no images, scripts, fonts or remote content beyond the link and the app", ({ mail }) => {
+    expect(mail.html).not.toMatch(/<img|<script|<link|<svg|<iframe|src=|url\(|@import|@font-face/i);
+    const urls = new Set(mail.html.match(/https?:\/\/[^"'<\s]+/g));
+    // The XML namespaces Outlook needs are names, never fetched.
+    for (const u of urls) {
+      if (u.startsWith("http://www.w3.org/") || u.startsWith("urn:")) continue;
+      expect(u.startsWith("https://app.example.com")).toBe(true);
+    }
+  });
+
+  it.each(both())("$kind: the footer names the address and the app", ({ mail }) => {
+    expect(visibleText(mail.html)).toContain(`We sent this to ${TO}`);
+    expect(mail.text).toContain(`We sent this to ${TO}`);
+    expect(mail.text).toContain("Trace, https://app.example.com");
+    expect(mail.html).toContain('href="https://app.example.com"');
+  });
+
+  it.each(both())("$kind: the text part says what the HTML says", ({ url, mail }) => {
+    const html = visibleText(mail.html);
+    const lines = mail.text.split("\n").filter((l) => l !== "" && l !== "--" && !l.endsWith(":") && l !== url && !l.startsWith("Trace, "));
+    for (const line of lines) expect(html).toContain(line);
+    expect(mail.text).toContain(`\n${url}\n`);
+    expect(mail.text).not.toMatch(/<[a-z]/i);
+  });
+
+  it.each(both())("$kind: stays small and has no exclamation marks", ({ mail }) => {
+    expect(new TextEncoder().encode(mail.html).length).toBeLessThan(20 * 1024);
+    expect(visibleText(mail.html)).not.toContain("!");
+    expect(mail.text).not.toContain("!");
+  });
+
+  it("escapes HTML in the link and the address", () => {
+    const mail = resetPasswordEmail('https://x.test/"><script>', '"><b>x</b>@example.com');
+    expect(mail.html).not.toContain("<script>");
+    expect(mail.html).not.toContain("<b>x</b>");
+    expect(mail.html).toContain("&quot;&gt;&lt;b&gt;x&lt;/b&gt;@example.com");
+  });
+
+  it("refuses links that aren't https, except http to localhost for development", () => {
+    expect(() => resetPasswordEmail("http://app.example.com/reset-password?token=1", TO)).toThrow();
+    expect(() => verifyEmailEmail("javascript:alert(1)", TO)).toThrow();
+    expect(resetPasswordEmail("http://localhost:5173/reset-password?token=1", TO).html).toContain("http://localhost:5173/reset-password?token=1");
   });
 });
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
