@@ -93,14 +93,14 @@ describe("sign-up and email verification", () => {
     expect(await verified("new@example.com")).toBe(0);
   });
 
-  it("verifies the email from the link, signs the person in and lands on /verify-email", async () => {
+  it("verifies the email from the link without signing anyone in, and lands on /verify-email", async () => {
     await signUp("click@example.com");
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     const link = sent[0]!.text.match(/https?:\/\/\S+/)![0];
     const res = await request("GET", link);
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/verify-email");
-    expect(res.headers.getSetCookie().join(";")).toContain("session_token");
+    expect(res.headers.getSetCookie().join(";")).not.toContain("session_token");
     expect(await verified("click@example.com")).toBe(1);
   });
 

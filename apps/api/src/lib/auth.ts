@@ -95,7 +95,9 @@ function buildAuth(env: Bindings) {
     },
     emailVerification: {
       sendOnSignUp: true,
-      autoSignInAfterVerification: true,
+      // Never sign in from the link: someone could sign up with another person's address and their own password, and the
+      // address owner clicking the link would land in that account (login CSRF). The link only marks the email verified.
+      autoSignInAfterVerification: false,
       expiresIn: VERIFY_LINK_SECONDS,
       sendVerificationEmail: async ({ user, token }) =>
         queueMail(env, "verify", user, verifyEmailEmail(verifyEmailLink(env.BETTER_AUTH_URL, token))),

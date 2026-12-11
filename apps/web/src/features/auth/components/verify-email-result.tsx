@@ -8,9 +8,10 @@ import type { VerifyResult } from "../utils/link-result";
 import { LinkProblem } from "./link-problem";
 
 /**
- * Where the verification link lands. On success the server has already signed
- * the person in (autoSignInAfterVerification), so the cached session is
- * refreshed and the way forward is the app.
+ * Where the verification link lands. The link never signs anyone in (ADR 0034:
+ * that would let someone who signed up with another person's address pull the
+ * owner into their account); a browser that already has a session refreshes it,
+ * and "Go to Trace" asks anyone else to sign in.
  */
 export function VerifyEmailResult({ result }: { result: VerifyResult }) {
   const queryClient = useQueryClient();
