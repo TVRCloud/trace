@@ -14,6 +14,7 @@ export function useBudgetActions() {
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["budgets"] });
     void queryClient.invalidateQueries({ queryKey: ["overview"] });
+    void queryClient.invalidateQueries({ queryKey: ["plan"] });
   };
   const create = useMutation({ mutationFn: (input: CreateBudgetInput) => createBudget(input), onSuccess: refresh, meta: { inline: true } });
   const update = useMutation({

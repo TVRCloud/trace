@@ -1,0 +1,30 @@
+info:
+  name: Plan for a month that isn't one
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/plan?month=2026-13"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR on month", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          expect(res.body.issues.map(function (i) { return i.path; })).to.include("month");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Plan for a month that isn't one
+
+  `?month=2026-13`: 400 with an issue on `month`.

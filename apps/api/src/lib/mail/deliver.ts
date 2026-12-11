@@ -1,3 +1,4 @@
+import { RESEND_COOLDOWN_SECONDS } from "@trace/shared";
 import type { Bindings } from "../../env";
 import { countHit, takeDailySlot } from "../rate-limit";
 import { log } from "../telemetry/log";
@@ -22,6 +23,15 @@ export type MailOutcome = "sent" | "failed" | "not_configured" | "capped";
 export const MAIL_CAP = { max: 3, windowMs: 15 * 60 * 1000 } as const;
 
 /**
+ * Per person and kind: at most one mail a minute (RESEND_COOLDOWN_SECONDS, the
+ * forms count the same gap down). A second ask inside it sends nothing and
+ * doesn't count against MAIL_CAP. A fixed window that only a send can start,
+ * so two sent mails are always at least this far apart. 1 minute, well within
+ * Better Auth's pruning window (1 hour).
+ */
+export const MAIL_COOLDOWN_MS = RESEND_COOLDOWN_SECONDS * 1000;
+
+/**
  * For all of Trace per UTC day (ADR 0034): Gmail allows about 500 a day, so sign-up floods from many addresses stop
  * well before it. Verify and reset mails share one counter; verify mails stop at 300 so 100 stay for password
  * resets, which get someone back into their account.
@@ -43,7 +53,10 @@ export function queueMail(env: Bindings, kind: MailKind, to: Recipient, content:
   runInBackground(deliverMail(env, kind, to, content));
 }
 
-/** Sends one email unless mail isn't set up or a cap (the person's, or Trace's for the day) is reached. Never throws. */
+/**
+ * Sends one email unless mail isn't set up, the person asked within the last minute, or a cap (the person's, or
+ * Trace's for the day) is reached. Never throws.
+ */
 export async function deliverMail(env: Bindings, kind: MailKind, to: Recipient, content: MailContent, send: Send = sendMail): Promise<MailOutcome> {
   if (!mailConfigured(env)) {
     // Before the owner adds the Gmail secrets: the flows still answer normally, nothing is sent.
@@ -70,9 +83,15 @@ export async function deliverMail(env: Bindings, kind: MailKind, to: Recipient, 
   }
 }
 
-/** Which cap stops this mail: the person's (`person`), Trace's for the day (`day`), or none (null). */
-async function capScope(env: Bindings, kind: MailKind, userId: string): Promise<"person" | "day" | null> {
+/**
+ * Which limit stops this mail: the minimum gap (`cooldown`), the person's cap (`person`), Trace's for the day (`day`),
+ * or none (null).
+ */
+async function capScope(env: Bindings, kind: MailKind, userId: string): Promise<"cooldown" | "person" | "day" | null> {
   try {
+    const gap = await countHit(env.DB, mailCooldownKey(kind, userId), MAIL_COOLDOWN_MS);
+    // A second ask inside the gap takes nothing from the person's cap or the day's.
+    if (gap && gap.count > 1) return "cooldown";
     const hit = await countHit(env.DB, `mail:${kind}:${userId}`, MAIL_CAP.windowMs);
     if (hit && hit.count > MAIL_CAP.max) return "person";
     // Only a mail that passed the person's cap takes a slot of the day.
@@ -82,6 +101,11 @@ async function capScope(env: Bindings, kind: MailKind, userId: string): Promise<
     log("warn", "rate_limit.failed", { bucket: `mail_${kind}`, error: error instanceof Error ? error.name : "unknown" });
   }
   return null;
+}
+
+/** The rate_limit key of the minimum gap between two mails of one kind for one person. */
+function mailCooldownKey(kind: MailKind, userId: string): string {
+  return `mail:${kind}:cooldown:${userId}`;
 }
 
 /** Rejects with a "timeout" error (mailErrorClass: timeout) when `work` takes longer than `ms`. */

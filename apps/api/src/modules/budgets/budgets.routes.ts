@@ -11,7 +11,7 @@ import { type BudgetError, createBudget, deleteBudget, listBudgets, updateBudget
 
 // Budgets (issue #22): a monthly limit per spending category.
 
-const BudgetSchema = z
+export const BudgetSchema = z
   .object({
     id: z.string(),
     categoryId: z.string(),

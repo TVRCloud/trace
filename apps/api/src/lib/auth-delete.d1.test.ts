@@ -102,7 +102,7 @@ describe("POST /api/auth/delete-user", () => {
     const cookie = await signUp("traces@example.com");
     const { id } = (await DB.prepare("select id from user where email = 'traces@example.com'").first<{ id: string }>())!;
     const now = Date.now();
-    const keys = [`api:write:${id}`, `api:sync:${id}`, `mail:reset:${id}`, `mail:verify:${id}`, "api:write:someone-else", "mail:day:2026-12-11"];
+    const keys = [`api:write:${id}`, `api:sync:${id}`, `mail:reset:${id}`, `mail:verify:${id}`, `mail:reset:cooldown:${id}`, `mail:verify:cooldown:${id}`, "api:write:someone-else", "mail:day:2026-12-11"];
     await DB.batch([
       ...keys.map((k) => DB.prepare("insert into rate_limit (id, key, count, last_request) values (?1, ?1, 1, ?2)").bind(k, now)),
       DB.prepare("insert into verification (id, identifier, value, expires_at, created_at, updated_at) values ('v1', 'reset-password:tok', ?, ?, ?, ?)").bind(id, now + 1e6, now, now),

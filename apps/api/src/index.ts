@@ -17,6 +17,7 @@ import { healthRoutes } from "./modules/health/health.routes";
 import { insightsRoutes } from "./modules/insights/insights.routes";
 import { recurringRoutes } from "./modules/recurring/recurring.routes";
 import { overviewRoutes } from "./modules/overview/overview.routes";
+import { planRoutes } from "./modules/plan/plan.routes";
 import { reviewRoutes } from "./modules/review/review.routes";
 import { settingsRoutes } from "./modules/settings/settings.routes";
 import { transactionsRoutes } from "./modules/transactions/transactions.routes";
@@ -46,6 +47,7 @@ const app = root
   .route("/", transactionsRoutes)
   .route("/", overviewRoutes)
   .route("/", budgetsRoutes)
+  .route("/", planRoutes)
   .route("/", insightsRoutes)
   .route("/", recurringRoutes)
   .route("/", reviewRoutes);

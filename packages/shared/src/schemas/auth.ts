@@ -9,6 +9,11 @@ export const PASSWORD_MAX = 128;
 export const NAME_MAX = 80;
 /** What the server stores at most (apps/api/src/lib/user-name.ts): above the form's NAME_MAX, so no form hits it. */
 export const NAME_SERVER_MAX = 100;
+/**
+ * The shortest gap between two account emails of one kind (verify, reset) for one person. The server sends nothing
+ * for a second ask inside it (apps/api/src/lib/mail/deliver.ts); the forms count it down on the button.
+ */
+export const RESEND_COOLDOWN_SECONDS = 60;
 
 const email = z.string().trim().min(1, "Enter your email.").email("Enter a valid email, like name@example.com.");
 

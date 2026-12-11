@@ -1,10 +1,14 @@
 import { formatMoney } from "@trace/shared/money";
 import type { LimitStatus, SpendLimits } from "@trace/shared/overview";
 import { TriangleAlert } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** What is left today and this week against the limits from Settings (issue #42). Only the limits that are set are shown. */
-export function SpendLimitCard({ limits }: { limits: SpendLimits }) {
+/**
+ * What is left today and this week against the limits from Settings (issue #42). Only the limits that are set are
+ * shown. `note` sits under them: with a plan, it says the daily limit is used instead of the plan's per day.
+ */
+export function SpendLimitCard({ limits, note }: { limits: SpendLimits; note?: ReactNode }) {
   if (!limits.daily && !limits.weekly) return null;
   return (
     <section className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="home-limits">
@@ -13,6 +17,7 @@ export function SpendLimitCard({ limits }: { limits: SpendLimits }) {
       </h2>
       {limits.daily ? <LimitRow label="Today" status={limits.daily} /> : null}
       {limits.weekly ? <LimitRow label="This week" status={limits.weekly} /> : null}
+      {note}
     </section>
   );
 }

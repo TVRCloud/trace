@@ -1,0 +1,38 @@
+info:
+  name: Bucket on an income category
+  type: http
+  seq: 3
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/categories/{{incomeCategoryId}}"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "bucket": "need" }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR on bucket", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          expect(res.body.issues[0].path).to.equal("bucket");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Bucket on an income category
+
+  Salary (read by **List categories**) can't be a need, want or savings: 400 on
+  `bucket`.

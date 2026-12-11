@@ -2,6 +2,7 @@ import { newId } from "@trace/shared";
 import { ACCOUNT_COLORS, ACCOUNT_TYPES } from "@trace/shared/accounts";
 import { CATEGORY_ICONS, CATEGORY_KINDS } from "@trace/shared/categories";
 import { INSTITUTION_IDS } from "@trace/shared/institutions";
+import { BUCKETS } from "@trace/shared/money-plan-schemas";
 import { RECURRING_BLOCKED, RECURRING_UNITS } from "@trace/shared/recurring";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { sql } from "drizzle-orm";
@@ -56,6 +57,12 @@ export const userSettings = sqliteTable("user_settings", {
   // Optional spend limits in minor units (issue #42); null means none.
   dailyLimit: integer("daily_limit"),
   weeklyLimit: integer("weekly_limit"),
+  // The money plan (ADR 0036): take-home pay a month in minor units (null: the 3-month average), and the
+  // needs / wants / savings split in whole percents adding up to 100 (all three null: split off). Zod checks them.
+  monthlyIncome: integer("monthly_income"),
+  splitNeeds: integer("split_needs"),
+  splitWants: integer("split_wants"),
+  splitSavings: integer("split_savings"),
   updatedAt: integer("updated_at")
     .notNull()
     .$defaultFn(() => Date.now())
@@ -78,6 +85,11 @@ export const accounts = sqliteTable(
      */
     institution: text("institution", { enum: INSTITUTION_IDS }),
     icon: text("icon"),
+    /**
+     * Money moved in counts as saved in the plan, money moved out to a spending account as taken out (ADR 0036).
+     * Migration 0017 turned it on for investment accounts and savings accounts with no income in the last 90 days.
+     */
+    countsAsSavings: integer("counts_as_savings", { mode: "boolean" }).notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
     archivedAt: integer("archived_at"),
     ...timestamps,
@@ -124,6 +136,8 @@ export const categories = sqliteTable(
     icon: text("icon", { enum: CATEGORY_ICONS }),
     /** A rowColors token key, like accounts. */
     color: text("color", { enum: ACCOUNT_COLORS }),
+    /** need | want | savings (BUCKETS) on spending categories, null = not sorted (a subcategory uses its parent's). No CHECK, like institution (ADR 0036). */
+    bucket: text("bucket", { enum: BUCKETS }),
     sortOrder: integer("sort_order").notNull().default(0),
     archivedAt: integer("archived_at"),
     ...timestamps,
@@ -264,41 +278,4 @@ export const budgets = sqliteTable(
     check("budgets_alert_check", sql`${t.alertPercent} between 1 and 100`),
     check("budgets_month_check", sql`${t.month} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]'`),
   ],
-);
-
-/**
- * App controls set by an admin (ADR 0020): one row per control, value as
- * JSON. Global, not per user: the one table without user_id. Rows exist only
- * for controls that were changed; the rest use the defaults in
- * @trace/shared APP_CONTROLS.
- */
-export const appConfig = sqliteTable("app_config", {
-  key: text("key").primaryKey(),
-  value: text("value").notNull(),
-  updatedAt: integer("updated_at")
-    .notNull()
-    .$defaultFn(() => Date.now()),
-  updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
-});
-
-/**
- * The permanent admin activity log (ADR 0021): who did what, before and
- * after, and the request id that ties it to Workers Logs. Workers Logs keep
- * 7 days; this keeps everything. No emails or IP addresses.
- */
-export const adminAudit = sqliteTable(
-  "admin_audit",
-  {
-    id: id(),
-    actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
-    action: text("action").notNull(),
-    target: text("target"),
-    before: text("before"),
-    after: text("after"),
-    requestId: text("request_id"),
-    createdAt: integer("created_at")
-      .notNull()
-      .$defaultFn(() => Date.now()),
-  },
-  (t) => [index("admin_audit_created_idx").on(t.createdAt), index("admin_audit_actor_created_idx").on(t.actorId, t.createdAt)],
 );

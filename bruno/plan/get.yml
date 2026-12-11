@@ -1,0 +1,59 @@
+info:
+  name: This month's plan
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/plan"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with the plan for your current month", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.month).to.match(/^\d{4}-\d{2}$/);
+          expect(res.body.period).to.have.keys(["start", "end", "today", "daysLeft", "partialFrom"]);
+          expect(["set", "average", "budgets", "none"]).to.include(res.body.income.basis);
+          expect(["good", "rough"]).to.include(res.body.confidence.level);
+          expect(res.body.confidence.reasons).to.be.an("array");
+          expect(res.body.bills.items).to.be.an("array");
+          expect(res.body.budgets.budgets).to.be.an("array");
+          if (res.body.leftToSpend === null) expect(res.body.income.basis).to.equal("none");
+          if (res.body.leftToSpend !== null && res.body.leftToSpend < 0) {
+            expect(res.body.overBy).to.equal(-res.body.leftToSpend);
+            expect(res.body.perDay).to.equal(null);
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # This month's plan
+
+  `GET /api/plan` (your current month in your time zone; `?month=2026-12` for
+  another). Amounts in paise:
+
+  - `income`: `plan` (what the plan is built on), `basis` (`set`, `average` of
+    the last 3 full months, `budgets` only, or `none`), `cameIn`, `average`.
+  - `savings`: `target` (split on), `saved` (transfers into accounts that count
+    as savings, net of money taken out, plus savings-bucket spending),
+    `scheduled`, `setAside`.
+  - `spent` by bucket (`savings` is SIP-like spending, counted as saved), and
+    `today`.
+  - `bills` still due (overdue ones too), `keptForBudgets` (what is left of
+    needs budgets after their own bills).
+  - `leftToSpend` (null with no income and no budget), `overBy` when below
+    zero, `perDay` (fixed for the day) and `leftToday`; both null for a past or
+    future month or when over plan.
+  - `split` (null when off), `cards` (dues, never subtracted), `confidence`
+    (`rough` with `reasons`: waiting, average, noIncome, unsorted, partial).
+  - `budgets`: the month's budgets, as `GET /api/budgets`.
+
+  401 when signed out.

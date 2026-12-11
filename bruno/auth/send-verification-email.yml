@@ -53,7 +53,8 @@ docs: |-
     email verification are all verified (migration 0016). The Android app hides its
     banner on this answer.
   - 400 `EMAIL_MISMATCH`: the email isn't the signed-in account's.
-  - 429 `RATE_LIMITED`: 3 per 15 minutes per IP; also 3 emails per 15 minutes per person.
+  - 429 `RATE_LIMITED`: 3 per 15 minutes per IP; also 3 emails per 15 minutes per person,
+    and at most one a minute (a resend inside the minute sends nothing).
 
   Signed out it answers 200 for any email (after at least 500 ms) and only sends to
   an unverified account, so it never reveals whether an account exists.

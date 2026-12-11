@@ -11,7 +11,7 @@ import { ensureUserSetup } from "../../lib/user-setup";
 // leave the pickers. Names are unique per kind among live rows (database index).
 
 type Row = typeof categories.$inferSelect;
-export type CategoriesError = "NOT_FOUND" | "NAME_TAKEN" | "LIMIT" | "ID_TAKEN" | "CONFLICT";
+export type CategoriesError = "NOT_FOUND" | "NAME_TAKEN" | "LIMIT" | "ID_TAKEN" | "CONFLICT" | "INCOME_BUCKET";
 export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: CategoriesError; current?: Category };
 
 export function toCategory(row: Row): Category {
@@ -21,6 +21,7 @@ export function toCategory(row: Row): Category {
     name: row.name,
     icon: row.icon ?? "tag",
     color: row.color ?? "graphite",
+    bucket: row.bucket ?? null,
     sortOrder: row.sortOrder,
     archivedAt: row.archivedAt ?? null,
     updatedAt: row.updatedAt,
@@ -85,6 +86,8 @@ export async function updateCategory(d1: D1Database, userId: string, id: string,
   const current = await findCategory(d1, userId, id);
   if (!current) return { ok: false, error: "NOT_FOUND" };
   if (base !== undefined && current.updatedAt !== base) return staleOrSame(input, current);
+  // Only spending categories sit in needs, wants or savings (ADR 0036); the kind never changes.
+  if (input.bucket && current.kind !== "expense") return { ok: false, error: "INCOME_BUCKET" };
   const { archived, ...fields } = input;
   try {
     const [row] = await createDb(d1)

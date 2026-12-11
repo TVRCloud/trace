@@ -26,6 +26,7 @@
     "@hono/zod-openapi": "^1.6.3",
     "@trace/db": "workspace:*",
     "@trace/shared": "workspace:*",
+    "@trace/ui-tokens": "workspace:*",
     "better-auth": "^1.7.28",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",

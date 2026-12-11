@@ -1,6 +1,7 @@
 // Overview (`GET /api/overview`, issue #21): everything the Overview tab shows in one request. Plain Dart.
 // Amounts are integer paise; days are YYYY-MM-DD in the person's time zone.
 import 'api_error.dart';
+import 'plan_api.dart';
 import 'review_api.dart';
 
 int _int(Object? v) => v is num ? v.toInt() : 0;
@@ -127,6 +128,7 @@ class Overview {
     this.budgets = const OverviewBudgets(),
     this.reviewCount = 0,
     this.limits = const OverviewLimits(),
+    this.plan,
   });
 
   factory Overview.fromJson(Object? json) {
@@ -160,6 +162,7 @@ class Overview {
       limits: l is Map
           ? OverviewLimits(daily: SpendLimit.tryParse(l['daily']), weekly: SpendLimit.tryParse(l['weekly']))
           : const OverviewLimits(),
+      plan: PlanSummary.tryParse(m['plan']),
     );
   }
 
@@ -178,6 +181,9 @@ class Overview {
 
   /// The daily and weekly spend limits (issue #42); empty on an older server.
   final OverviewLimits limits;
+
+  /// Left to spend this month (ADR 0036); null when no figure can be made and on an older server.
+  final PlanSummary? plan;
 }
 
 /// `GET /api/overview`.

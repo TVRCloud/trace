@@ -5,12 +5,13 @@ import type { WeeklyReview } from "@trace/shared/weekly-review";
 import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Button } from "@/components/ui/button";
+import { weeklySplitText } from "@/utils/plan-text";
 import { changeText } from "../utils/review-text";
 import { BiggestPayments } from "./biggest-payments";
 import { BudgetsNearLimit } from "./budgets-near-limit";
 import { TopCategories } from "./top-categories";
 
-/** One week's numbers: the total, days over the daily limit, top categories, biggest payments and budgets near their limit. */
+/** One week's numbers: the total, the needs and wants line (with the split on), days over the daily limit, top categories, biggest payments and budgets near their limit. */
 export function WeeklyReviewBody({ data, categories, today }: { data: WeeklyReview; categories: Map<string, Category>; today: string }) {
   if (data.spent === 0 && data.income === 0) {
     return (
@@ -38,6 +39,14 @@ export function WeeklyReviewBody({ data, categories, today }: { data: WeeklyRevi
           <span className="tabular text-income">+{formatMoney(data.income, { whole: true })}</span>
         </p>
       </section>
+      {data.split ? (
+        <section className="rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="week-split">
+          <h2 id="week-split" className="text-headline">
+            Needs and wants
+          </h2>
+          <p className="tabular mt-1 text-body-sm text-ink">{weeklySplitText(data.split)}</p>
+        </section>
+      ) : null}
       {data.daysOverLimit !== null ? (
         <section className="rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="days-over">
           <h2 id="days-over" className="text-headline">

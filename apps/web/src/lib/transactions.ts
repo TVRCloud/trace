@@ -52,7 +52,7 @@ export async function restoreTransaction(id: string) {
 }
 
 /** Everything a transaction change can move: lists, balances, totals, budgets. */
-export const MONEY_KEYS = [["transactions"], ["transaction"], ["accounts"], ["overview"], ["budgets"]] as const;
+export const MONEY_KEYS = [["transactions"], ["transaction"], ["accounts"], ["overview"], ["budgets"], ["plan"]] as const;
 
 /**
  * Refreshes what a money change moves (performance rule 1). Loaded transaction

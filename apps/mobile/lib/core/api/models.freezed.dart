@@ -3754,7 +3754,7 @@ as String?,
 /// @nodoc
 mixin _$Account {
 
- String get id; String get name; String get type; int get openingBalance; int get balance; String? get color; int get sortOrder; int? get archivedAt; int get createdAt; int get updatedAt; bool get hasTransactions; CardDetails? get card; List<String> get matchDigits; String? get institution;
+ String get id; String get name; String get type; int get openingBalance; int get balance; String? get color; int get sortOrder; int? get archivedAt; int get createdAt; int get updatedAt; bool get hasTransactions; CardDetails? get card; List<String> get matchDigits; String? get institution; bool get countsAsSavings;
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3768,20 +3768,20 @@ $AccountCopyWith<Account> get copyWith => _$AccountCopyWithImpl<Account>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Account;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.openingBalance, _this.openingBalance) || other.openingBalance == _this.openingBalance)&&(identical(other.balance, _this.balance) || other.balance == _this.balance)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.hasTransactions, _this.hasTransactions) || other.hasTransactions == _this.hasTransactions)&&(identical(other.card, _this.card) || other.card == _this.card)&&const DeepCollectionEquality().equals(other.matchDigits, _this.matchDigits)&&(identical(other.institution, _this.institution) || other.institution == _this.institution));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.openingBalance, _this.openingBalance) || other.openingBalance == _this.openingBalance)&&(identical(other.balance, _this.balance) || other.balance == _this.balance)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.hasTransactions, _this.hasTransactions) || other.hasTransactions == _this.hasTransactions)&&(identical(other.card, _this.card) || other.card == _this.card)&&const DeepCollectionEquality().equals(other.matchDigits, _this.matchDigits)&&(identical(other.institution, _this.institution) || other.institution == _this.institution)&&(identical(other.countsAsSavings, _this.countsAsSavings) || other.countsAsSavings == _this.countsAsSavings));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Account;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.openingBalance,_this.balance,_this.color,_this.sortOrder,_this.archivedAt,_this.createdAt,_this.updatedAt,_this.hasTransactions,_this.card,const DeepCollectionEquality().hash(_this.matchDigits),_this.institution);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.openingBalance,_this.balance,_this.color,_this.sortOrder,_this.archivedAt,_this.createdAt,_this.updatedAt,_this.hasTransactions,_this.card,const DeepCollectionEquality().hash(_this.matchDigits),_this.institution,_this.countsAsSavings);
 }
 
 @override
 String toString() {
   final _this = this as Account;
-  return 'Account(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, openingBalance: ${_this.openingBalance}, balance: ${_this.balance}, color: ${_this.color}, sortOrder: ${_this.sortOrder}, archivedAt: ${_this.archivedAt}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, hasTransactions: ${_this.hasTransactions}, card: ${_this.card}, matchDigits: ${_this.matchDigits}, institution: ${_this.institution})';
+  return 'Account(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, openingBalance: ${_this.openingBalance}, balance: ${_this.balance}, color: ${_this.color}, sortOrder: ${_this.sortOrder}, archivedAt: ${_this.archivedAt}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, hasTransactions: ${_this.hasTransactions}, card: ${_this.card}, matchDigits: ${_this.matchDigits}, institution: ${_this.institution}, countsAsSavings: ${_this.countsAsSavings})';
 }
 
 
@@ -3792,7 +3792,7 @@ abstract mixin class $AccountCopyWith<$Res>  {
   factory $AccountCopyWith(Account value, $Res Function(Account) _then) = _$AccountCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String type, int openingBalance, int balance, String? color, int sortOrder, int? archivedAt, int createdAt, int updatedAt, bool hasTransactions, CardDetails? card, List<String> matchDigits, String? institution
+ String id, String name, String type, int openingBalance, int balance, String? color, int sortOrder, int? archivedAt, int createdAt, int updatedAt, bool hasTransactions, CardDetails? card, List<String> matchDigits, String? institution, bool countsAsSavings
 });
 
 
@@ -3809,7 +3809,7 @@ class _$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? openingBalance = null,Object? balance = null,Object? color = freezed,Object? sortOrder = null,Object? archivedAt = freezed,Object? createdAt = null,Object? updatedAt = null,Object? hasTransactions = null,Object? card = freezed,Object? matchDigits = null,Object? institution = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? openingBalance = null,Object? balance = null,Object? color = freezed,Object? sortOrder = null,Object? archivedAt = freezed,Object? createdAt = null,Object? updatedAt = null,Object? hasTransactions = null,Object? card = freezed,Object? matchDigits = null,Object? institution = freezed,Object? countsAsSavings = null,}) {
   return _then(Account(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -3825,7 +3825,8 @@ as int,hasTransactions: null == hasTransactions ? _self.hasTransactions : hasTra
 as bool,card: freezed == card ? _self.card : card // ignore: cast_nullable_to_non_nullable
 as CardDetails?,matchDigits: null == matchDigits ? _self.matchDigits : matchDigits // ignore: cast_nullable_to_non_nullable
 as List<String>,institution: freezed == institution ? _self.institution : institution // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,countsAsSavings: null == countsAsSavings ? _self.countsAsSavings : countsAsSavings // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 /// Create a copy of Account
@@ -3922,10 +3923,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits,  String? institution)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits,  String? institution,  bool countsAsSavings)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits,_that.institution);case _:
+return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits,_that.institution,_that.countsAsSavings);case _:
   return orElse();
 
 }
@@ -3943,10 +3944,10 @@ return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balanc
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits,  String? institution)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits,  String? institution,  bool countsAsSavings)  $default,) {final _that = this;
 switch (_that) {
 case _Account():
-return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits,_that.institution);case _:
+return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits,_that.institution,_that.countsAsSavings);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3963,10 +3964,10 @@ return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balanc
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits,  String? institution)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits,  String? institution,  bool countsAsSavings)?  $default,) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits,_that.institution);case _:
+return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits,_that.institution,_that.countsAsSavings);case _:
   return null;
 
 }
@@ -3978,7 +3979,7 @@ return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balanc
 @JsonSerializable()
 
 class _Account implements Account {
-  const _Account({required this.id, required this.name, required this.type, this.openingBalance = 0, this.balance = 0, this.color, this.sortOrder = 0, this.archivedAt, this.createdAt = 0, this.updatedAt = 0, this.hasTransactions = false, this.card,  List<String> matchDigits = const <String>[], this.institution}): _matchDigits = matchDigits;
+  const _Account({required this.id, required this.name, required this.type, this.openingBalance = 0, this.balance = 0, this.color, this.sortOrder = 0, this.archivedAt, this.createdAt = 0, this.updatedAt = 0, this.hasTransactions = false, this.card,  List<String> matchDigits = const <String>[], this.institution, this.countsAsSavings = false}): _matchDigits = matchDigits;
   factory _Account.fromJson(Map<String, dynamic> json) => _$AccountFromJson(json);
 
 @override final  String id;
@@ -4001,6 +4002,7 @@ class _Account implements Account {
 }
 
 @override final  String? institution;
+@override@JsonKey() final  bool countsAsSavings;
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
@@ -4015,18 +4017,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.openingBalance, openingBalance) || other.openingBalance == openingBalance)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.color, color) || other.color == color)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.hasTransactions, hasTransactions) || other.hasTransactions == hasTransactions)&&(identical(other.card, card) || other.card == card)&&const DeepCollectionEquality().equals(other.matchDigits, _matchDigits)&&(identical(other.institution, institution) || other.institution == institution));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.openingBalance, openingBalance) || other.openingBalance == openingBalance)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.color, color) || other.color == color)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.hasTransactions, hasTransactions) || other.hasTransactions == hasTransactions)&&(identical(other.card, card) || other.card == card)&&const DeepCollectionEquality().equals(other.matchDigits, _matchDigits)&&(identical(other.institution, institution) || other.institution == institution)&&(identical(other.countsAsSavings, countsAsSavings) || other.countsAsSavings == countsAsSavings));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,type,openingBalance,balance,color,sortOrder,archivedAt,createdAt,updatedAt,hasTransactions,card,const DeepCollectionEquality().hash(_matchDigits),institution);
+    return Object.hash(runtimeType,id,name,type,openingBalance,balance,color,sortOrder,archivedAt,createdAt,updatedAt,hasTransactions,card,const DeepCollectionEquality().hash(_matchDigits),institution,countsAsSavings);
 }
 
 @override
 String toString() {
-    return 'Account(id: $id, name: $name, type: $type, openingBalance: $openingBalance, balance: $balance, color: $color, sortOrder: $sortOrder, archivedAt: $archivedAt, createdAt: $createdAt, updatedAt: $updatedAt, hasTransactions: $hasTransactions, card: $card, matchDigits: $matchDigits, institution: $institution)';
+    return 'Account(id: $id, name: $name, type: $type, openingBalance: $openingBalance, balance: $balance, color: $color, sortOrder: $sortOrder, archivedAt: $archivedAt, createdAt: $createdAt, updatedAt: $updatedAt, hasTransactions: $hasTransactions, card: $card, matchDigits: $matchDigits, institution: $institution, countsAsSavings: $countsAsSavings)';
 }
 
 
@@ -4037,7 +4039,7 @@ abstract mixin class _$AccountCopyWith<$Res> implements $AccountCopyWith<$Res> {
   factory _$AccountCopyWith(_Account value, $Res Function(_Account) _then) = __$AccountCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String type, int openingBalance, int balance, String? color, int sortOrder, int? archivedAt, int createdAt, int updatedAt, bool hasTransactions, CardDetails? card, List<String> matchDigits, String? institution
+ String id, String name, String type, int openingBalance, int balance, String? color, int sortOrder, int? archivedAt, int createdAt, int updatedAt, bool hasTransactions, CardDetails? card, List<String> matchDigits, String? institution, bool countsAsSavings
 });
 
 
@@ -4054,7 +4056,7 @@ class __$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? openingBalance = null,Object? balance = null,Object? color = freezed,Object? sortOrder = null,Object? archivedAt = freezed,Object? createdAt = null,Object? updatedAt = null,Object? hasTransactions = null,Object? card = freezed,Object? matchDigits = null,Object? institution = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? openingBalance = null,Object? balance = null,Object? color = freezed,Object? sortOrder = null,Object? archivedAt = freezed,Object? createdAt = null,Object? updatedAt = null,Object? hasTransactions = null,Object? card = freezed,Object? matchDigits = null,Object? institution = freezed,Object? countsAsSavings = null,}) {
   return _then(_Account(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -4070,7 +4072,8 @@ as int,hasTransactions: null == hasTransactions ? _self.hasTransactions : hasTra
 as bool,card: freezed == card ? _self.card : card // ignore: cast_nullable_to_non_nullable
 as CardDetails?,matchDigits: null == matchDigits ? _self._matchDigits : matchDigits // ignore: cast_nullable_to_non_nullable
 as List<String>,institution: freezed == institution ? _self.institution : institution // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,countsAsSavings: null == countsAsSavings ? _self.countsAsSavings : countsAsSavings // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -4093,7 +4096,7 @@ $CardDetailsCopyWith<$Res>? get card {
 /// @nodoc
 mixin _$Category {
 
- String get id; String get kind; String get name; String get icon; String get color; int get sortOrder; int? get archivedAt; int get updatedAt;
+ String get id; String get kind; String get name; String get icon; String get color; int get sortOrder; int? get archivedAt; int get updatedAt; String? get bucket;
 /// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4107,20 +4110,20 @@ $CategoryCopyWith<Category> get copyWith => _$CategoryCopyWithImpl<Category>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as Category;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Category&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Category&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.bucket, _this.bucket) || other.bucket == _this.bucket));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Category;
-  return Object.hash(runtimeType,_this.id,_this.kind,_this.name,_this.icon,_this.color,_this.sortOrder,_this.archivedAt,_this.updatedAt);
+  return Object.hash(runtimeType,_this.id,_this.kind,_this.name,_this.icon,_this.color,_this.sortOrder,_this.archivedAt,_this.updatedAt,_this.bucket);
 }
 
 @override
 String toString() {
   final _this = this as Category;
-  return 'Category(id: ${_this.id}, kind: ${_this.kind}, name: ${_this.name}, icon: ${_this.icon}, color: ${_this.color}, sortOrder: ${_this.sortOrder}, archivedAt: ${_this.archivedAt}, updatedAt: ${_this.updatedAt})';
+  return 'Category(id: ${_this.id}, kind: ${_this.kind}, name: ${_this.name}, icon: ${_this.icon}, color: ${_this.color}, sortOrder: ${_this.sortOrder}, archivedAt: ${_this.archivedAt}, updatedAt: ${_this.updatedAt}, bucket: ${_this.bucket})';
 }
 
 
@@ -4131,7 +4134,7 @@ abstract mixin class $CategoryCopyWith<$Res>  {
   factory $CategoryCopyWith(Category value, $Res Function(Category) _then) = _$CategoryCopyWithImpl;
 @useResult
 $Res call({
- String id, String kind, String name, String icon, String color, int sortOrder, int? archivedAt, int updatedAt
+ String id, String kind, String name, String icon, String color, int sortOrder, int? archivedAt, int updatedAt, String? bucket
 });
 
 
@@ -4148,7 +4151,7 @@ class _$CategoryCopyWithImpl<$Res>
 
 /// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? kind = null,Object? name = null,Object? icon = null,Object? color = null,Object? sortOrder = null,Object? archivedAt = freezed,Object? updatedAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? kind = null,Object? name = null,Object? icon = null,Object? color = null,Object? sortOrder = null,Object? archivedAt = freezed,Object? updatedAt = null,Object? bucket = freezed,}) {
   return _then(Category(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
@@ -4158,7 +4161,8 @@ as String,color: null == color ? _self.color : color // ignore: cast_nullable_to
 as String,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
 as int?,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
-as int,
+as int,bucket: freezed == bucket ? _self.bucket : bucket // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -4243,10 +4247,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String kind,  String name,  String icon,  String color,  int sortOrder,  int? archivedAt,  int updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String kind,  String name,  String icon,  String color,  int sortOrder,  int? archivedAt,  int updatedAt,  String? bucket)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Category() when $default != null:
-return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sortOrder,_that.archivedAt,_that.updatedAt);case _:
+return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sortOrder,_that.archivedAt,_that.updatedAt,_that.bucket);case _:
   return orElse();
 
 }
@@ -4264,10 +4268,10 @@ return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sort
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String kind,  String name,  String icon,  String color,  int sortOrder,  int? archivedAt,  int updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String kind,  String name,  String icon,  String color,  int sortOrder,  int? archivedAt,  int updatedAt,  String? bucket)  $default,) {final _that = this;
 switch (_that) {
 case _Category():
-return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sortOrder,_that.archivedAt,_that.updatedAt);case _:
+return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sortOrder,_that.archivedAt,_that.updatedAt,_that.bucket);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4284,10 +4288,10 @@ return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sort
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String kind,  String name,  String icon,  String color,  int sortOrder,  int? archivedAt,  int updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String kind,  String name,  String icon,  String color,  int sortOrder,  int? archivedAt,  int updatedAt,  String? bucket)?  $default,) {final _that = this;
 switch (_that) {
 case _Category() when $default != null:
-return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sortOrder,_that.archivedAt,_that.updatedAt);case _:
+return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sortOrder,_that.archivedAt,_that.updatedAt,_that.bucket);case _:
   return null;
 
 }
@@ -4299,7 +4303,7 @@ return $default(_that.id,_that.kind,_that.name,_that.icon,_that.color,_that.sort
 @JsonSerializable()
 
 class _Category implements Category {
-  const _Category({required this.id, required this.kind, required this.name, this.icon = 'tag', this.color = 'graphite', this.sortOrder = 0, this.archivedAt, this.updatedAt = 0});
+  const _Category({required this.id, required this.kind, required this.name, this.icon = 'tag', this.color = 'graphite', this.sortOrder = 0, this.archivedAt, this.updatedAt = 0, this.bucket});
   factory _Category.fromJson(Map<String, dynamic> json) => _$CategoryFromJson(json);
 
 @override final  String id;
@@ -4310,6 +4314,7 @@ class _Category implements Category {
 @override@JsonKey() final  int sortOrder;
 @override final  int? archivedAt;
 @override@JsonKey() final  int updatedAt;
+@override final  String? bucket;
 
 /// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
@@ -4324,18 +4329,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Category&&(identical(other.id, id) || other.id == id)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.name, name) || other.name == name)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.color, color) || other.color == color)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Category&&(identical(other.id, id) || other.id == id)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.name, name) || other.name == name)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.color, color) || other.color == color)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.bucket, bucket) || other.bucket == bucket));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,kind,name,icon,color,sortOrder,archivedAt,updatedAt);
+    return Object.hash(runtimeType,id,kind,name,icon,color,sortOrder,archivedAt,updatedAt,bucket);
 }
 
 @override
 String toString() {
-    return 'Category(id: $id, kind: $kind, name: $name, icon: $icon, color: $color, sortOrder: $sortOrder, archivedAt: $archivedAt, updatedAt: $updatedAt)';
+    return 'Category(id: $id, kind: $kind, name: $name, icon: $icon, color: $color, sortOrder: $sortOrder, archivedAt: $archivedAt, updatedAt: $updatedAt, bucket: $bucket)';
 }
 
 
@@ -4346,7 +4351,7 @@ abstract mixin class _$CategoryCopyWith<$Res> implements $CategoryCopyWith<$Res>
   factory _$CategoryCopyWith(_Category value, $Res Function(_Category) _then) = __$CategoryCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String kind, String name, String icon, String color, int sortOrder, int? archivedAt, int updatedAt
+ String id, String kind, String name, String icon, String color, int sortOrder, int? archivedAt, int updatedAt, String? bucket
 });
 
 
@@ -4363,7 +4368,7 @@ class __$CategoryCopyWithImpl<$Res>
 
 /// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? kind = null,Object? name = null,Object? icon = null,Object? color = null,Object? sortOrder = null,Object? archivedAt = freezed,Object? updatedAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? kind = null,Object? name = null,Object? icon = null,Object? color = null,Object? sortOrder = null,Object? archivedAt = freezed,Object? updatedAt = null,Object? bucket = freezed,}) {
   return _then(_Category(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
@@ -4373,7 +4378,8 @@ as String,color: null == color ? _self.color : color // ignore: cast_nullable_to
 as String,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
 as int?,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
-as int,
+as int,bucket: freezed == bucket ? _self.bucket : bucket // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -4384,7 +4390,7 @@ as int,
 /// @nodoc
 mixin _$Settings {
 
- String get baseCurrency; String get timezone; int get weekStartsOn; bool get currencyLocked; int? get dailyLimit; int? get weeklyLimit;
+ String get baseCurrency; String get timezone; int get weekStartsOn; bool get currencyLocked; int? get dailyLimit; int? get weeklyLimit; int? get monthlyIncome; SplitPercent? get split;
 /// Create a copy of Settings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4398,20 +4404,20 @@ $SettingsCopyWith<Settings> get copyWith => _$SettingsCopyWithImpl<Settings>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as Settings;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Settings&&(identical(other.baseCurrency, _this.baseCurrency) || other.baseCurrency == _this.baseCurrency)&&(identical(other.timezone, _this.timezone) || other.timezone == _this.timezone)&&(identical(other.weekStartsOn, _this.weekStartsOn) || other.weekStartsOn == _this.weekStartsOn)&&(identical(other.currencyLocked, _this.currencyLocked) || other.currencyLocked == _this.currencyLocked)&&(identical(other.dailyLimit, _this.dailyLimit) || other.dailyLimit == _this.dailyLimit)&&(identical(other.weeklyLimit, _this.weeklyLimit) || other.weeklyLimit == _this.weeklyLimit));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Settings&&(identical(other.baseCurrency, _this.baseCurrency) || other.baseCurrency == _this.baseCurrency)&&(identical(other.timezone, _this.timezone) || other.timezone == _this.timezone)&&(identical(other.weekStartsOn, _this.weekStartsOn) || other.weekStartsOn == _this.weekStartsOn)&&(identical(other.currencyLocked, _this.currencyLocked) || other.currencyLocked == _this.currencyLocked)&&(identical(other.dailyLimit, _this.dailyLimit) || other.dailyLimit == _this.dailyLimit)&&(identical(other.weeklyLimit, _this.weeklyLimit) || other.weeklyLimit == _this.weeklyLimit)&&(identical(other.monthlyIncome, _this.monthlyIncome) || other.monthlyIncome == _this.monthlyIncome)&&(identical(other.split, _this.split) || other.split == _this.split));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Settings;
-  return Object.hash(runtimeType,_this.baseCurrency,_this.timezone,_this.weekStartsOn,_this.currencyLocked,_this.dailyLimit,_this.weeklyLimit);
+  return Object.hash(runtimeType,_this.baseCurrency,_this.timezone,_this.weekStartsOn,_this.currencyLocked,_this.dailyLimit,_this.weeklyLimit,_this.monthlyIncome,_this.split);
 }
 
 @override
 String toString() {
   final _this = this as Settings;
-  return 'Settings(baseCurrency: ${_this.baseCurrency}, timezone: ${_this.timezone}, weekStartsOn: ${_this.weekStartsOn}, currencyLocked: ${_this.currencyLocked}, dailyLimit: ${_this.dailyLimit}, weeklyLimit: ${_this.weeklyLimit})';
+  return 'Settings(baseCurrency: ${_this.baseCurrency}, timezone: ${_this.timezone}, weekStartsOn: ${_this.weekStartsOn}, currencyLocked: ${_this.currencyLocked}, dailyLimit: ${_this.dailyLimit}, weeklyLimit: ${_this.weeklyLimit}, monthlyIncome: ${_this.monthlyIncome}, split: ${_this.split})';
 }
 
 
@@ -4422,11 +4428,11 @@ abstract mixin class $SettingsCopyWith<$Res>  {
   factory $SettingsCopyWith(Settings value, $Res Function(Settings) _then) = _$SettingsCopyWithImpl;
 @useResult
 $Res call({
- String baseCurrency, String timezone, int weekStartsOn, bool currencyLocked, int? dailyLimit, int? weeklyLimit
+ String baseCurrency, String timezone, int weekStartsOn, bool currencyLocked, int? dailyLimit, int? weeklyLimit, int? monthlyIncome, SplitPercent? split
 });
 
 
-
+$SplitPercentCopyWith<$Res>? get split;
 
 }
 /// @nodoc
@@ -4439,7 +4445,7 @@ class _$SettingsCopyWithImpl<$Res>
 
 /// Create a copy of Settings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? baseCurrency = null,Object? timezone = null,Object? weekStartsOn = null,Object? currencyLocked = null,Object? dailyLimit = freezed,Object? weeklyLimit = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? baseCurrency = null,Object? timezone = null,Object? weekStartsOn = null,Object? currencyLocked = null,Object? dailyLimit = freezed,Object? weeklyLimit = freezed,Object? monthlyIncome = freezed,Object? split = freezed,}) {
   return _then(Settings(
 baseCurrency: null == baseCurrency ? _self.baseCurrency : baseCurrency // ignore: cast_nullable_to_non_nullable
 as String,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
@@ -4447,10 +4453,24 @@ as String,weekStartsOn: null == weekStartsOn ? _self.weekStartsOn : weekStartsOn
 as int,currencyLocked: null == currencyLocked ? _self.currencyLocked : currencyLocked // ignore: cast_nullable_to_non_nullable
 as bool,dailyLimit: freezed == dailyLimit ? _self.dailyLimit : dailyLimit // ignore: cast_nullable_to_non_nullable
 as int?,weeklyLimit: freezed == weeklyLimit ? _self.weeklyLimit : weeklyLimit // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,monthlyIncome: freezed == monthlyIncome ? _self.monthlyIncome : monthlyIncome // ignore: cast_nullable_to_non_nullable
+as int?,split: freezed == split ? _self.split : split // ignore: cast_nullable_to_non_nullable
+as SplitPercent?,
   ));
 }
+/// Create a copy of Settings
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SplitPercentCopyWith<$Res>? get split {
+    if (_self.split == null) {
+    return null;
+  }
 
+  return $SplitPercentCopyWith<$Res>(_self.split!, (value) {
+    return _then(_self.copyWith(split: value));
+  });
+}
 }
 
 
@@ -4532,10 +4552,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit,  int? monthlyIncome,  SplitPercent? split)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Settings() when $default != null:
-return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit);case _:
+return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit,_that.monthlyIncome,_that.split);case _:
   return orElse();
 
 }
@@ -4553,10 +4573,10 @@ return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.curre
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit,  int? monthlyIncome,  SplitPercent? split)  $default,) {final _that = this;
 switch (_that) {
 case _Settings():
-return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit);case _:
+return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit,_that.monthlyIncome,_that.split);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4573,10 +4593,10 @@ return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.curre
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit,  int? monthlyIncome,  SplitPercent? split)?  $default,) {final _that = this;
 switch (_that) {
 case _Settings() when $default != null:
-return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit);case _:
+return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit,_that.monthlyIncome,_that.split);case _:
   return null;
 
 }
@@ -4588,7 +4608,7 @@ return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.curre
 @JsonSerializable()
 
 class _Settings implements Settings {
-  const _Settings({this.baseCurrency = 'INR', this.timezone = 'Asia/Kolkata', this.weekStartsOn = 1, this.currencyLocked = false, this.dailyLimit, this.weeklyLimit});
+  const _Settings({this.baseCurrency = 'INR', this.timezone = 'Asia/Kolkata', this.weekStartsOn = 1, this.currencyLocked = false, this.dailyLimit, this.weeklyLimit, this.monthlyIncome, this.split});
   factory _Settings.fromJson(Map<String, dynamic> json) => _$SettingsFromJson(json);
 
 @override@JsonKey() final  String baseCurrency;
@@ -4597,6 +4617,8 @@ class _Settings implements Settings {
 @override@JsonKey() final  bool currencyLocked;
 @override final  int? dailyLimit;
 @override final  int? weeklyLimit;
+@override final  int? monthlyIncome;
+@override final  SplitPercent? split;
 
 /// Create a copy of Settings
 /// with the given fields replaced by the non-null parameter values.
@@ -4611,18 +4633,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Settings&&(identical(other.baseCurrency, baseCurrency) || other.baseCurrency == baseCurrency)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.weekStartsOn, weekStartsOn) || other.weekStartsOn == weekStartsOn)&&(identical(other.currencyLocked, currencyLocked) || other.currencyLocked == currencyLocked)&&(identical(other.dailyLimit, dailyLimit) || other.dailyLimit == dailyLimit)&&(identical(other.weeklyLimit, weeklyLimit) || other.weeklyLimit == weeklyLimit));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Settings&&(identical(other.baseCurrency, baseCurrency) || other.baseCurrency == baseCurrency)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.weekStartsOn, weekStartsOn) || other.weekStartsOn == weekStartsOn)&&(identical(other.currencyLocked, currencyLocked) || other.currencyLocked == currencyLocked)&&(identical(other.dailyLimit, dailyLimit) || other.dailyLimit == dailyLimit)&&(identical(other.weeklyLimit, weeklyLimit) || other.weeklyLimit == weeklyLimit)&&(identical(other.monthlyIncome, monthlyIncome) || other.monthlyIncome == monthlyIncome)&&(identical(other.split, split) || other.split == split));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,baseCurrency,timezone,weekStartsOn,currencyLocked,dailyLimit,weeklyLimit);
+    return Object.hash(runtimeType,baseCurrency,timezone,weekStartsOn,currencyLocked,dailyLimit,weeklyLimit,monthlyIncome,split);
 }
 
 @override
 String toString() {
-    return 'Settings(baseCurrency: $baseCurrency, timezone: $timezone, weekStartsOn: $weekStartsOn, currencyLocked: $currencyLocked, dailyLimit: $dailyLimit, weeklyLimit: $weeklyLimit)';
+    return 'Settings(baseCurrency: $baseCurrency, timezone: $timezone, weekStartsOn: $weekStartsOn, currencyLocked: $currencyLocked, dailyLimit: $dailyLimit, weeklyLimit: $weeklyLimit, monthlyIncome: $monthlyIncome, split: $split)';
 }
 
 
@@ -4633,11 +4655,11 @@ abstract mixin class _$SettingsCopyWith<$Res> implements $SettingsCopyWith<$Res>
   factory _$SettingsCopyWith(_Settings value, $Res Function(_Settings) _then) = __$SettingsCopyWithImpl;
 @override @useResult
 $Res call({
- String baseCurrency, String timezone, int weekStartsOn, bool currencyLocked, int? dailyLimit, int? weeklyLimit
+ String baseCurrency, String timezone, int weekStartsOn, bool currencyLocked, int? dailyLimit, int? weeklyLimit, int? monthlyIncome, SplitPercent? split
 });
 
 
-
+@override $SplitPercentCopyWith<$Res>? get split;
 
 }
 /// @nodoc
@@ -4650,7 +4672,7 @@ class __$SettingsCopyWithImpl<$Res>
 
 /// Create a copy of Settings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? baseCurrency = null,Object? timezone = null,Object? weekStartsOn = null,Object? currencyLocked = null,Object? dailyLimit = freezed,Object? weeklyLimit = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? baseCurrency = null,Object? timezone = null,Object? weekStartsOn = null,Object? currencyLocked = null,Object? dailyLimit = freezed,Object? weeklyLimit = freezed,Object? monthlyIncome = freezed,Object? split = freezed,}) {
   return _then(_Settings(
 baseCurrency: null == baseCurrency ? _self.baseCurrency : baseCurrency // ignore: cast_nullable_to_non_nullable
 as String,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
@@ -4658,7 +4680,297 @@ as String,weekStartsOn: null == weekStartsOn ? _self.weekStartsOn : weekStartsOn
 as int,currencyLocked: null == currencyLocked ? _self.currencyLocked : currencyLocked // ignore: cast_nullable_to_non_nullable
 as bool,dailyLimit: freezed == dailyLimit ? _self.dailyLimit : dailyLimit // ignore: cast_nullable_to_non_nullable
 as int?,weeklyLimit: freezed == weeklyLimit ? _self.weeklyLimit : weeklyLimit // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,monthlyIncome: freezed == monthlyIncome ? _self.monthlyIncome : monthlyIncome // ignore: cast_nullable_to_non_nullable
+as int?,split: freezed == split ? _self.split : split // ignore: cast_nullable_to_non_nullable
+as SplitPercent?,
+  ));
+}
+
+/// Create a copy of Settings
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SplitPercentCopyWith<$Res>? get split {
+    if (_self.split == null) {
+    return null;
+  }
+
+  return $SplitPercentCopyWith<$Res>(_self.split!, (value) {
+    return _then(_self.copyWith(split: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$SplitPercent {
+
+ int get needs; int get wants; int get savings;
+/// Create a copy of SplitPercent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SplitPercentCopyWith<SplitPercent> get copyWith => _$SplitPercentCopyWithImpl<SplitPercent>(this as SplitPercent, _$identity);
+
+  /// Serializes this SplitPercent to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as SplitPercent;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SplitPercent&&(identical(other.needs, _this.needs) || other.needs == _this.needs)&&(identical(other.wants, _this.wants) || other.wants == _this.wants)&&(identical(other.savings, _this.savings) || other.savings == _this.savings));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as SplitPercent;
+  return Object.hash(runtimeType,_this.needs,_this.wants,_this.savings);
+}
+
+@override
+String toString() {
+  final _this = this as SplitPercent;
+  return 'SplitPercent(needs: ${_this.needs}, wants: ${_this.wants}, savings: ${_this.savings})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SplitPercentCopyWith<$Res>  {
+  factory $SplitPercentCopyWith(SplitPercent value, $Res Function(SplitPercent) _then) = _$SplitPercentCopyWithImpl;
+@useResult
+$Res call({
+ int needs, int wants, int savings
+});
+
+
+
+
+}
+/// @nodoc
+class _$SplitPercentCopyWithImpl<$Res>
+    implements $SplitPercentCopyWith<$Res> {
+  _$SplitPercentCopyWithImpl(this._self, this._then);
+
+  final SplitPercent _self;
+  final $Res Function(SplitPercent) _then;
+
+/// Create a copy of SplitPercent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? needs = null,Object? wants = null,Object? savings = null,}) {
+  return _then(SplitPercent(
+needs: null == needs ? _self.needs : needs // ignore: cast_nullable_to_non_nullable
+as int,wants: null == wants ? _self.wants : wants // ignore: cast_nullable_to_non_nullable
+as int,savings: null == savings ? _self.savings : savings // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [SplitPercent].
+extension SplitPercentPatterns on SplitPercent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SplitPercent value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _SplitPercent() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SplitPercent value)  $default,){
+final _that = this;
+switch (_that) {
+case _SplitPercent():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SplitPercent value)?  $default,){
+final _that = this;
+switch (_that) {
+case _SplitPercent() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int needs,  int wants,  int savings)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _SplitPercent() when $default != null:
+return $default(_that.needs,_that.wants,_that.savings);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int needs,  int wants,  int savings)  $default,) {final _that = this;
+switch (_that) {
+case _SplitPercent():
+return $default(_that.needs,_that.wants,_that.savings);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int needs,  int wants,  int savings)?  $default,) {final _that = this;
+switch (_that) {
+case _SplitPercent() when $default != null:
+return $default(_that.needs,_that.wants,_that.savings);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _SplitPercent implements SplitPercent {
+  const _SplitPercent({this.needs = 0, this.wants = 0, this.savings = 0});
+  factory _SplitPercent.fromJson(Map<String, dynamic> json) => _$SplitPercentFromJson(json);
+
+@override@JsonKey() final  int needs;
+@override@JsonKey() final  int wants;
+@override@JsonKey() final  int savings;
+
+/// Create a copy of SplitPercent
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SplitPercentCopyWith<_SplitPercent> get copyWith => __$SplitPercentCopyWithImpl<_SplitPercent>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$SplitPercentToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SplitPercent&&(identical(other.needs, needs) || other.needs == needs)&&(identical(other.wants, wants) || other.wants == wants)&&(identical(other.savings, savings) || other.savings == savings));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,needs,wants,savings);
+}
+
+@override
+String toString() {
+    return 'SplitPercent(needs: $needs, wants: $wants, savings: $savings)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SplitPercentCopyWith<$Res> implements $SplitPercentCopyWith<$Res> {
+  factory _$SplitPercentCopyWith(_SplitPercent value, $Res Function(_SplitPercent) _then) = __$SplitPercentCopyWithImpl;
+@override @useResult
+$Res call({
+ int needs, int wants, int savings
+});
+
+
+
+
+}
+/// @nodoc
+class __$SplitPercentCopyWithImpl<$Res>
+    implements _$SplitPercentCopyWith<$Res> {
+  __$SplitPercentCopyWithImpl(this._self, this._then);
+
+  final _SplitPercent _self;
+  final $Res Function(_SplitPercent) _then;
+
+/// Create a copy of SplitPercent
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? needs = null,Object? wants = null,Object? savings = null,}) {
+  return _then(_SplitPercent(
+needs: null == needs ? _self.needs : needs // ignore: cast_nullable_to_non_nullable
+as int,wants: null == wants ? _self.wants : wants // ignore: cast_nullable_to_non_nullable
+as int,savings: null == savings ? _self.savings : savings // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

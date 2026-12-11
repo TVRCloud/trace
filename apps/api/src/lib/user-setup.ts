@@ -5,8 +5,8 @@ import { DEFAULT_SETTINGS } from "@trace/shared/settings";
 import { eq } from "drizzle-orm";
 import { createDb } from "./db";
 
-/** D1 allows 100 bound values in one statement; a category row binds 12 of them. */
-export const CATEGORY_COLUMNS = 12;
+/** D1 allows 100 bound values in one statement; a category row binds 13 of them. */
+export const CATEGORY_COLUMNS = 13;
 export const MAX_BOUND_VALUES = 100;
 export const SEED_ROWS_PER_INSERT = Math.floor(MAX_BOUND_VALUES / CATEGORY_COLUMNS);
 
@@ -40,7 +40,7 @@ export async function ensureUserSetup(d1: D1Database, userId: string): Promise<v
     const any = await db.select({ id: categories.id }).from(categories).where(eq(categories.userId, userId)).limit(1);
     if (any.length) return;
   }
-  const rows = DEFAULT_CATEGORIES.map((c, i) => ({ userId, kind: c.kind, name: c.name, icon: c.icon, color: c.color, sortOrder: i }));
+  const rows = DEFAULT_CATEGORIES.map((c, i) => ({ userId, kind: c.kind, name: c.name, icon: c.icon, color: c.color, bucket: c.bucket, sortOrder: i }));
   const [first, ...rest] = chunk(rows, SEED_ROWS_PER_INSERT).map((part) => db.insert(categories).values(part).onConflictDoNothing());
   if (first) await db.batch([first, ...rest]);
 }

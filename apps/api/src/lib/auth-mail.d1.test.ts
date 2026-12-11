@@ -79,6 +79,8 @@ const verified = async (email: string) =>
   (await DB.prepare("select email_verified v from user where email = ?").bind(email).first<{ v: number }>())?.v;
 /** Mail goes out in the background (waitUntil in production): wait for it here. */
 const settle = () => new Promise((r) => setTimeout(r, 50));
+/** Moves every mail gap (lib/mail/deliver.ts, 1 minute) into the past, as if the person waited. */
+const passGap = () => DB.prepare("update rate_limit set last_request = last_request - 61000 where key like 'mail:%:cooldown:%'").run();
 const tokenIn = (message: MailMessage, name = "token") => new URL(message.text.match(/https?:\/\/\S+/)![0]).searchParams.get(name)!;
 
 describe("sign-up and email verification", () => {
@@ -113,6 +115,12 @@ describe("sign-up and email verification", () => {
   it("resends for a signed-in, unverified person; refuses once verified", async () => {
     const cookie = await signUp("resend@example.com");
     await vi.waitFor(() => expect(sent).toHaveLength(1));
+    // Within a minute of the sign-up mail: the same answer, nothing sent.
+    const early = await post("/send-verification-email", { email: "resend@example.com" }, cookie);
+    expect(early.status).toBe(200);
+    await settle();
+    expect(sent).toHaveLength(1);
+    await passGap();
     const res = await post("/send-verification-email", { email: "resend@example.com" }, cookie);
     expect(res.status).toBe(200);
     await vi.waitFor(() => expect(sent).toHaveLength(2));
@@ -202,11 +210,31 @@ describe("password reset", () => {
     expect(statuses).toEqual([200, 200, 200, 429, 429]);
   });
 
+  it("sends one reset a minute per person, even across addresses, and answers the same", async () => {
+    await signUp("gap@example.com");
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    sent.length = 0;
+    const first = await post("/request-password-reset", { email: "gap@example.com" });
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    const second = await post("/request-password-reset", { email: "gap@example.com" });
+    expect(second.status).toBe(first.status);
+    expect(await second.json()).toEqual(await first.json());
+    await settle();
+    expect(sent).toHaveLength(1);
+    await passGap();
+    expect((await post("/request-password-reset", { email: "gap@example.com" })).status).toBe(200);
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+  });
+
   it("caps reset mail per person even across addresses: 3 per 15 minutes", async () => {
     await signUp("flood@example.com");
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     sent.length = 0;
-    for (let i = 0; i < 5; i++) expect((await post("/request-password-reset", { email: "flood@example.com" })).status).toBe(200);
+    for (let i = 0; i < 5; i++) {
+      expect((await post("/request-password-reset", { email: "flood@example.com" })).status).toBe(200);
+      await settle();
+      await passGap();
+    }
     await vi.waitFor(() => expect(sent).toHaveLength(3));
     await settle();
     expect(sent).toHaveLength(3);

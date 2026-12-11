@@ -10,6 +10,7 @@ const row = {
   color: null,
   institution: "hdfc" as const,
   icon: null,
+  countsAsSavings: false,
   sortOrder: 0,
   archivedAt: null,
   createdAt: 1,

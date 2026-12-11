@@ -1,0 +1,42 @@
+info:
+  name: Counts as savings off
+  type: http
+  seq: 8
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/accounts/{{accountId}}"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      { "countsAsSavings": false }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 not counted as savings", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.countsAsSavings).to.equal(false);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Counts as savings off
+
+  `PATCH /api/accounts/{id}` with `countsAsSavings`: money moved into the account
+  counts as saved in the plan, and money moved out to a spending account as taken
+  out of savings (ADR 0036). Investment accounts start on; others start off (a
+  salary account is often typed Savings). This folder's account is a credit card,
+  which can only be off: **Card as savings** shows the 400.

@@ -1,0 +1,40 @@
+info:
+  name: Card as savings
+  type: http
+  seq: 8
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/accounts/{{accountId}}"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: Origin
+      value: "{{origin}}"
+  body:
+    type: json
+    data: |-
+      { "countsAsSavings": true }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR on countsAsSavings", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          expect(res.body.issues[0].path).to.equal("countsAsSavings");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Card as savings
+
+  A credit card can't count as savings: 400 on `countsAsSavings` ("Only bank,
+  savings, cash, wallet or investment accounts can count as savings.").

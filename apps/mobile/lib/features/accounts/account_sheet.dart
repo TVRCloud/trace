@@ -94,6 +94,17 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   bool _bankChosen = false;
   String? _bankChoice;
 
+  // ADR 0036: money moved in counts as saved. A new account starts on only for an investment account (a salary
+  // account is often typed Savings), until the person flips it.
+  bool? _savingsChoice;
+
+  bool get _countsAsSavings =>
+      _savingsChoice ?? (_editing ? a!.countsAsSavings : _type == 'investment');
+
+  /// The switch shows for savings and investment accounts, and for any account already counted.
+  bool get _savingsSwitchShown =>
+      !_credit && (_type == 'savings' || _type == 'investment' || (_editing && a!.countsAsSavings));
+
   /// The 400 for a limit shared across banks, shown under the shared limit.
   String? _shareError;
 
@@ -314,6 +325,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     if (_credit && _cardNow() != _baselineCard()) out['card'] = cardToJson(_cardNow());
     final digits = _digitsNow();
     if (digits.join(',') != a!.matchDigits.join(',')) out['matchDigits'] = digits;
+    if (_countsAsSavings != a!.countsAsSavings) out['countsAsSavings'] = _countsAsSavings;
     return out;
   }
 
@@ -497,7 +509,8 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     if (!_editing) {
       final card = _credit ? _cardNow() : null;
       final digits = _digitsNow();
-      final f = '${_name.text.trim()}|$_type|$_color|$_institution|${_openingNow()}|${card == null ? null : cardToJson(card)}|$digits';
+      final f =
+          '${_name.text.trim()}|$_type|$_color|$_institution|${_openingNow()}|${card == null ? null : cardToJson(card)}|$digits|$_countsAsSavings';
       if (f != _lastFingerprint) {
         _lastFingerprint = f;
         _createId = newUuidV7();
@@ -512,6 +525,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
           card: card,
           matchDigits: digits,
           institution: _institution,
+          countsAsSavings: _savingsSwitchShown ? _countsAsSavings : null,
         ),
         queueable: true,
       );
@@ -1157,6 +1171,42 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                       ),
                     ),
                   if (institutionTypes.contains(_type)) _bankField(),
+                  if (_savingsSwitchShown) ...[
+                    const SizedBox(height: AppSpace.l),
+                    GroupedSection(
+                      children: [
+                        MergeSemantics(
+                          child: ListRow(
+                            key: const Key('countsAsSavings'),
+                            title: 'Counts as savings',
+                            trailing: Switch(
+                              value: _countsAsSavings,
+                              onChanged: _busy
+                                  ? null
+                                  : (v) {
+                                      setState(() => _savingsChoice = v);
+                                      _touched();
+                                    },
+                            ),
+                            onTap: _busy
+                                ? null
+                                : () {
+                                    setState(() => _savingsChoice = !_countsAsSavings);
+                                    _touched();
+                                  },
+                          ),
+                        ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpace.s),
+                      child: Text(
+                        "Money moved in counts as saved in your plan. Leave it off if your salary lands here: moving "
+                        "money in isn't saving.",
+                        style: t.bodySmall?.copyWith(color: c.ink2),
+                      ),
+                    ),
+                  ],
                   _heading('Colour'),
                   _swatches(),
                   if (_credit) ...[

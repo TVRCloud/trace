@@ -350,6 +350,7 @@ _Account _$AccountFromJson(Map<String, dynamic> json) => _Account(
           .toList() ??
       const <String>[],
   institution: json['institution'] as String?,
+  countsAsSavings: json['countsAsSavings'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$AccountToJson(_Account instance) => <String, dynamic>{
@@ -367,6 +368,7 @@ Map<String, dynamic> _$AccountToJson(_Account instance) => <String, dynamic>{
   'card': instance.card,
   'matchDigits': instance.matchDigits,
   'institution': instance.institution,
+  'countsAsSavings': instance.countsAsSavings,
 };
 
 _Category _$CategoryFromJson(Map<String, dynamic> json) => _Category(
@@ -378,6 +380,7 @@ _Category _$CategoryFromJson(Map<String, dynamic> json) => _Category(
   sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
   archivedAt: (json['archivedAt'] as num?)?.toInt(),
   updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
+  bucket: json['bucket'] as String?,
 );
 
 Map<String, dynamic> _$CategoryToJson(_Category instance) => <String, dynamic>{
@@ -389,6 +392,7 @@ Map<String, dynamic> _$CategoryToJson(_Category instance) => <String, dynamic>{
   'sortOrder': instance.sortOrder,
   'archivedAt': instance.archivedAt,
   'updatedAt': instance.updatedAt,
+  'bucket': instance.bucket,
 };
 
 _Settings _$SettingsFromJson(Map<String, dynamic> json) => _Settings(
@@ -398,6 +402,10 @@ _Settings _$SettingsFromJson(Map<String, dynamic> json) => _Settings(
   currencyLocked: json['currencyLocked'] as bool? ?? false,
   dailyLimit: (json['dailyLimit'] as num?)?.toInt(),
   weeklyLimit: (json['weeklyLimit'] as num?)?.toInt(),
+  monthlyIncome: (json['monthlyIncome'] as num?)?.toInt(),
+  split: json['split'] == null
+      ? null
+      : SplitPercent.fromJson(json['split'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$SettingsToJson(_Settings instance) => <String, dynamic>{
@@ -407,7 +415,23 @@ Map<String, dynamic> _$SettingsToJson(_Settings instance) => <String, dynamic>{
   'currencyLocked': instance.currencyLocked,
   'dailyLimit': instance.dailyLimit,
   'weeklyLimit': instance.weeklyLimit,
+  'monthlyIncome': instance.monthlyIncome,
+  'split': instance.split,
 };
+
+_SplitPercent _$SplitPercentFromJson(Map<String, dynamic> json) =>
+    _SplitPercent(
+      needs: (json['needs'] as num?)?.toInt() ?? 0,
+      wants: (json['wants'] as num?)?.toInt() ?? 0,
+      savings: (json['savings'] as num?)?.toInt() ?? 0,
+    );
+
+Map<String, dynamic> _$SplitPercentToJson(_SplitPercent instance) =>
+    <String, dynamic>{
+      'needs': instance.needs,
+      'wants': instance.wants,
+      'savings': instance.savings,
+    };
 
 _MonthlyStats _$MonthlyStatsFromJson(Map<String, dynamic> json) =>
     _MonthlyStats(

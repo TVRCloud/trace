@@ -44,6 +44,8 @@ Sign-up works the same from web and mobile: both call Better Auth's email and pa
 | timezone | text, default `Asia/Kolkata` | IANA zone; decides `local_date` and where a day starts |
 | week_starts_on | integer, default `1` | 0 Sunday to 6 Saturday |
 | daily_limit, weekly_limit | integer, nullable | Optional spend limits in minor units (issue #42, migration 0009). Null means none |
+| monthly_income | integer, nullable | Take-home pay a month in minor units for the money plan (ADR 0036, migration 0017). Null: the plan uses the last 3 full months' income averaged |
+| split_needs, split_wants, split_savings | integer, nullable | The needs / wants / savings split in whole percents adding up to 100 (zod checks it). All three null: split off |
 | updated_at | integer ms | |
 
 Created with these defaults at sign-up, together with the default categories (`lib/user-setup.ts`); people who signed up earlier get them on their first read, and only then (a read that finds the row never writes). `base_currency` can't change once an account has a balance or any transaction exists: two `exists` checks, a row or two read, not a count. Overview, weekly review and recurring read only time zone, week start and limits by primary key (`getDaySettings`, one row).
@@ -62,6 +64,7 @@ Theme, language and other display choices stay on the device, not in the databas
 | color | text, nullable | A `rowColors` token key (`ACCOUNT_COLORS`), never hex; empty uses the type's colour |
 | institution | text, nullable | The bank or provider: an id from `INSTITUTION_IDS` (`packages/shared/src/institutions.ts`, same list in the Android app), null when not known. No CHECK, so adding a bank needs no migration. A credit card shares a limit only with a card of the same institution; null on either side is allowed (ADR 0028 amendment). Migration 0015 adds it and fills it from the name for bank, savings and card accounts on the clearest hints (hdfc, icici, sbi, axis, kotak, idfc, indusind, amex or "american express", hsbc), matched as whole words (lower-cased, `- _ . , ( ) / &` read as spaces, so "HDFC-Card" is hdfc and "Taxis Wallet" is none), then clears the bank on every card of a credit line that would hold two banks, without touching `updated_at` |
 | icon | text, nullable | Unused for now: the icon follows the type |
+| counts_as_savings | integer (boolean), default 0 | Money moved in counts as saved in the money plan, money moved out to a spending account (not a card) as taken out (ADR 0036). Migration 0017 turned it on for investment accounts and for savings accounts with no live `type = 'income'` transaction on the account in the 90 days before it ran (`local_date >= date('now', '-90 days')`, D1's clock in UTC, compared with the person's local dates, so the edge can be a day off). Transfers in (a salary moved over) don't count as income for this rule. New accounts: on for investment only, unless sent. A credit card can never count as savings (400 on `countsAsSavings`) |
 | sort_order | integer, default 0 | The person's order (drag to reorder) |
 | archived_at | integer ms, nullable | Hidden from pickers and net worth, kept in history |
 | created_at, updated_at, deleted_at | integer ms | |
@@ -136,11 +139,12 @@ Index: `(user_id, digits)` for matching a message to an account.
 | parent_id | text → categories, nullable | One level of subcategory |
 | icon | text, nullable | An icon key (`CATEGORY_ICONS`); each app maps it to Lucide |
 | color | text, nullable | A `rowColors` token key |
+| bucket | text, nullable: `need`, `want`, `savings` | The money plan's bucket (ADR 0036, migration 0017), spending categories only (the API refuses it on income). Null is "not sorted"; a subcategory with null uses its parent's. No CHECK, like `accounts.institution`. Migration 0017 filled it by name on top-level spending categories (needs: Groceries, Transport, Fuel, Bills, Utilities, Rent, Health, Education, EMI; wants: Food, Shopping, Travel, Entertainment, Subscriptions; savings: Investments; Other stays null), matched on the lower-cased, trimmed name only: a renamed default ("Eating out"), a custom category and every subcategory stay not sorted until the person sorts them in the plan setup. `updated_at` is left alone |
 | sort_order | integer, default 0 | |
 | archived_at | integer ms, nullable | Out of pickers, kept for history; never deleted |
 | created_at, updated_at, deleted_at | integer ms | |
 
-Unique names among live rows: `(user_id, kind, name)` for top-level categories and `(user_id, parent_id, name)` for subcategories. Two indexes because SQLite treats NULL parent ids as all different. A default set is created at sign-up (Phase 1 feature work).
+Unique names among live rows: `(user_id, kind, name)` for top-level categories and `(user_id, parent_id, name)` for subcategories. Two indexes because SQLite treats NULL parent ids as all different. A default set is created at sign-up (`DEFAULT_CATEGORIES`, with buckets; Investments and EMI since ADR 0036). People who signed up earlier get Investments and EMI only when they ask for them in the plan setup (`PUT /api/categories/buckets` with `addDefaults`).
 
 ### `transactions`
 

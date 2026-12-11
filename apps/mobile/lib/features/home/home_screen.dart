@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/models.dart';
 import '../../core/auth/session.dart';
-import '../../core/api/overview_api.dart' show OverviewBudgets;
+import '../../core/api/overview_api.dart' show OverviewBudgets, OverviewLimits;
 import '../../core/home.dart';
 import '../../core/offline/connectivity.dart';
 import '../../core/platform_capabilities.dart';
@@ -34,10 +34,12 @@ import '../update/updated_toast.dart';
 import '../../core/spend_trend.dart';
 import '../../core/money.dart';
 import '../../shared/premium.dart';
+import '../plan/breakdown_sheet.dart';
 import '../plan/plan_figures.dart';
 import 'month_sheet.dart';
 import 'account_card.dart';
 import 'due_this_week_card.dart';
+import 'left_to_spend_card.dart';
 import 'overview_hero.dart';
 import 'spend_limit_card.dart';
 import 'spending_card.dart';
@@ -135,7 +137,32 @@ class HomeScreen extends ConsumerWidget {
           child: _ReviewCard(count: toReview, onTap: () => context.push('/review')),
         ),
       ],
-      if (home.value?.overview.limits case final l? when l.any) ...[
+      // ADR 0036: once a plan exists, Left to spend takes the Spend limit card's place; when the server says a daily
+      // limit wins (`usesDailyLimit`), the limit card stays and says so (as on the web). A weekly limit keeps its own
+      // card either way.
+      if (home.value?.overview.plan case final plan?) ...[
+        const SizedBox(height: AppSpace.m),
+        if (plan.usesDailyLimit && home.value?.overview.limits.daily != null)
+          Entrance(
+            index: 3,
+            child: SpendLimitCard(
+              limits: home.value!.overview.limits,
+              hidden: hidden,
+              note: planLimitNote(plan, hidden: hidden),
+              onNoteTap: () => showPlanBreakdown(context),
+            ),
+          )
+        else ...[
+          Entrance(
+            index: 3,
+            child: LeftToSpendCard(plan: plan, hidden: hidden, onTap: () => showPlanBreakdown(context)),
+          ),
+          if (home.value?.overview.limits.weekly case final w?) ...[
+            const SizedBox(height: AppSpace.m),
+            SpendLimitCard(limits: OverviewLimits(weekly: w), hidden: hidden),
+          ],
+        ],
+      ] else if (home.value?.overview.limits case final l? when l.any) ...[
         const SizedBox(height: AppSpace.m),
         Entrance(
           index: 3,

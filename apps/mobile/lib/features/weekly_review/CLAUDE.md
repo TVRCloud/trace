@@ -4,6 +4,8 @@ Purpose: a pushed page (`/weekly-review`, from the Weekly review row on Overview
 ## Files
 - weekly_review_screen.dart: `WeeklyReviewScreen` (`DetailScaffold`): week range bar, a hero slab (spent, the change against the week before in words, "so far" while the week runs, came in), Top categories with share bars, Biggest payments, Days over your daily limit (only when the server sends `daysOverLimit`), Budgets close to the limit (only when there are some). Helpers `weekRangeLabel`, `shiftWeek`, `weekChangeText`.
 
+- ADR 0036: with the split on (`WeeklyReview.split`), one line under the hero from `weeklySplitText` ("This week: ₹3,200 on needs, ₹1,900 on wants. Wants are at 22% of take-home this month (plan 30%)."), masked by Hide balance.
+
 ## Talks to
 - `weeklyReviewProvider(week)` (`lib/core/weekly_review.dart`, `GET /api/insights/weekly`), `categoriesProvider` (names and `categoryStyleOf`), `balanceHiddenProvider`.
 
@@ -17,4 +19,5 @@ Purpose: a pushed page (`/weekly-review`, from the Weekly review row on Overview
 - `test/weekly_review_test.dart`.
 
 ## Last changed
+ADR 0036 (the split line);
 States audit (`AsyncView`; arrows usable on error; Go to the week before on an empty past week).

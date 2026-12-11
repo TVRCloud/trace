@@ -74,9 +74,12 @@ export async function takeDailySlot(DB: D1Database, name: string, max: number, n
   return row?.count ?? null;
 }
 
-/** Every rate_limit key that names this person (write limits, mail caps), for removing them with the account. */
+/** Every rate_limit key that names this person (write limits, mail caps and gaps), for removing them with the account. */
 export function userRateLimitKeys(userId: string): string[] {
-  return [...(Object.keys(WRITE_LIMITS) as WriteBucket[]).map((bucket) => `api:${bucket}:${userId}`), `mail:reset:${userId}`, `mail:verify:${userId}`];
+  return [
+    ...(Object.keys(WRITE_LIMITS) as WriteBucket[]).map((bucket) => `api:${bucket}:${userId}`),
+    ...(["reset", "verify"] as const).flatMap((kind) => [`mail:${kind}:${userId}`, `mail:${kind}:cooldown:${userId}`]),
+  ];
 }
 
 /**

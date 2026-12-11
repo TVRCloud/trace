@@ -96,11 +96,7 @@ export type AccountCard = {
   billTogether: boolean;
 };
 
-const name = z
-  .string()
-  .trim()
-  .min(1, "Give the account a name.")
-  .max(ACCOUNT_NAME_MAX, `Keep it under ${ACCOUNT_NAME_MAX} characters.`);
+const name = z.string().trim().min(1, "Give the account a name.").max(ACCOUNT_NAME_MAX, `Keep it under ${ACCOUNT_NAME_MAX} characters.`);
 const openingBalance = z.number().int().min(-AMOUNT_MAX).max(AMOUNT_MAX);
 const matchDigits = z.array(lastFour).max(MATCH_DIGITS_MAX, `Add at most ${MATCH_DIGITS_MAX}.`);
 /** The bank or provider behind the account (an INSTITUTION_IDS id), null when not known. */
@@ -116,6 +112,8 @@ export const createAccountSchema = z.object({
   institution: institution.default(null),
   card: cardDetailsSchema.nullable().default(null),
   matchDigits: matchDigits.default([]),
+  /** Whether money moved in counts as saved in the plan (ADR 0036). Left out: on for investment accounts only. */
+  countsAsSavings: z.boolean().optional(),
 });
 export type CreateAccountInput = z.input<typeof createAccountSchema>;
 
@@ -129,6 +127,7 @@ export const updateAccountSchema = z
     card: cardDetailsSchema.nullable(),
     matchDigits,
     archived: z.boolean(),
+    countsAsSavings: z.boolean(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Send at least one change.");
@@ -163,7 +162,15 @@ export type Account = {
   hasTransactions: boolean;
   card: AccountCard | null;
   matchDigits: string[];
+  /**
+   * Money moved into it counts as saved in the plan, and money moved out to a spending account as taken out of
+   * savings (ADR 0036). The API always sends it; optional only so code written before it still compiles.
+   */
+  countsAsSavings?: boolean;
 };
+
+/** The starting value of "Counts as savings" for a new account: investment accounts only (a salary account is often typed Savings). */
+export const defaultCountsAsSavings = (type: AccountType): boolean => type === "investment";
 
 /** The colour to draw an account in: its own, else its type's. */
 export function accountColor(account: Pick<Account, "type" | "color">): AccountColor {

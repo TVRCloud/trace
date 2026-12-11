@@ -26,6 +26,9 @@ describe("presetEntry", () => {
   it("presets a transfer out of an account", () => {
     expect(presetEntry({ type: "transfer", accountId: "bank" }, "card")).toMatchObject({ type: "transfer", accountId: "bank", toAccountId: "" });
   });
+  it("fills the amount, as typed rupees (the month-end card's Record a transfer)", () => {
+    expect(presetEntry({ type: "transfer", toAccountId: "ppf", amount: 620_000 }, "bank")).toMatchObject({ type: "transfer", toAccountId: "ppf", amount: "6200" });
+  });
   it("is a blank expense with no preset", () => {
     expect(presetEntry({}, "bank")).toMatchObject({ type: "expense", accountId: "bank", toAccountId: "" });
   });

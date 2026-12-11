@@ -1,5 +1,6 @@
 import 'api_error.dart';
 import 'models.dart';
+import 'plan_api.dart' show Bucket;
 import 'review_api.dart';
 import 'uuid.dart';
 
@@ -27,7 +28,10 @@ const categoryIconKeys = [
   'baby',
   'briefcase',
   'arrow-down',
-  'tag', //
+  'tag',
+  // ADR 0036's Investments and EMI defaults.
+  'piggy-bank',
+  'landmark', //
 ];
 
 const categoryNameMax = 40;
@@ -56,6 +60,7 @@ class CategoriesApi {
     required String name,
     String icon = 'tag',
     String color = 'graphite',
+    Bucket? bucket,
     String? id,
   }) async {
     final data = await _api.request(
@@ -67,6 +72,8 @@ class CategoriesApi {
         'name': name.trim(),
         'icon': icon,
         'color': color,
+        // ADR 0036: only sent when picked, so an older server never sees the key.
+        if (bucket != null) 'bucket': bucket.wire,
       },
     );
     return _one(data);

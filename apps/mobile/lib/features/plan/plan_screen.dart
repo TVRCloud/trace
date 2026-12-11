@@ -5,7 +5,10 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/budgets.dart';
+import '../../core/categories.dart';
+import '../../core/plan.dart';
 import '../../core/credit_cards.dart';
+import '../../core/api/plan_api.dart' show PlanBasis;
 import '../../core/api/recurring_api.dart';
 import '../../core/api/transactions_api.dart' show localDateOf;
 import '../../core/money.dart';
@@ -19,7 +22,11 @@ import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'bucket_budgets.dart';
+import 'month_end_card.dart';
 import 'plan_figures.dart';
+import 'plan_hero.dart';
+import 'split_card.dart';
 
 /// The tools behind the Plan page. [PlanEntry.section] picks the live figure a
 /// ready tile shows.
@@ -104,6 +111,7 @@ class PlanScreen extends ConsumerWidget {
   const PlanScreen({super.key});
 
   Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(planProvider);
     ref.invalidate(budgetsProvider);
     ref.invalidate(accountsProvider);
     ref.invalidate(creditSummaryProvider);
@@ -111,7 +119,48 @@ class PlanScreen extends ConsumerWidget {
     await Future.wait([
       ref.read(budgetsProvider(_thisMonth()).future).then<void>((_) {}).catchError((_) {}),
       ref.read(accountsProvider.future).then<void>((_) {}).catchError((_) {}),
+      ref.read(planProvider(ref.read(planMonthProvider)).future).then<void>((_) {}).catchError((_) {}),
     ]);
+  }
+
+  /// The money plan's part of the page (ADR 0036): the month bar, Left to spend (or the invitation), the month-end
+  /// card, the split and the budgets by bucket. An older server (no `GET /api/plan`) keeps the budgets hero.
+  List<Widget> _top(BuildContext context, WidgetRef ref) {
+    final month = ref.watch(planMonthProvider);
+    final plan = ref.watch(planProvider(month));
+    if (!plan.hasValue) {
+      if (plan.hasError && !plan.isLoading) {
+        return [
+          InlineError(error: plan.error, subject: 'your plan', onRetry: () => ref.invalidate(planProvider(month))),
+        ];
+      }
+      return [const _HeroSkeleton()];
+    }
+    final p = plan.requireValue;
+    if (p == null) return [staggered(0, const _Hero())];
+    final hidden = ref.watch(balanceHiddenProvider);
+    final now = DateTime.now();
+    final current = month.year == now.year && month.month == now.month;
+    final cats = ref.watch(categoriesProvider).value ?? const [];
+    final incomeBased = p.basis == PlanBasis.set || p.basis == PlanBasis.average;
+    return [
+      PlanMonthBar(month: month, onShift: (n) => ref.read(planMonthProvider.notifier).shift(n)),
+      staggered(
+        0,
+        p.hasFigure
+            ? PlanLeftHero(plan: p, month: month, current: current, hidden: hidden)
+            : const PlanInviteHero(),
+      ),
+      if (current) const MonthEndCard(),
+      if (p.hasFigure && p.split != null) ...[
+        const SizedBox(height: AppSpace.m),
+        staggered(1, SplitCard(plan: p, split: p.split!, hidden: hidden, current: current)),
+      ] else if (p.hasFigure && incomeBased) ...[
+        const SizedBox(height: AppSpace.m),
+        staggered(1, const SplitInviteRow()),
+      ],
+      staggered(2, BucketBudgets(plan: p, categories: cats, hidden: hidden)),
+    ];
   }
 
   @override
@@ -139,7 +188,7 @@ class PlanScreen extends ConsumerWidget {
       title: 'Plan',
       onRefresh: () => _refresh(ref),
       children: [
-        staggered(0, const _Hero()),
+        ..._top(context, ref),
         ...sections,
         const SizedBox(height: AppSpace.l),
       ],

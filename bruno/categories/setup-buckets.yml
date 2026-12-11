@@ -1,0 +1,49 @@
+info:
+  name: Save buckets (plan setup)
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/categories/buckets"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [{ "id": "{{categoryId}}", "bucket": "need" }],
+        "addDefaults": ["investments", "emi"]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with every category", function () {
+          expect(res.status).to.equal(200);
+          const mine = res.body.categories.find(function (c) { return c.id === bru.getVar("categoryId"); });
+          expect(mine.bucket).to.equal("need");
+          const names = res.body.categories.map(function (c) { return c.name; });
+          expect(names).to.include("EMI");
+          expect(names).to.include("Investments");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Save buckets (plan setup)
+
+  `PUT /api/categories/buckets` with `items` (`[{ id, bucket }]`, up to 200,
+  each id once) and optional `addDefaults` (`["investments", "emi"]`): one write.
+  Only your live spending categories whose bucket changes are written; other ids
+  are ignored. A default you already have (by name, archived too) is skipped, so
+  running it again adds nothing; the first run adds Investments (savings) and EMI
+  (need) to the test account for good (categories are archived, never deleted).
+  Returns every category.

@@ -13,8 +13,10 @@ import {
   GraduationCap,
   HeartPulse,
   House,
+  Landmark,
   type LucideIcon,
   PawPrint,
+  PiggyBank,
   Plane,
   Receipt,
   Repeat,
@@ -53,6 +55,8 @@ export const CATEGORY_ICON_COMPONENTS: Record<CategoryIcon, LucideIcon> = {
   briefcase: BriefcaseBusiness,
   "arrow-down": ArrowDownLeft,
   tag: Tag,
+  "piggy-bank": PiggyBank,
+  landmark: Landmark,
 };
 
 /**

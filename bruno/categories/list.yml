@@ -17,6 +17,7 @@ runtime:
           const names = res.body.categories.map(function (c) { return c.name; });
           expect(names).to.include("Food");
           expect(names).to.include("Salary");
+          bru.setVar("incomeCategoryId", res.body.categories.find(function (c) { return c.kind === "income"; }).id);
         });
 
 settings:
@@ -28,4 +29,5 @@ settings:
 docs: |-
   # List categories
   
-  `GET /api/categories`: all of yours, archived ones included (`archivedAt`).
+  `GET /api/categories`: all of yours, archived ones included (`archivedAt`),
+  each with its `bucket` (need, want, savings, or null: not sorted).

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type SplitPercent, monthlyIncomeSchema, splitSchema } from "./money-plan-schemas";
 
 // Your preferences (issue #17): base currency, time zone, week start. Shared
 // by the API and both apps so they agree on options and messages.
@@ -45,6 +46,10 @@ export const updateSettingsSchema = z
     weekStartsOn: z.number().int().min(0, "Pick a day of the week.").max(6, "Pick a day of the week."),
     dailyLimit: limitSchema,
     weeklyLimit: limitSchema,
+    /** Take-home pay a month (ADR 0036); null uses the 3-month average. */
+    monthlyIncome: monthlyIncomeSchema,
+    /** Needs / wants / savings in whole percents adding up to 100; null turns the split off. */
+    split: splitSchema.nullable(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Send at least one change.");
@@ -57,6 +62,10 @@ export type Settings = {
   /** What you want to stay under per day and per week, in minor units; null when not set. */
   dailyLimit: number | null;
   weeklyLimit: number | null;
+  /** Take-home pay a month in minor units (ADR 0036); null when not set (the plan uses the 3-month average). */
+  monthlyIncome: number | null;
+  /** The needs / wants / savings split; null when off. */
+  split: SplitPercent | null;
   /** True once any money is in the app: the currency can't change after that. */
   currencyLocked: boolean;
 };

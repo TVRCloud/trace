@@ -6,6 +6,7 @@ import '../accounts.dart';
 import '../budgets.dart';
 import '../credit_cards.dart';
 import '../home.dart';
+import '../plan.dart';
 import '../providers.dart';
 import '../recurring.dart';
 import '../weekly_review.dart';
@@ -83,6 +84,8 @@ class RealtimeDispatcher {
         _ref.invalidate(creditSummaryProvider);
       }
       if (budgets) _ref.invalidate(budgetsProvider);
+      // The money plan reads transactions, accounts (savings) and budgets (ADR 0036).
+      if (budgets || accounts) _ref.invalidate(planProvider);
       if (spending) _ref.invalidate(weeklyReviewProvider);
       if (spending) _ref.invalidate(recurringProvider);
       final jobs = <Future<void>>[];

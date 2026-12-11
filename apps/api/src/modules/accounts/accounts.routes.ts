@@ -58,6 +58,10 @@ const AccountSchema = z
     createdAt: z.number(),
     updatedAt: z.number(),
     hasTransactions: z.boolean(),
+    countsAsSavings: z
+      .boolean()
+      .optional()
+      .openapi({ description: "Money moved in counts as saved in the plan; moved out to a spending account, as taken out (ADR 0036). Always sent" }),
     card: CardSchema.nullable(),
     matchDigits: z.array(z.string()),
   })

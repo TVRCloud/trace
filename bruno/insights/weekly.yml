@@ -19,6 +19,8 @@ runtime:
           expect(res.body.topCategories.length).to.be.at.most(5);
           expect(res.body.biggest.length).to.be.at.most(3);
           expect(res.body.budgetsNearLimit).to.be.an("array");
+          expect(res.body).to.have.property("split");
+          if (res.body.split) expect(res.body.split).to.have.keys(["needs", "wants", "wantsShare", "planWants"]);
         });
 
 settings:
@@ -34,5 +36,7 @@ docs: |-
   `?week=2026-12-07` for the week that date falls in. Returns `from`, `to`
   (today while the week runs), `spent`, `income`, `previousSpent` (the week
   before, same number of days), up to 5 `topCategories`, the 3 `biggest`
-  payments, `daysOverLimit` (null with no daily limit) and `budgetsNearLimit`.
+  payments, `daysOverLimit` (null with no daily limit), `budgetsNearLimit` and
+  `split` (needs and wants this week, `wantsShare` of take-home this month and
+  `planWants`; null when the split is off).
   400 for a bad date or a week that has not started, 401 when signed out.

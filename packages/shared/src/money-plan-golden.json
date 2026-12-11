@@ -1,0 +1,1336 @@
+{
+ "note": "workOutPlan golden cases (ADR 0036). Amounts in paise. `expected` is a subset of the result: every key listed must match exactly; arrays match in full length and order (items listed as objects match their listed keys).",
+ "cases": [
+  {
+   "name": "set take-home with 50/30/20: savings, spent, bills (one overdue) and needs budgets held back",
+   "input": {
+    "month": "2026-12",
+    "today": "2026-12-20",
+    "monthlyIncome": 8800000,
+    "split": {
+     "needs": 50,
+     "wants": 30,
+     "savings": 20
+    },
+    "incomeByMonth": [
+     8600000,
+     8700000,
+     8620000
+    ],
+    "firstDate": "2026-01-05",
+    "rows": [
+     {
+      "type": "income",
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-01",
+      "amount": 8800000
+     },
+     {
+      "type": "expense",
+      "bucket": "need",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-01",
+      "amount": 2800000
+     },
+     {
+      "type": "expense",
+      "bucket": "need",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-10",
+      "amount": 1090000
+     },
+     {
+      "type": "expense",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-05",
+      "amount": 500000
+     },
+     {
+      "type": "expense",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-20",
+      "amount": 38000
+     },
+     {
+      "type": "expense",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-12",
+      "amount": 382000
+     },
+     {
+      "type": "expense",
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-15",
+      "amount": 145000
+     },
+     {
+      "type": "expense",
+      "bucket": "savings",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-05",
+      "amount": 500000
+     },
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": true,
+      "toCard": false,
+      "date": "2026-12-02",
+      "amount": 700000
+     },
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": true,
+      "date": "2026-12-03",
+      "amount": 1000000
+     },
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-04",
+      "amount": 200000
+     }
+    ],
+    "series": [
+     {
+      "id": "netflix",
+      "type": "expense",
+      "amount": 64900,
+      "payee": "Netflix",
+      "categoryId": "subs",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 11,
+      "nextDue": "2026-12-15",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-15",
+      "endDate": null
+     },
+     {
+      "id": "airtel",
+      "type": "expense",
+      "amount": 59900,
+      "payee": "Airtel",
+      "categoryId": "bills",
+      "bucket": "need",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 11,
+      "nextDue": "2026-12-22",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-22",
+      "endDate": null
+     },
+     {
+      "id": "rd",
+      "type": "transfer",
+      "amount": 300000,
+      "payee": null,
+      "categoryId": null,
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": true,
+      "toCard": false,
+      "nextIndex": 11,
+      "nextDue": "2026-12-28",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-28",
+      "endDate": null
+     }
+    ],
+    "budgets": [
+     {
+      "categoryId": "groceries",
+      "bucket": "need",
+      "limit": 800000,
+      "spent": 610000,
+      "active": true
+     },
+     {
+      "categoryId": "bills",
+      "bucket": "need",
+      "limit": 100000,
+      "spent": 0,
+      "active": true
+     },
+     {
+      "categoryId": "food",
+      "bucket": "want",
+      "limit": 600000,
+      "spent": 390000,
+      "active": true
+     },
+     {
+      "categoryId": "fuel",
+      "bucket": "need",
+      "limit": 300000,
+      "spent": 0,
+      "active": false
+     }
+    ],
+    "waiting": {
+     "count": 4,
+     "amount": 345000
+    },
+    "cards": [
+     {
+      "creditLineId": "line1",
+      "name": "HDFC",
+      "owed": 2260100,
+      "dueDate": "2027-01-05"
+     }
+    ]
+   },
+   "expected": {
+    "period": {
+     "start": "2026-12-01",
+     "end": "2026-12-31",
+     "today": "2026-12-20",
+     "daysLeft": 12,
+     "partialFrom": null
+    },
+    "income": {
+     "plan": 8800000,
+     "basis": "set",
+     "cameIn": 8800000,
+     "average": 8640000
+    },
+    "savings": {
+     "target": 1760000,
+     "saved": 1200000,
+     "scheduled": 300000,
+     "setAside": 1760000
+    },
+    "spent": {
+     "needs": 3890000,
+     "wants": 920000,
+     "savings": 500000,
+     "unsorted": 145000,
+     "today": 38000
+    },
+    "bills": {
+     "total": 124800,
+     "items": [
+      {
+       "seriesId": "netflix",
+       "payee": "Netflix",
+       "amount": 64900,
+       "date": "2026-12-15",
+       "categoryId": "subs",
+       "bucket": "want"
+      },
+      {
+       "seriesId": "airtel",
+       "payee": "Airtel",
+       "amount": 59900,
+       "date": "2026-12-22",
+       "categoryId": "bills",
+       "bucket": "need"
+      }
+     ]
+    },
+    "keptForBudgets": {
+     "total": 230100,
+     "items": [
+      {
+       "categoryId": "groceries",
+       "amount": 190000
+      },
+      {
+       "categoryId": "bills",
+       "amount": 40100
+      }
+     ]
+    },
+    "leftToSpend": 1730100,
+    "overBy": null,
+    "perDay": 147341,
+    "leftToday": 109341,
+    "split": {
+     "percent": {
+      "needs": 50,
+      "wants": 30,
+      "savings": 20
+     },
+     "needs": {
+      "target": 4400000,
+      "spent": 3890000,
+      "inBudgets": 900000,
+      "billsDue": 59900
+     },
+     "wants": {
+      "target": 2640000,
+      "spent": 920000,
+      "inBudgets": 600000,
+      "billsDue": 64900,
+      "paceSpent": 1703225,
+      "ahead": null
+     },
+     "savings": {
+      "target": 1760000,
+      "saved": 1200000,
+      "reached": false
+     }
+    },
+    "cards": [
+     {
+      "creditLineId": "line1",
+      "name": "HDFC",
+      "owed": 2260100,
+      "dueDate": "2027-01-05"
+     }
+    ],
+    "confidence": {
+     "level": "rough",
+     "reasons": [
+      "waiting",
+      "unsorted"
+     ],
+     "waitingCount": 4,
+     "waitingAmount": 345000,
+     "unsorted": 145000
+    }
+   }
+  },
+  {
+   "name": "over plan: more than planned, no per-day figure",
+   "input": {
+    "month": "2026-12",
+    "today": "2026-12-20",
+    "monthlyIncome": 5000000,
+    "split": null,
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": "2026-01-05",
+    "rows": [
+     {
+      "type": "expense",
+      "bucket": "need",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-02",
+      "amount": 4800000
+     },
+     {
+      "type": "expense",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-08",
+      "amount": 600000
+     }
+    ],
+    "series": [],
+    "budgets": [],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "leftToSpend": -400000,
+    "overBy": 400000,
+    "perDay": null,
+    "leftToday": null,
+    "split": null,
+    "savings": {
+     "target": null,
+     "saved": 0,
+     "scheduled": 0,
+     "setAside": 0
+    },
+    "confidence": {
+     "level": "good",
+     "reasons": []
+    }
+   }
+  },
+  {
+   "name": "no take-home set, 3 full months of history: the average, labelled",
+   "input": {
+    "month": "2026-12",
+    "today": "2026-12-10",
+    "monthlyIncome": null,
+    "split": null,
+    "incomeByMonth": [
+     6000000,
+     6000000,
+     6300000
+    ],
+    "firstDate": "2026-08-10",
+    "rows": [
+     {
+      "type": "expense",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-03",
+      "amount": 1000000
+     }
+    ],
+    "series": [],
+    "budgets": [],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "income": {
+     "plan": 6100000,
+     "basis": "average",
+     "cameIn": 0,
+     "average": 6100000
+    },
+    "leftToSpend": 5100000,
+    "period": {
+     "daysLeft": 22
+    },
+    "perDay": 231818,
+    "leftToday": 231818,
+    "confidence": {
+     "level": "rough",
+     "reasons": [
+      "average"
+     ]
+    }
+   }
+  },
+  {
+   "name": "under 3 months of history: from your budgets, less bills outside budgeted categories",
+   "input": {
+    "month": "2026-12",
+    "today": "2026-12-10",
+    "monthlyIncome": null,
+    "split": {
+     "needs": 50,
+     "wants": 30,
+     "savings": 20
+    },
+    "incomeByMonth": [
+     0,
+     2000000,
+     5000000
+    ],
+    "firstDate": "2026-10-15",
+    "rows": [
+     {
+      "type": "expense",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-05",
+      "amount": 200000
+     },
+     {
+      "type": "expense",
+      "bucket": "need",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-06",
+      "amount": 900000
+     }
+    ],
+    "series": [
+     {
+      "id": "netflix",
+      "type": "expense",
+      "amount": 64900,
+      "payee": "Netflix",
+      "categoryId": "subs",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 11,
+      "nextDue": "2026-12-15",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-15",
+      "endDate": null
+     },
+     {
+      "id": "swiggy-one",
+      "type": "expense",
+      "amount": 10000,
+      "payee": "Swiggy One",
+      "categoryId": "food",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 11,
+      "nextDue": "2026-12-25",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-25",
+      "endDate": null
+     }
+    ],
+    "budgets": [
+     {
+      "categoryId": "food",
+      "bucket": "want",
+      "limit": 500000,
+      "spent": 200000,
+      "active": true
+     },
+     {
+      "categoryId": "groceries",
+      "bucket": "need",
+      "limit": 800000,
+      "spent": 900000,
+      "active": true
+     }
+    ],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "income": {
+     "plan": null,
+     "basis": "budgets",
+     "average": null
+    },
+    "leftToSpend": 135100,
+    "overBy": null,
+    "perDay": 6140,
+    "leftToday": 6140,
+    "bills": {
+     "total": 74900
+    },
+    "keptForBudgets": {
+     "total": 0,
+     "items": []
+    },
+    "split": null,
+    "savings": {
+     "target": null,
+     "setAside": 0
+    },
+    "confidence": {
+     "level": "rough",
+     "reasons": [
+      "noIncome"
+     ]
+    }
+   }
+  },
+  {
+   "name": "no income, no history, no budgets: no figure",
+   "input": {
+    "month": "2026-12",
+    "today": "2026-12-20",
+    "monthlyIncome": null,
+    "split": null,
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": null,
+    "rows": [],
+    "series": [],
+    "budgets": [],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "income": {
+     "plan": null,
+     "basis": "none",
+     "average": null
+    },
+    "leftToSpend": null,
+    "overBy": null,
+    "perDay": null,
+    "leftToday": null,
+    "split": null,
+    "confidence": {
+     "level": "rough",
+     "reasons": [
+      "noIncome"
+     ]
+    }
+   }
+  },
+  {
+   "name": "first partial month: income and targets prorated from the first transaction",
+   "input": {
+    "month": "2026-12",
+    "today": "2026-12-20",
+    "monthlyIncome": 6200000,
+    "split": {
+     "needs": 50,
+     "wants": 30,
+     "savings": 20
+    },
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": "2026-12-18",
+    "rows": [
+     {
+      "type": "expense",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-18",
+      "amount": 100000
+     },
+     {
+      "type": "expense",
+      "bucket": "need",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-20",
+      "amount": 200000
+     }
+    ],
+    "series": [],
+    "budgets": [],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "period": {
+     "partialFrom": "2026-12-18",
+     "daysLeft": 12
+    },
+    "income": {
+     "plan": 2800000,
+     "basis": "set"
+    },
+    "savings": {
+     "target": 560000,
+     "setAside": 560000
+    },
+    "leftToSpend": 1940000,
+    "perDay": 178333,
+    "leftToday": -21667,
+    "split": {
+     "needs": {
+      "target": 1400000,
+      "spent": 200000
+     },
+     "wants": {
+      "target": 840000,
+      "spent": 100000,
+      "paceSpent": 180000,
+      "ahead": null
+     }
+    },
+    "confidence": {
+     "level": "rough",
+     "reasons": [
+      "partial"
+     ]
+    }
+   }
+  },
+  {
+   "name": "past month: transfers into savings counted, taken out subtracted, card bills and savings-to-card ignored, SIP saved; no bills or per day",
+   "input": {
+    "month": "2026-11",
+    "today": "2026-12-05",
+    "monthlyIncome": 10000000,
+    "split": null,
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": "2026-01-05",
+    "rows": [
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": true,
+      "toCard": false,
+      "date": "2026-11-02",
+      "amount": 2000000
+     },
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": true,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-11-10",
+      "amount": 500000
+     },
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": true,
+      "toSavings": false,
+      "toCard": true,
+      "date": "2026-11-11",
+      "amount": 300000
+     },
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": true,
+      "date": "2026-11-12",
+      "amount": 4000000
+     },
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": true,
+      "toSavings": true,
+      "toCard": false,
+      "date": "2026-11-13",
+      "amount": 1000000
+     },
+     {
+      "type": "expense",
+      "bucket": "savings",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-11-05",
+      "amount": 1000000
+     },
+     {
+      "type": "expense",
+      "bucket": "need",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-11-06",
+      "amount": 3000000
+     },
+     {
+      "type": "expense",
+      "bucket": "need",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-01",
+      "amount": 99999
+     }
+    ],
+    "series": [
+     {
+      "id": "rent",
+      "type": "expense",
+      "amount": 2000000,
+      "payee": "Rent",
+      "categoryId": "rent",
+      "bucket": "need",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 11,
+      "nextDue": "2026-12-01",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-01",
+      "endDate": null
+     }
+    ],
+    "budgets": [
+     {
+      "categoryId": "groceries",
+      "bucket": "need",
+      "limit": 500000,
+      "spent": 0,
+      "active": true
+     }
+    ],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30",
+     "today": "2026-11-30",
+     "daysLeft": 0,
+     "partialFrom": null
+    },
+    "savings": {
+     "target": null,
+     "saved": 2500000,
+     "scheduled": 0,
+     "setAside": 2500000
+    },
+    "spent": {
+     "needs": 3000000,
+     "wants": 0,
+     "savings": 1000000,
+     "unsorted": 0,
+     "today": 0
+    },
+    "bills": {
+     "total": 0,
+     "items": []
+    },
+    "keptForBudgets": {
+     "total": 0,
+     "items": []
+    },
+    "leftToSpend": 4500000,
+    "perDay": null,
+    "leftToday": null,
+    "confidence": {
+     "level": "good",
+     "reasons": []
+    }
+   }
+  },
+  {
+   "name": "wants ahead of pace and savings target reached",
+   "input": {
+    "month": "2026-12",
+    "today": "2026-12-10",
+    "monthlyIncome": 10000000,
+    "split": {
+     "needs": 50,
+     "wants": 30,
+     "savings": 20
+    },
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": "2026-01-05",
+    "rows": [
+     {
+      "type": "expense",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-04",
+      "amount": 1400000
+     },
+     {
+      "type": "expense",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-10",
+      "amount": 100000
+     },
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": true,
+      "toCard": false,
+      "date": "2026-12-01",
+      "amount": 2500000
+     }
+    ],
+    "series": [],
+    "budgets": [],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "savings": {
+     "target": 2000000,
+     "saved": 2500000,
+     "setAside": 2500000
+    },
+    "leftToSpend": 6000000,
+    "perDay": 277272,
+    "leftToday": 177272,
+    "split": {
+     "wants": {
+      "target": 3000000,
+      "spent": 1500000,
+      "paceSpent": 967741,
+      "ahead": 532259
+     },
+     "savings": {
+      "target": 2000000,
+      "saved": 2500000,
+      "reached": true
+     }
+    }
+   }
+  },
+  {
+   "name": "future month: only that month's occurrences, needs budgets kept, no per day; income and own transfers ignored",
+   "input": {
+    "month": "2027-01",
+    "today": "2026-12-20",
+    "monthlyIncome": 5000000,
+    "split": null,
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": "2026-01-05",
+    "rows": [],
+    "series": [
+     {
+      "id": "rent",
+      "type": "expense",
+      "amount": 2000000,
+      "payee": "Rent",
+      "categoryId": "rent",
+      "bucket": "need",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 12,
+      "nextDue": "2027-01-01",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-01",
+      "endDate": null
+     },
+     {
+      "id": "tiffin",
+      "type": "expense",
+      "amount": 10000,
+      "payee": "Tiffin",
+      "categoryId": "food",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 3,
+      "nextDue": "2026-12-22",
+      "every": 1,
+      "unit": "week",
+      "startDate": "2026-12-01",
+      "endDate": null
+     },
+     {
+      "id": "salary",
+      "type": "income",
+      "amount": 5000000,
+      "payee": null,
+      "categoryId": "salary",
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 12,
+      "nextDue": "2027-01-01",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-01",
+      "endDate": null
+     },
+     {
+      "id": "to-wallet",
+      "type": "transfer",
+      "amount": 100000,
+      "payee": null,
+      "categoryId": null,
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 12,
+      "nextDue": "2027-01-05",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-05",
+      "endDate": null
+     },
+     {
+      "id": "card-bill",
+      "type": "transfer",
+      "amount": 500000,
+      "payee": null,
+      "categoryId": null,
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 12,
+      "nextDue": "2027-01-05",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-05",
+      "endDate": null
+     }
+    ],
+    "budgets": [
+     {
+      "categoryId": "groceries",
+      "bucket": "need",
+      "limit": 800000,
+      "spent": 0,
+      "active": true
+     }
+    ],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "period": {
+     "start": "2027-01-01",
+     "end": "2027-01-31",
+     "today": "2027-01-01",
+     "daysLeft": 31,
+     "partialFrom": null
+    },
+    "bills": {
+     "total": 2040000,
+     "items": [
+      {
+       "seriesId": "rent",
+       "date": "2027-01-01",
+       "amount": 2000000
+      },
+      {
+       "seriesId": "tiffin",
+       "date": "2027-01-05"
+      },
+      {
+       "seriesId": "tiffin",
+       "date": "2027-01-12"
+      },
+      {
+       "seriesId": "tiffin",
+       "date": "2027-01-19"
+      },
+      {
+       "seriesId": "tiffin",
+       "date": "2027-01-26"
+      }
+     ]
+    },
+    "keptForBudgets": {
+     "total": 800000
+    },
+    "leftToSpend": 2160000,
+    "perDay": null,
+    "leftToday": null
+   }
+  },
+  {
+   "name": "money taken out of savings without a split never sets aside less than zero",
+   "input": {
+    "month": "2026-12",
+    "today": "2026-12-31",
+    "monthlyIncome": 5000000,
+    "split": null,
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": "2026-01-05",
+    "rows": [
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": true,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-15",
+      "amount": 1000000
+     }
+    ],
+    "series": [],
+    "budgets": [],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "savings": {
+     "saved": -1000000,
+     "setAside": 0
+    },
+    "leftToSpend": 5000000,
+    "period": {
+     "daysLeft": 1
+    },
+    "perDay": 5000000,
+    "leftToday": 5000000
+   }
+  },
+  {
+   "name": "a series past its end date and a daily series capped at 31 in a month",
+   "input": {
+    "month": "2026-12",
+    "today": "2026-12-01",
+    "monthlyIncome": 5000000,
+    "split": null,
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": "2026-01-05",
+    "rows": [],
+    "series": [
+     {
+      "id": "gym",
+      "type": "expense",
+      "amount": 150000,
+      "payee": "Gym",
+      "categoryId": "gym",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 11,
+      "nextDue": "2026-12-10",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-10",
+      "endDate": "2026-12-09"
+     },
+     {
+      "id": "coffee",
+      "type": "expense",
+      "amount": 1000,
+      "payee": "Coffee",
+      "categoryId": "food",
+      "bucket": "want",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 0,
+      "nextDue": "2026-11-01",
+      "every": 1,
+      "unit": "day",
+      "startDate": "2026-11-01",
+      "endDate": null
+     }
+    ],
+    "budgets": [],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "bills": {
+     "total": 31000
+    },
+    "leftToSpend": 4969000,
+    "period": {
+     "daysLeft": 31
+    }
+   }
+  },
+  {
+   "name": "an SIP paid from the investment account the money was moved into is saved once; a card is never savings",
+   "input": {
+    "month": "2026-12",
+    "today": "2026-12-20",
+    "monthlyIncome": 5000000,
+    "split": null,
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": "2026-01-05",
+    "rows": [
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": true,
+      "toCard": false,
+      "date": "2026-12-02",
+      "amount": 500000
+     },
+     {
+      "type": "expense",
+      "bucket": "savings",
+      "fromSavings": true,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-05",
+      "amount": 500000
+     },
+     {
+      "type": "expense",
+      "bucket": "need",
+      "fromSavings": true,
+      "toSavings": false,
+      "toCard": false,
+      "date": "2026-12-06",
+      "amount": 100000
+     },
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": true,
+      "toCard": true,
+      "date": "2026-12-07",
+      "amount": 200000
+     },
+     {
+      "type": "transfer",
+      "bucket": null,
+      "fromSavings": true,
+      "toSavings": false,
+      "toCard": true,
+      "date": "2026-12-08",
+      "amount": 300000
+     }
+    ],
+    "series": [
+     {
+      "id": "sip",
+      "type": "expense",
+      "amount": 500000,
+      "payee": "SIP",
+      "categoryId": "invest",
+      "bucket": "savings",
+      "fromSavings": true,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 11,
+      "nextDue": "2026-12-25",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-25",
+      "endDate": null
+     },
+     {
+      "id": "sip-bank",
+      "type": "expense",
+      "amount": 100000,
+      "payee": "SIP 2",
+      "categoryId": "invest",
+      "bucket": "savings",
+      "fromSavings": false,
+      "toSavings": false,
+      "toCard": false,
+      "nextIndex": 11,
+      "nextDue": "2026-12-26",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-26",
+      "endDate": null
+     },
+     {
+      "id": "odd-card",
+      "type": "transfer",
+      "amount": 400000,
+      "payee": null,
+      "categoryId": null,
+      "bucket": null,
+      "fromSavings": false,
+      "toSavings": true,
+      "toCard": true,
+      "nextIndex": 11,
+      "nextDue": "2026-12-27",
+      "every": 1,
+      "unit": "month",
+      "startDate": "2026-01-27",
+      "endDate": null
+     }
+    ],
+    "budgets": [],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "spent": {
+     "needs": 100000,
+     "wants": 0,
+     "savings": 0,
+     "unsorted": 0
+    },
+    "savings": {
+     "target": null,
+     "saved": 500000,
+     "scheduled": 100000,
+     "setAside": 600000
+    },
+    "bills": {
+     "total": 0,
+     "items": []
+    },
+    "leftToSpend": 4300000
+   }
+  }
+ ]
+}

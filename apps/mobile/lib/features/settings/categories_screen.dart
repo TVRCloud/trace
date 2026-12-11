@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/categories_api.dart';
 import '../../core/api/models.dart';
+import '../../core/api/plan_api.dart' show Bucket;
 import '../../core/api/uuid.dart';
 import '../../core/categories.dart';
 import '../../core/category_style.dart';
@@ -18,6 +19,7 @@ import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import '../accounts/account_style.dart' show accountSwatches;
+import '../plan/plan_setup_sheet.dart' show BucketPicker;
 import '../activity/txn_sheet_parts.dart' show SheetPrimaryButton, SubmitPhase, doneHold;
 
 /// Settings > Categories: the categories transactions are filed under (spending and income), add one, rename it,
@@ -149,6 +151,8 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
   late String _kind = c?.kind ?? 'expense';
   late String _icon = c?.icon ?? 'tag';
   late String _color = c?.color ?? 'graphite';
+  // ADR 0036: need, want, savings, or null for not sorted. Spending categories only.
+  late Bucket? _bucket = Bucket.parse(c?.bucket);
   SubmitPhase _phase = SubmitPhase.idle;
   String? _error;
   String _createId = newUuidV7();
@@ -177,6 +181,7 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
     if (_name.text.trim() != c!.name) out['name'] = _name.text.trim();
     if (_icon != c!.icon) out['icon'] = _icon;
     if (_color != c!.color) out['color'] = _color;
+    if (c!.kind == 'expense' && _bucket != Bucket.parse(c!.bucket)) out['bucket'] = _bucket?.wire;
     return out;
   }
 
@@ -282,12 +287,16 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
       await _run(() => api.update(c!.id, changes, baseUpdatedAt: c!.updatedAt), queueable: true);
       return;
     }
-    final f = '$_kind|$name|$_icon|$_color';
+    final bucket = _kind == 'expense' ? _bucket : null;
+    final f = '$_kind|$name|$_icon|$_color|${bucket?.wire}';
     if (f != _lastFingerprint) {
       _lastFingerprint = f;
       _createId = newUuidV7();
     }
-    await _run(() => api.create(id: _createId, kind: _kind, name: name, icon: _icon, color: _color), queueable: true);
+    await _run(
+      () => api.create(id: _createId, kind: _kind, name: name, icon: _icon, color: _color, bucket: bucket),
+      queueable: true,
+    );
   }
 
   Widget _heading(String text) => Padding(
@@ -357,6 +366,31 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
                       labelOf: (k) => k == 'expense' ? 'Spending' : 'Income',
                       selected: _kind,
                       onChanged: (k) => setState(() => _kind = k),
+                    ),
+                  ],
+                  if (_kind == 'expense') ...[
+                    _heading('Counts as'),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: BucketPicker(
+                        expand: true,
+                        name: _name.text.trim().isEmpty ? 'Category' : _name.text.trim(),
+                        bucket: _bucket,
+                        enabled: !_busy,
+                        onChanged: (b) {
+                          setState(() => _bucket = b);
+                          _touched();
+                        },
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpace.s),
+                      child: Text(
+                        _bucket == null
+                            ? 'Not sorted: counted as spent, left out of needs, wants and savings.'
+                            : 'Its spending counts toward ${_bucket!.plural.toLowerCase()} in your plan.',
+                        style: t.bodySmall?.copyWith(color: cc.ink2),
+                      ),
                     ),
                   ],
                   _heading('Icon'),

@@ -22,7 +22,9 @@
     "./recurring": "./src/recurring.ts",
     "./budgets": "./src/budgets.ts",
     "./captures": "./src/captures.ts",
-    "./institutions": "./src/institutions.ts"
+    "./institutions": "./src/institutions.ts",
+    "./money-plan": "./src/money-plan.ts",
+    "./money-plan-schemas": "./src/money-plan-schemas.ts"
   },
   "scripts": {
     "typecheck": "tsc"

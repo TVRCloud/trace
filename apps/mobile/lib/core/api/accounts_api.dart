@@ -110,6 +110,7 @@ class AccountsApi {
     CardDetails? card,
     List<String> matchDigits = const [],
     String? institution,
+    bool? countsAsSavings,
     String? id,
   }) async {
     final data = await _api.request(
@@ -124,6 +125,8 @@ class AccountsApi {
         'card': card == null ? null : cardToJson(card),
         'matchDigits': matchDigits,
         'institution': institution,
+        // ADR 0036: left out (the server's default) unless the form shows the switch.
+        'countsAsSavings': ?countsAsSavings,
       },
     );
     return _one(data);

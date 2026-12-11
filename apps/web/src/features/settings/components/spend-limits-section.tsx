@@ -85,7 +85,7 @@ function LimitsForm({ settings }: { settings: Settings }) {
         <h2 id="spend-limits" className="text-headline">
           Spend limits
         </h2>
-        <p className="text-footnote text-ink2">See on Overview how much is left today and this week. Leave empty for no limit.</p>
+        <p className="text-footnote text-ink2">See on Overview how much is left today and this week. A daily limit is used there instead of your plan's per-day figure. Leave empty for no limit.</p>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <LimitField
