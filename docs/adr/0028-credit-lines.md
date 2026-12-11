@@ -44,3 +44,5 @@ A credit line belongs to one bank, so linking cards of two banks is always a mis
 - Null on either side is allowed, so older cards with no bank keep working; the apps steer people to same-bank cards (`shareableCards(accounts, selfId, institution)`).
 - Changing a card's institution while it stays on a shared line with a card of another bank is the same 400, unless the same edit takes it off the line (`card.shareLimitWith: null`).
 - The check runs when a card joins a line or changes bank, not on every edit of a card already on a line, so a mismatch left by the backfill never blocks an unrelated edit.
+- The check reads the line before the write batch, so two edits racing from two devices could still leave a mixed line. Accepted: the data is one person's, edited from their own devices, and a mixed line still works.
+- Migration 0015 guesses on whole words only and then clears the bank on every card of a line that would hold two banks, so no line starts out mixed.
