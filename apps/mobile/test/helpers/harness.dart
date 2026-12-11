@@ -4,6 +4,7 @@ import 'package:trace_money/core/auth/auth_api.dart';
 import 'package:trace_money/core/auth/session.dart';
 import 'package:trace_money/core/categories.dart';
 import 'package:trace_money/core/home.dart';
+import 'package:trace_money/core/plan.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/core/spend_trend.dart';
 import 'package:trace_money/core/update.dart';
@@ -44,6 +45,7 @@ List<Override> defaultOverrides(
   bool defaultTrend = true,
   bool defaultCategories = true,
   bool defaultAccounts = true,
+  bool defaultPlan = true,
   HomeData? home,
 }) => [
   captureNativeProvider.overrideWithValue(native),
@@ -60,6 +62,8 @@ List<Override> defaultOverrides(
   if (defaultCategories)
     categoriesProvider.overrideWith((ref) async => categoriesFixture),
   transactionFetcherProvider.overrideWithValue(fetcher ?? fakeFetch),
+  // The money plan (ADR 0036): an older server (no `GET /api/plan`) unless a test supplies one.
+  if (defaultPlan) planProvider.overrideWith((ref, month) async => null),
   // Overview's spending bars: no network unless a test supplies a stats API (bars from an empty month).
   if (defaultTrend)
     spendTrendProvider.overrideWith(
@@ -112,6 +116,7 @@ Widget harness({
         defaultTrend: !extra.any((e) => e.origin == spendTrendProvider),
         defaultCategories: !extra.any((e) => e.origin == categoriesProvider),
         defaultAccounts: !extra.any((e) => e.origin == accountsProvider),
+        defaultPlan: !extra.any((e) => e.origin == planProvider),
         home: home,
       ),
       ...extra,

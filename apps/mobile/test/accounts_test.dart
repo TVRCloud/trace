@@ -130,12 +130,14 @@ class FakeAccounts extends AccountsApi {
     CardDetails? card,
     List<String> matchDigits = const [],
     String? institution,
+    bool? countsAsSavings,
     String? id,
   }) async {
     calls.add('create:$name:$type');
     if (saveError != null) throw saveError!;
     lastCreate = {
       'id': id,
+      'countsAsSavings': countsAsSavings,
       'institution': institution,
       'openingBalance': openingBalance,
       'color': color,
@@ -1159,6 +1161,30 @@ void main() {
       expect(fake.calls, ['update:a1']);
       // An edit never guesses the bank from a new name: no bank saved stays no bank.
       expect(fake.lastChanges, {'name': 'HDFC Salary'});
+    });
+
+    testWidgets('edit: Counts as savings shows for a savings account and sends only that', (tester) async {
+      final saving = bank.copyWith(type: 'savings');
+      final fake = await open(tester, [saving]);
+      await tester.tap(find.byType(AccountCard).first);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('countsAsSavings')),
+        200,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last,
+      );
+      await tester.tap(find.byKey(const Key('countsAsSavings')));
+      await tester.pump();
+      await tester.tap(find.text('Save changes'));
+      await closeSheet(tester);
+      expect(fake.lastChanges, {'countsAsSavings': true});
+    });
+
+    testWidgets('edit: a bank account has no Counts as savings switch', (tester) async {
+      await open(tester, [bank]);
+      await tester.tap(find.byType(AccountCard).first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('countsAsSavings')), findsNothing);
     });
 
     testWidgets('edit: the opening balance is editable', (tester) async {

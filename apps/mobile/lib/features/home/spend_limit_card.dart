@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/overview_api.dart';
 import '../../core/money.dart';
@@ -8,9 +9,14 @@ import '../../theme/tokens.dart';
 /// What is left of the daily and weekly spend limits, each with a thin bar that turns to the expense colour when
 /// the limit is passed. Shown only when at least one limit is set; [hidden] masks every figure (Hide balance).
 class SpendLimitCard extends StatelessWidget {
-  const SpendLimitCard({super.key, required this.limits, required this.hidden});
+  const SpendLimitCard({super.key, required this.limits, required this.hidden, this.note, this.onNoteTap});
   final OverviewLimits limits;
   final bool hidden;
+
+  /// A line under the rows (ADR 0036: while a daily limit wins over the plan, it says so); [onNoteTap] opens the
+  /// plan's breakdown.
+  final String? note;
+  final VoidCallback? onNoteTap;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +33,31 @@ class SpendLimitCard extends StatelessWidget {
         children: [
           Text('Spend limit', style: Theme.of(context).textTheme.titleSmall),
           for (final r in rows) ...[const SizedBox(height: AppSpace.m), r],
+          if (note != null) ...[
+            const SizedBox(height: AppSpace.s),
+            Semantics(
+              button: onNoteTap != null,
+              label: note,
+              hint: onNoteTap == null ? null : 'Shows how this is worked out',
+              excludeSemantics: true,
+              child: GestureDetector(
+                key: const Key('planLimitNote'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onNoteTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: AppSizes.fieldTarget),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(note!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.colors.ink2)),
+                      ),
+                      if (onNoteTap != null) Icon(LucideIcons.chevronRight, size: 16, color: context.colors.ink3),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

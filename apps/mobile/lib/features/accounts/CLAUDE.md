@@ -10,6 +10,8 @@ Purpose: the Accounts tab (third tab, `/accounts`). Net worth on the hero card, 
 - account_order_sheet.dart: `showAccountOrderSheet`, a `ReorderableListView` of the live accounts (drag by the handle), saved with `PUT /api/accounts/order`.
 - account_style.dart: the eight colour swatches by key (`accountSwatches`), icon, subtitle ("HDFC credit card ending 4242"; the row colour and the bank line are in `lib/core/account_identity.dart`) and `accountOwes` (a card or below zero: the "What you owe" group).
 
+- account_sheet.dart (ADR 0036): a "Counts as savings" switch for savings and investment accounts (and any account already counted); a new account starts on only for an investment account (`defaultCountsAsSavings` on the server); create sends `countsAsSavings` only when the switch shows, edit only when it changed.
+
 ## Talks to
 - API (ADR 0024): `GET /api/accounts`, `POST /api/accounts`, `PATCH` and `DELETE /api/accounts/{id}`, `PUT /api/accounts/order`, `GET /api/accounts/net-worth?from=`, through `AccountsApi` (`lib/core/api/accounts_api.dart`), `accountsApiProvider`, `managedAccountsProvider` (`lib/core/accounts.dart`, every account incl. archived) and `accountsProvider` (live ones, `providers.dart`). The trend: `accountsTrendProvider`, `trendRangeProvider` (`lib/core/accounts_trend.dart`).
 - After a change: invalidates `managedAccountsProvider` and `accountsProvider`, refreshes `homeProvider`.
@@ -40,6 +42,7 @@ Purpose: the Accounts tab (third tab, `/accounts`). Net worth on the hero card, 
 - `docs/qa-matrix.md` rows 88, 90, 94 and 105.
 
 ## Last changed
+ADR 0036 (Counts as savings switch);
 Card figures (the card form asks "Amount you owe now" or the available credit; wallet figures from `CardSummary`; "No change" under ₹1);
 Banks behind accounts (bank field, same-bank shared limits, one account picker with bank and digits, 3:1 field outlines);
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032);

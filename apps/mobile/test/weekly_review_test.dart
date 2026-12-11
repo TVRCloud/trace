@@ -169,6 +169,36 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('the split line shows with the split on, masked by Hide balance (ADR 0036)', (tester) async {
+      Future<WeeklyReview> withSplit(String? _) async => WeeklyReview.fromJson({
+        ...weeklyJson(),
+        'split': {'needs': 320000, 'wants': 190000, 'wantsShare': 22, 'planWants': 30},
+      });
+      await pump(tester, withSplit);
+      expect(
+        find.text('This week: ₹3,200 on needs, ₹1,900 on wants. Wants are at 22% of take-home this month (plan 30%).'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the split line is masked by Hide balance', (tester) async {
+      await pump(
+        tester,
+        (_) async => WeeklyReview.fromJson({
+          ...weeklyJson(),
+          'split': {'needs': 320000, 'wants': 190000, 'wantsShare': 22, 'planWants': 30},
+        }),
+        hidden: true,
+      );
+      expect(find.byKey(const Key('weeklySplit')), findsOneWidget);
+      expect(find.textContaining('3,200'), findsNothing);
+    });
+
+    testWidgets('no split line while the split is off', (tester) async {
+      await pump(tester, (_) async => WeeklyReview.fromJson(weeklyJson()));
+      expect(find.byKey(const Key('weeklySplit')), findsNothing);
+    });
+
     testWidgets('limit and budget sections hide when they have nothing', (
       tester,
     ) async {

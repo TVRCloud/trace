@@ -5,6 +5,7 @@ import '../core/budgets.dart';
 import '../core/credit_cards.dart';
 import '../core/currencies.dart';
 import '../core/home.dart';
+import '../core/plan.dart';
 import '../core/prefs.dart';
 import '../core/providers.dart';
 import '../core/review.dart';
@@ -40,6 +41,8 @@ void resetAccountData(ProviderContainer ref) {
   ref.invalidate(reviewCountsProvider);
   ref.invalidate(activityFeedProvider);
   ref.invalidate(budgetsProvider);
+  ref.invalidate(planProvider);
+  ref.invalidate(planMonthProvider);
   ref.invalidate(creditSummaryProvider);
   // Categories of the old account.
   ref.invalidate(categoriesProvider);

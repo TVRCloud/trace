@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/categories_api.dart';
 import 'package:trace_money/core/api/models.dart';
+import 'package:trace_money/core/api/plan_api.dart' show Bucket;
 import 'package:trace_money/core/api/review_api.dart';
 import 'package:trace_money/core/api/settings_api.dart';
 import 'package:trace_money/core/categories.dart';
@@ -72,6 +73,8 @@ class _FakeCategories extends CategoriesApi {
   final calls = <String>[];
   Object? lastBody;
 
+  Bucket? lastBucket;
+
   @override
   Future<List<Category>> list() async => items;
 
@@ -81,9 +84,11 @@ class _FakeCategories extends CategoriesApi {
     required String name,
     String icon = 'tag',
     String color = 'graphite',
+    Bucket? bucket,
     String? id,
   }) async {
     calls.add('create:$kind:$name:$icon:$color');
+    lastBucket = bucket;
     lastBody = id;
     final made = Category(
       id: 'new',
@@ -452,6 +457,32 @@ void main() {
         expect(fake.lastBody, isA<String>());
       },
     );
+
+    testWidgets('a spending category picks its bucket on add and on edit (ADR 0036)', (tester) async {
+      final fake = await open(tester);
+      await tester.tap(find.byTooltip('Add category'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Not sorted'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('categoryName')), 'Pets');
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Pets, Want'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Add category'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(fake.lastBucket, Bucket.want);
+
+      await tester.tap(find.text('Food'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Food, Need'));
+      await tester.pump();
+      await tester.tap(find.text('Save changes'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(fake.calls.last, 'update:cat-food:bucket=need');
+    });
 
     testWidgets(
       'edit sends only what changed; archive and restore patch archived',

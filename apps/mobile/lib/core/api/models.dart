@@ -241,6 +241,8 @@ abstract class Account with _$Account {
     @Default(<String>[]) List<String> matchDigits,
     // The bank or provider, an id of `lib/core/institutions.dart` (null when not known).
     String? institution,
+    // ADR 0036: money moved into this account counts as saved (false from an older server).
+    @Default(false) bool countsAsSavings,
   }) = _Account;
 
   factory Account.fromJson(Map<String, dynamic> json) =>
@@ -276,6 +278,8 @@ abstract class Category with _$Category {
     int? archivedAt,
     // Unix ms of the last change (0 from an older server): an edit sends it as its base (ADR 0032).
     @Default(0) int updatedAt,
+    // ADR 0036: need | want | savings for an expense category; null is "not sorted" (and every older server).
+    String? bucket,
   }) = _Category;
 
   factory Category.fromJson(Map<String, dynamic> json) =>
@@ -299,10 +303,27 @@ abstract class Settings with _$Settings {
     // Spend limits in paise; null when not set.
     int? dailyLimit,
     int? weeklyLimit,
+    // ADR 0036: take-home pay a month in paise; null uses the 3-month average.
+    int? monthlyIncome,
+    // ADR 0036: the needs / wants / savings split in whole percents; null while the split is off.
+    SplitPercent? split,
   }) = _Settings;
 
   factory Settings.fromJson(Map<String, dynamic> json) =>
       _$SettingsFromJson(json);
+}
+
+/// The needs / wants / savings split (ADR 0036): three whole percents that add up to 100.
+@freezed
+abstract class SplitPercent with _$SplitPercent {
+  const factory SplitPercent({
+    @Default(0) int needs,
+    @Default(0) int wants,
+    @Default(0) int savings,
+  }) = _SplitPercent;
+
+  factory SplitPercent.fromJson(Map<String, dynamic> json) =>
+      _$SplitPercentFromJson(json);
 }
 
 @freezed

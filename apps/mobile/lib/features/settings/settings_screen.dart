@@ -28,6 +28,7 @@ import '../../theme/app_theme.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import 'delete_account_sheet.dart';
+import 'plan_rows.dart';
 import 'preference_rows.dart';
 import 'verify_email_row.dart';
 import '../update/update_sheet.dart';
@@ -328,6 +329,13 @@ class SettingsScreen extends ConsumerWidget {
               ),
           ],
         ),
+        if (planRows(context, ref) case final rows when rows.isNotEmpty)
+          GroupedSection(
+            header: 'Plan',
+            footer: 'What you take home, how it splits, and where you save. Left to spend on Overview and Plan is '
+                'worked out from these.',
+            children: rows,
+          ),
         GroupedSection(
           header: 'Preferences',
           children: [

@@ -60,6 +60,7 @@ class WeeklyReview {
     this.biggest = const [],
     this.daysOverLimit,
     this.budgetsNearLimit = const [],
+    this.split,
   });
 
   factory WeeklyReview.fromJson(Object? json) {
@@ -114,6 +115,7 @@ class WeeklyReview {
                 over: b['over'] == true,
               ),
       ],
+      split: WeeklySplit.tryParse(m['split']),
     );
   }
 
@@ -135,8 +137,43 @@ class WeeklyReview {
   final int? daysOverLimit;
   final List<WeeklyBudgetNear> budgetsNearLimit;
 
+  /// Needs and wants this week, while the split is on (ADR 0036); null otherwise and on an older server.
+  final WeeklySplit? split;
+
   /// Nothing spent and nothing earned.
   bool get isEmpty => spent == 0 && income == 0 && biggest.isEmpty;
+}
+
+/// The weekly review's split line (ADR 0036): needs and wants spent this week, and the wants share of take-home pay
+/// this month against the plan's.
+class WeeklySplit {
+  const WeeklySplit({required this.needs, required this.wants, this.wantsShare, this.wantsPlan});
+
+  static WeeklySplit? tryParse(Object? json) {
+    if (json is! Map) return null;
+    int? pct(List<String> keys) {
+      for (final k in keys) {
+        if (json[k] is num) return (json[k] as num).round();
+      }
+      return null;
+    }
+
+    return WeeklySplit(
+      needs: _int(json['needs']),
+      wants: _int(json['wants']),
+      wantsShare: pct(const ['wantsShare', 'wantsPercent', 'wantsMonthPercent']),
+      wantsPlan: pct(const ['wantsPlan', 'wantsTarget', 'planWants', 'wantsPlanPercent']),
+    );
+  }
+
+  final int needs;
+  final int wants;
+
+  /// Whole percent of take-home pay spent on wants this month.
+  final int? wantsShare;
+
+  /// The plan's wants percent.
+  final int? wantsPlan;
 }
 
 /// `GET /api/insights/weekly`.

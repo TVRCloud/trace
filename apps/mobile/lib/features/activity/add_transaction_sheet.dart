@@ -50,11 +50,19 @@ Future<AddedTransaction?> showAddTransaction(
   BuildContext context, {
   String kind = 'expense',
   String? fromAccountId,
+  String? toAccountId,
+  int? amount,
   Map<String, Object?>? draft,
 }) => showAppSheet<AddedTransaction>(
   context,
   guardDiscard: true,
-  builder: (_) => AddTransactionSheet(initialKind: kind, fromAccountId: fromAccountId, draft: draft),
+  builder: (_) => AddTransactionSheet(
+    initialKind: kind,
+    fromAccountId: fromAccountId,
+    toAccountId: toAccountId,
+    initialAmount: amount,
+    draft: draft,
+  ),
 );
 
 /// Opens the same sheet on an existing transaction to change any field. True when it was saved.
@@ -75,17 +83,31 @@ Future<bool> reopenTransactionDraft(
 
 /// The whole add flow for an entry point (Home, Activity, an account): the sheet, then a toast saying what was
 /// added. The toast has Undo, which deletes the new row again.
-Future<void> addTransactionFlow(BuildContext context, {String kind = 'expense', String? fromAccountId}) async {
+/// [toAccountId] and [amount] fill a transfer in advance (Plan's "Record a transfer"). Returns whether something was
+/// added (or kept on the phone to send later).
+Future<bool> addTransactionFlow(
+  BuildContext context, {
+  String kind = 'expense',
+  String? fromAccountId,
+  String? toAccountId,
+  int? amount,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
   Haptics.select();
-  final added = await showAddTransaction(context, kind: kind, fromAccountId: fromAccountId);
-  if (added == null) return;
+  final added = await showAddTransaction(
+    context,
+    kind: kind,
+    fromAccountId: fromAccountId,
+    toAccountId: toAccountId,
+    amount: amount,
+  );
+  if (added == null) return false;
   if (added.queued) {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text(queuedText)));
-    return;
+    return true;
   }
   final text = added.isTransfer
       ? 'Moved ${formatPaise(added.amount)}${added.toName == null ? '' : ' to ${added.toName}'}'
@@ -112,6 +134,7 @@ Future<void> addTransactionFlow(BuildContext context, {String kind = 'expense', 
         ),
       ),
     );
+  return true;
 }
 
 /// The toast after "Save when connection is back".
@@ -145,11 +168,23 @@ void refreshAfterLedgerWrite(WidgetRef ref) {
 /// and offers "Save when connection is back". What is typed is kept as an encrypted draft until the sheet closes, so an
 /// app kill offers "Restore unsaved entry?" the next time.
 class AddTransactionSheet extends ConsumerStatefulWidget {
-  const AddTransactionSheet({super.key, this.initialKind = 'expense', this.fromAccountId, this.edit, this.draft});
+  const AddTransactionSheet({
+    super.key,
+    this.initialKind = 'expense',
+    this.fromAccountId,
+    this.toAccountId,
+    this.initialAmount,
+    this.edit,
+    this.draft,
+  });
 
   /// `expense`, `income` or `transfer`.
   final String initialKind;
   final String? fromAccountId;
+
+  /// A transfer's To account and an amount in paise to start from (Plan's "Record a transfer").
+  final String? toAccountId;
+  final int? initialAmount;
   final LedgerTransaction? edit;
 
   /// Values to start from (a save that waited on this phone and is being fixed).
@@ -210,6 +245,8 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     _base = widget.edit;
     _kind = widget.initialKind;
     _accountId = widget.fromAccountId;
+    _toId = widget.toAccountId;
+    if (widget.initialAmount case final a? when a > 0) _amountCtrl.text = paiseToInput(a);
     _date = DateTime.now();
     if (_base != null) _loadRow(_base!);
     final draft = widget.draft;

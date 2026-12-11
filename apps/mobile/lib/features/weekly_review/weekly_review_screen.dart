@@ -7,6 +7,7 @@ import '../../core/api/weekly_review_api.dart';
 import '../../core/categories.dart';
 import '../../core/category_style.dart';
 import '../../core/money.dart';
+import '../../core/plan_text.dart' show weeklySplitText;
 import '../../core/providers.dart';
 import '../../core/weekly_review.dart';
 import '../../shared/motion.dart';
@@ -233,6 +234,25 @@ class _Body extends StatelessWidget {
         Entrance(
           child: _Hero(review: r, hidden: hidden, money: _money),
         ),
+        // ADR 0036: one line from the money plan while the split is on.
+        if (r.split case final s?) ...[
+          const SizedBox(height: AppSpace.m),
+          Semantics(
+            key: const Key('weeklySplit'),
+            label: hidden ? 'Needs and wants this week, amounts hidden' : null,
+            excludeSemantics: hidden,
+            child: Text(
+              weeklySplitText(
+                needs: s.needs,
+                wants: s.wants,
+                wantsShare: s.wantsShare,
+                wantsPlan: s.wantsPlan,
+                hidden: hidden,
+              ),
+              style: t.bodyMedium?.copyWith(color: c.ink2),
+            ),
+          ),
+        ],
         if (r.topCategories.isNotEmpty) ...[
           const SectionHeader('Top categories'),
           Entrance(

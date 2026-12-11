@@ -86,6 +86,9 @@ IconData categoryIconOf(String? key) => switch (key) {
   'baby' => Icons.child_care_rounded,
   'briefcase' => Icons.work_rounded,
   'arrow-down' => Icons.arrow_downward_rounded,
+  // ADR 0036's Investments and EMI defaults.
+  'piggy-bank' => Icons.savings_rounded,
+  'landmark' => Icons.account_balance_rounded,
   _ => Icons.sell_rounded,
 };
 

@@ -22,6 +22,8 @@ Purpose: Profile (route `/settings`, opened by the avatar at the end of every ta
 - battery_screen.dart: OEM-specific keep-alive steps (`/settings/battery`).
 - check_capture_screen.dart: Check capture self-test (`/settings/check`); `computeCaptureChecks` is pure and tested. A clean pass sets `captureCheckedProvider`, which ticks the Home checklist.
 
+- plan_rows.dart: `planRows` (ADR 0036), the Plan group above Preferences: Take-home pay, Needs, wants, savings (the split or Off), Accounts that count as savings (count); each opens `showPlanSetup` (`lib/features/plan/plan_setup_sheet.dart`). Hidden until settings have loaded. Hide balance masks the take-home figure and its spoken label.
+- categories_screen.dart (ADR 0036): a spending category's sheet has "Counts as" with `BucketPicker` (Need, Want, Savings; tap the picked one again for Not sorted) and a line saying what it means; add sends `bucket` only when picked, edit sends it only when changed.
 - preference_rows.dart: `preferenceRows(context, ref)`, the Preferences rows backed by Trace settings: Currency (a pick sheet; fixed with a reason once `currencyLocked`), Time zone (a pick sheet over the common IANA zones plus the saved one) and Week starts on (Monday, Sunday, Saturday); each saves with `PATCH /api/settings` through `settingsProvider`. Also Daily limit and Weekly limit rows (amount or "Not set") that open `SpendLimitSheet`; an empty field clears the limit (`null`), a typed one must be a positive amount.
 - spend_limit_sheet.dart: `showSpendLimitSheet`, `SpendLimitSheet`: the big amount field (`HeroAmountField`), Save or Remove limit on a `ProgressButton`, server errors shown inline. Saving refreshes Home and the weekly review.
 
@@ -64,6 +66,7 @@ Purpose: Profile (route `/settings`, opened by the avatar at the end of every ta
 - Navigate here with `context.push('/settings')`, never `go` (it would drop the tabs).
 
 ## Last changed
+ADR 0036 (Plan group, bucket on the category sheet);
 Resend cooldown on Verify your email (60 s or Retry-After countdown, kept per email in prefs);
 Email verification (Verify your email row with Resend email);
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032);
