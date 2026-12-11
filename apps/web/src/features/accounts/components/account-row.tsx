@@ -5,7 +5,7 @@ import { GripVertical } from "lucide-react";
 import type { DragEvent } from "react";
 import { usePendingWrites } from "@/hooks/use-pending-writes";
 import { cn } from "@/lib/utils";
-import { AccountIcon } from "./account-icon";
+import { AccountIcon } from "@/components/brand/account-icon";
 import { AccountRowMenu, type RowActions } from "./account-row-menu";
 import type { CreditLine } from "@trace/shared/accounts";
 import { CardUsageBar } from "./card-usage-bar";

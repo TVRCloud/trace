@@ -1,37 +1,51 @@
-import type { AccountFormValues, FormErrors } from "@trace/shared/account-form";
-import { type Account, CARD_NETWORKS, CARD_NETWORK_LABELS } from "@trace/shared/accounts";
+import type { FormErrors } from "@trace/shared/account-form";
+import { type Account, CARD_NETWORKS, CARD_NETWORK_LABELS, type CardNetwork } from "@trace/shared/accounts";
 import { amountInputValue } from "@trace/shared/money";
+import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { useRef } from "react";
 import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
+import { type AccountFormState, shareQuestion } from "../utils/bank-fields";
 import { FormField } from "./form-field";
+import { ShareLimitField } from "./share-limit-field";
 
 type Props = {
-  values: AccountFormValues;
+  values: AccountFormState;
   errors: FormErrors;
-  set: <K extends keyof AccountFormValues>(key: K, value: AccountFormValues[K]) => void;
-  /** The person's other live credit cards: the ones this card could share its limit with. */
-  shareable: Account[];
+  set: <K extends keyof AccountFormState>(key: K, value: AccountFormState[K]) => void;
+  /** Every account the person has: the cards this one may share a limit with come from it. */
+  accounts: readonly Account[];
+  /** The card being edited, null for a new one. */
+  selfId: string | null;
 };
 
 const digitsOnly = (text: string, max: number) => text.replace(/\D/g, "").slice(0, max);
 
 /** Credit card details (old sheet's "Card" group): network, name on card, last 4, limit, bill and due day. */
-export function CardFields({ values, errors, set, shareable }: Props) {
-  const sharing = values.shareLimitWith !== "";
-  const partner = shareable.find((c) => c.id === values.shareLimitWith);
+export function CardFields({ values, errors, set, accounts, selfId }: Props) {
+  const question = shareQuestion(values, accounts, selfId);
+  const sharing = values.sharesLimit && values.shareLimitWith !== "";
+  const partner = question.partners.find((c) => c.id === values.shareLimitWith);
   // What the person typed for a limit of the card's own, so going back to "its own limit" restores it.
-  const ownLimit = useRef(sharing ? "" : values.creditLimit);
+  const ownLimit = useRef(values.creditLimit);
   const choose = (id: string) => {
     if (!sharing) ownLimit.current = values.creditLimit;
     set("shareLimitWith", id);
-    const target = shareable.find((c) => c.id === id);
+    const target = question.partners.find((c) => c.id === id);
     // Joining a limit shows that limit; going back brings the card's own back.
     if (target?.card?.creditLimit) set("creditLimit", amountInputValue(target.card.creditLimit));
     if (!id) {
-      set("creditLimit", ownLimit.current);
+      // Back to a limit of its own: what it had before joining, else (a saved pair) the shared line's limit.
+      set("creditLimit", ownLimit.current || values.creditLimit);
       set("billTogether", false);
     }
+  };
+  // A no goes back to the card's own limit; a yes with one card to pick picks it.
+  const answer = (yes: boolean) => {
+    set("sharesLimit", yes);
+    if (!yes) {
+      if (values.shareLimitWith) choose("");
+    } else if (question.partners.length === 1) choose(question.partners[0]!.id);
   };
   // One bill with the other card: start from the bill and due day that card has.
   const chooseBill = (together: boolean) => {
@@ -45,26 +59,33 @@ export function CardFields({ values, errors, set, shareable }: Props) {
   return (
     <fieldset className="flex flex-col gap-4">
       <legend className="mb-2 text-subhead">Card</legend>
-      <div role="radiogroup" aria-label="Network" className="flex flex-wrap gap-2">
+      {/* Radix radio group: one tab stop, arrow keys and Home/End move and choose; a click on the chosen one clears it. */}
+      <RadioGroupPrimitive.Root
+        aria-label="Network"
+        orientation="horizontal"
+        value={values.network ?? ""}
+        onValueChange={(next) => set("network", next as CardNetwork)}
+        className="flex flex-wrap gap-2"
+      >
         {CARD_NETWORKS.map((network) => {
           const selected = values.network === network;
           return (
-            <button
+            <RadioGroupPrimitive.Item
               key={network}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => set("network", selected ? null : network)}
+              value={network}
+              onClick={() => {
+                if (selected) set("network", null);
+              }}
               className={cn(
                 "h-9 rounded-full px-4 text-footnote font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40",
                 selected ? "bg-primary text-primary-foreground" : "bg-card2 text-ink hover:bg-line2",
               )}
             >
               {CARD_NETWORK_LABELS[network]}
-            </button>
+            </RadioGroupPrimitive.Item>
           );
         })}
-      </div>
+      </RadioGroupPrimitive.Root>
       <FormField
         id="account-card-name"
         label="Name on card"
@@ -85,35 +106,20 @@ export function CardFields({ values, errors, set, shareable }: Props) {
         error={errors.lastFour}
         hint="Matches bank messages to this card."
       />
-      {shareable.length ? (
-        <div data-field="shareLimitWith" className="flex flex-col gap-1.5">
-          <label htmlFor="account-card-share" className="text-footnote text-ink2">
-            Credit limit
-          </label>
-          <NativeSelect
-            id="account-card-share"
-            value={values.shareLimitWith}
-            onChange={(e) => choose(e.target.value)}
-            aria-invalid={!!errors.shareLimitWith}
-            aria-describedby={errors.shareLimitWith ? "account-card-share-error" : undefined}
-          >
-            <option value="">This card has its own limit</option>
-            {shareable.map((c) => (
-              <option key={c.id} value={c.id}>
-                Same limit as {c.name}
-              </option>
-            ))}
-          </NativeSelect>
-          {errors.shareLimitWith ? (
-            <p id="account-card-share-error" role="alert" className="text-footnote text-expense">
-              {errors.shareLimitWith}
-            </p>
-          ) : null}
-        </div>
+      {question.show ? (
+        <ShareLimitField
+          shares={values.sharesLimit}
+          partnerId={values.shareLimitWith}
+          partners={question.partners}
+          bankHint={question.bankHint}
+          error={errors.shareLimitWith}
+          onAnswer={answer}
+          onChoose={choose}
+        />
       ) : null}
       <FormField
         id="account-card-limit"
-        label={sharing ? "Shared credit limit" : shareable.length ? "Limit of this card" : "Credit limit"}
+        label={sharing ? "Shared credit limit" : question.show ? "Limit of this card" : "Credit limit"}
         inputMode="decimal"
         prefix="₹"
         placeholder="150000"

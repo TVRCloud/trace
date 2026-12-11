@@ -3,7 +3,7 @@ import { ACCOUNT_TYPE_LABELS, type Account } from "@trace/shared/accounts";
 import { cardFaces } from "@trace/ui-tokens";
 import { Nfc } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ACCOUNT_ICONS } from "./account-icon";
+import { ACCOUNT_ICONS } from "@/components/brand/account-icon";
 
 type Face = Pick<Account, "name" | "type" | "color" | "balance" | "card" | "matchDigits">;
 

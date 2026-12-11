@@ -116,7 +116,7 @@ export function TransactionForm({
         <AmountField type={values.type} value={values.amount} onChange={(v) => set("amount", v)} error={errors.amount} autoFocus={!transaction} />
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {values.type === "transfer" ? null : (
-            <TransactionAccountSelect label="Account" accounts={live} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
+            <TransactionAccountSelect label="Account" className="bg-card" accounts={accounts.data ?? []} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
           )}
           <div className={values.type === "transfer" ? "sm:col-span-2" : undefined}>
             <label htmlFor="tx-date" className="text-footnote text-ink2">
@@ -130,7 +130,7 @@ export function TransactionForm({
               onChange={(e) => set("date", e.target.value)}
               aria-invalid={!!errors.date}
               aria-describedby={errors.date ? "tx-date-error" : undefined}
-              className="bg-card"
+              className="h-14 bg-card"
             />
             {errors.date ? <p id="tx-date-error" role="alert" className="mt-1 text-footnote text-expense">{errors.date}</p> : null}
           </div>
@@ -153,7 +153,7 @@ export function TransactionForm({
 
       {values.type === "transfer" ? (
         <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
-          <TransactionAccountSelect label="From" accounts={live} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
+          <TransactionAccountSelect label="From" accounts={accounts.data ?? []} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
           <Button
             type="button"
             variant="secondary"
@@ -164,7 +164,7 @@ export function TransactionForm({
           >
             <ArrowLeftRight />
           </Button>
-          <TransactionAccountSelect label="To" accounts={live.filter((a) => a.id !== accountId)} value={values.toAccountId} onChange={(v) => set("toAccountId", v)} error={errors.toAccountId} />
+          <TransactionAccountSelect label="To" accounts={accounts.data ?? []} exclude={accountId} value={values.toAccountId} onChange={(v) => set("toAccountId", v)} error={errors.toAccountId} />
         </div>
       ) : (
         <CategoryGrid categories={kindCategories} value={values.categoryId} onChange={(v) => set("categoryId", v)} error={errors.categoryId} status={categories} />

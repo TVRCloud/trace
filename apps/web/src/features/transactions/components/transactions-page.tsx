@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AccountPicker } from "@/components/pickers/account-picker";
 import { NativeSelect } from "@/components/ui/native-select";
 import { usePendingWrites } from "@/hooks/use-pending-writes";
 import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
@@ -136,14 +137,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
               </button>
             ))}
           </div>
-          <NativeSelect aria-label="Account" value={accountId} onChange={(e) => setAccountId(e.target.value)} variant="pill">
-            <option value="">All accounts</option>
-            {(accounts.data ?? []).map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <AccountPicker label="Account" variant="pill" anyLabel="All accounts" accounts={accounts.data ?? []} value={accountId} onChange={setAccountId} />
           <NativeSelect aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} variant="pill">
             <option value="">Category</option>
             {(categories.data ?? []).filter((c) => c.archivedAt === null).map((c) => (

@@ -150,7 +150,7 @@ export function RecurringForm({
 
       {values.type === "transfer" ? (
         <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
-          <RecurringAccountSelect id="rc-from" label="From" accounts={live} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
+          <RecurringAccountSelect id="rc-from" label="From" accounts={accounts.data ?? []} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
           <Button
             type="button"
             variant="secondary"
@@ -161,11 +161,11 @@ export function RecurringForm({
           >
             <ArrowLeftRight />
           </Button>
-          <RecurringAccountSelect id="rc-to" label="To" accounts={live.filter((a) => a.id !== accountId)} value={values.toAccountId} onChange={(v) => set("toAccountId", v)} error={errors.toAccountId} />
+          <RecurringAccountSelect id="rc-to" label="To" accounts={accounts.data ?? []} exclude={accountId} value={values.toAccountId} onChange={(v) => set("toAccountId", v)} error={errors.toAccountId} />
         </div>
       ) : (
         <>
-          <RecurringAccountSelect id="rc-account" label="Account" accounts={live} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
+          <RecurringAccountSelect id="rc-account" label="Account" accounts={accounts.data ?? []} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
           <RecurringCategoryPicker categories={kindCategories} value={values.categoryId} onChange={(v) => set("categoryId", v)} error={errors.categoryId} status={categories} />
         </>
       )}

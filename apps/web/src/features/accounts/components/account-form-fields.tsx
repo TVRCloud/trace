@@ -1,21 +1,29 @@
-import type { AccountFormValues, FormErrors } from "@trace/shared/account-form";
+import type { FormErrors } from "@trace/shared/account-form";
 import { ACCOUNT_NAME_MAX, ACCOUNT_TYPE_LABELS, type Account } from "@trace/shared/accounts";
+import type { InstitutionId } from "@trace/shared/institutions";
+import { type AccountFormState, bankOf, hasBank } from "../utils/bank-fields";
+import { BankField } from "./bank-field";
 import { CardFields } from "./card-fields";
 import { ColorPicker } from "./color-picker";
 import { FormField } from "./form-field";
 import { TypePicker } from "./type-picker";
 
 type Props = {
-  values: AccountFormValues;
+  values: AccountFormState;
   errors: FormErrors;
-  set: <K extends keyof AccountFormValues>(key: K, value: AccountFormValues[K]) => void;
+  set: <K extends keyof AccountFormState>(key: K, value: AccountFormState[K]) => void;
+  /** A new name, which also guesses the bank until one is picked. */
+  rename: (name: string) => void;
+  pickBank: (institution: InstitutionId | null) => void;
   editing: boolean;
-  /** Other live credit cards, for "same limit as". */
-  shareable?: Account[];
+  /** Every account the person has: the cards this one may share a limit with come from it. */
+  accounts: readonly Account[];
+  /** The account being edited, null for a new one. */
+  selfId: string | null;
 };
 
 /** The account form's fields, in the old sheet's order. Each sits in a `data-field` box so errors can focus it. */
-export function AccountFormFields({ values, errors, set, editing, shareable = [] }: Props) {
+export function AccountFormFields({ values, errors, set, rename, pickBank, editing, accounts, selfId }: Props) {
   const isCard = values.type === "credit_card";
   return (
     <div className="flex flex-col gap-6">
@@ -28,7 +36,7 @@ export function AccountFormFields({ values, errors, set, editing, shareable = []
           placeholder={isCard ? "HDFC Regalia" : "SBI savings"}
           maxLength={ACCOUNT_NAME_MAX}
           value={values.name}
-          onChange={(e) => set("name", e.target.value)}
+          onChange={(e) => rename(e.target.value)}
           error={errors.name}
           autoFocus={!editing}
         />
@@ -43,6 +51,8 @@ export function AccountFormFields({ values, errors, set, editing, shareable = []
       ) : (
         <TypePicker value={values.type} onChange={(type) => set("type", type)} />
       )}
+
+      {hasBank(values.type) ? <BankField bank={bankOf(values, accounts.find((a) => a.id === selfId))} picked={values.institutionPicked} type={values.type} error={errors.institution} onPick={pickBank} /> : null}
 
       <ColorPicker value={values.color} onChange={(color) => set("color", color)} />
 
@@ -66,7 +76,7 @@ export function AccountFormFields({ values, errors, set, editing, shareable = []
 
       {isCard ? (
         <div data-field="lastFour">
-          <CardFields values={values} errors={errors} set={set} shareable={shareable} />
+          <CardFields values={values} errors={errors} set={set} accounts={accounts} selfId={selfId} />
         </div>
       ) : (
         <div data-field="matchDigits">

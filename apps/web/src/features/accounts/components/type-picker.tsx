@@ -1,6 +1,6 @@
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS, type AccountType } from "@trace/shared/accounts";
 import { cn } from "@/lib/utils";
-import { ACCOUNT_ICONS } from "./account-icon";
+import { ACCOUNT_ICONS } from "@/components/brand/account-icon";
 
 /** Type tiles (old sheet): three across, two on narrow windows. Fixed once the account exists. */
 export function TypePicker({ value, onChange }: { value: AccountType; onChange: (type: AccountType) => void }) {

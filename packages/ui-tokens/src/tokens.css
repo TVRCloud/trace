@@ -9,6 +9,9 @@
   --t-ink3: #5E5E64;
   --t-line: #11111329;
   --t-line2: #E4E4E1;
+  --t-field-border: #7E7E84;
+  --t-field-focus: #9A4A12;
+  --t-field-error: #C0352A;
   --t-primary: #111113;
   --t-on-primary: #F4F4F2;
   --t-link: #9A4A12;
@@ -146,6 +149,9 @@
   --t-ink3: #909096;
   --t-line: #50505659;
   --t-line2: #242428;
+  --t-field-border: #77777D;
+  --t-field-focus: #F0A86A;
+  --t-field-error: #FF7B6E;
   --t-primary: #EEEDE8;
   --t-on-primary: #111113;
   --t-link: #F0A86A;

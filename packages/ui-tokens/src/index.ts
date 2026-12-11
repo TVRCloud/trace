@@ -17,9 +17,18 @@ export type ColorRoles = {
   ink: string;
   ink2: string;
   ink3: string;
-  /** Hairline borders (translucent) and solid dividers. */
+  /** Hairline borders (translucent) and solid dividers. Decoration only: never the edge of a control. */
   line: string;
   line2: string;
+  /**
+   * The outline of a form field (input, select, picker trigger, date). Holds 3:1 on bg, card and card2
+   * (WCAG 1.4.11 non-text contrast), so a field's edge reads without its fill.
+   */
+  fieldBorder: string;
+  /** A focused field's border and ring: the ember, the same colour as every focus ring. */
+  fieldFocus: string;
+  /** A field with an error: border and ring, always with the error text under it. */
+  fieldError: string;
   /** The primary fill (buttons, switches): monochrome, never a colour. */
   primary: string;
   onPrimary: string;
@@ -65,6 +74,9 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     ink3: "#5E5E64",
     line: "#11111329",
     line2: "#E4E4E1",
+    fieldBorder: "#7E7E84",
+    fieldFocus: "#9A4A12",
+    fieldError: "#C0352A",
     primary: "#111113",
     onPrimary: "#F4F4F2",
     link: "#9A4A12",
@@ -95,6 +107,9 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     ink3: "#909096",
     line: "#50505659",
     line2: "#242428",
+    fieldBorder: "#77777D",
+    fieldFocus: "#F0A86A",
+    fieldError: "#FF7B6E",
     primary: "#EEEDE8",
     onPrimary: "#111113",
     link: "#F0A86A",

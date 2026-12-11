@@ -77,6 +77,13 @@ describe("migration 0015 on existing accounts", () => {
       ["a6", "My RuPay card", "credit_card"],
       ["a7", "HDFC wallet", "wallet"],
       ["a8", "Cash", "cash"],
+      ["a9", "Taxis Wallet", "bank"],
+      ["b1", "HDFC-Card", "credit_card"],
+      ["b2", "American Express Gold", "credit_card"],
+      // One pre-existing line holding cards the guess would put in two banks: both go back to no bank.
+      ["m1", "HDFC Millennia", "credit_card"],
+      ["m2", "ICICI RuPay", "credit_card"],
+      ["m3", "Plain card", "credit_card"],
     ];
     const now = Date.now();
     for (const [id, name, type] of rows) {
@@ -84,11 +91,34 @@ describe("migration 0015 on existing accounts", () => {
         .bind(id, name, type, now, now)
         .run();
     }
+    // Every card on a line; m1, m2 and m3 share the line "mixed", b1 and a1 keep lines of their own.
+    const lines: [string, string][] = [["a1", "a1"], ["a3", "a3"], ["a5", "a5"], ["a6", "a6"], ["b1", "b1"], ["b2", "b2"], ["m1", "mixed"], ["m2", "mixed"], ["m3", "mixed"]];
+    for (const [account, line] of lines) {
+      await DB.prepare("insert or ignore into credit_lines (id, user_id, created_at, updated_at) values (?, 'old', ?, ?)").bind(line, now, now).run();
+      await DB.prepare("insert into account_cards (account_id, user_id, credit_line_id, updated_at) values (?, 'old', ?, ?)").bind(account, line, now).run();
+    }
 
     await apply(migrations.filter((f) => f >= "0015"));
 
     const got = (await DB.prepare("select id, institution, updated_at from accounts where user_id = 'old' order by id").all()).results;
-    expect(got.map((r) => r.institution)).toEqual(["hdfc", "icici", "sbi", "axis", "amex", null, null, null]);
+    expect(Object.fromEntries(got.map((r) => [r.id, r.institution]))).toEqual({
+      a1: "hdfc",
+      a2: "icici",
+      a3: "sbi",
+      a4: "axis",
+      a5: "amex",
+      a6: null,
+      a7: null,
+      a8: null,
+      // Whole words only: "Taxis" is not Axis.
+      a9: null,
+      b1: "hdfc",
+      b2: "amex",
+      // A line that would hold two banks is cleared, so no shared line starts out mixed.
+      m1: null,
+      m2: null,
+      m3: null,
+    });
     // The backfill is not an edit: open forms on another device do not see a conflict.
     expect(got.every((r) => r.updated_at === now)).toBe(true);
   });

@@ -7,6 +7,7 @@ import { formatMoney, parseAmount } from "@trace/shared/money";
 import { Check, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { InlineMessage } from "@/components/feedback/inline-message";
+import { AccountPicker } from "@/components/pickers/account-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -84,16 +85,10 @@ export function CaptureRow({ capture: c, categories }: { capture: Capture; categ
             </>
           ) : null}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={`account-${c.id}`} className="text-footnote text-ink2">
+            <label id={`account-${c.id}-label`} htmlFor={`account-${c.id}`} className="text-footnote text-ink2">
               Account
             </label>
-            <NativeSelect id={`account-${c.id}`} value={chosenAccount} onChange={(e) => setAccountId(e.target.value)}>
-              {live.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </NativeSelect>
+            <AccountPicker id={`account-${c.id}`} label="Account" labelId={`account-${c.id}-label`} accounts={accountsQ.data ?? []} value={chosenAccount} onChange={setAccountId} />
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`category-${c.id}`} className="text-footnote text-ink2">
