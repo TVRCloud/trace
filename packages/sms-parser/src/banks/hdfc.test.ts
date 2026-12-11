@@ -4,6 +4,22 @@ import { readsAll } from "../testing/read-all";
 describe("HDFC Bank parser", () => {
   readsAll({ sender: "VM-HDFCBK-S" }, [
     {
+      name: "card UPI spend (RuPay credit card on UPI): Txn, the card, a masked UPI id after At",
+      text: "Txn Rs.40.00\nOn HDFC Bank Card 5150\nAt *4417@ybl \nby UPI 604455501122\nOn 10-12\nNot You?\nCall 18002586161/SMS BLOCK CC 5150 to 7308080808",
+      want: { kind: "money", parserId: "hdfc", type: "expense", amountMinor: 4000, last4: "5150", instrument: "card", ref: "604455501122", merchant: undefined },
+      auto: true,
+    },
+    {
+      name: "card UPI spend with a part-masked shop UPI id",
+      text: "Txn Rs.252.00\nOn HDFC Bank Card 5150\nAt *mart@icici \nby UPI 604455503344\nOn 09-12\nNot You?\nCall 18002586161/SMS BLOCK CC 5150 to 7308080808",
+      want: { kind: "money", parserId: "hdfc", type: "expense", amountMinor: 25200, last4: "5150", merchant: undefined },
+    },
+    {
+      name: "card UPI spend with no payee (At NA) and a four-digit amount",
+      text: "Txn Rs.3630.00\nOn HDFC Bank Card 5150\nAt NA \nby UPI 604455505566\nOn 06-12\nNot You?\nCall 18002586161/SMS BLOCK CC 5150 to 7308080808",
+      want: { kind: "money", parserId: "hdfc", type: "expense", amountMinor: 363000, last4: "5150", merchant: undefined },
+    },
+    {
       name: "card spend: plain card digits and the shop after At",
       text: "Spent Rs.88.40 On HDFC Bank Card 5150 At ..PINE CORNER CAFE On 2026-10-03:07:52:19.Not You? To Block+Reissue Call 1800111222/SMS BLOCK CC 5150 to 7011122233",
       want: { parserId: "hdfc", type: "expense", amountMinor: 8840, last4: "5150", instrument: "card", merchant: "PINE CORNER CAFE" },

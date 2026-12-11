@@ -1,5 +1,6 @@
 package com.trace.app.capture
 
+import com.trace.smsparser.PARSER_VERSION
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,7 +21,7 @@ class CaptureParsingTest {
         val p = UploadPayload.item(row(), text, ZoneId.of("Asia/Kolkata")).getJSONObject("parse")
         assertEquals("money", p.getString("kind"))
         assertEquals("hdfc", p.getString("parserId"))
-        assertEquals(6, p.getInt("parserVersion"))
+        assertEquals(PARSER_VERSION, p.getInt("parserVersion"))
         assertEquals(9300, p.getLong("amount"))
         assertEquals("5150", p.getString("last4"))
         assertEquals("card", p.getString("instrument"))

@@ -3,7 +3,7 @@ package com.trace.smsparser
 // Shapes every capture parser returns. Mirrors packages/sms-parser/src/types.ts. Dates are epoch milliseconds, money
 // is in minor units (paise).
 
-const val PARSER_VERSION = 6
+const val PARSER_VERSION = 7
 const val CONFIDENCE_AUTO_CREATE = 0.8
 
 const val INCOME = "income"
