@@ -53,7 +53,16 @@ After a change: open the Design system screen in light and dark, then run
    `moneyStyle` / `displayMoney` for amounts (tabular figures, tighter tracking
    when large). Large display text: negative tracking, tight leading; small
    text: near zero tracking, looser leading.
-4. **Touch targets are at least `AppSizes.tapTarget` (44).**
+4. **Touch targets are at least `AppSizes.tapTarget` (44)**; a field or picker
+   trigger (account and bank pickers, filter pills, entry chips) at least
+   `AppSizes.fieldTarget` (48).
+4a. **Fields show their outline.** Every field and picker trigger draws
+   `fieldBorder` at rest (`#7E7E84` light, `#77777D` dark: at least 3:1 on `bg`,
+   `card` and `card2`, WCAG 1.4.11, `test/contrast_test.dart`), `ink` at 2px when
+   focused, `expense` on error. The theme's input decoration does this; custom
+   fields (the entry panel, the hero amount underline, inline review fields,
+   account pills, transfer ends) use the same token. Mirrors `fieldBorder` in
+   `packages/ui-tokens`.
 5. **Never rely on colour alone.** Direction, warning and status always carry
    an icon or text too (`AmountText` sign, `InlineMessage`, `StatusPill`).
 6. **Layouts survive 200% text.** Prefer `Wrap`, `Flexible`, `FittedBox`

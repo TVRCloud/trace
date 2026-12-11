@@ -16,6 +16,8 @@ export type RequestContext = {
   sessionId?: string;
   role?: string;
   startedAt: number;
+  /** The Worker's waitUntil for this request: work that may finish after the response is sent (mail). */
+  waitUntil?: (promise: Promise<unknown>) => void;
 };
 
 const storage = new AsyncLocalStorage<RequestContext>();
@@ -26,6 +28,15 @@ export function runWithContext<T>(ctx: RequestContext, fn: () => T): T {
 
 export function currentContext(): RequestContext | undefined {
   return storage.getStore();
+}
+
+/**
+ * Runs `promise` after the response when the Worker allows it (waitUntil), so a
+ * slow call such as sending mail never holds the request. Outside a request (tests,
+ * cron) the promise simply runs on. It must handle its own errors.
+ */
+export function runInBackground(promise: Promise<unknown>) {
+  storage.getStore()?.waitUntil?.(promise);
 }
 
 /** Records the admin's session and role for the permission checks that follow. */

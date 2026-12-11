@@ -1,0 +1,9 @@
+info:
+  name: errors
+  type: folder
+  seq: 5
+
+docs: |-
+  # captures errors
+
+  Run signed in. Each asserts status and `code`.

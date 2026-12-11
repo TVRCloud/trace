@@ -78,6 +78,20 @@ describe("hero day bars read against the hero surface", () => {
   }
 });
 
+// Field outlines are the edge of a control: 3:1 on every surface a field sits on (WCAG 1.4.11).
+describe("field borders read against every surface (3:1)", () => {
+  for (const theme of ["light", "dark"] as const) {
+    const c = colors[theme];
+    for (const role of ["fieldBorder", "fieldFocus", "fieldError"] as const) {
+      for (const surface of ["bg", "card", "card2"] as const) {
+        it(`${theme}: ${role} on ${surface}`, () => {
+          expect(contrast(c[role], c[surface])).toBeGreaterThanOrEqual(3);
+        });
+      }
+    }
+  }
+});
+
 describe("card faces keep white text readable", () => {
   const faces = { ...cardFaces.type, ...cardFaces.network };
   for (const [name, stops] of Object.entries(faces)) {

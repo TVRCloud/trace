@@ -411,10 +411,10 @@ class _BudgetTile extends StatelessWidget {
     final (statusIcon, status) = switch (b.level) {
       BudgetLevel.ok => (
         Icons.check_circle_outline_rounded,
-        '${b.percent}% used',
+        '${b.percentLabel} used',
       ),
-      BudgetLevel.near => (Icons.warning_amber_rounded, '${b.percent}% used'),
-      BudgetLevel.over => (Icons.error_outline_rounded, '${b.percent}% used'),
+      BudgetLevel.near => (Icons.warning_amber_rounded, '${b.percentLabel} used'),
+      BudgetLevel.over => (Icons.error_outline_rounded, '${b.percentLabel} used'),
       BudgetLevel.paused => (Icons.pause_circle_outline_rounded, 'Paused'),
     };
     final summary =

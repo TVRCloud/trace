@@ -12,7 +12,6 @@ import '../../core/api/recurring_api.dart';
 import '../../core/api/transactions_api.dart' show localDateOf;
 import '../../core/api/uuid.dart';
 import '../../core/categories.dart';
-import '../../core/labels.dart';
 import '../../core/money.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
@@ -626,31 +625,19 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                     GroupedSection(
                       dividerIndent: AppSpace.gutter,
                       children: [
-                        ListRow(
-                          title: _transfer ? 'From account' : 'Account',
-                          leading: RowIcon(
-                            account == null
-                                ? LucideIcons.wallet
-                                : accountIcon(account.type),
-                            color: RowColors.blue,
-                          ),
-                          value: account?.name ?? 'Choose',
-                          chevron: true,
+                        AccountFieldRow(
+                          key: const Key('recurring-account'),
+                          label: _transfer ? 'From account' : 'Account',
+                          account: account,
                           onTap: _busy || accounts.isEmpty
                               ? null
                               : () => _pickAccount(accounts, to: false),
                         ),
                         if (_transfer)
-                          ListRow(
-                            title: 'To account',
-                            leading: RowIcon(
-                              toAccount == null
-                                  ? LucideIcons.wallet
-                                  : accountIcon(toAccount.type),
-                              color: RowColors.teal,
-                            ),
-                            value: toAccount?.name ?? 'Choose',
-                            chevron: true,
+                          AccountFieldRow(
+                            key: const Key('recurring-to-account'),
+                            label: 'To account',
+                            account: toAccount,
                             onTap: _busy || accounts.length < 2
                                 ? null
                                 : () => _pickAccount(accounts, to: true),

@@ -1,9 +1,9 @@
-import { formatMoney } from "@trace/shared/money";
+import { balanceText, cardFigure, cardNote, signedMoney } from "@trace/shared/money-display";
 import { ACCOUNT_TYPE_LABELS, type Account } from "@trace/shared/accounts";
 import { cardFaces } from "@trace/ui-tokens";
 import { Nfc } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ACCOUNT_ICONS } from "./account-icon";
+import { ACCOUNT_ICONS } from "@/components/brand/account-icon";
 
 type Face = Pick<Account, "name" | "type" | "color" | "balance" | "card" | "matchDigits">;
 
@@ -29,7 +29,10 @@ export function CardFace({ account, className }: { account: Face; className?: st
   const last = account.card?.lastFour ?? (plastic ? account.matchDigits[0] : undefined);
   const title = account.type === "credit_card" && account.card?.nameOnCard ? account.card.nameOnCard : account.name || "New account";
   const Icon = ACCOUNT_ICONS[account.type];
-  const label = `${ACCOUNT_TYPE_LABELS[account.type]} ${account.name}${last ? ` ending ${last}` : ""}, ${formatMoney(account.balance)}`;
+  // A card shows what is owed as "₹22,601 owed" (never a minus, never "−₹0"); other accounts show their signed balance.
+  const figure = account.type === "credit_card" ? cardFigure(account.balance, { whole: true }) : null;
+  const note = figure ? cardNote(figure.state) : null;
+  const label = `${ACCOUNT_TYPE_LABELS[account.type]} ${account.name}${last ? ` ending ${last}` : ""}, ${balanceText(account, { whole: true })}`;
   return (
     <div
       role="img"
@@ -59,7 +62,10 @@ export function CardFace({ account, className }: { account: Face; className?: st
       <div className="mt-auto min-w-0" aria-hidden="true">
         <p className="truncate text-footnote text-white/80">{title}</p>
         <div className="flex items-end justify-between gap-2">
-          <p className="tabular truncate font-display text-title3">{formatMoney(account.balance)}</p>
+          <p className="flex min-w-0 items-baseline gap-1.5">
+            <span className="tabular truncate font-display text-title3">{figure ? figure.amount : signedMoney(account.balance, { whole: true })}</span>
+            {note ? <span className="shrink-0 text-caption text-white/80">{note}</span> : null}
+          </p>
           {account.type === "credit_card" && account.card?.network ? (
             <span className="shrink-0 text-caption font-semibold tracking-wide text-white/85">{networkMark(account.card.network)}</span>
           ) : null}

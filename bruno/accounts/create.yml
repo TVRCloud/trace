@@ -20,6 +20,7 @@ http:
         "type": "credit_card",
         "openingBalance": -250000,
         "color": "purple",
+        "institution": "hdfc",
         "card": {
           "network": "visa",
           "nameOnCard": "Test Person",
@@ -40,7 +41,7 @@ runtime:
       code: |-
         test("201 created with the card", function () {
           expect(res.status).to.equal(201);
-          expect(res.body).to.include({ id: bru.getVar("accountId"), name: "Bruno card", type: "credit_card", balance: -250000 });
+          expect(res.body).to.include({ id: bru.getVar("accountId"), name: "Bruno card", type: "credit_card", balance: -250000, institution: "hdfc" });
           expect(res.body.card).to.include({ lastFour: "4242", creditLimit: 15000000, billDay: 5, dueDay: 25 });
           expect(res.body.matchDigits).to.deep.equal([]);
         });
@@ -56,5 +57,7 @@ docs: |-
 
   `POST /api/accounts`. The app makes the `id` (UUID), so a retry can't
   duplicate. `openingBalance` is paise; a card you owe ₹2,500 on starts at
-  -250000. `card` is kept for credit cards only. Errors: 400
+  -250000. `institution` is the bank or provider: an id from
+  `packages/shared/src/institutions.ts` (`"hdfc"`), or null / left out when not
+  known. `card` is kept for credit cards only. Errors: 400
   `VALIDATION_ERROR` with `issues`, 409 `LIMIT_REACHED` at 100 accounts.

@@ -8,6 +8,7 @@ const row = {
   type: "credit_card" as const,
   openingBalance: -1_000,
   color: null,
+  institution: "hdfc" as const,
   icon: null,
   sortOrder: 0,
   archivedAt: null,
@@ -32,6 +33,7 @@ describe("toAccount", () => {
     );
     expect(account.balance).toBe(-1_200);
     expect(account.hasTransactions).toBe(true);
+    expect(account.institution).toBe("hdfc");
   });
 
   it("attaches the card and sorted digits that belong to it", () => {
@@ -78,6 +80,17 @@ describe("accountsFailure", () => {
     const { status, body } = accountsFailure("BAD_LINK");
     expect(status).toBe(400);
     expect(body).toMatchObject({ code: "VALIDATION_ERROR", issues: [{ path: "card.shareLimitWith" }] });
+  });
+
+  it("answers a card from another bank with 400 on the share field", () => {
+    expect(accountsFailure("BANK_MISMATCH")).toEqual({
+      status: 400,
+      body: {
+        code: "VALIDATION_ERROR",
+        message: "Cards share a limit only with a card from the same bank.",
+        issues: [{ path: "card.shareLimitWith", message: "Cards share a limit only with a card from the same bank." }],
+      },
+    });
   });
 
   it("keeps the other answers as they were", () => {

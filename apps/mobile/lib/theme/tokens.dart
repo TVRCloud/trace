@@ -36,6 +36,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.heroLine,
     required this.heroBar,
     required this.brand,
+    required this.fieldBorder,
   });
 
   final Color bg;
@@ -100,6 +101,12 @@ class AppColors extends ThemeExtension<AppColors> {
   /// buttons, chips or plain icons.
   final List<Color> brand;
 
+  /// The outline of every field and picker trigger (text fields, search, the entry panel, account and bank
+  /// triggers). WCAG 1.4.11: at least 3:1 against bg, card and card2 in both themes (`test/contrast_test.dart`), so a
+  /// field reads as a field on any surface. Focused fields draw [ink] at 2px, fields with an error [expense]. Mirrors
+  /// `packages/ui-tokens` (`fieldBorder`).
+  final Color fieldBorder;
+
   static const light = AppColors(
     bg: Color(0xFFF4F4F2),
     card: Color(0xFFFFFFFF),
@@ -130,6 +137,7 @@ class AppColors extends ThemeExtension<AppColors> {
     heroLine: Color(0x17111113),
     heroBar: Color(0xFF8E8E93),
     brand: [Color(0xFF2A2A2E), Color(0xFF4A3426), Color(0xFF7A4322)],
+    fieldBorder: Color(0xFF7E7E84),
   );
 
   static const dark = AppColors(
@@ -162,6 +170,7 @@ class AppColors extends ThemeExtension<AppColors> {
     heroLine: Color(0x14FFFFFF),
     heroBar: Color(0xFF6E6E74),
     brand: [Color(0xFF2A2A2E), Color(0xFF4A3426), Color(0xFF7A4322)],
+    fieldBorder: Color(0xFF77777D),
   );
 
   @override
@@ -195,6 +204,7 @@ class AppColors extends ThemeExtension<AppColors> {
     heroLine: heroLine,
     heroBar: heroBar,
     brand: brand,
+    fieldBorder: fieldBorder,
   );
 
   /// The roles as the hero card draws them: its own ink for text, the rest unchanged.
@@ -234,6 +244,7 @@ class AppColors extends ThemeExtension<AppColors> {
       heroLine: l(heroLine, other.heroLine),
       heroBar: l(heroBar, other.heroBar),
       brand: [for (var i = 0; i < brand.length; i++) l(brand[i], other.brand[i])],
+      fieldBorder: l(fieldBorder, other.fieldBorder),
     );
   }
 }
@@ -350,6 +361,9 @@ abstract final class CardArt {
 abstract final class AppSizes {
   /// Minimum touch target (Apple HIG / Material).
   static const double tapTarget = 44;
+
+  /// Minimum height of a field or picker trigger (account and bank pickers, the filter pills): Material's 48dp.
+  static const double fieldTarget = 48;
 
   /// Munshi's floating orb.
   static const double orb = 52;

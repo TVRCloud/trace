@@ -12,16 +12,16 @@ export const ACCOUNT_ICONS: Record<AccountType, LucideIcon> = {
   credit_card: CreditCard,
 };
 
-/** The round tinted icon at the start of an account row: white glyph on the account's colour. */
-export function AccountIcon({ account, className }: { account: Pick<Account, "type" | "color">; className?: string }) {
+/** The round tinted icon at the start of an account row: white glyph on the account's colour. `sm` sits in pickers. */
+export function AccountIcon({ account, size = "md", className }: { account: Pick<Account, "type" | "color">; size?: "md" | "sm"; className?: string }) {
   const Icon = ACCOUNT_ICONS[account.type];
   return (
     <span
       aria-hidden="true"
-      className={cn("grid size-10 shrink-0 place-items-center rounded-full text-white", className)}
+      className={cn("grid shrink-0 place-items-center rounded-full text-white", size === "md" ? "size-10" : "size-8", className)}
       style={{ backgroundColor: `var(--t-row-${accountColor(account)})` }}
     >
-      <Icon className="size-5" strokeWidth={2.2} />
+      <Icon className={size === "md" ? "size-5" : "size-4"} strokeWidth={2.2} />
     </span>
   );
 }

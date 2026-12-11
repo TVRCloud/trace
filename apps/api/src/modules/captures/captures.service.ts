@@ -1,12 +1,14 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { accountCards, accountMatchDigits, accounts, captureFormats, captures, categories, categoryRules, transactions } from "@trace/db";
-import { type Capture, type CaptureItem, type CaptureReason, type SyncResult, captureDecision } from "@trace/shared/captures";
+import { captureFormats, captures, transactions } from "@trace/db";
+import { type Capture, type CaptureItem, type CaptureReason, type RereadItem, type RereadResult, type SyncResult } from "@trace/shared/captures";
 import { newId } from "@trace/shared/id";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
+import { GUARD_MISSED, isGuardMissed } from "../../lib/saves";
 import { log } from "../../lib/telemetry/log";
 import { FORMATS_PER_REQUEST, FORMAT_ROWS_MAX, formatId, sanitizeFormat, sanitizeSender } from "./capture-format";
-import { matchAccount, matchRule, uniqueByHash } from "./captures.utils";
+import { type Db, type DecisionContext, decide, decisionContext, decisionReads, mergeRead, parsedColumns, transactionRow } from "./capture-decision";
+import { isBetterRead, uniqueByHash } from "./captures.utils";
 
 // Capture ingest (ADR 0025): one batch from the phone, one D1 batch of reads
 // and one of writes. Each message becomes a transaction, waits in Review, or
@@ -31,43 +33,23 @@ export function toCapture(r: CaptureRow): Capture {
     reason: r.reason ?? null,
     accountId: r.accountId ?? null,
     transactionId: r.transactionId ?? null,
+    suggestedToAccountId: null,
   };
-}
-
-/** Everything ingest needs about you, in one round trip. */
-async function context(d1: D1Database, userId: string, hashes: string[], ids: string[]) {
-  const db = createDb(d1);
-  const [seenByHash, seenById, live, digits, cards, rules, cats] = await db.batch([
-    db.select().from(captures).where(and(eq(captures.userId, userId), inArray(captures.contentHash, hashes))),
-    db.select().from(captures).where(inArray(captures.id, ids)),
-    db
-      .select({ id: accounts.id, type: accounts.type })
-      .from(accounts)
-      .where(and(eq(accounts.userId, userId), isNull(accounts.deletedAt), isNull(accounts.archivedAt))),
-    db.select().from(accountMatchDigits).where(eq(accountMatchDigits.userId, userId)),
-    db.select({ accountId: accountCards.accountId, lastFour: accountCards.lastFour }).from(accountCards).where(eq(accountCards.userId, userId)),
-    db.select({ match: categoryRules.match, categoryId: categoryRules.categoryId }).from(categoryRules).where(eq(categoryRules.userId, userId)),
-    db
-      .select({ id: categories.id, kind: categories.kind, name: categories.name })
-      .from(categories)
-      .where(and(eq(categories.userId, userId), isNull(categories.deletedAt), isNull(categories.archivedAt))),
-  ]);
-  const withDigits = live.map((a) => ({
-    ...a,
-    digits: [...digits.filter((d) => d.accountId === a.id).map((d) => d.digits), ...cards.filter((c) => c.accountId === a.id && c.lastFour).map((c) => c.lastFour!)],
-  }));
-  const fallback = (kind: "expense" | "income") =>
-    cats.find((c) => c.kind === kind && c.name === (kind === "expense" ? "Other" : "Other income"))?.id ?? cats.find((c) => c.kind === kind)?.id ?? null;
-  return { seenByHash, seenById, accounts: withDigits, rules, fallback, cashAccounts: live.filter((a) => a.type === "cash") };
 }
 
 export async function syncCaptures(d1: D1Database, userId: string, items: CaptureItem[]): Promise<SyncResult[]> {
   const unique = uniqueByHash(items);
-  const ctx = await context(d1, userId, unique.map((i) => i.contentHash), items.map((i) => i.id));
-  const byHash = new Map(ctx.seenByHash.map((c) => [c.contentHash, c]));
-  const byId = new Map(ctx.seenById.filter((c) => c.userId === userId).map((c) => [c.id, c]));
+  const db = createDb(d1);
+  const [seenByHash, seenById, ...rows] = await db.batch([
+    db.select().from(captures).where(and(eq(captures.userId, userId), inArray(captures.contentHash, unique.map((i) => i.contentHash)))),
+    db.select().from(captures).where(inArray(captures.id, items.map((i) => i.id))),
+    ...decisionReads(db, userId),
+  ]);
+  const ctx = decisionContext(rows);
+  const byHash = new Map(seenByHash.map((c) => [c.contentHash, c]));
+  const byId = new Map(seenById.filter((c) => c.userId === userId).map((c) => [c.id, c]));
   // An id that already belongs to someone else is refused, never reused.
-  const foreign = new Set(ctx.seenById.filter((c) => c.userId !== userId).map((c) => c.id));
+  const foreign = new Set(seenById.filter((c) => c.userId !== userId).map((c) => c.id));
   const results = new Map<string, SyncResult>();
   const unmatched: { item: CaptureItem; reason: CaptureReason }[] = [];
   const captureRows: (typeof captures.$inferInsert)[] = [];
@@ -90,31 +72,9 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
       continue;
     }
     const p = item.parse;
-    const decision = captureDecision(p);
-    const accountId = matchAccount(ctx.accounts, p.last4);
-    // A cash withdrawal moves money to your one cash account (old ingest).
-    const cash = p.atm && p.type === "expense" && ctx.cashAccounts.length === 1 && ctx.cashAccounts[0]!.id !== accountId ? ctx.cashAccounts[0]!.id : null;
-    const categoryId = cash || !p.type ? null : (matchRule(ctx.rules, p.merchant) ?? ctx.fallback(p.type));
-    const create = decision.create && !!accountId && (!!cash || !!categoryId);
-    const reason = decision.reason ?? (accountId ? "low_confidence" : "no_matching_account");
-    const transactionId = create ? newId() : null;
-    if (create && transactionId && accountId && p.type && p.amount) {
-      txRows.push({
-        id: transactionId,
-        userId,
-        type: cash ? "transfer" : p.type,
-        amount: p.amount,
-        accountId,
-        toAccountId: cash,
-        categoryId,
-        occurredAt: p.occurredAt ?? item.receivedAt,
-        localDate: item.localDate,
-        payee: p.merchant,
-        source: item.channel,
-        reviewStatus: "unreviewed",
-        captureId: item.id,
-      });
-    }
+    const d = decide(ctx, p);
+    const transactionId = d.create ? newId() : null;
+    if (transactionId) txRows.push(transactionRow(userId, transactionId, item, p, d));
     captureRows.push({
       id: item.id,
       userId,
@@ -124,38 +84,101 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
       contentHash: item.contentHash,
       receivedAt: item.receivedAt,
       localDate: item.localDate,
-      parserId: p.parserId,
-      parserVersion: p.parserVersion,
-      confidence: p.confidence,
-      type: p.type,
-      amount: p.amount,
-      currency: p.currency,
-      last4: p.last4,
-      instrument: p.instrument,
-      merchant: p.merchant,
-      ref: p.ref,
-      bankName: p.bankName,
-      balance: p.balance,
-      reason: create ? null : reason,
-      accountId,
+      ...parsedColumns(p, p.parserVersion),
+      reason: d.create ? null : d.reason,
+      accountId: d.accountId,
       transactionId,
-      status: create ? "resolved" : "pending",
+      status: d.create ? "resolved" : "pending",
     });
-    if (!create) unmatched.push({ item, reason });
-    results.set(item.id, { id: item.id, outcome: create ? "created" : "queued", reason: create ? null : reason, transactionId });
+    if (!d.create) unmatched.push({ item, reason: d.reason });
+    results.set(item.id, { id: item.id, outcome: d.create ? "created" : "queued", reason: d.create ? null : d.reason, transactionId });
   }
 
-  const db = createDb(d1);
   const writes = [
     // No "on conflict do nothing": a clash (two syncs racing) fails the whole
     // batch, which D1 runs as one transaction, and the phone simply retries.
-    ...(captureRows.length ? [db.insert(captures).values(captureRows)] : []),
+    // One insert per capture: a multi-row insert of 50 captures would pass D1's 100 bound values per statement.
+    ...captureRows.map((c) => db.insert(captures).values(c)),
     ...txRows.map((t) => db.insert(transactions).values(t)),
   ];
   const [first, ...rest] = writes;
   if (first) await db.batch([first, ...rest]);
   await recordFormats(d1, unmatched);
   return items.map((i) => results.get(i.id)!);
+}
+
+/** How many times a re-read plans again when a capture changed between its read and its write. */
+const REREAD_TRIES = 3;
+
+/**
+ * A newer parser's reads of captures waiting in Review (ADR 0027 amendment). Each read that is newer and
+ * better than the stored one replaces the parsed columns and goes through the same decision as sync: it
+ * makes the transaction, or the capture keeps waiting with the new reason. Anything else (not yours, not
+ * found, no longer waiting, same or older parser, not a better read) is skipped and nothing changes. One
+ * D1 batch of reads and one of writes.
+ */
+export async function rereadCaptures(d1: D1Database, userId: string, items: RereadItem[]): Promise<RereadResult[]> {
+  const db = createDb(d1);
+  const ids = items.map((i) => i.captureId);
+  // Scoped by user: another person's capture is simply not found, so it is skipped like a missing one.
+  const owned = () => db.select().from(captures).where(and(eq(captures.userId, userId), inArray(captures.id, ids)));
+  const [stored, ...rows] = await db.batch([owned(), ...decisionReads(db, userId)]);
+  const ctx = decisionContext(rows);
+  let current = stored;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const results = await applyRereads(db, userId, ctx, items, current);
+      const count = (o: RereadResult["outcome"]) => results.filter((r) => r.outcome === o).length;
+      log("info", "capture.reread", { items: items.length, created: count("created"), queued: count("queued"), skipped: count("skipped") }, { anonymous: true });
+      return results;
+    } catch (error) {
+      // A capture changed after the read (resolved, discarded or re-read on another request): the batch
+      // stopped at its guard and wrote nothing. Read the captures again and plan from what is there now.
+      if (!isGuardMissed(error) || attempt >= REREAD_TRIES) throw error;
+      current = await owned();
+    }
+  }
+}
+
+async function applyRereads(db: Db, userId: string, ctx: DecisionContext, items: RereadItem[], stored: CaptureRow[]): Promise<RereadResult[]> {
+  const byId = new Map(stored.map((c) => [c.id, c]));
+  const results: RereadResult[] = items.map((i) => ({ captureId: i.captureId, outcome: "skipped", reason: null, transactionId: null }));
+  const writes: unknown[] = [];
+  /** Where each queued capture's guarded update sits in the batch, to learn whether it applied. */
+  const queuedAt = new Map<number, number>();
+  const now = Date.now();
+  items.forEach((item, index) => {
+    const row = byId.get(item.captureId);
+    if (!row || row.status !== "pending" || row.parserVersion >= item.parserVersion || !isBetterRead(row, item.parse)) return;
+    // A field the new read did not find keeps the stored value, so the decision (account match too) sees both.
+    const p = mergeRead(row, item.parse);
+    const d = decide(ctx, p);
+    // Still waiting and not yet re-read by this version or a newer one (a retry, or another request).
+    const guard = and(eq(captures.id, row.id), eq(captures.userId, userId), eq(captures.status, "pending"), lt(captures.parserVersion, item.parserVersion));
+    const columns = { ...parsedColumns(p, item.parserVersion), accountId: d.accountId, updatedAt: now };
+    if (d.create) {
+      const transactionId = newId();
+      // The capture's UPDATE holds the check; GUARD_MISSED fails the whole batch when it matched nothing, so the
+      // transaction is never made for a capture resolved or discarded since the read.
+      writes.push(
+        db.update(captures).set({ ...columns, reason: null, transactionId, status: "resolved" }).where(guard),
+        db.run(GUARD_MISSED),
+        db.insert(transactions).values(transactionRow(userId, transactionId, row, p, d)),
+      );
+      results[index] = { captureId: item.captureId, outcome: "created", reason: null, transactionId };
+    } else {
+      queuedAt.set(index, writes.length);
+      writes.push(db.update(captures).set({ ...columns, reason: d.reason }).where(guard).returning({ id: captures.id }));
+      results[index] = { captureId: item.captureId, outcome: "queued", reason: d.reason, transactionId: null };
+    }
+  });
+  if (!writes.length) return results;
+  const done = (await db.batch(writes as unknown as Parameters<typeof db.batch>[0])) as readonly unknown[];
+  // A queued update that matched nothing changed since the read: nothing was written for it.
+  for (const [index, at] of queuedAt) {
+    if (!(done[at] as unknown[]).length) results[index] = { captureId: items[index]!.captureId, outcome: "skipped", reason: null, transactionId: null };
+  }
+  return results;
 }
 
 /**

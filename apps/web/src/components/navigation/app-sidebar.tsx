@@ -66,7 +66,7 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              onClick={openNewEntry}
+              onClick={() => openNewEntry()}
               tooltip="New entry"
               className="h-10 justify-center rounded-full bg-primary text-subhead text-primary-foreground hover:bg-primary/88 hover:text-primary-foreground active:bg-primary/80 active:text-primary-foreground"
             >

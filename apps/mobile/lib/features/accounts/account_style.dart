@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/account_identity.dart';
 import '../../core/api/accounts_api.dart';
 import '../../core/api/models.dart';
 import '../../core/category_style.dart' show rowColorOf;
@@ -31,27 +32,14 @@ String accountColorName(String? stored) {
   return stored[0].toUpperCase() + stored.substring(1);
 }
 
-/// Row icon and detail glow when the account has none of its own: the same
-/// families as its card (`AppGradients.account`), so a bank is graphite, not
-/// blue.
-Color accountTypeColor(String type) => switch (type) {
-  'credit_card' || 'credit' => RowColors.purple,
-  'cash' => RowColors.green,
-  'wallet' => RowColors.amber,
-  'savings' => RowColors.teal,
-  'investment' => RowColors.yellow,
-  _ => RowColors.graphite,
-};
-
-Color accountRowColor(Account a) =>
-    accountColorOf(a.color) ?? accountTypeColor(a.type);
-
 IconData accountRowIcon(Account a) => accountIcon(a.type);
 
-/// The kind in words, with the last digits when known: "Credit card ending 4242", "Cash".
+/// The kind in words, with the bank and the last digits when known: "HDFC credit card ending 4242", "Cash".
 String accountSubtitle(Account a) {
   final last = a.lastFour;
-  final base = accountTypeLabel(a.type);
+  final bank = accountInstitution(a)?.short;
+  final kind = accountTypeLabel(a.type);
+  final base = bank == null ? kind : '$bank ${kind.toLowerCase()}';
   return last == null ? base : '$base ending ${last.padLeft(4)}';
 }
 

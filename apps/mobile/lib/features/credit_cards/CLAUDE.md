@@ -24,10 +24,13 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 - Hide balance applies (`balanceHiddenProvider`): amounts show as dots and the spoken labels say "amount hidden".
 - Amber is for icons and fills only; text that carries a state uses the pills, which keep 4.5:1 contrast.
 
+- Every card figure goes through `cardFigure` (`lib/core/money_display.dart`): a plain amount with "owed" or "in credit", "₹0" when settled, never a minus. The tile uses whole rupees, the detail paise. Percent labels come from `lib/core/percent.dart` (`usedLabel`: "<1%" for a little, rounded down under the limit and up over it, never clamped: 112% over the limit reads 112%); only rings and bars clamp (`barFill`, `CreditSummary.used`).
+
 ## Tests
 - `test/credit_cards_test.dart` (the figures and due dates, the provider, list states, hidden balances, empty, detail, no due day, missing card, 1x and 2x text in both themes), `test/plan_test.dart` (the Credit cards tile).
 - `docs/qa-matrix.md` rows 101 and 114.
 
 ## Last changed
+Card figures and percent labels (`cardFigure`, "<1%", over-limit labels not clamped; the detail says "In credit" for a card paid beyond its bill);
 States audit (`AsyncView` on the list and the detail: no skeleton flash when the accounts reload; Back to cards on a missing card);
 Trace conversion: dues and limits from the card accounts; statements and rewards removed.

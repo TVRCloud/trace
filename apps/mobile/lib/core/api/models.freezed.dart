@@ -3754,7 +3754,7 @@ as String?,
 /// @nodoc
 mixin _$Account {
 
- String get id; String get name; String get type; int get openingBalance; int get balance; String? get color; int get sortOrder; int? get archivedAt; int get createdAt; int get updatedAt; bool get hasTransactions; CardDetails? get card; List<String> get matchDigits;
+ String get id; String get name; String get type; int get openingBalance; int get balance; String? get color; int get sortOrder; int? get archivedAt; int get createdAt; int get updatedAt; bool get hasTransactions; CardDetails? get card; List<String> get matchDigits; String? get institution;
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3768,20 +3768,20 @@ $AccountCopyWith<Account> get copyWith => _$AccountCopyWithImpl<Account>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Account;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.openingBalance, _this.openingBalance) || other.openingBalance == _this.openingBalance)&&(identical(other.balance, _this.balance) || other.balance == _this.balance)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.hasTransactions, _this.hasTransactions) || other.hasTransactions == _this.hasTransactions)&&(identical(other.card, _this.card) || other.card == _this.card)&&const DeepCollectionEquality().equals(other.matchDigits, _this.matchDigits));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.openingBalance, _this.openingBalance) || other.openingBalance == _this.openingBalance)&&(identical(other.balance, _this.balance) || other.balance == _this.balance)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.hasTransactions, _this.hasTransactions) || other.hasTransactions == _this.hasTransactions)&&(identical(other.card, _this.card) || other.card == _this.card)&&const DeepCollectionEquality().equals(other.matchDigits, _this.matchDigits)&&(identical(other.institution, _this.institution) || other.institution == _this.institution));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Account;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.openingBalance,_this.balance,_this.color,_this.sortOrder,_this.archivedAt,_this.createdAt,_this.updatedAt,_this.hasTransactions,_this.card,const DeepCollectionEquality().hash(_this.matchDigits));
+  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.openingBalance,_this.balance,_this.color,_this.sortOrder,_this.archivedAt,_this.createdAt,_this.updatedAt,_this.hasTransactions,_this.card,const DeepCollectionEquality().hash(_this.matchDigits),_this.institution);
 }
 
 @override
 String toString() {
   final _this = this as Account;
-  return 'Account(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, openingBalance: ${_this.openingBalance}, balance: ${_this.balance}, color: ${_this.color}, sortOrder: ${_this.sortOrder}, archivedAt: ${_this.archivedAt}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, hasTransactions: ${_this.hasTransactions}, card: ${_this.card}, matchDigits: ${_this.matchDigits})';
+  return 'Account(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, openingBalance: ${_this.openingBalance}, balance: ${_this.balance}, color: ${_this.color}, sortOrder: ${_this.sortOrder}, archivedAt: ${_this.archivedAt}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, hasTransactions: ${_this.hasTransactions}, card: ${_this.card}, matchDigits: ${_this.matchDigits}, institution: ${_this.institution})';
 }
 
 
@@ -3792,7 +3792,7 @@ abstract mixin class $AccountCopyWith<$Res>  {
   factory $AccountCopyWith(Account value, $Res Function(Account) _then) = _$AccountCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String type, int openingBalance, int balance, String? color, int sortOrder, int? archivedAt, int createdAt, int updatedAt, bool hasTransactions, CardDetails? card, List<String> matchDigits
+ String id, String name, String type, int openingBalance, int balance, String? color, int sortOrder, int? archivedAt, int createdAt, int updatedAt, bool hasTransactions, CardDetails? card, List<String> matchDigits, String? institution
 });
 
 
@@ -3809,7 +3809,7 @@ class _$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? openingBalance = null,Object? balance = null,Object? color = freezed,Object? sortOrder = null,Object? archivedAt = freezed,Object? createdAt = null,Object? updatedAt = null,Object? hasTransactions = null,Object? card = freezed,Object? matchDigits = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? openingBalance = null,Object? balance = null,Object? color = freezed,Object? sortOrder = null,Object? archivedAt = freezed,Object? createdAt = null,Object? updatedAt = null,Object? hasTransactions = null,Object? card = freezed,Object? matchDigits = null,Object? institution = freezed,}) {
   return _then(Account(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -3824,7 +3824,8 @@ as int,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cas
 as int,hasTransactions: null == hasTransactions ? _self.hasTransactions : hasTransactions // ignore: cast_nullable_to_non_nullable
 as bool,card: freezed == card ? _self.card : card // ignore: cast_nullable_to_non_nullable
 as CardDetails?,matchDigits: null == matchDigits ? _self.matchDigits : matchDigits // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,institution: freezed == institution ? _self.institution : institution // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 /// Create a copy of Account
@@ -3921,10 +3922,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits,  String? institution)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits);case _:
+return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits,_that.institution);case _:
   return orElse();
 
 }
@@ -3942,10 +3943,10 @@ return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balanc
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits,  String? institution)  $default,) {final _that = this;
 switch (_that) {
 case _Account():
-return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits);case _:
+return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits,_that.institution);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3962,10 +3963,10 @@ return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balanc
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String type,  int openingBalance,  int balance,  String? color,  int sortOrder,  int? archivedAt,  int createdAt,  int updatedAt,  bool hasTransactions,  CardDetails? card,  List<String> matchDigits,  String? institution)?  $default,) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits);case _:
+return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balance,_that.color,_that.sortOrder,_that.archivedAt,_that.createdAt,_that.updatedAt,_that.hasTransactions,_that.card,_that.matchDigits,_that.institution);case _:
   return null;
 
 }
@@ -3977,7 +3978,7 @@ return $default(_that.id,_that.name,_that.type,_that.openingBalance,_that.balanc
 @JsonSerializable()
 
 class _Account implements Account {
-  const _Account({required this.id, required this.name, required this.type, this.openingBalance = 0, this.balance = 0, this.color, this.sortOrder = 0, this.archivedAt, this.createdAt = 0, this.updatedAt = 0, this.hasTransactions = false, this.card,  List<String> matchDigits = const <String>[]}): _matchDigits = matchDigits;
+  const _Account({required this.id, required this.name, required this.type, this.openingBalance = 0, this.balance = 0, this.color, this.sortOrder = 0, this.archivedAt, this.createdAt = 0, this.updatedAt = 0, this.hasTransactions = false, this.card,  List<String> matchDigits = const <String>[], this.institution}): _matchDigits = matchDigits;
   factory _Account.fromJson(Map<String, dynamic> json) => _$AccountFromJson(json);
 
 @override final  String id;
@@ -3999,6 +4000,7 @@ class _Account implements Account {
   return EqualUnmodifiableListView(_matchDigits);
 }
 
+@override final  String? institution;
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
@@ -4013,18 +4015,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.openingBalance, openingBalance) || other.openingBalance == openingBalance)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.color, color) || other.color == color)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.hasTransactions, hasTransactions) || other.hasTransactions == hasTransactions)&&(identical(other.card, card) || other.card == card)&&const DeepCollectionEquality().equals(other.matchDigits, _matchDigits));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.openingBalance, openingBalance) || other.openingBalance == openingBalance)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.color, color) || other.color == color)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.hasTransactions, hasTransactions) || other.hasTransactions == hasTransactions)&&(identical(other.card, card) || other.card == card)&&const DeepCollectionEquality().equals(other.matchDigits, _matchDigits)&&(identical(other.institution, institution) || other.institution == institution));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,type,openingBalance,balance,color,sortOrder,archivedAt,createdAt,updatedAt,hasTransactions,card,const DeepCollectionEquality().hash(_matchDigits));
+    return Object.hash(runtimeType,id,name,type,openingBalance,balance,color,sortOrder,archivedAt,createdAt,updatedAt,hasTransactions,card,const DeepCollectionEquality().hash(_matchDigits),institution);
 }
 
 @override
 String toString() {
-    return 'Account(id: $id, name: $name, type: $type, openingBalance: $openingBalance, balance: $balance, color: $color, sortOrder: $sortOrder, archivedAt: $archivedAt, createdAt: $createdAt, updatedAt: $updatedAt, hasTransactions: $hasTransactions, card: $card, matchDigits: $matchDigits)';
+    return 'Account(id: $id, name: $name, type: $type, openingBalance: $openingBalance, balance: $balance, color: $color, sortOrder: $sortOrder, archivedAt: $archivedAt, createdAt: $createdAt, updatedAt: $updatedAt, hasTransactions: $hasTransactions, card: $card, matchDigits: $matchDigits, institution: $institution)';
 }
 
 
@@ -4035,7 +4037,7 @@ abstract mixin class _$AccountCopyWith<$Res> implements $AccountCopyWith<$Res> {
   factory _$AccountCopyWith(_Account value, $Res Function(_Account) _then) = __$AccountCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String type, int openingBalance, int balance, String? color, int sortOrder, int? archivedAt, int createdAt, int updatedAt, bool hasTransactions, CardDetails? card, List<String> matchDigits
+ String id, String name, String type, int openingBalance, int balance, String? color, int sortOrder, int? archivedAt, int createdAt, int updatedAt, bool hasTransactions, CardDetails? card, List<String> matchDigits, String? institution
 });
 
 
@@ -4052,7 +4054,7 @@ class __$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? openingBalance = null,Object? balance = null,Object? color = freezed,Object? sortOrder = null,Object? archivedAt = freezed,Object? createdAt = null,Object? updatedAt = null,Object? hasTransactions = null,Object? card = freezed,Object? matchDigits = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? openingBalance = null,Object? balance = null,Object? color = freezed,Object? sortOrder = null,Object? archivedAt = freezed,Object? createdAt = null,Object? updatedAt = null,Object? hasTransactions = null,Object? card = freezed,Object? matchDigits = null,Object? institution = freezed,}) {
   return _then(_Account(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -4067,7 +4069,8 @@ as int,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cas
 as int,hasTransactions: null == hasTransactions ? _self.hasTransactions : hasTransactions // ignore: cast_nullable_to_non_nullable
 as bool,card: freezed == card ? _self.card : card // ignore: cast_nullable_to_non_nullable
 as CardDetails?,matchDigits: null == matchDigits ? _self._matchDigits : matchDigits // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,institution: freezed == institution ? _self.institution : institution // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

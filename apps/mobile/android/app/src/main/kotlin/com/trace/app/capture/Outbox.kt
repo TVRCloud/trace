@@ -96,6 +96,8 @@ interface OutboxStore {
     /** Empties the unmatched log: text wiped, rows stay as plain status entries. */
     fun clearUnmatched(): Int
     fun wipeFailedTextBefore(before: Long): Int
+    /** Rows the server queued for Review that still hold their text and know their capture id, oldest first. */
+    fun keptForReview(): List<OutboxRow>
     fun deleteAll(): Int
 }
 
@@ -142,6 +144,12 @@ interface OutboxDao : OutboxStore {
 
     @Query("UPDATE outbox SET encryptedText = NULL WHERE status = 'failed' AND encryptedText IS NOT NULL AND createdAt < :before")
     override fun wipeFailedTextBefore(before: Long): Int
+
+    @Query(
+        "SELECT * FROM outbox WHERE status = 'acked' AND serverStatus = 'queued' AND captureId IS NOT NULL " +
+            "AND encryptedText IS NOT NULL ORDER BY receivedAt ASC, createdAt ASC",
+    )
+    override fun keptForReview(): List<OutboxRow>
 
     @Query("DELETE FROM outbox")
     override fun deleteAll(): Int

@@ -201,6 +201,25 @@ class OutboxRepository(
         )
     }
 
+    /** Messages waiting in Review whose text the phone still keeps: what a parser update can read again. */
+    fun keptForReview(): List<OutboxRow> = store.keptForReview()
+
+    /**
+     * The server's answer to a re-read with a newer parser (`POST /api/captures/reread`). The parser now reads the
+     * message, so it is no longer unmatched. created: booked, the text is wiped like any created upload. queued: still
+     * in Review with a new reason, the text stays. Attempts and the ack time are the upload's, left as they are.
+     */
+    fun markReread(row: OutboxRow, created: Boolean, reason: String?, transactionId: String?) = synchronized(lock) {
+        val current = store.get(row.id) ?: return
+        store.update(
+            if (created) {
+                current.copy(encryptedText = null, unmatched = false, serverStatus = "created", serverReason = reason, transactionId = transactionId)
+            } else {
+                current.copy(unmatched = false, serverReason = reason)
+            },
+        )
+    }
+
     fun markFailed(row: OutboxRow, httpCode: Int, errorCode: String?) = synchronized(lock) {
         val current = store.get(row.id) ?: return
         store.update(

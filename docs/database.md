@@ -27,11 +27,11 @@ Owned by Better Auth. We don't add product fields to them; user preferences live
 
 | Table | Fields |
 |---|---|
-| `user` | id, name, email (unique), email_verified, image, role (`user` or `admin`, default `user`; set only with `pnpm --filter @trace/api admin:grant`, ADR 0020), created_at, updated_at |
+| `user` | id, name, email (unique), email_verified (set by the emailed link; soft, never blocks sign-in; migration 0016 marked every account made before it verified, ADR 0034), image, role (`user` or `admin`, default `user`; set only with `pnpm --filter @trace/api admin:grant`, ADR 0020), created_at, updated_at |
 | `session` | id, user_id, token (unique), expires_at, ip_address, user_agent, created_at, updated_at |
 | `account` | id, user_id, account_id, provider_id, password (hash), access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, created_at, updated_at |
-| `verification` | id, identifier, value, expires_at, created_at, updated_at (email verification and password reset) |
-| `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates. The API's per-person write limits share it (`lib/rate-limit.ts`, keys `api:<bucket>:<user id>`, `last_request` holds when the one-minute window started) |
+| `verification` | id, identifier, value, expires_at, created_at, updated_at (password reset and other one-time tokens; a reset row's `value` is the user id; email verification links are signed tokens with no row). A deleted account's rows (`value` = its id, or `identifier` = its email) are removed with it |
+| `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates. The API's per-person write limits share it (`lib/rate-limit.ts`, keys `api:<bucket>:<user id>`, `last_request` holds when the one-minute window started), and so do the per-person mail caps (`lib/mail/deliver.ts`, keys `mail:<reset or verify>:<user id>`, 15-minute window) and the mail day cap (key `mail:day:<YYYY-MM-DD>` UTC, one counter for verify and reset mails; its `last_request` is the end of that day, so it survives pruning until the day is over). Better Auth deletes rows whose `last_request` is older than its longest rule window, now 1 hour (sign-up), so every other window here is at most 1 hour. Keys with a user id are deleted with the account (`forgetUser`) |
 
 Sign-up works the same from web and mobile: both call Better Auth's email and password endpoints. The Flutter app reads the session cookie from `Set-Cookie` and keeps it in encrypted native storage (ADR 0026).
 
@@ -60,6 +60,7 @@ Theme, language and other display choices stay on the device, not in the databas
 | type | text: `bank`, `cash`, `wallet`, `savings`, `investment`, `credit_card` | All six old types ([0024](adr/0024-accounts.md)). Fixed once created |
 | opening_balance | integer | Minor units, can be negative (owed). Balance shown = opening balance + transactions ([0005](adr/0005-derived-balances-and-local-date.md)); editable |
 | color | text, nullable | A `rowColors` token key (`ACCOUNT_COLORS`), never hex; empty uses the type's colour |
+| institution | text, nullable | The bank or provider: an id from `INSTITUTION_IDS` (`packages/shared/src/institutions.ts`, same list in the Android app), null when not known. No CHECK, so adding a bank needs no migration. A credit card shares a limit only with a card of the same institution; null on either side is allowed (ADR 0028 amendment). Migration 0015 adds it and fills it from the name for bank, savings and card accounts on the clearest hints (hdfc, icici, sbi, axis, kotak, idfc, indusind, amex or "american express", hsbc), matched as whole words (lower-cased, `- _ . , ( ) / &` read as spaces, so "HDFC-Card" is hdfc and "Taxis Wallet" is none), then clears the bank on every card of a credit line that would hold two banks, without touching `updated_at` |
 | icon | text, nullable | Unused for now: the icon follows the type |
 | sort_order | integer, default 0 | The person's order (drag to reorder) |
 | archived_at | integer ms, nullable | Hidden from pickers and net worth, kept in history |
@@ -206,6 +207,8 @@ Indexes: `(user_id, deleted_at, next_due)`; the cron's queue, a partial index on
 
 Unique: `(user_id, category_id, month)` for live rows. Checks: `amount > 0`, `month` is `YYYY-MM`.
 
+A budget repeats until it is deleted (ADR 0035): the first read of the person's current month (their time zone; never a past or future month) when it has no row at all (live or deleted) copies the live rows of the latest earlier month that has any row, as new rows (new ids), leaving out budgets whose category is deleted or archived. Deleted rows are how a month says "no budgets": a month whose budgets were all deleted is never filled again. No schema change.
+
 ### `app_config` (app controls, ADR 0020)
 
 Global settings an admin changes from the web app's Settings. The one table without `user_id`: it belongs to the app, not a user. A row exists only for a control that was changed; missing controls use the defaults in `@trace/shared` `APP_CONTROLS`.
@@ -244,7 +247,7 @@ See [features.md](features.md) for the phase each one belongs to. In short:
 
 ### `captures` (ADR 0025)
 
-A captured bank message's parsed fields; never the raw text, which stays on the phone. Unique `(user_id, content_hash)` drops duplicates. `status`: `pending` (waiting in Review, with a `reason`), `resolved` (a transaction exists: `transaction_id`), `discarded`. Columns: channel, sender, package_name, content_hash, received_at, local_date, parser_id, parser_version, confidence, type, amount (minor units), currency, last4, instrument, merchant, ref, bank_name, balance, reason, account_id (matched by digits), transaction_id, status, created_at, updated_at. Index `(user_id, status, received_at)`.
+A captured bank message's parsed fields; never the raw text, which stays on the phone. Unique `(user_id, content_hash)` drops duplicates. `status`: `pending` (waiting in Review, with a `reason`), `resolved` (a transaction exists: `transaction_id`), `discarded`. Columns: channel, sender, package_name, content_hash, received_at, local_date, parser_id, parser_version, confidence, type, amount (minor units), currency, last4, instrument, merchant, ref, bank_name, balance, reason, account_id (matched by digits), transaction_id, status, created_at, updated_at. Index `(user_id, status, received_at)`. A re-read (ADR 0027 amendment) may replace the parsed columns of a `pending` row with a newer parser's better read (`parser_version` then holds that version) and resolve it.
 
 ### `capture_formats` (ADR 0030)
 

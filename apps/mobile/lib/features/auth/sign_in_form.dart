@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api_error.dart';
 import '../../core/auth/session.dart';
 import '../../core/auth/auth_look.dart';
+import '../../core/legal.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../theme/tokens.dart';
@@ -85,6 +86,17 @@ class _SignInFormState extends ConsumerState<SignInForm> {
     }
   }
 
+  /// Password reset is a web page (the email link opens there too), so this only opens the browser.
+  Future<void> _forgotPassword() async {
+    Haptics.select();
+    final ok = await openInBrowser(forgotPasswordUri, launcher: ref.read(urlOpenerProvider));
+    if (!ok && mounted) {
+      setState(
+        () => _formError = "Couldn't open the browser. Go to ${forgotPasswordUri.host}/forgot-password to reset it.",
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = AuthLookScope.of(context) == AuthLook.dark;
@@ -136,6 +148,22 @@ class _SignInFormState extends ConsumerState<SignInForm> {
                   autofillHints: const [AutofillHints.password],
                   textInputAction: TextInputAction.go,
                   onSubmitted: (_) => _submit(),
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: MergeSemantics(
+                    child: Semantics(
+                      hint: 'Opens the browser',
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(AppSizes.fieldTarget, AppSizes.fieldTarget),
+                          tapTargetSize: MaterialTapTargetSize.padded,
+                        ),
+                        onPressed: _busy ? null : _forgotPassword,
+                        child: const Text('Forgot password?'),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

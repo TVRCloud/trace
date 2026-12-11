@@ -40,6 +40,9 @@ class MemoryStore : OutboxStore {
         hit.forEach { rows[it.id] = it.copy(unmatched = false, encryptedText = null) }
         return hit.size
     }
+    override fun keptForReview() = rows.values
+        .filter { it.status == "acked" && it.serverStatus == "queued" && it.captureId != null && it.encryptedText != null }
+        .sortedWith(compareBy({ it.receivedAt }, { it.createdAt }))
     override fun deleteAll(): Int = rows.size.also { rows.clear() }
     override fun wipeFailedTextBefore(before: Long): Int {
         val hit = rows.values.filter { it.status == "failed" && it.encryptedText != null && it.createdAt < before }

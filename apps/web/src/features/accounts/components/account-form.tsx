@@ -1,5 +1,6 @@
-import { type AccountFormValues, accountFormFrom, emptyAccountForm } from "@trace/shared/account-form";
-import { type Account, type AccountType, shareableCards } from "@trace/shared/accounts";
+import { type AccountFormValues, cardStartOwed } from "@trace/shared/account-form";
+import type { Account, AccountType } from "@trace/shared/accounts";
+import type { InstitutionId } from "@trace/shared/institutions";
 import { parseAmount } from "@trace/shared/money";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -14,6 +15,7 @@ import { useReportDirty } from "@/hooks/use-report-dirty";
 import { accountsQuery } from "@/lib/accounts";
 import { readDraft } from "@/lib/drafts";
 import { useAccountSubmit } from "../hooks/use-account-submit";
+import { type AccountFormState, emptyFormState, formStateFrom, pickInstitution, renameAccount, toFormState, toFormValues } from "../utils/bank-fields";
 import { AccountFormFields } from "./account-form-fields";
 import { CardFace } from "./card-face";
 
@@ -75,20 +77,32 @@ function AccountFormBody({
   const all = useQuery(accountsQuery).data ?? [];
   const formRef = useRef<HTMLFormElement>(null);
   // Taken once: the accounts can change under an open form (another is archived), which must not look like an edit.
-  const [initial] = useState(() => (account ? accountFormFrom(account, all) : emptyAccountForm(state.mode === "create" ? state.type : "bank")));
+  const [initial] = useState(() => (account ? formStateFrom(account, all) : emptyFormState(state.mode === "create" ? state.type : "bank")));
   // A fix from the pending list opens with what was queued; otherwise a draft kept from a reload, if any.
   const draftKey = `account.${account?.id ?? "new"}`;
-  const [restored] = useState(() => state.draft ?? readDraft<AccountFormValues>(draftKey));
-  const [values, setValues] = useState<AccountFormValues>(restored ?? initial);
+  const [restored] = useState(() => {
+    const saved = state.draft ?? readDraft<AccountFormValues>(draftKey);
+    return saved ? toFormState(saved, account) : null;
+  });
+  const [values, setValues] = useState<AccountFormState>(restored ?? initial);
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   const draft = useFormDraft(draftKey, values, dirty);
   const [showDraft, setShowDraft] = useState(!state.draft && !!restored);
   const s = useAccountSubmit({ account, all, values, setValues, createId: state.createId, outboxKey: state.outboxKey, onClose });
   useFocusFirstError(formRef, s.attempt);
 
-  const set = <K extends keyof AccountFormValues>(key: K, value: AccountFormValues[K]) => {
+  const set = <K extends keyof AccountFormState>(key: K, value: AccountFormState[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
     s.setErrors((e) => ({ ...e, [key]: undefined }));
+  };
+  // The name guesses the bank until one is picked; a new bank drops a partner card of another bank.
+  const rename = (name: string) => {
+    setValues((v) => renameAccount(v, name, all, account?.id ?? null));
+    s.setErrors((e) => ({ ...e, name: undefined, institution: undefined, shareLimitWith: undefined }));
+  };
+  const pickBank = (institution: InstitutionId | null) => {
+    setValues((v) => pickInstitution(v, institution, all, account?.id ?? null));
+    s.setErrors((e) => ({ ...e, institution: undefined, shareLimitWith: undefined }));
   };
 
   // Tell the frame while there are unsaved edits; a saved form is not "unsaved" while it closes.
@@ -101,8 +115,10 @@ function AccountFormBody({
     card: values.type === "credit_card" ? { network: values.network, nameOnCard: values.nameOnCard || null, lastFour: values.lastFour || null, creditLimit: null, billDay: null, dueDay: null, creditLineId: "", billTogether: false } : null,
     matchDigits: values.matchDigits.split(/[\s,]+/).filter((d) => d.length === 4),
     balance: (() => {
-      const typed = parseAmount(values.balance) ?? 0;
-      return values.type === "credit_card" ? -typed : typed;
+      if (values.type !== "credit_card") return parseAmount(values.balance) ?? 0;
+      // What the card will owe, also when typed as available credit (0 until it can be worked out).
+      const start = cardStartOwed(toFormValues(values));
+      return "error" in start ? 0 : -start.owed;
     })(),
   };
 
@@ -128,7 +144,7 @@ function AccountFormBody({
           }}
         />
       ) : null}
-      <AccountFormFields values={values} errors={s.errors} set={set} editing={!!account} shareable={shareableCards(all, account?.id ?? null)} />
+      <AccountFormFields values={values} errors={s.errors} set={set} rename={rename} pickBank={pickBank} editing={!!account} accounts={all} selfId={account?.id ?? null} hasTransactions={account?.hasTransactions ?? false} />
 
       {account && !account.archivedAt ? (
         <div className="flex flex-col gap-2 border-t border-line2 pt-4">

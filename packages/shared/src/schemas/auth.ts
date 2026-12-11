@@ -7,6 +7,8 @@ import { z } from "zod";
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 128;
 export const NAME_MAX = 80;
+/** What the server stores at most (apps/api/src/lib/user-name.ts): above the form's NAME_MAX, so no form hits it. */
+export const NAME_SERVER_MAX = 100;
 
 const email = z.string().trim().min(1, "Enter your email.").email("Enter a valid email, like name@example.com.");
 
@@ -27,7 +29,23 @@ export const signUpSchema = z.object({
   message: "Choose something other than your email address.",
 });
 
+/** Forgot password: just the email the reset link goes to. */
+export const forgotPasswordSchema = z.object({ email });
+
+/** Reset password: the same length rules as sign-up, typed twice. */
+export const resetPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters.`)
+      .max(PASSWORD_MAX, `Use at most ${PASSWORD_MAX} characters.`),
+    confirm: z.string().min(1, "Type the new password again."),
+  })
+  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "The two passwords don't match." });
+
 export type SignInInput = z.infer<typeof signInSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 
 /** One line of the live password checklist. */

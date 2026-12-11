@@ -1,19 +1,20 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type AccountFormValues, type FormErrors, accountFormFrom, fieldForIssue, toCreateInput, toUpdateInput } from "@trace/shared/account-form";
+import { type FormErrors, fieldForIssue, toCreateInput, toUpdateInput } from "@trace/shared/account-form";
 import type { Account, CreateAccountInput, UpdateAccountInput } from "@trace/shared/accounts";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { accountsQuery } from "@/lib/accounts";
 import { ApiError, conflictCurrent, isStaleConflict } from "@/lib/api-error";
 import { QUEUED_MESSAGE, enqueue, removeEntry } from "@/lib/outbox";
+import { type AccountFormState, formStateFrom, shareLimitError, toFormValues } from "../utils/bank-fields";
 import { useSaveAccount } from "./use-save-account";
 
 type Options = {
   /** The account being edited, null for a new one. */
   account: Account | null;
   all: Account[];
-  values: AccountFormValues;
-  setValues: (values: AccountFormValues) => void;
+  values: AccountFormState;
+  setValues: (values: AccountFormState) => void;
   /** Reopened from the pending list: the queued create's id and entry key. */
   createId?: string;
   outboxKey?: string;
@@ -49,16 +50,19 @@ export function useAccountSubmit({ account, all, values, setValues, createId, ou
 
   async function submit(target = current) {
     setSaveError(null);
+    // A yes to "shares its limit" needs a card to share with (the API would take it as a limit of its own).
+    const shareError = shareLimitError(values, all, account?.id ?? null);
+    if (shareError) return showErrors({ shareLimitWith: shareError });
     try {
       if (target) {
-        const parsed = toUpdateInput(values, target, all);
+        const parsed = toUpdateInput(toFormValues(values), target, all);
         if (!parsed.ok) return showErrors(parsed.errors);
         if (parsed.input) {
           last.current = { kind: "update", input: parsed.input, base: target.updatedAt };
           await save.mutateAsync({ kind: "update", account: target, input: parsed.input, base: target.updatedAt });
         }
       } else {
-        const parsed = toCreateInput(values, createId ?? save.createId);
+        const parsed = toCreateInput(toFormValues(values), createId ?? save.createId);
         if (!parsed.ok) return showErrors(parsed.errors);
         last.current = { kind: "create", input: parsed.input };
         await save.mutateAsync({ kind: "create", input: parsed.input });
@@ -112,7 +116,7 @@ export function useAccountSubmit({ account, all, values, setValues, createId, ou
       const row = await latestRow();
       if (!row) return;
       setCurrent(row);
-      setValues(accountFormFrom(row, all));
+      setValues(formStateFrom(row, all));
       setSaveError(null);
     },
     keepMine: async () => {

@@ -1,0 +1,58 @@
+info:
+  name: Send a card bill payment
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/captures/sync"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [
+          {
+            "id": "{{captureId4}}",
+            "channel": "sms",
+            "sender": "VM-HDFCBK",
+            "packageName": null,
+            "contentHash": "{{captureHash4}}",
+            "receivedAt": 1795900000000,
+            "localDate": "2026-11-29",
+            "parse": {
+              "kind": "money", "parserId": "hdfc", "parserVersion": 7, "confidence": 0.95,
+              "type": "expense", "amount": 500000, "currency": "INR", "last4": "8765", "instrument": "card",
+              "merchant": null, "ref": null, "bankName": "HDFC Bank", "occurredAt": null,
+              "atm": false, "cardPayment": true, "balance": null
+            }
+          }
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("captureId4", require("crypto").randomUUID());
+        bru.setVar("captureHash4", require("crypto").randomBytes(32).toString("hex"));
+    - type: tests
+      code: |-
+        test("200 queued as a card payment", function () {
+          expect(res.body.results[0]).to.include({ outcome: "queued", reason: "card_payment" });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Send a card bill payment
+
+  "Payment of Rs 5,000 received towards your card XX8765": never booked by itself, it waits in Review with reason
+  `card_payment` until the person says which bank it was paid from.

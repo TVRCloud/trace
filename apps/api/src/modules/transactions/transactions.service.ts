@@ -175,10 +175,14 @@ function staleOrSame(row: Row, input: UpdateTransactionInput): Result<Transactio
   return alreadyApplied(input, current) ? { ok: true, value: current } : { ok: false, error: { kind: "CONFLICT", current } };
 }
 
+/** Both of a transaction's accounts still exist (not deleted): checked inside a restore's UPDATE. */
+const accountsLive = sql`exists (select 1 from ${accounts} where ${accounts.id} = ${transactions.accountId} and ${accounts.deletedAt} is null)
+  and (${transactions.toAccountId} is null or exists (select 1 from ${accounts} where ${accounts.id} = ${transactions.toAccountId} and ${accounts.deletedAt} is null))`;
+
 /**
  * Soft delete (Undo restores it). Both are safe to repeat (ADR 0032): deleting
  * a deleted row, or restoring a live one, returns it unchanged. Another
- * person's row is NOT_FOUND.
+ * person's row is NOT_FOUND, and so is a restore onto a deleted account.
  */
 export async function deleteTransaction(d1: D1Database, userId: string, id: string, restore = false): Promise<Result<Transaction>> {
   const current = await findRow(d1, userId, id, true);
@@ -187,9 +191,10 @@ export async function deleteTransaction(d1: D1Database, userId: string, id: stri
   const [row] = await createDb(d1)
     .update(transactions)
     .set({ deletedAt: restore ? null : Date.now(), updatedAt: Date.now() })
-    .where(and(eq(transactions.id, id), eq(transactions.userId, userId)))
+    .where(and(eq(transactions.id, id), eq(transactions.userId, userId), restore ? accountsLive : undefined))
     .returning();
-  return { ok: true, value: toTransaction(row!) };
+  // A restore whose account (or a transfer's other account) was deleted meanwhile: it can't come back (ADR 0024).
+  return row ? { ok: true, value: toTransaction(row) } : { ok: false, error: { kind: "NOT_FOUND" } };
 }
 
 export async function getTransaction(d1: D1Database, userId: string, id: string): Promise<Transaction | null> {

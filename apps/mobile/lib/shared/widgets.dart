@@ -738,12 +738,16 @@ class ListRow extends StatelessWidget {
     this.destructive = false,
     this.onTap,
     this.semanticsLabel,
+    this.tabularValue = false,
   });
 
   final String title;
   final Widget? leading;
   final String? subtitle;
   final String? value;
+
+  /// Draw [value] with tabular figures (money in a list, so the digits line up row to row).
+  final bool tabularValue;
   final Widget? trailing;
   final bool chevron;
   final bool warn;
@@ -776,7 +780,10 @@ class ListRow extends StatelessWidget {
                   value!,
                   maxLines: large ? null : 1,
                   overflow: large ? null : TextOverflow.ellipsis,
-                  style: t.bodyLarge?.copyWith(color: warn ? c.onWarningSurface : c.ink3),
+                  style: t.bodyLarge?.copyWith(
+                    color: warn ? c.onWarningSurface : c.ink3,
+                    fontFeatures: tabularValue ? const [FontFeature.tabularFigures()] : null,
+                  ),
                 ),
               ),
             ],
@@ -1140,7 +1147,9 @@ class InlineError extends StatelessWidget {
 }
 
 /// Tinted filter chip with a chevron, used to pick an account. Quiet by
-/// design: it filters the list, it is not the page's primary action.
+/// design: it filters the list, it is not the page's primary action. [detail]
+/// is a quieter second part after the label (an account's "HDFC · •• 4321").
+/// The pill draws 36 tall but takes taps over [AppSizes.fieldTarget].
 class AccountPill extends StatelessWidget {
   const AccountPill({
     super.key,
@@ -1148,48 +1157,76 @@ class AccountPill extends StatelessWidget {
     required this.onTap,
     this.icon = Icons.account_balance_wallet_outlined,
     this.semanticsHint,
+    this.detail,
+    this.semanticsLabel,
   });
   final String label;
   final VoidCallback? onTap;
   final IconData icon;
   final String? semanticsHint;
+  final String? detail;
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final t = Theme.of(context).textTheme;
     final fg = c.ink;
+    final labelStyle = t.labelLarge?.copyWith(color: fg, fontSize: 14, fontWeight: FontWeight.w600);
     return Semantics(
       button: true,
-      label: label,
+      label: semanticsLabel ?? label,
       hint: semanticsHint,
       excludeSemantics: true,
-      child: Pressable(
-        child: Material(
-          color: Color.alphaBlend(c.card2, c.bg),
-          shape: const StadiumBorder(),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 36),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpace.m, 6, AppSpace.s, 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, size: 16, color: c.ink2),
-                    const SizedBox(width: AppSpace.s),
-                    Flexible(
-                      child: Text(
-                        label,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelLarge
-                            ?.copyWith(color: fg, fontSize: 14, fontWeight: FontWeight.w600),
+      child: GestureDetector(
+        // The space around the pill up to 48 tall is part of its target.
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.fieldTarget),
+          child: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Pressable(
+              child: Material(
+                color: Color.alphaBlend(c.card2, c.bg),
+                // A picker trigger: the outline holds 3:1 on the page (WCAG 1.4.11).
+                shape: StadiumBorder(side: BorderSide(color: c.fieldBorder)),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: onTap,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 36),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(AppSpace.m, 6, AppSpace.s, 6),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, size: 16, color: c.ink2),
+                          const SizedBox(width: AppSpace.s),
+                          Flexible(
+                            child: Text.rich(
+                              TextSpan(
+                                text: label,
+                                children: [
+                                  if (detail != null)
+                                    TextSpan(
+                                      text: '  $detail',
+                                      style: t.bodySmall?.copyWith(color: c.ink2),
+                                    ),
+                                ],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: labelStyle,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpace.xs),
+                          Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: c.ink2),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: AppSpace.xs),
-                    Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: c.ink2),
-                  ],
+                  ),
                 ),
               ),
             ),

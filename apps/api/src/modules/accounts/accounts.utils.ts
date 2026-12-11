@@ -1,6 +1,6 @@
 import type { accountCards, accountMatchDigits, accounts, creditLines } from "@trace/db";
 import { type ApiErrorBody, ErrorCode } from "@trace/shared";
-import type { Account } from "@trace/shared/accounts";
+import { type Account, SHARE_LIMIT_BANK_MESSAGE } from "@trace/shared/accounts";
 import { CONFLICT_MESSAGE } from "../../lib/saves";
 import type { AccountsError } from "./accounts.service";
 
@@ -37,6 +37,7 @@ export function toAccount(
     openingBalance: row.openingBalance,
     balance: row.openingBalance + delta,
     color: row.color ?? null,
+    institution: row.institution ?? null,
     sortOrder: row.sortOrder,
     archivedAt: row.archivedAt ?? null,
     createdAt: row.createdAt,
@@ -63,6 +64,7 @@ export function toAccount(
 
 const MESSAGES: Record<AccountsError, { status: 400 | 404 | 409; code: string; message: string }> = {
   BAD_LINK: { status: 400, code: ErrorCode.VALIDATION_ERROR, message: "Pick one of your credit cards to share the limit with." },
+  BANK_MISMATCH: { status: 400, code: ErrorCode.VALIDATION_ERROR, message: SHARE_LIMIT_BANK_MESSAGE },
   NOT_FOUND: { status: 404, code: ErrorCode.NOT_FOUND, message: "That account doesn't exist or was deleted." },
   LIMIT: { status: 409, code: ErrorCode.LIMIT_REACHED, message: "You've reached 100 accounts. Archive or delete one to add another." },
   ID_TAKEN: { status: 409, code: ErrorCode.CONFLICT, message: "Something went wrong saving this account. Please try again." },
@@ -74,9 +76,10 @@ const MESSAGES: Record<AccountsError, { status: 400 | 404 | 409; code: string; m
   },
 };
 
-/** The status and body an accounts failure is answered with (ADR 0016). A bad share points at its field. */
+/** The status and body an accounts failure is answered with (ADR 0016). A bad share (no such card, another bank) points at its field. */
 export function accountsFailure(error: AccountsError) {
   const { status, code, message } = MESSAGES[error];
-  const body: ApiErrorBody = error === "BAD_LINK" ? { code, message, issues: [{ path: "card.shareLimitWith", message }] } : { code, message };
+  const onShareField = error === "BAD_LINK" || error === "BANK_MISMATCH";
+  const body: ApiErrorBody = onShareField ? { code, message, issues: [{ path: "card.shareLimitWith", message }] } : { code, message };
   return { status, body };
 }

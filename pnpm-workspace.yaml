@@ -10,6 +10,10 @@ overrides:
   # Security fixes for dev-only tools until upstream bumps them:
   # GHSA-67mh-4wv8-2f99 (esbuild <=0.24.2, via drizzle-kit's @esbuild-kit loader)
   'esbuild@<0.25.0': ^0.25.0
+  # minimatch and ws advisories, both only under @better-auth/expo's optional Expo peers (never run in the Worker):
+  # Dependabot cannot bump them because their parents pin older majors.
+  'minimatch@<11.0.10': ^11.0.10
+  'ws@<8.23.0': ^8.23.0
 
 # Packages allowed to run install scripts (pnpm blocks all others by default).
 allowBuilds:

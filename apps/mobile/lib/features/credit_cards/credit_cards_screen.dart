@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/accounts.dart';
 import '../../core/credit_cards.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../core/providers.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
@@ -107,19 +108,18 @@ class CardsHero extends StatelessWidget {
     final tone = due == 0 ? c.income : (soon ? c.amber : c.hero);
     final label = due == 0 ? 'Nothing owed right now' : 'Owed on your cards';
     final detail = next != null ? '${next.name}: ${dueLine(next).toLowerCase()}' : 'Paid up';
-    final percent = (summary.used * 100).round();
     final ring = ProgressRing(
       value: summary.used,
       color: utilTone(context, summary.used * 100),
       size: 76,
       stroke: 8,
-      semanticLabel: '$percent percent of your total limit used',
+      semanticLabel: '${summary.usedSpoken} of your total limit used',
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.2,
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            '$percent%',
+            summary.usedLabel,
             style: t.labelLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
@@ -156,7 +156,7 @@ class CardsHero extends StatelessWidget {
       radius: AppRadii.xl,
       padding: const EdgeInsets.all(AppSpace.l - 4),
       semanticLabel:
-          '$label, ${hidden ? 'hidden' : spokenPaise(due)}. $detail. $percent percent of limit used',
+          '$label, ${hidden ? 'hidden' : spokenPaise(due)}. $detail. ${summary.usedSpoken} of limit used',
       child: _big(context)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,9 +232,9 @@ class CardTile extends StatelessWidget {
   final VoidCallback onTap;
 
   String get _spoken {
-    final owed = hidden ? 'amount hidden' : '${spokenPaise(card.owed)} owed';
+    final owed = hidden ? 'amount hidden' : spokenCardFigure(card.account.balance, whole: true);
     final limit = card.creditLimit > 0
-        ? ', ${card.utilization.round()} percent of the limit used'
+        ? ', ${card.usedSpoken} of the limit used'
         : '';
     final last = card.lastFour == null ? '' : ' ending ${card.lastFour}';
     return '${card.name}$last, $owed, ${dueLine(card)}$limit';
@@ -275,11 +275,12 @@ class CardTile extends StatelessWidget {
       ],
     );
     final limitLine = card.creditLimit > 0
-        ? '${card.utilization.round()}% of ${_money(card.creditLimit, hidden)} used${card.shared ? ' across ${card.sharedWith.length + 1} cards' : ''} · ${_money(card.available, hidden)} available'
+        ? '${card.usedLabel} of ${_money(card.creditLimit, hidden)} used${card.shared ? ' across ${card.sharedWith.length + 1} cards' : ''} · ${_money(card.available, hidden)} available'
         : 'No credit limit set';
+    final figure = cardFigure(card.account.balance, whole: true);
     return Slab(
       onTap: onTap,
-            semanticLabel: _spoken,
+      semanticLabel: _spoken,
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -291,14 +292,14 @@ class CardTile extends StatelessWidget {
               spacing: AppSpace.m,
               runSpacing: AppSpace.s,
               children: [
-                Text(_money(card.owed, hidden), style: displayMoney(context, size: 26)),
-                Text('owed', style: t.bodySmall),
+                Text(hidden ? '••••' : figure.amount, style: displayMoney(context, size: 26)),
+                if (!hidden && figure.note != null) Text(figure.note!, style: t.bodySmall),
                 pill,
               ],
             ),
             if (card.creditLimit > 0) ...[
               const SizedBox(height: AppSpace.m),
-              GlowBar(value: (card.utilization / 100).clamp(0.0, 1.0), color: tone),
+              GlowBar(value: card.barFill, color: tone),
             ],
             const SizedBox(height: AppSpace.s),
             Text(limitLine, style: t.bodySmall),

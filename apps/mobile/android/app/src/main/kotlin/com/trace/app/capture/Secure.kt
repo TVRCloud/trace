@@ -155,7 +155,7 @@ class SecureCreds(context: Context) {
 }
 
 /** Non-secret capture settings (plain SharedPreferences). */
-class CaptureSettings(context: Context) {
+class CaptureSettings(context: Context) : RereadState {
     private val prefs = context.applicationContext.getSharedPreferences("capture_settings", Context.MODE_PRIVATE)
 
     var smsEnabled: Boolean
@@ -186,6 +186,19 @@ class CaptureSettings(context: Context) {
     var reconnectNeeded: Boolean
         get() = prefs.getBoolean("reconnect_needed", false)
         set(v) = prefs.edit().putBoolean("reconnect_needed", v).apply()
+
+    // The re-read after a parser update (RereadRunner): numbers only, never text.
+    override var rereadParserVersion: Int
+        get() = prefs.getInt("reread_parser_version", 0)
+        set(v) = prefs.edit().putInt("reread_parser_version", v).apply()
+
+    override var rereadAttempts: Int
+        get() = prefs.getInt("reread_attempts", 0)
+        set(v) = prefs.edit().putInt("reread_attempts", v).apply()
+
+    override var rereadNotBefore: Long
+        get() = prefs.getLong("reread_not_before", 0L)
+        set(v) = prefs.edit().putLong("reread_not_before", v).apply()
 
     /**
      * How many messages the on-device filter skipped, by reason. Counts

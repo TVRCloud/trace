@@ -54,6 +54,7 @@ src/
 │   ├── session-policy.ts  Session rules: timeouts, token stripping (+ test)
 │   ├── errors.ts       Error shape, apiError(), global 404/500 handlers (+ test)
 │   ├── db.ts           Drizzle on D1
+│   ├── mail/           Account email (ADR 0034): transport.ts (the only Gmail code), templates.ts, deliver.ts
 │   └── router.ts       createRouter(): one OpenAPIHono per module, shared 400 error shape
 ├── modules/<feature>/  One folder per feature
 │   ├── <feature>.routes.ts    Route definitions (zod-openapi) and handlers; thin
@@ -109,7 +110,7 @@ Only create a folder when something goes in it.
 - `routes/` holds TanStack Router file routes (`_auth`, `_app` pathless layouts; `routeTree.gen.ts` is generated and committed).
 - `app/router.ts` and `app/provider.tsx` wire the app. `main.tsx` mounts it, and `worker.ts` is the `app` Worker.
 - `lib/utils.ts` (`cn`) keeps its shadcn name so the shadcn CLI still works.
-- Routes: `/` (landing), `/sign-in`, `/sign-up` (`_auth`), and, signed in (`_app`): `/overview`, `/transactions`, `/accounts`, `/review`, `/plan`, `/settings`. `/app` redirects to `/overview`.
+- Routes: `/` (landing), `/sign-in`, `/sign-up`, `/forgot-password` (`_auth`), `/reset-password` and `/verify-email` (email links, open signed in or out), and, signed in (`_app`): `/overview`, `/transactions`, `/accounts`, `/review`, `/plan`, `/settings`. `/app` redirects to `/overview`.
 - Shell: `components/layout/app-shell.tsx` (sidebar from 1024 px, bottom tab bar under it), `page-header.tsx`, `components/navigation/` (nav items, sidebar, bottom tab bar, account menu).
 - Features today: `auth`, `landing`, `overview`, `transactions`, `accounts`, `review`, `plan`, `settings`, `entry` (most are placeholders until Phase 1).
 

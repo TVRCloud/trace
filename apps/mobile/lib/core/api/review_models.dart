@@ -41,6 +41,7 @@ class InboxCapture {
     this.reason,
     this.accountId,
     this.transactionId,
+    this.suggestedToAccountId,
   });
 
   factory InboxCapture.fromJson(Object? json) {
@@ -64,6 +65,8 @@ class InboxCapture {
       reason: _str(m['reason']),
       accountId: _str(m['accountId']),
       transactionId: _str(m['transactionId']),
+      // Optional: an older server leaves it out.
+      suggestedToAccountId: _str(m['suggestedToAccountId']),
     );
   }
 
@@ -92,6 +95,10 @@ class InboxCapture {
   /// The account the digits point at, when there is exactly one.
   final String? accountId;
   final String? transactionId;
+
+  /// For a card bill payment (reason `card_payment`): the one live credit card whose digits match the message, to
+  /// preselect as the card the bill paid. Null when none or several match.
+  final String? suggestedToAccountId;
 }
 
 /// A captured payment waiting for a look: the transaction Trace made, with the message it came from.

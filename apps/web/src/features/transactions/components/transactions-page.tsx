@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AccountPicker } from "@/components/pickers/account-picker";
 import { NativeSelect } from "@/components/ui/native-select";
 import { usePendingWrites } from "@/hooks/use-pending-writes";
 import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
@@ -80,7 +81,8 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
   const gate = useUnsavedGate(!!openId || !!fix);
   const open = (id: string | undefined) => {
     setFix(null);
-    void navigate({ search: (prev) => ({ ...prev, open: id }), replace: true });
+    // resetScroll: false, or the router scrolls the page to the top on every open and close (it treats ?open= as a new page).
+    void navigate({ search: (prev) => ({ ...prev, open: id }), replace: true, resetScroll: false });
   };
 
   // Load the next page when the end of the list comes into view.
@@ -109,6 +111,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
       <MasterDetail
         title="Edit transaction"
         description="Change anything; balances follow."
+        detailKey={fix?.key ?? openId}
         detail={openId || fix ? <TransactionDetail openId={openId} fix={fix} onClose={() => open(undefined)} onDirtyChange={gate.setUnsaved} /> : null}
         onClose={() => open(undefined)}
         gate={gate}
@@ -136,14 +139,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
               </button>
             ))}
           </div>
-          <NativeSelect aria-label="Account" value={accountId} onChange={(e) => setAccountId(e.target.value)} variant="pill">
-            <option value="">All accounts</option>
-            {(accounts.data ?? []).map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <AccountPicker label="Account" variant="pill" anyLabel="All accounts" accounts={accounts.data ?? []} value={accountId} onChange={setAccountId} />
           <NativeSelect aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} variant="pill">
             <option value="">Category</option>
             {(categories.data ?? []).filter((c) => c.archivedAt === null).map((c) => (
@@ -172,7 +168,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
               filtered ? (
                 <EmptyState icon={Search} title="No matches" body="Nothing fits this search and these filters." action={<Button variant="secondary" onClick={clear}>Clear filters</Button>} />
               ) : (
-                <EmptyState icon={ReceiptText} title={EMPTY[type] ?? EMPTY[""]!} body="Add what you spend and receive, and it shows here by day." action={<Button onClick={openNewEntry}>New entry</Button>} />
+                <EmptyState icon={ReceiptText} title={EMPTY[type] ?? EMPTY[""]!} body="Add what you spend and receive, and it shows here by day." action={<Button onClick={() => openNewEntry()}>New entry</Button>} />
               )
             ) : (
               <div className={cn("transition-opacity", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData || undefined}>

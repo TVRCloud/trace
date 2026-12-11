@@ -81,6 +81,7 @@ Rules:
 - Breakpoints are Tailwind's (`sm` 40rem, `md` 48rem, `lg` 64rem), used to change layout (one column to two), not to resize everything.
 - Check at 360, 768, 1024, 1440 and 1920–2560 px: no horizontal scroll, nothing clipped.
 - A grid that only sets columns at a breakpoint (`lg:grid-cols-…`) must also say `grid-cols-1`: without it the single column is as wide as its widest content and the page scrolls sideways on a phone.
+- **Scroll model (signed-in pages):** the page (the document) scrolls; nothing else does except the side panel and dialogs. The side panel (`DetailPanel`) is `sticky top-6`, a direct child of the page grid (a sticky element only sticks inside its parent, so never wrap it in a column div as tall as itself), sized by `useStickyFit` to what is left of the window so its end is always reachable, with `overflow-y-auto overscroll-contain` so scrolling it never moves the list behind. Its header (title, close, "Your edits will be lost") stays pinned while its content scrolls, and opening another item starts it at the top (`itemKey`). Dialogs and sheets scroll inside with `overscroll-contain`. A navigation that only changes a search param on the same page (`?open=`) passes `resetScroll: false`, or the router jumps the page to the top. Infinite lists observe the viewport (`IntersectionObserver` with no `root`), which is right because the page is the scroller.
 - A CSS variable works in `style` or a class, never in an SVG attribute: write `style={{ stroke: "var(--t-…)" }}`, not `stroke="var(--t-…)"` (the budget ring drew nothing because of it).
 
 **Mobile.**
@@ -229,7 +230,8 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
 - Plain, short and friendly; second person ("your money").
 - Say what the person gets or should do; no jargon ("session", "token", "API") in the UI.
 - Indian context:
-  - Show money as ₹ with Indian digit grouping (₹1,23,450): `Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })`, through one shared formatter: `formatMoney` in `@trace/shared/money` (`whole: true` for hero figures).
+  - Show money as ₹ with Indian digit grouping (₹1,23,450): `Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })`, through one shared formatter: `formatMoney` in `@trace/shared/money` (`whole: true` for hero figures). Negatives use the U+2212 minus ("−₹250"), never "−₹0"; don't add a sign by hand to a value that can be negative.
+  - A credit card's balance never shows a sign: `cardFigure` / `cardFigureText` in `@trace/shared/money-display` give "₹22,601 owed", "₹500 in credit" or "₹0". Other accounts use `signedMoney`. `packages/shared/src/money-golden.json` pins every case for web and Android.
   - Dates are day-first.
 - Errors don't blame: "That email and password don't match", not "Invalid credentials".
 

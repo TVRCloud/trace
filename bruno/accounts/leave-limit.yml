@@ -1,7 +1,7 @@
 info:
   name: Take a card off a shared limit
   type: http
-  seq: 5
+  seq: 6
 
 http:
   method: PATCH

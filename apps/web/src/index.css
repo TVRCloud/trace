@@ -51,6 +51,9 @@
   --color-ink3: var(--t-ink3);
   --color-line: var(--t-line);
   --color-line2: var(--t-line2);
+  --color-field: var(--t-field-border);
+  --color-field-focus: var(--t-field-focus);
+  --color-field-error: var(--t-field-error);
   --color-link: var(--t-link);
   --color-hero: var(--t-hero);
   --color-income: var(--t-income);
@@ -164,7 +167,7 @@
   --accent-foreground: var(--t-ink);
   --destructive: var(--t-expense);
   --border: var(--t-line);
-  --input: var(--t-line);
+  --input: var(--t-field-border);
   --ring: var(--t-link);
   --radius: var(--t-radius-sm);
   --sidebar: var(--t-card);

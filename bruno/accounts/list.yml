@@ -15,6 +15,7 @@ runtime:
         test("200 with accounts", function () {
           expect(res.status).to.equal(200);
           expect(res.body.accounts).to.be.an("array");
+          for (const a of res.body.accounts) expect(a).to.have.property("institution");
         });
 
 settings:
@@ -28,4 +29,5 @@ docs: |-
 
   `GET /api/accounts`: every account you have, archived ones included
   (`archivedAt` set), in your order, each with `balance` (paise) and
-  `hasTransactions`. Signed out: 401 `UNAUTHORIZED`.
+  `hasTransactions`, and `institution` (the bank's id, or null when not known).
+  Signed out: 401 `UNAUTHORIZED`.

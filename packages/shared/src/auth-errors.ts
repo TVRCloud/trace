@@ -31,6 +31,9 @@ export function authFormErrors<Field extends string>(
     case AuthErrorCode.PASSWORD_TOO_LONG:
       if (has("password")) fields["password" as Field] = body.message;
       return { fields };
+    case AuthErrorCode.INVALID_TOKEN:
+    case AuthErrorCode.TOKEN_EXPIRED:
+      return { fields, form: "This link has expired or was already used. Ask for a new one." };
     case ErrorCode.RATE_LIMITED:
       return { fields, form: "Too many attempts. Wait a few seconds and try again." };
     case ErrorCode.VALIDATION_ERROR:

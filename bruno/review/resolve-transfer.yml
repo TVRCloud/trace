@@ -1,0 +1,60 @@
+info:
+  name: Resolve a card bill payment as a transfer
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/review/captures/{{captureId4}}/resolve"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "transactionId": "{{transferTxId}}",
+        "type": "transfer",
+        "accountId": "{{reviewAccountId}}",
+        "toAccountId": "{{reviewCardId}}",
+        "categoryId": null,
+        "amount": 500000,
+        "payee": null,
+        "rememberDigits": false
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("transferTxId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("200: a confirmed transfer from the bank to the card", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.include({
+            id: bru.getVar("transferTxId"), type: "transfer", accountId: bru.getVar("reviewAccountId"),
+            toAccountId: bru.getVar("reviewCardId"), categoryId: null, source: "sms", reviewStatus: "confirmed",
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Resolve a card bill payment as a transfer
+
+  `type: "transfer"`: `accountId` is the bank it was paid from, `toAccountId` the credit card (yours, live, not
+  archived, a credit card, not the same account), no `categoryId` (absent or null). The paid-from account must not
+  be a credit card. Expense and income work as
+  before (`categoryId` required, no `toAccountId`). `rememberDigits` saves the message's digits on the card for a
+  transfer.
+
+  One write batch: the capture's update only matches while it still waits, then the transaction insert, so a double
+  tap or another device never makes two transactions. Errors: 400 `VALIDATION_ERROR` with `issues` (`accountId`,
+  `toAccountId`, `categoryId`, `amount`), 404 `NOT_FOUND` (not waiting: resolved with another transaction, removed, or not yours),
+  409 `CONFLICT` (the `transactionId` is already used; the message keeps waiting).

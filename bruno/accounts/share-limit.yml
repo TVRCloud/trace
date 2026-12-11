@@ -20,6 +20,7 @@ http:
         "type": "credit_card",
         "openingBalance": 0,
         "color": "pink",
+        "institution": "hdfc",
         "card": {
           "network": "rupay",
           "lastFour": "9999",
@@ -61,4 +62,6 @@ docs: |-
   puts it on one bill with its line: `billDay` and `dueDay` then belong to the
   line and every card on that bill follows them. Without `shareLimitWith` a card
   has a limit and a bill of its own. Errors: 400 `VALIDATION_ERROR` with an issue
-  on `card.shareLimitWith` when it is not one of your credit cards.
+  on `card.shareLimitWith` when it is not one of your credit cards, or when both
+  cards have an `institution` and they differ ("Cards share a limit only with a
+  card from the same bank."). A card with no `institution` may still share.

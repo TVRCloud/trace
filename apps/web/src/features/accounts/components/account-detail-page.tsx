@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, creditLines, netWorthOf, ordinalDay } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
-import { ArrowLeftRight, ChevronLeft, Banknote, Pencil, RotateCcw } from "lucide-react";
+import { cardFigure, cardFigureText } from "@trace/shared/money-display";
+import { ArrowLeftRight, ChevronLeft, Banknote, CreditCard, Pencil, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { NotFound } from "@/components/feedback/not-found";
 import { QueryState } from "@/components/feedback/query-state";
@@ -76,6 +77,8 @@ function DetailSkeleton() {
 function AccountDetail({ account, all, controls }: { account: Account; all: Account[]; controls: ReturnType<typeof useAccountControls> }) {
   const { openNewEntry } = useShell();
   const owes = accountOwes(account);
+  const isCard = account.type === "credit_card";
+  const headline = balanceHeadline(account);
   const archived = account.archivedAt !== null;
   const limit = account.type === "credit_card" ? account.card?.creditLimit : null;
   const line = creditLines(all).find((l) => l.id === account.card?.creditLineId);
@@ -85,7 +88,7 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
   const live = all.filter((a) => a.archivedAt === null);
   const details: [string, string][] = [
     ["Type", ACCOUNT_TYPE_LABELS[account.type]],
-    ["Starting balance", formatMoney(account.openingBalance)],
+    ["Starting balance", account.type === "credit_card" ? cardFigureText(account.openingBalance) : formatMoney(account.openingBalance)],
     ...(account.card?.network ? [["Network", CARD_NETWORK_LABELS[account.card.network]] as [string, string]] : []),
     ...(account.card?.nameOnCard ? [["Name on card", account.card.nameOnCard] as [string, string]] : []),
     ...(account.card?.lastFour ? [["Card ending", account.card.lastFour] as [string, string]] : []),
@@ -104,8 +107,8 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
           <p className="text-footnote text-ink2">{archived ? "Archived" : ACCOUNT_TYPE_LABELS[account.type]}</p>
         </div>
         <div>
-          <p className="text-footnote text-ink2">{owes ? "You owe" : "Balance"}</p>
-          <p className="tabular font-display text-title1">{formatMoney(owes ? Math.max(0, -account.balance) : account.balance)}</p>
+          <p className="text-footnote text-ink2">{headline.label}</p>
+          <p className="tabular font-display text-title1">{headline.amount}</p>
         </div>
         {limit ? <CardUsageBar balance={line ? -line.used : account.balance} limit={limit} across={line?.shared ? line.cards.length : 1} /> : null}
         {others.length ? <p className="text-footnote text-ink2">Shares its limit with {others.map((c) => c.name).join(", ")}</p> : null}
@@ -119,8 +122,20 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
           ) : (
             <>
               {live.length > 1 ? (
-                <Button variant="secondary" onClick={openNewEntry}>
-                  <ArrowLeftRight /> Transfer
+                // A card's transfer is paying its bill: money moves from another account into the card.
+                <Button
+                  variant="secondary"
+                  onClick={() => openNewEntry(isCard ? { type: "transfer", toAccountId: account.id } : { type: "transfer", accountId: account.id })}
+                >
+                  {isCard ? (
+                    <>
+                      <CreditCard /> Pay bill
+                    </>
+                  ) : (
+                    <>
+                      <ArrowLeftRight /> Transfer
+                    </>
+                  )}
                 </Button>
               ) : null}
               {account.type === "cash" ? (
@@ -155,4 +170,15 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
       </div>
     </div>
   );
+}
+
+/** The big figure: a card says "You owe", "In credit" or "Nothing owed" over an unsigned amount; others their balance. */
+function balanceHeadline(account: Account): { label: string; amount: string } {
+  if (account.type === "credit_card") {
+    const figure = cardFigure(account.balance);
+    const label = { owed: "You owe", in_credit: "In credit", settled: "Nothing owed" }[figure.state];
+    return { label, amount: figure.amount };
+  }
+  if (accountOwes(account)) return { label: "You owe", amount: formatMoney(Math.max(0, -account.balance)) };
+  return { label: "Balance", amount: formatMoney(account.balance) };
 }

@@ -1,18 +1,18 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { newId } from "@trace/shared";
-import { accountBalances, accountCards, accountMatchDigits, accounts, creditLines, recurringSeries } from "@trace/db";
+import { accountBalances, accountCards, accountMatchDigits, accounts, creditLines, recurringSeries, transactions } from "@trace/db";
 import {
   ACCOUNTS_MAX,
   type Account,
   type UpdateAccountInput,
   type createAccountSchema,
 } from "@trace/shared/accounts";
+import { sameInstitution } from "@trace/shared/institutions";
 import { and, asc, count, eq, getTableColumns, isNotNull, isNull, max, or, sql } from "drizzle-orm";
-import type { BatchItem } from "drizzle-orm/batch";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
 import { GUARD_MISSED, alreadyApplied, isGuardMissed, isUniqueError } from "../../lib/saves";
-import { cardValues, cardsOnLine, dropEmptyLine, lineDays, lineOfCard, setLineLimit } from "./accounts.lines";
+import { bankClash, cardValues, dropEmptyLine, lineDays, lineForEdit, lineOfCard, setLineLimit } from "./accounts.lines";
 import { toAccount } from "./accounts.utils";
 
 // Accounts for one user. Every query is scoped by user_id; another user's
@@ -22,7 +22,7 @@ import { toAccount } from "./accounts.utils";
 
 type CreateInput = z.output<typeof createAccountSchema>;
 
-export type AccountsError = "NOT_FOUND" | "LIMIT" | "ID_TAKEN" | "HAS_TRANSACTIONS" | "BAD_LINK" | "CONFLICT";
+export type AccountsError = "NOT_FOUND" | "LIMIT" | "ID_TAKEN" | "HAS_TRANSACTIONS" | "BAD_LINK" | "BANK_MISMATCH" | "CONFLICT";
 export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: AccountsError; current?: Account };
 
 const balanceColumns = { id: accountBalances.accountId, delta: accountBalances.delta, n: accountBalances.n };
@@ -101,7 +101,11 @@ export async function createAccount(d1: D1Database, userId: string, input: Creat
     if (card.shareLimitWith) {
       const shared = await lineOfCard(db, userId, card.shareLimitWith);
       if (!shared) return { ok: false, error: "BAD_LINK" };
-      lineId = shared;
+      // A limit is shared only within one bank (ADR 0028 amendment); a card of no known bank (old data) may still join.
+      if (!sameInstitution(input.institution, shared.institution) || (await bankClash(db, userId, shared.lineId, input.id, input.institution))) {
+        return { ok: false, error: "BANK_MISMATCH" };
+      }
+      lineId = shared.lineId;
     } else {
       lineId = newId();
     }
@@ -116,6 +120,7 @@ export async function createAccount(d1: D1Database, userId: string, input: Creat
       type: input.type,
       openingBalance: input.openingBalance,
       color: input.color,
+      institution: input.institution,
       sortOrder: (stats?.last ?? -1) + 1,
     }),
     ...(card && newLine ? [db.insert(creditLines).values({ id: lineId, userId, creditLimit: card.creditLimit })] : []),
@@ -150,6 +155,7 @@ export async function updateAccount(d1: D1Database, userId: string, id: string, 
   if (input.name !== undefined) fields.name = input.name;
   if (input.openingBalance !== undefined) fields.openingBalance = input.openingBalance;
   if (input.color !== undefined) fields.color = input.color;
+  if (input.institution !== undefined) fields.institution = input.institution;
   if (input.archived !== undefined) {
     fields.archivedAt = input.archived ? (current.archivedAt ?? Date.now()) : null;
   }
@@ -160,27 +166,13 @@ export async function updateAccount(d1: D1Database, userId: string, id: string, 
   const digits = input.matchDigits ? [...new Set(input.matchDigits)] : null;
   const card = current.type === "credit_card" ? input.card : undefined;
   const oldLine = current.card?.creditLineId;
+  // The bank after this edit, and whether this edit changes it (ADR 0028 amendment: one bank per shared limit).
+  const institution = input.institution !== undefined ? input.institution : (current.institution ?? null);
+  const bankChanged = input.institution !== undefined && input.institution !== (current.institution ?? null);
 
-  // Which line the card ends up on: another card's line, its own line when it shares with nobody (a new one
-  // when it leaves a shared line), and what happens to the line's limit.
-  let lineId = oldLine ?? "";
-  let lineWrites: BatchItem<"sqlite">[] = [];
-  if (card) {
-    if (card.shareLimitWith) {
-      const target = card.shareLimitWith === id ? null : await lineOfCard(db, userId, card.shareLimitWith);
-      if (!target) return { ok: false, error: "BAD_LINK" };
-      lineId = target;
-      // On the line it already shares, the limit typed here edits it for every card (empty clears it); joining another
-      // line sets that line's limit only when one was typed.
-      if (target === oldLine || card.creditLimit !== null) lineWrites = [setLineLimit(db, userId, target, card.creditLimit)];
-    } else if (oldLine && (await cardsOnLine(db, userId, oldLine)) <= 1) {
-      // No other live card on the line (a closed card does not count): the limit is this card's, edit it in place.
-      lineWrites = [setLineLimit(db, userId, oldLine, card.creditLimit)];
-    } else {
-      lineId = newId();
-      lineWrites = [db.insert(creditLines).values({ id: lineId, userId, creditLimit: card.creditLimit })];
-    }
-  }
+  const plan = await lineForEdit(db, userId, id, oldLine, card, institution, bankChanged);
+  if (!plan.ok) return plan;
+  const { lineId, writes: lineWrites } = plan;
 
   // The account's UPDATE goes first and holds the check (ADR 0032): still live and, with a base, still at that
   // updatedAt. If it matched nothing, GUARD_MISSED fails the batch, so no card, line or digits write applies either.
@@ -237,24 +229,35 @@ function staleOrSame(input: UpdateAccountInput, current: Account): Result<Accoun
 }
 
 /** Only an account no transaction uses can be deleted; others are archived instead. Deleting it again is a success (ADR 0032). */
+/**
+ * Deletes an account no live transaction uses: exactly `hasTransactions` (the rollup counts live rows, incoming
+ * transfers too), so a client showing Delete only when it is false is never refused. Its own deleted expenses and
+ * income (the Undo trash) go for good in the same batch; deleted transfers stay, and can't be restored onto it.
+ * The UPDATE holds the check, then GUARD_MISSED: a transaction added between the read and the write stops it all.
+ */
 export async function deleteAccount(d1: D1Database, userId: string, id: string): Promise<Result<null>> {
   const current = await findAccount(d1, userId, id);
   if (!current) return (await wasDeleted(d1, userId, id)) ? { ok: true, value: null } : { ok: false, error: "NOT_FOUND" };
+  if (current.hasTransactions) return { ok: false, error: "HAS_TRANSACTIONS" };
   const db = createDb(d1);
-  // Soft-deleted transactions still point at the account, so count them too.
-  const used = await db.get<{ n: number }>(sql`
-    select count(*) as n from transactions
-     where user_id = ${userId} and (account_id = ${id} or to_account_id = ${id})`);
-  if ((used?.n ?? 0) > 0) return { ok: false, error: "HAS_TRANSACTIONS" };
-  await db.batch([
-    db
-      .update(accounts)
-      .set({ deletedAt: Date.now(), updatedAt: Date.now() })
-      .where(and(eq(accounts.id, id), eq(accounts.userId, userId))),
-    db.delete(accountCards).where(and(eq(accountCards.accountId, id), eq(accountCards.userId, userId))),
-    ...(current.card ? [dropEmptyLine(db, userId, current.card.creditLineId)] : []),
-    db.delete(accountMatchDigits).where(and(eq(accountMatchDigits.accountId, id), eq(accountMatchDigits.userId, userId))),
-  ]);
+  const unused = sql`coalesce((select ${accountBalances.n} from ${accountBalances} where ${accountBalances.accountId} = ${id}), 0) = 0`;
+  try {
+    await db.batch([
+      db.update(accounts).set({ deletedAt: Date.now(), updatedAt: Date.now() }).where(and(eq(accounts.id, id), eq(accounts.userId, userId), isNull(accounts.deletedAt), unused)),
+      db.run(GUARD_MISSED),
+      // Only its own trash: a deleted transfer to or from another account stays (that account's history; restoring it
+      // onto this deleted account is refused by deleteTransaction).
+      db.delete(transactions).where(and(eq(transactions.userId, userId), isNotNull(transactions.deletedAt), eq(transactions.accountId, id), isNull(transactions.toAccountId))),
+      db.delete(accountCards).where(and(eq(accountCards.accountId, id), eq(accountCards.userId, userId))),
+      ...(current.card ? [dropEmptyLine(db, userId, current.card.creditLineId)] : []),
+      db.delete(accountMatchDigits).where(and(eq(accountMatchDigits.accountId, id), eq(accountMatchDigits.userId, userId))),
+    ] as unknown as Parameters<typeof db.batch>[0]);
+  } catch (error) {
+    if (!isGuardMissed(error)) throw error;
+    // A transaction landed on it, or another request deleted it, since the read: nothing was written.
+    if (await wasDeleted(d1, userId, id)) return { ok: true, value: null };
+    return (await findAccount(d1, userId, id)) ? { ok: false, error: "HAS_TRANSACTIONS" } : { ok: false, error: "NOT_FOUND" };
+  }
   return { ok: true, value: null };
 }
 

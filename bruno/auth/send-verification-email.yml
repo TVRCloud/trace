@@ -1,0 +1,63 @@
+info:
+  name: Send verification email
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/send-verification-email"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{email}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("sends the link, or says the email is already verified", function () {
+          if (res.status === 200) {
+            expect(res.body.status).to.equal(true);
+          } else {
+            expect(res.status).to.equal(400);
+            expect(res.body.code).to.equal("EMAIL_ALREADY_VERIFIED");
+            expect(res.body.message).to.equal("Email is already verified");
+          }
+        });
+        test("never echoes a token or link", function () {
+          expect(JSON.stringify(res.body)).to.not.include("token");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Send verification email
+
+  `POST /api/auth/send-verification-email` (Better Auth, ADR 0034). Signed in: sends a
+  new verification link to the account's email.
+
+  - 200 `{ status: true }`: queued. The email goes out after the response
+    (waitUntil); before the Gmail secrets exist nothing is sent and the API logs
+    `mail.not_configured`.
+  - 400 `EMAIL_ALREADY_VERIFIED` ("Email is already verified"): accounts made before
+    email verification are all verified (migration 0016). The Android app hides its
+    banner on this answer.
+  - 400 `EMAIL_MISMATCH`: the email isn't the signed-in account's.
+  - 429 `RATE_LIMITED`: 3 per 15 minutes per IP; also 3 emails per 15 minutes per person.
+
+  Signed out it answers 200 for any email (after at least 500 ms) and only sends to
+  an unverified account, so it never reveals whether an account exists.
+
+  The link opens `/api/auth/verify-email?token=...&callbackURL=/verify-email` on the
+  app origin, which verifies, signs that browser in, and lands on the web
+  `/verify-email` page (`?error=TOKEN_EXPIRED` or `INVALID_TOKEN` when it can't).

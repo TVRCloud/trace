@@ -3,7 +3,9 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/account_identity.dart';
 import '../../core/accounts.dart';
+import '../../core/credit_cards.dart';
 import '../../core/home.dart';
 import '../../core/api/accounts_api.dart';
 import '../../core/api/models.dart';
@@ -219,6 +221,8 @@ class _WalletState extends ConsumerState<_Wallet> {
             child: WalletDetail(
               key: ValueKey(shown.id),
               account: shown,
+              // The card as the Credit cards screen sees it, so a shared limit reads the same in both places.
+              card: ref.watch(creditSummaryProvider).value?.cards.where((c) => c.accountId == shown.id).firstOrNull,
               hidden: hidden,
               share: assets > 0 && shown.balance > 0
                   ? shown.balance / assets

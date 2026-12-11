@@ -81,6 +81,7 @@ export function RecurringPage() {
       <MasterDetail
         title={dialog ? recurringHeading(dialog) : fix ? "Fix and save" : "Bill or repeat"}
         description="What it is, how often, and whether Trace adds it for you."
+        detailKey={fix ? fix.key : dialog ? (dialog.mode === "edit" ? dialog.series.id : "new") : undefined}
         detail={
           fix ? (
             <RecurringForm

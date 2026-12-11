@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INSTITUTION_IDS, type InstitutionId, sameInstitution } from "./institutions";
 import type { Paise } from "./money";
 
 // Account rules shared by the API, web and mobile, so every side agrees on
@@ -54,6 +55,9 @@ export const ACCOUNTS_MAX = 100;
 /** ₹1,000 crore in paise: far past any real balance, well inside safe integers. */
 export const AMOUNT_MAX: Paise = 1_000_000_000_000;
 
+/** The 400 when a card shares a limit with a card from another bank (ADR 0028 amendment), on `card.shareLimitWith`. */
+export const SHARE_LIMIT_BANK_MESSAGE = "Cards share a limit only with a card from the same bank.";
+
 const lastFour = z.string().regex(/^\d{4}$/, "Use exactly 4 digits for the last digits, like 1234.");
 const day = (what: string) =>
   z.number().int().min(1, `The ${what} day is a day of the month, 1 to 31.`).max(31, `The ${what} day is a day of the month, 1 to 31.`);
@@ -99,6 +103,8 @@ const name = z
   .max(ACCOUNT_NAME_MAX, `Keep it under ${ACCOUNT_NAME_MAX} characters.`);
 const openingBalance = z.number().int().min(-AMOUNT_MAX).max(AMOUNT_MAX);
 const matchDigits = z.array(lastFour).max(MATCH_DIGITS_MAX, `Add at most ${MATCH_DIGITS_MAX}.`);
+/** The bank or provider behind the account (an INSTITUTION_IDS id), null when not known. */
+const institution = z.enum(INSTITUTION_IDS, "Pick a bank from the list.").nullable();
 
 /** POST /api/accounts. The app makes the id (UUIDv7), so a retried create can't duplicate. */
 export const createAccountSchema = z.object({
@@ -107,6 +113,7 @@ export const createAccountSchema = z.object({
   type: z.enum(ACCOUNT_TYPES),
   openingBalance: openingBalance.default(0),
   color: z.enum(ACCOUNT_COLORS).nullable().default(null),
+  institution: institution.default(null),
   card: cardDetailsSchema.nullable().default(null),
   matchDigits: matchDigits.default([]),
 });
@@ -118,6 +125,7 @@ export const updateAccountSchema = z
     name,
     openingBalance,
     color: z.enum(ACCOUNT_COLORS).nullable(),
+    institution,
     card: cardDetailsSchema.nullable(),
     matchDigits,
     archived: z.boolean(),
@@ -138,11 +146,20 @@ export type Account = {
   openingBalance: Paise;
   balance: Paise;
   color: AccountColor | null;
+  /**
+   * The bank or provider behind it, null when not known. The API always sends it; optional here only so code written
+   * before it existed still compiles.
+   */
+  institution?: InstitutionId | null;
   sortOrder: number;
   archivedAt: number | null;
   createdAt: number;
   updatedAt: number;
-  /** Whether any transaction uses it; only accounts without any can be deleted. */
+  /**
+   * Whether any live (not deleted) transaction uses it, incoming transfers included. Exactly the rule
+   * `DELETE /api/accounts/{id}` enforces: show Delete only when this is false. Deleting removes the account's deleted
+   * transactions (the Undo trash) for good.
+   */
   hasTransactions: boolean;
   card: AccountCard | null;
   matchDigits: string[];
@@ -310,7 +327,20 @@ export function creditLines(accounts: readonly Account[]): CreditLine[] {
   return lines;
 }
 
-/** The other live credit cards a card could share its limit with (any card but itself). */
-export function shareableCards(accounts: readonly Account[], selfId: string | null): Account[] {
-  return accounts.filter((a) => a.type === "credit_card" && a.archivedAt === null && a.id !== selfId);
+/**
+ * The other live credit cards a card could share its limit with (any card but itself). With `institution` (the
+ * card's bank), only cards of that bank or of no known bank: the API refuses two different banks (ADR 0028).
+ */
+export function shareableCards(
+  accounts: readonly Account[],
+  selfId: string | null,
+  institution?: InstitutionId | null,
+): Account[] {
+  return accounts.filter(
+    (a) =>
+      a.type === "credit_card" &&
+      a.archivedAt === null &&
+      a.id !== selfId &&
+      (institution === undefined || sameInstitution(institution, a.institution)),
+  );
 }

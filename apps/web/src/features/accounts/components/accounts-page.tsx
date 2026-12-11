@@ -77,18 +77,17 @@ export function AccountsPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <div className="flex flex-col gap-4 lg:sticky lg:top-6">
-                {panel ? (
-                  <DetailPanel title={accountTitle(panel)} description="Name the account, pick its type and colour, and add its balance." onClose={controls.closeDialog} gate={controls.gate}>
-                    <AccountForm state={panel} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} onDirtyChange={controls.gate.setUnsaved} />
-                  </DetailPanel>
-                ) : (
-                  <>
-                    <NetWorthHero worth={worth} />
-                    <AccountStats worth={worth} accounts={all} />
-                  </>
-                )}
-              </div>
+              {/* The panel is a direct grid child and sticks on its own (no second sticky wrapper around it). */}
+              {panel ? (
+                <DetailPanel title={accountTitle(panel)} description="Name the account, pick its type and colour, and add its balance." onClose={controls.closeDialog} gate={controls.gate} itemKey={panel.mode === "edit" ? panel.account.id : `new:${panel.type}`}>
+                  <AccountForm state={panel} onClose={controls.closeDialog} onArchive={controls.askArchive} onDelete={controls.askDelete} onDirtyChange={controls.gate.setUnsaved} />
+                </DetailPanel>
+              ) : (
+                <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+                  <NetWorthHero worth={worth} />
+                  <AccountStats worth={worth} accounts={all} />
+                </div>
+              )}
               <div className="flex flex-col gap-4">
                 <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
                   <TabsList aria-label="Show">

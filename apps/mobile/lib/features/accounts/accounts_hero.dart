@@ -336,10 +336,12 @@ class _SparkPainter extends CustomPainter {
 /// What the change says in words: "Up ₹12,300 (4.2%) in 3 months". Direction is a word and an icon, never only a colour.
 String changeText(NetWorthTrend t, TrendRange range, {required bool hidden}) {
   if (t.since == null) return 'Your trend starts with your first transaction.';
-  if (t.change == 0) return 'No change ${range.since}';
+  // Under a rupee reads as no change: "Up ₹0 (0.0%)" said nothing.
+  if (roundHalfAway(t.change, 100) == 0) return 'No change ${range.since}';
   final dir = t.change > 0 ? 'Up' : 'Down';
   final amount = hidden ? '••••' : formatRupees(t.change.abs());
-  final pct = t.percent == null ? '' : ' (${t.percent!.abs().toStringAsFixed(1)}%)';
+  final p = t.percent?.abs();
+  final pct = p == null ? '' : (p < 0.05 ? ' (<0.1%)' : ' (${p.toStringAsFixed(1)}%)');
   return '$dir $amount$pct ${range.since}';
 }
 

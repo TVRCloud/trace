@@ -1,11 +1,15 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { accountMatchDigits, captures, categoryRules, transactions } from "@trace/db";
+import { accountMatchDigits, accounts, captures, categoryRules, transactions } from "@trace/db";
 import { type ReviewInbox, type resolveCaptureSchema, merchantKey } from "@trace/shared/captures";
+import type { Transaction } from "@trace/shared/transactions";
 import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
+import { GUARD_MISSED, isGuardMissed, isUniqueError } from "../../lib/saves";
+import { digitsAccounts, digitsReads } from "../captures/capture-decision";
 import { toCapture } from "../captures/captures.service";
-import { createTransaction, toTransaction } from "../transactions/transactions.service";
+import { suggestCard } from "../captures/captures.utils";
+import { type TxError, checkRefs, toTransaction } from "../transactions/transactions.service";
 
 // Review (ADR 0025): confirm captured payments, and resolve the ones that
 // couldn't be matched. Corrections are ordinary transaction edits; "Not mine"
@@ -28,16 +32,19 @@ export async function reviewCounts(d1: D1Database, userId: string): Promise<{ ne
 
 export async function getInbox(d1: D1Database, userId: string): Promise<ReviewInbox> {
   const db = createDb(d1);
-  const [rows, pending] = await db.batch([
+  const [rows, pending, ...digitRows] = await db.batch([
     db.select().from(transactions).where(unreviewed(userId)).orderBy(desc(transactions.localDate), desc(transactions.occurredAt)).limit(LIMIT),
     db.select().from(captures).where(waiting(userId)).orderBy(desc(captures.receivedAt)).limit(LIMIT),
+    ...digitsReads(db, userId),
   ]);
+  const owned = digitsAccounts(digitRows);
   const ids = rows.map((r) => r.captureId).filter((x): x is string => !!x);
   const linked = ids.length ? await db.select().from(captures).where(and(eq(captures.userId, userId), inArray(captures.id, ids))) : [];
   const byId = new Map(linked.map((c) => [c.id, toCapture(c)]));
   return {
     needsReview: rows.map((r) => ({ ...toTransaction(r), capture: r.captureId ? (byId.get(r.captureId) ?? null) : null })),
-    couldntMatch: pending.map(toCapture),
+    // A card bill payment gets the card its digits point at, to preselect as the transfer's "to" account.
+    couldntMatch: pending.map((c) => ({ ...toCapture(c), suggestedToAccountId: c.reason === "card_payment" ? suggestCard(owned, c.last4) : null })),
   };
 }
 
@@ -68,41 +75,96 @@ export async function confirmAll(d1: D1Database, userId: string): Promise<number
   return done.length;
 }
 
-/** Creates the transaction for a waiting capture, and can remember its digits on the account. */
-export async function resolveCapture(d1: D1Database, userId: string, id: string, input: z.output<typeof resolveCaptureSchema>) {
+type ResolveInput = z.output<typeof resolveCaptureSchema>;
+export type ResolveResult = { ok: true; value: Transaction } | { ok: false; error: "NOT_FOUND" | TxError };
+
+/**
+ * Creates the transaction for a waiting capture (an expense, an income, or a card bill paid from a bank account as a
+ * transfer to the card), and can remember its digits on the account (on the card for a transfer). One write batch:
+ * the capture's guarded UPDATE (still pending), GUARD_MISSED, the transaction INSERT and the digits, so a double tap,
+ * another device or a failed insert can never leave two transactions or a resolved capture without one. Sending the
+ * same `transactionId` again after it landed answers that transaction (ADR 0032); a capture resolved with another
+ * transaction, discarded, missing or someone else's is NOT_FOUND, as before.
+ */
+export async function resolveCapture(d1: D1Database, userId: string, id: string, input: ResolveInput): Promise<ResolveResult> {
   const db = createDb(d1);
   const capture = await db.select().from(captures).where(and(eq(captures.id, id), eq(captures.userId, userId))).get();
-  if (!capture || capture.status !== "pending") return { ok: false as const, error: "NOT_FOUND" as const };
-  const created = await createTransaction(d1, userId, {
-    id: input.transactionId,
-    type: input.type,
-    amount: input.amount,
-    accountId: input.accountId,
-    toAccountId: null,
-    categoryId: input.categoryId,
-    occurredAt: capture.receivedAt,
-    localDate: capture.localDate,
-    payee: input.payee,
-    note: null,
-  });
-  if (!created.ok) return created;
-  // Only a newly made transaction: an existing id (even your own) would skip the
-  // account checks in createTransaction and relink a row that isn't this one.
-  if (!created.created) return { ok: false as const, error: { kind: "ID_TAKEN" as const } };
-  await db.batch([
-    db
-      .update(transactions)
-      .set({ source: capture.channel, reviewStatus: "confirmed", captureId: capture.id })
-      .where(and(eq(transactions.id, created.value.id), eq(transactions.userId, userId))),
-    db
-      .update(captures)
-      .set({ status: "resolved", transactionId: created.value.id, accountId: input.accountId, updatedAt: Date.now() })
-      .where(and(eq(captures.id, id), eq(captures.userId, userId))),
-    ...(input.rememberDigits && capture.last4?.length === 4
-      ? [db.insert(accountMatchDigits).values({ accountId: input.accountId, userId, digits: capture.last4 }).onConflictDoNothing()]
-      : []),
-  ]);
-  return { ok: true as const, value: { ...created.value, source: capture.channel, reviewStatus: "confirmed" as const } };
+  if (!capture) return { ok: false, error: "NOT_FOUND" };
+  if (capture.status !== "pending") return landed(d1, userId, capture, input.transactionId);
+  const isTransfer = input.type === "transfer";
+  const toAccountId = isTransfer ? (input.toAccountId ?? null) : null;
+  const categoryId = isTransfer ? null : (input.categoryId ?? null);
+  const issues = await checkRefs(d1, userId, { type: input.type, accountId: input.accountId, toAccountId, categoryId }, true);
+  // A card bill payment goes from a bank (any account but a card) to a credit card; checkRefs already proved both
+  // are yours, live and not archived.
+  if (!issues.length && toAccountId) {
+    const types = await db
+      .select({ id: accounts.id, type: accounts.type })
+      .from(accounts)
+      .where(and(eq(accounts.userId, userId), inArray(accounts.id, [input.accountId, toAccountId])));
+    const typeOf = (accountId: string) => types.find((a) => a.id === accountId)?.type;
+    if (typeOf(input.accountId) === "credit_card") issues.push({ path: "accountId", message: "Pick the account the bill was paid from." });
+    if (typeOf(toAccountId) !== "credit_card") issues.push({ path: "toAccountId", message: "Pick the credit card this bill paid." });
+  }
+  if (issues.length) return { ok: false, error: { kind: "INVALID", issues } };
+  const digitsOn = isTransfer ? toAccountId! : input.accountId;
+  const now = Date.now();
+  try {
+    const done = await db.batch([
+      db
+        .update(captures)
+        .set({ status: "resolved", transactionId: input.transactionId, accountId: input.accountId, updatedAt: now })
+        .where(and(eq(captures.id, id), eq(captures.userId, userId), eq(captures.status, "pending"))),
+      // Nothing below applies unless the UPDATE above matched: the capture was still waiting.
+      db.run(GUARD_MISSED),
+      db
+        .insert(transactions)
+        .values({
+          id: input.transactionId,
+          userId,
+          type: input.type,
+          amount: input.amount,
+          accountId: input.accountId,
+          toAccountId,
+          categoryId,
+          occurredAt: capture.receivedAt,
+          localDate: capture.localDate,
+          payee: input.payee,
+          note: null,
+          source: capture.channel,
+          reviewStatus: "confirmed",
+          captureId: capture.id,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning(),
+      ...(input.rememberDigits && capture.last4?.length === 4
+        ? [db.insert(accountMatchDigits).values({ accountId: digitsOn, userId, digits: capture.last4 }).onConflictDoNothing()]
+        : []),
+    ] as unknown as Parameters<typeof db.batch>[0]);
+    const row = (done[2] as (typeof transactions.$inferSelect)[])[0]!;
+    return { ok: true, value: toTransaction(row) };
+  } catch (error) {
+    // Resolved meanwhile (another tap, device or request): the batch stopped at its guard and wrote nothing.
+    if (isGuardMissed(error)) {
+      const latest = await db.select().from(captures).where(and(eq(captures.id, id), eq(captures.userId, userId))).get();
+      return latest ? landed(d1, userId, latest, input.transactionId) : { ok: false, error: "NOT_FOUND" };
+    }
+    // The transaction id is taken (another row of yours or someone else's): the batch rolled back, the capture still waits.
+    if (isUniqueError(error)) return { ok: false, error: { kind: "ID_TAKEN" } };
+    throw error;
+  }
+}
+
+/** A capture that is no longer pending: this same resolve that already landed answers its transaction, else NOT_FOUND. */
+async function landed(d1: D1Database, userId: string, capture: typeof captures.$inferSelect, transactionId: string): Promise<ResolveResult> {
+  if (capture.status !== "resolved" || capture.transactionId !== transactionId) return { ok: false, error: "NOT_FOUND" };
+  const row = await createDb(d1)
+    .select()
+    .from(transactions)
+    .where(and(eq(transactions.id, transactionId), eq(transactions.userId, userId), isNull(transactions.deletedAt)))
+    .get();
+  return row ? { ok: true, value: toTransaction(row) } : { ok: false, error: "NOT_FOUND" };
 }
 
 /** Removes a message from Review. Removing it again is a success (ADR 0032); one already made into a transaction is not found. */

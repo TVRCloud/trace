@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/accounts.dart';
 import '../../core/credit_cards.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../core/providers.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
@@ -128,19 +129,18 @@ class _Top extends StatelessWidget {
     if (card.creditLimit <= 0) {
       return Align(alignment: Alignment.centerLeft, child: face);
     }
-    final percent = card.utilization.round();
     final ring = ProgressRing(
-      value: card.utilization / 100,
+      value: card.barFill,
       color: utilTone(context, card.utilization),
       size: 60,
       stroke: 7,
-      semanticLabel: '$percent percent of the limit used',
+      semanticLabel: '${card.usedSpoken} of the limit used',
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.2,
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            '$percent%',
+            card.usedLabel,
             style: t.labelLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
@@ -209,17 +209,23 @@ class _Dues extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final owed = card.owed;
+    // One figure helper for every card figure (`lib/core/money_display.dart`): a plain amount and what it is.
+    final shown = cardFigure(card.account.balance, whole: false);
     final soon = card.hasOwed && (card.daysUntilDue ?? 99) <= 5;
-    final tone = owed == 0 ? c.income : (soon ? c.amber : c.hero);
+    final tone = shown.state != CardFigureState.owed ? c.income : (soon ? c.amber : c.hero);
+    final heading = switch (shown.state) {
+      CardFigureState.owed => 'Owed now',
+      CardFigureState.inCredit => 'In credit',
+      CardFigureState.settled => 'Nothing owed',
+    };
     final figure = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(owed == 0 ? 'Nothing owed' : 'Owed now', style: t.bodyMedium),
+        Text(heading, style: t.bodyMedium),
         const SizedBox(height: AppSpace.xs),
         HeroFigure(
-          text: _money(owed, hidden),
-          paise: hidden ? null : owed,
+          text: hidden ? '••••' : shown.amount,
+          paise: hidden ? null : card.account.balance.abs(),
           format: formatPaise,
           style: displayMoney(context, size: 34, color: c.ink),
         ),

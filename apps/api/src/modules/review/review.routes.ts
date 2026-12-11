@@ -1,13 +1,13 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
-import { confirmSchema, resolveCaptureSchema, syncCapturesSchema } from "@trace/shared/captures";
+import { CAPTURE_REASONS, confirmSchema, rereadCapturesSchema, resolveCaptureSchema, syncCapturesSchema } from "@trace/shared/captures";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
 import { type AuthVariables, requireAuth } from "../../lib/session";
 import { log } from "../../lib/telemetry/log";
-import { syncCaptures } from "../captures/captures.service";
+import { rereadCaptures, syncCaptures } from "../captures/captures.service";
 import { confirm, confirmAll, discardCapture, getInbox, resolveCapture, reviewCounts } from "./review.service";
 
 // Captured bank messages and the Review inbox (ADR 0025).
@@ -25,6 +25,26 @@ const sync = createRoute({
     200: {
       description: "What happened to each: created, queued for Review, or duplicate",
       ...json(z.object({ results: z.array(z.object({ id: z.string(), outcome: z.enum(["created", "queued", "duplicate", "rejected"]), reason: z.string().nullable(), transactionId: z.string().nullable() })) })),
+    },
+    ...errorResponses(400, 401, 403, 429),
+  },
+});
+
+const reread = createRoute({
+  method: "post",
+  path: "/captures/reread",
+  summary: "Send a newer parser's reads of messages waiting in Review (no message text)",
+  request: { body: json(rereadCapturesSchema) },
+  responses: {
+    200: {
+      description: "What happened to each, in order: created, still queued with the new read, or skipped (nothing changed)",
+      ...json(
+        z.object({
+          results: z.array(
+            z.object({ captureId: z.string(), outcome: z.enum(["created", "queued", "skipped"]), reason: z.enum(CAPTURE_REASONS).nullable(), transactionId: z.string().nullable() }),
+          ),
+        }),
+      ),
     },
     ...errorResponses(400, 401, 403, 429),
   },
@@ -62,7 +82,9 @@ const confirmEvery = createRoute({
 const resolve = createRoute({
   method: "post",
   path: "/review/captures/{id}/resolve",
-  summary: "Make the transaction for a message that couldn't be matched",
+  summary: "Make the transaction for a message that couldn't be matched (a card bill payment as a transfer to the card)",
+  description:
+    "Expense or income: `categoryId` required, no `toAccountId`. Transfer (a card bill paid from a bank account): `accountId` is the bank, `toAccountId` the credit card (yours, live, not archived, not the same account), no `categoryId`; anything else is 400 VALIDATION_ERROR with `issues`. Sending the same `transactionId` again after it landed answers that transaction (200). A message already resolved with another transaction, removed, or not yours is 404 NOT_FOUND. A `transactionId` already used is 409 CONFLICT and the message keeps waiting.",
   request: { params: idParam, body: json(resolveCaptureSchema) },
   responses: { 200: { description: "Created", ...json(anyObject) }, ...errorResponses(400, 401, 403, 404, 409) },
 });
@@ -89,6 +111,8 @@ export const reviewRoutes = router
     log("info", "captures.sync", { items: items.length, created: results.filter((r) => r.outcome === "created").length });
     return c.json({ results }, 200);
   })
+  // Same per-person bucket as sync: the /captures/* middleware above counts it.
+  .openapi(reread, async (c) => c.json({ results: await rereadCaptures(c.env.DB, c.var.user.id, c.req.valid("json").items) }, 200))
   .openapi(inbox, async (c) => c.json(await getInbox(c.env.DB, c.var.user.id), 200))
   .openapi(counts, async (c) => c.json(await reviewCounts(c.env.DB, c.var.user.id), 200))
   .openapi(confirmOne, async (c) => {
@@ -98,7 +122,7 @@ export const reviewRoutes = router
   .openapi(confirmEvery, async (c) => c.json({ confirmed: await confirmAll(c.env.DB, c.var.user.id) }, 200))
   .openapi(resolve, async (c) => {
     const result = await resolveCapture(c.env.DB, c.var.user.id, c.req.valid("param").id, c.req.valid("json"));
-    if (result.ok) return c.json(result.value as Record<string, unknown>, 200);
+    if (result.ok) return c.json(result.value as unknown as Record<string, unknown>, 200);
     if (result.error === "NOT_FOUND") return c.json(notFound("message"), 404);
     if (result.error.kind === "INVALID") return c.json(errorBody(ErrorCode.VALIDATION_ERROR, "Some details are missing or not valid.", result.error.issues), 400);
     if (result.error.kind === "ID_TAKEN") return c.json(errorBody(ErrorCode.CONFLICT, "Something went wrong saving this. Please try again."), 409);

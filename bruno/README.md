@@ -43,7 +43,8 @@ bruno/
 ├── transactions/           add, read, change, search, delete, undo
 ├── overview/               the Overview screen in one request
 ├── budgets/                add, list a month, change, delete, undo
-└── review/                 send captured messages, confirm, resolve, discard
+├── review/                 send captured messages, confirm, resolve, discard
+└── captures/               re-read waiting messages with a newer parser
 ```
 
 ## Rules for keeping it in shape

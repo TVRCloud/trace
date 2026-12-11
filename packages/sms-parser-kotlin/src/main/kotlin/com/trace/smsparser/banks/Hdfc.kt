@@ -4,7 +4,13 @@ import com.trace.smsparser.*
 
 // HDFC Bank. A card alert names the card by four plain digits and the shop after "At" ("Spent Rs.93.00 On HDFC Bank
 // Card 5150 At ..PINE CORNER On 2026-10-03:..."); a NEFT credit carries the payer inside "NEFT Cr-<IFSC>-<NAME>-...";
-// a NetBanking payment starts "Payment Successful!" and has no debit word.
+// a NetBanking payment starts "Payment Successful!" and has no debit word. A credit card used on UPI (RuPay) starts
+// "Txn Rs.40.00" with no debit word, and "At" holds the payee's UPI id with its start masked ("*9978@ybl", "*mart@icici")
+// or "NA", so it names no shop.
+
+// "Txn Rs.40.00 On HDFC Bank Card 5150 At *9978@ybl by UPI 604455501122 On 10-12 ..." (lines joined)
+private val CARD_UPI = ri("""^Txn\sRs\.?\s?[\d,.]{1,15}\sOn\sHDFC\sBank\sCard\s[x*]{0,4}\d{4}\sAt\s""")
+private val CARD_UPI_REF = ri("""\bby\sUPI\s(\d{12})\b""")
 
 private val NETBANKING_PAYEE = ri("""\bA/c\s[*xX]{0,8}\d{4}\sto\s${NAME}\svia\sHDFC Bank NetBanking\b""")
 private val PAYMENT_SUCCESSFUL = ri("""^Payment\sSuccessful!""")
@@ -29,12 +35,14 @@ class HdfcParser : KnownBankParser() {
         ri("""\bdeposited\sin\sHDFC\sBank\sA/c\s[x*]{1,8}\d{4}\b"""),
         ri("""\bcredited\sto\sHDFC\sBank\sA/c\s[x*]{1,8}\d{4}\b"""),
         ri("""^Transaction\sReversed!\s?On\sHDFC\sBank\s"""),
+        CARD_UPI,
         ri("""^Payment\sSuccessful!\sRs\.?\s?[\d,.]{1,15}\sfrom\sA/c\s[*xX]{0,8}\d{4}\sto\s"""),
     )
 
     override fun direction(text: String): FoundDirection? {
         val shared = super.direction(text)
         if (shared != null) return shared
+        if (CARD_UPI.test(text)) return FoundDirection(EXPENSE, false)
         return if (PAYMENT_SUCCESSFUL.test(text) && FROM_AC.test(text)) FoundDirection(EXPENSE, false) else null
     }
 
@@ -45,7 +53,11 @@ class HdfcParser : KnownBankParser() {
         return if (card != null) FoundAccount(card.g(1)!!, "card") else null
     }
 
+    override fun ref(text: String): String? =
+        if (CARD_UPI.test(text)) CARD_UPI_REF.find(text)?.g(1) ?: super.ref(text) else super.ref(text)
+
     override fun merchant(text: String, type: String): String? {
+        if (CARD_UPI.test(text)) return null // a masked UPI id or "NA": no shop to name
         for (re in MERCHANT_PATTERNS) {
             val party = cleanParty(re.find(text)?.g(1))
             if (party != null) return party

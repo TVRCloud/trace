@@ -18,5 +18,5 @@ const keepLong = new Set(long.filter((_, i) => i % Math.ceil(long.length / 40) =
 const cases = all.filter((c) => c.text.length <= LONG || keepLong.has(c));
 // One message per line: readable diffs, and the Kotlin test reads it with a plain JSON parser.
 const body = cases.map((c) => JSON.stringify(c)).join(",\n");
-writeFileSync(new URL("../golden/parse-golden.json", import.meta.url), `{"parserVersion":6,"cases":[\n${body}\n]}\n`);
+writeFileSync(new URL("../golden/parse-golden.json", import.meta.url), `{"parserVersion":7,"cases":[\n${body}\n]}\n`);
 console.log(`golden: ${cases.length} messages`);

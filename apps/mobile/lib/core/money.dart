@@ -55,8 +55,9 @@ String groupTypedAmount(String typed) {
   return '${parts.join(',')},$tail$rest';
 }
 
-/// 125050 -> "₹1,250.50"; -25000 -> "-₹250.00". On another base currency the
-/// same figure reads in that currency ("$1,250.50").
+/// 125050 -> "₹1,250.50"; -25000 -> "−₹250.00" (a true minus, U+2212, and no space: the web's `formatMoney`
+/// gives the same string, checked by `test/money_golden_test.dart`). On another base currency the same figure reads
+/// in that currency ("$1,250.50").
 String formatPaise(int paise) => _baseCode == 'INR'
     ? _formatInr(paise)
     : formatMinor(paise, _baseCode, exponent: 2);
@@ -69,7 +70,17 @@ String _formatInr(int paise) {
   // Format rupees with Indian grouping, then append exact paise digits.
   final whole = _inr.format(rupees).split('.').first;
   final s = '$whole.${rest.toString().padLeft(2, '0')}';
-  return negative ? '-$s' : s;
+  return negative ? '$minusSign$s' : s;
+}
+
+/// The minus every money figure uses: U+2212, never a hyphen (a hyphen at the tight tracking of a hero figure ran
+/// into the ₹ and read as a broken glyph), the same as the web.
+const minusSign = '\u2212';
+
+/// [value] / [unit] rounded half away from zero (-250 paise / 100 is -3, 250 is 3), in integers only.
+int roundHalfAway(int value, int unit) {
+  final q = (value.abs() + unit ~/ 2) ~/ unit;
+  return value < 0 ? -q : q;
 }
 
 /// Signed display with a leading + or − (U+2212), so direction never relies
@@ -127,22 +138,19 @@ String paiseToInput(int paise) {
 /// What a hidden figure shows: the base currency's sign and dots, never the amount (Hide balance).
 String hiddenMoney() => '${currencySymbol(baseCurrencyCode).trim()} ••••';
 
-/// Whole rupees without paise, for tiles where the decimals are noise:
-/// 8500000 -> "₹85,000".
-///
-/// A negative figure gets a true minus sign (U+2212) and a narrow no-break space before the currency sign: a hyphen
-/// at the tight tracking of a hero figure ran into the ₹ and read as a broken glyph, and the space must not let a
-/// line end on a lone minus.
+/// Whole rupees without paise, for tiles where the decimals are noise: 8500000 -> "₹85,000". Rounded half away
+/// from zero first (12345050 -> "₹1,23,451", the web's `formatMoney(.., { whole: true })`), and a sign only when the
+/// rounded figure is not zero: -4000000 -> "−₹40,000", -20 -> "₹0" (never "−₹0").
 String formatRupees(int paise) {
-  if (paise < 0) return '\u2212\u202F${formatRupees(-paise)}';
-  final s = formatPaise(paise);
-  return s.substring(0, s.length - 3);
+  final rupees = roundHalfAway(paise, 100);
+  final s = formatPaise(rupees.abs() * 100);
+  final body = s.substring(0, s.length - 3);
+  return rupees < 0 ? '$minusSign$body' : body;
 }
 
 /// A limit or a spend figure as people say it: whole rupees when there are no paise ("₹1,000"), otherwise with
-/// them ("₹1,250.50"). Negative figures get the true minus of [formatRupees].
-String formatLimit(int paise) =>
-    paise % 100 == 0 ? formatRupees(paise) : (paise < 0 ? '\u2212\u202F${formatPaise(-paise)}' : formatPaise(paise));
+/// them ("₹1,250.50"). Negative figures get the true minus of [formatPaise].
+String formatLimit(int paise) => paise % 100 == 0 ? formatRupees(paise) : formatPaise(paise);
 
 /// The ".50" part of [formatPaise], for a smaller trailing fragment.
 String paiseFraction(int paise) =>
@@ -219,7 +227,7 @@ int _pow10(int e) {
   return v;
 }
 
-/// 125050 USD cents -> "$1,250.50"; 1500 JPY -> "¥1,500"; -2500 -> "-$25.00".
+/// 125050 USD cents -> "$1,250.50"; 1500 JPY -> "¥1,500"; -2500 -> "−$25.00".
 /// Rupees use the Indian grouping of [formatPaise]; everything else groups
 /// by thousands.
 String formatMinor(int minor, String code, {int? exponent}) {
@@ -232,7 +240,7 @@ String formatMinor(int minor, String code, {int? exponent}) {
   final body = exp == 0
       ? whole
       : '$whole.${(abs % unit).toString().padLeft(exp, '0')}';
-  return '${minor < 0 ? '-' : ''}${currencySymbol(upper)}$body';
+  return '${minor < 0 ? minusSign : ''}${currencySymbol(upper)}$body';
 }
 
 /// Signed with a leading + or − (U+2212), like [formatSignedPaise].

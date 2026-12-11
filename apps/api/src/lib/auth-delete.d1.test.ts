@@ -98,6 +98,24 @@ describe("POST /api/auth/delete-user", () => {
     }
   });
 
+  it("also removes the rate_limit counters and verification rows that name the person, and nobody else's", async () => {
+    const cookie = await signUp("traces@example.com");
+    const { id } = (await DB.prepare("select id from user where email = 'traces@example.com'").first<{ id: string }>())!;
+    const now = Date.now();
+    const keys = [`api:write:${id}`, `api:sync:${id}`, `mail:reset:${id}`, `mail:verify:${id}`, "api:write:someone-else", "mail:day:2026-12-11"];
+    await DB.batch([
+      ...keys.map((k) => DB.prepare("insert into rate_limit (id, key, count, last_request) values (?1, ?1, 1, ?2)").bind(k, now)),
+      DB.prepare("insert into verification (id, identifier, value, expires_at, created_at, updated_at) values ('v1', 'reset-password:tok', ?, ?, ?, ?)").bind(id, now + 1e6, now, now),
+      DB.prepare("insert into verification (id, identifier, value, expires_at, created_at, updated_at) values ('v2', 'traces@example.com', 'x', ?, ?, ?)").bind(now + 1e6, now, now),
+      DB.prepare("insert into verification (id, identifier, value, expires_at, created_at, updated_at) values ('v3', 'reset-password:other', 'other-user', ?, ?, ?)").bind(now + 1e6, now, now),
+    ]);
+    expect((await call("/delete-user", { password: PASSWORD }, cookie)).status).toBe(200);
+    const left = (await DB.prepare(`select key from rate_limit where key in (${keys.map(() => "?").join(",")})`).bind(...keys).all<{ key: string }>()).results.map((r) => r.key);
+    expect(left.sort()).toEqual(["api:write:someone-else", "mail:day:2026-12-11"]);
+    const ids = (await DB.prepare("select id from verification where id in ('v1', 'v2', 'v3')").all<{ id: string }>()).results.map((r) => r.id);
+    expect(ids).toEqual(["v3"]);
+  });
+
   it("refuses the only admin, then lets an admin go once another exists", async () => {
     const first = await signUp("admin1@example.com");
     await DB.prepare("update user set role = 'admin' where email = 'admin1@example.com'").run();

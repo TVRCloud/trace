@@ -1,0 +1,36 @@
+info:
+  name: Inbox suggests the card
+  type: http
+  seq: 11
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/review"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("the card payment carries suggestedToAccountId", function () {
+          expect(res.status).to.equal(200);
+          var item = res.body.couldntMatch.find(function (c) { return c.id === bru.getVar("captureId4"); });
+          expect(item).to.include({ reason: "card_payment", suggestedToAccountId: bru.getVar("reviewCardId") });
+          res.body.couldntMatch.forEach(function (c) {
+            if (c.reason !== "card_payment") expect(c.suggestedToAccountId).to.equal(null);
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Inbox suggests the card
+
+  Every item in `couldntMatch` has `suggestedToAccountId`. For a `card_payment` capture it is the one live,
+  unarchived credit card whose card last 4 or bank-message digits equal the message's digits (a 3-digit mask matches
+  digits ending with it), to preselect as the transfer's "to" account. Null when no card or more than one matches,
+  and for every other reason.

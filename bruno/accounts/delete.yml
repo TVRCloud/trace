@@ -1,7 +1,7 @@
 info:
   name: Delete an account
   type: http
-  seq: 12
+  seq: 13
 
 http:
   method: DELETE
@@ -31,6 +31,10 @@ settings:
 docs: |-
   # Delete an account
 
-  `DELETE /api/accounts/{id}`, only for an account no transaction uses. One
-  with transactions gets 409 `IN_USE`: archive it instead. Deleting it again
-  is a success (ADR 0032); 404 for an id that is not yours.
+  `DELETE /api/accounts/{id}`, only for an account no live transaction uses:
+  exactly the account's `hasTransactions` (incoming transfers count), so show
+  Delete only when it is false. One with live transactions gets 409 `IN_USE`:
+  archive it instead. Its own deleted expenses and income (the Undo trash) are
+  removed for good with it; deleted transfers stay, and restoring one onto a
+  deleted account is 404. Deleting it again is a success (ADR 0032); 404 for an id that
+  is not yours.

@@ -1,0 +1,47 @@
+info:
+  name: Resolve with another transaction id (already resolved)
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/review/captures/{{captureId4}}/resolve"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "transactionId": "{{secondTxId}}",
+        "type": "transfer",
+        "accountId": "{{reviewAccountId}}",
+        "toAccountId": "{{reviewCardId}}",
+        "amount": 500000,
+        "payee": null
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("secondTxId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("404 NOT_FOUND: it no longer waits", function () {
+          expect(res.status).to.equal(404);
+          expect(res.body.code).to.equal("NOT_FOUND");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Resolve with another transaction id (already resolved)
+
+  A second tap or another device that made its own transaction id: the message was already resolved, so 404
+  `NOT_FOUND` and nothing is added (the same answer as before for a message that isn't waiting).

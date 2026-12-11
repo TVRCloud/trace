@@ -35,3 +35,14 @@ Separate the card (an instrument: last 4 digits, network) from the credit line (
 - Credit bureaus may show per-card limits (HDFC says it reports the limit "at individual card level"), so the figure here is the bank's line, not a bureau's.
 - Two cards on one line that come on separate bills still have separate due days; one bill makes them one entry.
 - The bill choice and the card's days are edited through the card, and one-bill days live on the line, so editing them on one card changes them for the others on that bill.
+
+## Amendment (2026-12-10): one bank per shared limit
+
+A credit line belongs to one bank, so linking cards of two banks is always a mistake. Accounts now carry their bank: `accounts.institution`, an id from `INSTITUTION_IDS` in `@trace/shared/institutions` (the Android app keeps the same list), or null when not known. Migration 0015 adds it and fills it from the name for bank, savings and card accounts on the clearest hints only; everything else stays null.
+
+- A card may share a limit only with credit cards of the same institution. When the card and a live card on the target line both have an institution and they differ, the API answers 400 `VALIDATION_ERROR` with an issue on `card.shareLimitWith`: "Cards share a limit only with a card from the same bank."
+- Null on either side is allowed, so older cards with no bank keep working; the apps steer people to same-bank cards (`shareableCards(accounts, selfId, institution)`).
+- Changing a card's institution while it stays on a shared line with a card of another bank is the same 400, unless the same edit takes it off the line (`card.shareLimitWith: null`).
+- The check runs when a card joins a line or changes bank, not on every edit of a card already on a line, so a mismatch left by the backfill never blocks an unrelated edit.
+- The check reads the line before the write batch, so two edits racing from two devices could still leave a mixed line. Accepted: the data is one person's, edited from their own devices, and a mixed line still works.
+- Migration 0015 guesses on whole words only and then clears the bank on every card of a line that would hold two banks, so no line starts out mixed.

@@ -1,0 +1,51 @@
+info:
+  name: Transfer with a category
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/review/captures/{{errCaptureId}}/resolve"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "transactionId": "{{errTxId}}",
+        "type": "transfer",
+        "accountId": "{{errAccountId}}",
+        "toAccountId": "{{errCardId}}",
+        "categoryId": "{{errTxId}}",
+        "amount": 500000,
+        "payee": null
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("errCaptureId", require("crypto").randomUUID());
+        bru.setVar("errTxId", require("crypto").randomUUID());
+        bru.setVar("errAccountId", require("crypto").randomUUID());
+        bru.setVar("errCardId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR on categoryId", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          expect(res.body.issues.map(function (i) { return i.path; })).to.include("categoryId");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Transfer with a category
+
+  A card bill payment is a transfer: it has no category.

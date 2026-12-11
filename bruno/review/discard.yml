@@ -1,7 +1,7 @@
 info:
   name: Discard it
   type: http
-  seq: 10
+  seq: 16
 
 http:
   method: DELETE

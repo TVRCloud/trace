@@ -85,6 +85,7 @@ android/app/src/main/kotlin/com/trace/app/
   capture/Outbox.kt               Room entity + DAO + database (version 2: unmatched flag)
   capture/OutboxRepository.kt     outbox state machine (5-min notification hold, merge, kept text for Review and the unmatched log)
   capture/Upload.kt               UploadRunner (sequential), UploadWorker, scheduler, events
+  capture/Reread.kt               re-read of kept Review messages after a parser update
   capture/UploadPolicy.kt         2xx / 401 / 429 / 4xx / 5xx decisions, backoff, Retry-After
   capture/Secure.kt               Keystore AES-GCM text cipher, encrypted creds, URL rules, skip counters
   capture/Receivers.kt            SmsReceiver, BankNotificationListener, BootReceiver

@@ -57,33 +57,32 @@ export function PlanPage() {
     <>
       <PageHeader title="Plan" subtitle="Monthly limits by category." actions={<Button onClick={add}><Plus /> <span className="max-sm:sr-only">Add budget</span></Button>} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="flex flex-col gap-4">
-          {wide && dialog && heading ? (
-            <DetailPanel title={heading.title} description={heading.description} onClose={close} gate={gate}>
-              <BudgetForm state={dialog} onClose={close} onDirtyChange={gate.setUnsaved} />
-            </DetailPanel>
-          ) : (
-            <>
-              <div className="flex items-center justify-between rounded-full bg-card p-1 ring-1 ring-line2">
-                <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => setMonth(addMonths(month, -1))}>
-                  <ChevronLeft />
-                </Button>
-                <span className="text-headline">{label}</span>
-                <Button variant="ghost" size="icon-sm" aria-label="Next month" onClick={() => setMonth(addMonths(month, 1))}>
-                  <ChevronRight />
-                </Button>
+        {/* The panel is a direct grid child: inside a wrapper as tall as itself it would never stick. */}
+        {wide && dialog && heading ? (
+          <DetailPanel title={heading.title} description={heading.description} onClose={close} gate={gate} itemKey={dialog.mode === "edit" ? dialog.budget.id : (dialog.retry?.key ?? "new")}>
+            <BudgetForm state={dialog} onClose={close} onDirtyChange={gate.setUnsaved} />
+          </DetailPanel>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between rounded-full bg-card p-1 ring-1 ring-line2">
+              <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => setMonth(addMonths(month, -1))}>
+                <ChevronLeft />
+              </Button>
+              <span className="text-headline">{label}</span>
+              <Button variant="ghost" size="icon-sm" aria-label="Next month" onClick={() => setMonth(addMonths(month, 1))}>
+                <ChevronRight />
+              </Button>
+            </div>
+            {query.data ? (
+              <div className={cn("transition-opacity", query.isPlaceholderData && "opacity-60")}>
+                <PlanHero data={query.data} today={today} />
               </div>
-              {query.data ? (
-                <div className={cn("transition-opacity", query.isPlaceholderData && "opacity-60")}>
-                  <PlanHero data={query.data} today={today} />
-                </div>
-              ) : heroLoading ? (
-                <SkeletonHero label="Loading this month" />
-              ) : null}
-              <PlanLinks />
-            </>
-          )}
-        </div>
+            ) : heroLoading ? (
+              <SkeletonHero label="Loading this month" />
+            ) : null}
+            <PlanLinks />
+          </div>
+        )}
 
         <div className="flex flex-col gap-3" aria-busy={query.isPlaceholderData}>
           <PendingWrites

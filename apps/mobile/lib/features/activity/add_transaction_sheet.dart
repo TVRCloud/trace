@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/accounts.dart';
+import '../../core/account_identity.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
 import '../../core/api/transactions_api.dart';
@@ -14,6 +15,7 @@ import '../../core/categories.dart';
 import '../../core/home.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../core/offline/drafts.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
@@ -542,9 +544,11 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     final account = InfoChip(
       icon: current == null ? LucideIcons.wallet : accountIcon(current.type),
       label: current == null ? 'Choose account' : current.name,
+      detail: current == null ? null : accountIdentityLine(current),
       semanticLabel: current == null
           ? 'Choose account'
-          : 'Account, ${current.name}, ${formatPaise(current.balance)}. Change account',
+          : 'Account, ${current.name}${accountIdentitySpoken(current) == null ? '' : ', ${accountIdentitySpoken(current)}'}, '
+                '${ref.watch(balanceHiddenProvider) ? 'balance hidden' : balanceText(current.balance, credit: current.isCredit)}. Change account',
       onTap: _busy || accounts.isEmpty ? null : () => _pickAccount(accounts),
       fill: _panelChip,
     );

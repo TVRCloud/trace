@@ -22,6 +22,7 @@ import { categoriesQuery } from "@/lib/categories";
 import { readDraft } from "@/lib/drafts";
 import { useLastAccount } from "../hooks/use-last-account";
 import { useTransactionSave } from "../hooks/use-transaction-save";
+import { type EntryPreset, defaultFromAccount, presetEntry } from "../utils/entry-preset";
 import { AmountField } from "./amount-field";
 import { CategoryGrid } from "./category-grid";
 import { KindSwitch } from "./kind-switch";
@@ -35,7 +36,8 @@ const ACTION = { expense: "Add expense", income: "Add income", transfer: "Move m
  * then the category grid or the From/To pair for a transfer.
  * Survives a weak connection (issue #56): a draft while typing, "still saving"
  * after 3 s, and when the save can't land, "Save when connection is back".
- * `initialValues` and `outboxKey` reopen a queued save that failed ("tap to fix").
+ * `initialValues` and `outboxKey` reopen a queued save that failed ("tap to fix"). `preset` opens a new entry
+ * for something a screen knows (a transfer out of an account, a card's bill); it starts fresh, not from a draft.
  */
 export function TransactionForm({
   transaction,
@@ -44,6 +46,7 @@ export function TransactionForm({
   initialValues,
   outboxKey,
   createId,
+  preset,
 }: {
   transaction?: Transaction;
   onDone: () => void;
@@ -51,16 +54,17 @@ export function TransactionForm({
   initialValues?: TransactionFormValues;
   outboxKey?: string;
   createId?: string;
+  preset?: EntryPreset;
 }) {
   const accounts = useQuery(accountsQuery);
   const categories = useQuery(categoriesQuery);
   const last = useLastAccount();
   const live = (accounts.data ?? []).filter((a) => a.archivedAt === null);
-  const fallback = live.find((a) => a.id === last.read())?.id ?? live[0]?.id ?? "";
+  const fallback = defaultFromAccount(live, last.read(), preset?.toAccountId);
   const draftKey = `transaction.${transaction?.id ?? outboxKey ?? "new"}`;
   // What the form shows untouched: the row, or a blank entry (its defaults do not count as edits).
-  const [baseline, setBaseline] = useState<TransactionFormValues>(() => (transaction ? transactionFormFrom(transaction) : emptyTransactionForm(fallback)));
-  const [restored, setRestored] = useState(() => (initialValues ? null : readDraft<TransactionFormValues>(draftKey)));
+  const [baseline, setBaseline] = useState<TransactionFormValues>(() => (transaction ? transactionFormFrom(transaction) : preset ? presetEntry(preset, fallback) : emptyTransactionForm(fallback)));
+  const [restored, setRestored] = useState(() => (initialValues || preset ? null : readDraft<TransactionFormValues>(draftKey)));
   const [values, setValues] = useState<TransactionFormValues>(() => initialValues ?? restored ?? baseline);
   const [errors, setErrors] = useState<TransactionFormErrors>({});
   const [attempt, setAttempt] = useState(0);
@@ -116,7 +120,7 @@ export function TransactionForm({
         <AmountField type={values.type} value={values.amount} onChange={(v) => set("amount", v)} error={errors.amount} autoFocus={!transaction} />
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {values.type === "transfer" ? null : (
-            <TransactionAccountSelect label="Account" accounts={live} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
+            <TransactionAccountSelect label="Account" className="bg-card" accounts={accounts.data ?? []} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
           )}
           <div className={values.type === "transfer" ? "sm:col-span-2" : undefined}>
             <label htmlFor="tx-date" className="text-footnote text-ink2">
@@ -130,7 +134,7 @@ export function TransactionForm({
               onChange={(e) => set("date", e.target.value)}
               aria-invalid={!!errors.date}
               aria-describedby={errors.date ? "tx-date-error" : undefined}
-              className="bg-card"
+              className="h-14 bg-card"
             />
             {errors.date ? <p id="tx-date-error" role="alert" className="mt-1 text-footnote text-expense">{errors.date}</p> : null}
           </div>
@@ -153,7 +157,7 @@ export function TransactionForm({
 
       {values.type === "transfer" ? (
         <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
-          <TransactionAccountSelect label="From" accounts={live} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
+          <TransactionAccountSelect label="From" accounts={accounts.data ?? []} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
           <Button
             type="button"
             variant="secondary"
@@ -164,7 +168,7 @@ export function TransactionForm({
           >
             <ArrowLeftRight />
           </Button>
-          <TransactionAccountSelect label="To" accounts={live.filter((a) => a.id !== accountId)} value={values.toAccountId} onChange={(v) => set("toAccountId", v)} error={errors.toAccountId} />
+          <TransactionAccountSelect label="To" accounts={accounts.data ?? []} exclude={accountId} value={values.toAccountId} onChange={(v) => set("toAccountId", v)} error={errors.toAccountId} />
         </div>
       ) : (
         <CategoryGrid categories={kindCategories} value={values.categoryId} onChange={(v) => set("categoryId", v)} error={errors.categoryId} status={categories} />

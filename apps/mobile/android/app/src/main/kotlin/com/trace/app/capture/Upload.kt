@@ -88,24 +88,7 @@ object UploadPayload {
 
     fun item(row: OutboxRow, text: String, zone: ZoneId = ZoneId.systemDefault()): JSONObject {
         val money = (CaptureParsing.parse(row, text) as? CaptureParsing.Parsed.Money)?.parse
-        val parse = JSONObject().apply {
-            put("kind", if (money != null) "money" else "unknown")
-            put("parserId", money?.parserId?.take(40) ?: "none")
-            put("parserVersion", PARSER_VERSION)
-            put("confidence", money?.confidence ?: 0.0)
-            put("type", money?.type ?: JSONObject.NULL)
-            put("amount", money?.amountMinor ?: JSONObject.NULL)
-            put("currency", money?.currency ?: JSONObject.NULL)
-            put("last4", money?.last4 ?: JSONObject.NULL)
-            put("instrument", money?.instrument ?: JSONObject.NULL)
-            put("merchant", money?.merchant?.take(100) ?: JSONObject.NULL)
-            put("ref", money?.ref?.take(60) ?: JSONObject.NULL)
-            put("bankName", money?.bankName?.take(60) ?: JSONObject.NULL)
-            put("occurredAt", money?.date?.takeIf { it > 0 } ?: JSONObject.NULL)
-            put("atm", money?.atm ?: false)
-            put("cardPayment", money?.cardPayment ?: false)
-            put("balance", money?.balanceMinor ?: JSONObject.NULL)
-        }
+        val parse = parse(money)
         return JSONObject().apply {
             put("id", row.id)
             put("channel", row.channel)
@@ -119,6 +102,29 @@ object UploadPayload {
             // template, never the text. Absent for everything the parser read.
             if (money == null) MessageFormat.mask(text)?.let { put("format", it) }
         }
+    }
+
+    /**
+     * The item's `parse` object: a money read, or `unknown` when [money] is null. Shared with the re-read after a
+     * parser update ([RereadRunner]), which must send exactly this shape.
+     */
+    fun parse(money: MoneyParse?): JSONObject = JSONObject().apply {
+        put("kind", if (money != null) "money" else "unknown")
+        put("parserId", money?.parserId?.take(40) ?: "none")
+        put("parserVersion", PARSER_VERSION)
+        put("confidence", money?.confidence ?: 0.0)
+        put("type", money?.type ?: JSONObject.NULL)
+        put("amount", money?.amountMinor ?: JSONObject.NULL)
+        put("currency", money?.currency ?: JSONObject.NULL)
+        put("last4", money?.last4 ?: JSONObject.NULL)
+        put("instrument", money?.instrument ?: JSONObject.NULL)
+        put("merchant", money?.merchant?.take(100) ?: JSONObject.NULL)
+        put("ref", money?.ref?.take(60) ?: JSONObject.NULL)
+        put("bankName", money?.bankName?.take(60) ?: JSONObject.NULL)
+        put("occurredAt", money?.date?.takeIf { it > 0 } ?: JSONObject.NULL)
+        put("atm", money?.atm ?: false)
+        put("cardPayment", money?.cardPayment ?: false)
+        put("balance", money?.balanceMinor ?: JSONObject.NULL)
     }
 }
 
@@ -278,12 +284,21 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         // The user tapped "Send now": they are asking to retry immediately,
         // so drop any backoff left over from earlier failures.
         if (inputData.getBoolean(UploadScheduler.KEY_MANUAL, false)) graph.repo.resetRetryTimers()
-        val runner = UploadRunner(graph.repo, UrlConnectionHttp(clientVersion(applicationContext)))
-        val result = runner.run(graph.creds.get(), graph.settings.reconnectNeeded) { CaptureEvents.notifyChanged() }
+        val http = UrlConnectionHttp(clientVersion(applicationContext))
+        val creds = graph.creds.get()
+        val result = UploadRunner(graph.repo, http).run(creds, graph.settings.reconnectNeeded) { CaptureEvents.notifyChanged() }
         when (result) {
             is UploadRunner.Result.Done -> {
                 if (result.uploaded > 0) graph.settings.lastSyncMillis = System.currentTimeMillis()
                 UploadScheduler.scheduleHeld(applicationContext, graph.repo.nextHoldExpiry())
+                // After an app update with a newer parser: read the messages waiting in Review again (once per version).
+                if (creds != null) {
+                    when (val reread = RereadRunner(graph.repo, http, graph.settings).run(creds) { CaptureEvents.notifyChanged() }) {
+                        RereadRunner.Result.Reconnect -> graph.settings.reconnectNeeded = true
+                        is RereadRunner.Result.RetryLater -> UploadScheduler.scheduleRetry(applicationContext, reread.delayMs)
+                        else -> Unit
+                    }
+                }
             }
             UploadRunner.Result.Reconnect -> {
                 // Stop: no retries with a dead session. setCredentials re-kicks us.

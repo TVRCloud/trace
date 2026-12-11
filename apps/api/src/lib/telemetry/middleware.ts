@@ -1,9 +1,20 @@
 import { CLIENT_HEADER, parseClient, REQUEST_ID_HEADER } from "@trace/shared/telemetry";
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import type { AppEnv } from "../router";
 import { log } from "./log";
 import { currentContext, runWithContext } from "./request-context";
 import { safePath } from "./safe-path";
+
+/** The request's waitUntil, or undefined where Hono has no execution context (tests call app.request without one). */
+function waitUntilOf(c: Context): ((promise: Promise<unknown>) => void) | undefined {
+  try {
+    const exec = c.executionCtx;
+    return (promise) => exec.waitUntil(promise);
+  } catch {
+    // Hono throws when there is no execution context: nothing to extend, so background work just runs on.
+    return undefined;
+  }
+}
 
 /**
  * First middleware on every request: gives it an id (Cloudflare's ray id
@@ -15,7 +26,15 @@ import { safePath } from "./safe-path";
 export const requestContext: MiddlewareHandler<AppEnv> = async (c, next) => {
   const requestId = c.req.header("cf-ray") ?? crypto.randomUUID();
   const { platform, version } = parseClient(c.req.header(CLIENT_HEADER));
-  const ctx = { requestId, platform, version, method: c.req.method, path: safePath(c.req.path), startedAt: Date.now() };
+  const ctx = {
+    requestId,
+    platform,
+    version,
+    method: c.req.method,
+    path: safePath(c.req.path),
+    startedAt: Date.now(),
+    waitUntil: waitUntilOf(c),
+  };
   await runWithContext(ctx, async () => {
     await next();
     c.header(REQUEST_ID_HEADER, requestId);

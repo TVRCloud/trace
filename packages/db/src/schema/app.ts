@@ -1,6 +1,7 @@
 import { newId } from "@trace/shared";
 import { ACCOUNT_COLORS, ACCOUNT_TYPES } from "@trace/shared/accounts";
 import { CATEGORY_ICONS, CATEGORY_KINDS } from "@trace/shared/categories";
+import { INSTITUTION_IDS } from "@trace/shared/institutions";
 import { RECURRING_BLOCKED, RECURRING_UNITS } from "@trace/shared/recurring";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { sql } from "drizzle-orm";
@@ -71,6 +72,11 @@ export const accounts = sqliteTable(
     openingBalance: integer("opening_balance").notNull().default(0),
     /** A rowColors token key (ACCOUNT_COLORS), never a hex value. */
     color: text("color", { enum: ACCOUNT_COLORS }),
+    /**
+     * The bank or provider behind it (an INSTITUTION_IDS id), null when not known. No CHECK, so adding a bank to the
+     * list needs no migration. A credit card shares a limit only with a card of the same institution (ADR 0028).
+     */
+    institution: text("institution", { enum: INSTITUTION_IDS }),
     icon: text("icon"),
     sortOrder: integer("sort_order").notNull().default(0),
     archivedAt: integer("archived_at"),

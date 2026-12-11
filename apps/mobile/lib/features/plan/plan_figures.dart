@@ -1,5 +1,6 @@
 import '../../core/api/models.dart';
 import '../../core/api/budgets_api.dart';
+import '../../core/percent.dart';
 
 /// How the month's budgets add up. Only active budgets count.
 class BudgetTotals {
@@ -12,7 +13,11 @@ class BudgetTotals {
 
   /// 0.0 to 1.0, for the ring. Past the limit it stays full.
   double get used => planned <= 0 ? 0 : (spent / planned).clamp(0.0, 1.0);
-  int get percent => planned <= 0 ? 0 : spent * 100 ~/ planned;
+  int get percent => usedPercent(spent, planned);
+
+  /// "37%", "<1%", "112%" (`lib/core/percent.dart`): the label is never clamped, only the ring.
+  String get percentLabel => usedPercentLabel(spent, planned);
+  String get percentSpoken => usedPercentSpoken(spent, planned);
 
   /// Null when there is nothing to add up.
   static BudgetTotals? of(List<Budget> budgets) {

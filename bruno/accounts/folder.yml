@@ -8,7 +8,8 @@ docs: |-
 
   Where money lives: bank, cash, wallet, savings, investment, credit card.
   Run signed in (**auth / Sign in**). Order: list, add a card, add it again
-  (same id: no duplicate), add a second card on the same limit, take it off the
+  (same id: no duplicate), add a second card on the same limit, try a card of
+  another bank on that limit (400), take it off the
   limit, delete it, change the first, archive and restore, reorder, net worth
   trend, delete. The folder leaves no account behind.
 

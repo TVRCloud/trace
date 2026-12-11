@@ -1,14 +1,17 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { budgets, categories } from "@trace/db";
-import { type Budget, type BudgetMonth, type UpdateBudgetInput, carriedOver, type createBudgetSchema } from "@trace/shared/budgets";
+import { budgets, categories, userSettings } from "@trace/db";
+import { type Budget, type BudgetMonth, type UpdateBudgetInput, carriedOver, type createBudgetSchema, currentMonthIn, isCurrentMonthSomewhere } from "@trace/shared/budgets";
 import { addMonths } from "@trace/shared/dates";
-import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { newId } from "@trace/shared/id";
+import { DEFAULT_SETTINGS } from "@trace/shared/settings";
+import { and, eq, getTableColumns, isNotNull, isNull, notExists, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
-import { alreadyApplied, isUniqueError } from "../../lib/saves";
+import { GUARD_MISSED, alreadyApplied, isGuardMissed, isUniqueError } from "../../lib/saves";
 
 // Budgets (issue #22). Spend per category is summed from transactions for the
-// month; rollover adds last month's leftover for the same category.
+// month; rollover adds last month's leftover for the same category. A budget
+// repeats month after month until it is deleted (ADR 0035): see carryForward.
 
 type Row = typeof budgets.$inferSelect;
 export type BudgetError = "NOT_FOUND" | "EXISTS" | "BAD_CATEGORY" | "ID_TAKEN" | "CONFLICT";
@@ -22,17 +25,92 @@ function spentByCategory(db: ReturnType<typeof createDb>, userId: string, month:
      group by category_id`);
 }
 
-/** Every budget for a month with what's been spent and what rolled over. One D1 round trip. */
-export async function listBudgets(d1: D1Database, userId: string, month: string): Promise<BudgetMonth> {
+/**
+ * A budget repeats until it is ended (ADR 0035). The person's current month (in their time zone), when it has no
+ * budget row at all (live or deleted), copies the live budgets of the latest earlier month that has any row, leaving
+ * out budgets whose category is deleted or archived. Never a past or future month: browsing them writes nothing.
+ * Deleting budgets is how they end: a month whose budgets were all deleted keeps its deleted rows, so it is not filled
+ * again, and the next month copies nothing from it. One read batch, then (only when copying) one write batch: the
+ * first INSERT only writes while the month still has no row at all (and its category is there), then GUARD_MISSED, then the rest (a batch is one
+ * transaction, so nothing lands between them), then the month read back. A row written or deleted for this month
+ * since the read (another request copying, or the person deleting) stops the whole batch.
+ */
+async function carryForward(db: ReturnType<typeof createDb>, userId: string, month: string, now: number): Promise<Row[]> {
+  if (!isCurrentMonthSomewhere(month, now)) return [];
+  const [settings, source] = await db.batch([
+    db.select({ timezone: userSettings.timezone }).from(userSettings).where(eq(userSettings.userId, userId)),
+    db
+      .select(getTableColumns(budgets))
+      .from(budgets)
+      .innerJoin(categories, eq(categories.id, budgets.categoryId))
+      .where(
+        and(
+          eq(budgets.userId, userId),
+          isNull(budgets.deletedAt),
+          // The latest month at or before this one with any row; when that is this month, it is already decided.
+          sql`${budgets.month} = (select max(${budgets.month}) from ${budgets} where ${budgets.userId} = ${userId} and ${budgets.month} <= ${month})`,
+          sql`${budgets.month} < ${month}`,
+          isNull(categories.deletedAt),
+          isNull(categories.archivedAt),
+        ),
+      ),
+  ]);
+  if (month !== currentMonthIn(settings[0]?.timezone ?? DEFAULT_SETTINGS.timezone, now) || !source.length) return [];
+  const readBack = () => db.select().from(budgets).where(and(eq(budgets.userId, userId), isNull(budgets.deletedAt), eq(budgets.month, month)));
+  const [first, ...rest] = source.map((r) => ({ ...r, id: newId(), month, createdAt: now, updatedAt: now, deletedAt: null }));
+  // Built with the query builder: a raw statement with bound values can't go in a D1 batch (docs/progress.md gotchas).
+  const value = <T>(v: T, column: string) => sql<T>`${v}`.as(column);
+  const guarded = db.insert(budgets).select(
+    db
+      .select({
+        id: value(first!.id, "id"),
+        userId: categories.userId,
+        categoryId: categories.id,
+        month: value(month, "month"),
+        amount: value(first!.amount, "amount"),
+        alertPercent: value(first!.alertPercent, "alert_percent"),
+        rollover: value(first!.rollover ? 1 : 0, "rollover"),
+        active: value(first!.active ? 1 : 0, "active"),
+        createdAt: value(now, "created_at"),
+        updatedAt: value(now, "updated_at"),
+        deletedAt: sql<null>`null`.as("deleted_at"),
+      })
+      .from(categories)
+      .where(
+        and(
+          eq(categories.id, first!.categoryId),
+          eq(categories.userId, userId),
+          notExists(db.select({ one: sql`1` }).from(budgets).where(and(eq(budgets.userId, userId), eq(budgets.month, month)))),
+        ),
+      ),
+  );
+  try {
+    const done = (await db.batch([
+      guarded,
+      db.run(GUARD_MISSED),
+      ...rest.map((r) => db.insert(budgets).values(r)),
+      readBack(),
+    ] as unknown as Parameters<typeof db.batch>[0])) as readonly unknown[];
+    return done.at(-1) as Row[];
+  } catch (error) {
+    // The month got a row since the read (copied by another request, or decided by the person): nothing was written.
+    if (!isGuardMissed(error)) throw error;
+    return readBack();
+  }
+}
+
+/** Every budget for a month with what's been spent and what rolled over; an empty month first gets the budgets that repeat into it. */
+export async function listBudgets(d1: D1Database, userId: string, month: string, now = Date.now()): Promise<BudgetMonth> {
   const db = createDb(d1);
   const prev = addMonths(month, -1);
   const live = (m: string) => and(eq(budgets.userId, userId), isNull(budgets.deletedAt), eq(budgets.month, m));
-  const [rows, prevRows, spent, prevSpent] = await Promise.all([
+  const [found, prevRows, spent, prevSpent] = await Promise.all([
     db.select().from(budgets).where(live(month)),
     db.select().from(budgets).where(live(prev)),
     spentByCategory(db, userId, month),
     spentByCategory(db, userId, prev),
   ]);
+  const rows = found.length ? found : await carryForward(db, userId, month, now);
   const spentOf = new Map(spent.map((s) => [s.categoryId, s.spent]));
   const prevSpentOf = new Map(prevSpent.map((s) => [s.categoryId, s.spent]));
   const prevOf = new Map(prevRows.map((r) => [r.categoryId, r]));
