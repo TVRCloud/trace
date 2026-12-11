@@ -19,13 +19,18 @@ Notification ──> BankNotif.. ──┘        │ accept
                                         │
                            UploadWorker (WorkManager, network constraint)
                               UploadRunner: oldest first, one request at a time
-                              POST /api/integrations/captures, Idempotency-Key = row UUID
+                              POST /api/captures/sync (50 a batch), item id = row UUID
                                         │
                   2xx ack: ACKED, text wiped (kept on the phone only if the server queued it for Review, or no parser
                            format matched it: see "Outbox and privacy"), server status kept for the log
                   401: stop, reconnectNeeded = true (rows kept)
-                  408/429/5xx/network: retry; whole queue waits max(backoff, Retry-After)
+                  403/408/429/5xx/network: retry; whole queue waits max(backoff, Retry-After)
                   other 4xx: FAILED, not retried (text wiped after 7 days)
+                                        │
+                  run Done and PARSER_VERSION > stored re-read version:
+                           RereadRunner: kept Review texts (queued, capture id) parsed again,
+                           POST /api/captures/reread (50 a batch); created wipes the text, queued updates the reason;
+                           version stored only when every batch got a 200; 401 stops, else retry with backoff
 ```
 
 ## CaptureFilter (on device)
