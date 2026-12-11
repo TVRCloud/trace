@@ -1,6 +1,7 @@
 import { addDays } from "./accounts";
 import { daysBetween, eachDay, sameDayLastMonth, startOfMonth, startOfWeek } from "./dates";
 import type { Paise } from "./money";
+import type { PlanSummary } from "./money-plan-schemas";
 import type { Transaction } from "./transactions";
 
 // Overview (issue #21): what the hero and cards show, worked out from daily
@@ -34,6 +35,8 @@ export type Overview = {
   /** The daily and weekly limits from Settings with how much is used (null when not set). */
   limits: SpendLimits;
   reviewCount: number;
+  /** Left to spend this month (ADR 0036), from the same function as GET /api/plan; null when there is no figure. */
+  plan: PlanSummary | null;
 };
 
 /** The earliest day the overview needs totals for: the start of last week or last month, whichever is first. */

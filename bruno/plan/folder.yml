@@ -1,0 +1,13 @@
+info:
+  name: plan
+  type: folder
+  seq: 16
+
+docs: |-
+  # plan
+
+  The money plan (ADR 0036): Left to spend, about how much a day, the needs /
+  wants / savings split, bills still due, needs budgets held back, card dues (for
+  information) and how sure the figure is, with the month's budgets. Run signed
+  in. Feed it with **settings / Set take-home pay and split**, **categories /
+  Save buckets** and **accounts / Count as savings**.

@@ -1,0 +1,9 @@
+info:
+  name: errors
+  type: folder
+  seq: 3
+
+docs: |-
+  # plan errors
+
+  Run signed in, except **Plan while signed out**.

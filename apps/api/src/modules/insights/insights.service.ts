@@ -1,21 +1,24 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { transactions } from "@trace/db";
+import { categories, transactions } from "@trace/db";
 import { addDays } from "@trace/shared/accounts";
 import { daysBetween } from "@trace/shared/dates";
+import type { MoneyPlan } from "@trace/shared/money-plan";
+import type { Bucket, WeeklySplit } from "@trace/shared/money-plan-schemas";
 import { todayIn } from "@trace/shared/overview";
 import { WEEKLY_BIGGEST, WEEKLY_TOP_CATEGORIES, type WeeklyReview, weekEnd, weekStartOf } from "@trace/shared/weekly-review";
 import { sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
-import { listBudgets } from "../budgets/budgets.service";
+import { loadPlan } from "../plan/plan.service";
 import { getDaySettings } from "../settings/settings.service";
 
 // Weekly review (issue #42, ADR 0029): one week in numbers, worked out from the
-// transactions when asked. Four small grouped reads in one round trip.
+// transactions when asked. Small grouped reads in one round trip, then the
+// money plan of the month the week ends in (its budgets and the split line, ADR 0036).
 
 /** The review of the week `week` falls in (any day of it), or the running week when omitted. */
-export async function getWeeklyReview(d1: D1Database, userId: string, week?: string): Promise<WeeklyReview | null> {
+export async function getWeeklyReview(d1: D1Database, userId: string, week?: string, now = Date.now()): Promise<WeeklyReview | null> {
   const settings = await getDaySettings(d1, userId);
-  const today = todayIn(settings.timezone);
+  const today = todayIn(settings.timezone, new Date(now));
   const from = weekStartOf(week ?? today, settings.weekStartsOn);
   // A week that has not started has nothing to review.
   if (from > today) return null;
@@ -27,7 +30,7 @@ export async function getWeeklyReview(d1: D1Database, userId: string, week?: str
   const prevTo = addDays(prevFrom, days - 1);
   const db = createDb(d1);
   const mine = sql`user_id = ${userId} and deleted_at is null`;
-  const [totals, previous, byCategory, biggest, daily] = await Promise.all([
+  const [totals, previous, byCategory, biggest, daily, byBucket] = await Promise.all([
     db.all<{ spent: number | null; income: number | null }>(sql`
       select sum(case when type = 'expense' then amount else 0 end) as spent,
              sum(case when type = 'income' then amount else 0 end) as income
@@ -49,9 +52,16 @@ export async function getWeeklyReview(d1: D1Database, userId: string, week?: str
           select sum(amount) as spent from ${transactions}
            where ${mine} and type = 'expense' and local_date >= ${from} and local_date <= ${to}
            group by local_date`),
+    db.all<{ bucket: Bucket | null; spent: number }>(sql`
+      select coalesce(c.bucket, p.bucket) as bucket, sum(t.amount) as spent from ${transactions} t
+        left join ${categories} c on c.id = t.category_id
+        left join ${categories} p on p.id = c.parent_id
+       where t.user_id = ${userId} and t.deleted_at is null and t.type = 'expense' and t.local_date >= ${from} and t.local_date <= ${to}
+       group by 1`),
   ]);
   // Budgets are monthly: judge the month the week ends in (the month it is mostly part of for a running week).
-  const budgets = await listBudgets(d1, userId, to.slice(0, 7));
+  const { plan } = await loadPlan(d1, userId, { month: to.slice(0, 7), now, average: settings.monthlyIncome === null ? "always" : "never" });
+  const budgets = plan.budgets;
   return {
     from,
     to,
@@ -65,5 +75,18 @@ export async function getWeeklyReview(d1: D1Database, userId: string, week?: str
     budgetsNearLimit: budgets.budgets
       .filter((b) => b.active && b.limit > 0 && (b.spent * 100) / b.limit >= b.alertPercent)
       .map((b) => ({ categoryId: b.categoryId, spent: b.spent, limit: b.limit, over: b.spent > b.limit })),
+    split: weeklySplit(plan, byBucket),
+  };
+}
+
+/** "This week: ₹3,200 on needs, ₹1,900 on wants. Wants are at 22% of take-home this month (plan 30%)." Null without the split. */
+export function weeklySplit(plan: MoneyPlan, byBucket: readonly { bucket: Bucket | null; spent: number }[]): WeeklySplit | null {
+  if (!plan.split || !plan.income.plan) return null;
+  const week = (bucket: Bucket) => byBucket.find((b) => b.bucket === bucket)?.spent ?? 0;
+  return {
+    needs: week("need"),
+    wants: week("want"),
+    wantsShare: Math.round((plan.spent.wants * 100) / plan.income.plan),
+    planWants: plan.split.percent.wants,
   };
 }

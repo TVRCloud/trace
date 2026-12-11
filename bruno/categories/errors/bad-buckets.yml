@@ -1,0 +1,38 @@
+info:
+  name: Save buckets with a bad bucket
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/categories/buckets"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "items": [{ "id": "0195f3a0-0000-7000-8000-00000000dead", "bucket": "luxury" }] }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR on the item", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          expect(res.body.issues[0].path).to.equal("items.0.bucket");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Save buckets with a bad bucket
+
+  A bucket that isn't need, want or savings: 400 on `items.0.bucket`. An empty
+  list without `addDefaults` is a 400 too.

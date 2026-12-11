@@ -1,6 +1,7 @@
 import { addDays } from "./accounts";
 import { startOfWeek } from "./dates";
 import type { Paise } from "./money";
+import type { WeeklySplit } from "./money-plan-schemas";
 
 // Weekly review (issue #42): one week of spending in plain numbers, worked out
 // when asked (never stored) from the person's transactions. A week runs from
@@ -26,6 +27,8 @@ export type WeeklyReview = {
   daysOverLimit: number | null;
   /** Budgets (this month's) at or past their warning level. */
   budgetsNearLimit: { categoryId: string; spent: Paise; limit: Paise; over: boolean }[];
+  /** Needs and wants this week and the wants share of take-home this month (ADR 0036); null when the split is off or there is no plan income. */
+  split: WeeklySplit | null;
 };
 
 /** The first day of the week a date falls in, for a `?week=` that may be any day. */

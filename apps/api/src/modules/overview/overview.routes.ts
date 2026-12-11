@@ -1,4 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { planSummarySchema } from "@trace/shared/money-plan-schemas";
 import { errorResponses } from "../../lib/errors";
 import { createRouter } from "../../lib/router";
 import { type AuthVariables, requireAuth } from "../../lib/session";
@@ -22,6 +23,7 @@ const OverviewSchema = z
     budgets: z.object({ count: z.number(), limit: z.number(), spent: z.number() }).openapi({ description: "This month's active budgets in total" }),
     limits: z.object({ daily: Limit, weekly: Limit }).openapi({ description: "Daily and weekly spend limits with what is spent and left (null when not set)" }),
     reviewCount: z.number(),
+    plan: planSummarySchema.nullable().openapi({ description: "Left to spend this month (ADR 0036); null when there is no figure yet" }),
   })
   .openapi("Overview");
 

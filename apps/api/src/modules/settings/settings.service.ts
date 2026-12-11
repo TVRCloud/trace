@@ -1,5 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { userSettings } from "@trace/db";
+import type { SplitPercent } from "@trace/shared/money-plan-schemas";
 import { type Currency, DEFAULT_SETTINGS, type Settings, type UpdateSettingsInput } from "@trace/shared/settings";
 import { eq, getTableColumns, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
@@ -34,11 +35,19 @@ export async function getSettings(d1: D1Database, userId: string): Promise<Setti
     weekStartsOn: s.weekStartsOn,
     dailyLimit: s.dailyLimit,
     weeklyLimit: s.weeklyLimit,
+    monthlyIncome: s.monthlyIncome,
+    split: splitOf(s),
     currencyLocked: Boolean(s.locked),
   };
 }
 
-export type DaySettings = Pick<Settings, "timezone" | "weekStartsOn" | "dailyLimit" | "weeklyLimit">;
+/** The split from its three columns: all three set, else off (ADR 0036). */
+export function splitOf(row: { splitNeeds: number | null; splitWants: number | null; splitSavings: number | null }): SplitPercent | null {
+  const { splitNeeds: needs, splitWants: wants, splitSavings: savings } = row;
+  return needs === null || wants === null || savings === null ? null : { needs, wants, savings };
+}
+
+export type DaySettings = Pick<Settings, "timezone" | "weekStartsOn" | "dailyLimit" | "weeklyLimit" | "monthlyIncome">;
 
 /**
  * What screens need to work out "today" and the limits: time zone, week start
@@ -52,11 +61,12 @@ export async function getDaySettings(d1: D1Database, userId: string): Promise<Da
       weekStartsOn: userSettings.weekStartsOn,
       dailyLimit: userSettings.dailyLimit,
       weeklyLimit: userSettings.weeklyLimit,
+      monthlyIncome: userSettings.monthlyIncome,
     })
     .from(userSettings)
     .where(eq(userSettings.userId, userId))
     .get();
-  return row ?? { timezone: DEFAULT_SETTINGS.timezone, weekStartsOn: DEFAULT_SETTINGS.weekStartsOn, dailyLimit: null, weeklyLimit: null };
+  return row ?? { timezone: DEFAULT_SETTINGS.timezone, weekStartsOn: DEFAULT_SETTINGS.weekStartsOn, dailyLimit: null, weeklyLimit: null, monthlyIncome: null };
 }
 
 export type SettingsError = "CURRENCY_LOCKED";
@@ -70,9 +80,12 @@ export async function updateSettings(
   if (input.baseCurrency && input.baseCurrency !== current.baseCurrency && current.currencyLocked) {
     return { ok: false, error: "CURRENCY_LOCKED" };
   }
+  const { split, ...rest } = input;
+  const splitColumns =
+    split === undefined ? {} : { splitNeeds: split?.needs ?? null, splitWants: split?.wants ?? null, splitSavings: split?.savings ?? null };
   await createDb(d1)
     .update(userSettings)
-    .set({ ...input, updatedAt: Date.now() })
+    .set({ ...rest, ...splitColumns, updatedAt: Date.now() })
     .where(eq(userSettings.userId, userId));
   return { ok: true, value: { ...current, ...input } as Settings };
 }

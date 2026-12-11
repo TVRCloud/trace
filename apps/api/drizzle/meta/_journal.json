@@ -120,6 +120,13 @@
       "when": 1796966537896,
       "tag": "0016_existing_users_verified",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796972598799,
+      "tag": "0017_money_plan",
+      "breakpoints": true
     }
   ]
 }

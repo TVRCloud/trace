@@ -28,4 +28,16 @@ describe("API app (request context, end to end)", () => {
     expect(res.headers.get("x-request-id")).toBeTruthy();
     expect(logs).not.toHaveBeenCalled();
   });
+
+  it("documents the money plan routes and answers 401 to a signed-out plan read (ADR 0036)", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const doc = await app.fetch(new Request("http://localhost/api/openapi.json"), env, ctx);
+    expect(doc.status).toBe(200);
+    const paths = ((await doc.json()) as { paths: Record<string, Record<string, unknown>> }).paths;
+    expect(paths["/api/plan"]?.get).toBeTruthy();
+    expect(paths["/api/categories/buckets"]?.put).toBeTruthy();
+    const res = await app.fetch(new Request("http://localhost/api/plan"), env, ctx);
+    expect(res.status).toBe(401);
+  });
 });

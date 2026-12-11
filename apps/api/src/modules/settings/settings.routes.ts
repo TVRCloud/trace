@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
+import { splitSchema } from "@trace/shared/money-plan-schemas";
 import { CURRENCIES, updateSettingsSchema } from "@trace/shared/settings";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
@@ -17,6 +18,8 @@ const SettingsSchema = z
     weekStartsOn: z.number(),
     dailyLimit: z.number().nullable().openapi({ description: "Daily spend limit in paise, or null" }),
     weeklyLimit: z.number().nullable().openapi({ description: "Weekly spend limit in paise, or null" }),
+    monthlyIncome: z.number().nullable().openapi({ description: "Take-home pay a month in paise, or null (the plan uses the 3-month average). ADR 0036" }),
+    split: splitSchema.nullable().openapi({ description: "Needs / wants / savings in whole percents adding up to 100, or null when off" }),
     currencyLocked: z.boolean().openapi({ description: "True once any money is in the app: the currency can't change" }),
   })
   .openapi("Settings");
@@ -33,7 +36,7 @@ const get = createRoute({
 const patch = createRoute({
   method: "patch",
   path: "/settings",
-  summary: "Change currency, time zone, week start or the daily and weekly spend limits (null clears one)",
+  summary: "Change currency, time zone, week start, the daily and weekly spend limits, take-home pay or the split (null clears one)",
   request: { body: json(updateSettingsSchema) },
   responses: { 200: { description: "Saved", ...json(SettingsSchema) }, ...errorResponses(400, 401, 403, 409, 429) },
 });

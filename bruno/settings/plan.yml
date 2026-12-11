@@ -1,0 +1,41 @@
+info:
+  name: Set take-home pay and split
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/settings"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "monthlyIncome": 8800000, "split": { "needs": 60, "wants": 20, "savings": 20 } }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 saved", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.monthlyIncome).to.equal(8800000);
+          expect(res.body.split).to.deep.equal({ needs: 60, wants: 20, savings: 20 });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Set take-home pay and split
+
+  `PATCH /api/settings` with `monthlyIncome` (take-home pay a month in paise,
+  above zero, or null to use the 3-month average) and `split` (`needs`, `wants`,
+  `savings` in whole percents adding up to 100, or null to turn the split off).
+  Presets: 50/30/20, 60/20/20, 70/20/10 (ADR 0036). **Put plan back** restores
+  both.

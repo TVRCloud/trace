@@ -36,13 +36,14 @@ bruno/
 │   ├── errors/             error cases: wrong password, invalid input, foreign origin, signed out
 │   └── delete-account/     sign up a throwaway account, delete it (run last; replaces your session)
 ├── config/, admin/, app/   app controls, the admin area, in-app updates
-├── accounts/               list, add, change, archive, reorder, net worth, delete
+├── accounts/               list, add, change, count as savings, archive, reorder, net worth, delete
 │   └── errors/             invalid input, not found, foreign origin, signed out
-├── settings/               read and change currency, time zone, week start
-├── categories/             list, add, rename, archive
+├── settings/               read and change currency, time zone, week start, take-home pay and split
+├── categories/             list, add, rename, bucket, plan setup (many buckets), archive
 ├── transactions/           add, read, change, search, delete, undo
 ├── overview/               the Overview screen in one request
 ├── budgets/                add, list a month, change, delete, undo
+├── plan/                   the money plan: left to spend, split, breakdown (ADR 0036)
 ├── review/                 send captured messages, confirm, resolve, discard
 └── captures/               re-read waiting messages with a newer parser
 ```

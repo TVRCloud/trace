@@ -1,12 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { newId } from "@trace/shared";
 import { accountBalances, accountCards, accountMatchDigits, accounts, creditLines, recurringSeries, transactions } from "@trace/db";
-import {
-  ACCOUNTS_MAX,
-  type Account,
-  type UpdateAccountInput,
-  type createAccountSchema,
-} from "@trace/shared/accounts";
+import { ACCOUNTS_MAX, type Account, type UpdateAccountInput, type createAccountSchema, defaultCountsAsSavings } from "@trace/shared/accounts";
 import { sameInstitution } from "@trace/shared/institutions";
 import { and, asc, count, eq, getTableColumns, isNotNull, isNull, max, or, sql } from "drizzle-orm";
 import type { z } from "zod";
@@ -22,7 +17,7 @@ import { toAccount } from "./accounts.utils";
 
 type CreateInput = z.output<typeof createAccountSchema>;
 
-export type AccountsError = "NOT_FOUND" | "LIMIT" | "ID_TAKEN" | "HAS_TRANSACTIONS" | "BAD_LINK" | "BANK_MISMATCH" | "CONFLICT";
+export type AccountsError = "NOT_FOUND" | "LIMIT" | "ID_TAKEN" | "HAS_TRANSACTIONS" | "BAD_LINK" | "BANK_MISMATCH" | "CONFLICT" | "SAVINGS_TYPE";
 export type Result<T> = { ok: true; value: T; created?: boolean } | { ok: false; error: AccountsError; current?: Account };
 
 const balanceColumns = { id: accountBalances.accountId, delta: accountBalances.delta, n: accountBalances.n };
@@ -85,6 +80,8 @@ export async function createAccount(d1: D1Database, userId: string, input: Creat
   // A retried create (same id, same user) returns the account it already made.
   const known = await existingById(d1, userId, input.id);
   if (known) return known;
+  // A credit card never counts as savings (ADR 0036): money paid to it is a card bill.
+  if (input.countsAsSavings && input.type === "credit_card") return { ok: false, error: "SAVINGS_TYPE" };
 
   const stats = await db
     .select({ n: count(), last: max(accounts.sortOrder) })
@@ -121,6 +118,7 @@ export async function createAccount(d1: D1Database, userId: string, input: Creat
       openingBalance: input.openingBalance,
       color: input.color,
       institution: input.institution,
+      countsAsSavings: input.countsAsSavings ?? defaultCountsAsSavings(input.type),
       sortOrder: (stats?.last ?? -1) + 1,
     }),
     ...(card && newLine ? [db.insert(creditLines).values({ id: lineId, userId, creditLimit: card.creditLimit })] : []),
@@ -149,6 +147,7 @@ export async function updateAccount(d1: D1Database, userId: string, id: string, 
   if (!current) return { ok: false, error: "NOT_FOUND" };
   // Edited from an older copy (ADR 0032): a conflict, unless the account already holds this edit (a retry).
   if (base !== undefined && current.updatedAt !== base) return staleOrSame(input, current);
+  if (input.countsAsSavings && current.type === "credit_card") return { ok: false, error: "SAVINGS_TYPE" };
   const db = createDb(d1);
 
   const fields: Partial<typeof accounts.$inferInsert> = { updatedAt: Date.now() };
@@ -156,6 +155,7 @@ export async function updateAccount(d1: D1Database, userId: string, id: string, 
   if (input.openingBalance !== undefined) fields.openingBalance = input.openingBalance;
   if (input.color !== undefined) fields.color = input.color;
   if (input.institution !== undefined) fields.institution = input.institution;
+  if (input.countsAsSavings !== undefined) fields.countsAsSavings = input.countsAsSavings;
   if (input.archived !== undefined) {
     fields.archivedAt = input.archived ? (current.archivedAt ?? Date.now()) : null;
   }

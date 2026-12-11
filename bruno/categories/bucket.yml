@@ -1,0 +1,38 @@
+info:
+  name: Put a category in a bucket
+  type: http
+  seq: 3
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/categories/{{categoryId}}"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "bucket": "want" }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 in wants", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.bucket).to.equal("want");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Put a category in a bucket
+
+  `PATCH /api/categories/{id}` with `bucket`: `need`, `want`, `savings`, or null
+  (not sorted). Spending categories only: an income category is a 400 on
+  `bucket` (ADR 0036).

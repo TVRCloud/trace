@@ -1,6 +1,7 @@
 import type { accountCards, accountMatchDigits, accounts, creditLines } from "@trace/db";
 import { type ApiErrorBody, ErrorCode } from "@trace/shared";
 import { type Account, SHARE_LIMIT_BANK_MESSAGE } from "@trace/shared/accounts";
+import { SAVINGS_TYPE_MESSAGE } from "@trace/shared/money-plan-schemas";
 import { CONFLICT_MESSAGE } from "../../lib/saves";
 import type { AccountsError } from "./accounts.service";
 
@@ -43,6 +44,7 @@ export function toAccount(
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     hasTransactions: used > 0,
+    countsAsSavings: row.countsAsSavings,
     card: card
       ? {
           network: card.network ?? null,
@@ -65,6 +67,7 @@ export function toAccount(
 const MESSAGES: Record<AccountsError, { status: 400 | 404 | 409; code: string; message: string }> = {
   BAD_LINK: { status: 400, code: ErrorCode.VALIDATION_ERROR, message: "Pick one of your credit cards to share the limit with." },
   BANK_MISMATCH: { status: 400, code: ErrorCode.VALIDATION_ERROR, message: SHARE_LIMIT_BANK_MESSAGE },
+  SAVINGS_TYPE: { status: 400, code: ErrorCode.VALIDATION_ERROR, message: SAVINGS_TYPE_MESSAGE },
   NOT_FOUND: { status: 404, code: ErrorCode.NOT_FOUND, message: "That account doesn't exist or was deleted." },
   LIMIT: { status: 409, code: ErrorCode.LIMIT_REACHED, message: "You've reached 100 accounts. Archive or delete one to add another." },
   ID_TAKEN: { status: 409, code: ErrorCode.CONFLICT, message: "Something went wrong saving this account. Please try again." },
@@ -80,6 +83,7 @@ const MESSAGES: Record<AccountsError, { status: 400 | 404 | 409; code: string; m
 export function accountsFailure(error: AccountsError) {
   const { status, code, message } = MESSAGES[error];
   const onShareField = error === "BAD_LINK" || error === "BANK_MISMATCH";
-  const body: ApiErrorBody = onShareField ? { code, message, issues: [{ path: "card.shareLimitWith", message }] } : { code, message };
+  const field = onShareField ? "card.shareLimitWith" : error === "SAVINGS_TYPE" ? "countsAsSavings" : null;
+  const body: ApiErrorBody = field ? { code, message, issues: [{ path: field, message }] } : { code, message };
   return { status, body };
 }
