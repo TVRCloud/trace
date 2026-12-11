@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CaptureParsed } from "@trace/shared/captures";
-import { isBetterRead, matchAccount, matchRule } from "./captures.utils";
+import { isBetterRead, matchAccount, matchRule, suggestCard } from "./captures.utils";
 
 describe("matchAccount", () => {
   const accounts = [
@@ -18,6 +18,27 @@ describe("matchAccount", () => {
   it("matches 3-digit masks by ending, but only when one account fits", () => {
     expect(matchAccount(accounts, "555")).toBe("sbi");
     expect(matchAccount(accounts, "876")).toBeNull();
+  });
+});
+
+describe("suggestCard", () => {
+  const accounts = [
+    { id: "hdfc", type: "bank", digits: ["1234"] },
+    { id: "icici-card", type: "credit_card", digits: ["9876"] },
+    { id: "sbi-card", type: "credit_card", digits: ["4444"] },
+    { id: "axis-card", type: "credit_card", digits: ["4444"] },
+  ];
+
+  it("suggests the one credit card with those digits", () => {
+    expect(suggestCard(accounts, "9876")).toBe("icici-card");
+    expect(suggestCard(accounts, "876")).toBe("icici-card");
+  });
+
+  it("never suggests a bank account, and gives up when cards tie or nothing matches", () => {
+    expect(suggestCard(accounts, "1234")).toBeNull();
+    expect(suggestCard(accounts, "4444")).toBeNull();
+    expect(suggestCard(accounts, "0000")).toBeNull();
+    expect(suggestCard(accounts, null)).toBeNull();
   });
 });
 

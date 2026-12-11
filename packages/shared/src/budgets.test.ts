@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Budget, budgetLevel, carriedOver, dailyPace, monthTotals, sortBudgets } from "./budgets";
+import { type Budget, budgetLevel, carriedOver, currentMonthIn, dailyPace, isCurrentMonthSomewhere, monthTotals, sortBudgets } from "./budgets";
 
 const b = (over: Partial<Budget>): Budget => ({
   id: "x", categoryId: "c", month: "2026-11", amount: 1000, alertPercent: 80, rollover: false, active: true, carried: 0, limit: 1000, spent: 0, ...over,
@@ -33,5 +33,24 @@ describe("budgets", () => {
   it("spreads what's left over the remaining days", () => {
     expect(dailyPace(1000, 3)).toBe(333);
     expect(dailyPace(0, 3)).toBeNull();
+  });
+});
+
+describe("currentMonthIn", () => {
+  it("is the month in the person's time zone", () => {
+    const now = Date.parse("2026-12-31T20:00:00Z");
+    expect(currentMonthIn("Asia/Kolkata", now)).toBe("2027-01");
+    expect(currentMonthIn("America/New_York", now)).toBe("2026-12");
+  });
+});
+
+describe("isCurrentMonthSomewhere", () => {
+  it("covers UTC-12 to UTC+14, never a past or future month", () => {
+    const now = Date.parse("2026-12-31T11:00:00Z");
+    expect(isCurrentMonthSomewhere("2026-12", now)).toBe(true);
+    expect(isCurrentMonthSomewhere("2027-01", now)).toBe(true);
+    expect(isCurrentMonthSomewhere("2026-11", now)).toBe(false);
+    expect(isCurrentMonthSomewhere("2027-02", now)).toBe(false);
+    expect(isCurrentMonthSomewhere("2027-01", Date.parse("2026-12-15T00:00:00Z"))).toBe(false);
   });
 });

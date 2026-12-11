@@ -1,12 +1,12 @@
 import * as schema from "@trace/db";
-import { newId } from "@trace/shared";
+import { ErrorCode, newId } from "@trace/shared";
 import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { isAdminRole } from "@trace/shared/admin";
 import { eq } from "drizzle-orm";
-import { DELETE_ACCOUNT_ERROR, deleteRequestProblem, stepDownAdmin } from "./account-deletion";
+import { DELETE_ACCOUNT_ERROR, deleteRequestProblem, forgetUser, stepDownAdmin } from "./account-deletion";
 import { createDb } from "./db";
 import { emailCheck } from "./email-check";
 import { queueMail } from "./mail/deliver";
@@ -18,7 +18,9 @@ import {
   verifyEmailEmail,
   verifyEmailLink,
 } from "./mail/templates";
+import { log } from "./telemetry/log";
 import { setRequestUser } from "./telemetry/request-context";
+import { checkName } from "./user-name";
 import { ensureUserSetup } from "./user-setup";
 import type { Bindings } from "../env";
 import { hashPassword, verifyPassword } from "./password";
@@ -33,11 +35,18 @@ import {
 /**
  * Per-address limits on top of Better Auth's defaults, stored in D1.
  * - delete-user: re-authentication guess protection (the password is checked there).
+ * - sign-up/email: each sign-up sends a verification email (ADR 0034); 5 an hour per IP
+ *   (Better Auth's default is 3 per 10 seconds).
  * - request-password-reset, send-verification-email: each sends an email, and Gmail
- *   allows about 500 a day (ADR 0034). lib/mail/deliver.ts also caps mail per person.
+ *   allows about 500 a day (ADR 0034). lib/mail/deliver.ts also caps mail per person
+ *   and for all of Trace per day.
+ * Better Auth deletes rate_limit rows older than its longest rule window (here 1 hour),
+ * so every window here and in lib/rate-limit.ts fits inside it; the mail day counter
+ * keeps its row by dating it at the end of its day (takeDailySlot).
  */
 export const AUTH_RATE_RULES = {
   "/delete-user": { window: 60, max: 5 },
+  "/sign-up/email": { window: 60 * 60, max: 5 },
   "/request-password-reset": { window: 15 * 60, max: 3 },
   "/send-verification-email": { window: 15 * 60, max: 3 },
 };
@@ -74,6 +83,12 @@ function buildAuth(env: Bindings) {
           // statement at a time, so two admins deleting at once cannot both pass: the second finds no other admin.
           // (A delete that then fails leaves the person as a normal user; an admin can grant the role again.)
           if (!(await stepDownAdmin(env.DB, user.id))) throw new APIError("FORBIDDEN", DELETE_ACCOUNT_ERROR.ONLY_ADMIN);
+        },
+        afterDelete: async (user) => {
+          // The account is already gone; leftovers here are only counters and expired-soon tokens, so a fault is logged.
+          await forgetUser(env.DB, user).catch((error: unknown) =>
+            log("warn", "auth.delete_cleanup_failed", { error: error instanceof Error ? error.name : "unknown" }),
+          );
         },
       },
     },
@@ -114,6 +129,10 @@ function buildAuth(env: Bindings) {
       before: createAuthMiddleware(async (ctx) => {
         // Deleting an account always needs the password (fresh re-authentication).
         if (deleteRequestProblem(ctx.path, ctx.body)) throw new APIError("BAD_REQUEST", DELETE_ACCOUNT_ERROR.PASSWORD_REQUIRED);
+        // Names are stored trimmed; an oversized one is refused (400 VALIDATION_ERROR, issue on `name`).
+        const name = checkName(ctx.path, ctx.body);
+        if (name && "problem" in name) throw new APIError("BAD_REQUEST", { code: ErrorCode.VALIDATION_ERROR, message: name.problem });
+        if (name) return { context: { ...ctx, body: name.body } };
         const forced = forceRevokeOtherSessions(ctx.path, ctx.body);
         if (forced) return { context: { ...ctx, ...forced } };
       }),

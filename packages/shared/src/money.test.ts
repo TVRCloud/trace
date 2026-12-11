@@ -17,8 +17,13 @@ describe("formatMoney", () => {
     expect(formatMoney(12_345_050)).toBe("₹1,23,450.50");
   });
 
-  it("shows negatives with a minus sign", () => {
-    expect(formatMoney(-25_000)).toBe("-₹250.00");
+  it("shows negatives with the U+2212 minus sign, not a hyphen", () => {
+    expect(formatMoney(-25_000)).toBe("\u2212₹250.00");
+  });
+
+  it("rounds half away from zero on both sides", () => {
+    expect(formatMoney(50, { whole: true })).toBe("₹1");
+    expect(formatMoney(-50, { whole: true })).toBe("\u2212₹1");
   });
 
   it("rounds to whole rupees for hero figures", () => {
@@ -27,6 +32,7 @@ describe("formatMoney", () => {
 
   it("never shows minus zero", () => {
     expect(formatMoney(-20, { whole: true })).toBe("₹0");
+    expect(formatMoney(-0)).toBe("₹0.00");
   });
 });
 
@@ -37,6 +43,7 @@ describe("parseAmount", () => {
 
   it("reads negatives", () => {
     expect(parseAmount("-40")).toBe(-4000);
+    expect(parseAmount("\u2212₹40")).toBe(-4000);
   });
 
   it("rejects text and more than two decimals", () => {

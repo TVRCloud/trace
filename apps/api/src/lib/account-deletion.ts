@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { userRateLimitKeys } from "./rate-limit";
 
 // Deleting an account (issue #43, ADR 0031). The request rules are pure
 // functions, tested without Better Auth; the last-admin guard is one statement.
@@ -40,4 +41,17 @@ export async function stepDownAdmin(d1: D1Database, userId: string): Promise<boo
     .bind(userId)
     .run();
   return result.meta.changes > 0;
+}
+
+/**
+ * After the user row is gone (its cascade removed everything with a user_id): the rows that name the person without
+ * a foreign key. Their rate_limit counters (write limits, mail caps, keyed by user id) and their verification rows
+ * (a password reset or delete token holds the user id as its value; anything keyed by the address). One batch.
+ */
+export async function forgetUser(d1: D1Database, user: { id: string; email: string }): Promise<void> {
+  const keys = userRateLimitKeys(user.id);
+  await d1.batch([
+    d1.prepare(`delete from rate_limit where key in (${keys.map(() => "?").join(", ")})`).bind(...keys),
+    d1.prepare("delete from verification where value = ?1 or identifier = ?2").bind(user.id, user.email.toLowerCase()),
+  ]);
 }

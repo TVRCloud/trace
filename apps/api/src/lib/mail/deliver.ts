@@ -1,5 +1,5 @@
 import type { Bindings } from "../../env";
-import { countHit } from "../rate-limit";
+import { countHit, takeDailySlot } from "../rate-limit";
 import { log } from "../telemetry/log";
 import { createReporter } from "../telemetry/reporter";
 import { runInBackground } from "../telemetry/request-context";
@@ -15,10 +15,21 @@ export type MailOutcome = "sent" | "failed" | "not_configured" | "capped";
 
 /**
  * Per person and kind, on top of Better Auth's per-address limits: stops one
- * inbox being flooded from many addresses. 15 minutes, the longest window
- * Better Auth knows, so its pruning of rate_limit rows never resets this early.
+ * inbox being flooded from many addresses. 15 minutes, within Better Auth's
+ * longest rule window (1 hour, sign-up), so its pruning of rate_limit rows
+ * never resets this early.
  */
 export const MAIL_CAP = { max: 3, windowMs: 15 * 60 * 1000 } as const;
+
+/**
+ * For all of Trace per UTC day (ADR 0034): Gmail allows about 500 a day, so sign-up floods from many addresses stop
+ * well before it. Verify and reset mails share one counter; verify mails stop at 300 so 100 stay for password
+ * resets, which get someone back into their account.
+ */
+export const MAIL_DAY_CAP = { key: "mail:day", verify: 300, reset: 400 } as const;
+
+/** One send never holds the Worker longer than this (the transport has its own 10 s socket timeouts per step). */
+export const MAIL_DEADLINE_MS = 20_000;
 
 type Recipient = { id: string; email: string };
 type Send = (env: Bindings, message: MailMessage) => Promise<void>;
@@ -32,33 +43,57 @@ export function queueMail(env: Bindings, kind: MailKind, to: Recipient, content:
   runInBackground(deliverMail(env, kind, to, content));
 }
 
-/** Sends one email unless mail isn't set up or the person's cap is reached. Never throws. */
+/** Sends one email unless mail isn't set up or a cap (the person's, or Trace's for the day) is reached. Never throws. */
 export async function deliverMail(env: Bindings, kind: MailKind, to: Recipient, content: MailContent, send: Send = sendMail): Promise<MailOutcome> {
   if (!mailConfigured(env)) {
     // Before the owner adds the Gmail secrets: the flows still answer normally, nothing is sent.
     log("warn", "mail.not_configured", { kind });
     return "not_configured";
   }
-  try {
-    const hit = await countHit(env.DB, `mail:${kind}:${to.id}`, MAIL_CAP.windowMs);
-    if (hit && hit.count > MAIL_CAP.max) {
-      log("warn", "mail.capped", { kind });
-      return "capped";
-    }
-  } catch (error) {
-    // A counter fault must not stop someone getting back into their account.
-    log("warn", "rate_limit.failed", { bucket: `mail_${kind}`, error: error instanceof Error ? error.name : "unknown" });
+  const scope = await capScope(env, kind, to.id);
+  if (scope) {
+    log("warn", "mail.capped", { kind, scope });
+    return "capped";
   }
   try {
-    await send(env, { to: to.email, ...content });
+    await withDeadline(send(env, { to: to.email, ...content }), MAIL_DEADLINE_MS);
     log("info", "mail.sent", { kind });
     return "sent";
   } catch (error) {
     const errorClass = mailErrorClass(error);
-    log("error", "mail.failed", { kind, errorClass });
+    // A timeout is an unknown outcome: the server may have taken the message before the deadline. Nothing retries a
+    // send, so the worst case is the person asking again and getting two mails (ADR 0034).
+    log("error", "mail.failed", { kind, errorClass, outcome: errorClass === "timeout" ? "unknown" : "not_sent" });
     // A new error with the class only: the original message can quote the server's reply, address included.
     createReporter(env, runInBackground).captureError(new Error(`Mail failed: ${errorClass}`), { route: "mail", tags: { kind, errorClass } });
     return "failed";
+  }
+}
+
+/** Which cap stops this mail: the person's (`person`), Trace's for the day (`day`), or none (null). */
+async function capScope(env: Bindings, kind: MailKind, userId: string): Promise<"person" | "day" | null> {
+  try {
+    const hit = await countHit(env.DB, `mail:${kind}:${userId}`, MAIL_CAP.windowMs);
+    if (hit && hit.count > MAIL_CAP.max) return "person";
+    // Only a mail that passed the person's cap takes a slot of the day.
+    if ((await takeDailySlot(env.DB, MAIL_DAY_CAP.key, MAIL_DAY_CAP[kind])) === null) return "day";
+  } catch (error) {
+    // A counter fault must not stop someone getting back into their account.
+    log("warn", "rate_limit.failed", { bucket: `mail_${kind}`, error: error instanceof Error ? error.name : "unknown" });
+  }
+  return null;
+}
+
+/** Rejects with a "timeout" error (mailErrorClass: timeout) when `work` takes longer than `ms`. */
+async function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Mail send timeout after ${ms} ms`)), ms);
+  });
+  try {
+    return await Promise.race([work, deadline]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 

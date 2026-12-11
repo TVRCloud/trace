@@ -155,7 +155,11 @@ export type Account = {
   archivedAt: number | null;
   createdAt: number;
   updatedAt: number;
-  /** Whether any transaction uses it; only accounts without any can be deleted. */
+  /**
+   * Whether any live (not deleted) transaction uses it, incoming transfers included. Exactly the rule
+   * `DELETE /api/accounts/{id}` enforces: show Delete only when this is false. Deleting removes the account's deleted
+   * transactions (the Undo trash) for good.
+   */
   hasTransactions: boolean;
   card: AccountCard | null;
   matchDigits: string[];

@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bindings } from "../../env";
-import { MAIL_CAP, deliverMail, mailErrorClass } from "./deliver";
+import { MAIL_CAP, MAIL_DAY_CAP, MAIL_DEADLINE_MS, deliverMail, mailErrorClass } from "./deliver";
 
 const countHit = vi.fn<(...args: unknown[]) => Promise<{ count: number; lastRequest: number } | undefined>>();
-vi.mock("../rate-limit", () => ({ countHit: (...args: unknown[]) => countHit(...args) }));
+const takeDailySlot = vi.fn<(...args: unknown[]) => Promise<number | null>>();
+vi.mock("../rate-limit", () => ({ countHit: (...args: unknown[]) => countHit(...args), takeDailySlot: (...args: unknown[]) => takeDailySlot(...args) }));
 
 const EMAIL = "person@example.com";
 const TOKEN = "secret-token-123";
@@ -17,6 +18,7 @@ beforeEach(() => {
     vi.spyOn(console, level).mockImplementation((...args: unknown[]) => void lines.push(args.map(String).join(" ")));
   }
   countHit.mockResolvedValue({ count: 1, lastRequest: Date.now() });
+  takeDailySlot.mockResolvedValue(1);
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -53,7 +55,40 @@ describe("deliverMail", () => {
     const send = vi.fn();
     expect(await deliverMail(configured, "reset", { id: "u1", email: EMAIL }, content, send)).toBe("capped");
     expect(send).not.toHaveBeenCalled();
-    expect(events()[0]).toMatchObject({ event: "mail.capped", kind: "reset" });
+    expect(events()[0]).toMatchObject({ event: "mail.capped", kind: "reset", scope: "person" });
+    // A mail the person's cap stops takes no slot of the day.
+    expect(takeDailySlot).not.toHaveBeenCalled();
+  });
+
+  it("takes a slot of the day: verify mails up to 300, resets up to 400 (a reserve for getting back in)", async () => {
+    const send = vi.fn(async () => {});
+    await deliverMail(configured, "verify", { id: "u1", email: EMAIL }, content, send);
+    expect(takeDailySlot).toHaveBeenLastCalledWith(configured.DB, "mail:day", 300);
+    await deliverMail(configured, "reset", { id: "u1", email: EMAIL }, content, send);
+    expect(takeDailySlot).toHaveBeenLastCalledWith(configured.DB, "mail:day", 400);
+    expect(MAIL_DAY_CAP).toEqual({ key: "mail:day", verify: 300, reset: 400 });
+  });
+
+  it("stops at the day cap and logs the scope", async () => {
+    takeDailySlot.mockResolvedValue(null);
+    const send = vi.fn();
+    expect(await deliverMail(configured, "verify", { id: "u1", email: EMAIL }, content, send)).toBe("capped");
+    expect(send).not.toHaveBeenCalled();
+    expect(events()).toEqual([expect.objectContaining({ level: "warn", event: "mail.capped", kind: "verify", scope: "day" })]);
+    noSecretsLogged();
+  });
+
+  it("gives up on a send that takes longer than the deadline, as a timeout", async () => {
+    vi.useFakeTimers();
+    try {
+      const send = vi.fn(() => new Promise<void>(() => {}));
+      const outcome = deliverMail(configured, "reset", { id: "u1", email: EMAIL }, content, send);
+      await vi.advanceTimersByTimeAsync(MAIL_DEADLINE_MS);
+      expect(await outcome).toBe("failed");
+      expect(events()).toEqual([expect.objectContaining({ level: "error", event: "mail.failed", kind: "reset", errorClass: "timeout", outcome: "unknown" })]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("still sends when the counter fails", async () => {
@@ -67,7 +102,7 @@ describe("deliverMail", () => {
       throw new Error(`Invalid RCPT TO: <${EMAIL}> 550 no such user`);
     });
     expect(await deliverMail(configured, "reset", { id: "u1", email: EMAIL }, content, send)).toBe("failed");
-    expect(events()).toEqual([expect.objectContaining({ level: "error", event: "mail.failed", kind: "reset", errorClass: "rejected" })]);
+    expect(events()).toEqual([expect.objectContaining({ level: "error", event: "mail.failed", kind: "reset", errorClass: "rejected", outcome: "not_sent" })]);
     noSecretsLogged();
   });
 });

@@ -9,8 +9,8 @@ import { matchAccount, matchRule } from "./captures.utils";
 
 export type Db = ReturnType<typeof createDb>;
 
-/** The reads that decide a capture for you (accounts and their digits, rules, categories), sent inside a caller's batch. */
-export function decisionReads(db: Db, userId: string) {
+/** Your live, unarchived accounts with their bank-message digits and card last 4: the reads account matching needs. */
+export function digitsReads(db: Db, userId: string) {
   return [
     db
       .select({ id: accounts.id, type: accounts.type })
@@ -18,6 +18,13 @@ export function decisionReads(db: Db, userId: string) {
       .where(and(eq(accounts.userId, userId), isNull(accounts.deletedAt), isNull(accounts.archivedAt))),
     db.select().from(accountMatchDigits).where(eq(accountMatchDigits.userId, userId)),
     db.select({ accountId: accountCards.accountId, lastFour: accountCards.lastFour }).from(accountCards).where(eq(accountCards.userId, userId)),
+  ] as const;
+}
+
+/** The reads that decide a capture for you (accounts and their digits, rules, categories), sent inside a caller's batch. */
+export function decisionReads(db: Db, userId: string) {
+  return [
+    ...digitsReads(db, userId),
     db.select({ match: categoryRules.match, categoryId: categoryRules.categoryId }).from(categoryRules).where(eq(categoryRules.userId, userId)),
     db
       .select({ id: categories.id, kind: categories.kind, name: categories.name })
@@ -28,12 +35,18 @@ export function decisionReads(db: Db, userId: string) {
 
 type Results<T extends readonly unknown[]> = { -readonly [K in keyof T]: Awaited<T[K]> };
 type DecisionRows = Results<ReturnType<typeof decisionReads>>;
+type DigitsRows = Results<ReturnType<typeof digitsReads>>;
 
-export function decisionContext([live, digits, cards, rules, cats]: DecisionRows) {
-  const withDigits = live.map((a) => ({
+/** Each account with every set of digits that points at it (saved digits and the card's last 4). */
+export function digitsAccounts([live, digits, cards]: DigitsRows) {
+  return live.map((a) => ({
     ...a,
     digits: [...digits.filter((d) => d.accountId === a.id).map((d) => d.digits), ...cards.filter((c) => c.accountId === a.id && c.lastFour).map((c) => c.lastFour!)],
   }));
+}
+
+export function decisionContext([live, digits, cards, rules, cats]: DecisionRows) {
+  const withDigits = digitsAccounts([live, digits, cards]);
   const fallback = (kind: "expense" | "income") =>
     cats.find((c) => c.kind === kind && c.name === (kind === "expense" ? "Other" : "Other income"))?.id ?? cats.find((c) => c.kind === kind)?.id ?? null;
   return { accounts: withDigits, rules, fallback, cashAccounts: live.filter((a) => a.type === "cash") };

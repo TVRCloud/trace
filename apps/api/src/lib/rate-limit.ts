@@ -12,7 +12,7 @@ import { log } from "./telemetry/log";
 // Per-person limits on signed-in writes. The counters live in D1's rate_limit
 // table, next to Better Auth's sign-in limits (the auth object, and memory,
 // are per isolate, so an in-memory count would reset). Keys start with "api:"
-// so they never meet Better Auth's ("<ip><path>"). Fixed one-minute windows,
+// so they never meet Better Auth's ("<ip>|<path>"). Fixed one-minute windows,
 // one upsert per write. Limits are generous: they stop a runaway client or a
 // script, never a person typing.
 
@@ -51,6 +51,32 @@ export async function countHit(DB: D1Database, key: string, windowMs: number, no
     })
     .returning({ count: rateLimit.count, lastRequest: rateLimit.lastRequest })
     .get();
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Takes one slot of a counter that runs for one UTC day (`<name>:<YYYY-MM-DD>`), unless `max` slots are already
+ * taken: then nothing is counted and the answer is null. Several callers can share one counter with different
+ * maxima (the mail day cap keeps a reserve for resets this way). One upsert. The row's `last_request` is the end of
+ * its day, not a start: Better Auth deletes rate_limit rows whose `last_request` is older than its longest rule
+ * window (1 hour), and a day counter must survive that until its day is over. The next day is a new key.
+ */
+export async function takeDailySlot(DB: D1Database, name: string, max: number, now = Date.now()): Promise<number | null> {
+  const day = new Date(now).toISOString().slice(0, 10);
+  const key = `${name}:${day}`;
+  const row = await createDb(DB)
+    .insert(rateLimit)
+    .values({ id: key, key, count: 1, lastRequest: Date.parse(`${day}T00:00:00Z`) + DAY_MS })
+    .onConflictDoUpdate({ target: rateLimit.key, set: { count: sql`${rateLimit.count} + 1` }, setWhere: sql`${rateLimit.count} < ${max}` })
+    .returning({ count: rateLimit.count })
+    .get();
+  return row?.count ?? null;
+}
+
+/** Every rate_limit key that names this person (write limits, mail caps), for removing them with the account. */
+export function userRateLimitKeys(userId: string): string[] {
+  return [...(Object.keys(WRITE_LIMITS) as WriteBucket[]).map((bucket) => `api:${bucket}:${userId}`), `mail:reset:${userId}`, `mail:verify:${userId}`];
 }
 
 /**

@@ -22,8 +22,13 @@ export type AccountFormValues = {
   color: AccountColor | null;
   /** The bank or provider (ADR 0028 amendment), null when not known. Optional so forms written before it still compile. */
   institution?: InstitutionId | null;
-  /** Rupees as typed. For a card: the amount owed, shown positive. */
+  /** Rupees as typed. For a card: the amount owed, shown positive; or, with balanceMode "available", the credit available. */
   balance: string;
+  /**
+   * How a card's starting figure is typed: what is owed ("owed", the default), or the available credit
+   * ("available"), from which owed = limit − available. Optional so drafts saved before it still read as "owed".
+   */
+  balanceMode?: CardBalanceMode;
   network: CardNetwork | null;
   nameOnCard: string;
   lastFour: string;
@@ -37,6 +42,8 @@ export type AccountFormValues = {
   matchDigits: string;
 };
 
+export type CardBalanceMode = "owed" | "available";
+
 export type AccountFormField = keyof AccountFormValues;
 export type FormErrors = Partial<Record<AccountFormField, string>>;
 
@@ -47,6 +54,7 @@ export function emptyAccountForm(type: AccountType = "bank"): AccountFormValues 
     color: null,
     institution: null,
     balance: "",
+    balanceMode: "owed",
     network: null,
     nameOnCard: "",
     lastFour: "",
@@ -76,6 +84,7 @@ export function accountFormFrom(account: Account, accounts: readonly Account[]):
     color: account.color,
     institution: account.institution ?? null,
     balance: amountInputValue(balance),
+    balanceMode: "owed",
     network: card?.network ?? null,
     nameOnCard: card?.nameOnCard ?? "",
     lastFour: card?.lastFour ?? "",
@@ -111,20 +120,61 @@ const optionalDay = (text: string) => (text.trim() ? Number(text.trim()) : null)
 
 type Parsed<T> = { ok: true; input: T } | { ok: false; errors: FormErrors };
 
+/** Whether the card's starting figure is typed as available credit (only on a card, and never on a shared limit). */
+export function typesAvailable(values: Pick<AccountFormValues, "type" | "balanceMode">): boolean {
+  return values.type === "credit_card" && values.balanceMode === "available";
+}
+
+/**
+ * What a card owes at the start, in paise, from the form: the amount typed, or the limit less the available
+ * credit typed. An error (for the balance field) when it can't be worked out; null amounts when nothing is typed.
+ */
+export function cardStartOwed(values: AccountFormValues): { owed: number; limit: number | null } | { error: string } {
+  const typed = values.balance.trim() ? parseAmount(values.balance) : 0;
+  if (typed === null) return { error: "Enter an amount, like 2500 or 2500.50." };
+  const limit = values.creditLimit.trim() ? parseAmount(values.creditLimit) : null;
+  if (!typesAvailable(values)) return { owed: typed, limit };
+  // The line's other cards use the shared limit too, so the form can't tell this card's part: the form turns the switch off there.
+  if (values.shareLimitWith) return { error: "On a shared limit, enter the amount you owe on this card instead." };
+  if (!limit) return { error: "Add the card's credit limit to work out what you owe from what's available." };
+  if (!values.balance.trim()) return { error: "Enter the credit available on the card, like 27500." };
+  if (typed < 0) return { error: "Available credit can't be below zero." };
+  if (typed > limit) return { error: "Available credit can't be more than the credit limit." };
+  return { owed: limit - typed, limit };
+}
+
+/**
+ * The form with a card's starting figure typed the other way: the amount moves across (owed to available is
+ * limit − owed, and back) when both parse and the limit is known, else the field keeps what was typed.
+ */
+export function switchBalanceMode(values: AccountFormValues, mode: CardBalanceMode): AccountFormValues {
+  const from = values.balanceMode ?? "owed";
+  if (from === mode) return values;
+  // Nothing typed owes nothing (all of the limit is available); nothing typed as available is not known yet.
+  const typed = values.balance.trim() ? parseAmount(values.balance) : from === "owed" ? 0 : null;
+  const limit = values.creditLimit.trim() ? parseAmount(values.creditLimit) : null;
+  if (typed === null || !limit) return { ...values, balanceMode: mode };
+  const next = limit - typed;
+  return { ...values, balanceMode: mode, balance: next >= 0 ? amountInputValue(next) : values.balance };
+}
+
 function readCommon(values: AccountFormValues): Parsed<Omit<CreateAccountInput, "id" | "type" | "card"> & { card: CardDetails | null }> {
   const errors: FormErrors = {};
-  const typed = values.balance.trim() ? parseAmount(values.balance) : 0;
-  if (typed === null) errors.balance = "Enter an amount, like 2500 or 2500.50.";
+  const isCard = values.type === "credit_card";
   const limit = values.creditLimit.trim() ? parseAmount(values.creditLimit) : null;
   if (values.creditLimit.trim() && limit === null) errors.creditLimit = "Enter the credit limit as an amount, like 150000.";
+  const start = isCard && !errors.creditLimit ? cardStartOwed(values) : null;
+  const typed = values.balance.trim() ? parseAmount(values.balance) : 0;
+  if (start && "error" in start) errors.balance = start.error;
+  else if (typed === null) errors.balance = "Enter an amount, like 2500 or 2500.50.";
   if (Object.keys(errors).length) return { ok: false, errors };
-  const isCard = values.type === "credit_card";
+  const owed = start && !("error" in start) ? start.owed : (typed ?? 0);
   return {
     ok: true,
     input: {
       name: values.name,
       // A card's balance is what's owed: stored below zero (ADR 0024).
-      openingBalance: isCard ? -(typed ?? 0) : (typed ?? 0),
+      openingBalance: isCard ? -owed || 0 : (typed ?? 0),
       color: values.color,
       institution: values.institution ?? null,
       card: isCard

@@ -16,6 +16,14 @@ export function matchAccount(accounts: readonly DigitsAccount[], last4: string |
   return hits.length === 1 ? hits[0]!.id : null;
 }
 
+/**
+ * The card a card bill payment waiting in Review most likely paid: the one live credit card whose card last 4 or
+ * bank-message digits match (same rules as matchAccount). Null when none or more than one card matches.
+ */
+export function suggestCard(accounts: readonly DigitsAccount[], last4: string | null): string | null {
+  return matchAccount(accounts.filter((a) => a.type === "credit_card"), last4);
+}
+
 /** The category of the first rule whose merchant text appears in this merchant (old "contains" rules). */
 export function matchRule(rules: readonly { match: string; categoryId: string }[], merchant: string | null): string | null {
   if (!merchant) return null;

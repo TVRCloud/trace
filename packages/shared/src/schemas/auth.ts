@@ -7,6 +7,8 @@ import { z } from "zod";
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 128;
 export const NAME_MAX = 80;
+/** What the server stores at most (apps/api/src/lib/user-name.ts): above the form's NAME_MAX, so no form hits it. */
+export const NAME_SERVER_MAX = 100;
 
 const email = z.string().trim().min(1, "Enter your email.").email("Enter a valid email, like name@example.com.");
 

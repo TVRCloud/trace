@@ -1,6 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { newId } from "@trace/shared";
-import { accountBalances, accountCards, accountMatchDigits, accounts, creditLines, recurringSeries } from "@trace/db";
+import { accountBalances, accountCards, accountMatchDigits, accounts, creditLines, recurringSeries, transactions } from "@trace/db";
 import {
   ACCOUNTS_MAX,
   type Account,
@@ -229,24 +229,35 @@ function staleOrSame(input: UpdateAccountInput, current: Account): Result<Accoun
 }
 
 /** Only an account no transaction uses can be deleted; others are archived instead. Deleting it again is a success (ADR 0032). */
+/**
+ * Deletes an account no live transaction uses: exactly `hasTransactions` (the rollup counts live rows, incoming
+ * transfers too), so a client showing Delete only when it is false is never refused. Its own deleted expenses and
+ * income (the Undo trash) go for good in the same batch; deleted transfers stay, and can't be restored onto it.
+ * The UPDATE holds the check, then GUARD_MISSED: a transaction added between the read and the write stops it all.
+ */
 export async function deleteAccount(d1: D1Database, userId: string, id: string): Promise<Result<null>> {
   const current = await findAccount(d1, userId, id);
   if (!current) return (await wasDeleted(d1, userId, id)) ? { ok: true, value: null } : { ok: false, error: "NOT_FOUND" };
+  if (current.hasTransactions) return { ok: false, error: "HAS_TRANSACTIONS" };
   const db = createDb(d1);
-  // Soft-deleted transactions still point at the account, so count them too.
-  const used = await db.get<{ n: number }>(sql`
-    select count(*) as n from transactions
-     where user_id = ${userId} and (account_id = ${id} or to_account_id = ${id})`);
-  if ((used?.n ?? 0) > 0) return { ok: false, error: "HAS_TRANSACTIONS" };
-  await db.batch([
-    db
-      .update(accounts)
-      .set({ deletedAt: Date.now(), updatedAt: Date.now() })
-      .where(and(eq(accounts.id, id), eq(accounts.userId, userId))),
-    db.delete(accountCards).where(and(eq(accountCards.accountId, id), eq(accountCards.userId, userId))),
-    ...(current.card ? [dropEmptyLine(db, userId, current.card.creditLineId)] : []),
-    db.delete(accountMatchDigits).where(and(eq(accountMatchDigits.accountId, id), eq(accountMatchDigits.userId, userId))),
-  ]);
+  const unused = sql`coalesce((select ${accountBalances.n} from ${accountBalances} where ${accountBalances.accountId} = ${id}), 0) = 0`;
+  try {
+    await db.batch([
+      db.update(accounts).set({ deletedAt: Date.now(), updatedAt: Date.now() }).where(and(eq(accounts.id, id), eq(accounts.userId, userId), isNull(accounts.deletedAt), unused)),
+      db.run(GUARD_MISSED),
+      // Only its own trash: a deleted transfer to or from another account stays (that account's history; restoring it
+      // onto this deleted account is refused by deleteTransaction).
+      db.delete(transactions).where(and(eq(transactions.userId, userId), isNotNull(transactions.deletedAt), eq(transactions.accountId, id), isNull(transactions.toAccountId))),
+      db.delete(accountCards).where(and(eq(accountCards.accountId, id), eq(accountCards.userId, userId))),
+      ...(current.card ? [dropEmptyLine(db, userId, current.card.creditLineId)] : []),
+      db.delete(accountMatchDigits).where(and(eq(accountMatchDigits.accountId, id), eq(accountMatchDigits.userId, userId))),
+    ] as unknown as Parameters<typeof db.batch>[0]);
+  } catch (error) {
+    if (!isGuardMissed(error)) throw error;
+    // A transaction landed on it, or another request deleted it, since the read: nothing was written.
+    if (await wasDeleted(d1, userId, id)) return { ok: true, value: null };
+    return (await findAccount(d1, userId, id)) ? { ok: false, error: "HAS_TRANSACTIONS" } : { ok: false, error: "NOT_FOUND" };
+  }
   return { ok: true, value: null };
 }
 

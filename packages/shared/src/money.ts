@@ -33,25 +33,32 @@ function formatter(currency: string, whole: boolean): Intl.NumberFormat {
   return f;
 }
 
+/** The minus sign every amount shows: U+2212, not the ASCII hyphen (same width as "+", read as "minus"). */
+export const MINUS = "\u2212";
+
 /**
- * Paise as money for display: "₹1,23,450.50", "-₹250.00". The one formatter
- * every screen uses (design.md §14). `whole` rounds to rupees ("₹1,23,451"),
- * for hero figures.
+ * Paise as money for display: "₹1,23,450.50", "−₹250.00" (U+2212 minus). The one formatter every screen uses
+ * (design.md §14). `whole` rounds to rupees ("₹1,23,451"), half away from zero on both sides (₹0.50 is ₹1,
+ * −₹0.50 is −₹1), for hero figures. Never "−₹0": an amount that shows as zero shows without a sign.
+ * packages/shared/src/money-golden.json pins the output; the Android app checks the same file.
  */
 export function formatMoney(paise: Paise, options: { currency?: string; whole?: boolean } = {}): string {
   const { currency = defaultCurrency, whole = false } = options;
-  // Avoid "-₹0" when a tiny negative rounds to zero.
-  const rupees = paiseToRupees(paise);
-  const shown = whole ? Math.round(rupees) : rupees;
-  return formatter(currency, whole).format(shown === 0 ? 0 : shown);
+  const abs = Math.abs(paise);
+  // Integer maths on paise, so rounding never meets a float like 22600.499999.
+  const shown = whole ? Math.floor((abs + 50) / 100) : abs / 100;
+  const text = formatter(currency, whole).format(shown);
+  const zero = whole ? shown === 0 : Math.round(abs) === 0;
+  return paise < 0 && !zero ? `${MINUS}${text}` : text;
 }
 
 /**
- * What someone typed ("1,23,450.5", "₹ 250", "-40") as paise, or null when it
+ * What someone typed ("1,23,450.5", "₹ 250", "-40", "−40") as paise, or null when it
  * isn't an amount. At most two decimals.
  */
 export function parseAmount(text: string): Paise | null {
-  const cleaned = text.replace(/[₹,\s]/g, "");
+  // A pasted display amount may carry the U+2212 minus formatMoney shows.
+  const cleaned = text.replace(/[₹,\s]/g, "").replace(/\u2212/g, "-");
   if (!/^-?\d+(\.\d{0,2})?$/.test(cleaned)) return null;
   const paise = rupeesToPaise(Number(cleaned));
   return Number.isSafeInteger(paise) ? paise : null;

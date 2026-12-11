@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { balanceText, cardFigure, cardFigureText, signedMoney } from "./money-display";
+
+describe("cardFigure", () => {
+  it("shows a card's debt as a plain figure marked owed", () => {
+    expect(cardFigure(-2_260_100, { whole: true })).toEqual({ amount: "₹22,601", state: "owed" });
+    expect(cardFigureText(-2_260_100, { whole: true })).toBe("₹22,601 owed");
+  });
+
+  it("shows a paid-off card as ₹0, never −₹0", () => {
+    expect(cardFigure(0, { whole: true })).toEqual({ amount: "₹0", state: "settled" });
+    expect(cardFigure(-40, { whole: true })).toEqual({ amount: "₹0", state: "settled" });
+    expect(cardFigureText(-0)).toBe("₹0.00");
+  });
+
+  it("marks a card paid beyond its bill as in credit", () => {
+    expect(cardFigureText(50_000, { whole: true })).toBe("₹500 in credit");
+  });
+});
+
+describe("signedMoney and balanceText", () => {
+  it("keeps a bank balance as it is, minus only when below zero", () => {
+    expect(signedMoney(5_182_000, { whole: true })).toBe("₹51,820");
+    expect(signedMoney(-10_000, { whole: true })).toBe("−₹100");
+  });
+
+  it("reads a card by what it owes and anything else signed", () => {
+    expect(balanceText({ type: "credit_card", balance: -20_000 }, { whole: true })).toBe("₹200 owed");
+    expect(balanceText({ type: "bank", balance: -20_000 }, { whole: true })).toBe("−₹200");
+  });
+});

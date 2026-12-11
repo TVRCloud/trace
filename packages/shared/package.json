@@ -9,6 +9,7 @@
     "./admin": "./src/admin.ts",
     "./accounts": "./src/accounts.ts",
     "./money": "./src/money.ts",
+    "./money-display": "./src/money-display.ts",
     "./account-form": "./src/account-form.ts",
     "./id": "./src/id.ts",
     "./settings": "./src/settings.ts",

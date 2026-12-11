@@ -22,7 +22,12 @@ export function isUniqueError(e: unknown): boolean {
  */
 export const GUARD_MISSED = sql`select case when changes() = 0 then json('guard missed') end`;
 
-/** True when a batch failed because its guard (GUARD_MISSED) matched nothing: the row changed or went away. */
+/**
+ * True when a batch failed because its guard (GUARD_MISSED) matched nothing: the row changed or went away.
+ * It matches SQLite's "malformed JSON" text, so a batch that also runs `json()` on bad data of its own would read as a
+ * guard miss. No guarded batch does today; keep `json()` on stored text out of guarded batches, or give the guard its
+ * own error. Checked on production D1 (docs/progress.md).
+ */
 export function isGuardMissed(e: unknown): boolean {
   return e instanceof Error && /malformed JSON/i.test(`${e.message} ${String(e.cause ?? "")}`);
 }

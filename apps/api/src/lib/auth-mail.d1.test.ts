@@ -213,6 +213,91 @@ describe("password reset", () => {
   });
 });
 
+describe("sign-up limits and names", () => {
+  it("limits sign-ups: 5 an hour per IP", async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      statuses.push((await post("/sign-up/email", { name: "Many", email: `many${i}@example.com`, password: PASSWORD }, "", "198.51.100.40")).status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429, 429]);
+  });
+
+  it("keeps the 1-hour sign-up count when Better Auth prunes rows older than its longest window", async () => {
+    // Better Auth deletes rows whose last request is older than its longest rule window: now 1 hour, so a sign-up
+    // count from 20 minutes ago stays (with the old 15-minute longest window it would have gone).
+    const ago = Date.now() - 20 * 60 * 1000;
+    await DB.prepare("insert into rate_limit (id, key, count, last_request) values ('ip-old', '198.51.100.41|/sign-up/email', 5, ?)").bind(ago).run();
+    await DB.prepare("insert into rate_limit (id, key, count, last_request) values ('ip-ancient', '198.51.100.43|/sign-up/email', 5, ?)").bind(Date.now() - 2 * 60 * 60 * 1000).run();
+    // A 15-minute rule whose window has passed makes Better Auth prune.
+    await DB.prepare("insert into rate_limit (id, key, count, last_request) values ('ip-reset', '198.51.100.42|/request-password-reset', 3, ?)").bind(Date.now() - 16 * 60 * 1000).run();
+    expect((await post("/request-password-reset", { email: "nobody@example.com" }, "", "198.51.100.42")).status).toBe(200);
+    await settle();
+    // The prune ran: a row older than an hour is gone.
+    expect(await DB.prepare("select 1 from rate_limit where id = 'ip-ancient'").first()).toBeNull();
+    const res = await post("/sign-up/email", { name: "Late", email: "late@example.com", password: PASSWORD }, "", "198.51.100.41");
+    expect(res.status).toBe(429);
+  });
+
+  it("refuses a name over 100 characters: 400 VALIDATION_ERROR on name, no account made", async () => {
+    const res = await post("/sign-up/email", { name: "n".repeat(101), email: "longname@example.com", password: PASSWORD });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ code: "VALIDATION_ERROR", message: expect.any(String), issues: [{ path: "name", message: "Keep it under 100 characters." }] });
+    expect(await DB.prepare("select 1 from user where email = 'longname@example.com'").first()).toBeNull();
+  });
+
+  it("refuses a name over 100 characters on a profile edit", async () => {
+    const cookie = await signUp("rename@example.com");
+    const res = await post("/update-user", { name: "n".repeat(101) }, cookie);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { issues: { path: string }[] }).issues).toEqual([{ path: "name", message: "Keep it under 100 characters." }]);
+    expect((await post("/update-user", { name: "  Short name  " }, cookie)).status).toBe(200);
+    expect((await DB.prepare("select name from user where email = 'rename@example.com'").first<{ name: string }>())?.name).toBe("Short name");
+  });
+
+  it("stores a sign-up name trimmed, so 100 characters with spaces around fit", async () => {
+    const name = "n".repeat(100);
+    expect((await post("/sign-up/email", { name: `  ${name}  `, email: "trimmed@example.com", password: PASSWORD })).status).toBe(200);
+    expect((await DB.prepare("select name from user where email = 'trimmed@example.com'").first<{ name: string }>())?.name).toBe(name);
+    await vi.waitFor(() => expect(sent.map((m) => m.to)).toContain("trimmed@example.com"));
+  });
+});
+
+describe("mail day cap", () => {
+  const today = () => new Date().toISOString().slice(0, 10);
+  const setDay = (count: number) =>
+    DB.prepare("insert into rate_limit (id, key, count, last_request) values (?1, ?1, ?2, ?3) on conflict(key) do update set count = ?2")
+      .bind(`mail:day:${today()}`, count, Date.parse(`${today()}T00:00:00Z`) + 86_400_000)
+      .run();
+
+  it("stops verify mails at 300 for the day but still sends password resets", async () => {
+    await setDay(300);
+    await signUp("capped@example.com");
+    await settle();
+    expect(sent).toEqual([]);
+    expect((await post("/request-password-reset", { email: "capped@example.com" })).status).toBe(200);
+    await vi.waitFor(() => expect(sent.map((m) => m.subject)).toEqual(["Reset your Trace password"]));
+    const row = await DB.prepare("select count from rate_limit where key = ?").bind(`mail:day:${today()}`).first<{ count: number }>();
+    expect(row?.count).toBe(301);
+  });
+
+  it("stops resets at 400", async () => {
+    await signUp("capped2@example.com");
+    await setDay(400);
+    sent.length = 0;
+    expect((await post("/request-password-reset", { email: "capped2@example.com" })).status).toBe(200);
+    await settle();
+    expect(sent).toEqual([]);
+  });
+
+  it("survives Better Auth's pruning for the whole day (its row is dated at the day's end)", async () => {
+    await setDay(10);
+    await DB.prepare("delete from rate_limit where last_request < ?").bind(Date.now() - 60 * 60 * 1000).run();
+    const row = await DB.prepare("select count from rate_limit where key = ?").bind(`mail:day:${today()}`).first<{ count: number }>();
+    expect(row?.count).toBe(10);
+    await DB.prepare("delete from rate_limit where key = ?").bind(`mail:day:${today()}`).run();
+  });
+});
+
 describe("migration 0016", () => {
   it("marks every account made before it as verified", async () => {
     const now = Date.now();

@@ -10,5 +10,8 @@ docs: |-
   parsed fields only, never the message text. Run signed in, in order: a
   test account with digits 4321, a matched message (becomes a transaction),
   the same message again (duplicate), the inbox, confirm, an unmatched
-  message (waits), resolve it, another one, discard it, then archive the
-  test account.
+  message (waits), resolve it, a credit card, a card bill payment (waits as
+  `card_payment`), the inbox suggesting that card, resolve it as a transfer
+  from the bank to the card, the same resolve again (200, nothing added), a
+  resolve with another id (404), another message, discard it, then archive
+  the test card and account. `errors/` has the resolve body checks.

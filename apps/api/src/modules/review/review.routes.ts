@@ -82,7 +82,9 @@ const confirmEvery = createRoute({
 const resolve = createRoute({
   method: "post",
   path: "/review/captures/{id}/resolve",
-  summary: "Make the transaction for a message that couldn't be matched",
+  summary: "Make the transaction for a message that couldn't be matched (a card bill payment as a transfer to the card)",
+  description:
+    "Expense or income: `categoryId` required, no `toAccountId`. Transfer (a card bill paid from a bank account): `accountId` is the bank, `toAccountId` the credit card (yours, live, not archived, not the same account), no `categoryId`; anything else is 400 VALIDATION_ERROR with `issues`. Sending the same `transactionId` again after it landed answers that transaction (200). A message already resolved with another transaction, removed, or not yours is 404 NOT_FOUND. A `transactionId` already used is 409 CONFLICT and the message keeps waiting.",
   request: { params: idParam, body: json(resolveCaptureSchema) },
   responses: { 200: { description: "Created", ...json(anyObject) }, ...errorResponses(400, 401, 403, 404, 409) },
 });
@@ -120,7 +122,7 @@ export const reviewRoutes = router
   .openapi(confirmEvery, async (c) => c.json({ confirmed: await confirmAll(c.env.DB, c.var.user.id) }, 200))
   .openapi(resolve, async (c) => {
     const result = await resolveCapture(c.env.DB, c.var.user.id, c.req.valid("param").id, c.req.valid("json"));
-    if (result.ok) return c.json(result.value as Record<string, unknown>, 200);
+    if (result.ok) return c.json(result.value as unknown as Record<string, unknown>, 200);
     if (result.error === "NOT_FOUND") return c.json(notFound("message"), 404);
     if (result.error.kind === "INVALID") return c.json(errorBody(ErrorCode.VALIDATION_ERROR, "Some details are missing or not valid.", result.error.issues), 400);
     if (result.error.kind === "ID_TAKEN") return c.json(errorBody(ErrorCode.CONFLICT, "Something went wrong saving this. Please try again."), 409);

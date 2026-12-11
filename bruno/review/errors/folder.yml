@@ -1,0 +1,10 @@
+info:
+  name: errors
+  type: folder
+  seq: 20
+
+docs: |-
+  # review errors
+
+  Run signed in. Resolve body checks run before the message is looked up, so any message id works. Each asserts
+  status, `code` and the issue path.

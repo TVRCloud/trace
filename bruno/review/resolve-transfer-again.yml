@@ -1,0 +1,46 @@
+info:
+  name: Resolve it again (a retry)
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/review/captures/{{captureId4}}/resolve"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "transactionId": "{{transferTxId}}",
+        "type": "transfer",
+        "accountId": "{{reviewAccountId}}",
+        "toAccountId": "{{reviewCardId}}",
+        "categoryId": null,
+        "amount": 500000,
+        "payee": null,
+        "rememberDigits": false
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with the same transaction, nothing added", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.id).to.equal(bru.getVar("transferTxId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Resolve it again (a retry)
+
+  The same request again, as a phone retries when the answer was lost: the same `transactionId` answers the
+  transaction that landed (ADR 0032), and no second one is made.

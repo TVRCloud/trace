@@ -1,0 +1,43 @@
+info:
+  name: "Set up: credit card ending 8765"
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/accounts"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{reviewCardId}}",
+        "name": "Bruno Card",
+        "type": "credit_card",
+        "card": { "network": "visa", "nameOnCard": null, "lastFour": "8765", "creditLimit": 15000000, "billDay": null, "dueDay": null }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("reviewCardId", require("crypto").randomUUID());
+    - type: tests
+      code: |-
+        test("201", function () {
+          expect(res.status).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Set up: credit card ending 8765
+
+  The card a bill payment below pays. Its card's last 4 (8765) is what the inbox matches to suggest it.

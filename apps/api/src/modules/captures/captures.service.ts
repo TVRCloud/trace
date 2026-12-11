@@ -33,6 +33,7 @@ export function toCapture(r: CaptureRow): Capture {
     reason: r.reason ?? null,
     accountId: r.accountId ?? null,
     transactionId: r.transactionId ?? null,
+    suggestedToAccountId: null,
   };
 }
 

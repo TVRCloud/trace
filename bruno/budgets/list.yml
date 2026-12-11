@@ -27,3 +27,8 @@ docs: |-
   # List a month
   
   `GET /api/budgets?month=YYYY-MM`: each budget with `spent`, `carried` (rollover from last month) and `limit`.
+
+  Budgets repeat until deleted (ADR 0035): the first read of the person's current month (their time zone) when it has
+  no budget rows at all copies the live budgets of the latest earlier month (categories still in use, amount, warning
+  level, rollover and pause kept), once. A month whose budgets were all deleted stays empty, and so do the months after
+  it until a budget is added. Past and future months are never written.
