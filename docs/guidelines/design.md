@@ -230,7 +230,8 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
 - Plain, short and friendly; second person ("your money").
 - Say what the person gets or should do; no jargon ("session", "token", "API") in the UI.
 - Indian context:
-  - Show money as ₹ with Indian digit grouping (₹1,23,450): `Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })`, through one shared formatter: `formatMoney` in `@trace/shared/money` (`whole: true` for hero figures).
+  - Show money as ₹ with Indian digit grouping (₹1,23,450): `Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })`, through one shared formatter: `formatMoney` in `@trace/shared/money` (`whole: true` for hero figures). Negatives use the U+2212 minus ("−₹250"), never "−₹0"; don't add a sign by hand to a value that can be negative.
+  - A credit card's balance never shows a sign: `cardFigure` / `cardFigureText` in `@trace/shared/money-display` give "₹22,601 owed", "₹500 in credit" or "₹0". Other accounts use `signedMoney`. `packages/shared/src/money-golden.json` pins every case for web and Android.
   - Dates are day-first.
 - Errors don't blame: "That email and password don't match", not "Invalid credentials".
 

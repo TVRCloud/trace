@@ -30,8 +30,8 @@ Owned by Better Auth. We don't add product fields to them; user preferences live
 | `user` | id, name, email (unique), email_verified (set by the emailed link; soft, never blocks sign-in; migration 0016 marked every account made before it verified, ADR 0034), image, role (`user` or `admin`, default `user`; set only with `pnpm --filter @trace/api admin:grant`, ADR 0020), created_at, updated_at |
 | `session` | id, user_id, token (unique), expires_at, ip_address, user_agent, created_at, updated_at |
 | `account` | id, user_id, account_id, provider_id, password (hash), access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, created_at, updated_at |
-| `verification` | id, identifier, value, expires_at, created_at, updated_at (email verification and password reset) |
-| `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates. The API's per-person write limits share it (`lib/rate-limit.ts`, keys `api:<bucket>:<user id>`, `last_request` holds when the one-minute window started), and so do the per-person mail caps (`lib/mail/deliver.ts`, keys `mail:<reset or verify>:<user id>`, 15-minute window: no longer than Better Auth's longest rule, because Better Auth prunes rows older than that) |
+| `verification` | id, identifier, value, expires_at, created_at, updated_at (password reset and other one-time tokens; a reset row's `value` is the user id; email verification links are signed tokens with no row). A deleted account's rows (`value` = its id, or `identifier` = its email) are removed with it |
+| `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates. The API's per-person write limits share it (`lib/rate-limit.ts`, keys `api:<bucket>:<user id>`, `last_request` holds when the one-minute window started), and so do the per-person mail caps (`lib/mail/deliver.ts`, keys `mail:<reset or verify>:<user id>`, 15-minute window) and the mail day cap (key `mail:day:<YYYY-MM-DD>` UTC, one counter for verify and reset mails; its `last_request` is the end of that day, so it survives pruning until the day is over). Better Auth deletes rows whose `last_request` is older than its longest rule window, now 1 hour (sign-up), so every other window here is at most 1 hour. Keys with a user id are deleted with the account (`forgetUser`) |
 
 Sign-up works the same from web and mobile: both call Better Auth's email and password endpoints. The Flutter app reads the session cookie from `Set-Cookie` and keeps it in encrypted native storage (ADR 0026).
 
@@ -206,6 +206,8 @@ Indexes: `(user_id, deleted_at, next_due)`; the cron's queue, a partial index on
 | created_at, updated_at, deleted_at | integer ms | |
 
 Unique: `(user_id, category_id, month)` for live rows. Checks: `amount > 0`, `month` is `YYYY-MM`.
+
+A budget repeats until it is deleted (ADR 0035): the first read of the person's current month (their time zone; never a past or future month) when it has no row at all (live or deleted) copies the live rows of the latest earlier month that has any row, as new rows (new ids), leaving out budgets whose category is deleted or archived. Deleted rows are how a month says "no budgets": a month whose budgets were all deleted is never filled again. No schema change.
 
 ### `app_config` (app controls, ADR 0020)
 

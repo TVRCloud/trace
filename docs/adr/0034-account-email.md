@@ -30,3 +30,11 @@ People who forget their password had no way back in, and Trace never checked tha
 - Losing or revoking the app password stops all mail quietly for users: watch for `mail.failed` with `errorClass: "auth"`.
 - Swapping to an HTTP provider later touches `lib/mail/transport.ts`, `env.ts` and docs/environment.md only.
 - Verification is informational today. Making it required later is a config switch plus a sign-in state in both apps.
+
+## Amendment (2026-12-11): day cap, sign-up limit and a send deadline
+
+- **One cap for all of Trace per UTC day:** 400 verify and reset mails together (Gmail allows about 500). Verify mails stop at 300, so 100 stay for password resets, which get someone back into their account. One counter in `rate_limit` (`mail:day:<YYYY-MM-DD>`), taken in one upsert that only counts while under the caller's maximum (`takeDailySlot`), after the per-person cap. A stopped mail logs `mail.capped` with `kind` and `scope` (`person` or `day`).
+- **Sign-up: 5 an hour per IP** (Better Auth's default is 3 per 10 seconds), since every sign-up sends a verification mail. Better Auth deletes `rate_limit` rows older than its longest rule window, which is now this hour, so the 15-minute rules and the API's one-minute windows keep working (proven on a real D1); the day counter dates its row at the end of its day, so pruning cannot reset it early.
+- **One send gives up after 20 seconds** (on top of the transport's 10-second socket timeouts), logged as `mail.failed` with `errorClass: "timeout"` and `outcome: "unknown"` (other failures say `outcome: "not_sent"`), so a stuck SMTP exchange never holds the Worker. A timeout is an unknown outcome: Gmail may have taken the message just before the deadline. Nothing retries a send, so the only duplicate is the person asking again and getting two mails, which is harmless (the newest link works; a reset link works once).
+- **Names:** Better Auth stores any length, so sign-up and profile edits refuse a name over 100 characters (400 `VALIDATION_ERROR` on `name`; the forms stop at 80).
+- **Account delete** also removes the person's `rate_limit` counters (keys with their user id) and `verification` rows (value = their id, or identifier = their email), which have no foreign key to cascade from.
