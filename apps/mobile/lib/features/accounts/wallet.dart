@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/account_identity.dart';
 import '../../core/api/models.dart';
 import '../../core/money.dart';
 import '../../shared/haptics.dart';

@@ -239,6 +239,8 @@ abstract class Account with _$Account {
     @Default(false) bool hasTransactions,
     CardDetails? card,
     @Default(<String>[]) List<String> matchDigits,
+    // The bank or provider, an id of `lib/core/institutions.dart` (null when not known).
+    String? institution,
   }) = _Account;
 
   factory Account.fromJson(Map<String, dynamic> json) =>

@@ -349,6 +349,7 @@ _Account _$AccountFromJson(Map<String, dynamic> json) => _Account(
           ?.map((e) => e as String)
           .toList() ??
       const <String>[],
+  institution: json['institution'] as String?,
 );
 
 Map<String, dynamic> _$AccountToJson(_Account instance) => <String, dynamic>{
@@ -365,6 +366,7 @@ Map<String, dynamic> _$AccountToJson(_Account instance) => <String, dynamic>{
   'hasTransactions': instance.hasTransactions,
   'card': instance.card,
   'matchDigits': instance.matchDigits,
+  'institution': instance.institution,
 };
 
 _Category _$CategoryFromJson(Map<String, dynamic> json) => _Category(

@@ -109,6 +109,7 @@ class AccountsApi {
     String? color,
     CardDetails? card,
     List<String> matchDigits = const [],
+    String? institution,
     String? id,
   }) async {
     final data = await _api.request(
@@ -122,12 +123,13 @@ class AccountsApi {
         'color': color,
         'card': card == null ? null : cardToJson(card),
         'matchDigits': matchDigits,
+        'institution': institution,
       },
     );
     return _one(data);
   }
 
-  /// PATCH /api/accounts/{id} with only what changed (name, openingBalance, color, card, matchDigits, archived).
+  /// PATCH /api/accounts/{id} with only what changed (name, openingBalance, color, card, matchDigits, institution, archived).
   /// [baseUpdatedAt]: the account's `updatedAt` when the edit was opened (409 `CONFLICT` with `current` when it
   /// changed on another device since; ADR 0032).
   Future<Account> update(String id, Map<String, Object?> changes, {int? baseUpdatedAt}) async {

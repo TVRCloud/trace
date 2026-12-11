@@ -3,17 +3,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/account_identity.dart';
 import '../../core/accounts.dart';
 import '../../core/api/accounts_api.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/uuid.dart';
 import '../../core/api/models.dart';
 import '../../core/home.dart';
+import '../../core/institutions.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
+import '../../shared/account_picker.dart' show AccountPickRow;
 import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
@@ -24,6 +27,7 @@ import '../activity/txn_sheet_parts.dart'
     show SheetPrimaryButton, SubmitPhase, doneHold;
 import '../home/account_card.dart';
 import 'account_style.dart';
+import 'institution_picker.dart';
 
 /// Add an account, or edit one. Returns true when something changed. [type]
 /// picks the type a new account starts on ("credit_card" from "Add a card or
@@ -72,8 +76,32 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   // list that loads after the sheet opens still shows a shared limit as shared (and never splits the card off).
   bool _shareChosen = false;
   String? _shareChoice;
+
+  // The bank (`lib/core/institutions.dart`). On a new account, until the person picks one, it follows the name as it
+  // is typed ("HDFC Regalia" is HDFC). An edit keeps the saved bank (none stays none) until the person picks.
+  bool _bankChosen = false;
+  String? _bankChoice;
+
+  /// The 400 for a limit shared across banks, shown under the shared limit.
+  String? _shareError;
+
+  /// The 400 for a bank id the server does not know, shown under the Bank field.
+  String? _bankError;
+
+  /// The bank this account is from, as the form stands; null for a type with no bank or when not known.
+  String? get _institution {
+    if (!institutionTypes.contains(_type)) return null;
+    if (_bankChosen) return _bankChoice;
+    if (_editing) return a!.institution;
+    return guessInstitution(_name.text.trim());
+  }
+
+  /// Whether [_institution] is a guess from the name (a new account only), not a pick or the saved bank.
+  bool get _bankGuessed => !_editing && !_bankChosen && _institution != null;
   bool _togetherChosen = false;
   bool _togetherChoice = false;
+  /// The limit typed for a limit of its own, brought back when the card leaves a shared limit. Seeded with the saved
+  /// limit (on a shared card that is the line's limit), so leaving never leaves the field blank.
   String _ownLimit = '';
 
   /// The other live card on this card's limit, as saved; null when it has a limit of its own.
@@ -86,8 +114,29 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     return null;
   }
 
-  /// Another credit card whose limit this card shares; null: a limit of its own.
-  String? get _shareWith => _shareChosen ? _shareChoice : _initialShare;
+  /// The person's other live credit cards.
+  List<Account> _otherCards(List<Account> all) => shareableCards(all, a?.id);
+
+  /// The cards this one may share a limit with (ADR 0028: one bank per limit, the API's rule and the TS
+  /// `shareableCards`): the other cards of this card's bank and those with no known bank; with no bank set, any card
+  /// (the API allows a null bank on either side). The card it already shares with is always offered, even from
+  /// another bank (old data), so an unrelated edit never splits the pair.
+  List<Account> _shareOptions(List<Account> all) {
+    final options = shareableCards(all, a?.id, byBank: true, institution: _institution);
+    final initial = _initialShare;
+    if (initial == null || options.any((o) => o.id == initial)) return options;
+    return [..._otherCards(all).where((o) => o.id == initial), ...options];
+  }
+
+  List<Account> get _allAccounts => ref.read(managedAccountsProvider).value ?? const <Account>[];
+
+  /// Another credit card whose limit this card shares; null: a limit of its own. A pick that no longer fits the bank
+  /// (the bank changed) counts as none.
+  String? get _shareWith {
+    final id = _shareChosen ? _shareChoice : _initialShare;
+    if (id == null) return null;
+    return _shareOptions(_allAccounts).any((o) => o.id == id) ? id : null;
+  }
   bool get _together => _togetherChosen ? _togetherChoice : (_initialShare != null && (a?.card?.billTogether ?? false));
   SubmitPhase _phase = SubmitPhase.idle;
   String? _error;
@@ -122,6 +171,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   @override
   void initState() {
     super.initState();
+    _ownLimit = _limit.text;
     for (final c in [_name, _opening, _last4, _digits, _holder, _limit, _billing, _due]) {
       c.addListener(_touched);
     }
@@ -138,7 +188,11 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   void _touched() {
     if (!mounted) return;
     SheetDiscardGuard.setDirty(context, _changes().isNotEmpty || (!_editing && _name.text.trim().isNotEmpty));
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _shareError = null;
+      _bankError = null;
+    });
   }
 
   int? _day(String s) {
@@ -150,7 +204,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
 
   /// Card details as typed.
   CardDetails _cardNow() => CardDetails(
-    creditLimit: _limit.text.trim().isEmpty ? null : parseRupeesToPaise(_limit.text),
+    creditLimit: _limitNow(),
     billDay: _day(_billing.text),
     dueDay: _day(_due.text),
     network: _network,
@@ -160,6 +214,21 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     shareLimitWith: _shareWith,
     billTogether: _shareWith != null && _together,
   );
+
+  /// The limit as typed. Staying on the same shared limit with the field emptied keeps the line's saved limit: a
+  /// null there would wipe the limit of every card on the line.
+  int? _limitNow() {
+    final typed = _limit.text.trim().isEmpty ? null : parseRupeesToPaise(_limit.text);
+    final share = _shareWith;
+    if (typed == null && share != null && share == _initialShare) return a?.card?.creditLimit;
+    return typed;
+  }
+
+  /// The limit to show when the card goes back to a limit of its own: the one typed before, else the line's limit
+  /// that was showing (never blank when there was one).
+  void _restoreOwnLimit() {
+    if (_ownLimit.trim().isNotEmpty) _limit.text = _ownLimit;
+  }
 
   /// The saved card as the form would show it untouched, to tell whether anything changed.
   CardDetails _baselineCard() => (a!.card ?? const CardDetails()).copyWith(
@@ -179,6 +248,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     final out = <String, Object?>{};
     if (_name.text.trim() != a!.name) out['name'] = _name.text.trim();
     if (_color != a!.color && _color != null) out['color'] = _color;
+    if (_institution != a!.institution && institutionTypes.contains(_type)) out['institution'] = _institution;
     final opening = _parseSigned(_opening.text);
     if (opening != null && opening != a!.openingBalance) out['openingBalance'] = opening;
     if (_credit && _cardNow() != _baselineCard()) out['card'] = cardToJson(_cardNow());
@@ -255,6 +325,23 @@ class _AccountFormState extends ConsumerState<AccountForm> {
           setState(() => _error = 'Changed on another device. Close this and open the account again to see the latest values.');
         case SaveFailed<Object?>(:final error):
           Haptics.warn();
+          final shareIssue = _issueAt(error, 'card.shareLimitWith');
+          if (shareIssue != null) {
+            setState(() {
+              _shareError = shareIssue;
+              _error = 'Check the shared limit.';
+            });
+            break;
+          }
+          // A bank id this server does not know (an older server's list): its own sentence.
+          final bankIssue = _issueAt(error, 'institution');
+          if (bankIssue != null) {
+            setState(() {
+              _bankError = bankIssue;
+              _error = 'Check the bank.';
+            });
+            break;
+          }
           setState(() {
             final e = error is ApiException ? error : null;
             _error = e != null && (e.status == 404 || e.code == 'NOT_FOUND')
@@ -272,6 +359,20 @@ class _AccountFormState extends ConsumerState<AccountForm> {
         });
       }
     }
+  }
+
+  /// The message of a 400 issue at [path] ("card.shareLimitWith"); the path may come as text or as a list of keys.
+  static String? _issueAt(Object error, String path) {
+    if (error is! ApiException || error.status != 400) return null;
+    final issues = error.details?['issues'];
+    if (issues is! List) return null;
+    for (final i in issues) {
+      if (i is! Map || i['message'] is! String) continue;
+      final p = i['path'];
+      final joined = p is List ? p.join('.') : p;
+      if (joined == path) return i['message'] as String;
+    }
+    return null;
   }
 
   void _refresh() {
@@ -312,7 +413,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     if (!_editing) {
       final card = _credit ? _cardNow() : null;
       final digits = _digitsNow();
-      final f = '${_name.text.trim()}|$_type|$_color|${_parseSigned(_opening.text)}|${card == null ? null : cardToJson(card)}|$digits';
+      final f = '${_name.text.trim()}|$_type|$_color|$_institution|${_parseSigned(_opening.text)}|${card == null ? null : cardToJson(card)}|$digits';
       if (f != _lastFingerprint) {
         _lastFingerprint = f;
         _createId = newUuidV7();
@@ -326,6 +427,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
           color: _color,
           card: card,
           matchDigits: digits,
+          institution: _institution,
         ),
         queueable: true,
       );
@@ -485,12 +587,6 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     );
   }
 
-  /// The person's other live credit cards: the ones this card could share a limit with.
-  List<Account> _shareable() => [
-    for (final o in ref.watch(managedAccountsProvider).value ?? const <Account>[])
-      if (o.isCredit && !o.isArchived && o.id != a?.id) o,
-  ];
-
   void _chooseShare(String? id, List<Account> options) {
     Haptics.select();
     // Joining a limit shows that limit; going back to a limit of its own brings back the one typed before.
@@ -498,6 +594,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     setState(() {
       _shareChosen = true;
       _shareChoice = id;
+      _shareError = null;
       if (id == null) {
         _togetherChosen = true;
         _togetherChoice = false;
@@ -505,33 +602,110 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     });
     final limit = id == null ? null : options.firstWhere((o) => o.id == id).card?.creditLimit;
     if (id == null) {
-      _limit.text = _ownLimit;
+      _restoreOwnLimit();
     } else if (limit != null) {
       _limit.text = paiseToInput(limit);
     }
     _touched();
   }
 
-  /// "Its own limit" or "Same as" another card: cards of one bank often share a limit (a Visa and its RuPay variant).
-  Widget _sharingPills(List<Account> options) {
-    if (options.isEmpty) return const SizedBox.shrink();
+  Future<void> _pickBank() async {
+    final choice = await showInstitutionPicker(context, selectedId: _institution);
+    if (choice == null || !mounted) return;
+    final before = _shareWith;
+    setState(() {
+      _bankChosen = true;
+      _bankChoice = choice.id;
+    });
+    // A limit shared with a card of the old bank no longer fits: back to the card's own limit.
+    if (before != null && _shareWith == null) _restoreOwnLimit();
+    _touched();
+  }
+
+  /// The Bank row: opens the bank list; while it is a guess from the name it says so.
+  Widget _bankField() {
+    final bank = institutionById(_institution);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _heading('Bank'),
+        _FieldTrigger(
+          key: const Key('bankField'),
+          label: 'Bank',
+          value: bank?.name ?? 'Not listed',
+          muted: bank == null,
+          helper: _bankGuessed ? 'Picked from the name. Tap to change' : null,
+          error: _bankError,
+          onTap: _busy ? null : _pickBank,
+        ),
+      ],
+    );
+  }
+
+  /// Sharing a limit (ADR 0028): a yes or no, offered when a card it may share with exists; after yes, those cards
+  /// (of the same bank, or any card while no bank is set, with a hint to pick the bank).
+  Widget _sharing() {
+    final all = ref.watch(managedAccountsProvider).value ?? const <Account>[];
     final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final options = _shareOptions(all);
+    final on = _shareWith != null;
+    const why = 'Some banks give one limit across your cards, like a Visa and its RuPay twin.';
+    Widget error() => _shareError == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(_shareError!, key: const Key('shareError'), style: t.bodySmall?.copyWith(color: c.expense)),
+            ),
+          );
+
+    if (options.isEmpty) return const SizedBox.shrink();
+
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.m),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Credit limit', style: t.labelLarge),
-          const SizedBox(height: AppSpace.s),
-          Wrap(
-            spacing: AppSpace.s,
-            runSpacing: AppSpace.s,
+          GroupedSection(
+            dividerIndent: AppSpace.gutter,
             children: [
-              _PickPill(label: 'Its own limit', selected: _shareWith == null, onTap: _busy ? null : () => _chooseShare(null, options)),
-              for (final o in options)
-                _PickPill(label: 'Same as ${o.name}', selected: _shareWith == o.id, onTap: _busy ? null : () => _chooseShare(o.id, options)),
+              MergeSemantics(
+                child: ListRow(
+                  key: const Key('shareSwitch'),
+                  title: 'Shares its limit with another card',
+                  trailing: Switch(
+                    value: on,
+                    onChanged: _busy ? null : (v) => _chooseShare(v ? options.first.id : null, options),
+                  ),
+                  onTap: _busy ? null : () => _chooseShare(on ? null : options.first.id, options),
+                ),
+              ),
+              if (on)
+                for (final o in options)
+                  AccountPickRow(
+                    key: ValueKey('share-${o.id}'),
+                    account: o,
+                    hidden: ref.watch(balanceHiddenProvider),
+                    selected: _shareWith == o.id,
+                    onTap: () {
+                      if (!_busy && _shareWith != o.id) _chooseShare(o.id, options);
+                    },
+                  ),
             ],
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.s, AppSpace.xs, 0),
+            child: Text(why, style: t.bodySmall?.copyWith(color: c.ink2)),
+          ),
+          if (on && _institution == null)
+            Padding(
+              key: const Key('shareBankHint'),
+              padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.xs, AppSpace.xs, 0),
+              child: Text('Pick the bank to see only its cards.', style: t.bodySmall?.copyWith(color: c.ink2)),
+            ),
+          error(),
         ],
       ),
     );
@@ -769,6 +943,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                         style: t.bodySmall?.copyWith(color: c.ink3),
                       ),
                     ),
+                  if (institutionTypes.contains(_type)) _bankField(),
                   _heading('Colour'),
                   _swatches(),
                   if (_credit) ...[
@@ -800,7 +975,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                       ),
                     ),
                     const SizedBox(height: AppSpace.m),
-                    _sharingPills(_shareable()),
+                    _sharing(),
                     TextField(
                       controller: _limit,
                       enabled: !_busy,
@@ -1024,6 +1199,60 @@ class _PickPill extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A field that opens a list instead of taking typing (the Bank row): drawn by the theme's own field decoration, so
+/// its outline, label and helper match the text fields around it, with a chevron for the list.
+class _FieldTrigger extends StatelessWidget {
+  const _FieldTrigger({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.muted = false,
+    this.helper,
+    this.error,
+  });
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+  final bool muted;
+  final String? helper;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      label: '$label, $value${error == null ? '' : '. $error'}${helper == null ? '' : '. $helper'}',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadii.row),
+        onTap: onTap == null
+            ? null
+            : () {
+                Haptics.select();
+                onTap!();
+              },
+        child: InputDecorator(
+          isEmpty: false,
+          decoration: InputDecoration(
+            labelText: label,
+            helperText: helper,
+            helperMaxLines: 3,
+            errorText: error,
+            errorMaxLines: 3,
+            enabled: onTap != null,
+            suffixIcon: Icon(LucideIcons.chevronsUpDown, size: 18, color: c.ink2),
+          ),
+          child: Text(value, style: t.bodyLarge?.copyWith(color: muted ? c.ink2 : c.ink)),
         ),
       ),
     );

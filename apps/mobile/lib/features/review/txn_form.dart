@@ -237,10 +237,12 @@ class _TxnFieldsState extends State<TxnFields> {
               hintText: hint,
               filled: false,
               isDense: true,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              disabledBorder: InputBorder.none,
+              // An inline field in a grouped list: an underline in the field border (3:1, WCAG 1.4.11) so it reads as
+              // something to type in, the ink at 2px while typing.
+              border: UnderlineInputBorder(borderSide: BorderSide(color: c.fieldBorder)),
+              enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.fieldBorder)),
+              focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.ink, width: 2)),
+              disabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.fieldBorder.withValues(alpha: 0.4))),
               contentPadding: EdgeInsets.symmetric(vertical: large ? AppSpace.xs : AppSpace.m),
             ),
           );
@@ -354,11 +356,10 @@ class _TxnFieldsState extends State<TxnFields> {
                     chevron: true,
                     onTap: enabled ? _pickDate : null,
                   ),
-                ListRow(
-                  title: 'Account',
-                  value: account?.name ?? 'Choose',
-                  semanticsLabel: account == null ? 'Choose account' : 'Account, ${account.name}. Change account',
-                  chevron: true,
+                AccountFieldRow(
+                  key: const Key('txnAccount'),
+                  label: 'Account',
+                  account: account,
                   onTap: enabled && widget.accounts.isNotEmpty ? _pickAccount : null,
                 ),
               ],

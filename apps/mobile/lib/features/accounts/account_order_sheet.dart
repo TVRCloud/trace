@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/account_identity.dart';
 import '../../core/accounts.dart';
 import '../../core/api/models.dart';
 import '../../core/offline/pending_writes.dart';

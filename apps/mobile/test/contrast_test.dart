@@ -82,6 +82,20 @@ void main() {
     expect(contrast(AppFixed.segmentThumbDark, c.bg), greaterThanOrEqualTo(1.5));
   });
 
+  // WCAG 1.4.11 (non-text contrast): a field's outline is what tells it is a field, so it needs 3:1 against every
+  // surface a field sits on, at rest (fieldBorder), focused (ink) and with an error (expense). The web uses the same
+  // fieldBorder values (`packages/ui-tokens`).
+  for (final (name, c) in [('light', AppColors.light), ('dark', AppColors.dark)]) {
+    for (final (role, border) in [('fieldBorder', c.fieldBorder), ('focused (ink)', c.ink), ('error (expense)', c.expense)]) {
+      for (final (surface, s) in [('bg', c.bg), ('card', c.card), ('card2', c.card2)]) {
+        test('$name: field outline $role on $surface is at least 3:1', () {
+          final r = contrast(border, s);
+          expect(r, greaterThanOrEqualTo(3), reason: '$role on $surface is ${r.toStringAsFixed(2)}:1');
+        });
+      }
+    }
+  }
+
   test('dark: primary on card still meets 3:1', () {
     expect(contrast(AppColors.dark.primary, AppColors.dark.card), greaterThanOrEqualTo(3));
   });

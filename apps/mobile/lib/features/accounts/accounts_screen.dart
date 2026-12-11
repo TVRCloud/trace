@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/account_identity.dart';
 import '../../core/accounts.dart';
 import '../../core/home.dart';
 import '../../core/api/accounts_api.dart';

@@ -132,7 +132,11 @@ ThemeData buildTheme(Brightness brightness) {
   const stadium = StadiumBorder();
   final light = brightness == Brightness.light;
   final fieldFill = c.card;
-  final fieldShape = OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.row), borderSide: BorderSide.none);
+  // Every field shows its outline (WCAG 1.4.11, 3:1 on bg, card and card2): fieldBorder at rest, ink at 2px when
+  // focused, the error red when wrong. A field on a sheet (card on card) no longer vanishes.
+  OutlineInputBorder field(Color color, [double width = 1]) =>
+      OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.row), borderSide: BorderSide(color: color, width: width));
+  final fieldShape = field(c.fieldBorder);
 
   return base.copyWith(
     textTheme: text,
@@ -226,15 +230,11 @@ ThemeData buildTheme(Brightness brightness) {
       floatingLabelStyle: text.labelMedium?.copyWith(color: c.ink2),
       border: fieldShape,
       enabledBorder: fieldShape,
-      disabledBorder: fieldShape,
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadii.row),
-        borderSide: BorderSide(color: c.hero, width: 1.4),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadii.row),
-        borderSide: BorderSide(color: c.expense),
-      ),
+      // A field that cannot be used (a save in flight) steps back; WCAG 1.4.11 does not cover inactive controls.
+      disabledBorder: field(c.fieldBorder.withValues(alpha: 0.4)),
+      focusedBorder: field(c.ink, 2),
+      errorBorder: field(c.expense, 1.5),
+      focusedErrorBorder: field(c.expense, 2),
     ),
     chipTheme: base.chipTheme.copyWith(
       shape: stadium,

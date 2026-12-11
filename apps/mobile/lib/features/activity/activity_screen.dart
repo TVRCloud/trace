@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/account_identity.dart';
 import '../../core/api/models.dart';
 import '../../core/categories.dart';
+import '../../core/labels.dart' show accountIcon;
 import '../../core/category_style.dart';
 import '../../core/home.dart';
 import '../../core/money.dart';
@@ -235,6 +237,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     }
     final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
     final accountName = {for (final a in accounts) a.id: a.name};
+    final filterAccount = accounts.where((a) => a.id == feed.filter.accountId).firstOrNull;
     final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
     final t = Theme.of(context).textTheme;
     final captures = tab == ActivityTab.captures;
@@ -322,7 +325,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           children: [
             if (!captures) ...[
               AccountPill(
-                label: filter.accountId == null ? 'All accounts' : (accountName[filter.accountId] ?? 'Account'),
+                key: const Key('accountFilter'),
+                icon: filterAccount == null ? Icons.account_balance_wallet_outlined : accountIcon(filterAccount.type),
+                label: filter.accountId == null ? 'All accounts' : (filterAccount?.name ?? 'Account'),
+                // Which account it is, as the picker shows it: "HDFC · •• 4321".
+                detail: filterAccount == null ? null : accountIdentityLine(filterAccount),
+                semanticsLabel: filterAccount == null
+                    ? null
+                    : [filterAccount.name, ?accountIdentitySpoken(filterAccount)].join(', '),
                 semanticsHint: 'Choose which account to show',
                 onTap: accounts.isEmpty ? null : () => _pickAccount(accounts),
               ),

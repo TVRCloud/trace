@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:trace_money/core/account_identity.dart';
 import 'package:trace_money/core/accounts.dart';
+import 'package:trace_money/core/institutions.dart';
 import 'package:trace_money/core/accounts_trend.dart';
 import 'package:trace_money/core/api/accounts_api.dart';
 import 'package:trace_money/core/api/api_error.dart';
@@ -17,6 +19,7 @@ import 'package:trace_money/features/accounts/account_sheet.dart'
     show AccountForm;
 import 'package:trace_money/features/accounts/accounts_screen.dart';
 import 'package:trace_money/features/home/account_card.dart';
+import 'package:trace_money/shared/account_picker.dart';
 import 'package:trace_money/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +40,7 @@ Map<String, Object?> json({
   Map<String, Object?>? card,
   List<String> digits = const [],
   String? color,
+  String? institution,
 }) => {
   'id': id,
   'name': name,
@@ -51,6 +55,7 @@ Map<String, Object?> json({
   'hasTransactions': hasTransactions,
   'card': card,
   'matchDigits': digits,
+  'institution': institution,
 };
 
 class _Recorded {
@@ -100,6 +105,9 @@ class FakeAccounts extends AccountsApi {
   FakeAccounts(this.accounts) : super(ReviewApi(auth: _NoAuth()));
   List<Account> accounts;
   Object? listError;
+
+  /// Thrown by [create] and [update] when set (a server refusal).
+  Object? saveError;
   final calls = <String>[];
   Map<String, Object?>? lastChanges;
   Map<String, Object?>? lastCreate;
@@ -121,17 +129,20 @@ class FakeAccounts extends AccountsApi {
     String? color,
     CardDetails? card,
     List<String> matchDigits = const [],
+    String? institution,
     String? id,
   }) async {
     calls.add('create:$name:$type');
+    if (saveError != null) throw saveError!;
     lastCreate = {
       'id': id,
+      'institution': institution,
       'openingBalance': openingBalance,
       'color': color,
       'card': card == null ? null : cardToJson(card),
       'matchDigits': matchDigits,
     };
-    final made = Account(id: 'new', name: name, type: type, color: color);
+    final made = Account(id: 'new', name: name, type: type, color: color, institution: institution);
     accounts = [...accounts, made];
     return made;
   }
@@ -139,6 +150,7 @@ class FakeAccounts extends AccountsApi {
   @override
   Future<Account> update(String id, Map<String, Object?> changes, {int? baseUpdatedAt}) async {
     calls.add('update:$id');
+    if (saveError != null) throw saveError!;
     lastChanges = changes;
     return accounts.firstWhere((a) => a.id == id);
   }
@@ -351,6 +363,7 @@ void main() {
           'billTogether': false,
         },
         'matchDigits': ['1234'],
+        'institution': null,
       });
     });
 
@@ -740,6 +753,16 @@ void main() {
       return fake;
     }
 
+    // Scrolls the sheet's form (the vertical list, not a text field's own scroller) until [f] is built and on screen.
+    Future<void> reveal(WidgetTester tester, Finder f) async {
+      await tester.scrollUntilVisible(
+        f,
+        200,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last,
+      );
+      await tester.pumpAndSettle();
+    }
+
     testWidgets(
       'add: Create waits for a name, then creates a bank account with the app-made id',
       (tester) async {
@@ -830,11 +853,14 @@ void main() {
         // The choice only appears when there is another card to share with.
         await tester.ensureVisible(find.text('Visa'));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Same as HDFC Mastercard'));
-        expect(find.text('Its own limit'), findsOneWidget);
+        // "HDFC RuPay" is HDFC by its name; the Mastercard has no bank set, so it may share (ADR 0028).
+        await reveal(tester, find.byKey(const Key('shareSwitch')));
+        expect(find.text('Shares its limit with another card'), findsOneWidget);
+        expect(find.byKey(const ValueKey('share-mc')), findsNothing, reason: 'no until the person says yes');
         expect(find.text('Bill'), findsNothing);
-        await tester.tap(find.text('Same as HDFC Mastercard'));
+        await tester.tap(find.byKey(const Key('shareSwitch')));
         await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('share-mc')), findsOneWidget);
         // Joining a limit shows that limit, and asks about the bill.
         expect(find.widgetWithText(TextField, 'Shared credit limit'), findsOneWidget);
         final limit = tester.widget<TextField>(find.widgetWithText(TextField, 'Shared credit limit'));
@@ -903,8 +929,7 @@ void main() {
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Card');
       await tester.tap(find.text('Credit card'));
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
-      await tester.pumpAndSettle();
+      await reveal(tester, find.widgetWithText(TextField, 'Bill day'));
       await tester.enterText(find.widgetWithText(TextField, 'Bill day'), '45');
       await tester.pump();
       await tester.tap(find.text('Create account'));
@@ -960,6 +985,7 @@ void main() {
       await tester.tap(find.text('Save changes'));
       await closeSheet(tester);
       expect(fake.calls, ['update:a1']);
+      // An edit never guesses the bank from a new name: no bank saved stays no bank.
       expect(fake.lastChanges, {'name': 'HDFC Salary'});
     });
 
@@ -994,6 +1020,7 @@ void main() {
       final fake = await open(tester, [card]);
       await tester.tap(find.byType(AccountCard).first);
       await tester.pumpAndSettle();
+      await reveal(tester, find.widgetWithText(TextField, 'Credit limit'));
       await tester.enterText(
         find.widgetWithText(TextField, 'Credit limit'),
         '200000',
@@ -1054,16 +1081,17 @@ void main() {
       await open(tester, [mastercard]);
       await tester.tap(find.byTooltip('Add account'));
       await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'HDFC RuPay');
       await tester.tap(find.text('Credit card').last);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Visa'));
-      await tester.pumpAndSettle();
+      await reveal(tester, find.widgetWithText(TextField, 'Credit limit'));
       await tester.enterText(find.widgetWithText(TextField, 'Credit limit'), '50000');
-      await tester.tap(find.text('Same as HDFC Mastercard'));
+      await reveal(tester, find.byKey(const Key('shareSwitch')));
+      await tester.tap(find.byKey(const Key('shareSwitch')));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Shared credit limit')).controller!.text, '30000');
-      await tester.ensureVisible(find.text('Its own limit'));
-      await tester.tap(find.text('Its own limit'));
+      await reveal(tester, find.byKey(const Key('shareSwitch')));
+      await tester.tap(find.byKey(const Key('shareSwitch')));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Credit limit')).controller!.text, '50000');
     });
@@ -1176,6 +1204,452 @@ void main() {
           expect(tester.takeException(), isNull);
         },
       );
+    }
+  });
+
+  group('account identity', () {
+    Account acc(String id, String name, String type, {String? bank, String? last, bool archived = false}) =>
+        Account.fromJson(
+          json(
+            id: id,
+            name: name,
+            type: type,
+            institution: bank,
+            archived: archived,
+            card: type == 'credit_card' ? {'network': 'visa', 'lastFour': ?last} : null,
+            digits: type != 'credit_card' && last != null ? [last] : const [],
+          ),
+        );
+
+    test('the second line names the bank and the last digits, leaving out what is missing', () {
+      expect(accountIdentityLine(acc('a', 'Salary', 'bank', bank: 'hdfc', last: '4321')), 'HDFC · •• 4321');
+      expect(accountIdentityLine(acc('a', 'Salary', 'bank', bank: 'hdfc')), 'HDFC');
+      expect(accountIdentityLine(acc('a', 'Card', 'credit_card', last: '4242')), '•• 4242');
+      expect(accountIdentityLine(acc('a', 'Cash', 'cash')), isNull);
+      // An id from a newer server's list is not shown.
+      expect(accountIdentityLine(acc('a', 'X', 'bank', bank: 'zz_new')), isNull);
+      expect(accountIdentitySpoken(acc('a', 'Salary', 'bank', bank: 'sbi', last: '1111')), 'State Bank of India, ending 1111');
+    });
+
+    test('sameInstitution: same bank, or either not known', () {
+      expect(sameInstitution('hdfc', 'hdfc'), isTrue);
+      expect(sameInstitution('hdfc', 'axis'), isFalse);
+      expect(sameInstitution(null, 'axis'), isTrue);
+      expect(sameInstitution('hdfc', null), isTrue);
+      expect(sameInstitution('', 'axis'), isTrue);
+      expect(sameInstitution(null, null), isTrue);
+    });
+
+    test('shareableCards mirrors the shared helper: live cards but itself, and by bank only when asked', () {
+      final all = [
+        acc('self', 'HDFC Regalia', 'credit_card', bank: 'hdfc'),
+        acc('h2', 'HDFC Millennia', 'credit_card', bank: 'hdfc'),
+        acc('ax', 'Axis Ace', 'credit_card', bank: 'axis'),
+        acc('nb', 'Old card', 'credit_card'),
+        acc('gone', 'HDFC Old', 'credit_card', bank: 'hdfc', archived: true),
+        acc('bk', 'HDFC Savings', 'bank', bank: 'hdfc'),
+      ];
+      List<String> ids(List<Account> l) => [for (final a in l) a.id];
+      expect(ids(shareableCards(all, 'self')), ['h2', 'ax', 'nb']);
+      expect(ids(shareableCards(all, 'self', byBank: true, institution: 'hdfc')), ['h2', 'nb']);
+      expect(ids(shareableCards(all, 'self', byBank: true, institution: 'axis')), ['ax', 'nb']);
+      // No bank known on this card: any card (the API's rule; the sheet asks for the bank first anyway).
+      expect(ids(shareableCards(all, null, byBank: true)), ['self', 'h2', 'ax', 'nb']);
+    });
+  });
+
+  group('account picker', () {
+    final many = [
+      Account.fromJson(json(id: 'cash', name: 'Pocket', type: 'cash', balance: 50000)),
+      Account.fromJson(
+        json(id: 'hdfc-cc', name: 'Regalia', type: 'credit_card', balance: -420000, institution: 'hdfc', card: {
+          'network': 'visa',
+          'lastFour': '4242',
+        }),
+      ),
+      Account.fromJson(json(id: 'hdfc-sb', name: 'Salary', type: 'bank', institution: 'hdfc', digits: ['4321'])),
+      Account.fromJson(json(id: 'sbi-sb', name: 'Salary', type: 'savings', institution: 'sbi', digits: ['9876'])),
+      Account.fromJson(json(id: 'paytm', name: 'Paytm', type: 'wallet', institution: 'paytm')),
+      Account.fromJson(json(id: 'inv', name: 'Stocks', type: 'investment')),
+      Account.fromJson(
+        json(id: 'axis-cc', name: 'Ace', type: 'credit_card', institution: 'axis', card: {'network': 'visa', 'lastFour': '1111'}),
+      ),
+      Account.fromJson(json(id: 'old', name: 'Old', type: 'bank', archived: true)),
+    ];
+
+    Widget picker(List<Account> accounts, {Brightness b = Brightness.light, double scale = 1}) => harness(
+      screen: Scaffold(body: AccountPickerSheet(accounts: accounts, selectedId: 'hdfc-sb')),
+      brightness: b,
+      textScale: scale,
+    );
+
+    double top(WidgetTester tester, Finder f) => tester.getTopLeft(f).dy;
+
+    testWidgets('groups Bank accounts, Cards, Cash and wallets, Other in order; archived left out', (tester) async {
+      usePhone(tester, logical: const Size(360, 1600));
+      await tester.pumpWidget(picker(many));
+      await tester.pumpAndSettle();
+      final headers = ['Bank accounts', 'Cards', 'Cash and wallets', 'Other'];
+      for (var i = 1; i < headers.length; i++) {
+        expect(top(tester, find.text(headers[i])), greaterThan(top(tester, find.text(headers[i - 1]))));
+      }
+      // Each account under its own group.
+      final rows = {
+        'hdfc-sb': ('Bank accounts', 'Cards'),
+        'sbi-sb': ('Bank accounts', 'Cards'),
+        'hdfc-cc': ('Cards', 'Cash and wallets'),
+        'axis-cc': ('Cards', 'Cash and wallets'),
+        'cash': ('Cash and wallets', 'Other'),
+        'paytm': ('Cash and wallets', 'Other'),
+      };
+      for (final MapEntry(key: id, value: (from, to)) in rows.entries) {
+        final y = top(tester, find.byKey(ValueKey('pick-$id')));
+        expect(y, greaterThan(top(tester, find.text(from))), reason: id);
+        expect(y, lessThan(top(tester, find.text(to))), reason: id);
+      }
+      expect(top(tester, find.byKey(const ValueKey('pick-inv'))), greaterThan(top(tester, find.text('Other'))));
+      expect(find.byKey(const ValueKey('pick-old')), findsNothing);
+      // Two accounts named Salary are told apart by their bank and digits.
+      expect(find.text('HDFC · •• 4321'), findsOneWidget);
+      expect(find.text('SBI · •• 9876'), findsOneWidget);
+      expect(find.text('HDFC · •• 4242'), findsOneWidget);
+      // The row reads as one thing to a screen reader, balance included.
+      expect(
+        find.bySemanticsLabel(RegExp(r'^Salary, HDFC Bank, ending 4321, balance ')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('more than 6 accounts get a search by name, bank or last digits', (tester) async {
+      usePhone(tester, logical: const Size(360, 1600));
+      await tester.pumpWidget(picker(many));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('accountSearch')), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('accountSearch')), 'hdfc');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pick-hdfc-sb')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pick-hdfc-cc')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pick-sbi-sb')), findsNothing);
+      expect(find.text('Cash and wallets'), findsNothing, reason: 'an empty group is not shown');
+      await tester.enterText(find.byKey(const Key('accountSearch')), '9876');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pick-sbi-sb')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pick-hdfc-sb')), findsNothing);
+      // Every word must match: bank and digits together.
+      await tester.enterText(find.byKey(const Key('accountSearch')), 'hdfc 43');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pick-hdfc-sb')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pick-hdfc-cc')), findsNothing);
+      await tester.enterText(find.byKey(const Key('accountSearch')), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No account matches "zzz".'), findsOneWidget);
+    });
+
+    testWidgets('6 accounts or fewer: no search field', (tester) async {
+      usePhone(tester, logical: const Size(360, 1600));
+      await tester.pumpWidget(picker(many.take(6).toList()));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('accountSearch')), findsNothing);
+    });
+
+    for (final (b, scale) in [
+      (Brightness.light, 1.0),
+      (Brightness.dark, 1.0),
+      (Brightness.light, 2.0),
+      (Brightness.dark, 2.0),
+    ]) {
+      testWidgets('renders without overflow in ${b.name} at ${scale}x text, rows at least 48 tall', (tester) async {
+        usePhone(tester);
+        await tester.pumpWidget(picker(many, b: b, scale: scale));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byKey(const ValueKey('pick-hdfc-sb'))).height, greaterThanOrEqualTo(48));
+        await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the account field shows the same identity in ${b.name} at ${scale}x text', (tester) async {
+        usePhone(tester);
+        await tester.pumpWidget(
+          harness(
+            screen: Scaffold(
+              body: AccountFieldRow(label: 'Account', account: many[2], onTap: () {}),
+            ),
+            brightness: b,
+            textScale: scale,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('HDFC · •• 4321'), findsOneWidget);
+        expect(find.bySemanticsLabel('Account, Salary, HDFC Bank, ending 4321. Change'), findsOneWidget);
+        expect(tester.getSize(find.byType(AccountFieldRow)).height, greaterThanOrEqualTo(48));
+      });
+    }
+  });
+
+  group('shared limit question', () {
+    Account cardOf(String id, String name, {String? bank, String? line}) => Account.fromJson(
+      json(
+        id: id,
+        name: name,
+        type: 'credit_card',
+        balance: 0,
+        institution: bank,
+        card: {'network': 'visa', 'creditLimit': 3000000, 'creditLineId': ?line},
+      ),
+    );
+
+    Future<FakeAccounts> addCard(WidgetTester tester, List<Account> accounts, String name, {double scale = 1, Brightness b = Brightness.light}) async {
+      usePhone(tester, logical: const Size(360, 1400));
+      final fake = FakeAccounts(accounts);
+      await tester.pumpWidget(screen(fake, brightness: b, scale: scale));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add account'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Name'), name);
+      await tester.tap(find.text('Credit card').last);
+      await tester.pumpAndSettle();
+      return fake;
+    }
+
+    Future<void> reveal(WidgetTester tester, Finder f) async {
+      await tester.scrollUntilVisible(
+        f,
+        200,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final hdfc = cardOf('h', 'HDFC Millennia', bank: 'hdfc');
+    final axis = cardOf('x', 'Axis Ace', bank: 'axis');
+    final unknown = cardOf('u', 'Old card');
+
+    testWidgets('defaults to no, and lists only cards of the same bank (or of no known bank)', (tester) async {
+      final fake = await addCard(tester, [hdfc, axis, unknown], 'HDFC Regalia');
+      await reveal(tester, find.byKey(const Key('shareSwitch')));
+      expect(tester.widget<Switch>(find.descendant(of: find.byKey(const Key('shareSwitch')), matching: find.byType(Switch))).value, isFalse);
+      await tester.tap(find.byKey(const Key('shareSwitch')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('share-h')), findsOneWidget);
+      expect(find.byKey(const ValueKey('share-u')), findsOneWidget);
+      expect(find.byKey(const ValueKey('share-x')), findsNothing, reason: 'another bank');
+      await tester.tap(find.byKey(const ValueKey('share-u')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create account'));
+      await closeSheet(tester);
+      expect(fake.lastCreate!['institution'], 'hdfc');
+      expect((fake.lastCreate!['card']! as Map)['shareLimitWith'], 'u');
+    });
+
+    testWidgets('hidden when no card of the same bank exists', (tester) async {
+      await addCard(tester, [axis], 'HDFC Regalia');
+      await reveal(tester, find.widgetWithText(TextField, 'Credit limit'));
+      expect(find.byKey(const Key('shareSwitch')), findsNothing);
+      expect(find.byKey(const Key('shareChooseBank')), findsNothing);
+    });
+
+    testWidgets('with no bank yet, yes lists any card with a hint; picking the bank narrows it', (tester) async {
+      await addCard(tester, [hdfc, axis], 'My card');
+      await reveal(tester, find.byKey(const Key('shareSwitch')));
+      await tester.tap(find.byKey(const Key('shareSwitch')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('share-h')), findsOneWidget);
+      expect(find.byKey(const ValueKey('share-x')), findsOneWidget);
+      expect(find.text('Pick the bank to see only its cards.'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('bankField')),
+        -200,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('bankField')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('bank-axis')));
+      await tester.pumpAndSettle();
+      await reveal(tester, find.byKey(const Key('shareSwitch')));
+      expect(find.byKey(const ValueKey('share-h')), findsNothing);
+      expect(find.text('Pick the bank to see only its cards.'), findsNothing);
+    });
+
+    group('editing a card on a shared limit', () {
+      Future<FakeAccounts> editFirst(WidgetTester tester, List<Account> accounts) async {
+        usePhone(tester, logical: const Size(360, 1400));
+        final fake = FakeAccounts(accounts);
+        await tester.pumpWidget(screen(fake));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(accounts.first.name).first);
+        await tester.pumpAndSettle();
+        expect(find.text('Edit account'), findsOneWidget);
+        return fake;
+      }
+
+      testWidgets('renaming one of a cross-bank pair keeps the pair (no card sent)', (tester) async {
+        final a1 = cardOf('a1', 'HDFC Regalia', bank: 'hdfc', line: 'L');
+        final b1 = cardOf('b1', 'Axis Ace', bank: 'axis', line: 'L');
+        final fake = await editFirst(tester, [a1, b1]);
+        await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Regalia Gold');
+        await tester.pump();
+        await tester.tap(find.text('Save changes'));
+        await closeSheet(tester);
+        expect(fake.lastChanges, {'name': 'Regalia Gold'});
+      });
+
+      testWidgets('a bank away and back, or an emptied limit, never sends a null limit for the same pair', (tester) async {
+        final a1 = cardOf('a1', 'HDFC Regalia', bank: 'hdfc', line: 'L');
+        final b1 = cardOf('b1', 'HDFC Millennia', bank: 'hdfc', line: 'L');
+        final fake = await editFirst(tester, [a1, b1]);
+        Future<void> pick(String id) async {
+          await reveal(tester, find.byKey(const Key('bankField')));
+          await tester.tap(find.byKey(const Key('bankField')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(Key('bank-$id')));
+          await tester.pumpAndSettle();
+        }
+
+        await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Regalia Gold');
+        await pick('axis');
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('bankField')),
+          -200,
+          scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last,
+        );
+        await tester.pumpAndSettle();
+        await pick('hdfc');
+        await reveal(tester, find.widgetWithText(TextField, 'Shared credit limit'));
+        await tester.enterText(find.widgetWithText(TextField, 'Shared credit limit'), '');
+        await tester.pump();
+        await tester.tap(find.text('Save changes'));
+        await closeSheet(tester);
+        // Same pair, same bank, the emptied field keeps the line's saved limit: the card is unchanged, not sent.
+        expect(fake.lastChanges, {'name': 'Regalia Gold'});
+      });
+
+      testWidgets('leaving the shared limit shows the line limit as its own, not a blank', (tester) async {
+        final a1 = cardOf('a1', 'HDFC Regalia', bank: 'hdfc', line: 'L');
+        final b1 = cardOf('b1', 'HDFC Millennia', bank: 'hdfc', line: 'L');
+        final fake = await editFirst(tester, [a1, b1]);
+        await reveal(tester, find.byKey(const Key('shareSwitch')));
+        await tester.tap(find.byKey(const Key('shareSwitch')));
+        await tester.pumpAndSettle();
+        await reveal(tester, find.widgetWithText(TextField, 'Credit limit'));
+        expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Credit limit')).controller!.text, '30000');
+        await tester.tap(find.text('Save changes'));
+        await closeSheet(tester);
+        final card = fake.lastChanges!['card']! as Map;
+        expect(card['shareLimitWith'], isNull);
+        expect(card['creditLimit'], 3000000);
+      });
+    });
+
+    testWidgets('the bank search also matches hints, every word', (tester) async {
+      await addCard(tester, [], 'Card');
+      await reveal(tester, find.byKey(const Key('bankField')));
+      await tester.tap(find.byKey(const Key('bankField')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('bankSearch')), 'stanchart');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bank-sc')), findsOneWidget);
+      expect(find.byKey(const Key('bank-hdfc')), findsNothing);
+      await tester.enterText(find.byKey(const Key('bankSearch')), 'bank india');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bank-boi')), findsOneWidget);
+      expect(find.byKey(const Key('bank-sbi')), findsOneWidget);
+      expect(find.byKey(const Key('bank-hdfc')), findsNothing);
+    });
+
+    testWidgets('the bank is guessed from the name until one is picked, and None clears it', (tester) async {
+      final fake = await addCard(tester, [], 'ICICI Amazon');
+      await reveal(tester, find.byKey(const Key('bankField')));
+      expect(find.text('ICICI Bank'), findsOneWidget);
+      expect(find.text('Picked from the name. Tap to change'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bankField')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('bankSearch')), 'amaz');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('bank-amazon_pay')));
+      await tester.pumpAndSettle();
+      expect(find.text('Picked from the name. Tap to change'), findsNothing);
+      // Typing on no longer changes a picked bank.
+      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'HDFC Amazon');
+      await tester.pumpAndSettle();
+      await reveal(tester, find.byKey(const Key('bankField')));
+      expect(find.text('Amazon Pay'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bankField')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('bank-none')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create account'));
+      await closeSheet(tester);
+      expect(fake.lastCreate!['institution'], isNull);
+    });
+
+    testWidgets('the server refusing two banks shows its sentence at the shared limit', (tester) async {
+      final fake = await addCard(tester, [hdfc], 'HDFC Regalia');
+      fake.saveError = const ApiException(
+        code: 'VALIDATION_ERROR',
+        message: 'Cards share a limit only with a card from the same bank.',
+        status: 400,
+        details: {
+          'issues': [
+            {'path': 'card.shareLimitWith', 'message': 'Cards share a limit only with a card from the same bank.'},
+          ],
+        },
+      );
+      await reveal(tester, find.byKey(const Key('shareSwitch')));
+      await tester.tap(find.byKey(const Key('shareSwitch')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      await reveal(tester, find.byKey(const Key('shareError')));
+      expect(find.text('Cards share a limit only with a card from the same bank.'), findsOneWidget);
+    });
+
+    testWidgets('an unknown bank id from the server shows under the Bank field', (tester) async {
+      final fake = await addCard(tester, [], 'HDFC Regalia');
+      fake.saveError = const ApiException(
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid',
+        status: 400,
+        details: {
+          'issues': [
+            {'path': ['institution'], 'message': 'Pick a bank from the list.'},
+          ],
+        },
+      );
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      await reveal(tester, find.byKey(const Key('bankField')));
+      expect(find.text('Pick a bank from the list.'), findsOneWidget);
+    });
+
+    for (final (b, scale) in [
+      (Brightness.light, 1.0),
+      (Brightness.dark, 1.0),
+      (Brightness.light, 2.0),
+      (Brightness.dark, 2.0),
+    ]) {
+      testWidgets('the bank and shared limit render in ${b.name} at ${scale}x text', (tester) async {
+        await addCard(tester, [hdfc, unknown], 'HDFC Regalia', b: b, scale: scale);
+        await reveal(tester, find.byKey(const Key('shareSwitch')));
+        await tester.tap(find.byKey(const Key('shareSwitch')));
+        await tester.pumpAndSettle();
+        await reveal(tester, find.byKey(const ValueKey('share-u')));
+        expect(tester.takeException(), isNull);
+        // The Bank field is above: scroll back up to it.
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('bankField')),
+          -200,
+          scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getSize(find.byKey(const Key('bankField'))).height, greaterThanOrEqualTo(48));
+        await tester.tap(find.byKey(const Key('bankField')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
     }
   });
 }

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/account_identity.dart';
 import '../../core/api/models.dart';
 import '../../core/category_style.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
+import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 
@@ -381,9 +383,13 @@ class InfoChip extends StatelessWidget {
     this.semanticLabel,
     this.trailing,
     this.fill,
+    this.detail,
   });
   final IconData icon;
   final String label;
+
+  /// A quieter second part after the label (an account's "HDFC · •• 4321").
+  final String? detail;
   final VoidCallback? onTap;
   final String? semanticLabel;
   final Widget? trailing;
@@ -412,9 +418,14 @@ class InfoChip extends StatelessWidget {
                   onTap!();
                 },
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
+            constraints: const BoxConstraints(minHeight: AppSizes.fieldTarget),
             child: DecoratedBox(
-              decoration: BoxDecoration(color: fill ?? c.card2, borderRadius: BorderRadius.circular(AppRadii.pill)),
+              // A picker trigger: its outline holds 3:1 on every surface (WCAG 1.4.11).
+              decoration: BoxDecoration(
+                color: fill ?? c.card2,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+                border: Border.all(color: c.fieldBorder),
+              ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.m, vertical: AppSpace.s),
                 child: Row(
@@ -423,7 +434,21 @@ class InfoChip extends StatelessWidget {
                     Icon(icon, size: 16, color: c.ink2),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.labelLarge),
+                      child: Text.rich(
+                        TextSpan(
+                          text: label,
+                          children: [
+                            if (detail != null)
+                              TextSpan(
+                                text: '  $detail',
+                                style: t.bodySmall?.copyWith(color: c.ink2),
+                              ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.labelLarge,
+                      ),
                     ),
                     if (trailing != null) ...[const SizedBox(width: 6), trailing!],
                   ],
@@ -708,7 +733,8 @@ class EntryPanel extends StatelessWidget {
         return DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadii.lg),
-            border: Border.all(color: c.line),
+            // The panel holds the amount and the note field, so it is drawn as a field (3:1 outline).
+            border: Border.all(color: c.fieldBorder),
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -833,7 +859,8 @@ class TransferEnds extends StatelessWidget {
         button: onTap != null,
         label: a == null
             ? '$label account, not set. Choose'
-            : '$label account, ${a.name}, ${hidden ? 'balance hidden' : spokenPaise(a.balance)}. Change',
+            : '$label account, ${a.name}${accountIdentitySpoken(a) == null ? '' : ', ${accountIdentitySpoken(a)}'}, '
+                  '${hidden ? 'balance hidden' : spokenPaise(a.balance)}. Change',
         excludeSemantics: true,
         onTap: onTap,
         child: Pressable(
@@ -851,7 +878,7 @@ class TransferEnds extends StatelessWidget {
               decoration: BoxDecoration(
                 color: light ? c.card : c.card2,
                 borderRadius: BorderRadius.circular(AppRadii.md),
-                border: Border.all(color: c.line2),
+                border: Border.all(color: c.fieldBorder),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s + 2),
@@ -860,11 +887,10 @@ class TransferEnds extends StatelessWidget {
                     AnimatedSwitcher(
                       duration: Motion.of(context, Motion.base),
                       switchInCurve: Motion.settle,
-                      child: Icon(
+                      child: RowIcon(
                         a == null ? LucideIcons.wallet : accountIcon(a.type),
                         key: ValueKey(a?.id),
-                        size: 20,
-                        color: c.ink2,
+                        color: a == null ? RowColors.graphite : accountRowColor(a),
                       ),
                     ),
                     const SizedBox(width: AppSpace.m),
@@ -910,6 +936,14 @@ class TransferEnds extends StatelessWidget {
                               ],
                             ],
                           ),
+                          // Which account it is: the bank and the last digits, as the picker shows them.
+                          if (a != null && accountIdentityLine(a) != null)
+                            Text(
+                              accountIdentityLine(a)!,
+                              style: t.bodySmall?.copyWith(color: c.ink2),
+                              maxLines: stacked ? null : 1,
+                              overflow: stacked ? null : TextOverflow.ellipsis,
+                            ),
                           // At large text the balance gets its own line so the name keeps its room.
                           if (balance != null && stacked)
                             Text(balance, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -964,7 +998,7 @@ class TransferEnds extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: c.bg,
-                      border: Border.all(color: c.line2),
+                      border: Border.all(color: c.fieldBorder),
                     ),
                     child: SizedBox(
                       width: 36,

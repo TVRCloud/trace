@@ -160,11 +160,15 @@ class HeroAmountField extends StatelessWidget {
                   decoration: InputDecoration(
                     isCollapsed: true,
                     filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
+                    // The big figure is a field: an underline in the field border (3:1, WCAG 1.4.11), the ink at 2px
+                    // while typing.
+                    border: UnderlineInputBorder(borderSide: BorderSide(color: c.fieldBorder)),
+                    enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.fieldBorder)),
+                    focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.ink, width: 2)),
+                    disabledBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: c.fieldBorder.withValues(alpha: 0.4)),
+                    ),
+                    contentPadding: const EdgeInsets.only(bottom: AppSpace.xs),
                     hintText: hintText,
                     hintStyle: big.copyWith(
                       color: c.ink3.withValues(alpha: 0.55),
