@@ -78,7 +78,8 @@ export function toApiError(error: unknown): unknown {
   return error;
 }
 
-function retryAfter(value: string | null): number | null {
+/** Seconds from a Retry-After header (seconds or an HTTP date), or null when there is none or it can't be read. */
+export function parseRetryAfter(value: string | null): number | null {
   if (!value) return null;
   const seconds = Number(value);
   if (Number.isFinite(seconds)) return Math.max(0, Math.round(seconds));
@@ -94,7 +95,7 @@ export async function readError(res: ResponseLike): Promise<ApiError> {
   const headers = res.headers;
   const common = {
     status: res.status,
-    retryAfterSeconds: retryAfter(headers?.get("retry-after") ?? null),
+    retryAfterSeconds: parseRetryAfter(headers?.get("retry-after") ?? null),
     requestId: headers?.get("x-request-id") ?? null,
     body,
   };
@@ -137,7 +138,8 @@ export function isStaleConflict(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409 && conflictCurrent(error) !== null;
 }
 
-function waitText(seconds: number | null): string {
+/** "Wait a minute and try again." or "Wait 15 minutes and try again.", from a 429's Retry-After. */
+export function waitText(seconds: number | null): string {
   if (seconds === null || seconds <= 60) return "Wait a minute and try again.";
   const minutes = Math.ceil(seconds / 60);
   return `Wait ${minutes} minutes and try again.`;

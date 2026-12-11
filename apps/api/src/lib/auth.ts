@@ -38,8 +38,8 @@ import {
  * - sign-up/email: each sign-up sends a verification email (ADR 0034); 5 an hour per IP
  *   (Better Auth's default is 3 per 10 seconds).
  * - request-password-reset, send-verification-email: each sends an email, and Gmail
- *   allows about 500 a day (ADR 0034). lib/mail/deliver.ts also caps mail per person
- *   and for all of Trace per day.
+ *   allows about 500 a day (ADR 0034). lib/mail/deliver.ts also keeps a 1-minute gap
+ *   between mails per person and kind, caps mail per person, and for all of Trace per day.
  * Better Auth deletes rate_limit rows older than its longest rule window (here 1 hour),
  * so every window here and in lib/rate-limit.ts fits inside it; the mail day counter
  * keeps its row by dating it at the end of its day (takeDailySlot).
@@ -104,7 +104,7 @@ function buildAuth(env: Bindings) {
       // Unknown emails get the same answer and nothing is sent (Better Auth); mail goes out after the response.
       resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
       sendResetPassword: async ({ user, token }) =>
-        queueMail(env, "reset", user, resetPasswordEmail(resetPasswordLink(env.BETTER_AUTH_URL, token))),
+        queueMail(env, "reset", user, resetPasswordEmail(resetPasswordLink(env.BETTER_AUTH_URL, token), user.email)),
       // Soft verification: an unverified email never blocks sign-in (owner's choice, ADR 0034).
       requireEmailVerification: false,
     },
@@ -115,7 +115,7 @@ function buildAuth(env: Bindings) {
       autoSignInAfterVerification: false,
       expiresIn: VERIFY_LINK_SECONDS,
       sendVerificationEmail: async ({ user, token }) =>
-        queueMail(env, "verify", user, verifyEmailEmail(verifyEmailLink(env.BETTER_AUTH_URL, token))),
+        queueMail(env, "verify", user, verifyEmailEmail(verifyEmailLink(env.BETTER_AUTH_URL, token), user.email)),
     },
     session: {
       // Sliding 7-day idle timeout; the 30-day absolute cap is the databaseHook below (ADR 0015).
