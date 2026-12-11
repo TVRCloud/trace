@@ -20,7 +20,7 @@ import { AccountsStrip } from "./accounts-strip";
 import { DueThisWeekCard } from "./due-this-week-card";
 import { LatestTransactions } from "./latest-transactions";
 import { OverviewHero } from "./overview-hero";
-import { SpendLimitCard } from "./spend-limit-card";
+import { OverviewPlanCards } from "./overview-plan-cards";
 import { SpendingCard } from "./spending-card";
 
 /**
@@ -75,7 +75,7 @@ export function OverviewPage() {
           ) : (
             overviewSlot(<SkeletonHero label="Loading your spending" />)
           )}
-          {o ? <SpendLimitCard limits={o.limits} /> : null}
+          {o ? <OverviewPlanCards plan={o.plan ?? null} limits={o.limits} month={today.slice(0, 7)} /> : null}
           <DueThisWeekCard today={today} />
           {o?.reviewCount ? <DoorRow to="/review" icon={ListChecks} title={`${o.reviewCount} payments to review`} detail="Check what came in from your bank" /> : null}
           <DoorRow to="/weekly-review" icon={CalendarDays} title="Weekly review" detail="How this week went, and the one before" />

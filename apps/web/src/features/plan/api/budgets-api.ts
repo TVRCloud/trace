@@ -1,15 +1,8 @@
-import { queryOptions } from "@tanstack/react-query";
-import type { Budget, BudgetMonth, CreateBudgetInput, UpdateBudgetInput } from "@trace/shared/budgets";
+import type { Budget, CreateBudgetInput, UpdateBudgetInput } from "@trace/shared/budgets";
 import { api } from "@/lib/api-client";
 import { baseOptions, request } from "@/lib/request";
 
-// Budgets (issue #22).
-
-export const budgetsQuery = (month: string) =>
-  queryOptions({
-    queryKey: ["budgets", month],
-    queryFn: async () => request<BudgetMonth>(() => api.api.budgets.$get({ query: { month } })),
-  });
+// Budgets (issue #22). Plan reads them through GET /api/plan (lib/money-plan.ts), which carries the month's budgets.
 
 export async function createBudget(input: CreateBudgetInput) {
   return request<Budget>(() => api.api.budgets.$post({ json: input }), { write: true });

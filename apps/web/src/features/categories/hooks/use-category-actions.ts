@@ -7,10 +7,13 @@ import { categoriesQuery, createCategory, updateCategory } from "@/lib/categorie
 /** Add, change, archive (with Undo) and restore categories; the list updates from the answers. */
 export function useCategoryActions() {
   const queryClient = useQueryClient();
-  const put = (category: Category) =>
+  const put = (category: Category) => {
     queryClient.setQueryData(categoriesQuery.queryKey, (list) =>
       list?.some((c) => c.id === category.id) ? list.map((c) => (c.id === category.id ? category : c)) : [...(list ?? []), category],
     );
+    // A category's bucket (or archiving it) moves the money plan's split (ADR 0036).
+    void queryClient.invalidateQueries({ queryKey: ["plan"] });
+  };
 
   // The form awaits create and edit and shows their errors itself.
   const create = useMutation({ mutationFn: (input: CreateCategoryInput) => createCategory(input), onSuccess: put, meta: { inline: true, action: "save the category" } });

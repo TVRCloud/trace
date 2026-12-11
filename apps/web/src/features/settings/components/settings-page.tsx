@@ -10,6 +10,7 @@ import { useTheme } from "@/hooks/use-theme";
 import type { ThemeChoice } from "@/lib/theme-store";
 import { cn } from "@/lib/utils";
 import { DeleteAccountSection } from "./delete-account-section";
+import { PlanSection } from "./plan-section";
 import { PreferencesSection } from "./preferences-section";
 import { SpendLimitsSection } from "./spend-limits-section";
 
@@ -36,6 +37,7 @@ export function SettingsPage({ notice }: { notice?: ReactNode }) {
         </section>
         {notice}
         <PreferencesSection />
+        <PlanSection />
         <SpendLimitsSection />
         <Link
           to="/categories"

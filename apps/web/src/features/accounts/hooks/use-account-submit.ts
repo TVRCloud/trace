@@ -7,6 +7,7 @@ import { accountsQuery } from "@/lib/accounts";
 import { ApiError, conflictCurrent, isStaleConflict } from "@/lib/api-error";
 import { QUEUED_MESSAGE, enqueue, removeEntry } from "@/lib/outbox";
 import { type AccountFormState, formStateFrom, shareLimitError, toFormValues } from "../utils/bank-fields";
+import { savingsInput } from "../utils/counts-as-savings";
 import { useSaveAccount } from "./use-save-account";
 
 type Options = {
@@ -57,15 +58,18 @@ export function useAccountSubmit({ account, all, values, setValues, createId, ou
       if (target) {
         const parsed = toUpdateInput(toFormValues(values), target, all);
         if (!parsed.ok) return showErrors(parsed.errors);
-        if (parsed.input) {
-          last.current = { kind: "update", input: parsed.input, base: target.updatedAt };
-          await save.mutateAsync({ kind: "update", account: target, input: parsed.input, base: target.updatedAt });
+        const savings = savingsInput(values.countsAsSavings, target.type, target);
+        const input = parsed.input || savings ? { ...parsed.input, ...savings } : null;
+        if (input) {
+          last.current = { kind: "update", input, base: target.updatedAt };
+          await save.mutateAsync({ kind: "update", account: target, input, base: target.updatedAt });
         }
       } else {
         const parsed = toCreateInput(toFormValues(values), createId ?? save.createId);
         if (!parsed.ok) return showErrors(parsed.errors);
-        last.current = { kind: "create", input: parsed.input };
-        await save.mutateAsync({ kind: "create", input: parsed.input });
+        const input = { ...parsed.input, ...savingsInput(values.countsAsSavings, values.type, null) };
+        last.current = { kind: "create", input };
+        await save.mutateAsync({ kind: "create", input });
       }
       done();
     } catch (error) {

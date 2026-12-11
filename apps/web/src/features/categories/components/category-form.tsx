@@ -3,6 +3,7 @@ import { CATEGORY_ICONS, CATEGORY_NAME_MAX, type Category, type CategoryKind } f
 import { Check } from "lucide-react";
 import { useRef, useState } from "react";
 import { CATEGORY_ICON_COMPONENTS, CategoryToken } from "@/components/brand/category-token";
+import { BucketChoice } from "@/components/money-plan/bucket-choice";
 import { DraftNotice } from "@/components/feedback/draft-notice";
 import { PendingHint } from "@/components/feedback/pending-hint";
 import { SaveProblem } from "@/components/feedback/save-problem";
@@ -50,7 +51,7 @@ function Body({ state, onClose, onDirtyChange }: { state: NonNullable<CategoryDi
   const dirty = JSON.stringify(values) !== JSON.stringify(baseline);
   const { discardDraft } = useFormDraft(draftKey, values, dirty);
   useReportDirty(dirty, onDirtyChange);
-  const { name, icon, color } = values;
+  const { name, icon, color, bucket } = values;
   const set = (next: Partial<CategoryValues>) => setValues((v) => ({ ...v, ...next }));
 
   async function submit(e?: React.FormEvent, base?: number) {
@@ -138,6 +139,15 @@ function Body({ state, onClose, onDirtyChange }: { state: NonNullable<CategoryDi
           ))}
         </div>
       </fieldset>
+      {kind === "expense" ? (
+        <fieldset>
+          <legend className="mb-1 text-subhead">Bucket</legend>
+          <p className="mb-2 text-footnote text-ink2">
+            Where it counts in your plan's split. Not sorted still counts as spent.
+          </p>
+          <BucketChoice name="category-bucket" label="Bucket" value={bucket ?? null} onChange={(b) => set({ bucket: b })} />
+        </fieldset>
+      ) : null}
       <SaveProblem
         error={cat.error}
         action="save the category"

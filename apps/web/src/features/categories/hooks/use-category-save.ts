@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { ApiError, conflictCurrent } from "@/lib/api-error";
 import { QUEUED_MESSAGE, enqueue, removeEntry } from "@/lib/outbox";
 import type { OutboxKind } from "@/lib/outbox-queue";
-import type { CategoryValues } from "../utils/category-values";
+import { type CategoryValues, categoryInput } from "../utils/category-values";
 import { useCategoryActions } from "./use-category-actions";
 
 type Last = { kind: OutboxKind; entityId: string; input: unknown; base?: number };
@@ -24,12 +24,13 @@ export function useCategorySave({ editing, kind, outboxKey, createId, onSaved }:
 
   async function save(values: CategoryValues, baseOverride?: number): Promise<string | null> {
     setError(null);
-    const parsed = editing ? updateCategorySchema.safeParse(values) : createCategorySchema.safeParse({ id: id.current, kind, ...values });
+    const input = categoryInput(values, kind);
+    const parsed = editing ? updateCategorySchema.safeParse(input) : createCategorySchema.safeParse({ id: id.current, kind, ...input });
     if (!parsed.success) return parsed.error.issues[0]?.message ?? "Enter a name";
     try {
       if (editing) {
-        last.current = { kind: "category.update", entityId: editing.id, input: values, base: baseOverride ?? base };
-        await update.mutateAsync({ id: editing.id, input: values, base: baseOverride ?? base });
+        last.current = { kind: "category.update", entityId: editing.id, input, base: baseOverride ?? base };
+        await update.mutateAsync({ id: editing.id, input, base: baseOverride ?? base });
       } else {
         last.current = { kind: "category.create", entityId: id.current, input: parsed.data };
         await create.mutateAsync(parsed.data as Parameters<typeof create.mutateAsync>[0]);

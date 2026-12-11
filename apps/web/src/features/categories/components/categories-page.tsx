@@ -62,7 +62,7 @@ export function CategoriesPage() {
       />
       <MasterDetail
         title={dialog ? categoryTitle(dialog) : "Category"}
-        description="A name, an icon and a colour."
+        description="A name, an icon, a colour and, for spending, its bucket."
         detailKey={dialog ? (dialog.mode === "edit" ? dialog.category.id : dialog.mode === "fix" ? dialog.outboxKey : `new:${dialog.kind}`) : undefined}
         detail={dialog ? <CategoryForm state={dialog} onClose={() => setDialog(null)} onDirtyChange={gate.setUnsaved} /> : null}
         onClose={() => setDialog(null)}

@@ -14,6 +14,8 @@ export type AccountFormState = AccountFormValues & {
   institutionPicked: boolean;
   /** The explicit yes or no to "Shares its limit with another card". */
   sharesLimit: boolean;
+  /** "Counts as savings" (ADR 0036); undefined until touched, meaning as saved (or the type's default for a new one). */
+  countsAsSavings?: boolean;
 };
 
 /** Account types with a bank or provider behind them, so the form asks for it. Cash and investments have none. */

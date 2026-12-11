@@ -1,0 +1,73 @@
+import type { Account } from "@trace/shared/accounts";
+import type { Category } from "@trace/shared/categories";
+import { describe, expect, it } from "vitest";
+import { chosenSplit, groupedRupees, setupFrom, setupWrites } from "./plan-setup";
+
+const category = (id: string, bucket: Category["bucket"], kind: Category["kind"] = "expense") =>
+  ({ id, kind, name: id, icon: "tag", color: "blue", sortOrder: 0, archivedAt: null, bucket }) as Category;
+const account = (id: string, type: Account["type"], countsAsSavings: boolean) => ({ id, type, archivedAt: null, countsAsSavings, updatedAt: 7 }) as Account;
+
+const categories = [category("rent", "need"), category("food", "want"), category("other", null), category("salary", null, "income")];
+const accounts = [account("ppf", "investment", true), account("sbi", "savings", false), account("hdfc", "bank", false)];
+const fresh = { monthlyIncome: null, split: null };
+
+describe("setupFrom", () => {
+  it("starts a first setup on 50/30/20 with each category's bucket and the savings accounts", () => {
+    const v = setupFrom(fresh, categories, accounts);
+    expect(v.income).toBe("");
+    expect(v.choice).toBe("50/30/20");
+    expect([...v.buckets]).toEqual([["rent", "need"], ["food", "want"], ["other", null]]);
+    expect([...v.savings]).toEqual([["ppf", true], ["sbi", false]]);
+  });
+  it("keeps a saved setup, split off included", () => {
+    const v = setupFrom({ monthlyIncome: 8_800_000, split: null }, categories, accounts);
+    expect(v.income).toBe("88,000");
+    expect(v.choice).toBe("off");
+  });
+});
+
+describe("setupWrites", () => {
+  const saved = { settings: fresh, categories, accounts };
+  it("sends only what changed", () => {
+    const v = setupFrom(fresh, categories, accounts);
+    v.income = "88,000";
+    v.buckets.set("other", "want");
+    v.savings.set("sbi", true);
+    v.addDefaults = ["investments"];
+    expect(setupWrites(v, saved)).toEqual({
+      ok: true,
+      writes: {
+        settings: { monthlyIncome: 8_800_000, split: { needs: 50, wants: 30, savings: 20 } },
+        buckets: { items: [{ id: "other", bucket: "want" }], addDefaults: ["investments"] },
+        accounts: [{ id: "sbi", countsAsSavings: true, base: 7 }],
+      },
+    });
+  });
+  it("sends nothing when nothing changed", () => {
+    const v = setupFrom({ monthlyIncome: 8_800_000, split: { needs: 60, wants: 20, savings: 20 } }, categories, accounts);
+    expect(setupWrites(v, { ...saved, settings: { monthlyIncome: 8_800_000, split: { needs: 60, wants: 20, savings: 20 } } })).toEqual({ ok: true, writes: { settings: null, buckets: null, accounts: [] } });
+  });
+  it("an empty take-home uses the average; Don't split turns the split off", () => {
+    const v = setupFrom({ monthlyIncome: 8_800_000, split: { needs: 50, wants: 30, savings: 20 } }, categories, accounts);
+    v.income = " ";
+    v.choice = "off";
+    const r = setupWrites(v, { ...saved, settings: { monthlyIncome: 8_800_000, split: { needs: 50, wants: 30, savings: 20 } } });
+    expect(r.ok && r.writes.settings).toEqual({ monthlyIncome: null, split: null });
+  });
+  it("says what to fix", () => {
+    const v = setupFrom(fresh, categories, accounts);
+    v.income = "abc";
+    v.choice = "custom";
+    v.custom = { needs: "50", wants: "30", savings: "30" };
+    expect(setupWrites(v, saved)).toEqual({ ok: false, errors: { income: "Enter your take-home pay, like 88000.", split: "These add up to 110%. Make them add up to 100%." } });
+  });
+});
+
+describe("chosenSplit and groupedRupees", () => {
+  it("reads a preset", () => expect(chosenSplit({ choice: "70/20/10", custom: { needs: "", wants: "", savings: "" } })).toEqual({ ok: true, split: { needs: 70, wants: 20, savings: 10 } }));
+  it("groups rupees the Indian way", () => {
+    expect(groupedRupees("123450")).toBe("1,23,450");
+    expect(groupedRupees("88000.5")).toBe("88,000.5");
+    expect(groupedRupees("abc")).toBe("abc");
+  });
+});

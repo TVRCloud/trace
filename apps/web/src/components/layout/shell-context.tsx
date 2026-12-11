@@ -1,8 +1,8 @@
 import type { TransactionType } from "@trace/shared/transactions";
 import { createContext, useContext } from "react";
 
-/** What New entry opens with, when a screen knows: a transfer out of this account, a bill paid into this card. */
-export type NewEntryIntent = { type?: TransactionType; accountId?: string; toAccountId?: string };
+/** What New entry opens with, when a screen knows: a transfer out of this account, a bill paid into this card, an amount (paise). */
+export type NewEntryIntent = { type?: TransactionType; accountId?: string; toAccountId?: string; amount?: number };
 
 // What the signed-in shell needs from features, passed in by the `_app` route
 // (shared components can't import features: docs/guidelines/structure.md).

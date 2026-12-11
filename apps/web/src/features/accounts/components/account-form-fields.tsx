@@ -2,10 +2,12 @@ import type { FormErrors } from "@trace/shared/account-form";
 import { ACCOUNT_NAME_MAX, ACCOUNT_TYPE_LABELS, type Account } from "@trace/shared/accounts";
 import type { InstitutionId } from "@trace/shared/institutions";
 import { type AccountFormState, bankOf, hasBank } from "../utils/bank-fields";
+import { showsSavingsSwitch } from "../utils/counts-as-savings";
 import { BankField } from "./bank-field";
 import { CardFields } from "./card-fields";
 import { CardStartField } from "./card-start-field";
 import { ColorPicker } from "./color-picker";
+import { CountsAsSavingsField } from "./counts-as-savings-field";
 import { FormField } from "./form-field";
 import { TypePicker } from "./type-picker";
 
@@ -96,6 +98,10 @@ export function AccountFormFields({ values, errors, set, rename, pickBank, editi
           />
         </div>
       )}
+
+      {showsSavingsSwitch(values.type) ? (
+        <CountsAsSavingsField value={values.countsAsSavings} type={values.type} saved={accounts.find((a) => a.id === selfId) ?? null} onChange={(on) => set("countsAsSavings", on)} />
+      ) : null}
     </div>
   );
 }
