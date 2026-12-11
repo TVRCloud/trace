@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,6 +59,7 @@ Widget _row({
   required Future<void> Function(String) send,
   Brightness brightness = Brightness.light,
   double scale = 1,
+  SharedPreferences? prefs,
 }) => harness(
   screen: Scaffold(
     body: ListView(children: const [GroupedSection(header: 'Account', children: [VerifyEmailRow(user: _unverified)])]),
@@ -65,8 +67,10 @@ Widget _row({
   brightness: brightness,
   textScale: scale,
   native: FakeNative(),
-  extra: [verificationSenderProvider.overrideWithValue(send)],
+  extra: [verificationSenderProvider.overrideWithValue(send), if (prefs != null) prefsProvider.overrideWithValue(prefs)],
 );
+
+TextButton _button(WidgetTester t) => t.widget<TextButton>(find.byType(TextButton));
 
 class _FakeAuth extends AuthApi {
   _FakeAuth() : super(baseUrl: 'https://api.test');
@@ -201,7 +205,39 @@ void main() {
         await t.pumpAndSettle();
         expect(sent, ['a@example.com']);
         expect(find.textContaining('Check your inbox'), findsOneWidget);
-        expect(find.byType(TextButton), findsNothing);
+        expect(find.textContaining('You can send another in 1 minute.'), findsOneWidget);
+        expect(find.text('Resend in 0:59'), findsOneWidget);
+        expect(_button(t).onPressed, isNull);
+        expect(t.takeException(), isNull);
+      });
+
+      testWidgets('the wait counts down each second, then Resend email (${brightness.name}, ${scale}x)', (t) async {
+        usePhone(t);
+        var calls = 0;
+        await t.pumpWidget(_row(send: (_) async => calls++, brightness: brightness, scale: scale));
+        await t.pumpAndSettle();
+        await t.tap(find.widgetWithText(TextButton, 'Resend email'));
+        await t.pump();
+        await t.pump();
+        expect(find.text('Resend in 0:59'), findsOneWidget);
+        // The countdown fits the row at every text size, with the 48 dp target.
+        expect(t.takeException(), isNull);
+        expect(t.getSize(find.byType(TextButton)).height, greaterThanOrEqualTo(48));
+        expect(t.getRect(find.text('Resend in 0:59')).right, lessThanOrEqualTo(360));
+        await t.pump(const Duration(seconds: 1));
+        expect(find.text('Resend in 0:58'), findsOneWidget);
+        await t.pump(const Duration(seconds: 30));
+        expect(find.text('Resend in 0:28'), findsOneWidget);
+        // A tap while waiting sends nothing.
+        await t.tap(find.byType(TextButton), warnIfMissed: false);
+        await t.pump();
+        expect(calls, 1);
+        await t.pump(const Duration(seconds: 28));
+        expect(find.text('Resend in 0:00'), findsOneWidget);
+        await t.pump(const Duration(seconds: 1));
+        expect(find.widgetWithText(TextButton, 'Resend email'), findsOneWidget);
+        expect(_button(t).onPressed, isNotNull);
+        expect(find.text('You can send another email now.'), findsOneWidget);
         expect(t.takeException(), isNull);
       });
 
@@ -217,10 +253,93 @@ void main() {
         await t.tap(find.widgetWithText(TextButton, 'Resend email'));
         await t.pumpAndSettle();
         expect(find.text("You've asked for a few already. Try again in 2 minutes."), findsOneWidget);
-        expect(find.widgetWithText(TextButton, 'Try again'), findsOneWidget);
+        // The countdown follows Retry-After.
+        expect(find.text('Resend in 1:59'), findsOneWidget);
+        expect(_button(t).onPressed, isNull);
+        await t.pump(const Duration(seconds: 120));
+        expect(find.widgetWithText(TextButton, 'Resend email'), findsOneWidget);
+        expect(_button(t).onPressed, isNotNull);
         expect(t.takeException(), isNull);
       });
     }
+
+    testWidgets('a 429 without Retry-After offers Try again at once', (t) async {
+      usePhone(t);
+      await t.pumpWidget(_row(send: (_) async => throw const ApiException(code: 'RATE_LIMITED', message: '', status: 429)));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(TextButton, 'Resend email'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Try again in a few minutes'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Try again'), findsOneWidget);
+      expect(_button(t).onPressed, isNotNull);
+    });
+
+    testWidgets('the wait survives leaving Profile and restarting the app', (t) async {
+      usePhone(t);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      await t.pumpWidget(_row(send: (_) async {}, prefs: prefs));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(TextButton, 'Resend email'));
+      await t.pumpAndSettle();
+      await t.pump(const Duration(seconds: 20));
+      expect(find.text('Resend in 0:39'), findsOneWidget);
+      // Gone (the timer is cancelled with it), then a fresh app with the same prefs.
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 10));
+      await t.pumpWidget(_row(send: (_) async {}, prefs: prefs));
+      await t.pump();
+      expect(find.text('Resend in 0:29'), findsOneWidget);
+      expect(_button(t).onPressed, isNull);
+      await t.pump(const Duration(seconds: 30));
+      expect(find.widgetWithText(TextButton, 'Resend email'), findsOneWidget);
+    });
+
+    test('the wait is kept per email and ended ones are dropped', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      var now = DateTime(2026, 12, 1, 9);
+      withClock(Clock(() => now), () {
+        final c = ProviderContainer(overrides: [prefsProvider.overrideWithValue(prefs)]);
+        addTearDown(c.dispose);
+        final n = c.read(resendCooldownsProvider.notifier);
+        n.start('A@Example.com ', const Duration(seconds: 60));
+        expect(n.endFor('a@example.com'), now.millisecondsSinceEpoch + 60000);
+        expect(n.endFor('b@example.com'), isNull);
+        expect(prefs.getString('pref.verifyEmailCooldown.v1'), contains('a@example.com'));
+        now = now.add(const Duration(seconds: 61));
+        expect(n.endFor('a@example.com'), isNull);
+        n.start('b@example.com', const Duration(seconds: 60));
+        expect(c.read(resendCooldownsProvider).keys, ['b@example.com']);
+      });
+    });
+
+    test('countdown text', () {
+      expect(countdownText(59), '0:59');
+      expect(countdownText(0), '0:00');
+      expect(countdownText(119), '1:59');
+      expect(resendCooldown, const Duration(seconds: 60));
+    });
+
+    testWidgets('TalkBack hears the wait once, not each second', (t) async {
+      usePhone(t);
+      final handle = t.ensureSemantics();
+      await t.pumpWidget(_row(send: (_) async {}));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(TextButton, 'Resend email'));
+      await t.pumpAndSettle();
+      // The status line is the live region and does not tick; the button keeps one label while it counts.
+      final status = find.textContaining('You can send another in 1 minute.');
+      expect(status, findsOneWidget);
+      expect(find.bySemanticsLabel('Resend email, wait to send again'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Resend in')), findsNothing);
+      await t.pump(const Duration(seconds: 5));
+      expect(status, findsOneWidget);
+      expect(find.bySemanticsLabel('Resend email, wait to send again'), findsOneWidget);
+      await t.pump(const Duration(seconds: 55));
+      expect(find.bySemanticsLabel(RegExp('You can send another email now')), findsOneWidget);
+      handle.dispose();
+    });
 
     testWidgets('an error offers Try again, which sends again', (t) async {
       usePhone(t);
@@ -235,6 +354,7 @@ void main() {
       await t.tap(find.widgetWithText(TextButton, 'Resend email'));
       await t.pumpAndSettle();
       expect(find.text("Couldn't reach the server. Check your connection."), findsOneWidget);
+      expect(_button(t).onPressed, isNotNull);
       await t.tap(find.widgetWithText(TextButton, 'Try again'));
       await t.pumpAndSettle();
       expect(calls, 2);
