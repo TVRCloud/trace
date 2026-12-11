@@ -71,6 +71,38 @@ export const syncCapturesSchema = z.object({ items: z.array(captureItemSchema).m
 export type CaptureOutcome = "created" | "queued" | "duplicate" | "rejected";
 export type SyncResult = { id: string; outcome: CaptureOutcome; reason: CaptureReason | null; transactionId: string | null };
 
+/**
+ * A newer parser's read of a message still waiting in Review (ADR 0027 amendment). The phone keeps the
+ * encrypted text of pending items, re-parses it after an app update and sends only the new parse; the
+ * text still never leaves the phone.
+ */
+export const rereadItemSchema = z.object({
+  /** The capture's id (the phone's outbox row id). */
+  captureId: z.uuid(),
+  /** The parser version that made this read; only a newer version than the stored one is considered. */
+  parserVersion: z.number().int().min(1).max(1000),
+  parse: parsed,
+});
+export type RereadItem = z.infer<typeof rereadItemSchema>;
+
+export const rereadCapturesSchema = z.object({
+  items: z
+    .array(rereadItemSchema)
+    .min(1)
+    .max(SYNC_BATCH_MAX)
+    .superRefine((items, ctx) => {
+      const seen = new Set<string>();
+      items.forEach((item, i) => {
+        if (seen.has(item.captureId)) ctx.addIssue({ code: "custom", path: [i, "captureId"], message: "Each capture can be sent once." });
+        seen.add(item.captureId);
+      });
+    }),
+});
+
+/** created: now a transaction; queued: still in Review with the new read; skipped: nothing changed. */
+export type RereadOutcome = "created" | "queued" | "skipped";
+export type RereadResult = { captureId: string; outcome: RereadOutcome; reason: CaptureReason | null; transactionId: string | null };
+
 /** A capture as Review shows it. */
 export type Capture = {
   id: string;

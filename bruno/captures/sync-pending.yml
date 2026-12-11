@@ -1,0 +1,60 @@
+info:
+  name: Send a message no parser could read
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/captures/sync"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [
+          {
+            "id": "{{rereadCaptureId}}",
+            "channel": "sms",
+            "sender": "VM-HDFCBK",
+            "packageName": null,
+            "contentHash": "{{rereadCaptureHash}}",
+            "receivedAt": 1795900000000,
+            "localDate": "2026-12-01",
+            "parse": {
+              "kind": "unknown", "parserId": "generic", "parserVersion": 6, "confidence": 0.2,
+              "type": null, "amount": null, "currency": null, "last4": null, "instrument": null,
+              "merchant": null, "ref": null, "bankName": null, "occurredAt": null,
+              "atm": false, "cardPayment": false, "balance": null
+            },
+            "format": null
+          }
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("rereadCaptureId", require("crypto").randomUUID());
+        bru.setVar("rereadCaptureHash", require("crypto").randomBytes(32).toString("hex"));
+    - type: tests
+      code: |-
+        test("200 queued: not money", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.results[0]).to.include({ outcome: "queued", reason: "not_money" });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Send a message no parser could read
+
+  Set up: parser version 6 found no amount, so the capture waits in Review
+  ("Couldn't match") with reason `not_money`.

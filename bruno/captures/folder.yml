@@ -1,0 +1,15 @@
+info:
+  name: captures
+  type: folder
+  seq: 13
+
+docs: |-
+  # captures
+
+  Re-reading messages that wait in Review (ADR 0027 amendment). After an app
+  update the phone parses the kept text of pending items again and sends only
+  the new parse; the text never leaves the phone. Run signed in, in order: send
+  a message no parser could read (waits in Review), send a better read of it
+  from a newer parser version (still waits: its digits match no account), send
+  the same read again (skipped), then discard it. `POST /api/captures/reread`
+  counts against the capture sync limit (30 a minute, 429 with `Retry-After`).

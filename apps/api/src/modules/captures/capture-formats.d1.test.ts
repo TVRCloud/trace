@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { D1Database } from "@cloudflare/workers-types";
-import { type CaptureItem, captureItemSchema } from "@trace/shared/captures";
+import { type CaptureItem, SYNC_BATCH_MAX, captureItemSchema } from "@trace/shared/captures";
 import { getPlatformProxy } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FORMAT_ROWS_MAX, formatId } from "./capture-format";
@@ -49,6 +49,16 @@ const item = (over: { sender?: string; format?: string | null; kind?: "money" | 
   });
 };
 const rows = async () => (await DB.prepare("select * from capture_formats order by id").all<{ id: string; count: number; reason: string; sender: string; format: string }>()).results;
+
+describe("capture sync", () => {
+  it("stores a full batch (one insert per capture: D1 allows 100 bound values per statement)", async () => {
+    const batch = Array.from({ length: SYNC_BATCH_MAX }, () => item({ format: null }));
+    const results = await syncCaptures(DB, "u1", batch);
+    expect(results.every((r) => r.outcome === "queued")).toBe(true);
+    const stored = await DB.prepare("select count(*) as n from captures where user_id = 'u1'").first<{ n: number }>();
+    expect(stored?.n).toBeGreaterThanOrEqual(SYNC_BATCH_MAX);
+  });
+});
 
 describe("capture_formats", () => {
   it("counts a format once per queued capture, with no user column", async () => {

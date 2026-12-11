@@ -1,6 +1,6 @@
 # 0027. Messages kept on the phone: Review preview and unmatched log
 
-- Status: Accepted (amended by [0030](0030-capture-formats.md): a masked message format is logged for messages that go to Review)
+- Status: Accepted (amended by [0030](0030-capture-formats.md): a masked message format is logged for messages that go to Review; amended 2026-12-11: re-reading kept messages with a newer parser)
 - Date: 2026-11-30
 
 ## Context
@@ -21,3 +21,9 @@ ADR 0025 keeps the raw bank message off the server and says the phone keeps it e
 - The text is lost on a reinstall, cleared app data or a new phone, and the web cannot show it. The Review sheet says so.
 - The phone holds more sensitive text than before, for longer. It is encrypted with the Keystore key, excluded from backups, and bounded by the retention rules above.
 - If the wipe after resolving fails (the native call errors), the text stays until the 30-day limit. Masking is best effort (patterns, not understanding): the owner reads a shared copy before sending it.
+
+## Amendment (2026-12-11): re-reading kept messages
+
+A better parser (version 7 reads HDFC card UPI spends) helps only new messages: items already in Review keep the old parser's read, and the server never has their text. The phone still has it, encrypted, for pending items. So after an app update the phone parses that kept text again and sends only the new parse to `POST /api/captures/reread` (`{ items: [{ captureId, parserVersion, parse }] }`, 1 to 50, each capture once; same per-person limit as capture sync). The text still never leaves the phone.
+
+The server takes a read only when the capture is the caller's, still `pending`, stored by an older parser version, and the new read is better: it finds the amount and type the stored read lacked, or it is more confident without losing them. Then it lays the new read over the stored one (each parsed field takes the new value when the new read found one, else keeps the stored value, so a better read never wipes digits or a merchant the old one found) and saves it (not `local_date`, which the phone set at sync and the re-read does not resend) and runs the same decision as sync on the merged read: a confident match books the transaction and resolves the capture; otherwise the capture keeps waiting with the new reason. Everything else is `skipped` and nothing changes; a missing capture and another person's look the same. Each booking is guarded in the write batch (the capture's UPDATE only matches while it is still pending and not yet re-read by that version, then `GUARD_MISSED`), so a capture resolved or discarded since the read never gets a transaction; on a miss the server reads the captures again and plans once more (at most three tries). One read query and one write batch in the usual case. Re-reads record no `capture_formats` row (there is no outline) and log one anonymous `capture.reread` line with counts only.

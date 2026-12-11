@@ -1,0 +1,72 @@
+info:
+  name: Send a newer parser's read
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/captures/reread"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [
+          {
+            "captureId": "{{rereadCaptureId}}",
+            "parserVersion": 7,
+            "parse": {
+              "kind": "money", "parserId": "hdfc", "parserVersion": 7, "confidence": 0.95,
+              "type": "expense", "amount": 4000, "currency": "INR", "last4": "9999", "instrument": "card",
+              "merchant": "BRUNO MART", "ref": null, "bankName": "HDFC Bank", "occurredAt": null,
+              "atm": false, "cardPayment": false, "balance": null
+            }
+          }
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 queued with the new read: no matching account", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.results).to.have.length(1);
+          expect(res.body.results[0]).to.deep.equal({
+            captureId: bru.getVar("rereadCaptureId"),
+            outcome: "queued",
+            reason: "no_matching_account",
+            transactionId: null,
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Send a newer parser's read
+
+  `POST /api/captures/reread`, signed in. Body: `items`, 1 to 50 of
+  `{ captureId, parserVersion, parse }` (`parse` as in capture sync), each
+  capture once (400 `VALIDATION_ERROR` otherwise).
+
+  For each item, in order, one result `{ captureId, outcome, reason,
+  transactionId }`:
+
+  - `created`: the better read made the transaction (same rules as sync:
+    confident, rupees, one account matches the digits); the capture is resolved.
+  - `queued`: the capture keeps waiting in Review with the new read and reason.
+  - `skipped`: nothing changed. Not found, someone else's, no longer waiting,
+    stored by the same or a newer parser version, or the read is not better
+    (better: it finds the amount and type the stored read lacked, or it is more
+    confident without losing them).
+
+  Here the new read finds Rs 40 but digits 9999 match no account, so it stays
+  queued with `no_matching_account`. 429 `RATE_LIMITED` with `Retry-After`
+  past the capture sync limit (shared with `/api/captures/sync`).

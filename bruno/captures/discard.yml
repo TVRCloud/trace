@@ -1,0 +1,28 @@
+info:
+  name: "Clean up: discard the message"
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/review/captures/{{rereadCaptureId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Clean up: discard the message
+
+  Removes the test capture from Review, so the folder can run again.

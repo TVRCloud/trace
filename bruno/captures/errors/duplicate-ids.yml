@@ -1,0 +1,63 @@
+info:
+  name: Re-read the same capture twice
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/captures/reread"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [
+          {
+            "captureId": "0195f3a0-0000-7000-8000-000000000001",
+            "parserVersion": 7,
+            "parse": {
+              "kind": "unknown", "parserId": "generic", "parserVersion": 7, "confidence": 0.2,
+              "type": null, "amount": null, "currency": null, "last4": null, "instrument": null,
+              "merchant": null, "ref": null, "bankName": null, "occurredAt": null,
+              "atm": false, "cardPayment": false, "balance": null
+            }
+          },
+          {
+            "captureId": "0195f3a0-0000-7000-8000-000000000001",
+            "parserVersion": 7,
+            "parse": {
+              "kind": "unknown", "parserId": "generic", "parserVersion": 7, "confidence": 0.2,
+              "type": null, "amount": null, "currency": null, "last4": null, "instrument": null,
+              "merchant": null, "ref": null, "bankName": null, "occurredAt": null,
+              "atm": false, "cardPayment": false, "balance": null
+            }
+          }
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR with field issues", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          const paths = res.body.issues.map(function (i) { return i.path; });
+          expect(paths).to.include("items.1.captureId");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Re-read the same capture twice
+
+  Each capture may appear once per request: 400 `VALIDATION_ERROR` with an
+  issue at `items.1.captureId` (the repeat). A `parserVersion` below 1 or more
+  than 50 items fail the same way. Nothing is read or written.

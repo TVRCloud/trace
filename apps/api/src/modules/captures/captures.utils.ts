@@ -1,4 +1,4 @@
-import { type CaptureItem, merchantKey } from "@trace/shared/captures";
+import { type CaptureItem, type CaptureParsed, merchantKey } from "@trace/shared/captures";
 
 // Pure parts of capture ingest (ADR 0025): matching an account by its last
 // digits and a category by a saved rule.
@@ -27,4 +27,17 @@ export function matchRule(rules: readonly { match: string; categoryId: string }[
 export function uniqueByHash(items: readonly CaptureItem[]): CaptureItem[] {
   const seen = new Set<string>();
   return items.filter((i) => (seen.has(i.contentHash) ? false : (seen.add(i.contentHash), true)));
+}
+
+/**
+ * Whether a newer parser's read of a waiting capture is better than the stored one (re-read, ADR 0027
+ * amendment): it finds the amount and type the stored read lacked, or it is more confident without losing
+ * them. An equal or worse read never replaces the stored one.
+ */
+export function isBetterRead(stored: { amount: number | null; type: string | null; confidence: number }, p: CaptureParsed): boolean {
+  const hadMoney = !!stored.amount && !!stored.type;
+  const hasMoney = p.kind === "money" && !!p.amount && !!p.type;
+  if (!hadMoney && hasMoney) return true;
+  if (hadMoney && !hasMoney) return false;
+  return p.confidence > stored.confidence;
 }
