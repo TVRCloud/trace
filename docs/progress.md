@@ -25,7 +25,7 @@ Last updated: 2026-12-10 (delete account and unmatched-message formats on `devel
 
 | Area | State | Where |
 |---|---|---|
-| Monorepo, CI, deploy, releases | Live (latest v0.18.0, APK `trace-0.18.0-21.apk`, 2026-12-11; migrations through 0016 on production) | ADR 0001, 0011, 0013; `.github/workflows/` |
+| Monorepo, CI, deploy, releases | Live (latest v0.19.0, APK `trace-0.19.0-22.apk`, 2026-12-11; migrations through 0017 on production) | ADR 0001, 0011, 0013; `.github/workflows/` |
 | Auth (email + password), hardened sessions | Live | ADR 0014–0016; Bruno `auth/` |
 | Web landing, sign-in/up, navigation shell | Live | `apps/web` |
 | Mobile (Flutter, ADR 0026): splash, tour, sign-in/up (two looks, admin switch), Overview, Transactions, Accounts, Budgets, credit cards, Review, Settings and categories, in-app update | Shipped in v0.10.0; never run on a phone | `apps/mobile` |
@@ -64,7 +64,7 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 
 ## Open items and next steps
 
-00000000000000. **Left to spend and the spending split, v1 (on `develop`, not shipped, ADR 0036):** one plan engine (`workOutPlan` in `@trace/shared/money-plan`, 12 golden cases) read by `GET /api/plan`, Overview's `plan` and the weekly review's split line; web and Android only format the server's figures. Left to spend = plan income − savings set aside − spent − bills still due − what needs budgets still hold; card dues are information only. Setup sheet "Plan your month" (take-home, 50/30/20, 60/20/20, 70/20/10, custom or Don't split, buckets per category, accounts that count as savings, optional Investments and EMI). Migration 0017 only adds columns (checked on a copy of production: 16 need, 10 want, 2 not sorted; balance triggers intact). Overview now 5 D1 queries (was 9).
+00000000000000. **Left to spend and the spending split, v1 (shipped in v0.19.0, 2026-12-11, ADR 0036):** one plan engine (`workOutPlan` in `@trace/shared/money-plan`, 12 golden cases) read by `GET /api/plan`, Overview's `plan` and the weekly review's split line; web and Android only format the server's figures. Left to spend = plan income − savings set aside − spent − bills still due − what needs budgets still hold; card dues are information only. Setup sheet "Plan your month" (take-home, 50/30/20, 60/20/20, 70/20/10, custom or Don't split, buckets per category, accounts that count as savings, optional Investments and EMI). Migration 0017 only adds columns (checked on a copy of production: 16 need, 10 want, 2 not sorted; balance triggers intact). Overview now 5 D1 queries (was 9).
    - **Accepted:** past months use today's plan settings; buckets backfilled by default name only; the 90-day savings rule reads `income` rows in UTC.
    - **Open:** Android `preference_rows.dart` shows "Your currency is fixed…" for any settings `SaveConflict` (time zone, week start, limits too). v2: monthly totals rollup, Trends (#49), month start day, cash check, refunds; v3 in ADR 0036.
 
