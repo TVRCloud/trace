@@ -723,8 +723,9 @@ class RowIcon extends StatelessWidget {
 ///
 /// [warn] draws an amber alert glyph before the value (or before the
 /// subtitle when there is no value): status that needs action is never
-/// shown as plain "On". [destructive] is centred red text
-/// with no icon, for a row in its own group (Disconnect).
+/// shown as plain "On". [destructive] is red text; it is centred only on a row
+/// with no icon, chevron or trailing widget (a lone button row in its own group,
+/// like Disconnect). With an icon or chevron it starts where the other rows do.
 class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
@@ -765,6 +766,7 @@ class ListRow extends StatelessWidget {
     final c = context.colors;
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final titleStyle = t.bodyLarge?.copyWith(fontWeight: FontWeight.w500, color: destructive ? c.expense : c.ink);
+    final centred = destructive && leading == null && !chevron && trailing == null && value == null;
 
     final valueWidget = value == null
         ? null
@@ -790,13 +792,13 @@ class ListRow extends StatelessWidget {
           );
 
     Widget titleBlock = Column(
-      crossAxisAlignment: destructive ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      crossAxisAlignment: centred ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           title,
           style: titleStyle,
-          textAlign: destructive ? TextAlign.center : null,
+          textAlign: centred ? TextAlign.center : null,
           maxLines: large ? null : 1,
           overflow: large ? null : TextOverflow.ellipsis,
         ),

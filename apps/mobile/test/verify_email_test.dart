@@ -51,6 +51,7 @@ class _Adapter implements HttpClientAdapter {
 }
 
 const _unverified = SignedInUser(id: 'u1', name: 'Amegh', email: 'a@example.com', role: 'user', emailVerified: false);
+const _verified = SignedInUser(id: 'u1', name: 'Amegh', email: 'a@example.com', role: 'user', emailVerified: true);
 
 /// The row inside its Account group, the way Profile shows it.
 Widget _row({
@@ -273,6 +274,19 @@ void main() {
       await t.pumpAndSettle();
       await t.scrollUntilVisible(find.byType(VerifyEmailRow), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text('Verify your email'), findsOneWidget);
+      expect(find.byTooltip('Not verified'), findsOneWidget);
+    });
+
+    testWidgets('Profile marks a verified email with a seal', (t) async {
+      usePhone(t, logical: const Size(400, 2400));
+      await t.pumpWidget(harness(screen: const SettingsScreen(), brightness: Brightness.light));
+      await t.pumpAndSettle();
+      ProviderScope.containerOf(t.element(find.byType(SettingsScreen))).read(signedInUserProvider.notifier).set(_verified);
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byTooltip('Verified'), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.byTooltip('Verified'), findsOneWidget);
+      expect(find.byType(VerifyEmailRow), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Email, a@example.com, verified')), findsOneWidget);
     });
   });
 

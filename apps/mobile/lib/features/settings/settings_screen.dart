@@ -406,7 +406,15 @@ class SettingsScreen extends ConsumerWidget {
           children: [
             if (user != null && !user.emailVerified) VerifyEmailRow(user: user),
             ListRow(leading: const RowIcon(Icons.person_rounded), title: 'Name', value: user?.name ?? '—'),
-            ListRow(leading: const RowIcon(Icons.alternate_email_rounded), title: 'Email', value: user?.email ?? '—'),
+            ListRow(
+              leading: const RowIcon(Icons.alternate_email_rounded),
+              title: 'Email',
+              value: user?.email ?? '—',
+              trailing: user == null ? null : _EmailStatus(verified: user.emailVerified),
+              semanticsLabel: user == null
+                  ? null
+                  : 'Email, ${user.email}, ${user.emailVerified ? 'verified' : 'not verified'}',
+            ),
             ListRow(leading: const RowIcon(Icons.dns_rounded), title: 'Server', value: creds?.host ?? 'Not signed in'),
             ListRow(
               leading: const RowIcon(Icons.delete_forever_rounded, color: RowColors.red),
@@ -690,6 +698,29 @@ class _UpdateRow extends ConsumerWidget {
         if (!s.hasUpdate) await ref.read(appUpdateProvider.notifier).check(force: true);
         if (context.mounted) onOpen();
       },
+    );
+  }
+}
+
+
+/// The Email row's status mark: a green seal when the address is verified, an amber dot when it is not
+/// (the Verify your email row above it then offers Resend email). Spoken through the row's label.
+class _EmailStatus extends StatelessWidget {
+  const _EmailStatus({required this.verified});
+  final bool verified;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ExcludeSemantics(
+      child: Tooltip(
+        message: verified ? 'Verified' : 'Not verified',
+        child: Icon(
+          verified ? Icons.verified_rounded : Icons.error_rounded,
+          size: 18,
+          color: verified ? c.income : RowColors.amber,
+        ),
+      ),
     );
   }
 }
