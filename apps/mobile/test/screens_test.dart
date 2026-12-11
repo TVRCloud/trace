@@ -266,7 +266,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('₹450'), findsOneWidget);
         expect(
-          find.textContaining('HDFC Savings: goes down by −₹200.00'),
+          find.textContaining('HDFC Savings: goes down by ₹200.00'),
           findsOneWidget,
         );
         expect(

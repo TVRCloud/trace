@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/account_identity.dart';
 import '../../core/api/models.dart';
+import '../../core/credit_cards.dart';
 import '../../core/money.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
@@ -197,8 +198,13 @@ class WalletDetail extends StatelessWidget {
     required this.onArchive,
     this.onTransfer,
     this.share,
+    this.card,
   });
   final Account account;
+
+  /// The card's summary from `creditSummaryProvider` (what every card on a shared limit owes, what is left), so the
+  /// figures match the Credit cards screen. Null until it loads: then worked out from this account alone.
+  final CardSummary? card;
 
   /// This account's part of everything held in positive balances (0 to 1).
   final double? share;
@@ -224,9 +230,9 @@ class WalletDetail extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final a = account;
-    final limit = a.card?.creditLimit;
-    final used = a.balance < 0 ? -a.balance : 0;
-    final fraction = limit == null || limit <= 0 ? 0.0 : used / limit;
+    final summary = card ?? (a.isCredit ? CardSummary(account: a, today: DateTime.now()) : null);
+    final limit = summary?.creditLimit;
+    final fraction = summary == null ? 0.0 : summary.utilization / 100;
     final barColor = fraction >= 0.7
         ? c.expense
         : (fraction >= 0.3 ? c.amber : c.income);
@@ -245,14 +251,13 @@ class WalletDetail extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(accountSubtitle(a), style: t.bodySmall),
-          if (limit != null && limit > 0) ...[
+          if (summary != null && limit != null && limit > 0) ...[
             const SizedBox(height: AppSpace.gutter),
             GlowBar(
-              value: fraction,
+              value: summary.barFill,
               color: barColor,
               marks: const [0.3],
-              semanticLabel:
-                  '${(fraction * 100).round()} percent of the limit used',
+              semanticLabel: '${summary.usedSpoken} of the limit used',
             ),
             const SizedBox(height: AppSpace.s),
             Wrap(
@@ -261,15 +266,15 @@ class WalletDetail extends StatelessWidget {
               runSpacing: 2,
               children: [
                 Text(
-                  '${money(used)} of ${money(limit)} used',
+                  '${summary.usedLabel} of ${money(limit)} used${summary.shared ? ' across ${summary.sharedWith.length + 1} cards' : ''}',
                   style: t.bodySmall,
                 ),
                 Text(
-                  fraction >= 1
+                  summary.lineOwed > limit
                       ? 'Over the limit'
-                      : '${money(limit - used)} available',
+                      : '${money(summary.available)} available',
                   style: t.bodySmall?.copyWith(
-                    color: fraction >= 1 ? c.expense : c.ink2,
+                    color: summary.lineOwed > limit ? c.expense : c.ink2,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

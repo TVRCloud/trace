@@ -31,11 +31,14 @@ Purpose: monthly budgets by category on the phone: a month ring with the money l
 - Budget totals on Overview come from `GET /api/overview` (`budgets`), not from this list.
 - (Ticket 56) `budget_sheet.dart` saves and deletes through `SaveRunner` (`_write`): retries with the same id, "Weak connection, still saving…", every error caught; a create or edit offline can wait in the pending list; a repeated delete counts as done; an edit sends `X-Base-Updated-At` (`Budget.updatedAt`); a 409 without `current` (a budget that exists) keeps the server's own reason.
 
+- "N% used" is `Budget.percentLabel` (`lib/core/percent.dart`): rounded down under the limit, up over it (100.2% is 101%), "<1%" for a first small spend; the ring clamps, the label does not.
+
 ## Tests
 - `test/budgets_test.dart` (levels, API calls and keys, old server, screen states at 1x and 2x text in both themes, swipe, buzz, pace, sheet validation and saving, colour contrast), `test/realtime_test.dart`, `test/plan_test.dart`.
 - `docs/qa-matrix.md` rows 86 and 90.
 
 ## Last changed
+Percent labels (`lib/core/percent.dart`: floor under the limit, ceil over, "<1%");
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032);
 States audit (`AsyncView` for the month, Retry);
 Trace budgets (`/api/budgets`, category ids, restore by id); ticket 89 (Budgets redesign); ticket 92 (sheets redesign); ticket 39 (Budgets).

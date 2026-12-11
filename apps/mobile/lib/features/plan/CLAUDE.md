@@ -15,8 +15,11 @@ Purpose: a pushed page (`/plan`, opened with `context.push` from Overview): the 
 - Tiles stack to one column above 130% text; ring labels stop growing at 120%. Hidden balances (`balanceHiddenProvider`) show dots and never count up. A loading tile shows `Skeleton`s; an error or no data shows the plain subtitle.
 - Built from `Slab`, `ProgressRing` and `HeroFigure` in `lib/shared/premium.dart`.
 
+- Ring labels come from `BudgetTotals.percentLabel` and `CreditSummary.usedLabel` (`lib/core/percent.dart`), never from the clamped ring value, so an over-limit month reads 112%, not 100%.
+
 ## Tests
 - `test/plan_test.dart`, `test/recurring_test.dart`, `test/wide_screens_test.dart`, `test/app_test.dart`.
 
 ## Last changed
+Percent labels from `lib/core/percent.dart` (labels not clamped, "<1%").
 States audit (hero error with Retry instead of the invite; tiles say Couldn't load; skeleton region).

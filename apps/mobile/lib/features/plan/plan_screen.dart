@@ -221,7 +221,7 @@ class _LeftHero extends StatelessWidget {
       color: tone,
       size: 76,
       stroke: 8,
-      child: _ringLabel(context, '${totals.percent}%', t.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+      child: _ringLabel(context, totals.percentLabel, t.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
     );
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,7 +244,7 @@ class _LeftHero extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpace.l - 4),
       onTap: () => context.push('/plan/budgets'),
       semanticLabel:
-          '$label, ${hidden ? 'hidden' : spokenPaise(shown)}, $detail, ${totals.percent} percent used. Opens budgets',
+          '$label, ${hidden ? 'hidden' : spokenPaise(shown)}, $detail, ${totals.percentSpoken} used. Opens budgets',
       child: _bigText(context)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,10 +435,10 @@ class _Tile extends ConsumerWidget {
             figureText: hidden ? '••••' : null,
             caption: tot.over ? 'over budget' : 'left to spend',
             ring: tot.used,
-            ringLabel: '${tot.percent}%',
+            ringLabel: tot.percentLabel,
             tone: tone,
             spoken:
-                '${tot.percent} percent used, ${hidden ? 'hidden' : '${spokenPaise(tot.left.abs())} ${tot.over ? 'over' : 'left'}'}',
+                '${tot.percentSpoken} used, ${hidden ? 'hidden' : '${spokenPaise(tot.left.abs())} ${tot.over ? 'over' : 'left'}'}',
           ),
           false,
         );
@@ -456,7 +456,7 @@ class _Tile extends ConsumerWidget {
             figureText: due > 0 ? (hidden ? '••••' : null) : null,
             caption: due > 0 ? 'owed on cards' : 'nothing owed',
             ring: sum.used,
-            ringLabel: '${(sum.used * 100).round()}%',
+            ringLabel: sum.usedLabel,
             tone: tone,
             spoken: due > 0 ? '${hidden ? 'amount hidden' : spokenPaise(due)} owed on cards' : 'nothing owed on cards',
           ),

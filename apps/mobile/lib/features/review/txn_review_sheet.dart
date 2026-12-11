@@ -14,6 +14,7 @@ import '../../core/balance_preview.dart';
 import '../../core/kept_messages.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../core/providers.dart';
 import '../../core/categories.dart';
 import '../../shared/dialogs.dart';
@@ -187,14 +188,14 @@ class _TxnReviewSheetState extends ConsumerState<TxnReviewSheet> {
           children: [
             if (!edited) ...[
               if (current != null)
-                Text('Balance: ${formatPaise(current.balance)}', textAlign: TextAlign.center, style: tt.bodyMedium),
+                Text('Balance: ${balanceText(current.balance, credit: current.isCredit)}', textAlign: TextAlign.center, style: tt.bodyMedium),
             ] else if (preview.isEmpty)
               Text('No balance change', textAlign: TextAlign.center, style: tt.bodyMedium)
             else
               for (final p in preview)
                 Text(
-                  '${nameOf(p.accountId)}: ${p.delta > 0 ? 'goes up by' : 'goes down by'} '
-                  '${formatSignedPaise(p.delta.abs(), isCredit: p.delta > 0)}',
+                  // The words carry the direction, so the amount has no sign ("goes down by ₹500.00", never "by −₹500.00").
+                  '${nameOf(p.accountId)}: ${p.delta > 0 ? 'goes up by' : 'goes down by'} ${formatPaise(p.delta.abs())}',
                   textAlign: TextAlign.center,
                   style: tt.bodyMedium?.copyWith(color: c.ink),
                 ),

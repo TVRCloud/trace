@@ -6,6 +6,7 @@ import '../../core/api/models.dart';
 import '../../core/category_style.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/widgets.dart';
@@ -854,13 +855,13 @@ class TransferEnds extends StatelessWidget {
     Widget end(String label, Account? a, VoidCallback? onTap) {
       final t = Theme.of(context).textTheme;
       final name = a?.name ?? 'Choose account';
-      final balance = a == null ? null : (hidden ? '••••' : formatPaise(a.balance));
+      final balance = a == null ? null : (hidden ? '••••' : balanceText(a.balance, credit: a.isCredit));
       return Semantics(
         button: onTap != null,
         label: a == null
             ? '$label account, not set. Choose'
             : '$label account, ${a.name}${accountIdentitySpoken(a) == null ? '' : ', ${accountIdentitySpoken(a)}'}, '
-                  '${hidden ? 'balance hidden' : spokenPaise(a.balance)}. Change',
+                  '${hidden ? 'balance hidden' : spokenBalance(a.balance, credit: a.isCredit)}. Change',
         excludeSemantics: true,
         onTap: onTap,
         child: Pressable(

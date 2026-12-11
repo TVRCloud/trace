@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api/models.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../shared/motion.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -40,7 +41,9 @@ class AccountCard extends StatelessWidget {
       CardFace.plain => 'Account',
     };
     final last = face.isPlastic ? account.lastFour : null;
-    final balance = hidden ? 'balance hidden' : formatPaise(account.balance);
+    final balance = hidden
+        ? 'balance hidden'
+        : (account.isCredit ? cardFigure(account.balance, whole: false).text : formatPaise(account.balance));
     return '$kind ${account.name}${last == null ? '' : ' ending $last'}, $balance';
   }
 
@@ -59,6 +62,8 @@ class AccountCard extends StatelessWidget {
         ? account.cardholder!
         : account.name;
     final showMark = face == CardFace.credit && account.network != null;
+    // A credit card shows what it owes as a plain amount with "owed" (or "in credit"), never a minus sign.
+    final figure = account.isCredit ? cardFigure(account.balance, whole: false) : null;
     return Semantics(
       label: semanticsLabel,
       button: onTap != null,
@@ -135,8 +140,17 @@ class AccountCard extends StatelessWidget {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: AlignmentDirectional.centerStart,
-                                child: Text(
-                                  hidden ? '••••' : formatPaise(account.balance),
+                                child: Text.rich(
+                                  TextSpan(
+                                    text: hidden ? '••••' : (figure?.amount ?? formatPaise(account.balance)),
+                                    children: [
+                                      if (!hidden && figure?.note != null)
+                                        TextSpan(
+                                          text: ' ${figure!.note}',
+                                          style: t.bodySmall?.copyWith(color: ink.withValues(alpha: 0.85), fontSize: 13),
+                                        ),
+                                    ],
+                                  ),
                                   style: moneyStyle(context, size: 20, color: ink),
                                 ),
                               ),

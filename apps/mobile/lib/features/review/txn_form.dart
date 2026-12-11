@@ -121,6 +121,7 @@ class TxnFields extends StatefulWidget {
     this.enabled = true,
     this.belowAmount,
     this.keypadOpen = false,
+    this.transferRows,
   });
   final TxnDraft draft;
   final List<Account> accounts;
@@ -137,6 +138,10 @@ class TxnFields extends StatefulWidget {
 
   /// Start with the keypad showing (e.g. amount missing).
   final bool keypadOpen;
+
+  /// A transfer (a card bill payment): only the amount, then these rows (the two accounts) in place of the type,
+  /// merchant, category and account. Null: an expense or income.
+  final List<Widget>? transferRows;
 
   @override
   State<TxnFields> createState() => _TxnFieldsState();
@@ -321,49 +326,53 @@ class _TxnFieldsState extends State<TxnFields> {
                   : const SizedBox(width: double.infinity),
             ),
             const SizedBox(height: AppSpace.gutter),
-            Semantics(
-              label: 'Type',
-              child: SegmentedPills<String>(
-                values: const ['expense', 'income'],
-                labelOf: (v) => v == 'expense' ? 'Debit' : 'Credit',
-                selected: draft.type,
-                onChanged: (v) {
-                  if (!enabled) return;
-                  draft.type = v;
-                  // A category belongs to one kind: drop the pick when the kind flips.
-                  if (!widget.categories.any((c) => c.id == draft.categoryId && c.kind == v)) draft.categoryId = null;
-                },
+            if (widget.transferRows != null)
+              GroupedSection(dividerIndent: AppSpace.gutter, children: widget.transferRows!)
+            else ...[
+              Semantics(
+                label: 'Type',
+                child: SegmentedPills<String>(
+                  values: const ['expense', 'income'],
+                  labelOf: (v) => v == 'expense' ? 'Debit' : 'Credit',
+                  selected: draft.type,
+                  onChanged: (v) {
+                    if (!enabled) return;
+                    draft.type = v;
+                    // A category belongs to one kind: drop the pick when the kind flips.
+                    if (!widget.categories.any((c) => c.id == draft.categoryId && c.kind == v)) draft.categoryId = null;
+                  },
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpace.m),
-            GroupedSection(
-              dividerIndent: AppSpace.gutter,
-              children: [
-                field('Merchant', draft.descriptionCtrl, 'Who was paid'),
-                ListRow(
-                  title: 'Category',
-                  value:
-                      widget.categories.where((c) => c.id == draft.categoryId).map((c) => c.name).firstOrNull ??
-                      'Choose',
-                  chevron: true,
-                  onTap: enabled && widget.categories.isNotEmpty ? _pickCategory : null,
-                ),
-                if (widget.showDate)
+              const SizedBox(height: AppSpace.m),
+              GroupedSection(
+                dividerIndent: AppSpace.gutter,
+                children: [
+                  field('Merchant', draft.descriptionCtrl, 'Who was paid'),
                   ListRow(
-                    title: 'Date',
-                    value: DateFormat('d MMM y').format(draft.date),
-                    semanticsLabel: 'Date, ${DateFormat.yMMMMd().format(draft.date)}',
+                    title: 'Category',
+                    value:
+                        widget.categories.where((c) => c.id == draft.categoryId).map((c) => c.name).firstOrNull ??
+                        'Choose',
                     chevron: true,
-                    onTap: enabled ? _pickDate : null,
+                    onTap: enabled && widget.categories.isNotEmpty ? _pickCategory : null,
                   ),
-                AccountFieldRow(
-                  key: const Key('txnAccount'),
-                  label: 'Account',
-                  account: account,
-                  onTap: enabled && widget.accounts.isNotEmpty ? _pickAccount : null,
-                ),
-              ],
-            ),
+                  if (widget.showDate)
+                    ListRow(
+                      title: 'Date',
+                      value: DateFormat('d MMM y').format(draft.date),
+                      semanticsLabel: 'Date, ${DateFormat.yMMMMd().format(draft.date)}',
+                      chevron: true,
+                      onTap: enabled ? _pickDate : null,
+                    ),
+                  AccountFieldRow(
+                    key: const Key('txnAccount'),
+                    label: 'Account',
+                    account: account,
+                    onTap: enabled && widget.accounts.isNotEmpty ? _pickAccount : null,
+                  ),
+                ],
+              ),
+            ],
           ],
         );
       },

@@ -230,8 +230,8 @@ void main() {
 
   group('negative net worth', () {
     // Owing more than you own (#196): the hero once printed "-₹4,000" whose hyphen ran into the ₹ at hero tracking.
-    test('a negative whole figure has a true minus and a narrow no-break space, never a bare hyphen', () {
-      expect(formatRupees(-400000), '\u2212\u202F₹4,000');
+    test('a negative whole figure has a true minus, the same string as the web, never a bare hyphen', () {
+      expect(formatRupees(-400000), '\u2212₹4,000');
       expect(formatRupees(400000), '₹4,000');
     });
 
@@ -267,7 +267,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.text('\u2212\u202F₹4,000'), findsOneWidget);
+          expect(find.text('\u2212₹4,000'), findsOneWidget);
           expect(find.textContaining('-₹'), findsNothing);
         },
       );
@@ -670,7 +670,8 @@ void main() {
         findsNWidgets(2),
         reason: 'the row and the detail',
       );
-      expect(find.text('₹4,200.00 of ₹1,50,000.00 used'), findsOneWidget);
+      // The same figures as the Credit cards screen (CardSummary): the share used, then what is left.
+      expect(find.text('2% of ₹1,50,000.00 used'), findsOneWidget);
       expect(find.text('₹1,45,800.00 available'), findsOneWidget);
       expect(find.text('Bill due on the 25th'), findsOneWidget);
     });
@@ -830,6 +831,177 @@ void main() {
         expect(c['dueDay'], 25);
       },
     );
+
+    group('card opening figure', () {
+      Future<void> newCard(WidgetTester tester) async {
+        await tester.tap(find.byTooltip('Add account'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Axis Magnus');
+        await tester.tap(find.text('Credit card').last);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> typeLimit(WidgetTester tester, String limit) async {
+        await reveal(tester, find.widgetWithText(TextField, 'Credit limit'));
+        await tester.enterText(find.widgetWithText(TextField, 'Credit limit'), limit);
+        await tester.pump();
+      }
+
+      Future<void> backToTop(WidgetTester tester) async {
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('availableSwitch')),
+          -200,
+          scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('a bank account keeps "Opening balance"', (tester) async {
+        await open(tester, []);
+        await tester.tap(find.byTooltip('Add account'));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(TextField, 'Opening balance'), findsOneWidget);
+        expect(find.text('Amount you owe now'), findsNothing);
+        expect(find.byKey(const Key('availableSwitch')), findsNothing);
+      });
+
+      testWidgets('a card asks what is owed, typed positive and stored below zero', (tester) async {
+        final fake = await open(tester, []);
+        await newCard(tester);
+        expect(find.widgetWithText(TextField, 'Amount you owe now'), findsOneWidget);
+        expect(find.text("What's on your card today, not your limit or available credit."), findsOneWidget);
+        expect(find.text('Opening balance'), findsNothing);
+        await tester.enterText(find.byKey(const Key('openingBalance')), '5000');
+        await typeLimit(tester, '30000');
+        await backToTop(tester);
+        expect(find.text('₹5,000 owed · ₹25,000 available'), findsOneWidget);
+        await tester.tap(find.text('Create account'));
+        await closeSheet(tester);
+        expect(fake.lastCreate!['openingBalance'], -500000);
+      });
+
+      testWidgets('from the available credit: owed is the limit minus it', (tester) async {
+        final fake = await open(tester, []);
+        await newCard(tester);
+        await typeLimit(tester, '30000');
+        await backToTop(tester);
+        await tester.tap(find.byKey(const Key('availableSwitch')));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(TextField, 'Available to spend now'), findsOneWidget);
+        await tester.enterText(find.byKey(const Key('availableNow')), '30000');
+        await tester.pump();
+        expect(find.text('₹0 owed · ₹30,000 available'), findsOneWidget);
+        await tester.enterText(find.byKey(const Key('availableNow')), '26000');
+        await tester.pump();
+        expect(find.text('₹4,000 owed · ₹26,000 available'), findsOneWidget);
+        await tester.tap(find.text('Create account'));
+        await closeSheet(tester);
+        expect(fake.lastCreate!['openingBalance'], -400000);
+      });
+
+      testWidgets('available credit needs the limit and cannot pass it', (tester) async {
+        final fake = await open(tester, []);
+        await newCard(tester);
+        await tester.tap(find.byKey(const Key('availableSwitch')));
+        await tester.pumpAndSettle();
+        expect(find.text('Add the credit limit below to work out what you owe.'), findsOneWidget);
+        await typeLimit(tester, '30000');
+        await backToTop(tester);
+        await tester.enterText(find.byKey(const Key('availableNow')), '31000');
+        await tester.pump();
+        expect(find.text("Available to spend can't be more than the credit limit."), findsOneWidget);
+        await tester.tap(find.text('Create account'));
+        await tester.pumpAndSettle();
+        expect(fake.calls, isEmpty);
+      });
+
+      testWidgets('editing a card shows what it owed as a positive figure', (tester) async {
+        final owing = Account.fromJson(
+          json(
+            id: 'c9',
+            name: 'IDFC First',
+            type: 'credit_card',
+            balance: -500000,
+            openingBalance: -500000,
+            card: {'network': 'visa', 'creditLimit': 2500000},
+          ),
+        );
+        final fake = await open(tester, [owing]);
+        await tester.tap(find.byType(AccountCard).first);
+        await tester.pumpAndSettle();
+        final field = tester.widget<TextField>(find.byKey(const Key('openingBalance')));
+        expect(field.controller!.text, '5000');
+        expect(find.text('₹5,000 owed · ₹20,000 available'), findsOneWidget);
+        await tester.enterText(find.byKey(const Key('openingBalance')), '262');
+        await tester.pump();
+        await tester.tap(find.text('Save changes'));
+        await closeSheet(tester);
+        expect(fake.lastChanges, {'openingBalance': -26200});
+      });
+
+      testWidgets('a pasted figure with the true minus (U+2212) is read like a hyphen', (tester) async {
+        final fake = await open(tester, [bank]);
+        await tester.tap(find.byType(AccountCard).first);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const Key('openingBalance')), '\u2212250.50');
+        await tester.pump();
+        await tester.tap(find.text('Save changes'));
+        await closeSheet(tester);
+        expect(fake.lastChanges, {'openingBalance': -25050});
+      });
+
+      testWidgets('a card with transactions keeps one meaning: the opening owed, no available switch', (tester) async {
+        final used = Account.fromJson(
+          json(
+            id: 'c8',
+            name: 'HDFC Regalia',
+            type: 'credit_card',
+            balance: -800000,
+            openingBalance: -500000,
+            card: {'network': 'visa', 'creditLimit': 2500000},
+          ),
+        );
+        final fake = await open(tester, [used]);
+        await tester.tap(find.byType(AccountCard).first);
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(TextField, 'Amount you owed when you added it'), findsOneWidget);
+        expect(find.byKey(const Key('availableSwitch')), findsNothing);
+        expect(tester.widget<TextField>(find.byKey(const Key('openingBalance'))).controller!.text, '5000');
+        await tester.enterText(find.byKey(const Key('openingBalance')), '4000');
+        await tester.pump();
+        // What the card will show today: the transactions on top of the new opening figure.
+        expect(find.text('₹7,000 owed · ₹18,000 available'), findsOneWidget);
+        await tester.tap(find.text('Save changes'));
+        await closeSheet(tester);
+        expect(fake.lastChanges, {'openingBalance': -400000});
+      });
+
+      testWidgets('on a shared limit the available switch is off, with the reason', (tester) async {
+        final a = Account.fromJson(
+          json(id: 'v1', name: 'HDFC Visa', type: 'credit_card', balance: 0, card: {'creditLimit': 3000000, 'creditLineId': 'L'}),
+        );
+        final b = Account.fromJson(
+          json(id: 'r1', name: 'HDFC RuPay', type: 'credit_card', balance: 0, card: {'creditLimit': 3000000, 'creditLineId': 'L'}),
+        );
+        await open(tester, [a, b]);
+        await tester.tap(find.byType(AccountCard).first);
+        await tester.pumpAndSettle();
+        expect(find.text('Not for a shared limit: the available figure covers every card on it.'), findsOneWidget);
+        final sw = tester.widget<Switch>(find.descendant(of: find.byKey(const Key('availableSwitch')), matching: find.byType(Switch)));
+        expect(sw.onChanged, isNull);
+      });
+
+      for (final (b, scale) in variants) {
+        testWidgets('the card figure lays out (${b.name}, ${scale}x)', (tester) async {
+          await open(tester, [], scale: scale, b: b);
+          await newCard(tester);
+          await tester.tap(find.byKey(const Key('availableSwitch')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.byKey(const Key('availableNow')), findsOneWidget);
+        });
+      }
+    });
 
     testWidgets(
       'a card can share the limit of another card, and come on one bill with it',
@@ -1573,6 +1745,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Picked from the name. Tap to change'), findsNothing);
       // Typing on no longer changes a picked bank.
+      await tester.scrollUntilVisible(
+        find.widgetWithText(TextField, 'Name'),
+        -200,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last,
+      );
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'HDFC Amazon');
       await tester.pumpAndSettle();
       await reveal(tester, find.byKey(const Key('bankField')));

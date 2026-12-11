@@ -5,9 +5,9 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 - review_screen.dart: Review, a pushed page (`/review`, `DetailScaffold` with a back button); "Needs review" and "Couldn't match" sections, swipe right to confirm, swipe left for "Not mine", Confirm all, Undo snackbar.
 - review_widgets.dart: `SourceBanner`, `SourceChip`, `ReviewTxnTile` (merchant, account and time, source chip), `CaptureTile` (merchant or sender, amount, the reason in words), `formatWhen`.
 - txn_review_sheet.dart: detail sheet for one captured payment: Looks right (confirm), or edit amount, type, account, category, date, merchant and Save and confirm (a `PATCH /api/transactions/{id}` then confirm); "Always do this for {merchant}" confirms with `remember: true`; Not mine and Duplicate delete the transaction (the list offers Undo).
-- capture_resolve_sheet.dart: sheet for a message that could not be matched: add it as a transaction (account, category, amount, merchant; the message's own time is used), match the digits next time, or discard it.
+- capture_resolve_sheet.dart: sheet for a message that could not be matched: add it as a transaction (account, category, amount, merchant; the message's own time is used), or with "Paid my card bill" (on at first for reason `card_payment`, offered when there is a card and another account) a transfer from a bank ("Paid from", the shared account picker with no cards) to a card ("Card paid", preselected from `suggestedToAccountId`, else unpicked and required: never a silent default, since "Match this account next time" saves the digits on it) with no category; match the digits next time (on a bill: on the card), or discard it. A 400's issues show at their field (`accountId`, `toAccountId`, `amount`, `categoryId`).
 - message_preview.dart: `MessagePreview(captureId)`, the bank message behind an item (from the phone through `messageTextProvider`, never the server), shown in both sheets. `forgetMessage` runs when the item is resolved, confirmed, removed or discarded.
-- txn_form.dart: shared editable fields (`TxnDraft` with a `categoryId`, `TxnFields` with keypad, balance preview, a category picker over the person's own categories and an optional date row), and `pickTxnDate`.
+- txn_form.dart: shared editable fields (`TxnDraft` with a `categoryId`, `TxnFields` with keypad (`transferRows`: only the amount and the given rows, for a card bill), balance preview, a category picker over the person's own categories and an optional date row), and `pickTxnDate`.
 - refund_widgets.dart: the old refund cards; Trace has no refund matching and Review no longer uses them (kept only until the Refunds feature is removed).
 
 ## Talks to
@@ -28,11 +28,15 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 - Balance preview mirrors the server's reverse-then-apply math (`lib/core/balance_preview.dart`).
 - (Ticket 56) Confirm, remove (Review list), the review sheet's confirm and fix, and the resolve sheet's add and discard go through `SaveRunner` with the same Idempotency-Key and transaction id on every try; a remove or discard of something already gone counts as done; every error, not only `ApiException`, resets the sheet.
 
+- A card bill is `POST .../resolve` with `{ type: "transfer", accountId: <bank>, toAccountId: <card> }` and no `categoryId`; it has its own transaction id and Idempotency-Key, so switching after a failed try never replays the other body. `InboxCapture.suggestedToAccountId` is optional (an older server leaves it out).
+- The balance preview says "goes down by ₹500.00": the words carry the direction, so the amount has no sign; the balance line reads a card through `balanceText`.
+
 ## Tests
 - `test/api_client_test.dart` (review group), `test/ui_polish_test.dart` (swipe to confirm), `test/screens_test.dart`, `test/hardening_ui_test.dart`, the preview cases in `test/review_test.dart`.
 - `docs/qa-matrix.md` rows 22, 26, 27, 29 to 31, 43, 44, 58, 66, 105, 111.
 
 ## Last changed
+Card bill payments ("Paid my card bill", a transfer with no category; `suggestedToAccountId`); unsigned preview amounts;
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032);
 States audit (failure told after leaving Review; errorText; skeleton region; Retry);
 Trace Review (ADR 0025): the new inbox, confirm, correct as a transaction edit, remove with Undo, resolve and discard; refund matching, correction reasons and the original-message peek removed.

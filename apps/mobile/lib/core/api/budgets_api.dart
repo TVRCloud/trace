@@ -1,6 +1,7 @@
 import 'api_error.dart';
 import 'review_api.dart';
 import 'uuid.dart';
+import '../percent.dart';
 
 /// One monthly budget as `GET /api/budgets` returns it (issue #22): a limit for one spending category in one month,
 /// plus what the server worked out. Amounts are paise.
@@ -53,8 +54,12 @@ class Budget {
 
   int get left => limit - spent;
 
-  /// Whole percent of the limit used; 0 when there is no limit.
-  int get percent => limit <= 0 ? 0 : (spent * 100 ~/ limit);
+  /// Whole percent of the limit used; 0 when there is no limit. Rounded down under the limit and up over it
+  /// (`lib/core/percent.dart`), so 100.2% reads 101%, never "100%" while over.
+  int get percent => usedPercent(spent, limit);
+
+  /// [percent] as a label: "<1%" when something is spent but under one percent.
+  String get percentLabel => usedPercentLabel(spent, limit);
 
   BudgetLevel get level {
     if (!active) return BudgetLevel.paused;

@@ -12,7 +12,7 @@ void main() {
       expect(formatPaise(12345678901), '₹12,34,56,789.01');
     });
 
-    test('negative', () => expect(formatPaise(-25099), '-₹250.99'));
+    test('negative', () => expect(formatPaise(-25099), '−₹250.99'));
 
     test('signed never relies on colour', () {
       expect(formatSignedPaise(25000, isCredit: true), '+₹250.00');

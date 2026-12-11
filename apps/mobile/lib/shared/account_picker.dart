@@ -5,7 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../core/account_identity.dart';
 import '../core/api/models.dart';
 import '../core/labels.dart';
-import '../core/money.dart';
+import '../core/money_display.dart';
 import '../core/providers.dart';
 import '../theme/tokens.dart';
 import 'haptics.dart';
@@ -202,14 +202,17 @@ class AccountPickRow extends StatelessWidget {
       label: [
         a.name,
         ?spokenId,
-        hidden ? 'balance hidden' : 'balance ${spokenPaise(a.balance)}',
+        hidden
+            ? 'balance hidden'
+            : spokenBalance(a.balance, credit: a.isCredit),
       ].join(', '),
       excludeSemantics: true,
       child: ListRow(
         leading: RowIcon(accountIcon(a.type), color: accountRowColor(a)),
         title: a.name,
         subtitle: accountIdentityLine(a),
-        value: hidden ? '••••' : formatPaise(a.balance),
+        // A card reads "₹22,601 owed", never a minus sign (`lib/core/money_display.dart`).
+        value: hidden ? '••••' : balanceText(a.balance, credit: a.isCredit),
         tabularValue: true,
         trailing: SizedBox(
           width: 24,

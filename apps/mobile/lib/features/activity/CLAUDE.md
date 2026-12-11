@@ -32,11 +32,14 @@ Purpose: the Transactions tab (`/activity`; search, filters, day totals) with ad
 - On an expanded window (840 and up, not on the Captures segment) Activity is a `Row`: the ledger list, and a fixed details pane (`AppLayout.detailPane`, key `detailPane`) holding `LedgerDetailSheet` with `onClose` set. A tap sets `_selected`; narrower windows open the sheet (`showLedgerDetail`).
 - (Ticket 56) Every save goes through `SaveRunner` (`lib/core/offline/save_runner.dart`): a network error or timeout is retried with the same id (1, 2, 4 s), the button says "Weak connection, still saving…" after 3 s, every error is caught and the button never stays spinning. Still failing, the form keeps its values and offers "Save when connection is back" (key `saveWhenBack`), which puts the recorded writes in the pending list and closes with `AddedTransaction.queued` (toast `queuedText`, no Undo). An edit sends the opened row's `updatedAt` as `X-Base-Updated-At`; a 409 with `current` loads the latest values and says "Changed on another device". The sheet keeps an encrypted draft (`txn.new`, `txn.edit.<id>`) while open and clears it in `dispose` (an app kill never reaches it), and opening it with a draft left offers "Restore unsaved entry?" (key `restoreDraft`). `reopenTransactionDraft` reopens a refused pending save. `ref` is not used in `dispose`: the draft store is a field. The detail sheet's Delete treats an already deleted row as done.
 
+- The account chip and the From and To cards read a card's balance through `balanceText` / `spokenBalance` (`lib/core/money_display.dart`): "₹22,601.00 owed", never a minus.
+
 ## Tests
 - `test/manual_transaction_test.dart` (the API requests, add, edit, delete and Undo, transfers, errors, layout at 1x and 2x text), `test/activity_features_test.dart` (Transactions tab, filter sheet, dates, empty state), `test/ui_logic_test.dart` (cursor paging, day grouping), `test/wide_screens_test.dart`, `test/screens_test.dart`, `test/hardening_ui_test.dart`.
 - `docs/qa-matrix.md` rows 262, 34, 35, 36, 66, 89, 90, 105, 124, 125 to 128.
 
 ## Last changed
+Card figures (account chip and transfer ends say "owed" for a card);
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032);
 States audit (refresh vs load-more errors, no-results copy and announcement, date parse guard, skeleton region, Retry);
 Trace conversion (ADR 0016, issue 20): the real `/api/transactions` with keyset paging, Trace categories, Undo through restore; tags, splits, receipts, foreign currencies and Lent removed.

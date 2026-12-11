@@ -15,6 +15,7 @@ import '../../core/categories.dart';
 import '../../core/home.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../core/offline/drafts.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
@@ -547,7 +548,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
       semanticLabel: current == null
           ? 'Choose account'
           : 'Account, ${current.name}${accountIdentitySpoken(current) == null ? '' : ', ${accountIdentitySpoken(current)}'}, '
-                '${ref.watch(balanceHiddenProvider) ? 'balance hidden' : formatPaise(current.balance)}. Change account',
+                '${ref.watch(balanceHiddenProvider) ? 'balance hidden' : balanceText(current.balance, credit: current.isCredit)}. Change account',
       onTap: _busy || accounts.isEmpty ? null : () => _pickAccount(accounts),
       fill: _panelChip,
     );

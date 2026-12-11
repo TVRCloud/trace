@@ -13,6 +13,7 @@ import '../../core/kept_messages.dart';
 import '../../core/labels.dart';
 import '../../core/providers.dart';
 import '../../core/categories.dart';
+import '../../shared/account_picker.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
@@ -25,7 +26,8 @@ import 'txn_form.dart';
 enum ResolveSheetResult { created, discarded }
 
 /// Sheet for a message Trace could not match ("Couldn't match"): make the transaction with an account and a
-/// category, or discard it (not a payment).
+/// category, record it as a card bill paid from a bank account ("Paid my card bill", a transfer with no category), or
+/// discard it (not a payment).
 class CaptureResolveSheet extends ConsumerStatefulWidget {
   const CaptureResolveSheet({super.key, required this.capture});
   final InboxCapture capture;
@@ -40,9 +42,20 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
   bool _busy = false;
   String? _error;
 
+  /// "Paid my card bill": a transfer from [_fromId] (a bank account) to [_toId] (the card). On at first for a message
+  /// the server marked as a card bill payment.
+  late bool _bill = cap.reason == 'card_payment';
+  String? _fromId;
+  String? _toId;
+
+  /// The server's 400 issues by field (`accountId`, `toAccountId`, `amount`, `categoryId`), shown at that field.
+  Map<String, String> _issues = const {};
+
   /// One id and one key per sheet: a retry after a dropped reply is applied once.
   final String _transactionId = newUuidV7();
   final String _key = newIdempotencyKey();
+  final String _billTransactionId = newUuidV7();
+  final String _billKey = newIdempotencyKey();
 
   InboxCapture get cap => widget.capture;
 
@@ -60,6 +73,42 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
       categoryId: null,
       description: cap.merchant ?? '',
     )..addListener(() => setState(() {}));
+    // The bill: the card only when the server suggested one (else the person picks it; never a silent default, since
+    // "Match next time" would save the digits on it), and the matched account as the bank when it is not a card.
+    // Both are checked against the live accounts when shown.
+    _toId = cap.suggestedToAccountId;
+    _fromId = cap.accountId;
+  }
+
+  /// The accounts a bill can be paid from: every live account that is not a credit card.
+  static List<Account> _banks(List<Account> all) => [for (final a in all) if (!a.isArchived && !a.isCredit) a];
+  static List<Account> _cards(List<Account> all) => [for (final a in all) if (!a.isArchived && a.isCredit) a];
+
+  Account? _pick(List<Account> options, String? id) => options.where((a) => a.id == id).firstOrNull;
+
+  Future<void> _pickFrom(List<Account> banks) async {
+    final choice = await showAccountPicker(context, accounts: banks, selectedId: _fromId, title: 'Paid from');
+    if (choice?.id != null && mounted) setState(() => _fromId = choice!.id);
+  }
+
+  Future<void> _pickTo(List<Account> cards) async {
+    final choice = await showAccountPicker(context, accounts: cards, selectedId: _toId, title: 'Card paid');
+    if (choice?.id != null && mounted) setState(() => _toId = choice!.id);
+  }
+
+  /// The 400 issues by their path ("toAccountId"); empty for any other error.
+  static Map<String, String> _issuesOf(Object error) {
+    if (error is! ApiException || error.status != 400) return const {};
+    final list = error.details?['issues'];
+    if (list is! List) return const {};
+    final out = <String, String>{};
+    for (final i in list) {
+      if (i is! Map || i['message'] is! String) continue;
+      final p = i['path'];
+      final key = p is List ? p.join('.') : p?.toString();
+      if (key != null && key.isNotEmpty) out.putIfAbsent(key, () => i['message'] as String);
+    }
+    return out;
   }
 
   @override
@@ -72,27 +121,47 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
     setState(() {
       _busy = true;
       _error = null;
+      _issues = const {};
     });
     try {
-      // Retried on a weak connection with the same transaction id and key (ticket 56).
-      await ref.read(saveRunnerProvider).orThrow(() => ref
-          .read(reviewApiProvider)
-          .resolveCapture(
-            cap.id,
-            transactionId: _transactionId,
-            accountId: _draft.accountId!,
-            categoryId: _draft.categoryId!,
-            type: _draft.type,
-            amount: _draft.amount!,
-            payee: _draft.descriptionCtrl.text,
-            rememberDigits: cap.last4 != null && _remember,
-            idempotencyKey: _key,
-          ));
+      // Retried on a weak connection with the same transaction id and key (ticket 56). A bill is its own request, so
+      // it carries its own transaction id and key: switching after a failed try never replays the other body.
+      final api = ref.read(reviewApiProvider);
+      await ref.read(saveRunnerProvider).orThrow(() => _bill
+          ? api.resolveCapture(
+              cap.id,
+              transactionId: _billTransactionId,
+              accountId: _fromId!,
+              toAccountId: _toId!,
+              type: 'transfer',
+              amount: _draft.amount!,
+              payee: _draft.descriptionCtrl.text,
+              rememberDigits: cap.last4 != null && _remember,
+              idempotencyKey: _billKey,
+            )
+          : api.resolveCapture(
+              cap.id,
+              transactionId: _transactionId,
+              accountId: _draft.accountId!,
+              categoryId: _draft.categoryId!,
+              type: _draft.type,
+              amount: _draft.amount!,
+              payee: _draft.descriptionCtrl.text,
+              rememberDigits: cap.last4 != null && _remember,
+              idempotencyKey: _key,
+            ));
       unawaited(forgetMessage(ref.read(captureNativeProvider), cap.id));
       Haptics.success();
       if (mounted) Navigator.of(context).pop(ResolveSheetResult.created);
     } catch (e) {
-      if (mounted) setState(() => _error = e is ApiException ? e.userMessage : 'Something went wrong. Try again.');
+      if (!mounted) return;
+      final issues = _issuesOf(e);
+      setState(() {
+        _issues = issues;
+        _error = issues.isNotEmpty
+            ? 'Check the highlighted fields.'
+            : (e is ApiException ? e.userMessage : 'Something went wrong. Try again.');
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -128,8 +197,35 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
     final tt = Theme.of(context).textTheme;
     final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
     final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
-    final canCreate = !_busy && _draft.amount != null && _draft.accountId != null && _draft.categoryId != null;
-    final hint = _draft.accountId == null
+    final banks = _banks(accounts);
+    final cards = _cards(accounts);
+    // Offered when there is a card to pay and an account to pay it from.
+    final billOffered = cards.isNotEmpty && banks.isNotEmpty;
+    final bill = _bill && billOffered;
+    final from = _pick(banks, _fromId);
+    final to = _pick(cards, _toId);
+    final c = context.colors;
+    Widget issue(String path) => _issues[path] == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.s),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(_issues[path]!, key: Key('issue-$path'), style: tt.bodySmall?.copyWith(color: c.expense)),
+            ),
+          );
+    final canCreate = bill
+        ? !_busy && _draft.amount != null && from != null && to != null
+        : !_busy && _draft.amount != null && _draft.accountId != null && _draft.categoryId != null;
+    final hint = bill
+        ? (from == null
+              ? 'Choose the account you paid from.'
+              : to == null
+              ? 'Choose the card you paid.'
+              : _draft.amount == null
+              ? 'Enter the amount to add it.'
+              : null)
+        : _draft.accountId == null
         ? 'Choose an account to add it.'
         : _draft.amount == null
         ? 'Enter the amount to add it.'
@@ -157,9 +253,46 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
         ),
         MessagePreview(captureId: cap.id),
         const SizedBox(height: AppSpace.gutter),
+        if (billOffered) ...[
+          GroupedSection(
+            footer: bill ? 'Recorded as a transfer from your bank to the card, so it is not counted as spending.' : null,
+            children: [
+              MergeSemantics(
+                child: ListRow(
+                  key: const Key('paidCardBill'),
+                  title: 'Paid my card bill',
+                  trailing: Switch(
+                    value: bill,
+                    onChanged: _busy
+                        ? null
+                        : (v) {
+                            Haptics.select();
+                            setState(() {
+                              _bill = v;
+                              _issues = const {};
+                              _error = null;
+                            });
+                          },
+                  ),
+                  onTap: _busy
+                      ? null
+                      : () {
+                          Haptics.select();
+                          setState(() {
+                            _bill = !bill;
+                            _issues = const {};
+                            _error = null;
+                          });
+                        },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s),
+        ],
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-          child: Text('Add as transaction', style: tt.titleSmall),
+          child: Text(bill ? 'Card bill payment' : 'Add as transaction', style: tt.titleSmall),
         ),
         const SizedBox(height: AppSpace.s),
         TxnFields(
@@ -169,10 +302,32 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
           showDate: false,
           enabled: !_busy,
           keypadOpen: _draft.amount == null,
+          transferRows: bill
+              ? [
+                  AccountFieldRow(
+                    key: const Key('billFrom'),
+                    label: 'Paid from',
+                    account: from,
+                    onTap: _busy ? null : () => _pickFrom(banks),
+                  ),
+                  issue('accountId'),
+                  AccountFieldRow(
+                    key: const Key('billTo'),
+                    label: 'Card paid',
+                    account: to,
+                    onTap: _busy ? null : () => _pickTo(cards),
+                  ),
+                  issue('toAccountId'),
+                ]
+              : null,
         ),
+        issue('amount'),
+        if (!bill) ...[issue('accountId'), issue('categoryId')],
         if (cap.last4 != null)
           GroupedSection(
-            footer: 'Messages mentioning …${cap.last4} go to this account.',
+            footer: bill
+                ? 'Messages mentioning …${cap.last4} go to this card.'
+                : 'Messages mentioning …${cap.last4} go to this account.',
             children: [
               ListRow(
                 title: 'Match this account next time',
@@ -208,7 +363,10 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
             actions: [
               if (_error != null) InlineMessage(message: _error!, icon: Icons.error_outline, warn: true),
               if (hint != null && !_busy) Text(hint, textAlign: TextAlign.center, style: tt.bodySmall),
-              FilledButton(onPressed: canCreate ? _create : null, child: const Text('Add as transaction')),
+              FilledButton(
+                onPressed: canCreate ? _create : null,
+                child: Text(bill ? 'Add card payment' : 'Add as transaction'),
+              ),
             ],
           ),
         ),

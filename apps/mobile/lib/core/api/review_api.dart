@@ -426,12 +426,14 @@ class ReviewApi {
   }
 
   /// Makes the transaction for a message that could not be matched; the app picks [transactionId] (a UUIDv7) so a
-  /// retry cannot add it twice. Answers the created transaction's id.
+  /// retry cannot add it twice. Answers the created transaction's id. An expense or income takes [categoryId]; a card
+  /// bill payment is [type] `transfer` from [accountId] (the bank) to [toAccountId] (the card), with no category.
   Future<String?> resolveCapture(
     String captureId, {
     required String transactionId,
     required String accountId,
-    required String categoryId,
+    String? categoryId,
+    String? toAccountId,
     required String type,
     required int amount,
     String? payee,
@@ -444,7 +446,8 @@ class ReviewApi {
       body: {
         'transactionId': transactionId,
         'accountId': accountId,
-        'categoryId': categoryId,
+        'categoryId': ?categoryId,
+        'toAccountId': ?toAccountId,
         'type': type,
         'amount': amount,
         'payee': (payee == null || payee.trim().isEmpty) ? null : payee.trim(),
