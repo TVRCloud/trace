@@ -51,7 +51,7 @@ export function budgetRows(db: ReturnType<typeof createDb>, userId: string, mont
  */
 export async function carryForward(db: ReturnType<typeof createDb>, userId: string, month: string, now: number): Promise<Row[]> {
   if (!isCurrentMonthSomewhere(month, now)) return [];
-  const [settings, source] = await db.batch([
+  const [settings, source, latest] = await db.batch([
     db.select({ timezone: userSettings.timezone }).from(userSettings).where(eq(userSettings.userId, userId)),
     db
       .select(getTableColumns(budgets))
@@ -68,9 +68,16 @@ export async function carryForward(db: ReturnType<typeof createDb>, userId: stri
           isNull(categories.archivedAt),
         ),
       ),
+    db
+      .select({ month: sql<string | null>`max(${budgets.month})` })
+      .from(budgets)
+      .where(and(eq(budgets.userId, userId), sql`${budgets.month} <= ${month}`)),
   ]);
-  if (month !== currentMonthIn(settings[0]?.timezone ?? DEFAULT_SETTINGS.timezone, now) || !source.length) return [];
+  if (month !== currentMonthIn(settings[0]?.timezone ?? DEFAULT_SETTINGS.timezone, now)) return [];
   const readBack = () => db.select().from(budgets).where(and(eq(budgets.userId, userId), isNull(budgets.deletedAt), eq(budgets.month, month)));
+  // Nothing to copy can also mean another request copied this month between the caller's read and this one
+  // (the latest month with rows is now this month), so answer with what the month holds rather than nothing.
+  if (!source.length) return latest[0]?.month === month ? readBack() : [];
   const [first, ...rest] = source.map((r) => ({ ...r, id: newId(), month, createdAt: now, updatedAt: now, deletedAt: null }));
   // Built with the query builder: a raw statement with bound values can't go in a D1 batch (docs/progress.md gotchas).
   const value = <T>(v: T, column: string) => sql<T>`${v}`.as(column);

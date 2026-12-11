@@ -27,10 +27,10 @@ const both = () => [
 
 /** The visible text of the HTML part, tags and the hidden preheader removed, entities decoded. */
 function visibleText(html: string): string {
-  return html
-    .replace(/<head>[\s\S]*<\/head>/, "")
-    .replace(/<div style="display:none[\s\S]*?<\/div>/, "")
-    .replace(/<!--[\s\S]*?-->/g, "")
+  // Comments are removed until none are left (a removal can't join two halves into a new one).
+  let body = html.replace(/<head>[\s\S]*<\/head>/, "").replace(/<div style="display:none[\s\S]*?<\/div>/, "");
+  for (let prev = ""; prev !== body; ) [prev, body] = [body, body.replace(/<!--[\s\S]*?-->/g, "")];
+  return body
     .replace(/<[^>]+>/g, " ")
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, "&")
@@ -83,7 +83,7 @@ describe("mail templates", () => {
     // The XML namespaces Outlook needs are names, never fetched.
     for (const u of urls) {
       if (u.startsWith("http://www.w3.org/") || u.startsWith("urn:")) continue;
-      expect(u.startsWith("https://app.example.com")).toBe(true);
+      expect(new URL(u).origin).toBe("https://app.example.com");
     }
   });
 
