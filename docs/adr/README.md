@@ -41,3 +41,4 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0033 | [Account balances from a rollup kept by triggers](0033-account-balance-rollup.md) | Accepted |
 | 0034 | [Account email: password reset and verification over Gmail SMTP](0034-account-email.md) | Accepted |
 | 0035 | [Budgets repeat until they are ended](0035-budgets-repeat-until-ended.md) | Accepted |
+| 0036 | [Spending split and left to spend: one plan engine for every screen](0036-spending-split.md) | Proposed |
