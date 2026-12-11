@@ -1,6 +1,6 @@
 # 0036. One money plan: left to spend, the needs / wants / savings split, and trends
 
-- Status: Proposed
+- Status: Accepted (2026-12-11, v1 picks: Left to spend on once income or budgets exist, split opt-in; needs budgets held back; daily limit card merged into Left to spend, a manual limit wins; month start day and Trends in v2)
 - Date: 2026-12-11
 
 ## Context
