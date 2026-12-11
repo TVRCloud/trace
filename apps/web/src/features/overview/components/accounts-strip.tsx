@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { type Account, accountOwes, accountSubtitle } from "@trace/shared/accounts";
-import { formatMoney } from "@trace/shared/money";
+import { type Account, accountSubtitle } from "@trace/shared/accounts";
 import { cardFaces } from "@trace/ui-tokens";
+import { stripBalance } from "../utils/strip-balance";
 
 /** Accounts as small wallet cards in a row that scrolls sideways (old Home strip); each opens its transactions. */
 export function AccountsStrip({ accounts }: { accounts: Account[] }) {
@@ -18,7 +18,7 @@ export function AccountsStrip({ accounts }: { accounts: Account[] }) {
       <ul className="flex snap-x gap-3 overflow-x-auto pb-2">
         {accounts.map((a) => {
           const [from, to] = a.color ? [`var(--t-row-${a.color})`, `color-mix(in oklch, var(--t-row-${a.color}), black 50%)`] : cardFaces.type[a.type];
-          const owes = accountOwes(a);
+          const { amount, note } = stripBalance(a);
           return (
             <li key={a.id} className="w-[min(70%,13rem)] shrink-0 snap-start">
               <Link
@@ -30,9 +30,9 @@ export function AccountsStrip({ accounts }: { accounts: Account[] }) {
                 <span className="truncate text-caption text-white/80">{accountSubtitle(a)}</span>
                 <span>
                   <span className="block truncate text-footnote text-white/85">{a.name}</span>
-                  <span className="tabular block truncate font-display text-title3">
-                    {owes ? "−" : ""}
-                    {formatMoney(Math.abs(a.balance), { whole: true })}
+                  <span className="flex items-baseline gap-1.5">
+                    <span className="tabular truncate font-display text-title3">{amount}</span>
+                    {note ? <span className="shrink-0 text-caption text-white/80">{note}</span> : null}
                   </span>
                 </span>
               </Link>
