@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { type Account, accountOwes, accountSubtitle } from "@trace/shared/accounts";
-import { formatMoney } from "@trace/shared/money";
+import { cardFigure, cardNote, signedMoney } from "@trace/shared/money-display";
 import { GripVertical } from "lucide-react";
 import type { DragEvent } from "react";
 import { usePendingWrites } from "@/hooks/use-pending-writes";
@@ -30,8 +30,10 @@ type DragProps = {
  * used, or a nudge to add it. Opens the account; the menu holds the rest.
  */
 export function AccountRow({ account, actions, drag, line }: { account: Account; actions: RowActions; drag?: DragProps; line?: CreditLine }) {
-  const owes = accountOwes(account);
-  const shown = owes ? Math.abs(account.balance) : account.balance;
+  // A card reads "₹22,601" with "owed" or "in credit" under it, never a sign; other accounts in "What you owe" read positive.
+  const figure = account.type === "credit_card" ? cardFigure(account.balance) : null;
+  const note = figure ? cardNote(figure.state) : null;
+  const amount = figure ? figure.amount : signedMoney(accountOwes(account) ? Math.abs(account.balance) : account.balance);
   const limit = account.type === "credit_card" ? account.card?.creditLimit : null;
   // Cards on one limit show the limit's total use, not just this card's.
   const others = line?.shared ? line.cards.filter((c) => c.id !== account.id) : [];
@@ -66,9 +68,9 @@ export function AccountRow({ account, actions, drag, line }: { account: Account;
             <span className="mt-0.5 block text-caption text-link">Add the limit and bill day</span>
           ) : null}
         </span>
-        <span className={cn("tabular shrink-0 self-start pt-0.5 text-headline", balanceTone(account))}>
-          {owes && account.balance > 0 ? "+" : ""}
-          {formatMoney(shown)}
+        <span className="flex shrink-0 flex-col items-end self-start pt-0.5">
+          <span className={cn("tabular text-headline", balanceTone(account))}>{amount}</span>
+          {note ? <span className="text-caption text-ink2">{note}</span> : null}
         </span>
       </Link>
       <AccountRowMenu account={account} actions={actions} />

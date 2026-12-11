@@ -4,6 +4,7 @@ import type { InstitutionId } from "@trace/shared/institutions";
 import { type AccountFormState, bankOf, hasBank } from "../utils/bank-fields";
 import { BankField } from "./bank-field";
 import { CardFields } from "./card-fields";
+import { CardStartField } from "./card-start-field";
 import { ColorPicker } from "./color-picker";
 import { FormField } from "./form-field";
 import { TypePicker } from "./type-picker";
@@ -20,10 +21,12 @@ type Props = {
   accounts: readonly Account[];
   /** The account being edited, null for a new one. */
   selfId: string | null;
+  /** The account being edited already has entries (a card's starting figure is then its opening balance). */
+  hasTransactions?: boolean;
 };
 
 /** The account form's fields, in the old sheet's order. Each sits in a `data-field` box so errors can focus it. */
-export function AccountFormFields({ values, errors, set, rename, pickBank, editing, accounts, selfId }: Props) {
+export function AccountFormFields({ values, errors, set, rename, pickBank, editing, accounts, selfId, hasTransactions = false }: Props) {
   const isCard = values.type === "credit_card";
   return (
     <div className="flex flex-col gap-6">
@@ -57,21 +60,21 @@ export function AccountFormFields({ values, errors, set, rename, pickBank, editi
       <ColorPicker value={values.color} onChange={(color) => set("color", color)} />
 
       <div data-field="balance">
-        <FormField
-          id="account-balance"
-          label={isCard ? "Amount owed at the start" : "Starting balance"}
-          inputMode="decimal"
-          prefix="₹"
-          placeholder="0"
-          value={values.balance}
-          onChange={(e) => set("balance", e.target.value)}
-          error={errors.balance}
-          hint={
-            isCard
-              ? "What you owe on the card before the transactions you'll add here."
-              : "What's in it before the transactions you'll add here. Your balance updates from them."
-          }
-        />
+        {isCard ? (
+          <CardStartField values={values} errors={errors} set={set} hasTransactions={hasTransactions} />
+        ) : (
+          <FormField
+            id="account-balance"
+            label="Starting balance"
+            inputMode="decimal"
+            prefix="₹"
+            placeholder="0"
+            value={values.balance}
+            onChange={(e) => set("balance", e.target.value)}
+            error={errors.balance}
+            hint="What's in it before the transactions you'll add here. Your balance updates from them."
+          />
+        )}
       </div>
 
       {isCard ? (

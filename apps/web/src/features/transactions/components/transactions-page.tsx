@@ -168,7 +168,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
               filtered ? (
                 <EmptyState icon={Search} title="No matches" body="Nothing fits this search and these filters." action={<Button variant="secondary" onClick={clear}>Clear filters</Button>} />
               ) : (
-                <EmptyState icon={ReceiptText} title={EMPTY[type] ?? EMPTY[""]!} body="Add what you spend and receive, and it shows here by day." action={<Button onClick={openNewEntry}>New entry</Button>} />
+                <EmptyState icon={ReceiptText} title={EMPTY[type] ?? EMPTY[""]!} body="Add what you spend and receive, and it shows here by day." action={<Button onClick={() => openNewEntry()}>New entry</Button>} />
               )
             ) : (
               <div className={cn("transition-opacity", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData || undefined}>

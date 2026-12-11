@@ -1,6 +1,6 @@
-import { type Account, type AccountType, accountOwes } from "@trace/shared/accounts";
+import type { Account, AccountType } from "@trace/shared/accounts";
 import { type Institution, institutionById } from "@trace/shared/institutions";
-import { formatMoney } from "@trace/shared/money";
+import { balanceText } from "@trace/shared/money-display";
 
 // What the account picker shows: who an account is (bank short name and last 4 digits), its balance, and the
 // groups it sorts into. Pure, so every picker (new entry, transfer, recurring, review, filters) reads the same.
@@ -27,16 +27,16 @@ export function accountMeta(account: PickerAccount): string {
   return [bank, digits ? `•• ${digits}` : null].filter(Boolean).join(" · ");
 }
 
-/** The balance as the picker shows it: what is owed reads positive on a card, as on the Accounts page. */
+/** The balance as the picker shows it: a card reads "₹12,000 owed" or "₹200 in credit", never with a minus; others signed. */
 export function pickerBalance(account: Pick<Account, "type" | "balance">): string {
-  return formatMoney(accountOwes(account) ? -account.balance : account.balance, { whole: true });
+  return balanceText(account, { whole: true });
 }
 
 /** What a screen reader hears for an account: "HDFC Regalia, HDFC, ending 4321, ₹12,000 owed". */
 export function accountSpokenLabel(account: PickerAccount): string {
   const bank = accountInstitution(account)?.short;
   const digits = accountDigits(account);
-  const balance = `${pickerBalance(account)}${accountOwes(account) ? " owed" : ""}`;
+  const balance = pickerBalance(account);
   return [account.name, bank, digits ? `ending ${digits}` : null, balance].filter(Boolean).join(", ");
 }
 

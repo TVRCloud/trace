@@ -37,6 +37,7 @@ export function toFormState(
   const institution = values.institution === undefined ? undefined : toInstitutionId(values.institution);
   return {
     ...values,
+    balanceMode: values.balanceMode ?? "owed",
     institution,
     institutionPicked: saved !== null || (values.institutionPicked ?? institution != null),
     sharesLimit: values.sharesLimit ?? values.shareLimitWith !== "",

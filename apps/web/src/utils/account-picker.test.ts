@@ -38,8 +38,13 @@ describe("accountMeta", () => {
 describe("pickerBalance and the spoken label", () => {
   it("shows a card's debt as a positive amount and says it is owed", () => {
     const c = acc({ name: "Regalia", type: "credit_card", balance: -1200000, institution: "hdfc", card: card("4321") });
-    expect(pickerBalance(c)).not.toContain("-");
-    expect(accountSpokenLabel(c)).toMatch(/^Regalia, HDFC, ending 4321, .+ owed$/);
+    expect(pickerBalance(c)).toBe("₹12,000 owed");
+    expect(accountSpokenLabel(c)).toBe("Regalia, HDFC, ending 4321, ₹12,000 owed");
+  });
+  it("never shows a minus on a card in credit, and signs only a non-card below zero", () => {
+    expect(pickerBalance(acc({ type: "credit_card", balance: 20_000, card: card("4321") }))).toBe("₹200 in credit");
+    expect(pickerBalance(acc({ type: "credit_card", balance: -30, card: card("4321") }))).toBe("₹0");
+    expect(pickerBalance(acc({ type: "bank", balance: -20_000 }))).toBe("\u2212₹200");
   });
 });
 

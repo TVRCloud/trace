@@ -62,7 +62,7 @@ export function BottomTabBar() {
         </div>
         <button
           type="button"
-          onClick={openNewEntry}
+          onClick={() => openNewEntry()}
           aria-label="New entry"
           className="grid size-16 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_0.875rem_2.25rem_-0.75rem_rgb(0_0_0/0.35)] outline-none transition-transform active:scale-90 focus-visible:ring-3 focus-visible:ring-ring/40 dark:shadow-none dark:ring-1 dark:ring-white/10"
         >

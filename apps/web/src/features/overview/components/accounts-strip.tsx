@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { type Account, accountSubtitle } from "@trace/shared/accounts";
 import { cardFaces } from "@trace/ui-tokens";
-import { stripBalance } from "../utils/strip-balance";
+import { cardFigure, cardNote, signedMoney } from "@trace/shared/money-display";
 
 /** Accounts as small wallet cards in a row that scrolls sideways (old Home strip); each opens its transactions. */
 export function AccountsStrip({ accounts }: { accounts: Account[] }) {
@@ -18,7 +18,10 @@ export function AccountsStrip({ accounts }: { accounts: Account[] }) {
       <ul className="flex snap-x gap-3 overflow-x-auto pb-2">
         {accounts.map((a) => {
           const [from, to] = a.color ? [`var(--t-row-${a.color})`, `color-mix(in oklch, var(--t-row-${a.color}), black 50%)`] : cardFaces.type[a.type];
-          const { amount, note } = stripBalance(a);
+          // A card shows what is owed as a plain figure with "owed" (never a minus, never "−₹0"); others are signed.
+          const figure = a.type === "credit_card" ? cardFigure(a.balance, { whole: true }) : null;
+          const amount = figure ? figure.amount : signedMoney(a.balance, { whole: true });
+          const note = figure ? cardNote(figure.state) : null;
           return (
             <li key={a.id} className="w-[min(70%,13rem)] shrink-0 snap-start">
               <Link

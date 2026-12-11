@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { OfflineBanner } from "@/components/feedback/offline-banner";
 import { RefetchBar } from "@/components/feedback/refetch-bar";
 import { SessionExpiredGate } from "@/components/feedback/session-expired-gate";
@@ -9,7 +9,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { startOutbox } from "@/lib/outbox";
 import { NewEntryLoading } from "./new-entry-loading";
-import { ShellContext, type ShellContextValue } from "./shell-context";
+import { type NewEntryIntent, ShellContext, type ShellContextValue } from "./shell-context";
 
 // The New entry dialog loads on first open, not with every signed-in page.
 const NewEntryDialog = lazy(() => import("./new-entry-dialog").then((m) => ({ default: m.NewEntryDialog })));
@@ -33,8 +33,8 @@ export function AppShell({
   signOut: () => void;
   signingOut: boolean;
   reviewCount?: number;
-  /** The New entry form; `close` shuts the dialog after saving. */
-  newEntry: (close: () => void) => ReactNode;
+  /** The New entry form; `close` shuts the dialog after saving, `intent` presets it (null: a blank entry). */
+  newEntry: (close: () => void, intent: NewEntryIntent | null) => ReactNode;
   children: ReactNode;
 }) {
   const queryClient = useQueryClient();
@@ -42,8 +42,11 @@ export function AppShell({
   // Saves waiting for the connection go out on reconnect and on return to the tab (issue #56).
   useEffect(() => startOutbox(queryClient), [queryClient]);
   const [entryLoaded, setEntryLoaded] = useState(false);
+  // What this opening of New entry is for; each opening gets a fresh form (the key), so a preset always shows.
+  const [entry, setEntry] = useState<{ intent: NewEntryIntent | null; n: number }>({ intent: null, n: 0 });
   const value = useMemo<ShellContextValue>(
-    () => ({ user, signOut, signingOut, reviewCount, openNewEntry: () => {
+    () => ({ user, signOut, signingOut, reviewCount, openNewEntry: (intent?: NewEntryIntent) => {
+      setEntry((e) => ({ intent: intent ?? null, n: e.n + 1 }));
       setEntryLoaded(true);
       setEntryOpen(true);
     } }),
@@ -67,7 +70,7 @@ export function AppShell({
         {entryLoaded ? (
           <Suspense fallback={entryOpen ? <NewEntryLoading onClose={() => setEntryOpen(false)} /> : null}>
             <NewEntryDialog open={entryOpen} onOpenChange={setEntryOpen}>
-              {newEntry(() => setEntryOpen(false))}
+              <Fragment key={entry.n}>{newEntry(() => setEntryOpen(false), entry.intent)}</Fragment>
             </NewEntryDialog>
           </Suspense>
         ) : null}

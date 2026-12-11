@@ -1,4 +1,4 @@
-import type { AccountFormValues } from "@trace/shared/account-form";
+import { type AccountFormValues, cardStartOwed } from "@trace/shared/account-form";
 import type { Account, AccountType } from "@trace/shared/accounts";
 import type { InstitutionId } from "@trace/shared/institutions";
 import { parseAmount } from "@trace/shared/money";
@@ -15,7 +15,7 @@ import { useReportDirty } from "@/hooks/use-report-dirty";
 import { accountsQuery } from "@/lib/accounts";
 import { readDraft } from "@/lib/drafts";
 import { useAccountSubmit } from "../hooks/use-account-submit";
-import { type AccountFormState, emptyFormState, formStateFrom, pickInstitution, renameAccount, toFormState } from "../utils/bank-fields";
+import { type AccountFormState, emptyFormState, formStateFrom, pickInstitution, renameAccount, toFormState, toFormValues } from "../utils/bank-fields";
 import { AccountFormFields } from "./account-form-fields";
 import { CardFace } from "./card-face";
 
@@ -115,8 +115,10 @@ function AccountFormBody({
     card: values.type === "credit_card" ? { network: values.network, nameOnCard: values.nameOnCard || null, lastFour: values.lastFour || null, creditLimit: null, billDay: null, dueDay: null, creditLineId: "", billTogether: false } : null,
     matchDigits: values.matchDigits.split(/[\s,]+/).filter((d) => d.length === 4),
     balance: (() => {
-      const typed = parseAmount(values.balance) ?? 0;
-      return values.type === "credit_card" ? -typed : typed;
+      if (values.type !== "credit_card") return parseAmount(values.balance) ?? 0;
+      // What the card will owe, also when typed as available credit (0 until it can be worked out).
+      const start = cardStartOwed(toFormValues(values));
+      return "error" in start ? 0 : -start.owed;
     })(),
   };
 
@@ -142,7 +144,7 @@ function AccountFormBody({
           }}
         />
       ) : null}
-      <AccountFormFields values={values} errors={s.errors} set={set} rename={rename} pickBank={pickBank} editing={!!account} accounts={all} selfId={account?.id ?? null} />
+      <AccountFormFields values={values} errors={s.errors} set={set} rename={rename} pickBank={pickBank} editing={!!account} accounts={all} selfId={account?.id ?? null} hasTransactions={account?.hasTransactions ?? false} />
 
       {account && !account.archivedAt ? (
         <div className="flex flex-col gap-2 border-t border-line2 pt-4">

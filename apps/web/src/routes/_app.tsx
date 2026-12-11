@@ -46,7 +46,7 @@ function SignedInLayout() {
       signOut={signOut}
       signingOut={pending}
       reviewCount={counts ? counts.needsReview + counts.couldntMatch : 0}
-      newEntry={(close) => <NewEntryPanel onDone={close} />}
+      newEntry={(close, intent) => <NewEntryPanel onDone={close} intent={intent} />}
     >
       <Outlet />
     </AppShell>
