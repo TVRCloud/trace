@@ -9,6 +9,15 @@ import { eq } from "drizzle-orm";
 import { DELETE_ACCOUNT_ERROR, deleteRequestProblem, stepDownAdmin } from "./account-deletion";
 import { createDb } from "./db";
 import { emailCheck } from "./email-check";
+import { queueMail } from "./mail/deliver";
+import {
+  RESET_LINK_SECONDS,
+  VERIFY_LINK_SECONDS,
+  resetPasswordEmail,
+  resetPasswordLink,
+  verifyEmailEmail,
+  verifyEmailLink,
+} from "./mail/templates";
 import { setRequestUser } from "./telemetry/request-context";
 import { ensureUserSetup } from "./user-setup";
 import type { Bindings } from "../env";
@@ -20,6 +29,18 @@ import {
   forceRevokeOtherSessions,
   sessionTokenFrom,
 } from "./session-policy";
+
+/**
+ * Per-address limits on top of Better Auth's defaults, stored in D1.
+ * - delete-user: re-authentication guess protection (the password is checked there).
+ * - request-password-reset, send-verification-email: each sends an email, and Gmail
+ *   allows about 500 a day (ADR 0034). lib/mail/deliver.ts also caps mail per person.
+ */
+export const AUTH_RATE_RULES = {
+  "/delete-user": { window: 60, max: 5 },
+  "/request-password-reset": { window: 15 * 60, max: 3 },
+  "/send-verification-email": { window: 15 * 60, max: 3 },
+};
 
 function buildAuth(env: Bindings) {
   const db = createDb(env.DB);
@@ -64,6 +85,20 @@ function buildAuth(env: Bindings) {
       password: { hash: (password) => hashPassword(password), verify: verifyPassword },
       // OWASP: a password reset ends every existing session.
       revokeSessionsOnPasswordReset: true,
+      // ADR 0034. The link opens the web page (not Better Auth's redirect route), which posts the token back.
+      // Unknown emails get the same answer and nothing is sent (Better Auth); mail goes out after the response.
+      resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
+      sendResetPassword: async ({ user, token }) =>
+        queueMail(env, "reset", user, resetPasswordEmail(resetPasswordLink(env.BETTER_AUTH_URL, token))),
+      // Soft verification: an unverified email never blocks sign-in (owner's choice, ADR 0034).
+      requireEmailVerification: false,
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      expiresIn: VERIFY_LINK_SECONDS,
+      sendVerificationEmail: async ({ user, token }) =>
+        queueMail(env, "verify", user, verifyEmailEmail(verifyEmailLink(env.BETTER_AUTH_URL, token))),
     },
     session: {
       // Sliding 7-day idle timeout; the 30-day absolute cap is the databaseHook below (ADR 0015).
@@ -114,8 +149,7 @@ function buildAuth(env: Bindings) {
     rateLimit: {
       enabled: true,
       storage: "database",
-      // Re-authentication guess protection: the password is checked on this route.
-      customRules: { "/delete-user": { window: 60, max: 5 } },
+      customRules: AUTH_RATE_RULES,
     },
     advanced: {
       database: { generateId: () => newId() },

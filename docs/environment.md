@@ -17,7 +17,9 @@ Env files are encrypted with [dotenvx](https://dotenvx.com) and committed to git
 | `BETTER_AUTH_SECRET` | api | yes | Random, different per environment |
 | `BETTER_AUTH_URL` | api | yes | Public URL users open. Dev: `http://localhost:5173` (Vite, which forwards `/api` to the Worker). Production: `https://app.trace-money.workers.dev` (the `app` Worker) |
 | `CAPTURE_ENCRYPTION_KEY` | api | Phase 2 | 32 random bytes, base64. Encrypts captured SMS text |
-| `RESEND_API_KEY` | api | password reset | Resend free tier. `REPLACE_ME` until the account exists |
+| `GMAIL_USER` | api | password reset, email verification (ADR 0034) | The Gmail address mail is sent from (full address). Optional: unset, nothing is sent and the API logs `mail.not_configured` |
+| `GMAIL_APP_PASSWORD` | api | same | That account's 16-character app password (Google Account > Security > 2-Step Verification on > App passwords). Spaces are ignored. Never the account's own password |
+| `MAIL_FROM_NAME` | api | same | Optional sender name in the inbox; default `Trace` |
 | `SENTRY_DSN` | api | yes (ADR 0019) | API error tracking, Sentry project `trace-api` (org `trace-u6`). Set in `.env.production` only; not loaded by local `wrangler dev`, so development sends nothing |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | api | Phase 5 | P-256 key pair for web push, generated per environment |
 | `VAPID_SUBJECT` | api | Phase 5 | `mailto:` contact for push services; `REPLACE_ME` for now |
@@ -73,6 +75,24 @@ pnpm exec dotenvx get NAME -f apps/api/.env.dev
 # Encrypt a new plaintext file
 pnpm exec dotenvx encrypt -f apps/api/.env.production
 ```
+
+## Turning on email (Gmail)
+
+Password reset and verification email go out through Gmail SMTP (ADR 0034). Until both keys are set, the flows still answer normally and nothing is sent.
+
+1. On the Gmail account that will send (a dedicated one is best): turn on 2-Step Verification, then create an app password named Trace at https://myaccount.google.com/apppasswords.
+2. Store both keys, encrypted (needs no private key). `read -s` keeps the password out of shell history and the terminal:
+
+```sh
+pnpm exec dotenvx set GMAIL_USER "<sender>@gmail.com" -f apps/api/.env.production
+read -rs GMAIL_PW && pnpm exec dotenvx set GMAIL_APP_PASSWORD "$GMAIL_PW" -f apps/api/.env.production; unset GMAIL_PW
+# Same two lines with -f apps/api/.env.dev to send from local development too.
+```
+
+3. Production picks them up on the next deploy (the deploy uploads every key in `.env.production`). Check the API logs for `mail.sent` after a test reset; `mail.failed` with `errorClass: "auth"` means a wrong app password.
+4. Local `wrangler dev` loads only keys in `secrets.required`. To send mail locally, set them in `.env.dev` and add `GMAIL_USER` and `GMAIL_APP_PASSWORD` to `secrets.required` in `apps/api/wrangler.jsonc` (only once both env files hold them, since a required key that's missing fails the deploy).
+
+Gmail allows about 500 messages a day. To rotate the app password: revoke it in the Google account, create a new one, and run step 2 again.
 
 ## Rules
 

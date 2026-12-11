@@ -2,11 +2,14 @@ import { passwordChecks } from "@trace/shared";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** The password rules, visible before submitting and ticked live as you type (same rules as the app and server). */
-export function PasswordChecklist({ id, password, email }: { id: string; password: string; email: string }) {
+/**
+ * The password rules, visible before submitting and ticked live as you type (same rules as the app and server).
+ * Without an email (password reset: the page doesn't know it) the "not your email" line is left out.
+ */
+export function PasswordChecklist({ id, password, email }: { id: string; password: string; email?: string }) {
   return (
     <ul id={id} aria-label="Password requirements" className="grid gap-2 rounded-md bg-card2/60 px-4 py-3">
-      {passwordChecks(password, email).map((check) => (
+      {passwordChecks(password, email ?? "").filter((check) => email !== undefined || check.id !== "notEmail").map((check) => (
         <li key={check.id} className={cn("flex items-center gap-2.5 text-footnote", check.met ? "text-ink" : "text-ink2")}>
           <span
             aria-hidden="true"

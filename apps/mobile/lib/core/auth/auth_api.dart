@@ -12,6 +12,7 @@ class SignedInUser {
     required this.name,
     required this.email,
     required this.role,
+    this.emailVerified = true,
   });
   final String id;
   final String name;
@@ -22,11 +23,16 @@ class SignedInUser {
 
   bool get isAdmin => role == 'admin';
 
+  /// Better Auth's `emailVerified`. True when the server does not send it (an older server must not nag), so only an
+  /// explicit `false` shows "Verify your email" in Profile.
+  final bool emailVerified;
+
   factory SignedInUser.fromJson(Map<String, dynamic> j) => SignedInUser(
     id: j['id']?.toString() ?? '',
     name: j['name']?.toString() ?? '',
     email: j['email']?.toString() ?? '',
     role: j['role']?.toString() ?? 'user',
+    emailVerified: j['emailVerified'] != false,
   );
 }
 
@@ -199,6 +205,20 @@ class AuthApi {
   /// Ends the session on the server. A failure is ignored by the caller: the phone forgets the cookie either way.
   Future<void> signOut(String cookie) async =>
       _throwIfFailed(await _post('/sign-out', const {}, cookie: cookie));
+
+  /// Asks Better Auth to send the verify-email link again (`POST /api/auth/send-verification-email`). The link lands
+  /// on the web app ([callbackUrl]). Throws [ApiException]: a 429 carries `Retry-After` as `retryAfterSeconds`.
+  /// [cookie] is used for this one request and never kept or logged.
+  Future<void> sendVerificationEmail({
+    required String cookie,
+    required String email,
+    required String callbackUrl,
+  }) async => _throwIfFailed(
+    await _post('/send-verification-email', {
+      'email': email.trim(),
+      'callbackURL': callbackUrl,
+    }, cookie: cookie),
+  );
 
   /// Deletes the account and everything in it on the server (Better Auth `delete-user`, password checked there).
   /// Throws [ApiException] on a wrong password, a refusal (for example the only admin) or no network; nothing is

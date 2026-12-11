@@ -12,8 +12,14 @@ export type Bindings = {
   BETTER_AUTH_URL: string;
   /** Phase 2: encrypts raw captured SMS text at rest. */
   CAPTURE_ENCRYPTION_KEY?: string;
-  /** Password reset and verification email (Resend free tier). */
-  RESEND_API_KEY?: string;
+  /**
+   * Password reset and verification email (ADR 0034): the Gmail address mail is sent
+   * from, and its 16-character app password. Unset: nothing is sent (mail.not_configured).
+   */
+  GMAIL_USER?: string;
+  GMAIL_APP_PASSWORD?: string;
+  /** Sender name shown in the inbox. Default "Trace". */
+  MAIL_FROM_NAME?: string;
   SENTRY_DSN?: string;
   /** Phase 5: web push. */
   VAPID_PUBLIC_KEY?: string;

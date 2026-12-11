@@ -27,11 +27,11 @@ Owned by Better Auth. We don't add product fields to them; user preferences live
 
 | Table | Fields |
 |---|---|
-| `user` | id, name, email (unique), email_verified, image, role (`user` or `admin`, default `user`; set only with `pnpm --filter @trace/api admin:grant`, ADR 0020), created_at, updated_at |
+| `user` | id, name, email (unique), email_verified (set by the emailed link; soft, never blocks sign-in; migration 0016 marked every account made before it verified, ADR 0034), image, role (`user` or `admin`, default `user`; set only with `pnpm --filter @trace/api admin:grant`, ADR 0020), created_at, updated_at |
 | `session` | id, user_id, token (unique), expires_at, ip_address, user_agent, created_at, updated_at |
 | `account` | id, user_id, account_id, provider_id, password (hash), access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, created_at, updated_at |
 | `verification` | id, identifier, value, expires_at, created_at, updated_at (email verification and password reset) |
-| `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates. The API's per-person write limits share it (`lib/rate-limit.ts`, keys `api:<bucket>:<user id>`, `last_request` holds when the one-minute window started) |
+| `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates. The API's per-person write limits share it (`lib/rate-limit.ts`, keys `api:<bucket>:<user id>`, `last_request` holds when the one-minute window started), and so do the per-person mail caps (`lib/mail/deliver.ts`, keys `mail:<reset or verify>:<user id>`, 15-minute window: no longer than Better Auth's longest rule, because Better Auth prunes rows older than that) |
 
 Sign-up works the same from web and mobile: both call Better Auth's email and password endpoints. The Flutter app reads the session cookie from `Set-Cookie` and keeps it in encrypted native storage (ADR 0026).
 

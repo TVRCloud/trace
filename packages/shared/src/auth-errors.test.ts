@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { authFormErrors } from "./auth-errors";
-import { signUpSchema } from "./schemas/auth";
+import { forgotPasswordSchema, resetPasswordSchema, signUpSchema } from "./schemas/auth";
 
 const fields = ["name", "email", "password"] as const;
 
@@ -22,6 +22,15 @@ describe("authFormErrors", () => {
       fields,
     );
     expect(result).toEqual({ fields: { email: "Invalid email address" } });
+  });
+
+  it("a used or old reset link: says so and points to a new one", () => {
+    for (const code of ["INVALID_TOKEN", "TOKEN_EXPIRED"]) {
+      expect(authFormErrors({ code, message: "Invalid token" }, ["password"] as const)).toEqual({
+        fields: {},
+        form: "This link has expired or was already used. Ask for a new one.",
+      });
+    }
   });
 
   it("rate limited: a form message", () => {
@@ -52,5 +61,25 @@ describe("passwordChecks", async () => {
   it("adds the too-long rule only when it fails", () => {
     expect(passwordChecks("x".repeat(129)).some((c) => c.id === "notTooLong")).toBe(true);
     expect(passwordChecks("x".repeat(20)).some((c) => c.id === "notTooLong")).toBe(false);
+  });
+});
+
+describe("forgotPasswordSchema", () => {
+  it("needs a valid email", () => {
+    expect(forgotPasswordSchema.safeParse({ email: " a@b.co " }).success).toBe(true);
+    expect(forgotPasswordSchema.safeParse({ email: "" }).error?.issues[0]?.message).toBe("Enter your email.");
+  });
+});
+
+describe("resetPasswordSchema", () => {
+  it("uses the sign-up length rules", () => {
+    expect(resetPasswordSchema.safeParse({ password: "short", confirm: "short" }).error?.issues[0]?.message).toMatch(/at least 10/);
+    expect(resetPasswordSchema.safeParse({ password: "x".repeat(129), confirm: "x".repeat(129) }).success).toBe(false);
+  });
+
+  it("needs the two passwords to match", () => {
+    const result = resetPasswordSchema.safeParse({ password: "long-enough-1", confirm: "long-enough-2" });
+    expect(result.error?.issues).toEqual([expect.objectContaining({ path: ["confirm"], message: "The two passwords don't match." })]);
+    expect(resetPasswordSchema.safeParse({ password: "long-enough-1", confirm: "long-enough-1" }).success).toBe(true);
   });
 });

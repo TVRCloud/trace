@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { isAdminRole } from "@trace/shared/admin";
 import { ChevronRight, LogOut, Monitor, Moon, ShieldCheck, Sun, Tags } from "lucide-react";
+import type { ReactNode } from "react";
+import { isAdminRole } from "@trace/shared/admin";
 import { UserAvatar } from "@/components/brand/user-avatar";
 import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
@@ -18,8 +19,8 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "dark", label: "Dark", icon: Moon },
 ];
 
-/** Settings (the mobile app's Profile): who's signed in, currency and region, appearance, a link to the admin area (admins only), sign out, delete account. */
-export function SettingsPage() {
+/** Settings (the mobile app's Profile): who's signed in, currency and region, appearance, a link to the admin area (admins only), sign out, delete account. `notice` is an account card the route adds under the profile (verify your email). */
+export function SettingsPage({ notice }: { notice?: ReactNode }) {
   const { user, signOut, signingOut } = useShell();
   const { choice, setTheme } = useTheme();
   return (
@@ -33,6 +34,7 @@ export function SettingsPage() {
             <p className="truncate text-body-sm text-ink2">{user.email}</p>
           </div>
         </section>
+        {notice}
         <PreferencesSection />
         <SpendLimitsSection />
         <Link

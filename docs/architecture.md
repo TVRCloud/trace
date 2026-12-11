@@ -81,7 +81,7 @@ One Cron Trigger every 30 minutes calls the Worker's `scheduled` handler, which 
 
 ## Known risks and gaps
 
-1. **Email:** nodemailer doesn't run on Workers. Password reset needs Cloudflare Email or Resend.
+1. **Email:** nodemailer doesn't run on Workers. Password reset and verification send through Gmail SMTP over Workers TCP sockets (worker-mailer, ADR 0034), behind one `sendMail` so an HTTP provider can replace it later.
 2. **Web push:** the `web-push` package needs Node crypto. Use a WebCrypto-based library.
 3. **CPU limits:** the Workers Free plan allows 10 ms CPU per request. Password hashing is sized for it ([ADR 0009](adr/0009-password-hashing-free-tier.md)); measure every heavy endpoint against it.
 4. **Receipts:** need an R2 bucket of their own.

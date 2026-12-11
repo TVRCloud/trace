@@ -7,6 +7,7 @@ Purpose: sign-in and sign-up screens (email and password, Better Auth) in two lo
 - auth_backdrop.dart: always dark: graphite gradient (`AppFixed.graphite` to `nearBlack`), ember and slate glows, 10px dot grid at white 7%. auth_visual.dart: tilted spend card on the theme-following hero surface (`HeroCard.decoration`, bars in `heroBar`, the tallest in the ember accent) with pulsing ember rings (still under "remove animations").
 - auth_widgets.dart: `AuthTextField` (label above, solid squircle, 1px border, 1.5 focused or error, no glow, eye toggle with fixed room), `AuthTitle`, `AuthTopBar` (back or brand mark, step bar), `AuthButton`, `ModeLink`, `AuthMessage`, `PasswordChecklist`, `squircle()`, `AuthLookScope`.
 - (sign_up_form.dart) the password step ends with `LegalAgreement` (Terms and Privacy policy links, one short wrapping line: a taller block pushed the field error off the short test phone).
+- sign_in_form.dart: under the password, a "Forgot password?" text button (48dp, hint "Opens the browser") opens `${webUrl}/forgot-password` in the phone's browser (`forgotPasswordUri`, `openInBrowser` through `urlOpenerProvider` in `lib/core/legal.dart`); reset happens on the web only. If no browser opens, the form message says where to go.
 - sign_in_form.dart, sign_up_form.dart: the two forms. Sign-up has three steps; the email step calls `AuthApi.emailAvailable`; a server error goes back to its step.
 - sign_up_steps.dart: pure rules (name, email, password 10 to 128, not the email), steps, checklist. auth_errors.dart: ApiException into form and field messages (INVALID_EMAIL_OR_PASSWORD, USER_ALREADY_EXISTS, RATE_LIMITED with seconds, VALIDATION_ERROR issues).
 - reauth_sheet.dart: `showReauthSheet`, `ReauthSheet`, `reauthSignedOutText`, `reauthNotFreshText`: the bottom sheet a 401 or 403 `SESSION_NOT_FRESH` opens over the current route ("You've been signed out. Sign in to continue. Your changes are kept."): the signed-in email, a password, Sign in (same person: `reauthenticate` stores the cookie in place and the failed call is sent again; someone else: `completeSignIn` wipes) and Sign out instead (`endSession`). Shown by `ReauthCoordinator` (`lib/core/auth/reauth.dart`), registered in `lib/app.dart`.
@@ -22,9 +23,11 @@ Purpose: sign-in and sign-up screens (email and password, Better Auth) in two lo
 - `GET /api/config` is one shared request (`appConfigProvider`, 5 minute TTL) for the look and the screenshot policy.
 
 ## Tests
+- `test/verify_email_test.dart` (Forgot password? in both looks, light and dark, 200% text, 48dp, semantics, no browser).
 - `test/auth_logic_test.dart` (cookie parsing, steps, errors, look), `test/auth_screen_test.dart` (both looks: validation, wrong password, success, sign-up steps, 200% text).
 
 ## Last changed
+Password reset and email verification (Forgot password? opens the web page; `SignedInUser.emailVerified`, default true when the server leaves it out);
 Ticket 56 (re-auth sheet over the current screen; shared config fetch);
 Ticket 55 (the sheet look's spend card follows the theme; the backdrop keeps its own graphite);
 Expo to Flutter move (Trace API sign-in replaces the old URL and API key Connect screen).

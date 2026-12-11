@@ -29,6 +29,7 @@ import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import 'delete_account_sheet.dart';
 import 'preference_rows.dart';
+import 'verify_email_row.dart';
 import '../update/update_sheet.dart';
 
 /// Counts shown as row values; refreshed when a sub-screen closes.
@@ -403,6 +404,7 @@ class SettingsScreen extends ConsumerWidget {
         GroupedSection(
           header: 'Account',
           children: [
+            if (user != null && !user.emailVerified) VerifyEmailRow(user: user),
             ListRow(leading: const RowIcon(Icons.person_rounded), title: 'Name', value: user?.name ?? '—'),
             ListRow(leading: const RowIcon(Icons.alternate_email_rounded), title: 'Email', value: user?.email ?? '—'),
             ListRow(leading: const RowIcon(Icons.dns_rounded), title: 'Server', value: creds?.host ?? 'Not signed in'),

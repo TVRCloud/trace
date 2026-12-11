@@ -27,6 +27,12 @@ export const AuthErrorCode = {
   PASSWORD_TOO_LONG: "PASSWORD_TOO_LONG",
   INVALID_PASSWORD: "INVALID_PASSWORD",
   INVALID_ORIGIN: "INVALID_ORIGIN",
+  /** A reset link that is wrong, used or past its hour; also a bad verification link (?error= on /verify-email). */
+  INVALID_TOKEN: "INVALID_TOKEN",
+  /** A verification link past its 24 hours (?error= on /verify-email). */
+  TOKEN_EXPIRED: "TOKEN_EXPIRED",
+  /** Resend asked for an email that is already verified (400, message "Email is already verified"). */
+  EMAIL_ALREADY_VERIFIED: "EMAIL_ALREADY_VERIFIED",
 } as const;
 
 export type ErrorIssue = {

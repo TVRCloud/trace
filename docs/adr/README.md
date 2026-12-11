@@ -39,3 +39,4 @@ To add one, copy `template.md` to `NNNN-short-title.md` with the next number. Do
 | 0031 | [Deleting your account: immediate and permanent](0031-delete-account.md) | Accepted |
 | 0032 | [Saves that survive a weak connection](0032-saves-that-survive-a-weak-connection.md) | Accepted |
 | 0033 | [Account balances from a rollup kept by triggers](0033-account-balance-rollup.md) | Accepted |
+| 0034 | [Account email: password reset and verification over Gmail SMTP](0034-account-email.md) | Accepted |

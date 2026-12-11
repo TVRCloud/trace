@@ -8,6 +8,7 @@ import '../../shared/account_reset.dart';
 import '../alerts.dart';
 import '../api/api_error.dart';
 import '../home.dart';
+import '../legal.dart';
 import '../native/capture_native.dart';
 import '../offline/drafts.dart';
 import '../offline/pending_writes.dart';
@@ -48,6 +49,7 @@ class SignedInUserState extends Notifier<SignedInUser?> {
             'name': u.name,
             'email': u.email,
             'role': u.role,
+            'emailVerified': u.emailVerified,
           }),
         ),
       );
@@ -61,6 +63,26 @@ final signedInUserProvider = NotifierProvider<SignedInUserState, SignedInUser?>(
 
 /// Test seam: the Better Auth client (sign-in, sign-up, email check, session check, sign-out).
 final authApiProvider = Provider<AuthApi>((ref) => AuthApi(baseUrl: apiUrl));
+
+/// Sends the verify-email link again to [email] (Profile's "Verify your email"). The cookie is read for this one
+/// request and not kept. Throws [ApiException] (429 with `retryAfterSeconds`, NETWORK, NOT_CONNECTED). Test seam.
+final verificationSenderProvider = Provider<Future<void> Function(String email)>(
+  (ref) => (email) async {
+    final cookie = (await ref.read(authSourceProvider).header())?.authorization;
+    if (cookie == null || cookie.isEmpty) {
+      throw const ApiException(code: 'NOT_CONNECTED', message: '');
+    }
+    await ref
+        .read(authApiProvider)
+        .sendVerificationEmail(cookie: cookie, email: email, callbackUrl: verifyEmailCallbackUri.toString());
+  },
+);
+
+/// True when the server refused a resend because the address is verified already (confirmed on the web while the
+/// phone still had the old user). The server answers 400 `{"code":"EMAIL_ALREADY_VERIFIED"}`; the message is a
+/// fallback for a server that sends no code.
+bool isAlreadyVerified(ApiException e) =>
+    e.code == 'EMAIL_ALREADY_VERIFIED' || e.message.toLowerCase().contains('already verified');
 
 /// A plain line the sign-in screen shows once ("Your session ended. Sign in again."), then forgets.
 class SessionNotice extends Notifier<String?> {

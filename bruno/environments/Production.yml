@@ -16,3 +16,6 @@ variables:
   - name: newPassword
     value: "{{process.env.TRACE_NEW_PASSWORD}}"
     description: Used by "Change password"; "Change password back" restores the original
+  - name: resetToken
+    value: "{{process.env.TRACE_RESET_TOKEN}}"
+    description: The token from a reset email's link (?token=...), for "Reset password". Empty is fine (expects INVALID_TOKEN)
