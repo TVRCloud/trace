@@ -25,11 +25,22 @@ const both = () => [
   { kind: "verify", url: verifyEmailLink(APP, "tok"), mail: verifyEmailEmail(verifyEmailLink(APP, "tok"), TO) },
 ];
 
+/** The text outside every <!-- ... --> comment, cut by position so nothing left over can form a new one. */
+function withoutComments(html: string): string {
+  let out = "";
+  let at = 0;
+  for (let open = html.indexOf("<!--"); open !== -1; open = html.indexOf("<!--", at)) {
+    out += html.slice(at, open);
+    const close = html.indexOf("-->", open + 4);
+    if (close === -1) return out;
+    at = close + 3;
+  }
+  return out + html.slice(at);
+}
+
 /** The visible text of the HTML part, tags and the hidden preheader removed, entities decoded. */
 function visibleText(html: string): string {
-  // Comments are removed until none are left (a removal can't join two halves into a new one).
-  let body = html.replace(/<head>[\s\S]*<\/head>/, "").replace(/<div style="display:none[\s\S]*?<\/div>/, "");
-  for (let prev = ""; prev !== body; ) [prev, body] = [body, body.replace(/<!--[\s\S]*?-->/g, "")];
+  const body = withoutComments(html.replace(/<head>[\s\S]*<\/head>/, "").replace(/<div style="display:none[\s\S]*?<\/div>/, ""));
   return body
     .replace(/<[^>]+>/g, " ")
     .replace(/&#39;/g, "'")
