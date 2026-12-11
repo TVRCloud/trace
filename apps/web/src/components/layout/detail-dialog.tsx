@@ -25,7 +25,7 @@ export function DetailDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? null : gate.ask(onClose))}>
       {open ? (
-        <DialogContent className="max-h-[92dvh] w-[min(100%-2rem,34rem)] overflow-y-auto sm:max-w-[34rem] max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
+        <DialogContent className="max-h-[92dvh] w-[min(100%-2rem,34rem)] overflow-y-auto overscroll-contain sm:max-w-[34rem] max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
           <DialogHeader>
             <DialogTitle className="text-title2">{title}</DialogTitle>
             <DialogDescription className={description ? "text-body-sm text-ink2" : "sr-only"}>{description ?? title}</DialogDescription>

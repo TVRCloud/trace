@@ -81,7 +81,8 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
   const gate = useUnsavedGate(!!openId || !!fix);
   const open = (id: string | undefined) => {
     setFix(null);
-    void navigate({ search: (prev) => ({ ...prev, open: id }), replace: true });
+    // resetScroll: false, or the router scrolls the page to the top on every open and close (it treats ?open= as a new page).
+    void navigate({ search: (prev) => ({ ...prev, open: id }), replace: true, resetScroll: false });
   };
 
   // Load the next page when the end of the list comes into view.
@@ -110,6 +111,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
       <MasterDetail
         title="Edit transaction"
         description="Change anything; balances follow."
+        detailKey={fix?.key ?? openId}
         detail={openId || fix ? <TransactionDetail openId={openId} fix={fix} onClose={() => open(undefined)} onDirtyChange={gate.setUnsaved} /> : null}
         onClose={() => open(undefined)}
         gate={gate}

@@ -8,11 +8,13 @@ import { DetailPanel } from "./detail-panel";
 /**
  * A list with the opened item beside it. On a wide window the item shows in a panel on the right (with a short hint
  * while nothing is open); on a narrower one it opens in a dialog, a bottom sheet on a phone. `detail` is the opened
- * item's content, or null when nothing is open; the same content is used both ways.
+ * item's content, or null when nothing is open; the same content is used both ways. `detailKey` names the opened item,
+ * so opening another starts the panel at its top. The page scrolls; the panel is a direct grid child so it can stick.
  */
 export function MasterDetail({
   children,
   detail,
+  detailKey,
   title,
   description,
   onClose,
@@ -23,6 +25,7 @@ export function MasterDetail({
 }: {
   children: ReactNode;
   detail: ReactNode | null;
+  detailKey?: string;
   title: string;
   description?: string;
   onClose: () => void;
@@ -46,7 +49,7 @@ export function MasterDetail({
     <div className="grid grid-cols-[minmax(0,1fr)_clamp(24rem,30vw,34rem)] items-start gap-6">
       <div className="min-w-0">{children}</div>
       {detail !== null ? (
-        <DetailPanel title={title} description={description} onClose={onClose} gate={gate}>
+        <DetailPanel title={title} description={description} onClose={onClose} gate={gate} itemKey={detailKey}>
           {detail}
         </DetailPanel>
       ) : (
