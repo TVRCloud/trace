@@ -29,9 +29,10 @@ Constraints: Workers Free (10 ms CPU, 50 queries a request), D1 Free (5 million 
 ## Consequences
 
 - Every screen shows the same figure, because one function makes it; Overview gets a daily answer instead of only a record of spending.
+- A past month is worked out with today's plan settings (take-home pay, split, buckets, which accounts count as savings): they are not stored per month, so changing them changes past months' figures too.
 - The plan is only as good as its inputs; the confidence line and the breakdown make that visible instead of hiding it.
 - One migration in v1 (`ALTER TABLE ADD` only, so the balance triggers survive); `docs/database.md`, `docs/features.md` and `docs/progress.md` change with it.
-- `GET /api/plan` is about 9 statements in one batch plus the ADR 0035 fill; Overview adds no round trip.
+- `GET /api/plan` is 11 statements in one batch plus the ADR 0035 fill; Overview adds no round trip (it takes the month's budgets from the plan's batch). The contract as built, and its additions to the research JSON, are in the research doc (3.5, "As built").
 - v2 adds six triggers on `transactions` and rows written per transaction write. A migration that rebuilds `transactions` drops them; `month-totals.d1.test.ts` (a seeded sequence of edits compared with a full recount) fails if they are missing or drift, and `rollup:check` compares them on the real D1 before a ship.
 - A month start day changes what every "month" means; it must land in one release across budgets, Overview, plan and weekly review.
 - Open for the owner: Left to spend on by default; hold back needs budgets only, or all budgets; merge the daily limit card; month start day in v2; Trends as its own screen.
