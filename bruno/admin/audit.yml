@@ -28,6 +28,7 @@ settings:
 docs: |-
   # Activity log
 
-  `GET /api/admin/audit?limit=&before=` (permission `audit.read`): newest first;
-  pass `nextBefore` as `before` for the next page. Entries hold who, what,
+  `GET /api/admin/audit?limit=&before=&beforeId=&action=&actor=` (permission `audit.read`):
+  newest first; pass `nextBefore` and `nextBeforeId` as `before` and `beforeId` for the next page.
+  `action` (one of the logged actions, e.g. `config.change`) and `actor` (a person's id, or `none` for the system) filter. Entries hold who, what,
   before and after, and the request id.
