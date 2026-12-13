@@ -4,7 +4,7 @@ import '../../core/category_style.dart';
 import '../../core/money.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/tiles.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 

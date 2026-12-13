@@ -5,9 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/budgets.dart';
-import '../../core/categories.dart';
 import '../../core/plan.dart';
-import '../../core/credit_cards.dart';
 import '../../core/api/plan_api.dart' show PlanBasis;
 import '../../core/api/recurring_api.dart';
 import '../../core/money.dart';
@@ -19,10 +17,10 @@ import '../../shared/window_class.dart';
 import '../../shared/error_text.dart';
 import '../../shared/large_title_scaffold.dart';
 import '../../shared/skeleton.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/states.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
-import 'bucket_budgets.dart';
 import 'month_end_card.dart';
 import 'plan_figures.dart';
 import 'plan_hero.dart';
@@ -31,7 +29,7 @@ import '../../core/dates.dart';
 
 /// The tools behind the Plan page. [PlanEntry.section] picks the live figure a
 /// ready tile shows.
-enum PlanSection { budgets, cards, recurring, weekly }
+enum PlanSection { budgets, recurring, weekly }
 
 /// One tool on the Plan page. A tool is listed only once its screen exists: add its route here and in
 /// `lib/router.dart`.
@@ -72,14 +70,6 @@ const planGroups = [
       route: '/plan/budgets',
     ),
     PlanEntry(
-      section: PlanSection.cards,
-      title: 'Credit cards',
-      subtitle: 'What you owe and when it is due',
-      icon: LucideIcons.creditCard,
-      color: RowColors.indigo,
-      route: '/plan/credit-cards',
-    ),
-    PlanEntry(
       section: PlanSection.recurring,
       title: 'Bills',
       subtitle: 'Rent, subscriptions and salary that repeat',
@@ -111,7 +101,6 @@ class PlanScreen extends ConsumerWidget {
     ref.invalidate(planProvider);
     ref.invalidate(budgetsProvider);
     ref.invalidate(accountsProvider);
-    ref.invalidate(creditSummaryProvider);
     ref.invalidate(recurringProvider);
     await Future.wait([
       ref.read(budgetsProvider(_thisMonth(ref.read(zonedNowProvider))).future).then<void>((_) {}).catchError((_) {}),
@@ -121,7 +110,7 @@ class PlanScreen extends ConsumerWidget {
   }
 
   /// The money plan's part of the page (ADR 0036): the month bar, Left to spend (or the invitation), the month-end
-  /// card, the split and the budgets by bucket. An older server (no `GET /api/plan`) keeps the budgets hero.
+  /// card, and the split; the Budgets tile below summarises the budgets and opens them. An older server (no `GET /api/plan`) keeps the budgets hero.
   List<Widget> _top(BuildContext context, WidgetRef ref) {
     final month = ref.watch(planMonthProvider);
     final plan = ref.watch(planProvider(month));
@@ -138,7 +127,6 @@ class PlanScreen extends ConsumerWidget {
     final hidden = ref.watch(balanceHiddenProvider);
     final now = ref.watch(zonedNowProvider);
     final current = month.year == now.year && month.month == now.month;
-    final cats = ref.watch(categoriesProvider).value ?? const [];
     final incomeBased = p.basis == PlanBasis.set || p.basis == PlanBasis.average;
     return [
       PlanMonthBar(month: month, onShift: (n) => ref.read(planMonthProvider.notifier).shift(n)),
@@ -156,7 +144,6 @@ class PlanScreen extends ConsumerWidget {
         const SizedBox(height: AppSpace.m),
         staggered(1, const SplitInviteRow()),
       ],
-      staggered(2, BucketBudgets(plan: p, categories: cats, hidden: hidden)),
     ];
   }
 
@@ -471,26 +458,6 @@ class _Tile extends ConsumerWidget {
             tone: tone,
             spoken:
                 '${tot.percentSpoken} used, ${hidden ? 'hidden' : '${spokenPaise(tot.left.abs())} ${tot.over ? 'over' : 'left'}'}',
-          ),
-          false,
-        );
-      case PlanSection.cards:
-        final cc = ref.watch(creditSummaryProvider);
-        if (cc.isLoading && !cc.hasValue) return (null, true);
-        if (cc.hasError && !cc.hasValue) return (_failedOr(cc.error), false);
-        final sum = cc.hasValue ? cc.requireValue : null;
-        if (sum == null || sum.cards.isEmpty) return (const _Live(), false);
-        final due = sum.totalOwed;
-        final tone = due > 0 ? c.amber : c.income;
-        return (
-          _Live(
-            figure: due > 0 && !hidden ? due : null,
-            figureText: due > 0 ? (hidden ? '••••' : null) : null,
-            caption: due > 0 ? 'owed on cards' : 'nothing owed',
-            ring: sum.used,
-            ringLabel: sum.usedLabel,
-            tone: tone,
-            spoken: due > 0 ? '${hidden ? 'amount hidden' : spokenPaise(due)} owed on cards' : 'nothing owed on cards',
           ),
           false,
         );

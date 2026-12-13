@@ -1,5 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:trace_money/core/home.dart';
+import 'package:trace_money/shared/skeleton.dart';
+
+import 'package:trace_money/features/home/account_card.dart';
 import 'package:trace_money/features/home/home_screen.dart';
 import 'package:trace_money/features/home/home_hero.dart';
 import 'package:trace_money/theme/tokens.dart';
@@ -7,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_native.dart';
+import 'helpers/fixtures.dart';
 import 'helpers/harness.dart';
 
 double _lum(Color c) {
@@ -19,6 +25,15 @@ double _onWhite(Color c) => 1.05 / (_lum(c) + 0.05);
 /// Dominant blue: the old palette's mistake. A card may be teal (green and
 /// blue together) but not a blue metal.
 bool _isBlue(Color c) => c.b > c.r * 1.25 && c.b > c.g * 1.25;
+
+/// Home that stays loading until [gate] completes.
+class _GatedHome extends HomeNotifier {
+  _GatedHome(this.gate);
+  final Future<HomeData> gate;
+
+  @override
+  Future<HomeData> build() => gate;
+}
 
 void main() {
   group('card palette', () {
@@ -57,6 +72,29 @@ void main() {
   });
 
   group('Home', () {
+    testWidgets('the accounts strip shows a same-height skeleton while Home loads, then the cards', (tester) async {
+      usePhone(tester, logical: const Size(360, 2800));
+      final gate = Completer<HomeData>();
+      await tester.pumpWidget(
+        harness(
+          screen: const HomeScreen(),
+          brightness: Brightness.light,
+          native: FakeNative(),
+          extra: [homeProvider.overrideWith(() => _GatedHome(gate.future))],
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      final strip = find.byWidgetPredicate((w) => w is SkeletonRegion && w.label == 'Loading your accounts');
+      expect(strip, findsOneWidget);
+      expect(find.byType(AccountCard), findsNothing);
+      final skeletonBox = find.descendant(of: strip, matching: find.byType(SkeletonBox));
+      final height = tester.getSize(skeletonBox).height;
+      gate.complete(HomeData.fromJson(homeJson()));
+      await tester.pumpAndSettle();
+      expect(strip, findsNothing);
+      expect(tester.getSize(find.byType(AccountCard).first).height, height);
+    });
+
     for (final b in Brightness.values) {
       for (final scale in [1.0, 2.0]) {
         testWidgets('hero and review card fit, with no plan tiles in ${b.name} at ${scale}x text', (tester) async {
@@ -71,8 +109,14 @@ void main() {
           expect(find.descendant(of: hero, matching: find.text('Plan your month')), findsOneWidget);
           expect(find.text('Needs you'), findsOneWidget);
           expect(find.text('5 payments to review'), findsOneWidget);
-          // Calm Home: the strip, the spending card and the capture row are gone.
-          expect(find.text('Accounts'), findsNothing);
+          // Calm Home keeps the swipeable accounts strip under the hero; the spending card and capture row are gone.
+          expect(find.descendant(of: find.byType(HomeScreen), matching: find.text('Accounts')), findsOneWidget);
+          expect(find.byType(AccountCard), findsWidgets);
+          expect(tester.getTopLeft(find.byType(AccountCard).first).dy, greaterThan(tester.getBottomLeft(hero).dy - 1));
+          expect(
+            tester.getTopLeft(find.text('Needs you')).dy,
+            greaterThan(tester.getTopLeft(find.byType(AccountCard).first).dy),
+          );
           expect(find.text('Spending'), findsNothing);
           expect(find.text('Capture'), findsNothing);
           // The Plan tiles and the weekly review door moved to the Plan tab (ADR 0037).

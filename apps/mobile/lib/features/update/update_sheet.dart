@@ -5,7 +5,9 @@ import '../../core/update.dart';
 import '../../core/update_models.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/states.dart';
+import '../../shared/widgets/tiles.dart';
 import '../../theme/tokens.dart';
 
 Future<void> showUpdateSheet(BuildContext context) =>

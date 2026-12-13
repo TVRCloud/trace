@@ -12,7 +12,8 @@ import '../../core/home.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/time_labels.dart';
 import '../../theme/tokens.dart';
 import 'settings_screen.dart' show bankAppsCountProvider, senderCountProvider;
 

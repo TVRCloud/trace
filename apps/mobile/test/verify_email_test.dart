@@ -20,7 +20,7 @@ import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/features/auth/auth_screen.dart';
 import 'package:trace_money/features/settings/settings_screen.dart';
 import 'package:trace_money/features/settings/verify_email_row.dart';
-import 'package:trace_money/shared/widgets.dart';
+import 'package:trace_money/shared/widgets/rows.dart';
 import 'package:trace_money/theme/app_theme.dart';
 
 import 'helpers/fake_native.dart';

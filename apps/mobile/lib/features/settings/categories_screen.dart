@@ -16,11 +16,15 @@ import '../../shared/premium.dart';
 import '../../shared/sheets.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/pills.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/states.dart';
+import '../../shared/widgets/tiles.dart';
 import '../../theme/tokens.dart';
 import '../accounts/account_style.dart' show accountSwatches;
-import '../plan/plan_setup_sheet.dart' show BucketPicker;
-import '../activity/txn_sheet_parts.dart' show SheetPrimaryButton, SubmitPhase, doneHold;
+import '../plan/plan_setup_widgets.dart' show BucketPicker;
+import '../activity/txn_submit_button.dart';
 
 /// Settings > Categories: the categories transactions are filed under (spending and income), add one, rename it,
 /// change its icon and colour, archive it and bring it back. There is no delete: transactions keep pointing at a

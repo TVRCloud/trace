@@ -5,7 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../theme/tokens.dart';
 import 'error_text.dart';
-import 'widgets.dart';
+import 'widgets/messages.dart';
+import 'widgets/states.dart';
 
 /// One data region of a screen, in every state (`docs/guidelines/states.md`, Loading, Errors, Slow network):
 ///

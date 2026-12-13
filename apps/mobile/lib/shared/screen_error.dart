@@ -3,7 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../core/telemetry/reporter.dart';
 import '../theme/tokens.dart';
-import 'widgets.dart';
+import 'widgets/states.dart';
+import 'widgets/tiles.dart';
 
 /// Makes a widget that throws while it builds show [ScreenError] instead of Flutter's red (debug) or grey (release)
 /// box. Called once from `main`. The error itself is reported by the error handler `initTelemetry` installs (it runs

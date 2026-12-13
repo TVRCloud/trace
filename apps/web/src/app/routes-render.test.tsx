@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
+import { RouterProvider, createMemoryHistory, createRouter, isRedirect } from "@tanstack/react-router";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -36,6 +36,7 @@ const PAGES: [string, string, boolean][] = [
   ["/overview", "Home · Trace", true],
   ["/transactions", "Transactions · Trace", true],
   ["/accounts", "Accounts · Trace", true],
+  ["/accounts/cards", "Credit cards · Trace", true],
   ["/categories", "Categories · Trace", true],
   ["/plan", "Plan · Trace", true],
   ["/weekly-review", "Weekly recap · Trace", true],
@@ -58,5 +59,24 @@ describe("route smoke", () => {
     expect(errors).toEqual([]);
     expect(html).toContain(`<title>${title}</title>`);
     if (hasHeading) expect(html).toMatch(/<h1[^>]*>/);
+  });
+
+  // Old addresses end on the page that took over (wave 2.7): each redirect route throws a redirect to it.
+  it.each([
+    ["/budgets", "/plan"],
+    ["/plan/budgets", "/plan"],
+    ["/credit-cards", "/accounts/cards"],
+    ["/plan/credit-cards", "/accounts/cards"],
+  ])("%s redirects to %s", async (path, target) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() }, history: createMemoryHistory({ initialEntries: [path] }) });
+    const route = router.matchRoutes(path).at(-1)?.routeId;
+    const beforeLoad = router.routesById[route as keyof typeof router.routesById].options.beforeLoad as () => void;
+    let thrown: unknown;
+    try {
+      beforeLoad();
+    } catch (e) {
+      thrown = e;
+    }
+    expect(isRedirect(thrown) && thrown.options.to).toBe(target);
   });
 });

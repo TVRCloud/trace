@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trace_money/core/api/models.dart' show Settings;
 import 'package:trace_money/core/currencies.dart';
-import 'package:trace_money/shared/widgets.dart' show RoundIconButton;
+import 'package:trace_money/shared/widgets/rows.dart';
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/overview_api.dart';
 import 'package:trace_money/core/api/weekly_review_api.dart';

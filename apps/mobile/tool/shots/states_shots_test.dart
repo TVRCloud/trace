@@ -20,7 +20,7 @@ import 'package:trace_money/features/weekly_review/weekly_review_screen.dart';
 import 'package:trace_money/shared/async_view.dart';
 import 'package:trace_money/shared/screen_error.dart';
 import 'package:trace_money/shared/skeleton.dart';
-import 'package:trace_money/shared/widgets.dart';
+import 'package:trace_money/shared/widgets/states.dart';
 import 'package:trace_money/theme/tokens.dart';
 
 import '../../test/helpers/fake_native.dart';

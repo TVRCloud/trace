@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/credit_cards.dart';
-import '../../shared/widgets.dart' show PillTone;
+import '../../shared/widgets/pills.dart';
 import '../../theme/tokens.dart';
 
 /// "5th", "22nd": for "Due on the 5th".

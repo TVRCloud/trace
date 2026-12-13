@@ -3,7 +3,7 @@ import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/features/activity/activity_screen.dart';
 import 'package:trace_money/features/activity/add_transaction_sheet.dart';
 import 'package:trace_money/features/activity/filter_sheet.dart';
-import 'package:trace_money/shared/widgets.dart';
+import 'package:trace_money/shared/widgets/time_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

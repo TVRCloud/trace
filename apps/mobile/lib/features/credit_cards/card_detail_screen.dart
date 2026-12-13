@@ -12,7 +12,9 @@ import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/pills.dart';
+import '../../shared/widgets/states.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../accounts/account_sheet.dart';
@@ -61,7 +63,7 @@ class CardDetailScreen extends ConsumerWidget {
               title: 'Card not found',
               message: 'It may have been archived or removed.',
               action: OutlinedButton(
-                onPressed: () => context.canPop() ? context.pop() : context.go('/plan/credit-cards'),
+                onPressed: () => context.canPop() ? context.pop() : context.go('/accounts/cards'),
                 child: const Text('Back to cards'),
               ),
             )

@@ -11,7 +11,7 @@ import '../core/home.dart';
 import '../core/offline/connectivity.dart';
 import '../core/offline/pending_writes.dart';
 import '../core/prefs.dart';
-import '../features/activity/add_transaction_sheet.dart';
+import '../features/activity/add_transaction_flow.dart';
 import '../theme/tokens.dart';
 import 'haptics.dart';
 import 'liquid_glass.dart';

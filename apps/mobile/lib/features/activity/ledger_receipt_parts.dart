@@ -7,7 +7,7 @@ import '../../core/money.dart';
 import '../../core/receipt_text.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart' show displayMoney;
-import '../../shared/widgets.dart';
+import '../../shared/widgets/tiles.dart';
 import '../../theme/tokens.dart';
 
 /// The pieces of the transaction detail (direction B, the grouped list): a small centred hero, then one inset group

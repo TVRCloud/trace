@@ -6,7 +6,7 @@ import '../../core/native/capture_native.dart';
 import '../../core/prefs.dart';
 import '../../core/providers.dart';
 import '../../shared/sheets.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
 import '../settings/settings_screen.dart' show bankAppsCountProvider;
 

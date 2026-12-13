@@ -8,7 +8,7 @@ import '../../core/accounts_trend.dart';
 import '../../core/money.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/pills.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 

@@ -144,18 +144,20 @@ MoneyPlan _plan() {
 }
 
 Object? _withMonth(Object? v, String from, String to) => switch (v) {
-  final Map m => {for (final e in m.entries) e.key: _withMonth(e.value, from, to)},
-  final List l => [for (final e in l) _withMonth(e, from, to)],
+  final Map m => <String, dynamic>{for (final e in m.entries) e.key as String: _withMonth(e.value, from, to)},
+  final List l => <dynamic>[for (final e in l) _withMonth(e, from, to)],
   final String s => s.replaceAll(from, to),
   _ => v,
 };
 
-List<Override> _data() {
+/// [withPlan] loads the plan for the Plan scene; the other scenes keep the plan failing, as their pictures always
+/// showed it.
+List<Override> _data({bool withPlan = false}) {
   final spend = SpendTrend.fromOverview(Overview.fromJson(_overview()));
   return [
     zonedNowProvider.overrideWith((ref) => _now),
     spendTrendProvider.overrideWith((ref) async => spend),
-    planProvider.overrideWith((ref, month) async => _plan()),
+    planProvider.overrideWith((ref, month) async => withPlan ? _plan() : throw StateError('no plan in this scene')),
     managedAccountsProvider.overrideWith((ref) async => [...accountsFixture, cards.card()]),
     budgetsProvider.overrideWith(
       (ref, month) async => [
@@ -236,7 +238,7 @@ void main() {
               'accounts': accountsApiJson()['accounts'],
               'categories': categoriesJson()['categories'],
             }),
-            extra: _data(),
+            extra: _data(withPlan: scene == 'plan'),
           ),
         );
         for (var i = 0; i < 4; i++) {

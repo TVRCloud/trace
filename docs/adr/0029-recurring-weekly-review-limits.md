@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-09
+- Amended 2026-12-13 (ADR 0037, wave 2.7): the daily limit is "My own daily amount" inside Plan setup and shows only through Left to spend (Home and Plan; Home's no-plan hero keeps a "Today: ₹X left of ₹Y" line); the weekly limit is set and shown only on the Weekly recap. API fields (`daily_limit`, `weekly_limit`, `limits` in `/api/overview`) are unchanged so older app builds keep working.
 
 ## Context
 

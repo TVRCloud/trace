@@ -6,7 +6,9 @@ import '../../core/native/capture_native.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/states.dart';
 import '../../theme/tokens.dart';
 
 final installedAppsProvider = FutureProvider.autoDispose<List<InstalledApp>>((ref) => ref.watch(captureNativeProvider).listInstalledApps());

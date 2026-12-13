@@ -9,7 +9,8 @@ import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
 import 'account_style.dart';
 

@@ -10,7 +10,7 @@ import '../core/providers.dart';
 import '../theme/tokens.dart';
 import 'haptics.dart';
 import 'sheets.dart';
-import 'widgets.dart';
+import 'widgets/rows.dart';
 
 /// Result of [showAccountPicker]; [id] null means "All accounts".
 class AccountChoice {

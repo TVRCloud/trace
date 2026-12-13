@@ -2,6 +2,7 @@
 
 - Status: Accepted (2026-12-11, v1 picks: Left to spend on once income or budgets exist, split opt-in; needs budgets held back; daily limit card merged into Left to spend, a manual limit wins; month start day and Trends in v2)
 - Date: 2026-12-11
+- Amended 2026-12-13 (ADR 0037, wave 2.7): one budgets list (Plan's budgets grouped by bucket and the Budgets screen are the same list; `/plan/budgets` stays the editing place and other doors redirect to it); credit cards live inside Accounts (`/accounts/cards`, old `/plan/credit-cards` paths redirect); the daily limit card is fully merged into Left to spend.
 
 ## Context
 

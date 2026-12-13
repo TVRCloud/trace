@@ -8,7 +8,7 @@ import 'package:trace_money/features/accounts/accounts_screen.dart';
 import 'package:trace_money/features/budgets/budgets_screen.dart';
 import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/shared/app_shell.dart' show backClock;
-import 'package:trace_money/shared/widgets.dart';
+import 'package:trace_money/shared/widgets/rows.dart';
 import 'package:trace_money/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

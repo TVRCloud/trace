@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../shared/widgets.dart';
+import '../shared/widgets/pills.dart';
 import 'native/capture_native.dart';
 
 /// Outcome chip for a capture-log row. Local status wins until the server

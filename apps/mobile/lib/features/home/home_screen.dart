@@ -12,13 +12,19 @@ import '../../shared/error_text.dart';
 import '../../shared/haptics.dart';
 import '../../shared/large_title_scaffold.dart';
 import '../../shared/motion.dart';
-import '../../shared/widgets.dart';
+import '../../shared/skeleton.dart';
+import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart';
+import '../../shared/widgets/states.dart';
+import '../../shared/widgets/time_labels.dart';
 import '../../shared/window_class.dart';
 import '../../theme/tokens.dart';
 import '../activity/ledger_detail_sheet.dart';
 import '../activity/ledger_row.dart';
 import '../plan/breakdown_sheet.dart';
 import '../update/updated_toast.dart';
+import 'account_card.dart';
 import 'home_hero.dart';
 import 'month_sheet.dart';
 import 'needs_you.dart';
@@ -75,6 +81,18 @@ class HomeScreen extends ConsumerWidget {
       AsyncError(:final error) => retry(errorText(error, fallback: "Couldn't load your numbers."), warn: true),
       _ => const Skeleton(height: 200, radius: AppRadii.xl),
     };
+
+    // The swipeable account cards under the hero: hidden until Home has data and when there are no accounts.
+    final strip = <Widget>[
+      if (home.value?.summary.accounts case final list? when list.isNotEmpty) ...[
+        SectionHeader('Accounts', actionLabel: 'See all', onAction: () => context.go('/accounts')),
+        _AccountTiles(accounts: list, hidden: hidden),
+      ] else if (home.isLoading && !home.hasValue) ...[
+        // Same height as the loaded strip, so nothing jumps when the cards arrive.
+        const SectionHeader('Accounts'),
+        const _AccountTilesSkeleton(),
+      ],
+    ];
 
     final needs = home.hasValue ? const Entrance(index: 1, child: NeedsYou()) : null;
 
@@ -151,7 +169,7 @@ class HomeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [hero, ?needs]),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [hero, ...strip, ?needs]),
               ),
               const SizedBox(width: AppSpace.l),
               Expanded(
@@ -159,10 +177,61 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           )
-        else ...[hero, ?needs, ...recent],
+        else ...[hero, ...strip, ?needs, ...recent],
       ],
     );
   }
+}
+
+/// Horizontal strip of wallet-style account cards; a tap opens that account's transactions.
+class _AccountTiles extends ConsumerWidget {
+  const _AccountTiles({required this.accounts, required this.hidden});
+  final List<Account> accounts;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SizedBox(
+      height: AccountCard.heightOf(context) + 12,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        padding: const EdgeInsets.only(bottom: 12),
+        itemCount: accounts.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpace.m),
+        itemBuilder: (_, i) => Entrance(
+          index: i + 3,
+          child: AccountCard(
+            account: accounts[i],
+            hidden: hidden,
+            onTap: () {
+              Haptics.select();
+              ref.read(activityTabProvider.notifier).set(ActivityTab.all);
+              ref.read(activityFeedProvider.notifier).setFilter(ActivityFilter(accountId: accounts[i].id));
+              context.go('/activity');
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The account strip's loading placeholder: one card shape in the strip's own height.
+class _AccountTilesSkeleton extends StatelessWidget {
+  const _AccountTilesSkeleton();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: AccountCard.heightOf(context) + 12,
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: SkeletonRegion(
+        label: 'Loading your accounts',
+        child: SkeletonBox(width: AccountCard.width, height: AccountCard.heightOf(context), radius: AppRadii.xl),
+      ),
+    ),
+  );
 }
 
 /// The line over Home's saved numbers when a refresh failed, by cause: [offline] (the last request could not reach the

@@ -599,6 +599,18 @@ void main() {
       expect(fake.calls.single, 'create:Axis:credit_card');
     });
 
+    testWidgets('a Credit cards row under What you owe shows the owed total once there is a card', (tester) async {
+      usePhone(tester, logical: const Size(360, 2200));
+      await tester.pumpWidget(screen(FakeAccounts([bank])));
+      await tester.pumpAndSettle();
+      expect(find.text('Credit cards'), findsNothing, reason: 'no card, no row');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(screen(FakeAccounts([bank, card])));
+      await tester.pumpAndSettle();
+      expect(find.text('Credit cards'), findsOneWidget);
+      expect(find.textContaining('₹4,200.00 owed'), findsOneWidget);
+    });
+
     testWidgets('Change the order saves the new order', (tester) async {
       usePhone(tester, logical: const Size(360, 2200));
       final fake = FakeAccounts([bank, card]);
