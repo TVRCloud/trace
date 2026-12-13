@@ -69,17 +69,20 @@ Future<void> showAppMenu(BuildContext context, {required List<AppMenuEntry> item
     rect = box.localToGlobal(Offset.zero) & box.size;
   }
   Haptics.select();
-  return navigator.push<void>(
-    _AppMenuRoute(
+  return navigator
+      .push<AppMenuItem>(
+        _AppMenuRoute(
       items: items,
       anchor: rect,
       label: semanticLabel ?? 'Menu',
-      themes: InheritedTheme.capture(from: context, to: navigator.context),
-    ),
-  );
+          themes: InheritedTheme.capture(from: context, to: navigator.context),
+        ),
+      )
+      // The chosen item runs once the menu route has popped, so a pop inside its `onTap` cannot hit the menu route.
+      .then((chosen) => chosen?.onTap?.call());
 }
 
-class _AppMenuRoute extends PopupRoute<void> {
+class _AppMenuRoute extends PopupRoute<AppMenuItem> {
   _AppMenuRoute({required this.items, required this.anchor, required this.label, required this.themes});
   final List<AppMenuEntry> items;
   final Rect anchor;
@@ -102,7 +105,7 @@ class _AppMenuRoute extends PopupRoute<void> {
     final padding = MediaQuery.paddingOf(context);
     return CustomSingleChildLayout(
       delegate: _MenuLayout(anchor: anchor, padding: padding, size: MediaQuery.sizeOf(context)),
-      child: themes.wrap(AppMenu(items: items, label: label, onClose: () => Navigator.of(context).pop())),
+      child: themes.wrap(AppMenu(items: items, label: label, onClose: () => Navigator.of(context).pop(), onChosen: (item) => Navigator.of(context).pop(item))),
     );
   }
 
@@ -156,10 +159,13 @@ class _MenuLayout extends SingleChildLayoutDelegate {
 
 /// The menu surface and its rows. Public so a test or a style guide can draw it without a route.
 class AppMenu extends StatelessWidget {
-  const AppMenu({super.key, required this.items, this.label = 'Menu', this.onClose});
+  const AppMenu({super.key, required this.items, this.label = 'Menu', this.onClose, this.onChosen});
   final List<AppMenuEntry> items;
   final String label;
   final VoidCallback? onClose;
+
+  /// Pops the menu with the chosen item; its `onTap` is run by [showAppMenu] after the pop. Without it, [onClose] then `onTap`.
+  final ValueChanged<AppMenuItem>? onChosen;
 
   static const double minWidth = 220;
   static const double maxWidth = 300;
@@ -180,8 +186,12 @@ class AppMenu extends StatelessWidget {
             item: item,
             autofocus: i == firstEnabled,
             onSelected: () {
-              onClose?.call();
-              item.onTap?.call();
+              if (onChosen != null) {
+                onChosen!(item);
+              } else {
+                onClose?.call();
+                item.onTap?.call();
+              }
             },
           ),
           final AppMenuNote note => _NoteRow(key: note.key, text: note.text),

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/idempotency.dart';
+import 'package:trace_money/core/api/notifications_api.dart';
 import 'package:trace_money/core/api/review_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -82,6 +83,13 @@ class FakeAdapter implements HttpClientAdapter {
 );
 
 void main() {
+  test('baseHeaders skips unknown and 0 (models default a missing updatedAt to 0)', () {
+    expect(ReviewApi.baseHeaders(0), isNull);
+    expect(ReviewApi.baseHeaders(-1), isNull);
+    expect(ReviewApi.baseHeaders(null), isNull);
+    expect(ReviewApi.baseHeaders(1700), {'X-Base-Updated-At': '1700'});
+  });
+
   late FakeAdapter adapter;
   late ReviewApi api;
   var n = 0;
@@ -100,6 +108,24 @@ void main() {
       idempotencyKeys: () => 'key-${++n}',
     );
   }
+
+  group('notification settings base', () {
+    Object settingsBody() => {'enabled': {'bill_due': false}, 'updatedAt': 0};
+
+    test('a base of 0 (the default row) is sent as X-Base-Updated-At: 0', () async {
+      api = make((o) => ok(settingsBody()));
+      await NotificationsApi(api).updateSettings({'bill_due': false}, baseUpdatedAt: 0);
+      expect(adapter.requests.single.options.headers['X-Base-Updated-At'], '0');
+    });
+
+    test('a real base is sent as is, no base sends no header', () async {
+      api = make((o) => ok(settingsBody()));
+      await NotificationsApi(api).updateSettings({'bill_due': false}, baseUpdatedAt: 1700);
+      await NotificationsApi(api).updateSettings({'bill_due': false});
+      expect(adapter.requests[0].options.headers['X-Base-Updated-At'], '1700');
+      expect(adapter.requests[1].options.headers.containsKey('X-Base-Updated-At'), isFalse);
+    });
+  });
 
   group('app update', () {
     Map<String, Object?> latest({String? sha = 'abc'}) => {

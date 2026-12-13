@@ -265,7 +265,7 @@ class _WalletState extends ConsumerState<_Wallet> {
       staggered(
         2,
         GroupedSection(
-          header: 'Cards and loans',
+          header: 'Cards',
           children: [
             for (final a in owe)
               _AccountRow(
@@ -496,7 +496,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// One account in "Money you have" or "Cards and loans": a round token tinted by its kind, the name, what the name
+/// One account in "Money you have" or "Cards": a round token tinted by its kind, the name, what the name
 /// does not say (kind and last four), and the figure on the right. A card or loan says what its figure is ("₹262 owed",
 /// "₹12,190 in credit", "Nothing owed"); a bank account below zero shows its minus in the expense colour with a small
 /// "Below zero". At large text the figure drops under the subtitle. Tap edits it, long press archives it.

@@ -12,8 +12,10 @@ import type { D1Database, D1PreparedStatement } from "@cloudflare/workers-types"
 export const LIMITS = { bills: 60, budgets: 60, review: 40, recap: 40 } as const;
 
 /**
- * Budgets are looked at only for people whose transactions changed in the last BUDGET_ACTIVE_MS: a budget crosses its
- * line only when spending moves, so an idle person costs one index probe instead of ten budgets and their totals.
+ * Budgets are looked at only for people who are active: a transaction changed in the last BUDGET_ACTIVE_MS, or a
+ * budget of theirs was created or edited then (a lower limit, a new alert percent, rollover switched on). A budget
+ * crosses its line only when spending or its own terms move, so an idle person costs two index probes instead of ten
+ * budgets and their totals.
  * Twelve runs wide, so a few failed runs lose nothing; the dedupe keys keep a repeat from making a second row.
  */
 export const BUDGET_ACTIVE_MS = 6 * 60 * 60 * 1000;
@@ -21,7 +23,8 @@ export const BUDGET_ACTIVE_MS = 6 * 60 * 60 * 1000;
 /** Reviews counted per person stop here: "99+" is enough for a digest and bounds the rows read. */
 const REVIEW_COUNT_CAP = 100;
 
-export type BillCandidate = { seriesId: string; userId: string; dueDate: string; amount: number; name: string; whenDue: "t-1" | "t0" };
+/** `payee`, `note`, `category` and `account` are the raw candidates for the title: free text is cleaned by the caller (safeBillName). */
+export type BillCandidate = { seriesId: string; userId: string; dueDate: string; amount: number; payee: string | null; note: string | null; category: string | null; account: string | null; whenDue: "t-1" | "t0" };
 export type BudgetCandidate = {
   budgetId: string;
   userId: string;
@@ -68,7 +71,7 @@ export function candidateStatements(
           `${zoneRows("tz, today, tomorrow")}
            select r.id as seriesId, r.user_id as userId, r.next_due as dueDate, r.amount as amount,
                   case when r.next_due = z.today then 't0' else 't-1' end as whenDue,
-                  coalesce(nullif(trim(r.payee), ''), nullif(trim(r.note), ''), c.name, ta.name, 'A bill') as name
+                  r.payee as payee, r.note as note, c.name as category, ta.name as account
              from recurring_series r
              join user_settings s on s.user_id = r.user_id
              join z on z.tz = s.timezone
@@ -104,13 +107,15 @@ export function candidateStatements(
                       ${spentIn("b.month")} as spent,
                       coalesce(ns.budget_near, 1) as nearOn, coalesce(ns.budget_over, 1) as overOn
                  from z
-                 join user_settings s on s.timezone = z.tz and exists (select 1 from transactions t where t.user_id = s.user_id and t.updated_at > ?3)
+                 join user_settings s on s.timezone = z.tz
+                  and (exists (select 1 from transactions t where t.user_id = s.user_id and t.updated_at > ?3)
+                    or exists (select 1 from budgets e where e.user_id = s.user_id and e.updated_at > ?3))
                  join budgets b on b.user_id = s.user_id and b.month = z.month and b.deleted_at is null and b.active = 1
                  left join budgets p on b.rollover = 1 and p.user_id = b.user_id and p.category_id = b.category_id and p.month = z.prev and p.deleted_at is null
                  left join notification_settings ns on ns.user_id = b.user_id) k
              join categories c on c.id = k.categoryId and c.deleted_at is null
-            where k.spent * 100 >= k.alertPercent * k."limit" and (k.nearOn = 1 or k.overOn = 1)
-              and hasOver = 0 and (k.spent > k."limit" or hasNear = 0)
+            where (k.spent > k."limit" and k.overOn = 1 and hasOver = 0)
+               or (k.spent <= k."limit" and k."limit" > 0 and k.nearOn = 1 and hasNear = 0 and k.spent * 100 >= k.alertPercent * k."limit")
             order by k.userId, k.budgetId
             limit ?2`,
         )

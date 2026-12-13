@@ -181,7 +181,7 @@ class ReviewApi {
   /// with the row as it is now when it changed on another device in between.
   static const baseHeader = 'X-Base-Updated-At';
 
-  /// [baseHeader] for an edit made from [updatedAt], or null when it is not known (0).
+  /// [baseHeader] for an edit made from [updatedAt], or null when it is not known (0: models default a missing `updatedAt` to 0, so it is not sent).
   static Map<String, String>? baseHeaders(int? updatedAt) =>
       updatedAt == null || updatedAt <= 0 ? null : {baseHeader: '$updatedAt'};
 

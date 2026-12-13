@@ -503,7 +503,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Money you have'), findsOneWidget);
-      expect(find.text('Cards and loans'), findsOneWidget);
+      expect(find.text('Cards'), findsOneWidget);
       expect(find.text('What you own'), findsNothing);
       expect(find.text('What you owe'), findsNothing);
       expect(
@@ -611,10 +611,10 @@ void main() {
         await tester.pumpWidget(screen(FakeAccounts(list)));
         await tester.pumpAndSettle();
         final own = tester.getRect(find.text('Money you have')).top;
-        final cards = tester.getRect(find.text('Cards and loans')).top;
+        final cards = tester.getRect(find.text('Cards')).top;
         final sbi = tester.getRect(find.text('SBI Savings').first).top;
         expect(sbi, greaterThan(own));
-        expect(sbi, lessThan(cards), reason: 'the overdrawn bank is not moved under Cards and loans');
+        expect(sbi, lessThan(cards), reason: 'the overdrawn bank is not moved under Cards');
         expect(find.text('\u2212₹919.00'), findsNWidgets(2), reason: 'the row and the card in front');
         expect(find.text('Below zero'), findsOneWidget);
         expect(find.text('Bank account · 6390'), findsOneWidget, reason: 'SBI is in the name: not repeated');
@@ -704,7 +704,7 @@ void main() {
       expect(fake.calls.single, 'create:Axis:credit_card');
     });
 
-    testWidgets('a Credit cards row under Cards and loans shows the owed total once there is a card', (tester) async {
+    testWidgets('a Credit cards row under Cards shows the owed total once there is a card', (tester) async {
       usePhone(tester, logical: const Size(360, 2200));
       await tester.pumpWidget(screen(FakeAccounts([bank])));
       await tester.pumpAndSettle();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutMenu, menuReason } from "./action-menu";
+import { layoutMenu, menuReason, selectItem } from "./action-menu";
 
 describe("layoutMenu", () => {
   it("sets the first destructive item apart under a separator", () => {
@@ -21,5 +21,18 @@ describe("menuReason", () => {
     expect(menuReason({ disabled: false, reason: "You're offline." })).toBeNull();
     expect(menuReason({ disabled: true, reason: null })).toBeNull();
     expect(menuReason({})).toBeNull();
+  });
+});
+
+describe("selectItem", () => {
+  it("runs an enabled item", () => {
+    let ran = 0, prevented = 0;
+    selectItem({ onSelect: () => ran++ }, { preventDefault: () => prevented++ });
+    expect([ran, prevented]).toEqual([1, 0]);
+  });
+  it("ignores a disabled item and keeps the menu open", () => {
+    let ran = 0, prevented = 0;
+    selectItem({ disabled: true, onSelect: () => ran++ }, { preventDefault: () => prevented++ });
+    expect([ran, prevented]).toEqual([0, 1]);
   });
 });

@@ -5,7 +5,7 @@ import { AccountRow } from "./account-row";
 import type { RowActions } from "./account-row-menu";
 
 /**
- * A titled group of accounts ("Money you have", "Cards and loans") with its total
+ * A titled group of accounts ("Money you have", "Cards") with its total
  * and an add row at the foot, as in the old app. Rows can be dragged into a
  * new order; `onReorder` gets this group's ids in their new order.
  */

@@ -45,16 +45,21 @@ String accountSubtitle(Account a) {
 }
 
 /// The grey line of an Accounts row: only what the name does not already say. The kind and the last four
-/// ("Bank account · 6390"); the bank's short name goes first only when the name lacks it (case-insensitive). The web's
+/// ("Bank account · 6390"); the bank's short name goes first only when the name lacks it (whole word, case-insensitive). The web's
 /// `accountListSubtitle`; `packages/shared/src/account-subtitle-golden.json` pins both.
 String accountListSubtitle(Account a) {
   final last = a.lastFour;
   final bank = accountInstitution(a)?.short;
-  final showBank = bank != null && !a.name.toLowerCase().contains(bank.toLowerCase());
+  final showBank = bank != null && !_hasWholeWord(a.name, bank);
   return [if (showBank) bank, accountTypeLabel(a.type), ?last].join(' · ');
 }
 
-/// Whether an account sits under "Cards and loans": by type only, never by balance. A bank account below zero stays
+/// Whether [word] sits in [text] as a whole word (case-insensitive): not inside a longer run of letters or digits, so
+/// "Taxi wallet" does not say "Axis".
+bool _hasWholeWord(String text, String word) =>
+    RegExp('(?<![\\p{L}\\p{N}])${RegExp.escape(word)}(?![\\p{L}\\p{N}])', caseSensitive: false, unicode: true).hasMatch(text);
+
+/// Whether an account sits under "Cards": by type only, never by balance. A bank account below zero stays
 /// in "Money you have" (see [accountBelowZero]).
 bool accountOwes(Account a) => a.isCredit;
 

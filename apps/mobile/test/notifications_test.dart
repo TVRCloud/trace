@@ -13,6 +13,7 @@ import 'package:trace_money/core/api/overview_api.dart';
 import 'package:trace_money/core/dates.dart' show clockProvider;
 import 'package:trace_money/core/home.dart';
 import 'package:trace_money/core/notifications.dart';
+import 'package:trace_money/core/offline/connectivity.dart';
 import 'package:trace_money/core/offline/save_runner.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/features/notifications/notification_settings_screen.dart';
@@ -339,7 +340,19 @@ void main() {
       await t.tap(find.text('Rent is due tomorrow'));
       await t.pumpAndSettle();
       expect(find.text('at /plan/recurring'), findsOneWidget);
+      expect(find.text("Couldn't mark it as read"), findsOneWidget);
       expect(t.takeException(), isNull);
+    });
+
+    testWidgets('offline, a tap does not call markRead and still opens the screen', (t) async {
+      final api = FakeNotificationsApi(pages: [[notificationJson()]]);
+      await _open(t, _app(api));
+      _container(t).read(connectivityProvider.notifier).state = true;
+      api.calls.clear();
+      await t.tap(find.text('Rent is due tomorrow'));
+      await t.pumpAndSettle();
+      expect(api.calls, isNot(contains('read:n1')));
+      expect(find.text('at /plan/recurring'), findsOneWidget);
     });
 
     testWidgets('Mark all read clears every dot and the bell', (t) async {

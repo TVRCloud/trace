@@ -23,8 +23,10 @@ export const NOTIFICATION_LINKS: Record<NotificationKind, string> = {
 /** Local hour (0-23) from which each kind is made. The cron runs at :15 and :45, so "09:00" lands at 09:15. */
 export const NOTIFY_HOUR = { bill: 9, review: 20, recap: 9 } as const;
 
-/** Rows older than this are removed. */
+/** Read (or deleted) rows older than this are removed. */
 export const NOTIFICATION_KEEP_DAYS = 90;
+/** Unread rows older than this are removed. */
+export const NOTIFICATION_KEEP_UNREAD_DAYS = 180;
 export const NOTIFICATION_PAGE_SIZE = 30;
 
 /** Quiet hours as minutes after midnight, in the person's time zone. Used by push (release 2); the inbox ignores them. */
@@ -97,6 +99,19 @@ export const recapKey = (weekStart: string) => `recap:${weekStart}`;
 // ---------------------------------------------------------------- copy (plain, no blame, no amounts)
 
 export type Copy = { title: string; body: string };
+
+/**
+ * The name a bill's title may show, from free text (payee, note): digit runs of three or more (an amount, a card or
+ * account number, "1,200") and currency symbols are removed so no amount leaks into a title that may reach a lock
+ * screen. Empty when nothing is left.
+ */
+export function safeBillName(text: string | null | undefined): string {
+  return (text ?? "")
+    .replace(/\d(?:[,.]?\d){2,}/g, " ")
+    .replace(/[₹$€£¥]|\b(?:rs|inr)\b\.?/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 export function billCopy(name: string, when: BillWhen): Copy {
   return when === "t-1"

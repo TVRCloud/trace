@@ -9,6 +9,7 @@ import '../../core/api/notifications_api.dart';
 import '../../core/dates.dart' show clockProvider;
 import '../../core/money.dart';
 import '../../core/notifications.dart';
+import '../../core/offline/connectivity.dart';
 import '../../core/providers.dart' show balanceHiddenProvider;
 import '../../shared/async_view.dart';
 import '../../shared/error_text.dart';
@@ -147,8 +148,18 @@ class _List extends ConsumerWidget {
   Future<void> _open(BuildContext context, WidgetRef ref, AppNotification n) async {
     Haptics.select();
     final route = notificationRoute(n.link);
-    // Reading it is best effort: the row goes back to unread when the server refuses, and the tap still opens it.
-    unawaited(ref.read(notificationsProvider.notifier).markRead(n.id).catchError((_) {}));
+    // Reading it is best effort: the row goes back to unread and a short line says so when the server refuses; the tap
+    // still opens it. Offline there is nothing to ask, so it only opens.
+    if (!ref.read(connectivityProvider)) {
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      unawaited(
+        ref.read(notificationsProvider.notifier).markRead(n.id).catchError((_) {
+          messenger
+            ?..hideCurrentSnackBar()
+            ..showSnackBar(const SnackBar(content: Text("Couldn't mark it as read")));
+        }),
+      );
+    }
     // Home and Plan are tabs: go there (the inbox is left); the rest are pushed over the tabs.
     if (route == '/home' || route == '/plan') {
       context.go(route);

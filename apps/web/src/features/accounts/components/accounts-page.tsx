@@ -34,7 +34,7 @@ const ownTotal = (list: Account[]) => list.reduce((s, a) => s + a.balance, 0);
 
 /**
  * Accounts (old app's Accounts tab, laid out for the browser): net worth hero
- * and totals on the left, then "Money you have" (grouped by type, never by balance), "Cards and loans" and
+ * and totals on the left, then "Money you have" (grouped by type, never by balance), "Cards" and
  * archived accounts. Filter by cards or banks, drag to reorder.
  */
 export function AccountsPage() {
@@ -123,11 +123,11 @@ export function AccountsPage() {
                 ) : null}
                 {filter !== "banks" || owe.length ? (
                   <AccountSection
-                    title="Cards and loans"
+                    title="Cards"
                     totalText={`${formatMoney(cardsOwedTotal(owe), { whole: true })} owed`}
                     accounts={owe}
                     actions={controls.rowActions}
-                    addLabel="Add a card or loan"
+                    addLabel="Add a card"
                     onAdd={() => controls.add("credit_card")}
                     onReorder={controls.reorderGroup}
                     lines={lines}

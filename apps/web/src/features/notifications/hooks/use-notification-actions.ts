@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useOnline } from "@/hooks/use-online";
 import type { Notification } from "@trace/shared/notifications";
 import { markAllNotificationsRead, markNotificationRead, notificationsQuery, removeNotification, unreadQuery } from "../api/notifications-api";
 import { type Inbox, anyUnread, withAllRead, withRead, withoutRow } from "../utils/inbox-cache";
@@ -14,6 +15,7 @@ import { notificationTarget } from "../utils/notification-target";
 export function useNotificationActions() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const online = useOnline();
   const key = notificationsQuery.queryKey;
 
   const setFlag = (hasUnread: boolean) => {
@@ -56,9 +58,9 @@ export function useNotificationActions() {
     },
   });
 
-  /** Opens the row's screen at once; marking it read goes on in the background. */
+  /** Opens the row's screen at once; marking it read goes on in the background (skipped offline: it just opens). */
   function open(n: Notification) {
-    if (n.readAt === null) read.mutate(n.id);
+    if (n.readAt === null && online) read.mutate(n.id);
     void navigate({ to: notificationTarget(n.link) });
   }
 

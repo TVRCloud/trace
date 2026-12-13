@@ -38,7 +38,7 @@ export const removeNotification = (id: string) => request<void>(() => api.api.no
 export async function saveNotificationSettings(queryClient: QueryClient, input: UpdateNotificationSettingsInput): Promise<NotificationSettings> {
   const updatedAt = queryClient.getQueryData<NotificationSettings>(notificationSettingsQuery.queryKey)?.updatedAt;
   try {
-    return await request<NotificationSettings>(() => api.api.notifications.settings.$patch({ json: input }, baseOptions(updatedAt ? updatedAt : undefined)), { write: true });
+    return await request<NotificationSettings>(() => api.api.notifications.settings.$patch({ json: input }, baseOptions(updatedAt)), { write: true });
   } catch (error) {
     const latest = conflictCurrent<NotificationSettings>(error);
     if (latest) queryClient.setQueryData(notificationSettingsQuery.queryKey, latest);

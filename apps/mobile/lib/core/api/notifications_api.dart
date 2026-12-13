@@ -192,7 +192,9 @@ class NotificationsApi {
           'PATCH',
           '/api/notifications/settings',
           body: {'enabled': enabled},
-          headers: ReviewApi.baseHeaders(baseUpdatedAt),
+          // The server answers `updatedAt` 0 for the default (never saved) settings, and those are loaded from it, so 0
+          // is a real base here and is sent (it matches the default row).
+          headers: baseUpdatedAt == 0 ? {ReviewApi.baseHeader: '0'} : ReviewApi.baseHeaders(baseUpdatedAt),
         ),
       );
 }

@@ -15,6 +15,7 @@ import {
   recapKey,
   reviewCopy,
   reviewKey,
+  safeBillName,
 } from "./notifications";
 import { updateNotificationSettingsSchema } from "./notifications-schemas";
 
@@ -128,5 +129,23 @@ describe("updateNotificationSettingsSchema", () => {
     expect(updateNotificationSettingsSchema.safeParse({ enabled: { nope: true } }).success).toBe(false);
     expect(updateNotificationSettingsSchema.safeParse({ quietStart: 1440 }).success).toBe(false);
     expect(updateNotificationSettingsSchema.safeParse({ quietEnd: 1.5 }).success).toBe(false);
+  });
+});
+
+describe("safeBillName", () => {
+  it("removes digit runs of three or more and currency symbols so no amount leaks", () => {
+    expect(safeBillName("Rent 15000")).toBe("Rent");
+    expect(safeBillName("Paid ₹1,200 to Raj")).toBe("Paid to Raj");
+    expect(safeBillName("Phone Rs. 499 card 4242")).toBe("Phone card");
+    expect(safeBillName("$ 12.50 lunch")).toBe("lunch");
+  });
+  it("keeps ordinary names, short numbers and words that contain digits", () => {
+    expect(safeBillName("Gym 2")).toBe("Gym 2");
+    expect(safeBillName("Wi-Fi 5G plan")).toBe("Wi-Fi 5G plan");
+    expect(safeBillName("Rsvp club")).toBe("Rsvp club");
+  });
+  it("is empty when nothing is left", () => {
+    expect(safeBillName("  ₹ 5000  ")).toBe("");
+    expect(safeBillName(null)).toBe("");
   });
 });

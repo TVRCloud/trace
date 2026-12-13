@@ -75,7 +75,7 @@ describe("a run with a crowd", () => {
     }
     const steady = { queries: m.queries, rowsRead: m.rowsRead };
     console.log("scale", JSON.stringify({ people: USERS, firstRun: { ...first, ...firstStats, cpuMs: (cpu.user + cpu.system) / 1000 }, runsToCatchUp: runs, created, steady }));
-    expect(steady.queries).toBe(2 + 0); // zones, then one batch of reads that finds nothing new
+    expect(steady.queries).toBe(6); // zones, four reads that find nothing new, one prune window
     expect(steady.rowsRead).toBeLessThan(USERS * 40);
   });
 
@@ -101,7 +101,7 @@ describe("a run with a crowd", () => {
       },
     });
     await createNotifications(recording, NOW);
-    const reads = seen.filter((q) => /^\s*(with|select)\b/i.test(q.sql));
+    const reads = seen.filter((q) => /^\s*(with|select)\b/i.test(q.sql) && !/\bdelete from\b/i.test(q.sql));
     expect(reads.length).toBeGreaterThanOrEqual(4);
     const BIG = /\b(SCAN|SEARCH)\b.*?\b(recurring_series|budgets|transactions|captures|notifications|category_month_totals|categories|accounts)\b(?! USING)/;
     for (const q of reads) {

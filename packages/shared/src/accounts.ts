@@ -142,11 +142,17 @@ export function accountSubtitle(account: Pick<Account, "type" | "card" | "matchD
   return digits ? `${label} ending ${digits}` : label;
 }
 
+/** Whether `word` is in `text` as a whole word, ignoring case: neighbours must not be letters or digits ("Axis" is not in "Taxi wallet"). */
+function nameHasWord(text: string, word: string): boolean {
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "i").test(text);
+}
+
 /** The grey line of an Accounts row: kind and last four ("Bank account · 6390"), the bank's short name first only when the name lacks it. Pinned by account-subtitle-golden.json (shared with Android). */
 export function accountListSubtitle(account: Pick<Account, "type" | "name" | "card" | "matchDigits"> & { institution?: string | null }): string {
   const digits = account.card?.lastFour ?? account.matchDigits[0];
   const bank = institutionById(account.institution)?.short ?? null;
-  const showBank = bank !== null && !account.name.toLowerCase().includes(bank.toLowerCase());
+  const showBank = bank !== null && !nameHasWord(account.name, bank);
   return [...(showBank ? [bank] : []), ACCOUNT_TYPE_LABELS[account.type], ...(digits ? [digits] : [])].join(" · ");
 }
 

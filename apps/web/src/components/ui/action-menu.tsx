@@ -1,7 +1,7 @@
 import { Ellipsis, type LucideIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Button } from "@/components/ui/button";
-import { layoutMenu, menuReason } from "@/utils/action-menu";
+import { layoutMenu, menuReason, selectItem } from "@/utils/action-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 /** A menu action. `destructive` draws it in the expense colour under a separator; a disabled one says why in `reason`. */
@@ -29,10 +29,11 @@ function Row({ item }: { item: ActionMenuItem }) {
     <>
       <DropdownMenuItem
         variant={item.destructive ? "destructive" : "default"}
-        disabled={item.disabled}
+        aria-disabled={item.disabled || undefined}
+        className={item.disabled ? "opacity-50" : undefined}
         aria-describedby={why ? reasonId : undefined}
         data-testid={item.testId}
-        onSelect={item.onSelect}
+        onSelect={(e) => selectItem(item, e)}
       >
         <Icon /> {item.label}
       </DropdownMenuItem>

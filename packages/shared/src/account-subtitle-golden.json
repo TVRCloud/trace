@@ -7,6 +7,8 @@
     { "name": "no digits, no bank", "account": { "type": "cash", "name": "Wallet cash", "institution": null }, "expected": "Cash" },
     { "name": "bank but no digits", "account": { "type": "savings", "name": "Salary", "institution": "sbi" }, "expected": "SBI · Savings" },
     { "name": "unknown institution id reads as none", "account": { "type": "bank", "name": "Main", "institution": "nope", "matchDigits": ["77"] }, "expected": "Bank account · 77" },
-    { "name": "bank short name inside a longer word counts as in the name", "account": { "type": "bank", "name": "SBI Savings", "institution": "sbi", "matchDigits": ["1234"] }, "expected": "Bank account · 1234" }
+    { "name": "bank short name as a whole word counts as in the name", "account": { "type": "bank", "name": "SBI Savings", "institution": "sbi", "matchDigits": ["1234"] }, "expected": "Bank account · 1234" },
+    { "name": "bank short name only inside another word is not in the name", "account": { "type": "bank", "name": "Taxi wallet", "institution": "axis", "matchDigits": ["5555"] }, "expected": "Axis · Bank account · 5555" },
+    { "name": "bank short name between punctuation is in the name", "account": { "type": "bank", "name": "My-sbi/savings", "institution": "sbi", "matchDigits": ["12"] }, "expected": "Bank account · 12" }
   ]
 }
