@@ -6,7 +6,12 @@
 // The iteration count is stored with each hash, so raising ITERATIONS later
 // keeps old hashes verifiable.
 
-/** Highest count that stays within the free-plan CPU budget. Measure on deploy before raising. */
+/**
+ * Highest count that stays within the free-plan CPU budget. OWASP asks for 600,000 (PBKDF2-SHA256), which is about
+ * 48 ms of CPU here (measured: 60k is about 4.8 ms, 120k about 8.3 ms, 210k about 14.5 ms on a laptop) against a
+ * 10 ms request that already spends most of it on Better Auth and D1, so 60k stays (ADR 0009 amendment). Raising
+ * this number is enough: sign-in rehashes older hashes (`needsRehash`).
+ */
 export const ITERATIONS = 60_000;
 
 const ALGORITHM = "pbkdf2_sha256";
@@ -64,4 +69,11 @@ export async function verifyPassword({
   const expected = fromBase64(hashText);
   const actual = await derive(password, fromBase64(saltText), iterations);
   return constantTimeEqual(actual, expected);
+}
+
+/** True when a stored hash uses fewer iterations than now (or is not ours): rehash it after a successful sign-in. */
+export function needsRehash(hash: string, iterations = ITERATIONS): boolean {
+  const [algorithm, iterationsText] = hash.split("$");
+  const stored = Number(iterationsText);
+  return algorithm === ALGORITHM && Number.isInteger(stored) && stored < iterations;
 }

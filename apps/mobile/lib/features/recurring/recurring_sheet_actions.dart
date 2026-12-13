@@ -67,8 +67,10 @@ extension _RecurringSheetActions on _RecurringSheetState {
       kind: 'recurring',
       label: '${_editing ? 'Changes to repeating' : 'Repeating'} ${formatPaise(amount)}${payee.isEmpty ? '' : ' $payee'}',
       writes: offline.writes,
+      draft: _draftValues(),
     );
     if (!mounted) return;
+    _replaceWaiting();
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text("Saved on this phone. It's sent when the connection is back.")));
@@ -157,6 +159,7 @@ extension _RecurringSheetActions on _RecurringSheetState {
   }
 
   Future<void> _finish() async {
+    _replaceWaiting();
     Haptics.success();
     setState(() => _phase = SavePhase.done);
     await Future<void>.delayed(

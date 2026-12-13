@@ -120,7 +120,8 @@ class SecureCreds(context: Context) {
         )
     }
 
-    data class Creds(val baseUrl: String, val apiKey: String)
+    /** [cookie] is the `Cookie` header to send: the token plus the session cache cookie when there is one (audit H3). */
+    data class Creds(val baseUrl: String, val apiKey: String, val cookie: String = apiKey)
 
     fun set(baseUrl: String, apiKey: String) {
         // A new session token: the old session's cache cookie belongs to it, so it goes.
@@ -150,7 +151,7 @@ class SecureCreds(context: Context) {
     fun get(): Creds? {
         val url = prefs.getString("url", null) ?: return null
         val key = prefs.getString("key", null) ?: return null
-        return Creds(url, key)
+        return Creds(url, key, cookieHeader() ?: key)
     }
 }
 

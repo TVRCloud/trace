@@ -406,6 +406,7 @@ _Settings _$SettingsFromJson(Map<String, dynamic> json) => _Settings(
   split: json['split'] == null
       ? null
       : SplitPercent.fromJson(json['split'] as Map<String, dynamic>),
+  updatedAt: (json['updatedAt'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$SettingsToJson(_Settings instance) => <String, dynamic>{
@@ -417,6 +418,7 @@ Map<String, dynamic> _$SettingsToJson(_Settings instance) => <String, dynamic>{
   'weeklyLimit': instance.weeklyLimit,
   'monthlyIncome': instance.monthlyIncome,
   'split': instance.split,
+  'updatedAt': instance.updatedAt,
 };
 
 _SplitPercent _$SplitPercentFromJson(Map<String, dynamic> json) =>

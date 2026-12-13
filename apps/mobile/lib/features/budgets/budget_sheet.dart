@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,10 +13,13 @@ import '../../core/budgets.dart';
 import '../../core/category_style.dart';
 import '../../core/categories.dart';
 import '../../core/money.dart';
+import '../../core/offline/drafts.dart';
 import '../../core/offline/pending_writes.dart';
+import '../../core/offline/sheet_draft.dart';
 import '../../core/offline/save_runner.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
+import '../../shared/restore_draft_notice.dart';
 import '../../shared/sheet_kit.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
@@ -40,22 +45,60 @@ const budgetCategories = [
 ];
 
 /// Add a budget for [month] (when [budget] is null) or edit one. Returns true
-/// when something changed, so the list can refresh.
+/// when something changed, so the list can refresh. [draft] and [pendingId] reopen a save that was kept for later and
+/// refused ("Couldn't save, tap to fix"): the values come back, and the waiting entry leaves the list once this saves.
 Future<bool?> showBudgetSheet(
   BuildContext context, {
   required DateTime month,
   Budget? budget,
   Set<String> taken = const {},
+  Map<String, Object?>? draft,
+  String? pendingId,
 }) => showAppSheet<bool>(
   context,
   detents: false,
-  builder: (_) => BudgetSheet(month: month, budget: budget, taken: taken),
+  builder: (_) => BudgetSheet(month: month, budget: budget, taken: taken, draft: draft, pendingId: pendingId),
 );
 
+/// "Couldn't save, tap to fix" on a kept budget save: the sheet opens again with what was typed, in the month it was
+/// made for. False when the budget it edited can no longer be found.
+Future<bool> reopenBudgetDraft(BuildContext context, PendingWrite item) async {
+  final draft = item.draft;
+  if (draft == null) return false;
+  final year = draft['year'];
+  final monthNo = draft['month'];
+  if (year is! int || monthNo is! int) return false;
+  final month = DateTime(year, monthNo);
+  final container = ProviderScope.containerOf(context, listen: false);
+  Budget? base;
+  final editId = draft['editId'];
+  final all = await container.read(budgetsProvider(month).future);
+  if (editId is String) {
+    base = all.where((x) => x.id == editId).firstOrNull;
+    if (base == null) return false;
+  }
+  if (!context.mounted) return false;
+  await showBudgetSheet(
+    context,
+    month: month,
+    budget: base,
+    taken: {for (final b in all) b.category.toLowerCase()},
+    draft: draft,
+    pendingId: item.id,
+  );
+  return true;
+}
+
 class BudgetSheet extends ConsumerStatefulWidget {
-  const BudgetSheet({super.key, required this.month, this.budget, this.taken = const {}});
+  const BudgetSheet({super.key, required this.month, this.budget, this.taken = const {}, this.draft, this.pendingId});
   final DateTime month;
   final Budget? budget;
+
+  /// Values to start from (a refused pending save being fixed).
+  final Map<String, Object?>? draft;
+
+  /// The pending entry this sheet replaces: removed once saved or kept again.
+  final String? pendingId;
 
   /// Categories that already have a budget this month (lower case).
   final Set<String> taken;
@@ -79,7 +122,75 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
   SavePhase _phase = SavePhase.idle;
 
   /// The new budget's id, made once per sheet: a retry of the same save returns the same budget, never a second.
-  final String _budgetId = newUuidV7();
+  String _budgetId = newUuidV7();
+
+  /// Kept from initState: `ref` must not be used in dispose.
+  late final DraftStore _drafts;
+  late final SheetDraft _draft;
+
+  /// A draft from before (an app kill): "Restore unsaved entry?".
+  Map<String, Object?>? _restorable;
+
+  String get _draftName =>
+      _editing ? 'budget.edit.${widget.budget!.id}' : 'budget.new.${widget.month.year}-${widget.month.month}';
+
+  /// What the sheet holds, for a draft or a pending save.
+  Map<String, Object?> _draftValues() => {
+    'category': _categoryName,
+    'limit': _limit.text,
+    'alertAt': _alertAt.round(),
+    'active': _active,
+    'rollover': _rollover,
+    'year': widget.month.year,
+    'month': widget.month.month,
+    if (!_editing) 'id': _budgetId,
+    // Which budget an edit was made on, so "tap to fix" can open the same one.
+    if (_editing) 'editId': widget.budget!.id,
+  };
+
+  void _applyDraft(Map<String, Object?> v) {
+    if (!_editing) _categoryName = v['category'] as String? ?? '';
+    _limit.text = v['limit'] as String? ?? '';
+    final alert = v['alertAt'];
+    if (alert is num) _alertAt = alert.toDouble().clamp(50, 100);
+    _active = v['active'] != false;
+    _rollover = v['rollover'] == true;
+    final id = v['id'];
+    if (!_editing && id is String && id.isNotEmpty) _budgetId = id;
+  }
+
+  void _restoreDraft() {
+    final v = _restorable;
+    if (v == null) return;
+    setState(() {
+      _applyDraft(v);
+      _restorable = null;
+    });
+  }
+
+  void _dropDraft() {
+    setState(() => _restorable = null);
+    _draft.drop();
+  }
+
+  /// Kept in step with the sheet (debounced in the store) once something was typed.
+  void _keepDraft() {
+    if (_busy || _restorable != null) return;
+    final b = widget.budget;
+    final dirty = _editing
+        ? (parseRupeesToPaise(_limit.text) != b!.amount ||
+              _alertAt.round() != (b.alertPercent) ||
+              _active != b.active ||
+              _rollover != b.rollover)
+        : _limit.text.isNotEmpty || _categoryName.trim().isNotEmpty;
+    _draft.keep(_draftValues(), dirty: dirty);
+  }
+
+  /// A refused pending save was fixed here (saved, or kept again as a new entry): the old entry leaves the list.
+  void _replaceWaiting() {
+    final id = widget.pendingId;
+    if (id != null) unawaited(ref.read(pendingWritesProvider.notifier).remove(id));
+  }
 
   /// Over 3 seconds into a save: "Weak connection, still saving…".
   bool _slow = false;
@@ -144,8 +255,10 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
       kind: 'budget',
       label: '${_categoryName.trim().isEmpty ? 'Budget' : '${_categoryName.trim()} budget'} ${formatPaise(parseRupeesToPaise(_limit.text) ?? 0)}',
       writes: offline.writes,
+      draft: _draftValues(),
     );
     if (!mounted) return;
+    _replaceWaiting();
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text("Saved on this phone. It's sent when the connection is back.")));
@@ -158,11 +271,24 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
   @override
   void initState() {
     super.initState();
+    _drafts = ref.read(draftStoreProvider);
+    _draft = SheetDraft(_drafts, _draftName);
+    final draft = widget.draft;
+    if (draft != null) {
+      _applyDraft(draft);
+    } else {
+      // A draft left by an app kill: offered, never applied on its own.
+      _draft.found().then((v) {
+        if (mounted && v != null) setState(() => _restorable = v);
+      });
+    }
     _limit.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
+    // Closed on purpose (saved, cancelled, kept for later): nothing to restore. An app kill never gets here.
+    _draft.drop();
     _limit.dispose();
     _limitFocus.dispose();
     super.dispose();
@@ -193,6 +319,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
 
   /// Show the check on the button for a beat, then close.
   Future<void> _finish() async {
+    _replaceWaiting();
     Haptics.success();
     setState(() => _phase = SavePhase.done);
     await Future<void>.delayed(Motion.of(context, const Duration(milliseconds: 420)));
@@ -309,6 +436,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
 
   @override
   Widget build(BuildContext context) {
+    _keepDraft();
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final suggestions = [
@@ -337,6 +465,11 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_restorable != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpace.m),
+                        child: RestoreDraftNotice(onRestore: _restoreDraft, onDiscard: _dropDraft),
+                      ),
                     // The figure is the point of the sheet, so it comes first.
                     Column(
                       children: [

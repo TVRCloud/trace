@@ -232,10 +232,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   Future<void> _openCapture(InboxCapture c) async {
     final r = await showAppSheet<ResolveSheetResult>(context, builder: (_) => CaptureResolveSheet(capture: c));
     if (!mounted || r == null) return;
-    setState(() => _gone.add(c.id));
+    if (r != ResolveSheetResult.moved) setState(() => _gone.add(c.id));
     _say(switch (r) {
       ResolveSheetResult.created => 'Added as a transaction',
       ResolveSheetResult.discarded => 'Discarded',
+      ResolveSheetResult.moved => 'This message is already matched to another transfer. Showing the latest.',
     });
     _reload();
   }

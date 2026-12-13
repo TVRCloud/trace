@@ -229,14 +229,9 @@ void main() {
     );
 
     test(
-      'Left today keeps a 48dp Add target and every widget default is small',
+      'every widget default is small',
       () {
-        expect(
-          File('$res/layout/widget_4x1.xml').readAsStringSync(),
-          contains('android:layout_width="48dp"'),
-        );
         final sizes = {
-          'expense_widget_info': (2, 1),
           'quick_add_widget_info': (3, 1),
           'recent_widget_info': (2, 2),
         };
@@ -298,10 +293,6 @@ void main() {
     String info(String name) => File('$res/xml/$name.xml').readAsStringSync();
 
     test('the widgets with nothing more to show cannot be stretched into empty space', () {
-      expect(
-        info('expense_widget_info'),
-        allOf(contains('maxResizeWidth='), contains('maxResizeHeight=')),
-      );
       expect(info('quick_add_widget_info'), contains('maxResizeWidth='));
       expect(info('quick_add_widget_info'), isNot(contains('vertical')));
       expect(info('recent_widget_info'), contains('maxResizeHeight='));

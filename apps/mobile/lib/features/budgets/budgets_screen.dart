@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/budgets_api.dart';
@@ -16,6 +17,7 @@ import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/top_bar.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
@@ -89,9 +91,10 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     return DetailScaffold(
       title: 'Budgets',
       actions: [
-        RoundIconButton(
+        TopBarAction(
           tooltip: 'Add budget',
-          icon: Icons.add_rounded,
+          label: 'Add',
+          icon: LucideIcons.plus,
           onPressed: async.hasValue ? () => _edit(month, budgets) : null,
         ),
       ],

@@ -138,7 +138,7 @@ void refreshLedger(ProviderContainer c) {
   c.invalidate(accountsProvider);
   c.invalidate(managedAccountsProvider);
   unawaited(c.read(homeProvider.notifier).refresh());
-  if (c.exists(activityFeedProvider)) {
+  if (c.read(activityFeedProvider.exists)) {
     unawaited(c.read(activityFeedProvider.notifier).refresh(quiet: true));
   }
 }
@@ -148,7 +148,7 @@ void refreshAfterLedgerWrite(WidgetRef ref) {
   ref.invalidate(accountsProvider);
   ref.invalidate(managedAccountsProvider);
   unawaited(ref.read(homeProvider.notifier).refresh());
-  if (ref.exists(activityFeedProvider)) {
+  if (ref.read(activityFeedProvider.exists)) {
     unawaited(ref.read(activityFeedProvider.notifier).refresh(quiet: true));
   }
 }

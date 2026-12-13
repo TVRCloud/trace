@@ -48,6 +48,7 @@ Future<void> addSeriesNow(
 
 String _failText(SaveResult<Object?> r) => switch (r) {
   SaveFailed(:final message) => message,
+  SaveConflict() => 'This one already moved on. Showing the latest.',
   SaveOffline() => "Couldn't reach the server. Check your connection and try again.",
   _ => 'Something went wrong. Try again.',
 };
@@ -61,9 +62,12 @@ Future<void> skipSeriesOnce(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
-  // A skip moves the series on each time it lands, so it is never sent twice on its own: no automatic retry, but
-  // every error is still caught.
-  final outcome = await SaveRunner(delays: const []).run(() => container.read(recurringApiProvider).skip(s.id));
+  // Retried like every other write: each try carries the same Idempotency-Key, so the server moves the series on once.
+  // The due date being skipped goes with every try (X-Occurrence), so a repeat of it can never move the series on twice.
+  final occurrence = s.nextDue;
+  final outcome = await container
+      .read(saveRunnerProvider)
+      .run(() => container.read(recurringApiProvider).skip(s.id, occurrence: occurrence));
   container.invalidate(recurringProvider);
   if (outcome is Saved) {
     Haptics.success();

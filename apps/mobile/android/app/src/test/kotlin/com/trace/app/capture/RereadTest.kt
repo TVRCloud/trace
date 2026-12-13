@@ -11,7 +11,7 @@ import org.junit.Test
 
 /** The re-read after a parser update: which kept Review messages go up again, and what the answer does to them. */
 class RereadTest {
-    private val creds = SecureCreds.Creds("https://money.example.com", "better-auth.session_token=" + "c".repeat(40) + ".sig")
+    private val creds = SecureCreds.Creds("https://money.example.com", "better-auth.session_token=" + "c".repeat(40) + ".sig", "better-auth.session_token=" + "c".repeat(40) + ".sig" + "; better-auth.session_data=cache")
     private val hdfcUpi = "Txn Rs.40.00 On HDFC Bank Card 5150 At *9978@ybl by UPI 604455501122 On 10-12 Not You? Call 18002586161"
     private val payment = "Rs 250.00 debited from A/c XX1234 on 26-09-26 to VPA swiggy@icici. UPI Ref 426912345678"
     private val noFormat = "Dear customer your statement for card ending 1234 is ready, total due Rs 4,200 by 05 Oct"
@@ -86,7 +86,8 @@ class RereadTest {
         assertEquals(RereadRunner.Result.Done(1, 0), result)
         assertEquals(listOf(listOf(upi)), ids(http))
         assertEquals("https://money.example.com/api/captures/reread", http.calls[0].first)
-        assertEquals(creds.apiKey, http.cookies[0])
+        assertEquals(creds.cookie, http.cookies[0])
+        assertTrue(creds.cookie.contains("session_data"))
 
         val item = JSONObject(http.calls[0].third).getJSONArray("items").getJSONObject(0)
         assertEquals(setOf("captureId", "parserVersion", "parse"), item.keys().asSequence().toSet())

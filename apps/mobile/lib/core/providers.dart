@@ -124,7 +124,7 @@ final Provider<ReviewApi> reviewApiProvider = Provider<ReviewApi>((ref) {
           if (data != null && auth is NativeAuth) auth.setSessionData(data).ignore();
           final status = res.statusCode ?? 0;
           if (res.requestOptions.method != 'GET' && status >= 200 && status < 300) {
-            if (ref.exists(accountsLoaderProvider)) ref.read(accountsLoaderProvider).clear();
+            if (ref.read(accountsLoaderProvider.exists)) ref.read(accountsLoaderProvider).clear();
           }
         }
         handler.next(res);

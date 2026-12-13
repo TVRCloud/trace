@@ -1,0 +1,42 @@
+info:
+  name: Change from an old copy
+  type: http
+  seq: 2
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/settings"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: X-Base-Updated-At
+      value: "1"
+  body:
+    type: json
+    data: |-
+      { "weekStartsOn": 6 }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("409 conflict with the current settings", function () {
+          expect(res.status).to.equal(409);
+          expect(res.body.code).to.equal("CONFLICT");
+          expect(res.body.current).to.include.keys(["baseCurrency", "weekStartsOn", "updatedAt"]);
+          expect(res.body.current.weekStartsOn).to.not.equal(6);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Change from an old copy
+
+  `PATCH /api/settings` with an old `X-Base-Updated-At`: nothing is written and the answer is 409 `CONFLICT` with
+  `current`, the settings as they are now (ADR 0016, ADR 0032). A retry of an edit that already landed is a 200.
+  The currency-locked 409 has no `current`.

@@ -102,6 +102,20 @@ void _phone(WidgetTester t, {Size size = const Size(360, 800)}) {
 }
 
 void main() {
+  testWidgets('the sign-in notice for kept saves has a Forget link that wipes them', (t) async {
+    _phone(t);
+    await t.pumpWidget(_app(_FakeAuth(), FakeNative(connected: false)));
+    await t.pumpAndSettle();
+    final container = ProviderScope.containerOf(t.element(find.byType(AuthScreen)));
+    container.read(sessionNoticeProvider.notifier).set(sessionEndedWithSavesNotice);
+    await t.pumpAndSettle();
+    expect(find.text(sessionEndedWithSavesNotice), findsOneWidget);
+    await t.tap(find.byKey(const Key('forget-waiting-saves')));
+    await t.pumpAndSettle();
+    expect(find.text(sessionEndedWithSavesNotice), findsNothing);
+    expect(find.byKey(const Key('forget-waiting-saves')), findsNothing);
+  });
+
   for (final look in AuthLook.values) {
     group('sign-in (${look.name} look)', () {
       testWidgets('empty fields show messages and send nothing', (t) async {

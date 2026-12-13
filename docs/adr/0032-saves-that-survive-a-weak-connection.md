@@ -36,3 +36,14 @@ Issue #56. On a slow or dropping connection a save shows one error after up to 4
 - Still open: the cron or a capture sync changing a row is a "change since" too, which is correct; the client work (items 1 to 7) and the Dart clients.
 
 Sources: Stripe's idempotent requests (client-made keys, retry with the same key), RFC 9110 section 13 (conditional requests; we answer 409 with the current representation instead of 412 so the body carries what changed), Android WorkManager for deferred sends, [D1 limits](https://developers.cloudflare.com/d1/platform/limits/).
+
+## Amendment (2026-12-13): settings and Skip
+
+- `PATCH /api/settings` honours `X-Base-Updated-At` like the other edits: the settings carry `updatedAt` (it was already stored), a stale base is 409 `CONFLICT` with `current`, a retry of an edit that landed is a 200, and without the header the edit is last-write-wins. The "currency is fixed" 409 has no `current`. Clients must send the header (web `settings.ts` and Android `settings_api.dart` did not yet).
+- `POST /api/recurring/{id}/skip` takes `X-Occurrence: <YYYY-MM-DD>`, the due date the person saw. If the series is already past that date the answer is the series as it is and nothing is skipped twice; a series behind it is a 409 `CONFLICT` with `current`; without the header it skips whatever is next, as before.
+
+## Amendment (2026-12-13): kept saves expire after 72 hours
+
+- Saves and drafts kept encrypted after a session ended on its own (web `claimDevice`/`endDeviceSession` in `device-owner.ts`, Android `endSession(keepSaves: true)`) are stamped with the time the session ended (`trace.sessionEndedAt`, `pref.savesEndedAt.v1`). At the next app start or session check 72 hours later, saves, drafts and the encryption key are wiped. Kept saves with no stamp (an older build) are stamped on first sight.
+- While the session is ended nothing kept is shown or restored: the sign-in notice says only "Sign in again to send your waiting saves." (no amount, payee or note) and web drafts read as empty until the same person signs in. The notice has a "Forget waiting saves" link that wipes everything at once.
+- A revoked session cannot be told from an expired one on the client: Better Auth's `get-session` answers null (and a 401 on other calls) for both, with no reason code. The 72 hour limit therefore applies to both. Telling them apart would need a server-side signal (for example a code on the 401) and is not done.

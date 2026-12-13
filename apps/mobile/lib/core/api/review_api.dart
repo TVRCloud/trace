@@ -267,9 +267,16 @@ class ReviewApi {
   }
 
   /// Inside a save (`SaveRunner`) every try of the same write keeps one Idempotency-Key, so the server applies it once.
-  Future<Object?> _mutate(String method, String path, {Object? body, String? idempotencyKey}) => _send(
+  Future<Object?> _mutate(
+    String method,
+    String path, {
+    Object? body,
+    String? idempotencyKey,
+    Map<String, String>? headers,
+  }) => _send(
     method,
     path,
+    headers: headers,
     body: body ?? const <String, Object>{},
     idempotencyKey: idempotencyKey ?? WriteRecorder.current?.keyFor(method, path, _newKey) ?? _newKey(),
   );
@@ -293,8 +300,13 @@ class ReviewApi {
   /// For API files beside this one (`transactions_api.dart`): the same
   /// credentials, envelope and error mapping as every call here. A write
   /// always sends an Idempotency-Key (the given one, or a fresh one).
-  Future<Object?> write(String method, String path, {Object? body, String? idempotencyKey}) =>
-      _mutate(method, path, body: body, idempotencyKey: idempotencyKey);
+  Future<Object?> write(
+    String method,
+    String path, {
+    Object? body,
+    String? idempotencyKey,
+    Map<String, String>? headers,
+  }) => _mutate(method, path, body: body, idempotencyKey: idempotencyKey, headers: headers);
 
   /// The `data` of a response as a map, or [ApiException] `BAD_RESPONSE`.
   Map<String, dynamic> asMap(Object? data) => _map(data);

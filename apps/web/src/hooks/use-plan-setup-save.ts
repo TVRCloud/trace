@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PLAN_KEYS, setBuckets, setCountsAsSavings } from "@/lib/money-plan";
-import { saveSettings, settingsQuery } from "@/lib/settings";
+import { saveSettingsFrom, settingsQuery } from "@/lib/settings";
 import type { SetupWrites } from "@/utils/plan-setup";
 
 /**
@@ -16,7 +16,7 @@ export function usePlanSetupSave({ first, onSaved }: { first: boolean; onSaved: 
       if (writes.buckets) await setBuckets(writes.buckets);
       await Promise.all(writes.accounts.map((a) => setCountsAsSavings(a.id, a.countsAsSavings, a.base)));
       if (writes.settings) {
-        const settings = await saveSettings(writes.settings);
+        const settings = await saveSettingsFrom(queryClient, writes.settings);
         queryClient.setQueryData(settingsQuery.queryKey, settings);
       }
     },

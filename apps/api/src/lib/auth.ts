@@ -24,6 +24,7 @@ import { checkName } from "./user-name";
 import { ensureUserSetup } from "./user-setup";
 import type { Bindings } from "../env";
 import { hashPassword, verifyPassword } from "./password";
+import { upgradePasswordHash } from "./password-upgrade";
 import {
   SESSION_FRESH_SECONDS,
   SESSION_IDLE_SECONDS,
@@ -140,6 +141,14 @@ function buildAuth(env: Bindings) {
       // sign-up, the existing one on sign-out and password changes.
       after: createAuthMiddleware(async (ctx) => {
         setRequestUser(ctx.context.newSession?.user.id ?? ctx.context.session?.user.id);
+        // A password that checked out against an older, cheaper hash is stored again at today's cost (ADR 0009).
+        const signedIn = ctx.path === "/sign-in/email" ? ctx.context.newSession?.user.id : undefined;
+        const password = (ctx.body as { password?: unknown } | undefined)?.password;
+        if (signedIn && typeof password === "string") {
+          await upgradePasswordHash(env.DB, signedIn, password).catch((error: unknown) =>
+            log("warn", "auth.rehash_failed", { error: error instanceof Error ? error.name : "unknown" }),
+          );
+        }
       }),
     },
     databaseHooks: {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type OutboxEntry, addEntry, dependenciesOf, failDependents, isFinalFailure, nextToSend, parseEntries } from "./outbox-queue";
+import { type OutboxEntry, addEntry, dependenciesOf, failDependents, isFinalFailure, mergeStored, nextToSend, parseEntries, rebaseSettings } from "./outbox-queue";
 
 const entry = (over: Partial<OutboxEntry>): OutboxEntry => ({
   key: "k1",
@@ -135,5 +135,30 @@ describe("isFinalFailure", () => {
     expect(isFinalFailure({ network: false, status: 429 })).toBe(false);
     expect(isFinalFailure({ network: false, status: 500 })).toBe(false);
     expect(isFinalFailure({ network: false, status: 503 })).toBe(false);
+  });
+});
+
+describe("mergeStored", () => {
+  it("adds stored entries the list lacks, oldest first, and keeps the list when nothing is missing", () => {
+    const a = entry({ key: "a", createdAt: 1 });
+    const b = entry({ key: "b", createdAt: 2 });
+    expect(mergeStored([a], [b]).map((e) => e.key)).toEqual(["a", "b"]);
+    const current = [a, b];
+    expect(mergeStored([a], current)).toBe(current);
+  });
+});
+
+describe("rebaseSettings", () => {
+  const queued = entry({ key: "s", kind: "settings.update", entityId: null, input: { weekStart: 1, timeZone: "Asia/Kolkata" }, draft: { weekStart: 1, timeZone: "Asia/Kolkata" }, base: 5 });
+
+  it("drops superseded fields and rebases the rest", () => {
+    const [next] = rebaseSettings([queued], 9, { weekStart: 0 });
+    expect(next).toMatchObject({ input: { timeZone: "Asia/Kolkata" }, draft: { timeZone: "Asia/Kolkata" }, base: 9 });
+  });
+
+  it("drops an entry that is fully superseded and leaves one on the wire", () => {
+    expect(rebaseSettings([queued], 9, { weekStart: 0, timeZone: "UTC" })).toEqual([]);
+    const sending = { ...queued, status: "sending" as const };
+    expect(rebaseSettings([sending], 9, { weekStart: 0 })).toEqual([sending]);
   });
 });

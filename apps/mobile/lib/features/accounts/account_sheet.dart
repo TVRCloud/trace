@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,13 +16,16 @@ import '../../core/home.dart';
 import '../../core/institutions.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
+import '../../core/offline/drafts.dart';
 import '../../core/offline/pending_writes.dart';
+import '../../core/offline/sheet_draft.dart';
 import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
 import '../../shared/account_picker.dart' show AccountPickRow;
 import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
+import '../../shared/restore_draft_notice.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
@@ -33,27 +38,60 @@ import 'account_style.dart';
 import 'institution_picker.dart';
 
 part 'account_sheet_values.dart';
+part 'account_sheet_draft.dart';
 part 'account_sheet_save.dart';
 part 'account_sheet_fields.dart';
 part 'account_sheet_sharing.dart';
 
 /// Add an account, or edit one. Returns true when something changed. [type]
 /// picks the type a new account starts on ("credit_card" from "Add a card or
-/// loan"); it is ignored when editing.
+/// loan"); it is ignored when editing. [draft] and [pendingId] reopen a save that was kept for later and refused
+/// ("Couldn't save, tap to fix"): the values come back, and the waiting entry leaves the list once this saves.
 Future<bool?> showAccountSheet(
   BuildContext context, {
   Account? account,
   String? type,
+  Map<String, Object?>? draft,
+  String? pendingId,
 }) => showAppSheet<bool>(
   context,
   guardDiscard: true,
   discardMessage: 'Your edits to this account will be lost.',
-  builder: (_) => AccountForm(account: account, initialType: type),
+  builder: (_) => AccountForm(account: account, initialType: type, draft: draft, pendingId: pendingId),
 );
 
+/// "Couldn't save, tap to fix" on a kept account save: the sheet opens again with what was typed (on the latest row
+/// after "Changed on another device"). False when the account it edited can no longer be found.
+Future<bool> reopenAccountDraft(BuildContext context, PendingWrite item) async {
+  final draft = item.draft;
+  if (draft == null) return false;
+  final container = ProviderScope.containerOf(context, listen: false);
+  Account? base;
+  final editId = draft['editId'];
+  if (editId is String) {
+    final current = item.current;
+    if (current != null) {
+      base = Account.fromJson(Map<String, dynamic>.from(current));
+    } else {
+      final all = await container.read(managedAccountsProvider.future);
+      base = all.where((x) => x.id == editId).firstOrNull;
+    }
+    if (base == null) return false;
+  }
+  if (!context.mounted) return false;
+  await showAccountSheet(context, account: base, draft: draft, pendingId: item.id);
+  return true;
+}
+
 class AccountForm extends ConsumerStatefulWidget {
-  const AccountForm({super.key, this.account, this.initialType});
+  const AccountForm({super.key, this.account, this.initialType, this.draft, this.pendingId});
   final Account? account;
+
+  /// Values to start from (a refused pending save being fixed).
+  final Map<String, Object?>? draft;
+
+  /// The pending entry this sheet replaces: removed once saved or kept again.
+  final String? pendingId;
 
   /// The type a new account starts on; null is a bank account.
   final String? initialType;
@@ -64,6 +102,13 @@ class AccountForm extends ConsumerStatefulWidget {
 
 class _AccountFormState extends ConsumerState<AccountForm> {
   late final Account? a = widget.account;
+  /// Kept from initState: `ref` must not be used in dispose.
+  late final DraftStore _drafts;
+  late final SheetDraft _draft;
+
+  /// A draft from before (an app kill): "Restore unsaved entry?".
+  Map<String, Object?>? _restorable;
+
   late final _name = TextEditingController(text: a?.name ?? '');
   // A card's field is what is owed, typed positive and stored below zero (ADR 0024): the old "Opening balance, use
   // a minus for what you owe" made people type their available credit as a positive balance. Other accounts keep the
@@ -197,6 +242,17 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   void initState() {
     super.initState();
     _ownLimit = _limit.text;
+    _drafts = ref.read(draftStoreProvider);
+    _draft = SheetDraft(_drafts, _draftName);
+    final draft = widget.draft;
+    if (draft != null) {
+      _applyDraft(draft);
+    } else {
+      // A draft left by an app kill: offered, never applied on its own.
+      _draft.found().then((v) {
+        if (mounted && v != null) setState(() => _restorable = v);
+      });
+    }
     for (final c in [_name, _opening, _available, _last4, _digits, _holder, _limit, _billing, _due]) {
       c.addListener(_touched);
     }
@@ -204,6 +260,8 @@ class _AccountFormState extends ConsumerState<AccountForm> {
 
   @override
   void dispose() {
+    // Closed on purpose (saved, cancelled, kept for later): nothing to restore. An app kill never gets here.
+    _draft.drop();
     for (final c in [_name, _opening, _available, _last4, _digits, _holder, _limit, _billing, _due]) {
       c.dispose();
     }
@@ -223,6 +281,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
 
   @override
   Widget build(BuildContext context) {
+    _keepDraft();
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final title = _editing
@@ -245,6 +304,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
           child: PinnedActions(
             inSheet: true,
             actions: [
+              if (_restorable != null) RestoreDraftNotice(onRestore: _restoreDraft, onDiscard: _dropDraft),
               if (_error != null) InlineMessage(warn: true, message: _error!),
               if (_offline != null)
                 InlineMessage(

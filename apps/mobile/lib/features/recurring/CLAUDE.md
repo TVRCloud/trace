@@ -28,6 +28,7 @@ Purpose: a pushed page (`/plan/recurring`, titled Bills; from the Plan tile and 
 ## Tests
 - `test/recurring_test.dart` (model, grouping and due logic, API calls, provider refresh, screen states at 1x and 2x text in both themes, Add and Skip, hidden amounts, Home card, sheet validation and saving), `test/plan_test.dart` (the Plan tile).
 - `docs/qa-matrix.md` row 275.
+- (Ticket 56) `recurring_sheet_draft.dart`: encrypted draft and "Restore unsaved entry?", `reopenRecurringDraft` for "tap to fix". Skip now goes through `saveRunnerProvider` (retried) and sends `X-Occurrence: <due date>` on every try; a 409 says "This one already moved on. Showing the latest." Add and Skip send an Idempotency-Key (`ReviewApi.write`).
 
 ## Last changed
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032); `blocked` on the row

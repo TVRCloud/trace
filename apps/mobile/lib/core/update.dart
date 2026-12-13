@@ -207,6 +207,15 @@ class AppUpdate extends Notifier<UpdateState> {
     final release = state.release;
     if (release == null || state.phase == UpdatePhase.downloading || state.phase == UpdatePhase.installing) return;
     final native = ref.read(updateNativeProvider);
+    // No digest from GitHub: nothing to check the download against, so nothing is downloaded or installed.
+    if (release.sha256 == null) {
+      state = UpdateState(
+        phase: UpdatePhase.failed,
+        release: release,
+        message: "This update can't be verified, so it was not installed. Try again later.",
+      );
+      return;
+    }
     try {
       if (!await native.canInstallPackages()) {
         state = UpdateState(phase: UpdatePhase.needsPermission, release: release);
@@ -221,8 +230,7 @@ class AppUpdate extends Notifier<UpdateState> {
         }
       }, cancel);
       final expected = release.sha256;
-      // GitHub reports a digest for most assets; when it does not, Android still refuses an APK signed with another key.
-      if (expected != null && await ref.read(fileHasherProvider)(path) != expected) {
+      if (await ref.read(fileHasherProvider)(path) != expected) {
         await native.clearUpdateFiles();
         state = UpdateState(
           phase: UpdatePhase.failed,

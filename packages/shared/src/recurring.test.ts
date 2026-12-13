@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueAt, dueState, firstIndexOnOrAfter, isCalendarDate, occurrenceDate, repeatLabel } from "./recurring";
+import { billsDueSoon, dueAt, dueState, firstIndexOnOrAfter, isCalendarDate, occurrenceDate, repeatLabel } from "./recurring";
 import { createRecurringSchema } from "./recurring-schemas";
 
 const monthly31 = { startDate: "2026-01-31", every: 1, unit: "month" as const };
@@ -100,5 +100,16 @@ describe("calendar dates", () => {
     const base = { id: "0198f3a2-7b1c-7d4e-8f5a-1234567890ab", type: "expense", amount: 100, accountId: "0198f3a2-7b1c-7d4e-8f5a-1234567890ac", categoryId: "0198f3a2-7b1c-7d4e-8f5a-1234567890ad", unit: "month" };
     expect(createRecurringSchema.safeParse({ ...base, startDate: "2026-02-30" }).success).toBe(false);
     expect(createRecurringSchema.safeParse({ ...base, startDate: "9999-12-31" }).success).toBe(true);
+  });
+});
+
+describe("billsDueSoon", () => {
+  const s = (nextDue: string | null, paused = false) => ({ nextDue, paused });
+  it("counts overdue, today and the next 3 days; not later, paused or ended ones", () => {
+    const list = [s("2026-12-10"), s("2026-12-13"), s("2026-12-16"), s("2026-12-17"), s("2026-12-14", true), s(null)];
+    expect(billsDueSoon(list, "2026-12-13")).toBe(3);
+  });
+  it("stops counting at the limit", () => {
+    expect(billsDueSoon(Array.from({ length: 30 }, () => s("2026-12-13")), "2026-12-13")).toBe(20);
   });
 });

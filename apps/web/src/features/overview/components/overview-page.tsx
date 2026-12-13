@@ -32,15 +32,18 @@ export function OverviewPage() {
   const { user } = useShell();
   const overview = useQuery(overviewQuery);
   const deviceToday = useToday();
-  const accounts = useQuery(accountsQuery);
+  // The overview carries the accounts with their balances; only an answer without them (older API, or the overview failed) falls back to the accounts list.
+  const inline = overview.data?.accounts;
+  const accounts = useQuery({ ...accountsQuery, enabled: !inline && !overview.isPending });
+  const accountList = inline ?? accounts.data;
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
-  const live = (accounts.data ?? []).filter((a) => a.archivedAt === null);
+  const live = (accountList ?? []).filter((a) => a.archivedAt === null);
   const [open, setOpen] = useState<"breakdown" | "setup" | null>(null);
   const firstName = user.name.split(" ")[0];
   const header = <PageHeader title={firstName ? `Hi, ${firstName}` : "Hi there"} subtitle="Here's where your money stands." />;
   const loading = useDelayedLoading(overview.isPending);
 
-  if (accounts.isSuccess && !accounts.data.some((a) => a.archivedAt === null)) {
+  if (accountList && live.length === 0) {
     return (
       <>
         {header}
@@ -78,14 +81,14 @@ export function OverviewPage() {
           ) : loading ? (
             <HomeHeroSkeleton label="Loading your spending" />
           ) : null}
-          {accounts.isError && !accounts.data ? (
+          {accounts.isError && !accountList ? (
             <CardError error={accounts.error} what="load your accounts" onRetry={() => void accounts.refetch()} retrying={accounts.isFetching} />
           ) : live.length ? (
             <AccountsStrip accounts={live} />
-          ) : accounts.isPending ? (
+          ) : !accountList ? (
             <AccountsStripSkeleton />
           ) : null}
-          {o ? <NeedsYou today={today} reviewCount={o.reviewCount} /> : null}
+          {o ? <NeedsYou today={today} reviewCount={o.reviewCount} billsDue={o.billsDue} weekStartsOn={o.weekStartsOn} /> : null}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <LatestTransactions overview={o} categories={categories}>

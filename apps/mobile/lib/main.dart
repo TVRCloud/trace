@@ -124,6 +124,8 @@ Future<void> main() async {
     }).ignore();
   }
 
+  // Saves kept after a session ended expire after 72 hours.
+  unawaited(expireKeptSaves(container));
   // A stored cookie is checked with the server in the background: never holds the first frame.
   if (connected) unawaited(validateStoredSession(container));
   runApp(UncontrolledProviderScope(container: container, child: const TraceApp(showSplash: true)));

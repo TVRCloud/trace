@@ -10,6 +10,8 @@ export function useFocusFirstError(form: RefObject<HTMLElement | null>, attempt:
   useEffect(() => {
     if (!attempt) return;
     const first = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
-    first?.focus();
+    // A radio group (a picker) can't take focus itself: its selected choice, or the first, does.
+    const target = first?.getAttribute("role") === "radiogroup" ? (first.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ?? first.querySelector<HTMLElement>('[role="radio"]')) : first;
+    target?.focus();
   }, [form, attempt]);
 }

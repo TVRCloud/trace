@@ -11,12 +11,6 @@ sealed interface WidgetState {
     data class Data(val snapshot: WidgetSnapshot) : WidgetState
 }
 
-/** [SETUP]: Hide balance was never told to the widget (after an update, before the app opened): nothing is drawn. */
-enum class WidgetMode { NO_DATA, DISCONNECTED, REFRESH, SETUP, MASKED, READY }
-
-/** The colour of the bar: green, amber from the person's alert level, red when the limit is used up. */
-enum class BarLevel { NONE, OK, WARN, OVER }
-
 data class WidgetView(
     val mode: WidgetMode,
     val caption: String,
@@ -38,7 +32,7 @@ data class WidgetView(
  * figure.
  */
 object WidgetPresenter {
-    const val STALE_MILLIS = 24L * 60 * 60 * 1000
+    const val STALE_MILLIS = WidgetFreshness.STALE_MILLIS
 
     fun present(state: WidgetState, nowMillis: Long, today: String): WidgetView = when (state) {
         WidgetState.NoData -> plain(WidgetMode.NO_DATA, "Left today", "Not set up", "Open the app to set up")
@@ -90,29 +84,4 @@ object WidgetPresenter {
         mode, caption, figure, note, null, BarLevel.NONE,
         listOf(caption, figure, note).filter { it.isNotEmpty() }.joinToString(", "),
     )
-}
-
-/**
- * Which of the two layouts to draw for the room the launcher gave the widget (dp, as `AppWidgetManager` reports
- * it). Cells are about 70dp * n - 30: one row is 40dp, two rows 110dp, three 180dp. Height alone decides: the 4x1
- * row copes with a narrow width (the caption ellipsizes and the figure shrinks), the 2x2 layout does not fit a
- * single row's height. A narrow single row (about two columns) drops the Add button so the figure keeps the room;
- * tapping the widget still opens the app.
- */
-object WidgetLayoutChoice {
-    /** Taller than a single row (40 to 70dp) gets the 2x2 layout. */
-    const val TALL_FROM_DP = 90
-
-    /** The 2x2 layout has room for the "of X a day" line from three rows up. */
-    const val NOTE_FROM_DP = 150
-
-    /** A one-row widget narrower than this (about two columns) has no room beside the figure for the Add button. */
-    const val ADD_FROM_DP = 160
-
-    fun isTall(minHeightDp: Int): Boolean = minHeightDp >= TALL_FROM_DP
-
-    /** The 2x2 layout always has its Add button; the single row only when it is wide enough. */
-    fun showsAdd(minHeightDp: Int, minWidthDp: Int): Boolean = isTall(minHeightDp) || minWidthDp >= ADD_FROM_DP
-
-    fun showsNote(minHeightDp: Int): Boolean = minHeightDp >= NOTE_FROM_DP
 }

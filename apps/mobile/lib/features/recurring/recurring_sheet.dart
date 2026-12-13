@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +12,9 @@ import '../../core/api/transactions_api.dart' show localDateOf;
 import '../../core/api/uuid.dart';
 import '../../core/categories.dart';
 import '../../core/money.dart';
+import '../../core/offline/drafts.dart';
 import '../../core/offline/pending_writes.dart';
+import '../../core/offline/sheet_draft.dart';
 import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart' show accountsProvider;
 import '../../core/recurring.dart';
@@ -18,6 +22,7 @@ import '../../shared/account_picker.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
+import '../../shared/restore_draft_notice.dart';
 import '../../shared/sheet_kit.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
@@ -33,24 +38,59 @@ import 'recurring_date_picker.dart';
 
 part 'recurring_sheet_actions.dart';
 part 'recurring_sheet_pickers.dart';
+part 'recurring_sheet_draft.dart';
 
 /// Opens the sheet to add a series (when [series] is null) or edit one. True when something changed.
+///
+/// [draft] and [pendingId] reopen a save that was kept for later and refused ("Couldn't save, tap to fix"): the values
+/// come back, and the waiting entry leaves the list once this saves.
 Future<bool?> showRecurringSheet(
   BuildContext context, {
   RecurringSeries? series,
+  Map<String, Object?>? draft,
+  String? pendingId,
 }) => showAppSheet<bool>(
   context,
   detents: false,
-  builder: (_) => RecurringSheet(series: series),
+  builder: (_) => RecurringSheet(series: series, draft: draft, pendingId: pendingId),
 );
+
+/// "Couldn't save, tap to fix" on a kept recurring save: the sheet opens again with what was typed (on the latest row
+/// after "Changed on another device"). False when the series it edited can no longer be found.
+Future<bool> reopenRecurringDraft(BuildContext context, PendingWrite item) async {
+  final draft = item.draft;
+  if (draft == null) return false;
+  final container = ProviderScope.containerOf(context, listen: false);
+  RecurringSeries? base;
+  final editId = draft['editId'];
+  if (editId is String) {
+    final current = item.current;
+    if (current != null) {
+      base = RecurringSeries.fromJson(current);
+    } else {
+      final all = await container.read(recurringProvider.future);
+      base = all.where((x) => x.id == editId).firstOrNull;
+    }
+    if (base == null) return false;
+  }
+  if (!context.mounted) return false;
+  await showRecurringSheet(context, series: base, draft: draft, pendingId: item.id);
+  return true;
+}
 
 /// Add or edit a series: Spent, Received or Moved, the amount, account, category (or To account), payee, "Repeats
 /// every N units", a start date, an optional end date and whether it adds itself. Editing also offers Pause or
 /// Resume and Delete (asks first; no undo). Checks like the web before sending; field problems the server finds
 /// show under their field. Needs a connection.
 class RecurringSheet extends ConsumerStatefulWidget {
-  const RecurringSheet({super.key, this.series});
+  const RecurringSheet({super.key, this.series, this.draft, this.pendingId});
   final RecurringSeries? series;
+
+  /// Values to start from (a refused pending save being fixed).
+  final Map<String, Object?>? draft;
+
+  /// The pending entry this sheet replaces: removed once saved or kept again.
+  final String? pendingId;
 
   @override
   ConsumerState<RecurringSheet> createState() => _RecurringSheetState();
@@ -80,7 +120,14 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
   int _shake = 0;
 
   /// The new series' id, made once per sheet: a retry of the same save returns the same series.
-  final String _id = newUuidV7();
+  String _id = newUuidV7();
+
+  /// Kept from initState: `ref` must not be used in dispose.
+  late final DraftStore _drafts;
+  late final SheetDraft _draft;
+
+  /// A draft from before (an app kill): "Restore unsaved entry?".
+  Map<String, Object?>? _restorable;
 
   /// Over 3 seconds into a save: "Weak connection, still saving…".
   bool _slow = false;
@@ -101,10 +148,26 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
     _accountId = s?.accountId;
     _toId = s?.toAccountId;
     _categoryId = s?.categoryId;
+    _drafts = ref.read(draftStoreProvider);
+    _draft = SheetDraft(_drafts, _draftName);
+    for (final c in [_amount, _payee, _every]) {
+      c.addListener(_keepDraft);
+    }
+    final draft = widget.draft;
+    if (draft != null) {
+      _applyDraft(draft);
+    } else {
+      // A draft left by an app kill: offered, never applied on its own.
+      _draft.found().then((v) {
+        if (mounted && v != null) setState(() => _restorable = v);
+      });
+    }
   }
 
   @override
   void dispose() {
+    // Closed on purpose (saved, cancelled, kept for later): nothing to restore. An app kill never gets here.
+    _draft.drop();
     _amount.dispose();
     _payee.dispose();
     _every.dispose();
@@ -114,6 +177,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
 
   @override
   Widget build(BuildContext context) {
+    _keepDraft();
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
@@ -154,6 +218,11 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_restorable != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpace.m),
+                        child: RestoreDraftNotice(onRestore: _restoreDraft, onDiscard: _dropDraft),
+                      ),
                     KindSwitch(
                       kind: _kind,
                       enabled: !_busy,

@@ -25,6 +25,7 @@ import { FALLBACK_SETTINGS, settingsQuery } from "@/lib/settings";
 import { useOutbox } from "@/lib/outbox";
 import type { OutboxEntry } from "@/lib/outbox-queue";
 import { transactionsQuery } from "@/lib/transactions";
+import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { cn } from "@/lib/utils";
 import { useDebounced } from "../hooks/use-debounced";
 import { ListEnd } from "./list-end";
@@ -122,6 +123,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
   return (
     <>
       <PageHeader title="Transactions" />
+      <UnsentDraftPrompt draftKey="transaction.new" what="entry" onRestore={() => openNewEntry()} />
       <MasterDetail
         title={editing ? "Edit transaction" : "Transaction"}
         description={editing ? "Change anything; balances follow." : undefined}

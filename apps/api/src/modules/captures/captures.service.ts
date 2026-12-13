@@ -1,14 +1,14 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { captureFormats, captures, transactions } from "@trace/db";
+import { captures, transactions } from "@trace/db";
 import { type Capture, type CaptureItem, type CaptureReason, type RereadItem, type RereadResult, type SyncResult } from "@trace/shared/captures";
 import { newId } from "@trace/shared/id";
-import { and, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, lte, ne } from "drizzle-orm";
 import { createDb } from "../../lib/db";
 import { GUARD_MISSED, isGuardMissed } from "../../lib/saves";
 import { log } from "../../lib/telemetry/log";
-import { FORMATS_PER_REQUEST, FORMAT_ROWS_MAX, formatId, sanitizeFormat, sanitizeSender } from "./capture-format";
+import { recordFormats } from "./captures.formats";
 import { type Db, type DecisionContext, decide, decisionContext, decisionReads, mergeRead, parsedColumns, transactionRow } from "./capture-decision";
-import { isBetterRead, uniqueByHash } from "./captures.utils";
+import { CROSS_CHANNEL_WINDOW_MS, type DuplicateCandidate, findCrossChannelDuplicate, isBetterRead, uniqueByHash } from "./captures.utils";
 
 // Capture ingest (ADR 0025): one batch from the phone, one D1 batch of reads
 // and one of writes. Each message becomes a transaction, waits in Review, or
@@ -37,15 +37,41 @@ export function toCapture(r: CaptureRow): Capture {
   };
 }
 
+const toCandidate = (c: CaptureRow): DuplicateCandidate => ({
+  id: c.id,
+  channel: c.channel,
+  receivedAt: c.receivedAt,
+  type: c.type ?? null,
+  amount: c.amount ?? null,
+  last4: c.last4 ?? null,
+  merchant: c.merchant ?? null,
+  ref: c.ref ?? null,
+  transactionId: c.transactionId ?? null,
+});
+
 export async function syncCaptures(d1: D1Database, userId: string, items: CaptureItem[]): Promise<SyncResult[]> {
   const unique = uniqueByHash(items);
   const db = createDb(d1);
-  const [seenByHash, seenById, ...rows] = await db.batch([
+  const times = items.map((i) => i.receivedAt);
+  const [seenByHash, seenById, nearby, ...rows] = await db.batch([
     db.select().from(captures).where(and(eq(captures.userId, userId), inArray(captures.contentHash, unique.map((i) => i.contentHash)))),
     db.select().from(captures).where(inArray(captures.id, items.map((i) => i.id))),
+    // Captures close in time: the other channel's copy of the same payment (an SMS and a notification). Index: user, status, received_at.
+    db
+      .select()
+      .from(captures)
+      .where(
+        and(
+          eq(captures.userId, userId),
+          ne(captures.status, "discarded"),
+          gte(captures.receivedAt, Math.min(...times) - CROSS_CHANNEL_WINDOW_MS),
+          lte(captures.receivedAt, Math.max(...times) + CROSS_CHANNEL_WINDOW_MS),
+        ),
+      ),
     ...decisionReads(db, userId),
   ]);
   const ctx = decisionContext(rows);
+  const candidates: DuplicateCandidate[] = nearby.map(toCandidate);
   const byHash = new Map(seenByHash.map((c) => [c.contentHash, c]));
   const byId = new Map(seenById.filter((c) => c.userId === userId).map((c) => [c.id, c]));
   // An id that already belongs to someone else is refused, never reused.
@@ -54,6 +80,7 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
   const unmatched: { item: CaptureItem; reason: CaptureReason }[] = [];
   const captureRows: (typeof captures.$inferInsert)[] = [];
   const txRows: (typeof transactions.$inferInsert)[] = [];
+  const supersede: { id: string; transactionId: string }[] = [];
 
   for (const item of items) {
     if (foreign.has(item.id)) {
@@ -63,6 +90,11 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
     // A retry of something already stored: answer as before.
     const known = byId.get(item.id);
     if (known) {
+      // A discarded row with no reason is a copy of a payment already kept (below), not one the person removed.
+      if (known.status === "discarded" && !known.reason) {
+        results.set(item.id, { id: item.id, outcome: "duplicate", reason: null, transactionId: known.transactionId ?? null });
+        continue;
+      }
       results.set(item.id, { id: item.id, outcome: known.transactionId ? "created" : "queued", reason: known.reason ?? null, transactionId: known.transactionId ?? null });
       continue;
     }
@@ -71,10 +103,41 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
       results.set(item.id, { id: item.id, outcome: "duplicate", reason: null, transactionId: dupe?.transactionId ?? null });
       continue;
     }
+    // The same payment already kept from the other channel: keep one. The copy is stored (discarded, no reason) so a
+    // retry answers the same and the content hash is known, but it never becomes a transaction or a Review item.
+    // Exception, the better read wins: an earlier copy still waiting in Review while this one would be booked by
+    // itself is the copy that gets discarded, and this one is booked.
     const p = item.parse;
     const d = decide(ctx, p);
+    const twin = findCrossChannelDuplicate(candidates, item);
+    if (twin && !(d.create && !twin.transactionId)) {
+      captureRows.push({
+        id: item.id,
+        userId,
+        channel: item.channel,
+        sender: item.sender,
+        packageName: item.packageName,
+        contentHash: item.contentHash,
+        receivedAt: item.receivedAt,
+        localDate: item.localDate,
+        ...parsedColumns(item.parse, item.parse.parserVersion),
+        reason: null,
+        accountId: null,
+        transactionId: twin.transactionId,
+        status: "discarded",
+      });
+      results.set(item.id, { id: item.id, outcome: "duplicate", reason: null, transactionId: twin.transactionId });
+      continue;
+    }
     const transactionId = d.create ? newId() : null;
     if (transactionId) txRows.push(transactionRow(userId, transactionId, item, p, d));
+    if (twin && transactionId) {
+      // The earlier waiting copy becomes the duplicate: out of Review, pointing at the booked payment.
+      const inBatch = captureRows.find((c) => c.id === twin.id);
+      if (inBatch) Object.assign(inBatch, { status: "discarded", reason: null, accountId: null, transactionId });
+      else supersede.push({ id: twin.id, transactionId });
+      candidates.splice(candidates.findIndex((c) => c.id === twin.id), 1);
+    }
     captureRows.push({
       id: item.id,
       userId,
@@ -90,6 +153,7 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
       transactionId,
       status: d.create ? "resolved" : "pending",
     });
+    candidates.push({ id: item.id, channel: item.channel, receivedAt: item.receivedAt, type: p.type, amount: p.amount, last4: p.last4, merchant: p.merchant, ref: p.ref, transactionId });
     if (!d.create) unmatched.push({ item, reason: d.reason });
     results.set(item.id, { id: item.id, outcome: d.create ? "created" : "queued", reason: d.create ? null : d.reason, transactionId });
   }
@@ -100,6 +164,12 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
     // One insert per capture: a multi-row insert of 50 captures would pass D1's 100 bound values per statement.
     ...captureRows.map((c) => db.insert(captures).values(c)),
     ...txRows.map((t) => db.insert(transactions).values(t)),
+    ...supersede.map((x) =>
+      db
+        .update(captures)
+        .set({ status: "discarded", reason: null, accountId: null, transactionId: x.transactionId, updatedAt: Date.now() })
+        .where(and(eq(captures.id, x.id), eq(captures.userId, userId), eq(captures.status, "pending"))),
+    ),
   ];
   const [first, ...rest] = writes;
   if (first) await db.batch([first, ...rest]);
@@ -179,58 +249,4 @@ async function applyRereads(db: Db, userId: string, ctx: DecisionContext, items:
     if (!(done[at] as unknown[]).length) results[index] = { captureId: items[index]!.captureId, outcome: "skipped", reason: null, transactionId: null };
   }
   return results;
-}
-
-/**
- * The anonymised template of each message that went to Review (ADR 0030): one
- * log line and one counted row in capture_formats, with no user id and no
- * amount. Best effort: the person's captures are already saved, so a failure
- * here is logged and never fails the sync.
- */
-async function recordFormats(d1: D1Database, unmatched: { item: CaptureItem; reason: CaptureReason }[]) {
-  const seen = new Map<string, typeof captureFormats.$inferInsert & { hits: number }>();
-  // Day precision, so a row's times cannot be matched to one person's request in the logs.
-  const today = Math.floor(Date.now() / 86_400_000) * 86_400_000;
-  // Only a message no parser could read carries an outline (ADR 0030); one that was read as money never does.
-  for (const { item, reason } of unmatched.filter((u) => u.item.parse.kind === "unknown").slice(0, FORMATS_PER_REQUEST)) {
-    const format = sanitizeFormat(item.format);
-    if (!format) continue;
-    const sender = sanitizeSender(item.sender, item.packageName);
-    const { parserId, parserVersion } = item.parse;
-    // The outline itself stays out of the logs (Workers Logs keep more than we need); it is read from capture_formats.
-    log("info", "capture.unmatched", { reason, sender, parserId, parserVersion }, { anonymous: true });
-    const id = await formatId(sender, format);
-    const row = seen.get(id);
-    if (row) row.hits += 1;
-    else {
-      seen.set(id, { id, sender, channel: item.channel, parserId, parserVersion, reason, format, firstSeenAt: today, lastSeenAt: today, hits: 1 });
-    }
-  }
-  if (!seen.size) return;
-  try {
-    const db = createDb(d1);
-    const rows = [...seen.values()];
-    // The cap check reads one row: rows are only added, so the largest rowid is at least the row count (a manual
-    // delete can only make it stricter). A count(*) here read all 5000 rows on every sync.
-    const top = (await db.get<{ n: number | null }>(sql`select max(rowid) as n from ${captureFormats}`))?.n ?? 0;
-    // Under the cap: new formats are added. At it: only formats already known are counted.
-    const writes = rows.map(({ hits, ...row }) =>
-      top < FORMAT_ROWS_MAX
-        ? db
-            .insert(captureFormats)
-            .values({ ...row, count: hits })
-            .onConflictDoUpdate({
-              target: captureFormats.id,
-              set: { count: sql`${captureFormats.count} + ${hits}`, lastSeenAt: row.lastSeenAt, reason: row.reason },
-            })
-        : db
-            .update(captureFormats)
-            .set({ count: sql`${captureFormats.count} + ${hits}`, lastSeenAt: row.lastSeenAt, reason: row.reason })
-            .where(eq(captureFormats.id, row.id)),
-    );
-    const [head, ...tail] = writes;
-    if (head) await db.batch([head, ...tail]);
-  } catch (error) {
-    log("warn", "capture.format_failed", { error: error instanceof Error ? error.message : "unknown" });
-  }
 }

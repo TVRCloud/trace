@@ -4,6 +4,7 @@ import '../../core/api/models.dart';
 import '../../core/category_style.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
+import '../../core/offline/pending_writes.dart' show PendingStatus;
 import '../../theme/app_theme.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
@@ -24,7 +25,7 @@ String transferPath(String? from, String? to) => '${from ?? 'Account'} to ${to ?
 /// signed amount. Income avatars carry a soft green tint so a list scans
 /// by direction, never by colour alone (the sign and label carry it too).
 class LedgerRow extends StatelessWidget {
-  const LedgerRow({super.key, required this.txn, this.category, this.accountName, this.transferToName, this.onTap, this.highlight, this.hidden = false});
+  const LedgerRow({super.key, required this.txn, this.category, this.accountName, this.transferToName, this.onTap, this.highlight, this.hidden = false, this.pending});
   final LedgerTransaction txn;
 
   /// The row's category (null for a transfer, or while categories load).
@@ -41,6 +42,10 @@ class LedgerRow extends StatelessWidget {
 
   /// Hide balance is on: the amount shows as dots and TalkBack says "amount hidden".
   final bool hidden;
+
+  /// This row has a save waiting on the phone ("Sending…") or one the server refused ("Couldn't save"): a line under
+  /// it says so (ticket 56). Null for every other row.
+  final PendingStatus? pending;
 
   /// Row text starts at 16 + 44 + 12.
   static const dividerIndent = AppSpace.gutter + 44 + 12;
@@ -89,6 +94,35 @@ class LedgerRow extends StatelessWidget {
         subtitleIcon: txn.source == 'manual' ? null : channelIcon(txn.source),
         subtitleIconLabel: txn.source == 'manual' ? null : channelShort(txn.source),
         trailing: amount,
+        extra: [
+          if (pending != null)
+            Padding(
+              key: ValueKey(pending == PendingStatus.failed ? 'rowFailed' : 'rowSending'),
+              padding: const EdgeInsets.only(top: AppSpace.xs),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      pending == PendingStatus.failed ? Icons.error_outline : Icons.schedule_send_outlined,
+                      size: 14,
+                      color: pending == PendingStatus.failed ? c.expense : c.ink2,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.xs),
+                  Flexible(
+                    child: Text(
+                      pending == PendingStatus.failed ? "Couldn't save, tap to fix" : 'Sending…',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: pending == PendingStatus.failed ? c.expense : c.ink2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
     return MergeSemantics(

@@ -11,7 +11,7 @@ import org.junit.Test
 class OutboxMergeTest {
     private val sms = "Rs 250.00 debited from A/c XX1234 on 26-09-26 to VPA swiggy@icici. UPI Ref 426912345678"
     private val notif = "Paid ₹250.00 to Swiggy from A/c XX1234"
-    private val creds = SecureCreds.Creds("https://money.example.com", "better-auth.session_token=" + "a".repeat(40) + ".sig")
+    private val creds = SecureCreds.Creds("https://money.example.com", "better-auth.session_token=" + "a".repeat(40) + ".sig", "better-auth.session_token=" + "a".repeat(40) + ".sig" + "; better-auth.session_data=cache")
 
     @Test fun smsInsideHoldMergesAndUploadsOnce() {
         val clock = Clock()
@@ -50,7 +50,8 @@ class OutboxMergeTest {
         assertFalse("raw text never leaves the phone", body.toString().contains(sms))
         assertFalse(body.toString().contains("debited from"))
         assertEquals("https://money.example.com/api/captures/sync", http.calls[0].first)
-        assertEquals(creds.apiKey, http.calls[0].second)
+        assertEquals("the token and the session cache cookie", creds.cookie, http.calls[0].second)
+        assertTrue(creds.cookie.contains("session_data"))
 
         val s = store.get(sId)!!
         assertEquals(OutboxStatus.ACKED, s.status)

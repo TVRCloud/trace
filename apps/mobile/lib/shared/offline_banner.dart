@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/offline/connectivity.dart';
 import '../core/offline/pending_writes.dart';
+import '../features/accounts/account_sheet.dart' show reopenAccountDraft;
 import '../features/activity/add_transaction_flow.dart';
+import '../features/budgets/budget_sheet.dart' show reopenBudgetDraft;
+import '../features/recurring/recurring_sheet.dart' show reopenRecurringDraft;
 import '../theme/tokens.dart';
 import 'motion.dart';
 
@@ -193,9 +196,9 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// "Couldn't save, tap to fix": a refused transaction reopens its sheet with the values it had (on top of the latest
-/// row after "Changed on another device") and leaves the list once saved there. Anything else says what happened and
-/// offers Try again or Discard.
+/// "Couldn't save, tap to fix": a refused transaction, account, recurring bill or budget reopens its own sheet with the
+/// values it had (on top of the latest row after "Changed on another device") and leaves the list once saved there.
+/// Anything else (settings, categories, a plan) says what happened and offers Try again or Discard.
 Future<void> fixPendingWrite(BuildContext context, PendingWrite item) async {
   final pending = ProviderScope.containerOf(
     context,
@@ -208,6 +211,16 @@ Future<void> fixPendingWrite(BuildContext context, PendingWrite item) async {
     }
     return;
   }
+  if (draft != null && context.mounted) {
+    final reopen = switch (item.kind) {
+      'account' => reopenAccountDraft,
+      'recurring' => reopenRecurringDraft,
+      'budget' => reopenBudgetDraft,
+      _ => null,
+    };
+    if (reopen != null && await reopen(context, item)) return;
+  }
+  if (!context.mounted) return;
   final choice = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog.adaptive(

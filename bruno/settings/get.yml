@@ -14,7 +14,8 @@ runtime:
       code: |-
         test("200 with settings", function () {
           expect(res.status).to.equal(200);
-          expect(res.body).to.include.keys(["baseCurrency", "timezone", "weekStartsOn", "dailyLimit", "weeklyLimit", "monthlyIncome", "split", "currencyLocked"]);
+          expect(res.body).to.include.keys(["baseCurrency", "timezone", "weekStartsOn", "dailyLimit", "weeklyLimit", "monthlyIncome", "split", "currencyLocked", "updatedAt"]);
+          bru.setVar("settingsUpdatedAt", res.body.updatedAt);
           bru.setVar("weekStartsOn", res.body.weekStartsOn);
           bru.setVar("monthlyIncome", JSON.stringify(res.body.monthlyIncome));
           bru.setVar("split", JSON.stringify(res.body.split));

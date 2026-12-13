@@ -5,6 +5,7 @@ import { monthName } from "@trace/shared/transactions";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { Suspense, lazy, useEffect, useState } from "react";
+import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { DetailPanel } from "@/components/layout/detail-panel";
 import { PageHeader } from "@/components/layout/page-header";
@@ -79,6 +80,7 @@ export function PlanPage({ openSetup = false }: { openSetup?: boolean }) {
           </div>
         }
       />
+      <UnsentDraftPrompt draftKey={`budget.new.${month}`} what="budget" open={!!dialog} onRestore={add} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {/* The panel is a direct grid child: inside a wrapper as tall as itself it would never stick. */}
         {wide && dialog && heading ? (

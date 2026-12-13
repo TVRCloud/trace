@@ -25,6 +25,7 @@ Purpose: sign-in and sign-up screens (email and password, Better Auth) in two lo
 ## Tests
 - `test/verify_email_test.dart` (Forgot password? in both looks, light and dark, 200% text, 48dp, semantics, no browser).
 - `test/auth_logic_test.dart` (cookie parsing, steps, errors, look), `test/auth_screen_test.dart` (both looks: validation, wrong password, success, sign-up steps, 200% text).
+- A start-up session check or 401 tick that finds the session dead signs out but keeps waiting saves and drafts for the same person (`endSession(keepSaves: true)`, `sessionEndedWithSavesNotice`); another person's sign-in wipes them.
 
 ## Last changed
 Password reset and email verification (Forgot password? opens the web page; `SignedInUser.emailVerified`, default true when the server leaves it out);

@@ -114,7 +114,7 @@ class RereadRunner(
     private fun send(url: String, creds: SecureCreds.Creds, chunk: List<Pair<OutboxRow, MoneyParse>>, onChange: () -> Unit): Step {
         val attempt = state.rereadAttempts + 1
         val response = try {
-            http.post(url, creds.apiKey, body(chunk))
+            http.post(url, creds.cookie, body(chunk))
         } catch (_: IOException) {
             return Step.Stop(retry(UploadPolicy.backoffMs(attempt)))
         }

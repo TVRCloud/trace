@@ -307,6 +307,9 @@ abstract class Settings with _$Settings {
     int? monthlyIncome,
     // ADR 0036: the needs / wants / savings split in whole percents; null while the split is off.
     SplitPercent? split,
+    // Unix ms of the last change: sent back as X-Base-Updated-At so a stale save is refused (ADR 0032). Null from a
+    // server that does not send it.
+    int? updatedAt,
   }) = _Settings;
 
   factory Settings.fromJson(Map<String, dynamic> json) =>

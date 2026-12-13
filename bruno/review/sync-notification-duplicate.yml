@@ -1,0 +1,61 @@
+info:
+  name: Same payment by notification
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/captures/sync"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [
+          {
+            "id": "{{noteId}}",
+            "channel": "notification",
+            "sender": "VM-HDFCBK",
+            "packageName": null,
+            "contentHash": "{{noteHash}}",
+            "receivedAt": 1795900060000,
+            "localDate": "2026-11-29",
+            "parse": {
+              "kind": "money", "parserId": "hdfc", "parserVersion": 6, "confidence": 0.95,
+              "type": "expense", "amount": 45000, "currency": "INR", "last4": "4321", "instrument": "account",
+              "merchant": "BRUNO MART", "ref": null, "bankName": "HDFC Bank", "occurredAt": null,
+              "atm": false, "cardPayment": false, "balance": null
+            }
+          }
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("noteId", require("crypto").randomUUID());
+        bru.setVar("noteHash", require("crypto").randomBytes(32).toString("hex"));
+    - type: tests
+      code: |-
+        test("200 duplicate of the SMS, pointing at its transaction", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.results[0]).to.include({ outcome: "duplicate", transactionId: bru.getVar("reviewTxId") });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Same payment by notification
+
+  The message from "Send a matched message" arriving again as a bank-app notification a minute later (another
+  channel, same type, amount and digits, within 10 minutes, compatible reference and merchant): the answer is
+  `duplicate` with the first one's `transactionId`. No second transaction and no Review item; the copy is stored
+  as removed so a retry answers the same. Two different references, or the same channel, are two payments.

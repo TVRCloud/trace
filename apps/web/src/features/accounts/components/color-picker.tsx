@@ -1,3 +1,4 @@
+import { FieldError } from "@/components/ui/field";
 import { ACCOUNT_SWATCHES, type AccountColor, type AccountType, accountColor } from "@trace/shared/accounts";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -21,10 +22,11 @@ const NAME_OF = (color: AccountColor) => NAMES[color as keyof typeof NAMES] ?? c
  * The account's colour, chosen for the person (the first swatch not in use), so it never has to be picked: a
  * collapsed "Colour: swatch, Change" row, and the old app's eight dots once Change is tapped.
  */
-export function ColorPicker({ value, type, onChange }: { value: AccountColor | null; type: AccountType; onChange: (color: AccountColor) => void }) {
+export function ColorPicker({ value, type, onChange, error }: { value: AccountColor | null; type: AccountType; onChange: (color: AccountColor) => void; error?: string }) {
   const [open, setOpen] = useState(false);
   const shown = accountColor({ type, color: value });
-  if (!open) {
+  // A colour problem opens the swatches, so the group can take the error focus.
+  if (!open && !error) {
     return (
       <div className="flex items-center gap-3">
         <span className="text-subhead">Colour</span>
@@ -38,7 +40,7 @@ export function ColorPicker({ value, type, onChange }: { value: AccountColor | n
   return (
     <fieldset>
       <legend className="mb-2 text-subhead">Colour</legend>
-      <div role="radiogroup" aria-label="Colour" className="flex flex-wrap items-center gap-3">
+      <div role="radiogroup" aria-label="Colour" aria-invalid={!!error} aria-describedby={error ? "account-color-error" : undefined} className="flex flex-wrap items-center gap-3">
         {ACCOUNT_SWATCHES.map((color) => {
           const selected = value === color;
           return (
@@ -63,6 +65,7 @@ export function ColorPicker({ value, type, onChange }: { value: AccountColor | n
           );
         })}
       </div>
+      {error ? <FieldError id="account-color-error" className="mt-1.5">{error}</FieldError> : null}
     </fieldset>
   );
 }

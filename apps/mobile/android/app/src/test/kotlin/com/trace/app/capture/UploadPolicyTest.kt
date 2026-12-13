@@ -8,7 +8,7 @@ import java.io.IOException
 
 class UploadPolicyTest {
     private val now = 1_790_000_000_000L
-    private val creds = SecureCreds.Creds("https://money.example.com", "better-auth.session_token=" + "b".repeat(40) + ".sig")
+    private val creds = SecureCreds.Creds("https://money.example.com", "better-auth.session_token=" + "b".repeat(40) + ".sig", "better-auth.session_token=" + "b".repeat(40) + ".sig" + "; better-auth.session_data=cache")
     private val sms = "Rs 250.00 debited from A/c XX1234 on 26-09-26 to VPA swiggy@icici. UPI Ref 426912345678"
 
     @Test fun backoffDoublesAndCaps() {
@@ -131,7 +131,8 @@ class UploadPolicyTest {
         val http = ScriptedHttp()
         assertEquals(UploadRunner.Result.Done(51), UploadRunner(repo, http) { clock.now }.run(creds, false))
         assertEquals(listOf(50, 1), http.batches.map { it.size })
-        assertEquals(creds.apiKey, http.cookies[0])
+        assertEquals(creds.cookie, http.cookies[0])
+        assertTrue(creds.cookie.contains("session_data"))
     }
 
     @Test fun rejectedAndSkippedItemsAreHandledPerRow() {

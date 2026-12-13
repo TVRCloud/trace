@@ -41,6 +41,7 @@ Purpose: the Accounts tab (third tab, `/accounts`). Net worth on the hero card, 
 - `test/institutions_test.dart` (the Dart list equals the TS one; `guessInstitution`).
 - `test/accounts_test.dart` (account identity line, `sameInstitution`, `shareableCards`, the account picker's groups, search and renders, the bank field and the shared limit question incl. its 400s, API calls and parsing, UUIDv7, the trend maths, the hero and range switch, Hide balance, the groups, add a card, change the order, long press, the wide layout, screen states, add, edit, delete, archive, restore, and the screen and the form at 1x and 2x text in both themes).
 - `docs/qa-matrix.md` rows 88, 90, 94 and 105.
+- (Ticket 56) `account_sheet_draft.dart`: the sheet keeps an encrypted draft (`account.new`, `account.edit.<id>`) and offers "Restore unsaved entry?"; `reopenAccountDraft` reopens a refused pending save (`pendingId` removes it once saved).
 
 ## Last changed
 ADR 0036 (Counts as savings switch);

@@ -33,6 +33,7 @@ export function useSaveAccount() {
         queryClient.setQueryData<Settings>(["settings"], (s) => (s && !s.currencyLocked ? { ...s, currencyLocked: true } : s));
       }
       void queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      void queryClient.invalidateQueries({ queryKey: ["overview"] });
       // "Counts as savings" and balances move the money plan (ADR 0036).
       void queryClient.invalidateQueries({ queryKey: ["plan"] });
     },

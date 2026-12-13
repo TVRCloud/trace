@@ -357,15 +357,21 @@ class RecurringApi {
 
   /// Adds the next occurrence now and moves the series on.
   Future<RecurringPost> post(String id) async {
-    final data = _map(await _api.request('POST', '/api/recurring/$id/post'));
+    final data = _map(await _api.write('POST', '/api/recurring/$id/post'));
     return RecurringPost(
       posted: data['transaction'] != null,
       series: RecurringSeries.fromJson(data['series']),
     );
   }
 
-  /// Moves the series on without adding anything.
-  Future<RecurringSeries> skip(String id) async => RecurringSeries.fromJson(
-    await _api.request('POST', '/api/recurring/$id/skip'),
+  /// Moves the series on without adding anything. [occurrence] (`YYYY-MM-DD`) is the due date being skipped, sent as
+  /// `X-Occurrence` on every try: a repeat of the same skip, or a skip of a date already passed, answers 409 with the
+  /// series as it is now instead of moving it on twice.
+  Future<RecurringSeries> skip(String id, {String? occurrence}) async => RecurringSeries.fromJson(
+    await _api.write(
+      'POST',
+      '/api/recurring/$id/skip',
+      headers: occurrence == null ? null : {'X-Occurrence': occurrence},
+    ),
   );
 }

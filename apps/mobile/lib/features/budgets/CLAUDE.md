@@ -37,6 +37,7 @@ Purpose: monthly budgets by category on the phone: a month ring with the money l
 ## Tests
 - `test/budgets_test.dart` (levels, API calls and keys, old server, screen states at 1x and 2x text in both themes, swipe, buzz, pace, sheet validation and saving, colour contrast), `test/realtime_test.dart`, `test/plan_test.dart`.
 - `docs/qa-matrix.md` rows 86 and 90.
+- (Ticket 56) The sheet keeps an encrypted draft (`budget.new.<year>-<month>`, `budget.edit.<id>`) with "Restore unsaved entry?"; `reopenBudgetDraft` reopens a refused pending save in its month.
 
 ## Last changed
 Percent labels (`lib/core/percent.dart`: floor under the limit, ceil over, "<1%");

@@ -2,8 +2,9 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { userSettings } from "@trace/db";
 import type { SplitPercent } from "@trace/shared/money-plan-schemas";
 import { type Currency, DEFAULT_SETTINGS, type Settings, type UpdateSettingsInput } from "@trace/shared/settings";
-import { eq, getTableColumns, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
+import { alreadyApplied } from "../../lib/saves";
 import { ensureUserSetup } from "../../lib/user-setup";
 
 // Settings (issue #17). Reads never write (performance rule 7): the row is
@@ -38,6 +39,7 @@ export async function getSettings(d1: D1Database, userId: string): Promise<Setti
     monthlyIncome: s.monthlyIncome,
     split: splitOf(s),
     currencyLocked: Boolean(s.locked),
+    updatedAt: s.updatedAt,
   };
 }
 
@@ -78,21 +80,35 @@ export async function getDaySettings(d1: D1Database, userId: string): Promise<Da
 
 export type SettingsError = "CURRENCY_LOCKED";
 
+/**
+ * Changes settings. With `base` (the updatedAt the edit was made from) the check is part of the UPDATE (ADR 0032):
+ * a settings row changed since answers `CONFLICT` with the row as it is now, unless it already holds every value the
+ * edit sends (a retry whose first try landed).
+ */
 export async function updateSettings(
   d1: D1Database,
   userId: string,
   input: UpdateSettingsInput,
-): Promise<{ ok: true; value: Settings } | { ok: false; error: SettingsError }> {
+  base?: number,
+): Promise<{ ok: true; value: Settings } | { ok: false; error: SettingsError } | { ok: false; error: "CONFLICT"; current: Settings }> {
   const current = await getSettings(d1, userId);
+  if (base !== undefined && current.updatedAt !== base && alreadyApplied(input, current)) return { ok: true, value: current };
   if (input.baseCurrency && input.baseCurrency !== current.baseCurrency && current.currencyLocked) {
     return { ok: false, error: "CURRENCY_LOCKED" };
   }
   const { split, ...rest } = input;
   const splitColumns =
     split === undefined ? {} : { splitNeeds: split?.needs ?? null, splitWants: split?.wants ?? null, splitSavings: split?.savings ?? null };
-  await createDb(d1)
+  const now = Math.max(Date.now(), current.updatedAt + 1);
+  const updated = await createDb(d1)
     .update(userSettings)
-    .set({ ...rest, ...splitColumns, updatedAt: Date.now() })
-    .where(eq(userSettings.userId, userId));
-  return { ok: true, value: { ...current, ...input } as Settings };
+    .set({ ...rest, ...splitColumns, updatedAt: now })
+    .where(and(eq(userSettings.userId, userId), base === undefined ? undefined : eq(userSettings.updatedAt, base)))
+    .returning({ userId: userSettings.userId });
+  if (!updated.length) {
+    // Changed between the read and the write (or since `base`): answer with the row as it is now.
+    const latest = await getSettings(d1, userId);
+    return alreadyApplied(input, latest) ? { ok: true, value: latest } : { ok: false, error: "CONFLICT", current: latest };
+  }
+  return { ok: true, value: { ...current, ...input, updatedAt: now } as Settings };
 }

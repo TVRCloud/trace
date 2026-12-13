@@ -29,7 +29,7 @@ pnpm --filter @trace/api admin:grant you@example.com
 pnpm --filter @trace/api admin:grant you@example.com --remote
 ```
 
-**Remove admin:** set `role = 'user'`, or `pnpm --filter @trace/api admin:revoke you@example.com [--remote]`.
+**Remove admin:** `pnpm --filter @trace/api admin:revoke you@example.com [--remote]`. It refuses to remove the last admin (make another admin first). A hand-written `update user set role = 'user'` has no such guard.
 
 ## When a change takes effect
 

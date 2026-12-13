@@ -7,6 +7,7 @@ import 'api/api_error.dart';
 import 'api/models.dart';
 import 'api/settings_api.dart';
 import 'money.dart';
+import 'offline/write_recorder.dart' show sentMatchesCurrent;
 import 'prefs.dart';
 import 'providers.dart';
 
@@ -68,7 +69,35 @@ class SettingsController extends AsyncNotifier<Settings?> {
   /// Saves the changes (baseCurrency, timezone, weekStartsOn) and keeps the answer. Throws [ApiException]; a
   /// currency change is refused (409) once money is in the app.
   Future<Settings> save(Map<String, Object?> changes) async {
-    final s = await ref.read(settingsApiProvider).update(changes);
+    final Settings s;
+    try {
+      // The base is read on every try, so a retry sends the same one until an answer updates it.
+      s = await ref.read(settingsApiProvider).update(changes, baseUpdatedAt: state.value?.updatedAt);
+    } on ApiException catch (e) {
+      // An earlier try went through and only its answer was lost: the server holds what was sent. Take its row.
+      final current = e.current;
+      if (e.isConflict && current != null && sentMatchesCurrent(changes, current)) {
+        try {
+          final settled = Settings.fromJson(Map<String, dynamic>.from(current));
+          if (!ref.mounted) return settled;
+          _adopt(ref, settled);
+          state = AsyncData(settled);
+          return settled;
+        } on Object {
+          ref.invalidateSelf();
+        }
+      } else if (e.isConflict && current != null && ref.mounted) {
+        // Changed on another device: show the latest at once.
+        try {
+          final latest = Settings.fromJson(Map<String, dynamic>.from(current));
+          _adopt(ref, latest);
+          state = AsyncData(latest);
+        } on Object {
+          ref.invalidateSelf();
+        }
+      }
+      rethrow;
+    }
     if (!ref.mounted) return s;
     _adopt(ref, s);
     state = AsyncData(s);

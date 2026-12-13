@@ -54,6 +54,11 @@ docs: |-
   before (`categoryId` required, no `toAccountId`). `rememberDigits` saves the message's digits on the card for a
   transfer.
 
+  A card bill you already logged by hand is not booked twice: when you have a live transfer between the same two
+  accounts for this amount, dated within 3 days of the message and linked to no message, the message is linked to it
+  (it is confirmed and keeps its own details), nothing new is made and the answer is that transfer, so its `id`
+  can differ from the `transactionId` you sent. Sending the resolve again is the same answer.
+
   One write batch: the capture's update only matches while it still waits, then the transaction insert, so a double
   tap or another device never makes two transactions. Errors: 400 `VALIDATION_ERROR` with `issues` (`accountId`,
   `toAccountId`, `categoryId`, `amount`), 404 `NOT_FOUND` (not waiting: resolved with another transaction, removed, or not yours),

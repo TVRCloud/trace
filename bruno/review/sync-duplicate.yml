@@ -54,4 +54,4 @@ settings:
 docs: |-
   # Send the same message again
   
-  Same `contentHash`, new id: a duplicate.
+  Same `contentHash`, new id: a duplicate. The same payment arriving through the other channel (see "Same payment by notification") is a duplicate too.

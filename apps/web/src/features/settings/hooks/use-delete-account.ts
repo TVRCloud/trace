@@ -3,6 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { claimDevice } from "@/lib/device-owner";
 import { clearAllDrafts } from "@/lib/drafts";
 import { clearOutbox } from "@/lib/outbox";
 import { type DeleteAccountProblem, deleteAccountProblem } from "../utils/delete-account";
@@ -33,6 +34,7 @@ export function useDeleteAccount() {
     queryClient.clear();
     clearOutbox();
     clearAllDrafts();
+    claimDevice(null);
     await router.navigate({ to: "/" });
     toast.success("Your account and all its data were deleted.");
     return undefined;

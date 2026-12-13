@@ -4,14 +4,15 @@ import { newId } from "@trace/shared/id";
 import { ApiError, describeError } from "./api-error";
 import { isReachable, subscribeConnection } from "./connection";
 import { deviceOwner, onOwnerChange } from "./device-owner";
-import { type OutboxEntry, type OutboxKind, addEntry, dependenciesOf, failDependents, isFinalFailure, nextToSend, parseEntries } from "./outbox-queue";
+import { type OutboxEntry, type OutboxKind, addEntry, dependenciesOf, failDependents, isFinalFailure, mergeStored, nextToSend, parseEntries, rebaseSettings } from "./outbox-queue";
 import { OUTBOX_REFRESH, sendEntry } from "./outbox-senders";
 import { outboxRetryDelay } from "./retry";
+import { onVaultChange, setVaultMerge, vaultDelete, vaultGet, vaultReady, vaultRefresh, vaultSet } from "./vault";
 
 // Saves waiting for the connection (issue #56, "Save when connection is
-// back"). The list lives in this browser's localStorage so it survives a
-// reload; every read and write is guarded because storage can be blocked or
-// full. The list is kept per person ("trace.outbox.v2.<userId>") and only
+// back"). The list lives in this browser's localStorage, encrypted (vault.ts),
+// so it survives a reload; where the browser can't encrypt it lives in memory
+// only. Storage can be blocked or full, so every access is guarded. The list is kept per person ("trace.outbox.v2.<userId>") and only
 // while someone is signed in: sign-out, a session that ran out and another
 // person signing in clear it (device-owner.ts), so nothing of one account
 // lingers for the next.
@@ -22,6 +23,9 @@ const STORAGE_PREFIX = "trace.outbox.v2.";
 function storageKey(owner: string | null): string | null {
   return owner ? STORAGE_PREFIX + owner : null;
 }
+
+// The stored list as the vault last held it, to tell a change from elsewhere (decrypted after load, another tab) from our own writes.
+let seen: unknown = null;
 
 let entries: OutboxEntry[] = load();
 const listeners = new Set<() => void>();
@@ -34,28 +38,34 @@ onOwnerChange(() => {
 
 function load(): OutboxEntry[] {
   const key = storageKey(deviceOwner());
-  if (!key) return [];
-  try {
-    return parseEntries(localStorage.getItem(key));
-  } catch {
-    // Storage blocked (private window, policy): the list only lives in memory.
-    return [];
-  }
+  // Decrypted into memory by the vault after load; empty until then (the vault change below reloads it).
+  seen = key ? vaultGet(key) : null;
+  return seen ? parseEntries(JSON.stringify(seen)) : [];
 }
+
+// A save made before the stored list finished loading is joined with it (by key), never written over it.
+setVaultMerge(STORAGE_PREFIX, (stored, current) => mergeStored(parseEntries(JSON.stringify(stored)), current as OutboxEntry[]));
 
 function persist() {
   const key = storageKey(deviceOwner());
   // Nobody signed in: the list stays in this tab's memory only.
   if (!key) return;
-  try {
-    // Only the owner's entries are stored under the owner's key.
-    const mine = entries.filter((e) => e.userId === deviceOwner());
-    if (mine.length) localStorage.setItem(key, JSON.stringify(mine));
-    else localStorage.removeItem(key);
-  } catch {
-    // Storage full or blocked: the list still works for this tab.
-  }
+  // Only the owner's entries are stored under the owner's key.
+  const mine = entries.filter((e) => e.userId === deviceOwner());
+  // Before the stored list is loaded an empty list says nothing about it: don't delete what is stored.
+  if (!mine.length && !vaultReady()) return;
+  if (mine.length) vaultSet(key, mine, false);
+  else vaultDelete(key, false);
+  seen = mine.length ? mine : null;
 }
+
+// The vault finished decrypting (or another tab changed the list): show it, and send what waits.
+onVaultChange(() => {
+  const key = storageKey(deviceOwner());
+  if ((key ? vaultGet(key) : null) === seen) return;
+  set(load(), false);
+  void flushOutbox();
+});
 
 function set(next: OutboxEntry[], save = true) {
   entries = next;
@@ -66,6 +76,11 @@ function set(next: OutboxEntry[], save = true) {
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+/** The waiting saves right now (not live). */
+export function getOutbox(): OutboxEntry[] {
+  return entries;
 }
 
 /** The waiting saves, live. */
@@ -102,6 +117,12 @@ export function enqueue(write: { kind: OutboxKind; entityId: string | null; inpu
 /** Takes an entry off the list (sent from its form, or discarded). */
 export function removeEntry(key: string) {
   set(entries.filter((e) => e.key !== key));
+}
+
+/** After a settings edit went through online: queued settings fields it replaced are dropped and the rest is based on its updatedAt. */
+export function rebaseQueuedSettings(updatedAt: number, saved: object) {
+  if (!entries.some((e) => e.kind === "settings.update")) return;
+  set(rebaseSettings(entries, updatedAt, saved));
 }
 
 /** Empties the list (sign-out). */
@@ -179,7 +200,7 @@ export function startOutbox(queryClient: QueryClient): () => void {
   document.addEventListener("visibilitychange", onVisible);
   // Another tab changed the list.
   const onStorage = (e: StorageEvent) => {
-    if (e.key !== null && e.key === storageKey(deviceOwner())) set(load(), false);
+    if (e.key !== null && e.key === storageKey(deviceOwner())) void vaultRefresh(e.key);
   };
   window.addEventListener("storage", onStorage);
   // Reachable again (a request or the health check answered): send what waits and reload what failed.

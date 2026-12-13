@@ -373,6 +373,20 @@ void main() {
         expect(api.bodies.single['rememberDigits'], isTrue, reason: 'on the card the person picked');
       });
 
+      testWidgets('a 409 with the transfer it is already linked to closes the sheet as moved, not as added', (tester) async {
+        final api = _Api()
+          ..resolveError = const ApiException(
+            code: 'CONFLICT',
+            message: 'x',
+            status: 409,
+            details: {'current': {'id': 'earlier', 'type': 'transfer'}},
+          );
+        final result = await _open(tester, api, () => CaptureResolveSheet(capture: bill(accountId: 'acc1')));
+        await tester.tap(find.widgetWithText(FilledButton, 'Add card payment'));
+        await tester.pumpAndSettle();
+        expect(result(), ResolveSheetResult.moved);
+      });
+
       testWidgets('a 400 is shown at the field it names', (tester) async {
         final api = _Api()
           ..resolveError = const ApiException(

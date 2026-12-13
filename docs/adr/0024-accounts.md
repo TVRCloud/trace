@@ -18,7 +18,7 @@ Accounts is the first Phase 1 money feature (issue #18). The owner asked for eve
 - **Colour:** a `rowColors` token key, not a hex value, so it works in light and dark. The old app's eight swatches are exactly those tokens.
 - **Net worth trend without snapshots:** because balances are derived, net worth on any past day is today's total minus later changes. `GET /api/accounts/net-worth` returns the daily changes; the apps draw 1M, 3M, 1Y and All from them. Opening balances count from the start.
 - **Retries:** the app makes the id, so a repeated create returns the same account.
-- **CSRF:** signed-in writes refuse a browser Origin other than the web app, and need JSON (`rejectCrossOrigin`). The mobile app sends no Origin.
+- **CSRF:** signed-in writes refuse a browser Origin other than the web app, and need JSON (`rejectCrossOrigin`). The mobile app sends no Origin. Since 2026-12-13 a browser's `Sec-Fetch-Site: cross-site` is refused too, even when Origin looks right (same-origin, same-site, none and a missing header pass).
 - **Limit:** 100 accounts per person, so every list stays one cheap query.
 - **Mobile reads the API directly** until Phase 2 sync gives it a local copy.
 

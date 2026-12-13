@@ -59,7 +59,7 @@ class _AccountOrderSheetState extends ConsumerState<AccountOrderSheet> {
       switch (result) {
         case Saved<void>():
           Haptics.success();
-          if (ref.exists(accountsLoaderProvider)) ref.read(accountsLoaderProvider).clear();
+          if (ref.read(accountsLoaderProvider.exists)) ref.read(accountsLoaderProvider).clear();
           ref.invalidate(managedAccountsProvider);
           ref.invalidate(accountsProvider);
           Navigator.of(context).pop(true);

@@ -8,12 +8,13 @@ import '../theme/tokens.dart';
 import 'haptics.dart';
 import 'motion.dart';
 
-/// The person's initial on a round coloured disc, the last button of every tab's top bar. Opens Profile (everything
-/// that used to be the Settings tab). The colour is picked from the name, so it stays the same between launches.
+/// The person's initial on a quiet graphite disc, inside the trailing [TopBarCapsule] of every tab root. Opens Settings.
 class ProfileButton extends ConsumerWidget {
   const ProfileButton({super.key});
 
-  static const size = 44.0;
+  /// The visible disc; the tap target is the whole 48 high capsule slot.
+  static const size = 36.0;
+  static const hit = 48.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,7 +33,11 @@ class ProfileButton extends ConsumerWidget {
               Haptics.select();
               context.push('/settings');
             },
-            child: ProfileAvatar(name: name, size: size),
+            child: SizedBox(
+              width: hit,
+              height: hit,
+              child: Center(child: ProfileAvatar(name: name, size: size, quiet: true)),
+            ),
           ),
         ),
       ),
@@ -40,31 +45,35 @@ class ProfileButton extends ConsumerWidget {
   }
 }
 
-/// A round disc with the first letter of [name] (a person glyph when there is no name), in one of the avatar
-/// gradients chosen by the name. A thin light ring keeps it apart from a dark bar.
+/// A round disc with the first letter of [name] (a person glyph when there is no name). [quiet] is a graphite disc
+/// with a hairline and an ink initial (the top bar); otherwise one of the avatar gradients chosen by the name, with a
+/// thin ring (the Settings card, where the avatar is the content).
 class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar({super.key, required this.name, this.size = 44});
+  const ProfileAvatar({super.key, required this.name, this.size = 44, this.quiet = false});
   final String name;
   final double size;
+  final bool quiet;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final pair = AppGradients.avatars[name.codeUnits.fold(0, (a, b) => a + b) % AppGradients.avatars.length];
     final letter = name.isEmpty ? null : String.fromCharCode(name.runes.first).toUpperCase();
+    final ink = quiet ? c.ink : AppFixed.white;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: pair),
-        border: Border.all(color: c.bg, width: 2),
-        boxShadow: AppShadows.sm(context.brightness),
+        color: quiet ? c.card2 : null,
+        gradient: quiet ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: pair),
+        border: quiet ? Border.all(color: c.line, width: 0.5) : Border.all(color: c.bg, width: 2),
+        boxShadow: quiet ? null : AppShadows.sm(context.brightness),
       ),
       alignment: Alignment.center,
       child: MediaQuery.withNoTextScaling(
         child: letter == null
-            ? Icon(Icons.person_rounded, color: AppFixed.white, size: size * 0.5)
+            ? Icon(Icons.person_rounded, color: ink, size: size * 0.5)
             : Text(
                 letter,
                 style: TextStyle(
@@ -72,7 +81,7 @@ class ProfileAvatar extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   fontSize: size * 0.42,
                   height: 1,
-                  color: AppFixed.white,
+                  color: ink,
                 ),
               ),
       ),

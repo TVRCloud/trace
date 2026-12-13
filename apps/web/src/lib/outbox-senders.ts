@@ -54,7 +54,7 @@ export async function sendEntry(entry: OutboxEntry): Promise<void> {
       await updateCategory(id, entry.input as UpdateCategoryInput, entry.base);
       return;
     case "settings.update":
-      await saveSettings(entry.input as UpdateSettingsInput);
+      await saveSettings(entry.input as UpdateSettingsInput, entry.base);
       return;
   }
 }

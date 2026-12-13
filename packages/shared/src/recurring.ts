@@ -96,6 +96,16 @@ export function repeatLabel(every: number, unit: RecurringUnit): string {
   return every === 1 ? `Every ${UNIT_LABELS[unit].one}` : `Every ${every} ${UNIT_LABELS[unit].many}`;
 }
 
+/** How many series are due today or earlier, or within the next `days` days, counting at most `limit` (Home's "bills due soon"). */
+export function billsDueSoon(items: readonly Pick<RecurringSeries, "nextDue" | "paused">[], today: string, days = 3, limit = 20): number {
+  const last = addDays(today, days);
+  const count = items.filter((s) => {
+    const state = dueState(s, today);
+    return (state === "due" || state === "upcoming") && s.nextDue !== null && s.nextDue <= last;
+  }).length;
+  return Math.min(count, limit);
+}
+
 /** Where a series stands today: overdue or due now (needs a tap or the cron), coming up, paused or ended. */
 export function dueState(s: Pick<RecurringSeries, "nextDue" | "paused">, today: string): "ended" | "paused" | "due" | "upcoming" {
   if (s.nextDue === null) return "ended";

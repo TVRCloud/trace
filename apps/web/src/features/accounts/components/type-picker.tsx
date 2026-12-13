@@ -1,13 +1,14 @@
+import { FieldError } from "@/components/ui/field";
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS, type AccountType } from "@trace/shared/accounts";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_ICONS } from "@/components/brand/account-icon";
 
 /** Type tiles (old sheet): three across, two on narrow windows. Fixed once the account exists. */
-export function TypePicker({ value, onChange }: { value: AccountType; onChange: (type: AccountType) => void }) {
+export function TypePicker({ value, onChange, error }: { value: AccountType; onChange: (type: AccountType) => void; error?: string }) {
   return (
     <fieldset>
       <legend className="mb-2 text-subhead">Type</legend>
-      <div role="radiogroup" aria-label="Type" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div role="radiogroup" aria-label="Type" aria-invalid={!!error} aria-describedby={error ? "account-type-error" : undefined} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {ACCOUNT_TYPES.map((type) => {
           const Icon = ACCOUNT_ICONS[type];
           const selected = value === type;
@@ -29,6 +30,7 @@ export function TypePicker({ value, onChange }: { value: AccountType; onChange: 
           );
         })}
       </div>
+      {error ? <FieldError id="account-type-error" className="mt-1.5">{error}</FieldError> : null}
     </fieldset>
   );
 }

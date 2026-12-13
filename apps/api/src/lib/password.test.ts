@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ITERATIONS, hashPassword, verifyPassword } from "./password";
+import { ITERATIONS, hashPassword, needsRehash, verifyPassword } from "./password";
 
 describe("password hashing", () => {
   it("stores algorithm, iterations, salt and hash", async () => {
@@ -34,5 +34,13 @@ describe("password hashing", () => {
     for (const hash of ["", "scrypt$1$a$b", "pbkdf2_sha256$x$a$b", "pbkdf2_sha256$0$a$b"]) {
       expect(await verifyPassword({ hash, password: "anything" })).toBe(false);
     }
+  });
+
+  it("flags hashes with fewer iterations than now, and only those", async () => {
+    expect(needsRehash(await hashPassword("pw-1234567890", 1_000))).toBe(true);
+    expect(needsRehash(await hashPassword("pw-1234567890"))).toBe(false);
+    expect(needsRehash(await hashPassword("pw-1234567890", ITERATIONS + 1))).toBe(false);
+    expect(needsRehash("pbkdf2_sha256$1000$a$b", 2_000)).toBe(true);
+    expect(needsRehash("scrypt$1$a$b")).toBe(false);
   });
 });

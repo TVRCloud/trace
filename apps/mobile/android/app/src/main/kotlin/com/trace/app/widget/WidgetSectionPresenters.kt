@@ -20,7 +20,7 @@ object WidgetPrivacy {
     /** Numbers older than a day, or stamped in the future (a clock set back), are not drawn. */
     fun stale(updatedAtMillis: Long, nowMillis: Long): Boolean {
         val age = nowMillis - updatedAtMillis
-        return age > WidgetPresenter.STALE_MILLIS || age < -WidgetPresenter.STALE_MILLIS
+        return age > WidgetFreshness.STALE_MILLIS || age < -WidgetFreshness.STALE_MILLIS
     }
 }
 

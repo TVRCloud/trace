@@ -10,6 +10,7 @@ import { GUARD_MISSED, isGuardMissed, isUniqueError } from "../../lib/saves";
 import { digitsAccounts, digitsReads } from "../captures/capture-decision";
 import { toCapture } from "../captures/captures.service";
 import { suggestCard } from "../captures/captures.utils";
+import { findHandLoggedBill } from "./review.bill-link";
 import { type TxError, checkRefs, toTransaction } from "../transactions/transactions.service";
 
 // Review (ADR 0025): confirm captured payments, and resolve the ones that
@@ -86,12 +87,18 @@ export type ResolveResult = { ok: true; value: Transaction } | { ok: false; erro
  * another device or a failed insert can never leave two transactions or a resolved capture without one. Sending the
  * same `transactionId` again after it landed answers that transaction (ADR 0032); a capture resolved with another
  * transaction, discarded, missing or someone else's is NOT_FOUND, as before.
+ *
+ * A card bill payment whose bill was already logged by hand (a live transfer between the same two accounts for the same
+ * amount, a few days either side, linked to no message) is not booked twice: the message is linked to that transfer
+ * (it gets the capture id and is confirmed) and that transfer is the answer, so its `id` is the existing one, not the
+ * `transactionId` sent. If the transfer goes away between the read and the write, the guard stops the batch and the
+ * resolve runs again as a plain create.
  */
-export async function resolveCapture(d1: D1Database, userId: string, id: string, input: ResolveInput): Promise<ResolveResult> {
+export async function resolveCapture(d1: D1Database, userId: string, id: string, input: ResolveInput, link = true): Promise<ResolveResult> {
   const db = createDb(d1);
   const capture = await db.select().from(captures).where(and(eq(captures.id, id), eq(captures.userId, userId))).get();
   if (!capture) return { ok: false, error: "NOT_FOUND" };
-  if (capture.status !== "pending") return landed(d1, userId, capture, input.transactionId);
+  if (capture.status !== "pending") return landed(d1, userId, capture, input);
   const isTransfer = input.type === "transfer";
   const toAccountId = isTransfer ? (input.toAccountId ?? null) : null;
   const categoryId = isTransfer ? null : (input.categoryId ?? null);
@@ -110,12 +117,30 @@ export async function resolveCapture(d1: D1Database, userId: string, id: string,
   if (issues.length) return { ok: false, error: { kind: "INVALID", issues } };
   const digitsOn = isTransfer ? toAccountId! : input.accountId;
   const now = Date.now();
+  const existing = link && toAccountId ? await findHandLoggedBill(db, userId, capture, input.accountId, toAccountId, input.amount) : null;
+  const digits =
+    input.rememberDigits && capture.last4?.length === 4
+      ? [db.insert(accountMatchDigits).values({ accountId: digitsOn, userId, digits: capture.last4 }).onConflictDoNothing()]
+      : [];
+  const pendingCapture = and(eq(captures.id, id), eq(captures.userId, userId), eq(captures.status, "pending"));
   try {
+    if (existing) {
+      await db.batch([
+        db.update(captures).set({ status: "resolved", transactionId: existing.id, accountId: input.accountId, updatedAt: now }).where(pendingCapture),
+        db.run(GUARD_MISSED),
+        db
+          .update(transactions)
+          .set({ captureId: capture.id, reviewStatus: "confirmed", updatedAt: now })
+          .where(and(eq(transactions.id, existing.id), eq(transactions.userId, userId), isNull(transactions.captureId), isNull(transactions.deletedAt))),
+        // The transfer was linked to another message or deleted since the read: the whole batch rolls back.
+        db.run(GUARD_MISSED),
+        ...digits,
+      ] as unknown as Parameters<typeof db.batch>[0]);
+      const linked = await db.select().from(transactions).where(eq(transactions.id, existing.id)).get();
+      return linked ? { ok: true, value: toTransaction(linked) } : { ok: false, error: "NOT_FOUND" };
+    }
     const done = await db.batch([
-      db
-        .update(captures)
-        .set({ status: "resolved", transactionId: input.transactionId, accountId: input.accountId, updatedAt: now })
-        .where(and(eq(captures.id, id), eq(captures.userId, userId), eq(captures.status, "pending"))),
+      db.update(captures).set({ status: "resolved", transactionId: input.transactionId, accountId: input.accountId, updatedAt: now }).where(pendingCapture),
       // Nothing below applies unless the UPDATE above matched: the capture was still waiting.
       db.run(GUARD_MISSED),
       db
@@ -139,9 +164,7 @@ export async function resolveCapture(d1: D1Database, userId: string, id: string,
           updatedAt: now,
         })
         .returning(),
-      ...(input.rememberDigits && capture.last4?.length === 4
-        ? [db.insert(accountMatchDigits).values({ accountId: digitsOn, userId, digits: capture.last4 }).onConflictDoNothing()]
-        : []),
+      ...digits,
     ] as unknown as Parameters<typeof db.batch>[0]);
     const row = (done[2] as (typeof transactions.$inferSelect)[])[0]!;
     return { ok: true, value: toTransaction(row) };
@@ -149,7 +172,10 @@ export async function resolveCapture(d1: D1Database, userId: string, id: string,
     // Resolved meanwhile (another tap, device or request): the batch stopped at its guard and wrote nothing.
     if (isGuardMissed(error)) {
       const latest = await db.select().from(captures).where(and(eq(captures.id, id), eq(captures.userId, userId))).get();
-      return latest ? landed(d1, userId, latest, input.transactionId) : { ok: false, error: "NOT_FOUND" };
+      if (!latest) return { ok: false, error: "NOT_FOUND" };
+      // Still waiting: the transfer it was to link to changed. Book it as a new transaction instead.
+      if (latest.status === "pending" && existing) return resolveCapture(d1, userId, id, input, false);
+      return landed(d1, userId, latest, input);
     }
     // The transaction id is taken (another row of yours or someone else's): the batch rolled back, the capture still waits.
     if (isUniqueError(error)) return { ok: false, error: { kind: "ID_TAKEN" } };
@@ -158,14 +184,23 @@ export async function resolveCapture(d1: D1Database, userId: string, id: string,
 }
 
 /** A capture that is no longer pending: this same resolve that already landed answers its transaction, else NOT_FOUND. */
-async function landed(d1: D1Database, userId: string, capture: typeof captures.$inferSelect, transactionId: string): Promise<ResolveResult> {
-  if (capture.status !== "resolved" || capture.transactionId !== transactionId) return { ok: false, error: "NOT_FOUND" };
+async function landed(d1: D1Database, userId: string, capture: typeof captures.$inferSelect, input: ResolveInput): Promise<ResolveResult> {
+  if (capture.status !== "resolved" || !capture.transactionId) return { ok: false, error: "NOT_FOUND" };
   const row = await createDb(d1)
     .select()
     .from(transactions)
-    .where(and(eq(transactions.id, transactionId), eq(transactions.userId, userId), isNull(transactions.deletedAt)))
+    .where(and(eq(transactions.id, capture.transactionId), eq(transactions.userId, userId), isNull(transactions.deletedAt)))
     .get();
-  return row ? { ok: true, value: toTransaction(row) } : { ok: false, error: "NOT_FOUND" };
+  if (!row) return { ok: false, error: "NOT_FOUND" };
+  // The same id: this resolve landed. Another id is only a retry when the message was linked to a transfer made
+  // earlier by hand (that transaction is older than the resolve; one this resolve made has the same timestamp).
+  if (capture.transactionId === input.transactionId) return { ok: true, value: toTransaction(row) };
+  const linkedEarlier = row.createdAt < capture.updatedAt;
+  if (!linkedEarlier) return { ok: false, error: "NOT_FOUND" };
+  // A retry only when it asks for what that transfer is; a different request is a conflict that shows the current one.
+  const sameAsked =
+    row.type === input.type && row.amount === input.amount && row.accountId === input.accountId && (row.toAccountId ?? null) === (input.type === "transfer" ? (input.toAccountId ?? null) : null);
+  return sameAsked ? { ok: true, value: toTransaction(row) } : { ok: false, error: { kind: "CONFLICT", current: toTransaction(row) } };
 }
 
 /** Removes a message from Review. Removing it again is a success (ADR 0032); one already made into a transaction is not found. */

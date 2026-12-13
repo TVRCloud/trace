@@ -4390,7 +4390,7 @@ as String?,
 /// @nodoc
 mixin _$Settings {
 
- String get baseCurrency; String get timezone; int get weekStartsOn; bool get currencyLocked; int? get dailyLimit; int? get weeklyLimit; int? get monthlyIncome; SplitPercent? get split;
+ String get baseCurrency; String get timezone; int get weekStartsOn; bool get currencyLocked; int? get dailyLimit; int? get weeklyLimit; int? get monthlyIncome; SplitPercent? get split; int? get updatedAt;
 /// Create a copy of Settings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4404,20 +4404,20 @@ $SettingsCopyWith<Settings> get copyWith => _$SettingsCopyWithImpl<Settings>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as Settings;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Settings&&(identical(other.baseCurrency, _this.baseCurrency) || other.baseCurrency == _this.baseCurrency)&&(identical(other.timezone, _this.timezone) || other.timezone == _this.timezone)&&(identical(other.weekStartsOn, _this.weekStartsOn) || other.weekStartsOn == _this.weekStartsOn)&&(identical(other.currencyLocked, _this.currencyLocked) || other.currencyLocked == _this.currencyLocked)&&(identical(other.dailyLimit, _this.dailyLimit) || other.dailyLimit == _this.dailyLimit)&&(identical(other.weeklyLimit, _this.weeklyLimit) || other.weeklyLimit == _this.weeklyLimit)&&(identical(other.monthlyIncome, _this.monthlyIncome) || other.monthlyIncome == _this.monthlyIncome)&&(identical(other.split, _this.split) || other.split == _this.split));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Settings&&(identical(other.baseCurrency, _this.baseCurrency) || other.baseCurrency == _this.baseCurrency)&&(identical(other.timezone, _this.timezone) || other.timezone == _this.timezone)&&(identical(other.weekStartsOn, _this.weekStartsOn) || other.weekStartsOn == _this.weekStartsOn)&&(identical(other.currencyLocked, _this.currencyLocked) || other.currencyLocked == _this.currencyLocked)&&(identical(other.dailyLimit, _this.dailyLimit) || other.dailyLimit == _this.dailyLimit)&&(identical(other.weeklyLimit, _this.weeklyLimit) || other.weeklyLimit == _this.weeklyLimit)&&(identical(other.monthlyIncome, _this.monthlyIncome) || other.monthlyIncome == _this.monthlyIncome)&&(identical(other.split, _this.split) || other.split == _this.split)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Settings;
-  return Object.hash(runtimeType,_this.baseCurrency,_this.timezone,_this.weekStartsOn,_this.currencyLocked,_this.dailyLimit,_this.weeklyLimit,_this.monthlyIncome,_this.split);
+  return Object.hash(runtimeType,_this.baseCurrency,_this.timezone,_this.weekStartsOn,_this.currencyLocked,_this.dailyLimit,_this.weeklyLimit,_this.monthlyIncome,_this.split,_this.updatedAt);
 }
 
 @override
 String toString() {
   final _this = this as Settings;
-  return 'Settings(baseCurrency: ${_this.baseCurrency}, timezone: ${_this.timezone}, weekStartsOn: ${_this.weekStartsOn}, currencyLocked: ${_this.currencyLocked}, dailyLimit: ${_this.dailyLimit}, weeklyLimit: ${_this.weeklyLimit}, monthlyIncome: ${_this.monthlyIncome}, split: ${_this.split})';
+  return 'Settings(baseCurrency: ${_this.baseCurrency}, timezone: ${_this.timezone}, weekStartsOn: ${_this.weekStartsOn}, currencyLocked: ${_this.currencyLocked}, dailyLimit: ${_this.dailyLimit}, weeklyLimit: ${_this.weeklyLimit}, monthlyIncome: ${_this.monthlyIncome}, split: ${_this.split}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -4428,7 +4428,7 @@ abstract mixin class $SettingsCopyWith<$Res>  {
   factory $SettingsCopyWith(Settings value, $Res Function(Settings) _then) = _$SettingsCopyWithImpl;
 @useResult
 $Res call({
- String baseCurrency, String timezone, int weekStartsOn, bool currencyLocked, int? dailyLimit, int? weeklyLimit, int? monthlyIncome, SplitPercent? split
+ String baseCurrency, String timezone, int weekStartsOn, bool currencyLocked, int? dailyLimit, int? weeklyLimit, int? monthlyIncome, SplitPercent? split, int? updatedAt
 });
 
 
@@ -4445,7 +4445,7 @@ class _$SettingsCopyWithImpl<$Res>
 
 /// Create a copy of Settings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? baseCurrency = null,Object? timezone = null,Object? weekStartsOn = null,Object? currencyLocked = null,Object? dailyLimit = freezed,Object? weeklyLimit = freezed,Object? monthlyIncome = freezed,Object? split = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? baseCurrency = null,Object? timezone = null,Object? weekStartsOn = null,Object? currencyLocked = null,Object? dailyLimit = freezed,Object? weeklyLimit = freezed,Object? monthlyIncome = freezed,Object? split = freezed,Object? updatedAt = freezed,}) {
   return _then(Settings(
 baseCurrency: null == baseCurrency ? _self.baseCurrency : baseCurrency // ignore: cast_nullable_to_non_nullable
 as String,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
@@ -4455,7 +4455,8 @@ as bool,dailyLimit: freezed == dailyLimit ? _self.dailyLimit : dailyLimit // ign
 as int?,weeklyLimit: freezed == weeklyLimit ? _self.weeklyLimit : weeklyLimit // ignore: cast_nullable_to_non_nullable
 as int?,monthlyIncome: freezed == monthlyIncome ? _self.monthlyIncome : monthlyIncome // ignore: cast_nullable_to_non_nullable
 as int?,split: freezed == split ? _self.split : split // ignore: cast_nullable_to_non_nullable
-as SplitPercent?,
+as SplitPercent?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 /// Create a copy of Settings
@@ -4552,10 +4553,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit,  int? monthlyIncome,  SplitPercent? split)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit,  int? monthlyIncome,  SplitPercent? split,  int? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Settings() when $default != null:
-return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit,_that.monthlyIncome,_that.split);case _:
+return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit,_that.monthlyIncome,_that.split,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -4573,10 +4574,10 @@ return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.curre
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit,  int? monthlyIncome,  SplitPercent? split)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit,  int? monthlyIncome,  SplitPercent? split,  int? updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _Settings():
-return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit,_that.monthlyIncome,_that.split);case _:
+return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit,_that.monthlyIncome,_that.split,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4593,10 +4594,10 @@ return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.curre
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit,  int? monthlyIncome,  SplitPercent? split)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String baseCurrency,  String timezone,  int weekStartsOn,  bool currencyLocked,  int? dailyLimit,  int? weeklyLimit,  int? monthlyIncome,  SplitPercent? split,  int? updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Settings() when $default != null:
-return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit,_that.monthlyIncome,_that.split);case _:
+return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.currencyLocked,_that.dailyLimit,_that.weeklyLimit,_that.monthlyIncome,_that.split,_that.updatedAt);case _:
   return null;
 
 }
@@ -4608,7 +4609,7 @@ return $default(_that.baseCurrency,_that.timezone,_that.weekStartsOn,_that.curre
 @JsonSerializable()
 
 class _Settings implements Settings {
-  const _Settings({this.baseCurrency = 'INR', this.timezone = 'Asia/Kolkata', this.weekStartsOn = 1, this.currencyLocked = false, this.dailyLimit, this.weeklyLimit, this.monthlyIncome, this.split});
+  const _Settings({this.baseCurrency = 'INR', this.timezone = 'Asia/Kolkata', this.weekStartsOn = 1, this.currencyLocked = false, this.dailyLimit, this.weeklyLimit, this.monthlyIncome, this.split, this.updatedAt});
   factory _Settings.fromJson(Map<String, dynamic> json) => _$SettingsFromJson(json);
 
 @override@JsonKey() final  String baseCurrency;
@@ -4619,6 +4620,7 @@ class _Settings implements Settings {
 @override final  int? weeklyLimit;
 @override final  int? monthlyIncome;
 @override final  SplitPercent? split;
+@override final  int? updatedAt;
 
 /// Create a copy of Settings
 /// with the given fields replaced by the non-null parameter values.
@@ -4633,18 +4635,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Settings&&(identical(other.baseCurrency, baseCurrency) || other.baseCurrency == baseCurrency)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.weekStartsOn, weekStartsOn) || other.weekStartsOn == weekStartsOn)&&(identical(other.currencyLocked, currencyLocked) || other.currencyLocked == currencyLocked)&&(identical(other.dailyLimit, dailyLimit) || other.dailyLimit == dailyLimit)&&(identical(other.weeklyLimit, weeklyLimit) || other.weeklyLimit == weeklyLimit)&&(identical(other.monthlyIncome, monthlyIncome) || other.monthlyIncome == monthlyIncome)&&(identical(other.split, split) || other.split == split));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Settings&&(identical(other.baseCurrency, baseCurrency) || other.baseCurrency == baseCurrency)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.weekStartsOn, weekStartsOn) || other.weekStartsOn == weekStartsOn)&&(identical(other.currencyLocked, currencyLocked) || other.currencyLocked == currencyLocked)&&(identical(other.dailyLimit, dailyLimit) || other.dailyLimit == dailyLimit)&&(identical(other.weeklyLimit, weeklyLimit) || other.weeklyLimit == weeklyLimit)&&(identical(other.monthlyIncome, monthlyIncome) || other.monthlyIncome == monthlyIncome)&&(identical(other.split, split) || other.split == split)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,baseCurrency,timezone,weekStartsOn,currencyLocked,dailyLimit,weeklyLimit,monthlyIncome,split);
+    return Object.hash(runtimeType,baseCurrency,timezone,weekStartsOn,currencyLocked,dailyLimit,weeklyLimit,monthlyIncome,split,updatedAt);
 }
 
 @override
 String toString() {
-    return 'Settings(baseCurrency: $baseCurrency, timezone: $timezone, weekStartsOn: $weekStartsOn, currencyLocked: $currencyLocked, dailyLimit: $dailyLimit, weeklyLimit: $weeklyLimit, monthlyIncome: $monthlyIncome, split: $split)';
+    return 'Settings(baseCurrency: $baseCurrency, timezone: $timezone, weekStartsOn: $weekStartsOn, currencyLocked: $currencyLocked, dailyLimit: $dailyLimit, weeklyLimit: $weeklyLimit, monthlyIncome: $monthlyIncome, split: $split, updatedAt: $updatedAt)';
 }
 
 
@@ -4655,7 +4657,7 @@ abstract mixin class _$SettingsCopyWith<$Res> implements $SettingsCopyWith<$Res>
   factory _$SettingsCopyWith(_Settings value, $Res Function(_Settings) _then) = __$SettingsCopyWithImpl;
 @override @useResult
 $Res call({
- String baseCurrency, String timezone, int weekStartsOn, bool currencyLocked, int? dailyLimit, int? weeklyLimit, int? monthlyIncome, SplitPercent? split
+ String baseCurrency, String timezone, int weekStartsOn, bool currencyLocked, int? dailyLimit, int? weeklyLimit, int? monthlyIncome, SplitPercent? split, int? updatedAt
 });
 
 
@@ -4672,7 +4674,7 @@ class __$SettingsCopyWithImpl<$Res>
 
 /// Create a copy of Settings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? baseCurrency = null,Object? timezone = null,Object? weekStartsOn = null,Object? currencyLocked = null,Object? dailyLimit = freezed,Object? weeklyLimit = freezed,Object? monthlyIncome = freezed,Object? split = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? baseCurrency = null,Object? timezone = null,Object? weekStartsOn = null,Object? currencyLocked = null,Object? dailyLimit = freezed,Object? weeklyLimit = freezed,Object? monthlyIncome = freezed,Object? split = freezed,Object? updatedAt = freezed,}) {
   return _then(_Settings(
 baseCurrency: null == baseCurrency ? _self.baseCurrency : baseCurrency // ignore: cast_nullable_to_non_nullable
 as String,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
@@ -4682,7 +4684,8 @@ as bool,dailyLimit: freezed == dailyLimit ? _self.dailyLimit : dailyLimit // ign
 as int?,weeklyLimit: freezed == weeklyLimit ? _self.weeklyLimit : weeklyLimit // ignore: cast_nullable_to_non_nullable
 as int?,monthlyIncome: freezed == monthlyIncome ? _self.monthlyIncome : monthlyIncome // ignore: cast_nullable_to_non_nullable
 as int?,split: freezed == split ? _self.split : split // ignore: cast_nullable_to_non_nullable
-as SplitPercent?,
+as SplitPercent?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

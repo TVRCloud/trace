@@ -18,11 +18,10 @@ object WidgetAccount {
             // A missing mark is an install from before the mark existed: its figures are of unknown account, so they go too.
             if (meta.keyFingerprint != fingerprint) {
                 synchronized(WidgetLock.lock) {
-                    ExpenseWidgetProvider.store(context).wipe()
+                    WidgetStores.leftToday(context).wipe()
                     WidgetSections.recentStore(context).wipe()
                     meta.wipe()
                 }
-                ExpenseWidgetProvider.refreshAll(context)
                 WidgetSections.refreshAll(context)
             }
             meta.keyFingerprint = fingerprint

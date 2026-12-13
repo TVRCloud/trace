@@ -1,4 +1,5 @@
 import { addDays, daysBetween, eachDay, sameDayLastMonth, startOfMonth, startOfWeek } from "./dates";
+import type { Account } from "./accounts";
 import type { Paise } from "./money";
 import type { PlanSummary } from "./money-plan-schemas";
 import type { Transaction } from "./transactions";
@@ -39,6 +40,12 @@ export type Overview = {
   reviewCount: number;
   /** Left to spend this month (ADR 0036), from the same function as GET /api/plan; null when there is no figure. */
   plan: PlanSummary | null;
+  /** Every live account with its balance (the same list as GET /api/accounts), so Home needs no second request. */
+  accounts: Account[];
+  /** Bills (recurring series) due today or earlier, or in the next 3 days; at most 20. */
+  billsDue: number;
+  /** The first day of the person's week (0 Sunday), from Settings, for the weekly recap row. */
+  weekStartsOn: number;
 };
 
 /** The earliest day the overview needs totals for: the start of last week or last month, whichever is first. */

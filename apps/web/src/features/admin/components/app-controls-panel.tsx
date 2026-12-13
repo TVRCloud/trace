@@ -63,7 +63,7 @@ export function AppControlsPanel() {
               </h2>
               <p className="mt-1 text-footnote text-ink2">{control.description}</p>
             </div>
-            <div role="radiogroup" aria-labelledby={`control-${key}`} className="grid grid-cols-2 gap-2 sm:max-w-md">
+            <div role="radiogroup" data-radio-focus aria-labelledby={`control-${key}`} className="grid grid-cols-2 gap-2 sm:max-w-md">
               {control.options.map((option) => (
                 <button
                   key={String(option.value)}

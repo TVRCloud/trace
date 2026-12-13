@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/account_reset.dart';
 import '../api/api_error.dart';
+import '../dates.dart';
 import '../home.dart';
 import '../legal.dart';
 import '../native/capture_native.dart';
@@ -107,6 +108,49 @@ final unauthorizedTickProvider = NotifierProvider<UnauthorizedTick, int>(
 
 const sessionEndedNotice = 'Your session ended. Sign in again.';
 
+/// Shown instead when saves are still waiting: signing in again as the same person sends them.
+const sessionEndedWithSavesNotice = 'Your session ended. Sign in again to send your waiting saves.';
+
+/// The id of the person whose waiting saves and drafts were kept when the session ended on its own. Only an id, never
+/// the cookie or any value.
+const _kSavesOwner = 'pref.savesOwner.v1';
+
+/// When the kept saves were left (ms since epoch, stored with the owner id). Kept saves and drafts expire
+/// [keptSavesTtl] after it.
+const _kSavesEndedAt = 'pref.savesEndedAt.v1';
+
+/// How long saves and drafts stay encrypted on the phone after a session ended on its own (ADR 0032). The server answers
+/// "no session" both for a revoked and an expired one, so the limit applies to both.
+const keptSavesTtl = Duration(hours: 72);
+
+/// Wipes the saves, drafts and owner stamps kept for a person who has not signed in again; the encrypted blobs go with
+/// their key. Used by the expiry and by the sign-in screen's "Forget waiting saves".
+Future<void> forgetKeptSaves(ProviderContainer container) async {
+  final prefs = container.read(prefsProvider);
+  await container.read(pendingWritesProvider.notifier).wipe();
+  await container.read(draftStoreProvider).wipe();
+  await prefs?.remove(_kSavesOwner);
+  await prefs?.remove(_kSavesEndedAt);
+  await prefs?.remove(listOwnerKey);
+  if (container.read(sessionNoticeProvider) == sessionEndedWithSavesNotice) {
+    container.read(sessionNoticeProvider.notifier).set(null);
+  }
+}
+
+/// At app start: kept saves older than [keptSavesTtl] are wiped. Kept saves with no stamp (left by an older build) are
+/// stamped now, so they expire too. The clock is [clockProvider] so tests can move it.
+Future<void> expireKeptSaves(ProviderContainer container) async {
+  final prefs = container.read(prefsProvider);
+  if (prefs == null || _nonEmpty(prefs.getString(_kSavesOwner)) == null) return;
+  final now = container.read(clockProvider)();
+  final at = prefs.getInt(_kSavesEndedAt);
+  if (at == null) {
+    await prefs.setInt(_kSavesEndedAt, now.millisecondsSinceEpoch);
+    return;
+  }
+  if (now.millisecondsSinceEpoch - at >= keptSavesTtl.inMilliseconds) await forgetKeptSaves(container);
+}
+
 /// A finished sign-in or sign-up: keep the cookie in native encrypted storage, start over for this account (nothing of
 /// a previous one stays), remember who it is and open the app (the router leaves the auth screens when the session
 /// turns true).
@@ -122,9 +166,18 @@ Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
   container.invalidate(authSourceProvider);
   container.invalidate(reviewApiProvider);
   await homeCache.clear();
-  // Nothing saved for a previous account is sent under this one.
-  await pending.wipe();
-  await drafts.wipe();
+  // Nothing saved for a previous account is sent under this one; the same person's kept saves (the session ended on
+  // its own) stay and go out below.
+  final prefs = container.read(prefsProvider);
+  final keptFor = prefs?.getString(_kSavesOwner);
+  final sameOwner = keptFor != null && keptFor.isNotEmpty && keptFor == result.user.id;
+  if (!sameOwner) {
+    await pending.wipe();
+    await drafts.wipe();
+  }
+  await prefs?.remove(_kSavesOwner);
+  await prefs?.remove(_kSavesEndedAt);
+  if (!sameOwner) await prefs?.remove(listOwnerKey);
   resetAccountData(container);
   container.read(signedInUserProvider.notifier).set(result.user);
   setTelemetryUser(result.user.id);
@@ -132,25 +185,54 @@ Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
   container.read(sessionProvider.notifier).set(true);
   // Never holds the screen up.
   unawaited(container.read(privateFilesWiperProvider)());
+  if (sameOwner) unawaited(pending.resume());
 }
 
 /// The re-auth sheet signed in again (states.md section 8): the same person keeps everything (open sheets, pending
 /// writes, drafts, the screen they were on) and the new cookie is stored in place, without rebuilding the API client,
 /// so the call that failed can be sent again. Someone else signing in is a new account: [completeSignIn] wipes.
+/// The owner is the remembered user, else the owner stamped with the saves. With no owner at all and saves waiting
+/// (or not readable), nothing is assumed: [confirmSend] asks "Send N waiting saves to this account?" (N null while the
+/// list is unread); without an answer of yes the saves go like another person's.
 /// Returns true when it was the same person.
-Future<bool> reauthenticate(ProviderContainer container, SignIn result) async {
+Future<bool> reauthenticate(
+  ProviderContainer container,
+  SignIn result, {
+  Future<bool> Function(int? count)? confirmSend,
+}) async {
+  final prefs = container.read(prefsProvider);
+  final pending = container.read(pendingWritesProvider.notifier);
   final current = container.read(signedInUserProvider);
-  if (current != null && current.id.isNotEmpty && current.id != result.user.id) {
+  String? owner = current != null && current.id.isNotEmpty ? current.id : null;
+  owner ??= _nonEmpty(prefs?.getString(_kSavesOwner)) ?? _nonEmpty(prefs?.getString(listOwnerKey));
+  if (owner != null && owner != result.user.id) {
     await completeSignIn(container, result);
     return false;
+  }
+  if (owner == null) {
+    await pending.load();
+    final known = pending.isLoaded;
+    final count = container.read(pendingWritesProvider).length;
+    if (!known || count > 0) {
+      final ok = confirmSend != null && await confirmSend(known ? count : null);
+      if (!ok) {
+        await completeSignIn(container, result);
+        return false;
+      }
+      await prefs?.setString(listOwnerKey, result.user.id);
+    }
   }
   await container.read(captureNativeProvider).setCredentials(apiUrl, result.cookie);
   final auth = container.read(authSourceProvider);
   if (auth is NativeAuth) auth.reload();
   container.read(signedInUserProvider.notifier).set(result.user);
   container.read(sessionNoticeProvider.notifier).set(null);
+  // The background job stops on a 401 and stays stopped until told: send what waited.
+  unawaited(container.read(pendingWritesProvider.notifier).resume());
   return true;
 }
+
+String? _nonEmpty(String? v) => v == null || v.isEmpty ? null : v;
 
 /// Ends the session on this phone: no request goes out with the old cookie from the first step, capture is switched
 /// off, the cookie is removed from native storage, everything held about the account is dropped and the server is told
@@ -160,12 +242,34 @@ Future<bool> endSession(
   ProviderContainer container, {
   String? notice,
   bool tellServer = true,
+  bool keepSaves = false,
 }) async {
   final native = container.read(captureNativeProvider);
   final homeCache = container.read(homeCacheProvider);
   final api = container.read(authApiProvider);
   final pending = container.read(pendingWritesProvider.notifier);
   final drafts = container.read(draftStoreProvider);
+  // The session ended on its own (not the person's own sign-out): saves still waiting stay, encrypted, for the same
+  // person to send after signing in again. Only with a known owner; otherwise they cannot be told apart from another
+  // account's, so they go.
+  String? keepFor;
+  var unreadUnowned = false;
+  if (keepSaves) {
+    final prefs = container.read(prefsProvider);
+    final signedIn = container.read(signedInUserProvider)?.id;
+    final id = signedIn != null && signedIn.isNotEmpty ? signedIn : _nonEmpty(prefs?.getString(listOwnerKey));
+    await pending.load();
+    // A list that could not be read is never taken for an empty one: it stays for its owner, and the next read
+    // (`resume` after signing in) tries again.
+    final unread = !pending.isLoaded;
+    final drafted = drafts.hasAny;
+    final waiting = unread || container.read(pendingWritesProvider).isNotEmpty || drafted;
+    if (id != null) {
+      if (waiting) keepFor = id;
+    } else if (unread) {
+      unreadUnowned = true;
+    }
+  }
   // The cookie for the server's sign-out, read before the auth source goes quiet.
   String? cookie;
   if (tellServer) {
@@ -192,8 +296,16 @@ Future<bool> endSession(
     return false;
   }
   container.read(disconnectingProvider.notifier).set(false);
-  container.read(sessionNoticeProvider.notifier).set(notice);
+  container.read(sessionNoticeProvider.notifier).set(keepFor != null ? sessionEndedWithSavesNotice : notice);
   container.read(signedInUserProvider.notifier).set(null);
+  final prefs = container.read(prefsProvider);
+  if (keepFor != null) {
+    await prefs?.setString(_kSavesOwner, keepFor);
+    await prefs?.setInt(_kSavesEndedAt, container.read(clockProvider)().millisecondsSinceEpoch);
+  } else {
+    await prefs?.remove(_kSavesOwner);
+    await prefs?.remove(_kSavesEndedAt);
+  }
   setTelemetryUser(null);
   if (cookie != null && cookie.isNotEmpty) {
     unawaited(
@@ -205,9 +317,14 @@ Future<bool> endSession(
   }
   await homeCache.clear();
   container.invalidate(homeRefreshErrorProvider);
-  // Saves waiting for the connection and unsaved sheets belong to the account: they go with it.
-  await pending.wipe();
-  await drafts.wipe();
+  // Saves waiting for the connection and unsaved sheets belong to the account: they go with it, unless the session
+  // only ended and the same person is asked to sign in again (they stay encrypted on the phone).
+  if (keepFor == null) {
+    // An unread list with no known owner is left in the file untouched; a sign-in that is not the same person
+    // wipes it.
+    if (!unreadUnowned) await pending.wipe();
+    await drafts.wipe();
+  }
   resetAccountData(container);
   await container.read(privateFilesWiperProvider)();
   return true;
@@ -228,10 +345,13 @@ Future<void> validateStoredSession(ProviderContainer container) async {
         container,
         notice: sessionEndedNotice,
         tellServer: false,
+        keepSaves: true,
       );
     } else {
       container.read(signedInUserProvider.notifier).set(user);
       setTelemetryUser(user.id);
+      // The session is good: the background job may have stopped on an earlier 401, so send what waits.
+      unawaited(container.read(pendingWritesProvider.notifier).resume());
     }
   } on ApiException catch (e) {
     if (e.isUnauthorized) {
@@ -239,6 +359,7 @@ Future<void> validateStoredSession(ProviderContainer container) async {
         container,
         notice: sessionEndedNotice,
         tellServer: false,
+        keepSaves: true,
       );
     }
   } on Object {

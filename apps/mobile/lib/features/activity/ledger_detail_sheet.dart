@@ -211,7 +211,7 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
     final zone = ref.watch(timeZoneProvider);
     final today = ref.watch(todayProvider);
     // The Overview only if it is already in memory (its month by category): never a request of its own here.
-    final overview = ref.exists(homeProvider) ? ref.watch(homeProvider).value?.overview : null;
+    final overview = ref.read(homeProvider.exists) ? ref.watch(homeProvider).value?.overview : null;
     final category = categoryById(categories, txn.categoryId);
     final title = ledgerTitle(txn, category: category);
     final transfer = txn.type == 'transfer';
