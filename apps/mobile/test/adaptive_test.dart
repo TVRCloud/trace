@@ -52,14 +52,14 @@ void main() {
       ('an iPad 13-inch on its side', const Size(1376, 1032)),
       ('a phone on its side', const Size(800, 360)),
     ]) {
-      testWidgets('$name shows the side rail with all three tabs and New entry, and no bar', (tester) async {
+      testWidgets('$name shows the side rail with all four tabs and New entry, and no bar', (tester) async {
         usePhone(tester, logical: size);
         await tester.pumpWidget(app(FakeNative()));
         await tester.pumpAndSettle();
         final rail = find.byKey(const Key('sideRail'));
         expect(rail, findsOneWidget);
         expect(find.byKey(const Key('tabBar')), findsNothing);
-        for (final tab in ['Overview', 'Transactions', 'Accounts']) {
+        for (final tab in ['Home', 'Transactions', 'Plan', 'Accounts']) {
           expect(
             find.descendant(of: rail, matching: find.byTooltip(tab)),
             findsOneWidget,
@@ -130,13 +130,13 @@ void main() {
       await tester.pumpAndSettle();
       final rail = tester.getRect(find.byKey(const Key('sideRail')));
       final column = tester.getRect(
-        find.descendant(of: find.byKey(const Key('sideRail')), matching: find.byTooltip('Overview')),
+        find.descendant(of: find.byKey(const Key('sideRail')), matching: find.byTooltip('Home')),
       );
       expect(column.top, greaterThan(300), reason: 'not stuck to the top');
       expect(rail.height, 1194);
       // The tabs and the New entry button under them float together.
       final first = tester.getRect(
-        find.descendant(of: find.byKey(const Key('sideRail')), matching: find.byTooltip('Overview')),
+        find.descendant(of: find.byKey(const Key('sideRail')), matching: find.byTooltip('Home')),
       );
       final last = tester.getRect(
         find.descendant(of: find.byKey(const Key('sideRail')), matching: find.byKey(const Key('newEntry'))),

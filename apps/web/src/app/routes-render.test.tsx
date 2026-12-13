@@ -33,13 +33,13 @@ async function render(path: string): Promise<string> {
 
 // path, the page title (every route sets one), and whether the first render has an h1.
 const PAGES: [string, string, boolean][] = [
-  ["/overview", "Overview · Trace", true],
+  ["/overview", "Home · Trace", true],
   ["/transactions", "Transactions · Trace", true],
   ["/accounts", "Accounts · Trace", true],
   ["/categories", "Categories · Trace", true],
   ["/plan", "Plan · Trace", true],
-  ["/weekly-review", "Weekly review · Trace", true],
-  ["/recurring", "Bills and recurring · Trace", false],
+  ["/weekly-review", "Weekly recap · Trace", true],
+  ["/recurring", "Bills · Trace", false],
   ["/review", "Review · Trace", true],
   ["/settings", "Settings · Trace", false],
   ["/admin", "Admin · Trace", false],

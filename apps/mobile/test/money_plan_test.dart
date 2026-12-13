@@ -417,7 +417,8 @@ void main() {
       expect(find.text('Needs'), findsWidgets);
       expect(find.text('₹6,100 of ₹8,000'), findsOneWidget);
       // The tools stay under it.
-      expect(find.text('Bills and recurring'), findsOneWidget);
+      expect(find.text('Bills'), findsOneWidget);
+      expect(find.text('Weekly recap'), findsOneWidget);
       // The hero opens the breakdown.
       await tester.tap(find.text('₹11,530'));
       await tester.pumpAndSettle();

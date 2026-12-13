@@ -20,10 +20,10 @@ class ProfileButton extends ConsumerWidget {
     final name = ref.watch(signedInUserProvider.select((u) => u?.name.trim() ?? ''));
     return Semantics(
       button: true,
-      label: 'Profile',
+      label: 'Settings',
       excludeSemantics: true,
       child: Tooltip(
-        message: 'Profile',
+        message: 'Settings',
         child: Pressable(
           scale: 0.9,
           child: GestureDetector(

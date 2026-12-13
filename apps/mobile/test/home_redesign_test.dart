@@ -56,10 +56,10 @@ void main() {
     });
   });
 
-  group('Overview', () {
+  group('Home', () {
     for (final b in Brightness.values) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('hero, review card and plan tiles fit in ${b.name} at ${scale}x text', (tester) async {
+        testWidgets('hero and review card fit, with no plan tiles in ${b.name} at ${scale}x text', (tester) async {
           usePhone(tester, logical: const Size(360, 2800));
           await tester.pumpWidget(
             harness(screen: const HomeScreen(), brightness: b, textScale: scale, native: FakeNative()),
@@ -71,11 +71,14 @@ void main() {
           expect(find.descendant(of: hero, matching: find.text('Came in')), findsOneWidget);
           expect(find.descendant(of: hero, matching: find.text('Balance')), findsOneWidget);
           expect(find.text('5 payments to review'), findsOneWidget);
-          // Lower down at 2x text: scroll to it, then the page must come to rest (a fling to the end once never did).
-          await tester.scrollUntilVisible(find.text('All of Plan'), 400, scrollable: find.byType(Scrollable).first);
+          // The Plan tiles and the weekly review door moved to the Plan tab (ADR 0037).
+          expect(find.text('All of Plan'), findsNothing);
+          expect(find.text('Weekly review'), findsNothing);
+          expect(find.text('Your plan'), findsNothing);
+          // Lower down at 2x text: the page must come to rest (a fling to the end once never did).
+          await tester.fling(find.byType(Scrollable).first, const Offset(0, -3000), 3000);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.text('All of Plan'), findsOneWidget);
           // Adding is the New entry button beside the tabs, not a button on the page.
           expect(find.text('Add transaction'), findsNothing);
         });

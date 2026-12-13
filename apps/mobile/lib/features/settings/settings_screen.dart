@@ -197,7 +197,7 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     return DetailScaffold(
-      title: 'Profile',
+      title: 'Settings',
       children: [
         _ProfileHeader(status: status, creds: creds, captures: caps.autoCapture),
         if (creds?.reconnectNeeded ?? false)
@@ -300,7 +300,7 @@ class SettingsScreen extends ConsumerWidget {
         if (planRows(context, ref) case final rows when rows.isNotEmpty)
           GroupedSection(
             header: 'Plan',
-            footer: 'What you take home, how it splits, and where you save. Left to spend on Overview and Plan is '
+            footer: 'What you take home, how it splits, and where you save. Left to spend on Home and Plan is '
                 'worked out from these.',
             children: rows,
           ),

@@ -22,7 +22,7 @@ export function PlanSection() {
         <h2 id="settings-plan" className="text-headline">
           Plan
         </h2>
-        <p className="text-footnote text-ink2">What you take home and how it's split. Left to spend on Overview and Plan works from these.</p>
+        <p className="text-footnote text-ink2">What you take home and how it's split. Left to spend on Home and Plan works from these.</p>
       </div>
       {s ? (
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">

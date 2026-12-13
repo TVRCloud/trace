@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/models.dart';
 import '../../core/auth/session.dart';
-import '../../core/api/overview_api.dart' show OverviewBudgets, OverviewLimits;
+import '../../core/api/overview_api.dart' show OverviewLimits;
 import '../../core/home.dart';
 import '../../core/offline/connectivity.dart';
 import '../../core/platform_capabilities.dart';
@@ -31,10 +31,8 @@ import '../settings/settings_screen.dart' show bankAppsCountProvider;
 import '../update/update_sheet.dart';
 import '../update/updated_toast.dart';
 import '../../core/spend_trend.dart';
-import '../../core/money.dart';
 import '../../shared/premium.dart';
 import '../plan/breakdown_sheet.dart';
-import '../plan/plan_figures.dart';
 import 'month_sheet.dart';
 import 'account_card.dart';
 import 'due_this_week_card.dart';
@@ -204,10 +202,6 @@ class HomeScreen extends ConsumerWidget {
         SectionHeader('Accounts', actionLabel: 'See all', onAction: () => context.go('/accounts')),
         _AccountTiles(accounts: s.accounts, hidden: hidden),
       ],
-      const SectionHeader('Your plan'),
-      _PlanTiles(hidden: hidden, budgets: home.value?.overview.budgets),
-      const SizedBox(height: AppSpace.s),
-      const _WeeklyReviewRow(),
     ];
     final right = <Widget>[
       SectionHeader(
@@ -399,132 +393,6 @@ class _ReviewCard extends StatelessWidget {
           Icon(Icons.chevron_right_rounded, color: c.ink3),
         ],
       ),
-    );
-  }
-}
-
-/// A door into the weekly review: how last week and this week went.
-class _WeeklyReviewRow extends StatelessWidget {
-  const _WeeklyReviewRow();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    return Entrance(
-      index: 6,
-      child: Slab(
-        onTap: () => context.push('/weekly-review'),
-        semanticLabel: 'Weekly review. How your week went',
-        child: Row(
-          children: [
-            const RowIcon(Icons.insights_rounded, color: RowColors.indigo),
-            const SizedBox(width: AppSpace.m),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Weekly review', style: t.titleSmall),
-                  const SizedBox(height: 2),
-                  Text('How your week went', style: t.bodySmall?.copyWith(color: c.ink2)),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: c.ink3),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Two doors into Plan: budgets with a live figure (from the overview), and the rest of Plan. Two by two; one column at large text. A figure that cannot load just leaves its plain line.
-class _PlanTiles extends ConsumerWidget {
-  const _PlanTiles({required this.hidden, required this.budgets});
-  final bool hidden;
-
-  /// This month's active budgets in total, from the overview; null while it loads.
-  final OverviewBudgets? budgets;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    String money(int p) => hidden ? hiddenMoney() : formatRupees(p);
-    final b = budgets;
-    final totals = b == null || b.limit <= 0 ? null : BudgetTotals(planned: b.limit, spent: b.spent);
-    final tiles = [
-      (
-        icon: Icons.pie_chart_outline_rounded,
-        color: RowColors.amber,
-        title: 'Budgets',
-        line: totals == null
-            ? 'Set a monthly budget'
-            : totals.over
-            ? '${money(totals.spent - totals.planned)} over'
-            : '${money(totals.left)} left',
-        route: '/plan/budgets',
-      ),
-      (
-        icon: Icons.grid_view_rounded,
-        color: RowColors.graphite,
-        title: 'All of Plan',
-        line: 'Budgets, cards and bills',
-        route: '/plan',
-      ),
-    ];
-    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    Widget tile(int i) {
-      final e = tiles[i];
-      final t = Theme.of(context).textTheme;
-      final c = context.colors;
-      return Entrance(
-        index: i + 4,
-        child: Slab(
-          onTap: () => context.push(e.route),
-          semanticLabel: '${e.title}, ${e.line}',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              RowIcon(e.icon, color: e.color),
-              const SizedBox(height: AppSpace.m),
-              Text(e.title, style: t.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 2),
-              Text(
-                e.line,
-                style: t.bodySmall?.copyWith(color: c.ink2),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (large) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < tiles.length; i++) ...[if (i > 0) const SizedBox(height: AppSpace.s), tile(i)],
-        ],
-      );
-    }
-    return Column(
-      children: [
-        for (var r = 0; r < tiles.length; r += 2) ...[
-          if (r > 0) const SizedBox(height: AppSpace.s),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: tile(r)),
-                const SizedBox(width: AppSpace.s),
-                Expanded(child: tile(r + 1)),
-              ],
-            ),
-          ),
-        ],
-      ],
     );
   }
 }

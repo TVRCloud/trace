@@ -32,7 +32,7 @@ class _Route {
   /// A finder for the screen's title (or, where it has none, its widget).
   final Finder Function() title;
 
-  /// Opened over the tabs with `push` (Review, Plan, Profile and everything under them), not `go`.
+  /// Opened over the tabs with `push` (Review, the Weekly recap, Settings and everything under them), not `go`.
   final bool pushed;
   final bool signedIn;
   final bool seenTour;
@@ -49,16 +49,16 @@ final _routes = <_Route>[
   // Tabs (a StatefulShellRoute branch each).
   _Route('/home', () => _text('Hi, Amegh')),
   _Route('/activity', () => _text('Transactions')),
+  _Route('/plan', () => _text('Plan')),
   _Route('/accounts', () => _text('Accounts')),
   // Pushed over the tabs.
   _Route('/review', () => _text('Review'), pushed: true),
-  _Route('/weekly-review', () => _text('Weekly review'), pushed: true),
-  _Route('/plan', () => _text('Plan'), pushed: true),
+  _Route('/weekly-review', () => _text('Weekly recap'), pushed: true),
   _Route('/plan/budgets', () => _text('Budgets'), pushed: true),
-  _Route('/plan/recurring', () => _text('Bills and recurring'), pushed: true),
+  _Route('/plan/recurring', () => _text('Bills'), pushed: true),
   _Route('/plan/credit-cards', () => _text('Credit cards'), pushed: true),
   _Route('/plan/credit-cards/acc2', () => find.byType(Scaffold), pushed: true),
-  _Route('/settings', () => _text('Profile'), pushed: true),
+  _Route('/settings', () => _text('Settings'), pushed: true),
   _Route('/settings/rationale/sms', () => _text('Bank SMS capture'), pushed: true),
   _Route('/settings/rationale/notification', () => _text('Notification capture'), pushed: true),
   _Route('/settings/bank-apps', () => _text('Bank apps'), pushed: true),

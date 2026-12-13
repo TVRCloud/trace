@@ -45,7 +45,7 @@ class RecurringScreen extends ConsumerWidget {
     }
 
     return DetailScaffold(
-      title: 'Bills and recurring',
+      title: 'Bills',
       onRefresh: () => _refresh(ref),
       actions: [
         RoundIconButton(

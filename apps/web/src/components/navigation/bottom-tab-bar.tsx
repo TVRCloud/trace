@@ -2,19 +2,19 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useShell } from "@/components/layout/shell-context";
 import { cn } from "@/lib/utils";
-import { TAB_ITEMS } from "./nav-items";
+import { NAV_ITEMS } from "./nav-items";
 
 /**
  * Phone- and tablet-sized windows (under 1024 px): the mobile app's floating
  * glass tab bar with the round New entry button beside it, so the web app on
  * a phone feels like the app, not a squeezed dashboard. The pill slides to
- * the active tab; Review and Plan are reached from Overview.
+ * the active tab; four tabs (ADR 0037).
  */
 export function BottomTabBar() {
   const { openNewEntry, reviewCount } = useShell();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const active = TAB_ITEMS.findIndex((t) => pathname === t.to || pathname.startsWith(`${t.to}/`));
-  const n = TAB_ITEMS.length;
+  const active = NAV_ITEMS.findIndex((t) => pathname === t.to || pathname.startsWith(`${t.to}/`) || (t.to === "/transactions" && pathname === "/review"));
+  const n = NAV_ITEMS.length;
 
   return (
     <nav
@@ -31,7 +31,7 @@ export function BottomTabBar() {
             />
           )}
           <ul className="relative grid h-[3.375rem]" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
-            {TAB_ITEMS.map((tab, i) => {
+            {NAV_ITEMS.map((tab, i) => {
               const selected = i === active;
               const badge = tab.to === "/transactions" && reviewCount > 0 ? Math.min(reviewCount, 99) : 0;
               return (

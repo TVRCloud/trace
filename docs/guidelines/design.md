@@ -90,30 +90,31 @@ Rules:
 
 ## 7. Navigation
 
-The same mental model everywhere: **three tabs** (Overview, Transactions, Accounts), a **New entry** button, and secondary sections (Review, Plan, Settings/Profile) opened from Overview or the account menu.
+Decided in [ADR 0037](../adr/0037-navigation-four-tabs.md), the same on web and Android: **four tabs** (Home, Transactions, Plan, Accounts) and a **New entry** button. One home per concept: Transactions owns every payment and the Review inbox (banner plus `/review`); Plan owns the month (Left to spend in full, split, budgets, Bills, Weekly recap); Accounts owns what you have and owe. Other screens link to a concept's home, never copy it. Settings opens from the avatar (phone, narrow web) or the user menu (desktop); Admin sits in the user menu for admins. Names are plain and shared: Home (was Overview), Settings (was Profile), Weekly recap (was Weekly review), Bills (was Bills and recurring), Accounts (was Wallet).
 
-**Mobile app** (the original app's shell, ported):
-
-| Window | Navigation |
-|---|---|
-| Under 600 | A floating glass tab bar (64 tall, maximum 420 wide) with the round 64 New entry button beside it. The tinted pill springs to the active tab and stretches while it travels. Press and drag along the bar to scrub: a tick per tab, and the tab changes on release. Bar and button slide away while scrolling down and return on scroll up or at the top |
-| 600 and up | A glass side rail at the left edge, vertically centred, with the New entry button under it |
-| Every tab root | `LargeTitleScreen`: a large title that hands over to a blurred compact bar within 44 of scroll; the profile avatar on the right |
-| Pushed pages | Review, Plan, Profile: the same screen with `back`; New entry opens as a sheet |
-| Android back | On a tab, back goes to Overview; on Overview, "Press back again to exit" |
-
-**Web** (designed for the browser):
+**Android:**
 
 | Window | Navigation |
 |---|---|
-| 1024 px and up | A floating sidebar (fluid width) in the Graphite look: brand, New entry, "Money" (the three tabs), "Tools" (Review with its count, Plan), and the account menu at the foot. Collapses to icons (⌘B) |
-| Under 1024 px | **The app's layout, not a squeezed dashboard:** the floating glass bottom tab bar with the round New entry button, large page titles, and the account avatar in the page header |
+| Under 600 | A floating glass tab bar (64 tall, maximum 420 wide) with four tabs and the round 64 New entry button beside it. The tinted pill springs to the active tab and stretches while it travels. Press and drag along the bar to scrub: a tick per tab, and the tab changes on release. Bar and button slide away while scrolling down and return on scroll up or at the top |
+| 600 and up | A glass side rail at the left edge, vertically centred, with the four tabs and the New entry button under it |
+| Every tab root | `LargeTitleScreen`: a large title that hands over to a blurred compact bar within 44 of scroll; the profile avatar on the right opens Settings |
+| Pushed pages | Review, Weekly recap, Bills, Settings: the same screen with `back`; New entry opens as a sheet |
+| Android back | On a tab, back goes to Home; on Home, "Press back again to exit" |
+
+**Web:**
+
+| Window | Navigation |
+|---|---|
+| 1024 px and up | A floating sidebar (fluid width) in the Graphite look: brand, New entry, then a flat list of the four tabs (no groups; the Review count is a badge on Transactions), and the user menu at the foot holding Settings, Admin (admins only), theme and sign out. Collapses to icons (⌘B) |
+| Under 1024 px | **The app's layout, not a squeezed dashboard:** the floating glass bottom tab bar with the four tabs and the round New entry button, large page titles, and the account avatar in the page header |
 | Every page | `PageHeader` (large title, optional subtitle, actions) inside the fluid `page` container |
 
 Rules:
-- Destinations are defined once: `components/navigation/nav-items.ts` (web) and the tab list in `lib/shared/app_shell.dart` (mobile). Add a section there, not in a component.
-- The New entry content and sign-out come from features through the `_app` route (web) or the routes (mobile); the shell stays feature-free.
-- Menus and dialogs that aren't visible at first paint load on first use (the account menu, the New entry dialog).
+- Destinations are defined once: `components/navigation/nav-items.ts` (web) and the tab list in `lib/shared/app_shell.dart` (Android). Add a section there, not in a component.
+- Keep existing paths when a screen is renamed (web `/overview` is Home, `/weekly-review` is Weekly recap, `/recurring` is Bills); a moved path stays as a redirect.
+- The New entry content and sign-out come from features through the `_app` route (web) or the routes (Android); the shell stays feature-free.
+- Menus and dialogs that aren't visible at first paint load on first use (the user menu, the New entry dialog).
 
 ## 8. Components
 

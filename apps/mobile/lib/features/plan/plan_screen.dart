@@ -17,6 +17,7 @@ import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/window_class.dart';
 import '../../shared/error_text.dart';
+import '../../shared/large_title_scaffold.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
@@ -30,7 +31,7 @@ import '../../core/dates.dart';
 
 /// The tools behind the Plan page. [PlanEntry.section] picks the live figure a
 /// ready tile shows.
-enum PlanSection { budgets, cards, recurring }
+enum PlanSection { budgets, cards, recurring, weekly }
 
 /// One tool on the Plan page. A tool is listed only once its screen exists: add its route here and in
 /// `lib/router.dart`.
@@ -80,11 +81,19 @@ const planGroups = [
     ),
     PlanEntry(
       section: PlanSection.recurring,
-      title: 'Bills and recurring',
+      title: 'Bills',
       subtitle: 'Rent, subscriptions and salary that repeat',
       icon: LucideIcons.calendarClock,
       color: RowColors.amber,
       route: '/plan/recurring',
+    ),
+    PlanEntry(
+      section: PlanSection.weekly,
+      title: 'Weekly recap',
+      subtitle: 'How your week went',
+      icon: LucideIcons.chartColumnBig,
+      color: RowColors.indigo,
+      route: '/weekly-review',
     ),
   ]),
 ];
@@ -93,7 +102,7 @@ const planGroups = [
 /// Budgets screen was left on (same key, so both share one fetch).
 DateTime _thisMonth(DateTime now) => DateTime(now.year, now.month);
 
-/// Plan (pushed from Overview): the home of everything beyond the daily view. Leads with what
+/// Plan (a tab): the home of the month. Leads with what
 /// is left to spend this month, then one tile per tool with a live figure.
 class PlanScreen extends ConsumerWidget {
   const PlanScreen({super.key});
@@ -172,8 +181,9 @@ class PlanScreen extends ConsumerWidget {
       ]);
       at += g.entries.length;
     }
-    return DetailScaffold(
+    return LargeTitleScaffold(
       title: 'Plan',
+      showProfile: true,
       onRefresh: () => _refresh(ref),
       children: [
         ..._top(context, ref),
@@ -484,6 +494,8 @@ class _Tile extends ConsumerWidget {
           ),
           false,
         );
+      case PlanSection.weekly:
+        return (const _Live(), false);
       case PlanSection.recurring:
         final r = ref.watch(recurringProvider);
         if (r.isLoading && !r.hasValue) return (null, true);

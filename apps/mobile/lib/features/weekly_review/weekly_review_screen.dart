@@ -92,7 +92,7 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
     final at = r?.from ?? _week ?? _today();
     final running = r?.running ?? _week == null;
     return DetailScaffold(
-      title: 'Weekly review',
+      title: 'Weekly recap',
       onRefresh: _refresh,
       children: [
         _WeekBar(

@@ -7,9 +7,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuBadge,
@@ -17,42 +14,36 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { isAdminRole } from "@trace/shared/admin";
-import { ADMIN_ITEMS, type NavItem, TAB_ITEMS, TOOL_ITEMS } from "./nav-items";
+import { NAV_ITEMS } from "./nav-items";
 import { UserMenuTrigger } from "./user-menu-trigger";
 
-function NavGroup({ label, items, badges }: { label: string; items: readonly NavItem[]; badges?: Partial<Record<string, number>> }) {
+function NavList({ badges }: { badges?: Partial<Record<string, number>> }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel className="text-caption text-ink3">{label}</SidebarGroupLabel>
-      <SidebarGroupContent>
-        <SidebarMenu>
-          {items.map((item) => {
-            const active = pathname === item.to || (!item.exact && pathname.startsWith(`${item.to}/`));
-            const badge = badges?.[item.to];
-            return (
-              <SidebarMenuItem key={item.to}>
-                <SidebarMenuButton asChild isActive={active} tooltip={item.label} className="h-10 rounded-full px-3 text-body-sm data-[active=true]:font-semibold">
-                  <Link to={item.to}>
-                    <item.icon className={active ? "stroke-[2.4]" : "stroke-[1.9]"} />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-                {badge ? <SidebarMenuBadge className="rounded-full bg-expense text-caption2 text-white">{badge}</SidebarMenuBadge> : null}
-              </SidebarMenuItem>
-            );
-          })}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+    <SidebarMenu>
+      {NAV_ITEMS.map((item) => {
+        const active = pathname === item.to || pathname.startsWith(`${item.to}/`) || (item.to === "/transactions" && pathname === "/review");
+        const badge = badges?.[item.to];
+        return (
+          <SidebarMenuItem key={item.to}>
+            <SidebarMenuButton asChild isActive={active} tooltip={item.label} className="h-10 rounded-full px-3 text-body-sm data-[active=true]:font-semibold">
+              <Link to={item.to}>
+                <item.icon className={active ? "stroke-[2.4]" : "stroke-[1.9]"} />
+                <span>{item.label}</span>
+              </Link>
+            </SidebarMenuButton>
+            {badge ? <SidebarMenuBadge className="rounded-full bg-expense text-caption2 text-white">{badge}</SidebarMenuBadge> : null}
+          </SidebarMenuItem>
+        );
+      })}
+    </SidebarMenu>
   );
 }
 
 /**
  * Desktop navigation (1024 px and up): a floating sidebar in the Graphite
- * look that collapses to icons (⌘B). The same destinations as the phone tab
- * bar, plus Review and Plan; New entry at the top, the account menu at the foot.
+ * look that collapses to icons (⌘B). A flat list of the four destinations that also
+ * drive the phone tab bar; New entry at the top, the user menu (Settings, Admin) at the foot.
  */
 export function AppSidebar() {
   const { user, openNewEntry, reviewCount } = useShell();
@@ -77,9 +68,9 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavGroup label="Money" items={TAB_ITEMS} />
-        <NavGroup label="Tools" items={TOOL_ITEMS} badges={{ "/review": reviewCount }} />
-        {isAdminRole(user.role) ? <NavGroup label="Admin" items={ADMIN_ITEMS} /> : null}
+        <div className="px-2">
+          <NavList badges={{ "/transactions": reviewCount }} />
+        </div>
       </SidebarContent>
       <SidebarFooter className="p-2">
         <SidebarMenu>

@@ -100,9 +100,12 @@ feel but our own: a near-black graphite page in dark and a soft grey page in lig
 grey cards, off-white pill buttons with dark text in dark and black pills in light, and one warm ember accent used
 only for links and small highlights. Apple's craft in how it moves and reads.
 
-- **Navigation.** Three tabs in a floating glass capsule (Overview, Transactions, Accounts) and beside it one round
-  New entry button in the primary colour, the app's main action. The avatar at the right of every tab's top bar opens
-  Profile (everything that was Settings). Review and Plan are pages pushed over the tabs; Overview has doors into both.
+- **Navigation (ADR 0037).** Four tabs in a floating glass capsule (Home, Transactions, Plan, Accounts) and beside it
+  one round New entry button in the primary colour, the app's main action. The avatar at the right of every tab's top
+  bar opens Settings. Review, the Weekly recap and Plan's tools (Budgets, Bills, Credit cards) are pages pushed over
+  the tabs. The tab list is defined once, in `AppShell.tabs`; the router's branch order matches it. Back on a tab
+  other than Home goes to Home; on Home it asks once before exit. Each tab is 1/4 of the capsule (about 48 dp at 320
+  wide, where "Transactions" shrinks to fit); labels stop growing at 130% text.
 - **One hero card per screen.** `HeroCard` is the bold element, and it follows the theme. Light: a raised white card
   (`heroSurface` #FFFFFF to `heroSurface2` #FBFBF9 top to bottom), a 1px hairline (`heroLine`, ink at 9%) and a small
   neutral shadow (`AppShadows.hero`). Dark: one lifted step above `card` (#202023 to #18181A) with a 1px top highlight
@@ -172,7 +175,7 @@ an iPad in split view and a tablet in portrait all behave by their width. Use `M
 
 - **Compact (under 600):** one column, the floating glass tab bar. The column is the width minus the gutters.
 - **Medium (600 to 840) and expanded (840 and up):** the tabs move to a glass side rail (`AppShell`'s `_SideRail`,
-  key `sideRail`): the same three tabs, the Review count on its icon, a tinted pill that slides to the active tab with
+  key `sideRail`): the same four tabs, the Review count on its icon, a tinted pill that slides to the active tab with
   `Motion.settle` (no animation under "remove animations"), tap only (no scrubbing). It floats at the left edge,
   centred vertically, with the soft shadow tier, and scrolls inside itself when the window is shorter than the
   column. Pages sit in the rest of the width in a centred column capped at `AppLayout.contentMedium` (640) or
@@ -193,8 +196,8 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | Component | File | Use for |
 | --- | --- | --- |
 | `LargeTitleScaffold` | `large_title_scaffold.dart` | Tab-root page: large title that hands over to a blurred compact bar |
-| `AppShell` (floating tab bar), `NewEntryButton` | `app_shell.dart` | The three tabs (Overview, Transactions, Accounts) with labels and the Review count on Transactions, and beside them the round New entry button (under the tabs on the side rail). Labels stop growing at 130% text; the tooltip and screen reader label keep the full word. Tap, or press and drag along the bar: the pill follows the finger and the tab changes on release (with release velocity). Bar and button slide away together while scrolling down, return on scroll up. |
-| `ProfileButton`, `ProfileAvatar` | `profile_button.dart` | The avatar at the right of each tab's top bar (`LargeTitleScaffold(showProfile: true)`), opening Profile; the disc alone for the Profile card |
+| `AppShell` (floating tab bar), `NewEntryButton` | `app_shell.dart` | The four tabs (Home, Transactions, Plan, Accounts) with labels and the Review count on Transactions, and beside them the round New entry button (under the tabs on the side rail). Labels stop growing at 130% text; the tooltip and screen reader label keep the full word. Tap, or press and drag along the bar: the pill follows the finger and the tab changes on release (with release velocity). Bar and button slide away together while scrolling down, return on scroll up. |
+| `ProfileButton`, `ProfileAvatar` | `profile_button.dart` | The avatar at the right of each tab's top bar (`LargeTitleScaffold(showProfile: true)`), opening Settings; the disc alone for the Settings card |
 | `GroupedSection`, `ListRow`, `RowIcon` | `widgets.dart` | Settings, pickers and fact lists (grouped list, sentence-case headers, round tinted row tokens) |
 | `TxnRow`, `AppTile`, `CategoryTile`, `TileIcon`, `InitialsAvatar` | `widgets.dart` | Transaction and capture rows, leading tiles |
 | `AmountText`, `moneyStyle`, `displayMoney` | `widgets.dart`, `theme/app_theme.dart`, `motion.dart` (`displayMoney`) | Every money figure |

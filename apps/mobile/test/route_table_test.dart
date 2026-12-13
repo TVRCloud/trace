@@ -9,6 +9,8 @@ import 'package:trace_money/app.dart';
 import 'package:trace_money/core/accounts.dart';
 import 'package:trace_money/core/platform_capabilities.dart';
 import 'package:trace_money/core/providers.dart';
+import 'package:trace_money/features/home/home_screen.dart';
+import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/router.dart';
 import 'package:trace_money/shared/screen_error.dart';
 
@@ -31,7 +33,7 @@ const _signedIn = <(String from, String lands)>[
   ('/settings', '/settings'),
   ('/settings/rationale/sms', '/settings/rationale/sms'),
   ('/settings/rationale/notification', '/settings/rationale/notification'),
-  ('/settings/rationale/alerts', '/home'), // the phone alerts page is gone: an old link lands on Overview
+  ('/settings/rationale/alerts', '/home'), // the phone alerts page is gone: an old link lands on Home
   ('/settings/bank-apps', '/settings/bank-apps'),
   ('/settings/senders', '/settings/senders'),
   ('/settings/categories', '/settings/categories'),
@@ -101,6 +103,38 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('/plan is a tab: its tools are pushed over it and back returns to it', (tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    final router = _router(tester);
+    router.go('/plan');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tabBar')), findsOneWidget, reason: 'Plan has the tab bar');
+    for (final path in ['/plan/budgets', '/plan/recurring', '/plan/credit-cards']) {
+      router.push(path);
+      await tester.pumpAndSettle();
+      expect(find.byType(PlanScreen), findsNothing, reason: '$path opened');
+      expect(find.byKey(const Key('tabBar')), findsNothing, reason: '$path is over the tabs');
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(PlanScreen), findsOneWidget, reason: 'back from $path');
+    }
+  });
+
+  testWidgets('a tool opened from Home (a deep link) closes back to where it came from', (tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    final router = _router(tester);
+    router.push('/plan/recurring');
+    await tester.pumpAndSettle();
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(NotFoundScreen), findsNothing);
+  });
 
   testWidgets('a path the app does not have shows the not-found page, not go_router\'s own', (tester) async {
     usePhone(tester);

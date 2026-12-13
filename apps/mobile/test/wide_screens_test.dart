@@ -29,21 +29,28 @@ Future<void> pumpApp(WidgetTester tester, Size size) async {
   await tester.pump(const Duration(seconds: 2));
 }
 
-/// Pushes [path] over the tabs, the way the app opens Review, Plan and Profile.
+/// Pushes [path] over the tabs, the way the app opens Review and Settings.
 Future<void> push(WidgetTester tester, String path) async {
   GoRouter.of(tester.element(find.byType(Scaffold).first)).push(path);
   await tester.pump(const Duration(milliseconds: 500));
   await tester.pump(const Duration(seconds: 2));
 }
 
-/// Overview's Accounts section header (the tab bar has an Accounts label too).
+/// Opens the Plan tab (a tab root, not a pushed page).
+Future<void> openPlan(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Plan').first);
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump(const Duration(seconds: 2));
+}
+
+/// Home's Accounts section header (the tab bar has an Accounts label too).
 Finder get _accounts => find.descendant(
   of: find.byType(HomeScreen),
   matching: find.text('Accounts'),
 );
 
 void main() {
-  group('Overview', () {
+  group('Home', () {
     testWidgets('an expanded window puts the lists beside the money', (
       tester,
     ) async {
@@ -106,20 +113,20 @@ void main() {
   group('Plan', () {
     Future<(double, double)> firstThree(WidgetTester tester, Size size) async {
       await pumpApp(tester, size);
-      await push(tester, '/plan');
+      await openPlan(tester);
       Finder onPlan(String text) => find
           .descendant(of: find.byType(PlanScreen), matching: find.text(text))
           .first;
       return (
         tester.getTopLeft(onPlan('Budgets')).dy,
-        tester.getTopLeft(onPlan('Bills and recurring')).dy,
+        tester.getTopLeft(onPlan('Bills')).dy,
       );
     }
 
     testWidgets('an expanded window shows three tiles in a row, a phone two', (
       tester,
     ) async {
-      // Budgets, Credit cards and Bills and recurring are the three tiles; the first and the last are compared.
+      // Budgets, Credit cards and Bills are the first three tiles (Weekly recap is the fourth); the first and the third are compared.
       final (a, b) = await firstThree(tester, const Size(1376, 1032));
       expect(a, b);
       await tester.pumpWidget(const SizedBox());
@@ -144,7 +151,7 @@ void main() {
 
     testWidgets('the Plan page still finds all its sections', (tester) async {
       await pumpApp(tester, const Size(1376, 1032));
-      await push(tester, '/plan');
+      await openPlan(tester);
       expect(find.byType(PlanScreen), findsOneWidget);
     });
   });
@@ -253,25 +260,25 @@ void main() {
       ('a split view third', const Size(320, 1024)),
       ('a phone upright', const Size(390, 844)),
     ]) {
-      // The three tabs are tapped; Review, Plan and Profile are pages pushed over them.
+      // The four tabs are tapped; Review and Settings are pages pushed over them.
       for (final (tab, path) in [
-        ('Overview', null),
+        ('Home', null),
         ('Transactions', null),
+        ('Plan', null),
         ('Accounts', null),
         ('Review', '/review'),
-        ('Plan', '/plan'),
-        ('Profile', '/settings'),
+        ('Settings', '/settings'),
       ]) {
         // Review overflows 6px under the test font on a plain phone too (the real font fits, see the rendered shots), and
-        // Profile (the old Settings) at 320 wide is the known split-view wrap; both predate the wide layouts.
-        final known = tab == 'Review' || (tab == 'Profile' && size.width < 340);
+        // Settings at 320 wide is the known split-view wrap; both predate the wide layouts.
+        final known = tab == 'Review' || (tab == 'Settings' && size.width < 340);
         testWidgets('$tab has no overflow on $name', skip: known, (
           tester,
         ) async {
           await pumpApp(tester, size);
           if (path != null) {
             await push(tester, path);
-          } else if (tab != 'Overview') {
+          } else if (tab != 'Home') {
             await tester.tap(find.byTooltip(tab).first);
             await tester.pump(const Duration(milliseconds: 500));
             await tester.pump(const Duration(seconds: 2));

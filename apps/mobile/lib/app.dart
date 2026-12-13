@@ -147,7 +147,7 @@ class _TraceAppState extends ConsumerState<TraceApp> {
       case 'activity':
         ref.read(routerProvider).go('/activity');
       case 'budgets':
-        ref.read(routerProvider).go('/home');
+        ref.read(routerProvider).go('/plan');
         ref.read(routerProvider).push('/plan/budgets');
       case 'income':
         addTransactionFlow(ctx, kind: 'income');

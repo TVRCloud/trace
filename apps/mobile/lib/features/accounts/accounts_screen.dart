@@ -186,7 +186,7 @@ class _WalletState extends ConsumerState<_Wallet> {
 
     final hero = staggered(0, _hero(active));
     final wallet = <Widget>[
-      staggered(4, const _Header('Wallet')),
+      staggered(4, const _Header('Accounts')),
       staggered(
         4,
         WalletPager(

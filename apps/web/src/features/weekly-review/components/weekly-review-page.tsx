@@ -14,7 +14,7 @@ import { shiftWeek, weekRangeText } from "../utils/review-text";
 import { WeeklyReviewBody } from "./weekly-review-body";
 
 /**
- * Weekly review (issue #42): one week in plain numbers, with arrows to walk
+ * Weekly recap (issue #42): one week in plain numbers, with arrows to walk
  * back through earlier weeks. The arrows work in every state (loading, failed),
  * and the last week stays on screen, dimmed, while the next one loads.
  */
@@ -44,7 +44,7 @@ export function WeeklyReviewPage({ week }: { week?: string }) {
 
   return (
     <>
-      <PageHeader title="Weekly review" subtitle={r ? weekRangeText(r.from, r.to, today || r.to) : undefined} actions={arrows} />
+      <PageHeader title="Weekly recap" subtitle={r ? weekRangeText(r.from, r.to, today || r.to) : undefined} actions={arrows} />
       {future ? (
         <section role="alert" className="flex max-w-2xl flex-col items-center gap-2 rounded-xl bg-card px-6 py-[clamp(2rem,6vw,3.5rem)] text-center ring-1 ring-line2">
           <span className="mb-1 grid size-14 place-items-center rounded-full bg-card2 text-ink2" aria-hidden="true">
@@ -58,10 +58,10 @@ export function WeeklyReviewPage({ week }: { week?: string }) {
       ) : (
         <QueryState
           query={review}
-          what="load your weekly review"
+          what="load your weekly recap"
           skeleton={
             <div className="grid max-w-2xl gap-4">
-              <SkeletonCard label="Loading your weekly review" lines={3} />
+              <SkeletonCard label="Loading your weekly recap" lines={3} />
               <SkeletonCard lines={5} />
             </div>
           }

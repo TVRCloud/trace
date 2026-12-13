@@ -1,0 +1,27 @@
+# 0037. Navigation: four tabs, one home per concept
+
+- Status: Accepted (2026-12-13, owner approved wave 2 items 1–8: four tabs, plain names, "Weekly recap", Alerts deleted, nav ADR; condition: no screen may break)
+- Date: 2026-12-13
+- Supersedes: design.md section 7 ("three tabs") and, for navigation only, the rule that the Android app reproduces the old Flutter app's flows
+
+## Context
+
+Trace grew one feature at a time and every feature found a door somewhere: Plan had no tab and was reached from Overview tiles, a web "Tools" group or Android Plan tiles; budgets, bills, credit cards and the weekly review each had two or three entry points; the web sidebar's "Money" and "Tools" groups said little; Overview carried 10 to 13 sections. The audit with evidence, competitor notes (Copilot, Monarch, YNAB, Jupiter) and the phased plan is [docs/research/app-structure-audit.md](../research/app-structure-audit.md).
+
+## Decision
+
+- **Four tabs plus New entry, on web and Android:** Home, Transactions, Plan, Accounts. Settings opens from the avatar (phone and narrow web) or the user menu (desktop sidebar). Four tabs and the round New entry button fit the 420-wide capsule.
+- **One home per concept.** Home answers today (Left to spend, what needs you, latest payments). Transactions owns every payment and the Review inbox (banner plus `/review`). Plan owns the month: Left to spend in full, the split, budgets, bills, month-end and the weekly recap. Accounts owns what you have and owe, including credit cards. Other screens may link to a concept's home; they never copy it.
+- **Plain names, the same on both platforms:** Overview becomes Home, Profile becomes Settings, Weekly review becomes Weekly recap, Bills and recurring becomes Bills, the Wallet header becomes Accounts.
+- **Web sidebar is a flat list** (New entry, then the four), with the user menu at the foot holding Settings and, for admins, Admin. No "Money" or "Tools" groups. Under 1024 px the same four items drive the bottom bar.
+- **Android:** Plan becomes a `StatefulShellRoute` branch. Every existing path keeps resolving: renamed or moved screens keep their old path as a redirect (`/plan/accounts`, `/plan/budgets`, `/plan/credit-cards`, the widget deep links in `app.dart`). Back on a tab returns to Home; back on Home asks once before exit.
+- **Destinations are defined once:** `components/navigation/nav-items.ts` (web) and the tab list in `lib/shared/app_shell.dart` (Android).
+- **Safety net is the gate:** the route table tests (web `app/routes.test.ts`, Android `route_table_test.dart`), the route smoke tests and the Android screen goldens must stay green; only intended screens change, and every old path resolves or redirects.
+
+## Consequences
+
+- Plan gets one obvious place; Home can drop its Plan tiles, weekly review door and other doors (wave 2.5).
+- Tab-counting tests and goldens change once, deliberately; any other golden change is a regression.
+- Old app builds and bookmarks keep working through redirects; API paths do not change.
+- design.md section 7, `apps/mobile/docs/design-system.md`, `feature-map.md`, `docs/features.md` and `docs/progress.md` change with the navigation commit.
+- Settings consolidation (6 groups, a Bank messages screen) and the concept merges (one budgets list, cards inside Accounts, daily limit inside Left to spend) follow in waves 2.5 and 2.7 under this ADR.

@@ -114,7 +114,7 @@ void main() {
 
   group('Plan tab', () {
     testWidgets(
-      'lists the three tiles, each with its route, and no Soon rows',
+      'lists the four tiles, each with its route, and no Soon rows',
       (tester) async {
         usePhone(tester, logical: const Size(360, 1800));
         await tester.pumpWidget(plan());
@@ -123,7 +123,8 @@ void main() {
         expect(entries.map((e) => e.title), [
           'Budgets',
           'Credit cards',
-          'Bills and recurring',
+          'Bills',
+          'Weekly recap',
         ]);
         for (final e in entries) {
           expect(find.text(e.title), findsOneWidget, reason: e.title);
@@ -134,11 +135,12 @@ void main() {
             entries.firstWhere((e) => e.title == title).route;
         expect(route('Credit cards'), '/plan/credit-cards');
         expect(route('Budgets'), '/plan/budgets');
-        expect(route('Bills and recurring'), '/plan/recurring');
+        expect(route('Bills'), '/plan/recurring');
+        expect(route('Weekly recap'), '/weekly-review');
       },
     );
 
-    testWidgets('the Bills and recurring tile shows how many are due now', (
+    testWidgets('the Bills tile shows how many are due now', (
       tester,
     ) async {
       usePhone(tester, logical: const Size(360, 1800));
