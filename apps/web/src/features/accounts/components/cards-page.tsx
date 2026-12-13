@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type Account, type CreditLine, creditLines, ordinalDay } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
 import { cardFigure, cardNote } from "@trace/shared/money-display";
-import { ChevronLeft, CreditCard } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryState } from "@/components/feedback/query-state";
 import { PageHeader } from "@/components/layout/page-header";
@@ -76,13 +76,7 @@ export function CardsPage() {
       <PageHeader
         title="Credit cards"
         subtitle="What you owe on cards, and when it's due."
-        actions={
-          <Button asChild variant="secondary">
-            <Link to="/accounts">
-              <ChevronLeft /> <span className="max-sm:sr-only">Accounts</span>
-            </Link>
-          </Button>
-        }
+        back={{ to: "/accounts", label: "Back to Accounts" }}
       />
       <QueryState query={query} what="load your cards" skeleton={<AccountsSkeleton />}>
         {() =>

@@ -1,7 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { Category } from "@trace/shared/categories";
-import { Link } from "@tanstack/react-router";
-import { ChevronLeft, LineChart } from "lucide-react";
+import { LineChart } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryState } from "@/components/feedback/query-state";
@@ -83,19 +82,15 @@ export function TrendsPage() {
       <PageHeader
         title="Trends"
         subtitle={note ?? "How your months compare."}
+        back={{ to: "/plan", label: "Back to Plan" }}
         actions={
-          <div className="flex items-center gap-2">
-            <Link to="/plan" aria-label="Back to Plan" className="grid size-10 place-items-center rounded-full bg-card text-ink2 ring-1 ring-line2 outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40">
-              <ChevronLeft className="size-5" aria-hidden="true" />
-            </Link>
-            <RangeToggle
-              value={months}
-              onChange={(n) => {
-                setMonths(n);
-                setPeriod(undefined);
-              }}
-            />
-          </div>
+          <RangeToggle
+            value={months}
+            onChange={(n) => {
+              setMonths(n);
+              setPeriod(undefined);
+            }}
+          />
         }
       />
       <QueryState

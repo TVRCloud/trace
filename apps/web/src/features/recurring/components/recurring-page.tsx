@@ -72,6 +72,7 @@ export function RecurringPage() {
     <>
       <PageHeader
         title="Bills"
+        back={{ to: "/plan", label: "Back to Plan" }}
         subtitle="And other repeating payments: rent, subscriptions, salary."
         actions={
           <Button onClick={() => gate.ask(() => { setFix(null); setDialog({ mode: "create" }); })}>

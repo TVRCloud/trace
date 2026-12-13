@@ -81,3 +81,19 @@ describe("route smoke", () => {
     expect(isRedirect(thrown) && thrown.options.to).toBe(target);
   });
 });
+
+describe("page header", () => {
+  it.each([
+    ["/plan/trends", "Back to Plan"],
+    ["/accounts/cards", "Back to Accounts"],
+  ])("%s has a leading back link", async (path, label) => {
+    const html = await render(path);
+    expect(html.indexOf(`aria-label="${label}"`)).toBeGreaterThan(-1);
+    expect(html.indexOf(`aria-label="${label}"`)).toBeLessThan(html.indexOf("<h1"));
+  });
+  it("keeps the account button and no bell", async () => {
+    const html = await render("/overview");
+    expect(html).toContain('aria-label="Account"');
+    expect(html).not.toMatch(/aria-label="Notifications/);
+  });
+});

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
-import '../liquid_glass.dart';
 import '../motion.dart';
+import '../top_bar.dart';
 import 'time_labels.dart';
 
 /// Circular icon button on a card-coloured disc (nav bar actions).
@@ -20,9 +20,15 @@ class RoundIconButton extends StatelessWidget {
   /// Small dot, e.g. "items to review".
   final bool badge;
 
+  /// The glyph: 22 at 100% text, growing with the text size up to 26 (so it never reads as a dot beside a big title).
+  static double iconSizeOf(BuildContext context) => MediaQuery.textScalerOf(context).scale(22).clamp(22.0, 26.0);
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final glyph = iconSizeOf(context);
+    // 48 at rest, 52 once the glyph has grown: the target grows with it.
+    final box = glyph + 22;
     return Badge(
       isLabelVisible: badge,
       smallSize: 9,
@@ -30,16 +36,14 @@ class RoundIconButton extends StatelessWidget {
       offset: const Offset(-6, 6),
       child: Pressable(
         scale: 0.9,
-        child: DecoratedBox(
-          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: AppShadows.sm(context.brightness)),
-          child: LiquidGlass(
-            shape: const CircleBorder(),
-            child: IconButton(
-              tooltip: tooltip,
-              onPressed: onPressed,
-              style: IconButton.styleFrom(foregroundColor: c.ink, fixedSize: const Size(44, 44)),
-              icon: Icon(icon, size: 20),
-            ),
+        // In a bar the glass fades as the bar collapses (TopBarScope); elsewhere it stays.
+        child: TopBarGlass(
+          shape: const CircleBorder(),
+          child: IconButton(
+            tooltip: tooltip,
+            onPressed: onPressed,
+            style: IconButton.styleFrom(foregroundColor: c.ink, fixedSize: Size(box, box), minimumSize: Size(box, box)),
+            icon: Icon(icon, size: glyph),
           ),
         ),
       ),

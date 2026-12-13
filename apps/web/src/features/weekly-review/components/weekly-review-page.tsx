@@ -44,7 +44,7 @@ export function WeeklyReviewPage({ week }: { week?: string }) {
 
   return (
     <>
-      <PageHeader title="Weekly recap" subtitle={r ? weekRangeText(r.from, r.to, today || r.to) : undefined} actions={arrows} />
+      <PageHeader title="Weekly recap" back={{ to: "/plan", label: "Back to Plan" }} subtitle={r ? weekRangeText(r.from, r.to, today || r.to) : undefined} actions={arrows} />
       {future ? (
         <section role="alert" className="flex max-w-2xl flex-col items-center gap-2 rounded-xl bg-card px-6 py-[clamp(2rem,6vw,3.5rem)] text-center ring-1 ring-line2">
           <span className="mb-1 grid size-14 place-items-center rounded-full bg-card2 text-ink2" aria-hidden="true">

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/models.dart' show Category;
@@ -9,6 +10,7 @@ import '../../core/recurring.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/top_bar.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
@@ -50,8 +52,9 @@ class RecurringScreen extends ConsumerWidget {
       title: 'Bills',
       onRefresh: () => _refresh(ref),
       actions: [
-        RoundIconButton(
-          icon: Icons.add_rounded,
+        TopBarAction(
+          icon: LucideIcons.plus,
+          label: 'Add',
           tooltip: 'Add a bill or recurring entry',
           onPressed: add,
         ),

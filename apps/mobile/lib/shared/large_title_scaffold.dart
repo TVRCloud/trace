@@ -6,11 +6,13 @@ import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
 import 'profile_button.dart';
+import 'top_bar.dart';
 import 'window_class.dart';
 
 /// Tab-root page: a large left-aligned title that scrolls away with the
 /// content while a compact centred title fades into a translucent bar
-/// above it. At rest the bar is clear (no strip of chrome); once content
+/// above it. Controls in the bar (a tab root's [TopBarCapsule], a pushed page's back button and [TopBarAction])
+/// sit on their own glass at rest and go bare once the bar collapses ([TopBarScope]). At rest the bar is clear (no strip of chrome); once content
 /// scrolls under it the bar turns into a blurred material with a hairline,
 /// so the edge only appears where content actually meets it.
 ///
@@ -155,7 +157,8 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
                 leading: widget.leading,
                 actions: [
                   ...widget.actions,
-                  if (widget.showProfile) const ProfileButton(),
+                  // One glass capsule for the trailing group. The bell joins it later (see [TopBarCapsule]).
+                  if (widget.showProfile) const TopBarCapsule(children: [ProfileButton()]),
                 ],
                 top: top,
               ),
@@ -215,7 +218,9 @@ class _Bar extends StatelessWidget {
               left: 0,
               right: 0,
               height: LargeTitleScaffold.barHeight,
-              child: NavigationToolbar(
+              child: TopBarScope(
+                progress: p,
+                child: NavigationToolbar(
                 leading: leading == null
                     ? null
                     : Padding(
@@ -229,7 +234,17 @@ class _Bar extends StatelessWidget {
                     : ExcludeSemantics(
                         child: Opacity(
                           opacity: p,
-                          child: Text(title, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          // Capped at 1.3x like the large title's floor, one line, ellipsis: it never wraps into the buttons.
+                          child: MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: largeTitleFloor,
+                            child: Text(
+                              title,
+                              style: t.titleMedium,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
                         ),
                       ),
                 trailing: actions.isEmpty
@@ -243,6 +258,7 @@ class _Bar extends StatelessWidget {
                           ],
                         ),
                       ),
+                ),
               ),
             ),
           ],
