@@ -18,7 +18,7 @@ export function OverviewHero({ overview }: { overview: Overview }) {
   const todayLine = todayLimitLine(overview.limits.daily);
 
   return (
-    <HeroSurface as="section" aria-label="Spending" className="p-6">
+    <HeroSurface as="section" tone="home" aria-label="Spending" className="p-6">
       <p className="sr-only">{weekHeroSummary(week, todayLine)}</p>
       <div aria-hidden="true">
         <p className="text-subhead text-hero-ink2">Spent this week</p>
@@ -30,12 +30,12 @@ export function OverviewHero({ overview }: { overview: Overview }) {
         {todayLine ? <p className="tabular mt-1 text-footnote text-hero-ink2">{todayLine}</p> : null}
         <WeekBars days={week.days} today={overview.today} />
       </div>
-      <Link to="/plan" className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-card2 py-3 pr-3 pl-4 outline-none hover:bg-line2 focus-visible:ring-3 focus-visible:ring-ring/40">
+      <Link to="/plan" className="mt-4 flex items-center justify-between gap-3 rounded-sm border-t border-hero-line pt-3.5 outline-none hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/40">
         <span className="min-w-0">
-          <span className="block text-callout font-semibold text-link">Plan your month</span>
+          <span className="block text-callout font-semibold text-hero-home-link">Plan your month</span>
           <span className="block text-footnote text-hero-ink2">See what you can spend each day</span>
         </span>
-        <ChevronRight className="size-4 shrink-0 text-link" aria-hidden="true" />
+        <ChevronRight className="size-4 shrink-0 text-hero-home-link" aria-hidden="true" />
       </Link>
     </HeroSurface>
   );

@@ -17,7 +17,7 @@ export function LeftToSpendHero({ plan, thisMonth, onBreakdown }: { plan: PlanMo
   const rough = confidenceLine(plan.confidence, plan.period.partialFrom);
   const basis = basisText(plan.income.basis);
   return (
-    <HeroSurface as="section" aria-labelledby="plan-left" className="flex flex-col gap-1 p-6">
+    <HeroSurface as="section" tone="plan" aria-labelledby="plan-left" className="flex flex-col gap-1 p-6">
       <h2 id="plan-left" className="sr-only">
         Left to spend
       </h2>
@@ -40,7 +40,7 @@ export function LeftToSpendHero({ plan, thisMonth, onBreakdown }: { plan: PlanMo
           <p className="mt-2 text-footnote text-hero-ink2">{rough.text}</p>
         )
       ) : null}
-      <button type="button" onClick={onBreakdown} className="mt-4 flex items-center gap-1 self-start rounded-sm text-subhead text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
+      <button type="button" onClick={onBreakdown} className="mt-4 flex items-center gap-1 self-start rounded-sm text-subhead text-hero-plan-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
         How this is worked out
         <ChevronRight className="size-4" aria-hidden="true" />
       </button>

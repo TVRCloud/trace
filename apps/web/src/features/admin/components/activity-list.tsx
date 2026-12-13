@@ -1,73 +1,88 @@
-import { useQuery } from "@tanstack/react-query";
-import { CircleAlert, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { History, SearchX } from "lucide-react";
+import { useRef, useState } from "react";
 import { CardError } from "@/components/feedback/card-error";
+import { EmptyState } from "@/components/feedback/empty-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
-import { type AuditEntry, adminAuditQuery } from "../api/admin-api";
-import { describeAudit } from "../utils/describe-audit";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { type AuditFilters, adminAuditInfiniteQuery } from "../api/admin-api";
+import { auditActors } from "../utils/audit-entries";
+import { AdminCard } from "./admin-card";
+import { AuditFilterBar } from "./audit-filter-bar";
+import { AuditRow } from "./audit-row";
 
-const dateTime = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
+const NONE: AuditFilters = { action: "", actor: "" };
 
-const ICONS: Record<string, typeof SlidersHorizontal> = {
-  "config.change": SlidersHorizontal,
-  "step_up.success": ShieldCheck,
-  "step_up.failure": CircleAlert,
-  "users.view": Users,
-};
+/** The permanent admin activity log, newest first, 50 at a time (ADR 0021). The server filters by action and person, so a filter covers the whole log; "Load older" fetches more of what matches. */
+export function ActivityList() {
+  const [filters, setFilters] = useState<AuditFilters>(NONE);
+  const query = useInfiniteQuery({ ...adminAuditInfiniteQuery(filters), placeholderData: (previous) => previous });
+  const entries = query.data?.pages.flatMap((p) => p.entries) ?? [];
+  // The people in the "Who" list are every one seen so far, so filtering to one doesn't empty the list.
+  const seen = useRef(new Map<string, string>());
+  for (const a of auditActors(entries)) seen.current.set(a.id, a.name);
+  const actors = [...seen.current].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+  const filtering = filters.action !== "" || filters.actor !== "";
+  const now = Date.now();
 
-function Entry({ entry }: { entry: AuditEntry }) {
-  const Icon = ICONS[entry.action] ?? SlidersHorizontal;
   return (
-    <li className="flex gap-3 py-3">
-      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-card2 text-ink2" aria-hidden="true">
-        <Icon className="size-4" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-body-sm">{describeAudit(entry)}</p>
-        <p className="text-caption2 text-ink3">
-          {entry.actor?.name ?? "Unknown"} · {dateTime.format(entry.createdAt)}
-          {entry.requestId ? <> · ref <span className="font-mono">{entry.requestId.slice(0, 12)}</span></> : null}
-        </p>
-      </div>
-    </li>
-  );
-}
-
-function Page({ before, onMore }: { before?: number; onMore: (next: number) => void }) {
-  const { data, isPending, isError, error, refetch, isRefetching } = useQuery(adminAuditQuery(before));
-  if (isPending) return <SkeletonRows count={before ? 3 : 5} label="Loading activity" className="-mx-3" />;
-  if (isError || !data) return <CardError error={error} what="load admin activity" onRetry={() => void refetch()} retrying={isRefetching} className="my-3" />;
-  if (!before && data.entries.length === 0) {
-    return <p className="py-6 text-center text-body-sm text-ink2">No admin activity yet. Changes and user-list views appear here.</p>;
-  }
-  return (
-    <>
-      <ul className="divide-y divide-line2">
-        {data.entries.map((entry) => (
-          <Entry key={entry.id} entry={entry} />
-        ))}
-      </ul>
-      {data.nextBefore ? (
-        <div className="pt-3">
-          <Button variant="secondary" onClick={() => onMore(data.nextBefore!)}>
-            Show older
-          </Button>
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-/** The permanent admin activity log, newest first, 50 at a time (ADR 0021). */
-export function ActivityList({ limit }: { limit?: "preview" }) {
-  const [pages, setPages] = useState<(number | undefined)[]>([undefined]);
-  const shown = limit === "preview" ? pages.slice(0, 1) : pages;
-  return (
-    <section className="rounded-xl bg-card px-5 py-2 ring-1 ring-line2" aria-label="Admin activity">
-      {shown.map((before, i) => (
-        <Page key={before ?? "latest"} before={before} onMore={(next) => i === pages.length - 1 && limit !== "preview" && setPages([...pages, next])} />
-      ))}
-    </section>
+    <div className="grid gap-3">
+      <AuditFilterBar value={filters} onChange={setFilters} actors={actors} />
+      <AdminCard aria-label="Admin activity" aria-busy={query.isPlaceholderData}>
+        {query.isPending ? (
+          <SkeletonRows count={6} label="Loading activity" className="p-1" />
+        ) : query.isError && !query.data ? (
+          <CardError error={query.error} what="load admin activity" onRetry={() => void query.refetch()} retrying={query.isRefetching} className="m-4" />
+        ) : entries.length === 0 ? (
+          filtering ? (
+            <div className="grid justify-items-center gap-2 px-6 py-12 text-center">
+              <SearchX className="size-6 text-ink3" aria-hidden="true" />
+              <p className="text-subhead">Nothing matches these filters</p>
+              <Button variant="secondary" size="sm" onClick={() => setFilters(NONE)}>
+                Clear filters
+              </Button>
+            </div>
+          ) : (
+            <EmptyState icon={History} title="No activity yet" body="App control changes, sent messages and user-list views appear here." />
+          )
+        ) : (
+          <>
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-px">
+                    <span className="sr-only">Details</span>
+                  </TableHead>
+                  <TableHead>What happened</TableHead>
+                  <TableHead className="hidden md:table-cell">Who</TableHead>
+                  <TableHead>When</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {entries.map((entry) => (
+                  <AuditRow key={entry.id} entry={entry} now={now} />
+                ))}
+              </TableBody>
+            </Table>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line2 px-4 py-2.5">
+              <p className="text-footnote text-ink2" aria-live="polite">
+                {entries.length} {entries.length === 1 ? "entry" : "entries"}
+                {query.hasNextPage ? ", older ones available" : ""}
+              </p>
+              {query.isFetchNextPageError ? (
+                <CardError error={query.error} what="load older entries" onRetry={() => void query.fetchNextPage()} retrying={query.isFetchingNextPage} />
+              ) : query.hasNextPage ? (
+                <Button variant="secondary" size="sm" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage}>
+                  {query.isFetchingNextPage ? <Spinner className="size-4" aria-label="Loading" /> : null}
+                  Load older
+                </Button>
+              ) : null}
+            </div>
+          </>
+        )}
+      </AdminCard>
+    </div>
   );
 }

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
  */
 export function PlanInvitation({ onSetUp }: { onSetUp: () => void }) {
   return (
-    <HeroSurface as="section" aria-labelledby="plan-invite" className="flex flex-col items-start gap-2 p-6">
+    <HeroSurface as="section" tone="plan" aria-labelledby="plan-invite" className="flex flex-col items-start gap-2 p-6">
       <h2 id="plan-invite" className="font-display text-title2 text-balance">
         Know what's left to spend each month
       </h2>

@@ -3,38 +3,32 @@ import { APP_CONTROL_KEYS, APP_CONTROLS, type AppControlKey } from "@trace/share
 import { useState } from "react";
 import { CardError } from "@/components/feedback/card-error";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";
-import { cn } from "@/lib/utils";
-import { adminConfigQuery } from "../api/admin-api";
+import { adminAuditQuery, adminConfigQuery } from "../api/admin-api";
 import { useSaveAppControl } from "../hooks/use-save-app-control";
+import { lastChanger } from "../utils/audit-entries";
+import { AdminCard } from "./admin-card";
 import { ConfirmChangeDialog } from "./confirm-change-dialog";
-
-const dateTime = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
+import { ControlRow } from "./control-row";
 
 type Pending = { key: AppControlKey; value: unknown; expectedUpdatedAt: number | null; label: string; message: string; action: string };
 
 /**
- * Every app control as a choice (ADR 0020, 0021). Changes confirm first when
- * they affect what every user can do, and never overwrite a change someone
- * else made meanwhile.
+ * Every app control as a row (ADR 0020, 0021). A change that affects what every user can do confirms first, and no
+ * change overwrites one made by someone else meanwhile. Who changed it comes from the activity log (best effort).
  */
 export function AppControlsPanel() {
   const { data, isPending, isError, error, refetch, isRefetching } = useQuery(adminConfigQuery);
+  // Only control changes, newest first: enough to name who last changed each control.
+  const audit = useQuery(adminAuditQuery({ action: "config.change", actor: "" }, 100));
   const save = useSaveAppControl();
   const [confirming, setConfirming] = useState<Pending | null>(null);
 
-  if (isPending) {
-    return (
-      <div className="grid gap-4">
-        <SkeletonCard label="Loading app controls" lines={3} />
-        <SkeletonCard lines={3} />
-      </div>
-    );
-  }
+  if (isPending) return <SkeletonCard label="Loading app controls" lines={4} />;
   if (isError || !data) {
     return (
-      <section className="rounded-xl bg-card p-5 ring-1 ring-line2" aria-label="App controls">
+      <AdminCard aria-label="App controls" className="p-5">
         <CardError error={error} what="load app controls" onRetry={() => void refetch()} retrying={isRefetching} />
-      </section>
+      </AdminCard>
     );
   }
 
@@ -50,40 +44,11 @@ export function AppControlsPanel() {
   }
 
   return (
-    <section className="grid gap-4" aria-label="App controls">
+    <AdminCard aria-label="App controls" className="divide-y divide-line2">
       {APP_CONTROL_KEYS.map((key) => {
-        const control = APP_CONTROLS[key];
-        const current = data.config[key];
         const changed = data.meta[key];
-        return (
-          <div key={key} className="grid gap-3 rounded-xl bg-card p-5 ring-1 ring-line2">
-            <div>
-              <h2 id={`control-${key}`} className="text-headline">
-                {control.label}
-              </h2>
-              <p className="mt-1 text-footnote text-ink2">{control.description}</p>
-            </div>
-            <div role="radiogroup" data-radio-focus aria-labelledby={`control-${key}`} className="grid grid-cols-2 gap-2 sm:max-w-md">
-              {control.options.map((option) => (
-                <button
-                  key={String(option.value)}
-                  type="button"
-                  role="radio"
-                  aria-checked={current === option.value}
-                  disabled={save.isPending}
-                  onClick={() => current !== option.value && choose(key, option.value)}
-                  className={cn(
-                    "rounded-lg px-3 py-2.5 text-footnote outline-none ring-1 transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-60",
-                    current === option.value ? "bg-card2 font-semibold text-ink ring-ink/20" : "text-ink2 ring-line2 hover:bg-card2",
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <p className="text-caption2 text-ink3">{changed ? `Changed ${dateTime.format(changed.updatedAt)}` : "Default, never changed"}</p>
-          </div>
-        );
+        const by = audit.data ? lastChanger(audit.data.entries, key) : null;
+        return <ControlRow key={key} controlKey={key} current={data.config[key]} changedAt={changed?.updatedAt ?? null} changedBy={by?.name ?? null} disabled={save.isPending} onChoose={(value) => choose(key, value)} />;
       })}
       <ConfirmChangeDialog
         change={confirming ? { title: `Change “${confirming.label}”?`, message: confirming.message, action: confirming.action } : null}
@@ -93,6 +58,6 @@ export function AppControlsPanel() {
           setConfirming(null);
         }}
       />
-    </section>
+    </AdminCard>
   );
 }

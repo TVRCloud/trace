@@ -1,73 +1,41 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CAPTURE_REASONS, type CaptureReason, REASON_TEXT } from "@trace/shared/captures";
-import { Download, MessageSquareOff, Search } from "lucide-react";
+import { Download, MessageSquareOff, SearchX } from "lucide-react";
 import { useId, useState } from "react";
+import { toast } from "sonner";
 import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { describeError } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
-import { type CaptureFormat, captureFormatsQuery, downloadCaptureFormatsCsv } from "../api/admin-api";
+import { captureFormatsQuery, downloadCaptureFormatsCsv } from "../api/admin-api";
 import { useDebounced } from "../hooks/use-debounced";
-import { outlineParts } from "../utils/outline-parts";
-
-const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" });
-
-function reasonLabel(reason: string): string {
-  return REASON_TEXT[reason as CaptureReason] ?? reason;
-}
-
-function Outline({ format }: { format: string }) {
-  return (
-    <p className="break-words text-body-sm">
-      {outlineParts(format).map((part, i) =>
-        part.token ? (
-          <span key={i} className="text-ink3">
-            {part.text}
-          </span>
-        ) : (
-          <span key={i}>{part.text}</span>
-        ),
-      )}
-    </p>
-  );
-}
-
-function Row({ item }: { item: CaptureFormat }) {
-  return (
-    <li className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-6">
-      <div className="min-w-0">
-        <p className="text-footnote font-semibold text-ink2">{reasonLabel(item.reason)}</p>
-        <Outline format={item.format} />
-        <p className="text-caption2 text-ink3">
-          {item.sender} · parser v{item.parserVersion} · first {day.format(item.firstSeenAt)} · last {day.format(item.lastSeenAt)}
-        </p>
-      </div>
-      <p className="tabular text-subhead sm:text-right" aria-label={`Seen ${item.count} times`}>
-        {item.count}
-        <span className="ml-1 text-caption2 font-normal text-ink3">seen</span>
-      </p>
-    </li>
-  );
-}
+import { SEARCH_DELAY_MS, normalizeTerm } from "../utils/search-term";
+import { unmatchedTotals } from "../utils/stats";
+import { AdminActions } from "./admin-actions";
+import { AdminCard } from "./admin-card";
+import { AdminSearchInput } from "./admin-search-input";
+import { UnmatchedRow } from "./unmatched-row";
 
 /**
  * Unmatched messages (ADR 0030): the masked outlines of bank messages the parsers could not use, most seen first.
- * Never the message text: only the shape, so a new parser rule can be written from it. Needs audit.read.
+ * Never the message text: only the shape, so a new parser rule can be written from it. Needs audit.read. The CSV
+ * download (top right) follows the filters on screen.
  */
 export function UnmatchedMessages() {
   const [reason, setReason] = useState<CaptureReason | "">("");
   const [search, setSearch] = useState("");
-  const sender = useDebounced(search.trim());
+  const sender = useDebounced(normalizeTerm(search), SEARCH_DELAY_MS);
   const [saving, setSaving] = useState(false);
   const reasonId = useId();
   const searchId = useId();
   const filters = { reason, sender };
   const { data, isPending, isError, error, refetch, isRefetching, isPlaceholderData } = useQuery({ ...captureFormatsQuery(filters), placeholderData: keepPreviousData });
+  const totals = data ? unmatchedTotals(data.formats) : null;
 
   const download = async () => {
     setSaving(true);
@@ -79,9 +47,19 @@ export function UnmatchedMessages() {
       setSaving(false);
     }
   };
+  const clear = () => {
+    setReason("");
+    setSearch("");
+  };
 
   return (
-    <section className="grid gap-3" aria-label="Unmatched messages">
+    <div className="grid gap-3">
+      <AdminActions>
+        <Button variant="secondary" onClick={() => void download()} disabled={saving}>
+          {saving ? <Spinner className="size-4" aria-label="Preparing" /> : <Download aria-hidden="true" />}
+          {saving ? "Preparing" : "Download CSV"}
+        </Button>
+      </AdminActions>
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={reasonId} className="sr-only">
           Reason
@@ -94,37 +72,50 @@ export function UnmatchedMessages() {
             </option>
           ))}
         </NativeSelect>
-        <div className="relative min-w-40 flex-1">
-          <label htmlFor={searchId} className="sr-only">
-            Search by sender
-          </label>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink3" aria-hidden="true" />
-          <Input id={searchId} type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by sender" className="h-10 rounded-full pl-9" />
-        </div>
-        <Button variant="secondary" onClick={() => void download()} disabled={saving}>
-          <Download className="size-4" aria-hidden="true" />
-          {saving ? "Preparing" : "Download CSV"}
-        </Button>
+        <AdminSearchInput id={searchId} label="Search by sender" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by sender" className="min-w-48 flex-1 sm:max-w-sm" />
       </div>
-      <div className="rounded-xl bg-card px-5 py-1 ring-1 ring-line2">
+      <AdminCard aria-label="Unmatched messages" aria-busy={isPlaceholderData}>
         {isPending ? (
-          <SkeletonRows count={5} label="Loading unmatched messages" className="-mx-3" />
+          <SkeletonRows count={5} label="Loading unmatched messages" className="p-1" />
         ) : isError || !data ? (
-          <CardError error={error} what="load unmatched messages" onRetry={() => void refetch()} retrying={isRefetching} className="my-3" />
+          <CardError error={error} what="load unmatched messages" onRetry={() => void refetch()} retrying={isRefetching} className="m-4" />
         ) : data.formats.length === 0 ? (
           reason || sender ? (
-            <p className="py-8 text-center text-body-sm text-ink2">Nothing matches these filters.</p>
+            <div className="grid justify-items-center gap-2 px-6 py-12 text-center">
+              <SearchX className="size-6 text-ink3" aria-hidden="true" />
+              <p className="text-subhead">Nothing matches these filters</p>
+              <Button variant="secondary" size="sm" onClick={clear}>
+                Clear filters
+              </Button>
+            </div>
           ) : (
-            <EmptyState icon={MessageSquareOff} title="Nothing unmatched yet" body="Outlines of bank messages the parsers couldn't use appear here." />
+            <EmptyState icon={MessageSquareOff} title="Nothing unmatched yet" body="When a bank message can't be read, its masked outline appears here so a parser rule can be written for it." />
           )
         ) : (
-          <ul aria-busy={isPlaceholderData} className={cn("divide-y divide-line2 transition-opacity", isPlaceholderData && "opacity-60")}>
-            {data.formats.map((f) => (
-              <Row key={f.id} item={f} />
-            ))}
-          </ul>
+          <>
+            <p className="px-4 pt-3 pb-1 text-footnote text-ink2" aria-live="polite">
+              {totals?.shapes.toLocaleString("en-IN")} {totals?.shapes === 1 ? "shape" : "shapes"}, {totals?.messages.toLocaleString("en-IN")} {totals?.messages === 1 ? "message" : "messages"} in all
+            </p>
+            <div className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Outline</TableHead>
+                    <TableHead className="hidden md:table-cell">Sender</TableHead>
+                    <TableHead className="text-right">Seen</TableHead>
+                    <TableHead className="hidden lg:table-cell">Dates</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.formats.map((f) => (
+                    <UnmatchedRow key={f.id} item={f} />
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
-      </div>
-    </section>
+      </AdminCard>
+    </div>
   );
 }

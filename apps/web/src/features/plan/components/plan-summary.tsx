@@ -44,7 +44,7 @@ export function PlanSummary({
           {plan.leftToSpend === null ? <PlanInvitation onSetUp={onSetUp} /> : <LeftToSpendHero plan={plan} thisMonth={thisMonth} onBreakdown={onBreakdown} />}
         </div>
       ) : loading ? (
-        <SkeletonHero label="Loading this month" />
+        <SkeletonHero tone="plan" label="Loading this month" />
       ) : null}
       {monthEnd.month && monthEnd.left ? (
         <MonthEndCard

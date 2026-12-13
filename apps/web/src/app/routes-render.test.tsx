@@ -51,6 +51,8 @@ const PAGES: [string, string, boolean][] = [
   ["/admin/controls", "App controls · Admin · Trace", false],
   ["/admin/unmatched", "Unmatched messages · Admin · Trace", false],
   ["/admin/messages", "Messages · Admin · Trace", false],
+  // Users > Send message opens Messages with a person to choose.
+  ["/admin/messages?to=asha%40example.com", "Messages · Admin · Trace", false],
 ];
 
 describe("route smoke", () => {

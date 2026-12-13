@@ -10,6 +10,8 @@ import {
   firstLine,
   linkLabel,
   peopleText,
+  readPercent,
+  readShare,
   previewText,
   removePerson,
   sentText,
@@ -33,6 +35,12 @@ describe("counts and copy", () => {
     expect(confirmCopy("users", 1).title).toBe("Send to 1 person?");
     expect(confirmCopy("all", 240).title).toBe("Send to everyone (240 people)?");
     expect(sentText(12)).toBe("Sent to 12 people");
+  });
+  it("says when a message is urgent", () => {
+    const copy = confirmCopy("users", 3, true);
+    expect(copy.message).toContain("quiet hours");
+    expect(copy.action).toBe("Send as urgent");
+    expect(confirmCopy("users", 3).action).toBe("Send");
   });
 });
 
@@ -91,5 +99,14 @@ describe("chosen people", () => {
   it("stops at the maximum", () => {
     const full = Array.from({ length: MAX_PEOPLE }, (_, i) => ({ ...asha, id: `u${i}` }));
     expect(addPerson(full, { ...asha, id: "extra" })).toBe(full);
+  });
+});
+
+describe("read share", () => {
+  it("is a share of recipients, kept between 0 and 1", () => {
+    expect(readShare(5, 20)).toBe(0.25);
+    expect(readShare(30, 20)).toBe(1);
+    expect(readShare(0, 0)).toBe(0);
+    expect(readPercent(1, 3)).toBe("33%");
   });
 });
