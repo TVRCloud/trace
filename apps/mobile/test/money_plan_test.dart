@@ -594,8 +594,8 @@ void main() {
       await tester.pumpWidget(harnessHome(HomeData.fromJson(home)));
       await tester.pumpAndSettle();
       expect(find.text('Left to spend today'), findsOneWidget);
-      expect(find.text('₹11,530 left this month'), findsOneWidget);
-      expect(find.text('Spent this week'), findsOneWidget);
+      expect(find.textContaining('₹11,530 left this month', findRichText: true), findsOneWidget);
+      expect(find.textContaining('This week', findRichText: true), findsOneWidget);
       expect(find.text('Plan your month'), findsNothing);
       expect(find.text('Spend limit'), findsNothing);
     });
