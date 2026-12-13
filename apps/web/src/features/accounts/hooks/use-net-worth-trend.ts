@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { NET_WORTH_RANGES, type NetWorthRange, addDays, netWorthSeries } from "@trace/shared/accounts";
+import { addDays } from "@trace/shared/accounts";
+import { NET_WORTH_RANGES, type NetWorthRange, netWorthSeries } from "@trace/shared/net-worth";
 import { useToday } from "@/hooks/use-today";
 import { netWorthQuery } from "../api/accounts-api";
 

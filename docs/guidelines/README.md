@@ -17,7 +17,7 @@ Related:
 ## Enforced by tools
 
 `pnpm check` runs these:
-- **ESLint:** layer imports (features don't import each other; shared code doesn't import features or routes), no `../../`, kebab-case names, `max-lines` (warning at 250).
+- **ESLint:** layer imports (features don't import each other; shared code doesn't import features or routes), no `../../`, kebab-case names, `max-lines` (warning at 250, every line counted), and API module boundaries (`API_MODULE_IMPORTS`).
 - **TypeScript:** strict typecheck.
 - **Vitest:**
   - token contrast (4.5:1 in both themes) and that `tokens.css` matches the tokens;

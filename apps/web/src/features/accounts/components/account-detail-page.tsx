@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, creditLines, netWorthOf, ordinalDay } from "@trace/shared/accounts";
+import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, creditLines, ordinalDay } from "@trace/shared/accounts";
+import { netWorthOf } from "@trace/shared/net-worth";
 import { formatMoney } from "@trace/shared/money";
 import { cardFigure, cardFigureText } from "@trace/shared/money-display";
 import { ArrowLeftRight, ChevronLeft, Banknote, CreditCard, Pencil, RotateCcw } from "lucide-react";

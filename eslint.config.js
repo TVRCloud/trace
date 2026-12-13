@@ -20,6 +20,60 @@ const featuresOf = (app) => {
   }
 };
 
+// apps/api: lib/ and shared packages are open to every module. A module imports another module only through
+// the explicit allow-list below (the file, not the folder), so base modules (settings, transactions, budgets,
+// captures) never reach up into the modules that compose them. Tests may compose anything.
+const API_MODULE_IMPORTS = {
+  insights: ["plan/plan.service", "settings/settings.service"],
+  overview: ["plan/plan.service", "review/review.service", "settings/settings.service", "transactions/transactions.service"],
+  plan: ["budgets/budgets.service", "settings/settings.service"],
+  recurring: ["settings/settings.service", "transactions/transactions.service"],
+  review: ["captures/capture-decision", "captures/captures.service", "captures/captures.utils", "transactions/transactions.service"],
+};
+
+const apiModules = () => {
+  try {
+    return readdirSync("apps/api/src/modules", { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name);
+  } catch {
+    return [];
+  }
+};
+
+const apiModuleRules = [
+  ...apiModules().map((name) => {
+    const allowed = (API_MODULE_IMPORTS[name] ?? []).map((path) => path.replace(/[./]/g, "\\$&")).join("|");
+    return {
+      files: [`apps/api/src/modules/${name}/**/*.ts`],
+      ignores: ["**/*.test.ts"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                // "../other-module/file" is a module import; "../../lib/x" is not.
+                regex: allowed ? `^\\.\\./(?!\\.\\./)(?!(?:${allowed})$)[^/]+/` : "^\\.\\./(?!\\.\\./)[^/]+/",
+                message: `modules/${name} may import another module only through API_MODULE_IMPORTS in eslint.config.js (docs/guidelines/structure.md). Move shared code to lib/ or packages/shared.`,
+              },
+              { regex: "^(\\.\\./)+(index|jobs)(/|$)", message: "Modules can't import the app entry or the cron jobs." },
+            ],
+          },
+        ],
+      },
+    };
+  }),
+  // lib/ is below the modules.
+  {
+    files: ["apps/api/src/lib/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [{ regex: "(^|/)modules/", message: "lib/ can't import modules (docs/guidelines/structure.md)." }] }],
+    },
+  },
+];
+
 const layerRules = APPS.flatMap((app) => [
   // Shared layer: usable by everything, imports nothing above it.
   {
@@ -88,7 +142,7 @@ export default tseslint.config(
   {
     files: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
     ignores: ["**/*.test.ts", "apps/web/src/components/ui/**"],
-    rules: { "max-lines": ["warn", { max: 250, skipBlankLines: true, skipComments: true }] },
+    rules: { "max-lines": ["warn", { max: 250, skipBlankLines: false, skipComments: false }] },
   },
   // kebab-case file and folder names. Router files keep their framework names
   // (__root.tsx, _app.tsx, _layout.tsx), so routes/ and app/ routes are exempt.
@@ -105,4 +159,5 @@ export default tseslint.config(
     },
   },
   ...layerRules,
+  ...apiModuleRules,
 );

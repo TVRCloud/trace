@@ -1,18 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  type Account,
-  accountOwes,
-  accountSubtitle,
-  cardUsage,
-  createAccountSchema,
-  creditLines,
-  netWorthOf,
-  netWorthSeries,
-  ordinalDay,
-  parseMatchDigits,
-  shareableCards,
-  updateAccountSchema,
-} from "./accounts";
+import { type Account, accountOwes, accountSubtitle, cardUsage, creditLines, ordinalDay, parseMatchDigits, shareableCards } from "./accounts";
+import { netWorthOf, netWorthSeries } from "./net-worth";
+import { createAccountSchema, updateAccountSchema } from "./accounts-schemas";
 
 const base = { type: "bank" as const, balance: 0, archivedAt: null, card: null, matchDigits: [] as string[] };
 

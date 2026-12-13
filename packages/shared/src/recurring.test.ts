@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createRecurringSchema, dueAt, dueState, firstIndexOnOrAfter, isCalendarDate, occurrenceDate, repeatLabel } from "./recurring";
+import { dueAt, dueState, firstIndexOnOrAfter, isCalendarDate, occurrenceDate, repeatLabel } from "./recurring";
+import { createRecurringSchema } from "./recurring-schemas";
 
 const monthly31 = { startDate: "2026-01-31", every: 1, unit: "month" as const };
 

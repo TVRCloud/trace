@@ -1,12 +1,6 @@
 import { amountInputValue, parseAmount } from "@trace/shared/money";
-import {
-  type CreateRecurringInput,
-  type RecurringSeries,
-  type RecurringUnit,
-  type UpdateRecurringInput,
-  createRecurringSchema,
-  updateRecurringSchema,
-} from "@trace/shared/recurring";
+import { type CreateRecurringInput, type RecurringSeries, type RecurringUnit, type UpdateRecurringInput } from "@trace/shared/recurring";
+import { createRecurringSchema, updateRecurringSchema } from "@trace/shared/recurring-schemas";
 import type { TransactionType } from "@trace/shared/transactions";
 
 export type RecurringFormValues = {

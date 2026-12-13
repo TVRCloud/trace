@@ -1,6 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { meter, raceBeforeWrite, startD1 } from "../../lib/d1-test-harness";
+import { meter, raceBeforeWrite, startD1 } from "../../test/d1-harness";
 import { getInbox, resolveCapture } from "./review.service";
 
 // Resolving a message waiting in Review against a real local D1 (ADR 0025, ADR 0032): one guarded write batch, a card

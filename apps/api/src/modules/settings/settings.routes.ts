@@ -1,7 +1,8 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
 import { splitSchema } from "@trace/shared/money-plan-schemas";
-import { CURRENCIES, updateSettingsSchema } from "@trace/shared/settings";
+import { CURRENCIES } from "@trace/shared/settings";
+import { updateSettingsSchema } from "@trace/shared/settings-schemas";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";

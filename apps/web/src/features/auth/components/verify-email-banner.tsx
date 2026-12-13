@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AuthErrorCode } from "@trace/shared/errors";
-import { RESEND_COOLDOWN_SECONDS } from "@trace/shared/schemas/auth";
+import { RESEND_COOLDOWN_SECONDS } from "@trace/shared/auth-rules";
 import { MailCheck } from "lucide-react";
 import { useState } from "react";
 import { InlineMessage } from "@/components/feedback/inline-message";

@@ -1,4 +1,5 @@
-import { type Budget, type CreateBudgetInput, type UpdateBudgetInput, createBudgetSchema } from "@trace/shared/budgets";
+import { type Budget, type CreateBudgetInput, type UpdateBudgetInput } from "@trace/shared/budgets";
+import { createBudgetSchema } from "@trace/shared/budgets-schemas";
 import { amountInputValue, parseAmount } from "@trace/shared/money";
 
 // The budget form's rules, pure so they're tested: values in and out, and

@@ -1,4 +1,4 @@
-import { NET_WORTH_PART_LABELS, NET_WORTH_RANGES, type NetWorth, type NetWorthPart, type NetWorthRange } from "@trace/shared/accounts";
+import { NET_WORTH_PART_LABELS, NET_WORTH_RANGES, type NetWorth, type NetWorthPart, type NetWorthRange } from "@trace/shared/net-worth";
 import { formatMoney } from "@trace/shared/money";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";

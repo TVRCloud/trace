@@ -1,6 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { categories, transactions } from "@trace/db";
 import { addDays } from "@trace/shared/accounts";
+import { isNearLimit } from "@trace/shared/budgets";
 import { daysBetween } from "@trace/shared/dates";
 import type { MoneyPlan } from "@trace/shared/money-plan";
 import type { Bucket, WeeklySplit } from "@trace/shared/money-plan-schemas";
@@ -13,7 +14,7 @@ import { getDaySettings } from "../settings/settings.service";
 
 // Weekly review (issue #42, ADR 0029): one week in numbers, worked out from the
 // transactions when asked. Small grouped reads in one round trip, then the
-// money plan of the month the week ends in (its budgets and the split line, ADR 0036).
+// money plan of the month the week ends in (its budgets and the split line, ADR 0036), read in parallel.
 
 /** The review of the week `week` falls in (any day of it), or the running week when omitted. */
 export async function getWeeklyReview(d1: D1Database, userId: string, week?: string, now = Date.now()): Promise<WeeklyReview | null> {
@@ -30,7 +31,7 @@ export async function getWeeklyReview(d1: D1Database, userId: string, week?: str
   const prevTo = addDays(prevFrom, days - 1);
   const db = createDb(d1);
   const mine = sql`user_id = ${userId} and deleted_at is null`;
-  const [totals, previous, byCategory, biggest, daily, byBucket] = await Promise.all([
+  const [totals, previous, byCategory, biggest, daily, byBucket, loaded] = await Promise.all([
     db.all<{ spent: number | null; income: number | null }>(sql`
       select sum(case when type = 'expense' then amount else 0 end) as spent,
              sum(case when type = 'income' then amount else 0 end) as income
@@ -58,10 +59,10 @@ export async function getWeeklyReview(d1: D1Database, userId: string, week?: str
         left join ${categories} p on p.id = c.parent_id
        where t.user_id = ${userId} and t.deleted_at is null and t.type = 'expense' and t.local_date >= ${from} and t.local_date <= ${to}
        group by 1`),
+    // Budgets are monthly: judge the month the week ends in (the month it is mostly part of for a running week).
+    loadPlan(d1, userId, { month: to.slice(0, 7), now, settings, average: settings.monthlyIncome === null ? "always" : "never" }),
   ]);
-  // Budgets are monthly: judge the month the week ends in (the month it is mostly part of for a running week).
-  const { plan } = await loadPlan(d1, userId, { month: to.slice(0, 7), now, average: settings.monthlyIncome === null ? "always" : "never" });
-  const budgets = plan.budgets;
+  const { plan } = loaded;
   return {
     from,
     to,
@@ -72,8 +73,8 @@ export async function getWeeklyReview(d1: D1Database, userId: string, week?: str
     topCategories: byCategory,
     biggest,
     daysOverLimit: settings.dailyLimit === null ? null : daily.filter((d) => d.spent > settings.dailyLimit!).length,
-    budgetsNearLimit: budgets.budgets
-      .filter((b) => b.active && b.limit > 0 && (b.spent * 100) / b.limit >= b.alertPercent)
+    budgetsNearLimit: plan.budgets.budgets
+      .filter(isNearLimit)
       .map((b) => ({ categoryId: b.categoryId, spent: b.spent, limit: b.limit, over: b.spent > b.limit })),
     split: weeklySplit(plan, byBucket),
   };

@@ -1,6 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { meter, raceBeforeWrite, startD1 } from "../../lib/d1-test-harness";
+import { meter, raceBeforeWrite, startD1 } from "../../test/d1-harness";
 import { createBudget, deleteBudget, listBudgets } from "./budgets.service";
 
 // A budget repeats until it is ended (ADR 0035), against a real local D1: the person's current month, when empty,

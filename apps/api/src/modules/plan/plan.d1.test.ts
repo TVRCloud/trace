@@ -1,11 +1,13 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { createAccountSchema } from "@trace/shared/accounts";
+import { budgetLevel, monthTotals } from "@trace/shared/budgets";
+import { createAccountSchema } from "@trace/shared/accounts-schemas";
 import { SAVINGS_TYPE_MESSAGE, setBucketsSchema } from "@trace/shared/money-plan-schemas";
-import { updateSettingsSchema } from "@trace/shared/settings";
+import { updateSettingsSchema } from "@trace/shared/settings-schemas";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "../../lib/db";
-import { meter, startD1 } from "../../lib/d1-test-harness";
-import { createAccount, findAccount, updateAccount } from "../accounts/accounts.service";
+import { meter, startD1 } from "../../test/d1-harness";
+import { createAccount, updateAccount } from "../accounts/accounts.service";
+import { findAccount } from "../accounts/accounts.reads";
 import { accountsFailure } from "../accounts/accounts.utils";
 import { setBuckets } from "../categories/categories.buckets";
 import { updateCategory } from "../categories/categories.service";
@@ -153,7 +155,7 @@ describe("GET /api/plan numbers", () => {
     m.reset();
     await loadPlan(m.DB, U, { month: "2026-12", now: NOW, average: "never" });
     expect(m.rowsRead).toBeLessThan(always);
-    for (const statement of planReads(createDb(DB), U, "2026-12", { average: "always" })) {
+    for (const statement of Object.values(planReads(createDb(DB), U, "2026-12", { average: "always" }))) {
       const { sql, params } = statement.toSQL();
       const plan = (await DB.prepare(`explain query plan ${sql}`).bind(...params).all<{ detail: string }>()).results.map((r) => r.detail);
       expect(plan.filter((d) => /^SCAN (?!CONSTANT)/.test(d))).toEqual([]);
@@ -185,6 +187,39 @@ describe("GET /api/plan numbers", () => {
     expect(m.queries).toBe(5);
     const review = await getWeeklyReview(DB, U, "2026-12-16", NOW);
     expect(review?.split).toEqual({ needs: 600_000, wants: 330_000, wantsShare: 4, planWants: 30 });
+  });
+
+  it("Overview and the weekly review agree on the budgets, each with its own warning level", async () => {
+    const setAlert = (category: string, percent: number) =>
+      DB.prepare("update budgets set alert_percent = ? where category_id = ? and month = '2026-12'").bind(percent, category).run();
+    try {
+      // Food is at about a third of its limit: near only when its own level is low; Groceries never.
+      await setAlert(FOOD, 30);
+      await setAlert(GROCERIES, 100);
+      const { plan } = await loadPlan(DB, U, { month: "2026-12", now: NOW, average: "always" });
+      const review = await getWeeklyReview(DB, U, "2026-12-16", NOW);
+      const overview = await getOverview(DB, U, NOW);
+      const expected = plan.budgets.budgets.filter((b) => budgetLevel(b) === "near" || budgetLevel(b) === "over").map((b) => b.categoryId);
+      expect(expected).toEqual([FOOD]);
+      expect(review?.budgetsNearLimit.map((b) => b.categoryId)).toEqual(expected);
+      const { limit, spent } = monthTotals(plan.budgets.budgets);
+      expect(overview.budgets).toEqual({ count: plan.budgets.budgets.length, limit, spent });
+    } finally {
+      await setAlert(FOOD, 80);
+      await setAlert(GROCERIES, 80);
+    }
+  });
+
+  it("reads no settings row in the plan batch when the caller already has them", async () => {
+    const { getDaySettings } = await import("../settings/settings.service");
+    const settings = await getDaySettings(DB, U);
+    const m = meter(DB);
+    const own = await loadPlan(m.DB, U, { month: "2026-12", now: NOW, average: "always" });
+    const readOwn = m.rowsRead;
+    m.reset();
+    const given = await loadPlan(m.DB, U, { month: "2026-12", now: NOW, average: "always", settings });
+    expect(m.rowsRead).toBe(readOwn - 1);
+    expect(given.plan).toEqual(own.plan);
   });
 });
 

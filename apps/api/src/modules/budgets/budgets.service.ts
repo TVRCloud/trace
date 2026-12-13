@@ -1,6 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { budgets, categories, transactions, userSettings } from "@trace/db";
-import { type Budget, type BudgetMonth, type UpdateBudgetInput, carriedOver, type createBudgetSchema, currentMonthIn, isCurrentMonthSomewhere } from "@trace/shared/budgets";
+import { type Budget, type BudgetMonth, type UpdateBudgetInput, carriedOver, currentMonthIn, isCurrentMonthSomewhere } from "@trace/shared/budgets";
+import type { createBudgetSchema } from "@trace/shared/budgets-schemas";
 import { addMonths } from "@trace/shared/dates";
 import { newId } from "@trace/shared/id";
 import { DEFAULT_SETTINGS } from "@trace/shared/settings";

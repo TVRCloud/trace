@@ -1,43 +1,27 @@
-/// <reference types="node" />
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { D1Database } from "@cloudflare/workers-types";
-import { type Account, createAccountSchema, creditLines, updateAccountSchema } from "@trace/shared/accounts";
+import { type Account, creditLines } from "@trace/shared/accounts";
+import { createAccountSchema, updateAccountSchema } from "@trace/shared/accounts-schemas";
 import { newId } from "@trace/shared";
-import { getPlatformProxy } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createAccount, deleteAccount, listAccounts, updateAccount } from "./accounts.service";
+import { createAccount, deleteAccount, updateAccount } from "./accounts.service";
+import { listAccounts } from "./accounts.reads";
+import { applyMigrations, startD1 } from "../../test/d1-harness";
 
 // Credit lines (ADR 0028) against a real local D1: the migrations as shipped, then the service. No server is started.
 
-const DRIZZLE = join(import.meta.dirname, "../../../drizzle");
-const migrations = readdirSync(DRIZZLE).filter((f) => f.endsWith(".sql")).sort();
 
-let dir: string;
 let dispose: () => Promise<void>;
 let DB: D1Database;
-
-async function apply(files: string[]) {
-  for (const file of files) {
-    const statements = readFileSync(join(DRIZZLE, file), "utf8").split("--> statement-breakpoint");
-    for (const sql of statements) if (sql.trim()) await DB.prepare(sql).run();
-  }
-}
 
 const user = async (id: string) =>
   DB.prepare("insert into user (id, name, email) values (?, ?, ?)").bind(id, id, `${id}@example.com`).run();
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "trace-d1-"));
-  const proxy = await getPlatformProxy<{ DB: D1Database }>({ configPath: join(DRIZZLE, "../wrangler.jsonc"), persist: { path: dir } });
-  DB = proxy.env.DB;
-  dispose = proxy.dispose;
+  ({ DB, dispose } = await startD1({ migrate: false }));
 }, 60_000);
 
 afterAll(async () => {
   await dispose?.();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 const card = (over: Record<string, unknown> = {}) => ({
@@ -69,14 +53,14 @@ const lineRows = async (userId: string) =>
 describe("the migrations on data from before credit lines", () => {
   it("gives every existing card a line of its own with its limit and days, and drops the card's own limit", async () => {
     // The database as it was at 0006: a card with a limit and bill days.
-    await apply(migrations.filter((f) => f < "0007"));
+    await applyMigrations(DB, (f) => f < "0007");
     await user("old");
     const now = Date.now();
     await DB.prepare("insert into accounts (id, user_id, name, type, opening_balance, sort_order, created_at, updated_at) values (?, 'old', 'Old card', 'credit_card', -50000, 0, ?, ?)").bind("card-old", now, now).run();
     await DB.prepare("insert into accounts (id, user_id, name, type, opening_balance, sort_order, created_at, updated_at) values (?, 'old', 'Savings', 'bank', 100000, 1, ?, ?)").bind("bank-old", now, now).run();
     await DB.prepare("insert into account_cards (account_id, user_id, network, last_four, credit_limit, bill_day, due_day, updated_at) values ('card-old', 'old', 'visa', '4242', 15000000, 5, 25, ?)").bind(now).run();
 
-    await apply(migrations.filter((f) => f >= "0007"));
+    await applyMigrations(DB, (f) => f >= "0007");
 
     const accounts = must({ ok: true, value: await listAccounts(DB, "old") });
     const migrated = accounts.find((a) => a.id === "card-old")!;

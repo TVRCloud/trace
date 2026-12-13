@@ -1,8 +1,9 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { raceBeforeWrite, startD1 } from "../../lib/d1-test-harness";
+import { raceBeforeWrite, startD1 } from "../../test/d1-harness";
 import { createTransaction, deleteTransaction } from "../transactions/transactions.service";
-import { deleteAccount, findAccount } from "./accounts.service";
+import { deleteAccount } from "./accounts.service";
+import { findAccount } from "./accounts.reads";
 
 // Deleting an account against a real local D1: the server refuses exactly when `hasTransactions` is true (live
 // transactions only, incoming transfers too), so a client that hides Delete by it is never refused.

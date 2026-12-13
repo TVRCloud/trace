@@ -1,28 +1,16 @@
-/// <reference types="node" />
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { D1Database } from "@cloudflare/workers-types";
-import { getPlatformProxy } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { csvCell, listCaptureFormats, toCsv } from "./capture-formats.service";
+import { startD1 } from "../../test/d1-harness";
 
 // The admin outline list against a real local D1: the migrations as shipped.
 
-const DRIZZLE = join(import.meta.dirname, "../../../drizzle");
 
-let dir: string;
 let dispose: () => Promise<void>;
 let DB: D1Database;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "trace-d1-"));
-  const proxy = await getPlatformProxy<{ DB: D1Database }>({ configPath: join(DRIZZLE, "../wrangler.jsonc"), persist: { path: dir } });
-  DB = proxy.env.DB;
-  dispose = proxy.dispose;
-  for (const file of readdirSync(DRIZZLE).filter((f) => f.endsWith(".sql")).sort()) {
-    for (const sql of readFileSync(join(DRIZZLE, file), "utf8").split("--> statement-breakpoint")) if (sql.trim()) await DB.prepare(sql).run();
-  }
+  ({ DB, dispose } = await startD1());
   const insert = DB.prepare(
     "insert into capture_formats (id, sender, channel, parser_id, parser_version, reason, format, count, first_seen_at, last_seen_at) values (?, ?, 'sms', 'generic', 8, ?, ?, ?, 1000, ?)",
   );
@@ -36,7 +24,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await dispose?.();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe("listCaptureFormats", () => {

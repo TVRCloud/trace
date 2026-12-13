@@ -1,4 +1,5 @@
-import { type Account, type NetWorth, creditLines } from "@trace/shared/accounts";
+import { type Account, creditLines } from "@trace/shared/accounts";
+import { type NetWorth } from "@trace/shared/net-worth";
 import { formatMoney } from "@trace/shared/money";
 
 /** The old web page's stat tiles: what you own, what you owe, and credit still available on cards. */

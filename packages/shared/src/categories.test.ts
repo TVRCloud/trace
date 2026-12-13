@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Category, DEFAULT_CATEGORIES, createCategorySchema, pickable } from "./categories";
+import { type Category, DEFAULT_CATEGORIES, pickable } from "./categories";
+import { createCategorySchema } from "./categories-schemas";
 
 describe("categories", () => {
   it("has unique default names per kind", () => {

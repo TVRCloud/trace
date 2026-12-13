@@ -7,7 +7,8 @@ import { type SQL, and, inArray, isNull, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
 import { GUARD_MISSED, isGuardMissed } from "../../lib/saves";
 import { log } from "../../lib/telemetry/log";
-import { type Row, moveOn, occurrenceInsert } from "./recurring.service";
+import { moveOn, occurrenceInsert } from "./recurring.posting";
+import type { Row } from "./recurring.service";
 
 // The recurring cron (ADR 0029): posts what is due for series set to add themselves. Runs from jobs/index.ts.
 

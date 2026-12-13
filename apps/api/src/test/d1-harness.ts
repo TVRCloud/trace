@@ -11,14 +11,19 @@ import { getPlatformProxy } from "wrangler";
 
 const DRIZZLE = join(import.meta.dirname, "../../drizzle");
 
-/** A fresh local D1 in a temp folder with all migrations applied. */
-export async function startD1(): Promise<{ DB: D1Database; dispose: () => Promise<void> }> {
+/** Runs the migration files `keep` accepts (all by default), in order. A test that needs data from before a migration applies in two steps. */
+export async function applyMigrations(DB: D1Database, keep: (file: string) => boolean = () => true): Promise<void> {
+  for (const file of readdirSync(DRIZZLE).filter((f) => f.endsWith(".sql") && keep(f)).sort()) {
+    for (const sql of readFileSync(join(DRIZZLE, file), "utf8").split("--> statement-breakpoint")) if (sql.trim()) await DB.prepare(sql).run();
+  }
+}
+
+/** A fresh local D1 in a temp folder with all migrations applied, or none with `{ migrate: false }` (then use applyMigrations). */
+export async function startD1(options: { migrate?: boolean } = {}): Promise<{ DB: D1Database; dispose: () => Promise<void> }> {
   const dir = mkdtempSync(join(tmpdir(), "trace-d1-"));
   const proxy = await getPlatformProxy<{ DB: D1Database }>({ configPath: join(DRIZZLE, "../wrangler.jsonc"), persist: { path: dir } });
   const DB = proxy.env.DB;
-  for (const file of readdirSync(DRIZZLE).filter((f) => f.endsWith(".sql")).sort()) {
-    for (const sql of readFileSync(join(DRIZZLE, file), "utf8").split("--> statement-breakpoint")) if (sql.trim()) await DB.prepare(sql).run();
-  }
+  if (options.migrate !== false) await applyMigrations(DB);
   return {
     DB,
     dispose: async () => {

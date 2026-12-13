@@ -1,12 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import {
-  ACCOUNT_COLORS,
-  ACCOUNT_TYPES,
-  CARD_NETWORKS,
-  createAccountSchema,
-  reorderAccountsSchema,
-  updateAccountSchema,
-} from "@trace/shared/accounts";
+import { ACCOUNT_COLORS, ACCOUNT_TYPES, CARD_NETWORKS } from "@trace/shared/accounts";
+import { createAccountSchema, reorderAccountsSchema, updateAccountSchema } from "@trace/shared/accounts-schemas";
 import { INSTITUTION_IDS } from "@trace/shared/institutions";
 import { errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
@@ -15,14 +9,8 @@ import { type AuthVariables, requireAuth } from "../../lib/session";
 import { limitWrites } from "../../lib/rate-limit";
 import { BASE_HEADER, badBaseBody, baseHeaderDoc, conflictBody, conflictResponse, parseBase } from "../../lib/saves";
 import { log } from "../../lib/telemetry/log";
-import {
-  createAccount,
-  deleteAccount,
-  listAccounts,
-  netWorthDeltas,
-  reorderAccounts,
-  updateAccount,
-} from "./accounts.service";
+import { createAccount, deleteAccount, reorderAccounts, updateAccount } from "./accounts.service";
+import { listAccounts, netWorthDeltas } from "./accounts.reads";
 import { accountsFailure } from "./accounts.utils";
 
 // Accounts: where money lives (cash, bank, cards...). Signed in only; every

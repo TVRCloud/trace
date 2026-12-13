@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
-import { RECURRING_BLOCKED, RECURRING_UNITS, createRecurringSchema, updateRecurringSchema } from "@trace/shared/recurring";
+import { RECURRING_BLOCKED, RECURRING_UNITS } from "@trace/shared/recurring";
+import { createRecurringSchema, updateRecurringSchema } from "@trace/shared/recurring-schemas";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
@@ -8,7 +9,8 @@ import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
 import { BASE_HEADER, badBaseBody, baseHeaderDoc, conflictBody, conflictResponse, parseBase } from "../../lib/saves";
 import { type AuthVariables, requireAuth } from "../../lib/session";
-import { type RecurringError, createRecurring, deleteRecurring, listRecurring, postNext, skipNext, updateRecurring } from "./recurring.service";
+import { postNext, skipNext } from "./recurring.posting";
+import { type RecurringError, createRecurring, deleteRecurring, listRecurring, updateRecurring } from "./recurring.service";
 
 // Recurring transactions (issue #41, ADR 0029): series that repeat, posted by the cron or by a tap.
 

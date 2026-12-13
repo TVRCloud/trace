@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type CaptureParsed, SYNC_BATCH_MAX, captureDecision, captureItemSchema, merchantKey, rereadCapturesSchema, resolveCaptureSchema } from "./captures";
+import { type CaptureParsed, SYNC_BATCH_MAX, captureDecision, merchantKey } from "./captures";
+import { captureItemSchema, rereadCapturesSchema, resolveCaptureSchema } from "./captures-schemas";
 
 const money: CaptureParsed = {
   kind: "money", parserId: "hdfc", parserVersion: 6, confidence: 0.9, type: "expense", amount: 25_000, currency: "INR",

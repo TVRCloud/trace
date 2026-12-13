@@ -1,14 +1,10 @@
-/// <reference types="node" />
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { D1Database } from "@cloudflare/workers-types";
-import { getPlatformProxy } from "wrangler";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bindings } from "../env";
 import { createAuth } from "./auth";
 import type { MailMessage } from "./mail/transport";
 import { secureAuthResponse } from "./session";
+import { applyMigrations, startD1 } from "../test/d1-harness";
 
 // Password reset and email verification through the real Better Auth instance
 // on a real local D1 (ADR 0034). Mail is captured instead of sent; no server.
@@ -19,23 +15,15 @@ vi.mock("./mail/transport", async (importOriginal) => ({
   sendMail: async (_env: unknown, message: MailMessage) => void sent.push(message),
 }));
 
-const DRIZZLE = join(import.meta.dirname, "../../drizzle");
 const ORIGIN = "http://localhost:5173";
 const PASSWORD = "correct-horse-battery";
 
-let dir: string;
 let dispose: () => Promise<void>;
 let DB: D1Database;
 let env: Bindings;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "trace-d1-"));
-  const proxy = await getPlatformProxy<{ DB: D1Database }>({ configPath: join(DRIZZLE, "../wrangler.jsonc"), persist: { path: dir } });
-  DB = proxy.env.DB;
-  dispose = proxy.dispose;
-  for (const file of readdirSync(DRIZZLE).filter((f) => f.endsWith(".sql")).sort()) {
-    for (const sql of readFileSync(join(DRIZZLE, file), "utf8").split("--> statement-breakpoint")) if (sql.trim()) await DB.prepare(sql).run();
-  }
+  ({ DB, dispose } = await startD1());
   env = {
     DB,
     BETTER_AUTH_SECRET: "test-secret-at-least-32-characters-long",
@@ -47,7 +35,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await dispose?.();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 beforeEach(() => {
@@ -332,8 +319,7 @@ describe("migration 0016", () => {
     await DB.prepare("insert into user (id, name, email, email_verified, created_at, updated_at) values ('old-1', 'Old', 'old@example.com', 0, ?, ?)")
       .bind(now, now)
       .run();
-    const sql = readFileSync(join(DRIZZLE, "0016_existing_users_verified.sql"), "utf8");
-    for (const part of sql.split("--> statement-breakpoint")) if (part.trim()) await DB.prepare(part).run();
+    await applyMigrations(DB, (file) => file.startsWith("0016_"));
     expect(await verified("old@example.com")).toBe(1);
   });
 });

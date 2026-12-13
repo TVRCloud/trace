@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Budget, budgetLevel, carriedOver, dailyPace, isCurrentMonthSomewhere, monthTotals, sortBudgets } from "./budgets";
+import { type Budget, budgetLevel, isNearLimit, carriedOver, dailyPace, isCurrentMonthSomewhere, monthTotals, sortBudgets } from "./budgets";
 
 const b = (over: Partial<Budget>): Budget => ({
   id: "x", categoryId: "c", month: "2026-11", amount: 1000, alertPercent: 80, rollover: false, active: true, carried: 0, limit: 1000, spent: 0, ...over,
@@ -44,5 +44,14 @@ describe("isCurrentMonthSomewhere", () => {
     expect(isCurrentMonthSomewhere("2026-11", now)).toBe(false);
     expect(isCurrentMonthSomewhere("2027-02", now)).toBe(false);
     expect(isCurrentMonthSomewhere("2027-01", Date.parse("2026-12-15T00:00:00Z"))).toBe(false);
+  });
+});
+
+describe("isNearLimit", () => {
+  it("uses each budget's own alert percent, and counts over and paused correctly", () => {
+    expect(isNearLimit(b({ spent: 600, alertPercent: 50 }))).toBe(true);
+    expect(isNearLimit(b({ spent: 600, alertPercent: 80 }))).toBe(false);
+    expect(isNearLimit(b({ spent: 1001, alertPercent: 100 }))).toBe(true);
+    expect(isNearLimit(b({ spent: 900, active: false }))).toBe(false);
   });
 });

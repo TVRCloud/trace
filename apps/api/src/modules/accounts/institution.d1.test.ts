@@ -1,44 +1,27 @@
-/// <reference types="node" />
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { D1Database } from "@cloudflare/workers-types";
-import { createAccountSchema, updateAccountSchema } from "@trace/shared/accounts";
+import { createAccountSchema, updateAccountSchema } from "@trace/shared/accounts-schemas";
 import { newId } from "@trace/shared";
-import { getPlatformProxy } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createAccount, listAccounts, updateAccount } from "./accounts.service";
+import { createAccount, updateAccount } from "./accounts.service";
+import { listAccounts } from "./accounts.reads";
+import { applyMigrations, startD1 } from "../../test/d1-harness";
 
 // The account's bank (ADR 0028 amendment) against a real local D1: migration 0015's backfill, then the rule that a
 // limit is shared only within one bank. No server is started.
 
-const DRIZZLE = join(import.meta.dirname, "../../../drizzle");
-const migrations = readdirSync(DRIZZLE).filter((f) => f.endsWith(".sql")).sort();
 
-let dir: string;
 let dispose: () => Promise<void>;
 let DB: D1Database;
-
-async function apply(files: string[]) {
-  for (const file of files) {
-    const statements = readFileSync(join(DRIZZLE, file), "utf8").split("--> statement-breakpoint");
-    for (const sql of statements) if (sql.trim()) await DB.prepare(sql).run();
-  }
-}
 
 const user = async (id: string) =>
   DB.prepare("insert into user (id, name, email) values (?, ?, ?)").bind(id, id, `${id}@example.com`).run();
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "trace-d1-"));
-  const proxy = await getPlatformProxy<{ DB: D1Database }>({ configPath: join(DRIZZLE, "../wrangler.jsonc"), persist: { path: dir } });
-  DB = proxy.env.DB;
-  dispose = proxy.dispose;
+  ({ DB, dispose } = await startD1({ migrate: false }));
 }, 60_000);
 
 afterAll(async () => {
   await dispose?.();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 const card = (over: Record<string, unknown> = {}) => ({
@@ -66,7 +49,7 @@ const MISMATCH = { ok: false, error: "BANK_MISMATCH" };
 
 describe("migration 0015 on existing accounts", () => {
   it("guesses the bank from clear names on bank, savings and card accounts, and leaves the rest null", async () => {
-    await apply(migrations.filter((f) => f < "0015"));
+    await applyMigrations(DB, (f) => f < "0015");
     await user("old");
     const rows: [string, string, string][] = [
       ["a1", "HDFC Regalia", "credit_card"],
@@ -98,7 +81,7 @@ describe("migration 0015 on existing accounts", () => {
       await DB.prepare("insert into account_cards (account_id, user_id, credit_line_id, updated_at) values (?, 'old', ?, ?)").bind(account, line, now).run();
     }
 
-    await apply(migrations.filter((f) => f >= "0015"));
+    await applyMigrations(DB, (f) => f >= "0015");
 
     const got = (await DB.prepare("select id, institution, updated_at from accounts where user_id = 'old' order by id").all()).results;
     expect(Object.fromEntries(got.map((r) => [r.id, r.institution]))).toEqual({

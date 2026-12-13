@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyKeypad, createTransactionSchema, dayLabel, decodeCursor, encodeCursor, groupByDay, shortDate } from "./transactions";
+import { applyKeypad, dayLabel, decodeCursor, encodeCursor, groupByDay, shortDate } from "./transactions";
+import { createTransactionSchema } from "./transactions-schemas";
 
 const A = "0195f3a0-0000-7000-8000-00000000000a";
 const B = "0195f3a0-0000-7000-8000-00000000000b";

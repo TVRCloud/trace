@@ -6,9 +6,8 @@ import {
   type TransactionType,
   type UpdateTransactionInput,
   amountToText,
-  createTransactionSchema,
-  updateTransactionSchema,
 } from "./transactions";
+import { createTransactionSchema, updateTransactionSchema } from "./transactions-schemas";
 
 // The New entry form works in text (what people type); these turn it into API
 // input and back, the same way on web and mobile.
