@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { type Account, accountSubtitle } from "@trace/shared/accounts";
 import { cardFaces } from "@trace/ui-tokens";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cardFigure, cardNote, signedMoney } from "@trace/shared/money-display";
 
 /** Accounts as small wallet cards in a row that scrolls sideways (old Home strip); each opens its transactions. */
@@ -43,6 +44,23 @@ export function AccountsStrip({ accounts }: { accounts: Account[] }) {
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+/** The strip while accounts load: one card in the card's own width and shape, so the page below doesn't jump. */
+export function AccountsStripSkeleton() {
+  return (
+    <section aria-busy="true" aria-labelledby="home-accounts">
+      <h2 id="home-accounts" className="mb-2 text-headline">
+        Accounts
+      </h2>
+      <span className="sr-only" role="status">
+        Loading your accounts
+      </span>
+      <div aria-hidden="true" className="pb-2">
+        <Skeleton className="aspect-[1.586] w-[min(70%,13rem)] rounded-lg" />
+      </div>
     </section>
   );
 }

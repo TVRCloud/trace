@@ -12,6 +12,7 @@ import '../../shared/error_text.dart';
 import '../../shared/haptics.dart';
 import '../../shared/large_title_scaffold.dart';
 import '../../shared/motion.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
@@ -86,6 +87,10 @@ class HomeScreen extends ConsumerWidget {
       if (home.value?.summary.accounts case final list? when list.isNotEmpty) ...[
         SectionHeader('Accounts', actionLabel: 'See all', onAction: () => context.go('/accounts')),
         _AccountTiles(accounts: list, hidden: hidden),
+      ] else if (home.isLoading && !home.hasValue) ...[
+        // Same height as the loaded strip, so nothing jumps when the cards arrive.
+        const SectionHeader('Accounts'),
+        const _AccountTilesSkeleton(),
       ],
     ];
 
@@ -210,6 +215,23 @@ class _AccountTiles extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The account strip's loading placeholder: one card shape in the strip's own height.
+class _AccountTilesSkeleton extends StatelessWidget {
+  const _AccountTilesSkeleton();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: AccountCard.heightOf(context) + 12,
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: SkeletonRegion(
+        label: 'Loading your accounts',
+        child: SkeletonBox(width: AccountCard.width, height: AccountCard.heightOf(context), radius: AppRadii.xl),
+      ),
+    ),
+  );
 }
 
 /// The line over Home's saved numbers when a refresh failed, by cause: [offline] (the last request could not reach the

@@ -83,7 +83,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     // With the split on (ADR 0036) the list groups by bucket; with it off, one worst-first list.
     final plan = ref.watch(planProvider(month)).value;
     final splitPlan = plan?.split != null ? plan : null;
-    final cats = ref.watch(categoriesProvider).value ?? const <Category>[];
+    // Null until categories load (or when they fail): the list stays flat, never a false "Not sorted".
+    final cats = ref.watch(categoriesProvider).value;
 
     return DetailScaffold(
       title: 'Budgets',
@@ -268,7 +269,7 @@ class _Budgets extends StatelessWidget {
 
   /// The month's plan when the split is on: the list groups by bucket. Null: one list.
   final MoneyPlan? plan;
-  final List<Category> categories;
+  final List<Category>? categories;
   final ValueChanged<Budget> onTap;
 
   @override
@@ -282,13 +283,15 @@ class _Budgets extends StatelessWidget {
         return b.percent.compareTo(a.percent);
       });
     // Groups in display order: one unnamed group without the split, else Needs, Wants, Savings, Not sorted.
-    final groups = plan == null
+    final cats = categories;
+    final grouped = plan != null && cats != null;
+    final groups = !grouped
         ? [(bucket: null as Bucket?, budgets: sorted)]
         : [
             for (final b in <Bucket?>[...Bucket.values, null])
               (
                 bucket: b,
-                budgets: sorted.where((x) => bucketOf(categoryById(categories, x.categoryId)) == b).toList(),
+                budgets: sorted.where((x) => bucketOf(categoryById(cats, x.categoryId)) == b).toList(),
               ),
           ].where((g) => g.budgets.isNotEmpty).toList();
     final firstOver = groups.expand((g) => g.budgets).toList().indexWhere((b) => b.level == BudgetLevel.over);
@@ -305,17 +308,18 @@ class _Budgets extends StatelessWidget {
           const SizedBox(height: AppSpace.m),
         ],
         for (final g in groups) ...[
-          if (plan != null) ...[
+          if (grouped) ...[
             if (n > 0) const SizedBox(height: AppSpace.s),
             BucketHeader(
               bucket: g.bucket,
               limitsInBucket: g.budgets.where((b) => b.active).fold<int>(0, (s, b) => s + b.limit),
+              spentInBucket: g.budgets.where((b) => b.active).fold<int>(0, (s, b) => s + b.spent),
               plan: plan!,
               hidden: hidden,
             ),
           ],
           for (final (k, b) in g.budgets.indexed) ...[
-            if (plan == null ? n > 0 : k > 0) const SizedBox(height: AppSpace.m),
+            if (!grouped ? n > 0 : k > 0) const SizedBox(height: AppSpace.m),
             staggered(
               i++,
               _BudgetTile(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -397,22 +398,68 @@ void main() {
   });
 
   group('Budgets screen', () {
-    Widget budgetsScreen({required bool split}) => harness(
+    Widget budgetsScreen({
+      required bool split,
+      Future<List<Category>> Function()? cats,
+      List<Budget>? budgets,
+    }) => harness(
       screen: const BudgetsScreen(),
       brightness: Brightness.light,
       disableAnimations: true,
       native: FakeNative(),
       extra: [
         planProvider.overrideWith((ref, month) async => MoneyPlan.fromJson(planJson(split: split))),
-        categoriesProviderOverride(_bucketed),
+        categoriesProvider.overrideWith((ref) => cats == null ? Future.value(_bucketed) : cats()),
         budgetsProvider.overrideWith(
-          (ref, month) async => [
-            Budget.fromJson(budgetJson('cat-food', 600000, 390000), names: {'cat-food': 'Food'}),
-            Budget.fromJson(budgetJson('cat-groceries', 800000, 610000), names: {'cat-groceries': 'Groceries'}),
-          ],
+          (ref, month) async =>
+              budgets ??
+              [
+                Budget.fromJson(budgetJson('cat-food', 600000, 390000), names: {'cat-food': 'Food'}),
+                Budget.fromJson(budgetJson('cat-groceries', 800000, 610000), names: {'cat-groceries': 'Groceries'}),
+              ],
         ),
       ],
     );
+
+    testWidgets('stays flat while categories load, then groups', (tester) async {
+      usePhone(tester, logical: const Size(390, 2400));
+      final gate = Completer<List<Category>>();
+      await tester.pumpWidget(budgetsScreen(split: true, cats: () => gate.future));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Food'), findsOneWidget);
+      expect(find.text('Not sorted'), findsNothing);
+      expect(find.text('Needs'), findsNothing);
+      gate.complete(_bucketed);
+      await tester.pumpAndSettle();
+      expect(find.text('Needs'), findsOneWidget);
+      expect(find.text('Wants'), findsOneWidget);
+      expect(find.text('Not sorted'), findsNothing);
+    });
+
+    testWidgets('stays flat when categories fail to load', (tester) async {
+      usePhone(tester, logical: const Size(390, 2400));
+      await tester.pumpWidget(budgetsScreen(split: true, cats: () async => throw Exception('down')));
+      await tester.pumpAndSettle();
+      expect(find.text('Food'), findsOneWidget);
+      expect(find.text('Groceries'), findsOneWidget);
+      expect(find.text('Not sorted'), findsNothing);
+      expect(find.text('Needs'), findsNothing);
+    });
+
+    testWidgets('Not sorted has a subtotal line: spent of limit', (tester) async {
+      usePhone(tester, logical: const Size(390, 2400));
+      await tester.pumpWidget(
+        budgetsScreen(
+          split: true,
+          budgets: [Budget.fromJson(budgetJson('cat-misc', 500000, 120000), names: {'cat-misc': 'Misc'})],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Not sorted'), findsOneWidget);
+      // The header's subtotal and the one budget's own slab read the same.
+      expect(find.text('₹1,200 spent of ₹5,000'), findsNWidgets(2));
+    });
 
     testWidgets('groups by bucket when the split is on', (tester) async {
       usePhone(tester, logical: const Size(390, 2400));

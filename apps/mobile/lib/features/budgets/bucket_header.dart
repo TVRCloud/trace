@@ -11,6 +11,7 @@ class BucketHeader extends StatelessWidget {
     super.key,
     required this.bucket,
     required this.limitsInBucket,
+    required this.spentInBucket,
     required this.plan,
     required this.hidden,
   });
@@ -18,6 +19,9 @@ class BucketHeader extends StatelessWidget {
 
   /// Sum of the active budget limits in this bucket.
   final int limitsInBucket;
+
+  /// Sum of what the active budgets in this bucket have spent (the Not sorted subtotal).
+  final int spentInBucket;
   final MoneyPlan plan;
   final bool hidden;
 
@@ -37,7 +41,7 @@ class BucketHeader extends StatelessWidget {
       case Bucket.savings:
         return '${planMoney(plan.saved, hidden)} saved';
       case null:
-        return null;
+        return '${planMoney(spentInBucket, hidden)} spent of ${planMoney(inBudgets, hidden)}';
     }
   }
 

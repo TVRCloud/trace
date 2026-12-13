@@ -2,8 +2,8 @@
 Purpose: monthly budgets by category on the phone: a month ring with the money left, one slab per budget with a glow bar, swipe between months, add, edit, pause and delete.
 
 ## Files
-- bucket_header.dart: `BucketHeader`: a bucket's dot, name and subtotal line, shown on the Budgets screen while the split is on (`planProvider(month).split != null`); moved from Plan's `BucketBudgets` (ADR 0037, wave 2.7: one budgets list).
-- budgets_screen.dart: `BudgetsScreen` (Plan > Budgets; with the split on the slabs group Needs, Wants, Savings, Not sorted, each worst first; off: one worst-first list) on `DetailScaffold`: month bar, hero slab (ring, money left counting up, spent of planned, a daily pace in the current month), one `Slab` per budget (worst first, paused last) with `GlowBar` and an alert tick, over-limit pulse, skeleton, empty, error and "update the server" states.
+- bucket_header.dart: `BucketHeader`: a bucket's dot, name and subtotal line (Not sorted: spent of the limits in it), shown on the Budgets screen while the split is on (`planProvider(month).split != null`); moved from Plan's `BucketBudgets` (ADR 0037, wave 2.7: one budgets list).
+- budgets_screen.dart: `BudgetsScreen` (Plan > Budgets; with the split on the slabs group Needs, Wants, Savings, Not sorted, each worst first; off, or categories not loaded yet or failed: one flat worst-first list, never a false Not sorted) on `DetailScaffold`: month bar, hero slab (ring, money left counting up, spent of planned, a daily pace in the current month), one `Slab` per budget (worst first, paused last) with `GlowBar` and an alert tick, over-limit pulse, skeleton, empty, error and "update the server" states.
 - month_swipe.dart: `MonthSwipe` pages months: content follows the finger, commits on distance plus a little momentum, slides out the way the finger went and in from the other side; `go()` does the same for the arrow buttons.
 - budget_ring.dart: `BudgetRing`, the hero ring (own painter: solid arc, glow, head dot).
 - budget_look.dart: `budgetColor`, `monthLevel`, `daysLeftIn`.

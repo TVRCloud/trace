@@ -14,7 +14,7 @@ import { useToday } from "@/hooks/use-today";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { overviewQuery } from "../api/overview-api";
-import { AccountsStrip } from "./accounts-strip";
+import { AccountsStrip, AccountsStripSkeleton } from "./accounts-strip";
 import { LatestTransactions } from "./latest-transactions";
 import { LeftTodayHero } from "./left-today-hero";
 import { NeedsYou } from "./needs-you";
@@ -92,6 +92,8 @@ export function OverviewPage() {
             <CardError error={accounts.error} what="load your accounts" onRetry={() => void accounts.refetch()} retrying={accounts.isFetching} />
           ) : live.length ? (
             <AccountsStrip accounts={live} />
+          ) : accounts.isPending ? (
+            <AccountsStripSkeleton />
           ) : null}
           {o ? <NeedsYou today={today} reviewCount={o.reviewCount} /> : null}
         </div>
