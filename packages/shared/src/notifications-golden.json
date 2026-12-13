@@ -1,6 +1,7 @@
 {
   "about": "Expected output of notificationDetail (notifications.ts), shared with the Android app (lib/core/api/notifications_api.dart). Each case is { kind, data, expected }; money is formatted as the text P<paise> (so P1250 is 1250 paise) to keep the test independent of the currency format. expected null means no detail line.",
   "cases": [
+    { "kind": "announcement", "data": { "announcementId": "a1" }, "expected": null },
     { "kind": "bill_due", "data": { "amount": 129900 }, "expected": "P129900 due" },
     { "kind": "bill_due", "data": { "amount": 0 }, "expected": "P0 due" },
     { "kind": "bill_due", "data": {}, "expected": null },

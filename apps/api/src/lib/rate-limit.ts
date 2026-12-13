@@ -21,6 +21,10 @@ export const WRITE_LIMITS = {
   write: { max: 120, windowMs: 60_000 },
   /** The phone's capture upload: up to SYNC_BATCH_MAX messages a request. */
   sync: { max: 30, windowMs: 60_000 },
+  /** Registering this device for push (PUT /notifications/endpoints): the app does it at most daily. */
+  pushRegister: { max: 10, windowMs: 3_600_000 },
+  /** The "send me a test push" button. */
+  pushTest: { max: 3, windowMs: 3_600_000 },
 } as const;
 export type WriteBucket = keyof typeof WRITE_LIMITS;
 

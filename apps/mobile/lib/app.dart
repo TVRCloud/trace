@@ -11,6 +11,7 @@ import 'core/offline/resume_gate.dart';
 import 'core/app_lock.dart';
 import 'core/currencies.dart';
 import 'core/prefs.dart';
+import 'core/push.dart';
 import 'core/update.dart';
 import 'core/widget_sync.dart';
 import 'features/activity/add_transaction_flow.dart';
@@ -83,6 +84,8 @@ class _TraceAppState extends ConsumerState<TraceApp> {
       // The home screen widget: keep it in step, and see whether its Add button opened the app.
       ref.read(widgetSyncProvider);
       ref.read(widgetLaunchProvider.notifier).check();
+      // A tap on a push notification opened the app: its screen follows the unlock.
+      unawaited(ref.read(pushLaunchProvider.notifier).check());
       // Saves kept while offline (or by an app that was killed): send what waits.
       if (ref.read(sessionProvider)) unawaited(ref.read(pendingWritesProvider.notifier).flush());
     });
@@ -92,6 +95,12 @@ class _TraceAppState extends ConsumerState<TraceApp> {
         // On the phone only: no request to the server.
         ref.read(outboxTickProvider.notifier).bump();
         ref.read(widgetLaunchProvider.notifier).check();
+        unawaited(ref.read(pushLaunchProvider.notifier).check());
+        // A tap that arrived before this resume was held back; the lock is now decided, so try again.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _openAddIfReady();
+          _openPushIfReady();
+        });
         final update = ref.read(appUpdateProvider.notifier);
         if (!_resume.resumed()) {
           unawaited(update.onResume());
@@ -120,6 +129,13 @@ class _TraceAppState extends ConsumerState<TraceApp> {
     );
   }
 
+  /// The app lock is showing, or is due the moment the app is back in front: nothing a tap opens may show (or be marked
+  /// read) before the person has unlocked. The tap reaches Dart before the resume is handled, so "due" is decided from
+  /// the time away.
+  bool _lockBlocks() =>
+      ref.read(appLockEnabledProvider) &&
+      (ref.read(appLockedProvider) || ref.read(appLockedProvider.notifier).isLockDue());
+
   /// A widget opened the app: show what it asked for (an add sheet, Activity or Budgets) once the app is unlocked
   /// and signed in (a locked phone shows the lock screen first and it follows the unlock). Signed out, it is dropped.
   void _openAddIfReady() {
@@ -133,7 +149,7 @@ class _TraceAppState extends ConsumerState<TraceApp> {
       ref.read(widgetLaunchProvider.notifier).consume();
       return;
     }
-    if (ref.read(appLockedProvider) && ref.read(appLockEnabledProvider)) return;
+    if (_lockBlocks()) return;
     final ctx = rootNavigatorContext;
     if (ctx == null) {
       // The router is not built yet: try again after the next frame.
@@ -156,6 +172,28 @@ class _TraceAppState extends ConsumerState<TraceApp> {
       default:
         addTransactionFlow(ctx);
     }
+  }
+
+  /// A tap on a push notification opened the app: open what it names once the app is unlocked and signed in (the lock
+  /// screen comes first). Signed out, it is dropped. The notification is marked read.
+  void _openPushIfReady() {
+    if (!mounted || !ref.read(pushLaunchProvider)) return;
+    if (!ref.read(sessionSettledProvider) && !ref.read(sessionProvider)) return;
+    if (!ref.read(sessionProvider)) {
+      ref.read(pushLaunchProvider.notifier).consume();
+      return;
+    }
+    if (_lockBlocks()) return;
+    if (rootNavigatorContext == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openPushIfReady());
+      return;
+    }
+    final notifier = ref.read(pushLaunchProvider.notifier);
+    final id = notifier.id;
+    final link = notifier.link ?? '';
+    notifier.consume();
+    if (id != null) unawaited(markOpenedRead(ProviderScope.containerOf(context), id));
+    unawaited(openNotificationLink(ref.read(routerProvider), link));
   }
 
   /// Marks every element dirty (state is kept) so each amount is drawn again with the new currency sign.
@@ -195,6 +233,10 @@ class _TraceAppState extends ConsumerState<TraceApp> {
     ref.listen(unauthorizedTickProvider, (_, _) => _onUnauthorized());
     ref.listen(widgetLaunchProvider, (_, _) => _openAddIfReady());
     ref.listen(appLockedProvider, (_, _) => _openAddIfReady());
+    ref.listen(sessionProvider, (_, _) => _openPushIfReady());
+    ref.listen(sessionSettledProvider, (_, _) => _openPushIfReady());
+    ref.listen(pushLaunchProvider, (_, _) => _openPushIfReady());
+    ref.listen(appLockedProvider, (_, _) => _openPushIfReady());
     final themeMode = ref.watch(themeModeProvider);
     // Every amount is drawn by a plain function reading the base currency, so when it changes (the first load
     // for a non-rupee account that had no remembered base) every widget is asked to rebuild, keeping its state: a

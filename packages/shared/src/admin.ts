@@ -2,7 +2,7 @@
 // route checks the permission it needs, not just the role, so a narrower role
 // (e.g. read-only support) can be added later without touching routes.
 
-export const ADMIN_PERMISSIONS = ["config.read", "config.write", "audit.read", "users.read"] as const;
+export const ADMIN_PERMISSIONS = ["config.read", "config.write", "audit.read", "users.read", "notifications.send"] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
 export const ROLES = ["user", "admin"] as const;
@@ -27,6 +27,9 @@ export function isAdminRole(role: unknown): boolean {
   return permissionsFor(role).length > 0;
 }
 
+/** Announcements one admin may send per hour. */
+export const ADMIN_ANNOUNCEMENTS_PER_HOUR = 10;
+
 /** Admin changes allowed per admin per minute. */
 export const ADMIN_WRITES_PER_MINUTE = 30;
 
@@ -37,5 +40,6 @@ export const AUDIT_ACTIONS = {
   "step_up.success": "Confirmed their password",
   "step_up.failure": "Entered a wrong password",
   "users.view": "Viewed the user list",
+  "announcement.send": "Sent an announcement",
 } as const;
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

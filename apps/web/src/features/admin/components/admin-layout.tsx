@@ -35,10 +35,7 @@ export function AdminLayout() {
     <>
       <PageHeader title="Admin" subtitle="App-wide settings and the record of every change." />
       <div className="grid max-w-3xl gap-5">
-        {/* On desktop the sidebar lists these; the tabs are for phone-sized windows. */}
-        <div className="lg:hidden">
-          <AdminNav />
-        </div>
+        <AdminNav permissions={me.permissions} />
         <Outlet />
       </div>
     </>

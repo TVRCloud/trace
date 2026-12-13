@@ -160,8 +160,8 @@ class _List extends ConsumerWidget {
         }),
       );
     }
-    // Home and Plan are tabs: go there (the inbox is left); the rest are pushed over the tabs.
-    if (route == '/home' || route == '/plan') {
+    // The tabs (Home, Activity, Plan, Accounts): go there (the inbox is left); the rest are pushed over the tabs.
+    if (notificationTabRoutes.contains(route)) {
       context.go(route);
     } else {
       await context.push(route);
@@ -184,6 +184,7 @@ class _List extends ConsumerWidget {
   'budget_over' => (LucideIcons.triangleAlert, RowColors.red),
   'review_digest' => (LucideIcons.circleCheck, RowColors.green),
   'weekly_recap' => (LucideIcons.chartColumn, RowColors.indigo),
+  'announcement' => (LucideIcons.megaphone, RowColors.purple),
   _ => (LucideIcons.bell, RowColors.graphite),
 };
 

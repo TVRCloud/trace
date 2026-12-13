@@ -29,6 +29,7 @@
     "./recurring-schemas": "./src/recurring-schemas.ts",
     "./budgets": "./src/budgets.ts",
     "./notifications": "./src/notifications.ts",
+    "./push-user-mark": "./src/push-user-mark.ts",
     "./notifications-schemas": "./src/notifications-schemas.ts",
     "./budgets-schemas": "./src/budgets-schemas.ts",
     "./captures": "./src/captures.ts",

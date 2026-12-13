@@ -15,7 +15,9 @@ import 'core/platform_capabilities.dart';
 import 'core/prefs.dart';
 import 'core/update.dart';
 import 'core/update_models.dart';
+import 'core/native/push_native.dart';
 import 'core/native/widget_native.dart';
+import 'core/push.dart';
 import 'core/widget_sync.dart';
 import 'core/telemetry/reporter.dart';
 import 'core/version.dart';
@@ -90,6 +92,7 @@ Future<void> main() async {
       // A bridge only where its native side exists; the others keep their no-op defaults.
       if (caps.apkUpdate) updateNativeProvider.overrideWithValue(updateNative),
       if (caps.widgets) widgetNativeProvider.overrideWithValue(PigeonWidgetNative()),
+      if (caps.push) pushNativeProvider.overrideWithValue(PigeonPushNative()),
       sessionProvider.overrideWith(() => Session(connected)),
       sessionSettledProvider.overrideWith(() => SessionSettled(settled)),
       onboardingDoneProvider.overrideWith(() => OnboardingDone(onboardingSeen || connected)),
@@ -101,6 +104,8 @@ Future<void> main() async {
   // in its cache.
   // Only what is a day old: a share still in flight when the app was closed is not destroyed. Disconnect wipes it all.
   unawaited(wipePrivateFiles(olderThan: const Duration(hours: 24)));
+  // A tap on a push notification while the app runs: ask native what it opened.
+  if (caps.push) PushEvents(() => unawaited(container.read(pushLaunchProvider.notifier).check())).register();
   OutboxEvents(() {
     container.read(outboxTickProvider.notifier).bump();
     // A delivered capture changes Home and the inbox on the server.

@@ -1,0 +1,42 @@
+info:
+  name: Send an announcement
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/admin/announcements"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "title": "Bruno test", "body": "A test message from the Bruno collection.", "audience": "users", "userIds": ["{{adminUserId}}"], "link": "/notifications" }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("201 id and recipients", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body.id).to.be.a("string");
+          expect(res.body.recipients).to.be.a("number");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Send an announcement
+
+  `POST /api/admin/announcements` (permission `notifications.send`, our origin, JSON, 10 an hour per admin, 429
+  after). Body: `title` (1 to 80), `body` (1 to 300), plain text with no control characters, `link` (one of the
+  screens in `ANNOUNCEMENT_LINKS`, or null), `audience` `all` or `users`, and `userIds` (1 to 500, each once) for
+  `users` only. 201 `{ id, recipients }`: one inbox row per person who has not switched announcements off (ids that do
+  not exist are left out), pushed to Android like any alert. Recorded in the activity log with the title, audience
+  and count. **This really sends**: it goes only to the account named in the `adminUserId` variable (your own id), and cannot be undone. **Who am I** sets `adminUserId` (your own id); run it first.

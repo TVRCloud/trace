@@ -2,7 +2,8 @@ import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-
 import type { Bindings } from "../env";
 import { log } from "../lib/telemetry/log";
 import { createReporter } from "../lib/telemetry/reporter";
-import { NOTIFY_CRON, createNotifications } from "../modules/notifications/notifications.cron";
+import { NOTIFY_CRON, NOTIFY_WORST_QUERIES, createNotifications } from "../modules/notifications/notifications.cron";
+import { sendNotifications } from "../modules/notifications/notifications.push";
 import { postDueSeries } from "../modules/recurring/recurring.cron";
 
 /**
@@ -19,9 +20,17 @@ export async function runScheduledJobs(
   // Jobs are added here as features ship. Wrap each in runJob so a failure
   // is logged and reported without stopping the others.
   if (controller.cron === NOTIFY_CRON) {
+    // The send step runs after the create step in the same run and is told how many queries that one used, so the whole
+    // run stays within the subrequest limit. If the create step throws, the send step still runs for what is waiting.
+    let used = NOTIFY_WORST_QUERIES;
     await runJob("notifications.create", env, ctx, async () => {
       const result = await createNotifications(env.DB);
+      used = result.queries;
       if (result.created > 0) log("info", "notifications.created", { ...result });
+    });
+    await runJob("notifications.send", env, ctx, async () => {
+      const { configured, ...counts } = await sendNotifications(env.DB, env, used);
+      if (configured && counts.rows > 0) log("info", "notify.sent", counts);
     });
     return;
   }

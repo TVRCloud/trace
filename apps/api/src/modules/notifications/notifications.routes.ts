@@ -1,13 +1,15 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
-import { NOTIFICATION_KINDS } from "@trace/shared/notifications";
-import { listNotificationsSchema, updateNotificationSettingsSchema } from "@trace/shared/notifications-schemas";
+import { NOTIFICATION_KINDS, PUSH_NOT_CONFIGURED, PUSH_UNAVAILABLE } from "@trace/shared/notifications";
+import { listNotificationsSchema, registerEndpointSchema, updateNotificationSettingsSchema } from "@trace/shared/notifications-schemas";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
 import { BASE_HEADER, badBaseBody, baseHeaderDoc, conflictBody, conflictResponse, parseBase } from "../../lib/saves";
 import { type AuthVariables, requireAuth } from "../../lib/session";
+import { registerEndpoint, removeSessionEndpoints } from "./notifications.endpoints";
+import { sendTestPush } from "./notifications.test-push";
 import {
   getNotificationSettings,
   hasUnread,
@@ -107,12 +109,42 @@ const patchSettings = createRoute({
   },
 });
 
+const putEndpoint = createRoute({
+  method: "put",
+  path: "/notifications/endpoints",
+  summary: "Register or refresh this device for push (Android, FCM). Idempotent; ties the token to this session",
+  description: "A token already registered by someone else moves to you. 10 an hour. The token is never returned.",
+  request: { body: json(registerEndpointSchema) },
+  responses: { 204: { description: "Registered" }, ...errorResponses(400, 401, 403, 429) },
+});
+
+const deleteEndpoint = createRoute({
+  method: "delete",
+  path: "/notifications/endpoints/current",
+  summary: "Remove this session's push devices (sign-out, or push turned off). Removing none is a success",
+  responses: { 204: { description: "Removed" }, ...errorResponses(401, 403, 429) },
+});
+
+const testPush = createRoute({
+  method: "post",
+  path: "/notifications/test",
+  summary: "Send \"Notifications work\" to your devices now. Makes no inbox row. 3 an hour",
+  description: "`devices` is how many are registered, `sent` how many Google accepted. 503 PUSH_NOT_CONFIGURED when the server has no FCM credentials, PUSH_UNAVAILABLE when Google could not be reached.",
+  responses: {
+    200: { description: "Sent", ...json(z.object({ devices: z.number(), sent: z.number() })) },
+    ...errorResponses(401, 403, 429, 503),
+  },
+});
+
 const notFound = () => errorBody(ErrorCode.NOT_FOUND, "That notification doesn't exist.");
 
 const router = createRouter<AuthVariables>();
 router.use("/notifications", requireAuth(), rejectCrossOrigin);
 // "/notifications/*" also matches "/notifications": the limiter goes here only, so a write counts once.
 router.use("/notifications/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
+// Tighter limits for the two push writes that cost something (they run after the general one above).
+router.on("PUT", "/notifications/endpoints", limitWrites("pushRegister"));
+router.on("POST", "/notifications/test", limitWrites("pushTest"));
 
 export const notificationsRoutes = router
   .openapi(list, async (c) => {
@@ -133,4 +165,26 @@ export const notificationsRoutes = router
     if (base === null) return c.json(badBaseBody, 400);
     const result = await updateNotificationSettings(c.env.DB, c.var.user.id, c.req.valid("json"), base);
     return result.ok ? c.json(result.value, 200) : c.json(conflictBody(result.current), 409);
+  })
+  .openapi(putEndpoint, async (c) => {
+    try {
+      await registerEndpoint(c.env.DB, c.var.user.id, c.var.session.id, c.req.valid("json"));
+    } catch (error) {
+      // The session was revoked or signed out a moment ago (the cookie cache still passed): the foreign key refuses it.
+      if (error instanceof Error && /foreign key/i.test(`${error.message} ${String(error.cause ?? "")}`)) {
+        return c.json(errorBody(ErrorCode.UNAUTHORIZED, "Please sign in."), 401);
+      }
+      throw error;
+    }
+    return c.body(null, 204);
+  })
+  .openapi(deleteEndpoint, async (c) => {
+    await removeSessionEndpoints(c.env.DB, c.var.user.id, c.var.session.id);
+    return c.body(null, 204);
+  })
+  .openapi(testPush, async (c) => {
+    const result = await sendTestPush(c.env.DB, c.env, c.var.user.id);
+    if (result.status === "not_configured") return c.json(errorBody(PUSH_NOT_CONFIGURED, "Push isn't set up on the server yet."), 503);
+    if (result.status === "unavailable") return c.json(errorBody(PUSH_UNAVAILABLE, "Couldn't reach Google's push service. Try again later."), 503);
+    return c.json({ devices: result.devices, sent: result.sent }, 200);
   });

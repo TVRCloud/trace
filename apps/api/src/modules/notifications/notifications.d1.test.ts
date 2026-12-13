@@ -118,7 +118,7 @@ describe("notification settings", () => {
   it("are the defaults (updatedAt 0) until the first change, and a read writes nothing", async () => {
     const s = await getNotificationSettings(DB, A);
     expect(s).toEqual({
-      enabled: { bill_due: true, budget_near: true, budget_over: true, review_digest: true, weekly_recap: true },
+      enabled: { bill_due: true, budget_near: true, budget_over: true, review_digest: true, weekly_recap: true, announcement: true },
       quietStart: 1320, quietEnd: 480, showAmounts: false, updatedAt: 0,
     });
     expect((await DB.prepare("select count(*) n from notification_settings where user_id = ?").bind(A).first<{ n: number }>())?.n).toBe(0);
@@ -128,7 +128,7 @@ describe("notification settings", () => {
     const saved = await updateNotificationSettings(DB, A, { enabled: { bill_due: false }, showAmounts: true }, 0);
     expect(saved.ok).toBe(true);
     if (!saved.ok) throw new Error("unreachable");
-    expect(saved.value.enabled).toEqual({ bill_due: false, budget_near: true, budget_over: true, review_digest: true, weekly_recap: true });
+    expect(saved.value.enabled).toEqual({ bill_due: false, budget_near: true, budget_over: true, review_digest: true, weekly_recap: true, announcement: true });
     expect(saved.value).toMatchObject({ showAmounts: true, quietStart: 1320 });
     expect(saved.value.updatedAt).toBeGreaterThan(0);
     expect(await getNotificationSettings(DB, A)).toEqual(saved.value);

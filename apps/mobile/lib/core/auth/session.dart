@@ -15,6 +15,7 @@ import '../offline/pending_writes.dart';
 import '../prefs.dart';
 import '../private_files.dart';
 import '../providers.dart';
+import '../push.dart';
 import 'auth_api.dart';
 import 'trace_config.dart';
 
@@ -161,6 +162,8 @@ Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
   final homeCache = container.read(homeCacheProvider);
   final pending = container.read(pendingWritesProvider.notifier);
   final drafts = container.read(draftStoreProvider);
+  // Push set up for another account ends before this one's cookie is stored: a different account starts with it off.
+  await container.read(pushServiceProvider).beforeSignIn(result.user.id);
   await native.setCredentials(apiUrl, result.cookie);
   // Right away: the old cookie header is cached in `authSourceProvider` and the client is built on it.
   container.invalidate(authSourceProvider);
@@ -186,6 +189,8 @@ Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
   // Never holds the screen up.
   unawaited(container.read(privateFilesWiperProvider)());
   if (sameOwner) unawaited(pending.resume());
+  // Phone notifications left on across an ended session: send the token for this sign-in.
+  unawaited(container.read(pushServiceProvider).sync(force: true));
 }
 
 /// The re-auth sheet signed in again (states.md section 8): the same person keeps everything (open sheets, pending
@@ -222,6 +227,8 @@ Future<bool> reauthenticate(
       await prefs?.setString(listOwnerKey, result.user.id);
     }
   }
+  // Same person here, but a half-set-up push for anyone else is undone before the new cookie is stored.
+  await container.read(pushServiceProvider).beforeSignIn(result.user.id);
   await container.read(captureNativeProvider).setCredentials(apiUrl, result.cookie);
   final auth = container.read(authSourceProvider);
   if (auth is NativeAuth) auth.reload();
@@ -229,6 +236,7 @@ Future<bool> reauthenticate(
   container.read(sessionNoticeProvider.notifier).set(null);
   // The background job stops on a 401 and stays stopped until told: send what waited.
   unawaited(container.read(pendingWritesProvider.notifier).resume());
+  unawaited(container.read(pushServiceProvider).sync(force: true));
   return true;
 }
 
@@ -269,6 +277,12 @@ Future<bool> endSession(
     } else if (unread) {
       unreadUnowned = true;
     }
+  }
+  // Phone notifications (ADR 0038): the server forgets this phone (it needs the session, so first), then Firebase
+  // forgets the token, then the flag goes. Skipped when the session only ended on its own (`keepSaves`): the same
+  // person signs in again and the token is sent then. Never holds the sign-out up for long (each step has a timeout).
+  if (!keepSaves) {
+    await container.read(pushServiceProvider).teardownForSignOut(tellServer: tellServer);
   }
   // The cookie for the server's sign-out, read before the auth source goes quiet.
   String? cookie;
@@ -352,6 +366,8 @@ Future<void> validateStoredSession(ProviderContainer container) async {
       setTelemetryUser(user.id);
       // The session is good: the background job may have stopped on an earlier 401, so send what waits.
       unawaited(container.read(pendingWritesProvider.notifier).resume());
+      // Phone notifications: this phone's token, at most once a day.
+      unawaited(container.read(pushServiceProvider).sync());
     }
   } on ApiException catch (e) {
     if (e.isUnauthorized) {

@@ -35,7 +35,12 @@ import 'package:trace_money/features/activity/ledger_detail_sheet.dart';
 import 'package:trace_money/features/budgets/budgets_screen.dart';
 import 'package:trace_money/features/credit_cards/credit_cards_screen.dart';
 import 'package:trace_money/features/home/home_screen.dart';
+import 'package:trace_money/features/notifications/notification_settings_screen.dart';
 import 'package:trace_money/features/notifications/notifications_screen.dart';
+import 'package:trace_money/core/native/push_native.dart' show PushPermission;
+import 'package:trace_money/core/prefs.dart' show BoolPref;
+import 'package:trace_money/core/push.dart';
+import '../helpers/fake_push.dart';
 import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/features/recurring/recurring_screen.dart';
 import 'package:trace_money/features/review/review_screen.dart';
@@ -267,6 +272,25 @@ class _OpensSheetState extends State<_OpensSheet> {
   Widget build(BuildContext context) => const Scaffold(body: SizedBox.expand());
 }
 
+/// The notification settings screen with push in one state: [scene] ends in off, on, blocked or unavailable.
+List<Override> _pushScene(String scene) {
+  final state = scene.split('_').last;
+  return [
+    notificationsApiProvider.overrideWithValue(FakeNotificationsApi(updatedAt: 1000)),
+    pushNativeProvider.overrideWithValue(
+      FakePushNative(
+        available: state != 'unavailable',
+        permission: switch (state) {
+          'blocked' => PushPermission.denied,
+          'off' => PushPermission.notAsked,
+          _ => PushPermission.granted,
+        },
+      ),
+    ),
+    pushEnabledProvider.overrideWith(() => BoolPref('golden.push', state == 'on')),
+  ];
+}
+
 void main() {
   setUpAll(() async {
     offloadToIsolate = false;
@@ -281,6 +305,11 @@ void main() {
     'review': const ReviewScreen(),
     'notifications': const NotificationsScreen(),
     'profile': const SettingsScreen(),
+    // Settings > Notifications with phone notifications in each state.
+    'notification_settings_off': const NotificationSettingsScreen(),
+    'notification_settings_on': const NotificationSettingsScreen(),
+    'notification_settings_blocked': const NotificationSettingsScreen(),
+    'notification_settings_unavailable': const NotificationSettingsScreen(),
     'budgets': const BudgetsScreen(),
     'recurring': const RecurringScreen(),
     'credit_cards': const CreditCardsScreen(),
@@ -308,7 +337,8 @@ void main() {
       final name = '${scene}_${brightness.name}_${scale.toInt()}x';
       testWidgets(name, (tester) async {
         tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = Size(390, scale > 1 ? 1700 : 1000);
+        final long = scene.startsWith('notification_settings');
+        tester.view.physicalSize = Size(390, long ? (scale > 1 ? 3400 : 1700) : (scale > 1 ? 1700 : 1000));
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
           harness(
@@ -323,7 +353,11 @@ void main() {
               'accounts': accountsApiJson()['accounts'],
               'categories': categoriesJson()['categories'],
             }),
-            extra: [..._data(withPlan: scene == 'plan'), if (scene == 'notifications') ..._inbox()],
+            extra: [
+              ..._data(withPlan: scene == 'plan'),
+              if (scene == 'notifications') ..._inbox(),
+              if (scene.startsWith('notification_settings')) ..._pushScene(scene),
+            ],
           ),
         );
         for (var i = 0; i < 4; i++) {

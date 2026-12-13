@@ -49,6 +49,7 @@ const ROUTES: [string, string][] = [
   ["/admin/activity", "/_app/admin/activity"],
   ["/admin/controls", "/_app/admin/controls"],
   ["/admin/unmatched", "/_app/admin/unmatched"],
+  ["/admin/messages", "/_app/admin/messages"],
 ];
 
 describe("route table", () => {

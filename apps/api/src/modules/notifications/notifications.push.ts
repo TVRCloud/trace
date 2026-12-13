@@ -1,0 +1,152 @@
+import type { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
+import { NOTIFICATION_KINDS } from "@trace/shared/notifications";
+import { pushUserMark } from "@trace/shared/push-user-mark";
+import { fcmConfig, forgetAccessToken, getAccessToken } from "../../lib/push/fcm";
+import type { FcmEnv } from "../../lib/push/fcm";
+import type { PushOutcome } from "../../lib/push/send";
+import { log } from "../../lib/telemetry/log";
+import { type Sent, deliverTo, endpointStatements } from "./notifications.deliver";
+import { type PendingRow, STALE_MS, planPush } from "./notifications.push-plan";
+
+// The send step of the notifications cron (ADR 0038, release 2): pushes what the create step made, after it, in the same
+// run. D1 queries and fetches both count as subrequests (50 on Workers Free); this step plans to stay within
+// SUBREQUEST_LIMIT for the whole run, create step included.
+
+/** Subrequests the whole run may use (Workers Free allows 50; five are kept back). */
+export const SUBREQUEST_LIMIT = 45;
+/** Rows read per run. */
+export const SEND_ROWS = 20;
+/** Sends (fetches) one run may make, however much of the budget is left. */
+export const SEND_MAX = 20;
+/**
+ * Subrequests this step uses besides the sends: the rows (1), the access token (1 read, 1 fetch and 1 write when it
+ * needs renewing) and the final batch (1).
+ */
+export const SEND_OVERHEAD = 5;
+const SINCE_MS = 36 * 3_600_000;
+
+export type PushResult = { configured: boolean; rows: number; sent: number; skipped: number; delayed: number; failed: number; held: number; fetches: number; queries: number; deadEndpoints: number };
+const empty = (configured: boolean): PushResult => ({ configured, rows: 0, sent: 0, skipped: 0, delayed: 0, failed: 0, held: 0, fetches: 0, queries: 0, deadEndpoints: 0 });
+
+const FLAGS = NOTIFICATION_KINDS.map((k) => `coalesce(ns.${k}, 1) as ${k}`).join(", ");
+const SELECT = `
+  select n.id, n.user_id as userId, n.kind, n.title, n.body, n.link, n.data, n.created_at as createdAt,
+         coalesce(us.timezone, 'UTC') as tz, coalesce(ns.quiet_start, 1320) as qs, coalesce(ns.quiet_end, 480) as qe, ${FLAGS},
+         (n.read_at is not null or n.deleted_at is not null) as gone,
+         (select json_group_array(json_object('id', e.id, 'token', e.token, 'summaryAt', e.summary_at))
+            from push_endpoints e join session ss on ss.id = e.session_id
+           where e.user_id = n.user_id and e.kind = 'fcm' and ss.expires_at > ?1) as endpoints,
+         (select group_concat(x.pushed_at) from notifications x
+           where x.user_id = n.user_id and x.push_state = 'sent' and x.created_at >= ?4 and x.pushed_at >= ?3) as sentAt
+    from notifications n
+    left join user_settings us on us.user_id = n.user_id
+    left join notification_settings ns on ns.user_id = n.user_id
+   where n.push_state = 'pending' and n.deliver_after <= ?1
+     and exists (select 1 from push_endpoints e join session ss on ss.id = e.session_id where e.user_id = n.user_id and e.kind = 'fcm' and ss.expires_at > ?1)
+   order by (n.kind = 'announcement'), n.deliver_after, n.id
+   limit ?2`;
+
+/** Rows read in the sweep below. */
+export const CLEANUP_ROWS = 100;
+/**
+ * Pending rows due now whose person has no live device (never had one made after, signed out, session expired, device removed
+ * since): skipped, so they never clog the read above. Bounded, and walks the queue index in order.
+ */
+const CLEANUP = `update notifications set push_state = 'skipped' where id in (
+  select n.id from notifications n
+   where n.push_state = 'pending' and n.deliver_after <= ?1
+     and not exists (select 1 from push_endpoints e join session ss on ss.id = e.session_id where e.user_id = n.user_id and e.kind = 'fcm' and ss.expires_at > ?1)
+   order by n.deliver_after, n.id limit ?2)`;
+
+/** Rows come back with the switches as top-level columns; the plan wants them under `enabled`. */
+function toRow(raw: Record<string, unknown>): PendingRow {
+  const enabled = Object.fromEntries(NOTIFICATION_KINDS.map((k) => [k, Number(raw[k])])) as PendingRow["enabled"];
+  return { ...(raw as unknown as PendingRow), enabled };
+}
+
+const mark = (d1: D1Database, id: string, state: string, now: number | null): D1PreparedStatement =>
+  d1.prepare("update notifications set push_state = ?2, pushed_at = ?3 where id = ?1 and push_state = 'pending'").bind(id, state, now);
+
+/** Without FCM credentials nothing is sent and nothing waits forever: a row older than the stale limit is skipped. */
+async function expireOnly(d1: D1Database, now: number, result: PushResult): Promise<PushResult> {
+  const done = await d1.prepare("update notifications set push_state = 'skipped' where push_state = 'pending' and deliver_after <= ?1 and created_at < ?2").bind(now, now - STALE_MS).run();
+  result.queries = 1;
+  result.skipped = done.meta.changes ?? 0;
+  return result;
+}
+
+/**
+ * Pushes the rows that are due. `usedQueries` is what the create step already sent, so the whole run stays within
+ * SUBREQUEST_LIMIT. Reads: the due rows with their devices (1 query), the access token (0 to 2 queries, 0 or 1 fetch).
+ * Then one fetch per device and one batch that marks the rows and tidies the devices. Quiet hours move a row's
+ * `deliver_after`; the daily cap sends one summary, after which the rows it covers are skipped; a person with no device has their rows skipped.
+ */
+export async function sendNotifications(d1: D1Database, env: FcmEnv, usedQueries = 0, now = Date.now(), fetcher: typeof fetch = fetch): Promise<PushResult> {
+  const config = fcmConfig(env);
+  const result = empty(config !== null);
+  if (!config) return expireOnly(d1, now, result);
+  const budget = Math.min(SEND_MAX, SUBREQUEST_LIMIT - usedQueries - SEND_OVERHEAD);
+  if (budget < 1) return result;
+
+  const { results } = await d1.prepare(SELECT).bind(now, SEND_ROWS, now - SINCE_MS, now - STALE_MS - SINCE_MS).all<Record<string, unknown>>();
+  result.queries = 1;
+  result.rows = results.length;
+  if (results.length === 0) {
+    const swept = await d1.prepare(CLEANUP).bind(now, CLEANUP_ROWS).run();
+    result.queries++;
+    result.skipped += swept.meta.changes ?? 0;
+    return result;
+  }
+  const plan = planPush(results.map(toRow), now, budget);
+
+  const sends: Sent[] = [];
+  const outcomes = new Map<string, PushOutcome[]>();
+  const summarised: string[] = [];
+  if (plan.deliveries.length > 0) {
+    try {
+      const access = await getAccessToken(d1, config, now, fetcher);
+      result.queries += access.queries;
+      result.fetches += access.fetches;
+      const auth = { projectId: config.projectId, accessToken: access.token };
+      // One delivery after another (its devices at once): on a 429 the rest of the run stops, and those rows stay pending.
+      for (const d of plan.deliveries) {
+        const got = await deliverTo(auth, d.endpoints, { ...d.message, u: await pushUserMark(d.userId) }, fetcher);
+        result.fetches += got.length;
+        d.endpoints.forEach((target, j) => sends.push({ target, outcome: got[j] ?? "retry", summary: d.rowId === null }));
+        if (d.rowId) outcomes.set(d.rowId, got);
+        else if (got.includes("ok")) summarised.push(...d.covers);
+        if (got.includes("limited")) {
+          log("warn", "notify.push_limited", {});
+          break;
+        }
+      }
+    } catch (error) {
+      log("error", "notify.push_auth_failed", { error: error instanceof Error ? error.message : String(error) });
+    }
+  }
+
+  const writes: D1PreparedStatement[] = [d1.prepare(CLEANUP).bind(now, CLEANUP_ROWS)];
+  for (const id of plan.skip) writes.push(mark(d1, id, "skipped", null));
+  for (const d of plan.delay) writes.push(d1.prepare("update notifications set deliver_after = ?2 where id = ?1 and push_state = 'pending'").bind(d.id, d.deliverAfter));
+  for (const id of summarised) writes.push(mark(d1, id, "skipped", null));
+  for (const [id, got] of outcomes) {
+    const waiting = got.some((o) => o === "retry" || o === "limited" || o === "unauthorized");
+    const allDead = got.length > 0 && got.every((o) => o === "dead");
+    if (got.includes("ok")) writes.push(mark(d1, id, "sent", now));
+    else if (!waiting) writes.push(mark(d1, id, allDead ? "skipped" : "failed", null));
+    result.sent += got.includes("ok") ? 1 : 0;
+    result.failed += !got.includes("ok") && !waiting && !allDead && got.length > 0 ? 1 : 0;
+  }
+  // A 401 also drops the cached access token from D1 (in this batch) and from memory, so the next run gets a fresh one.
+  const tidy = endpointStatements(d1, sends, now);
+  if (tidy.unauthorized) forgetAccessToken();
+  result.deadEndpoints = tidy.dead;
+  writes.push(...tidy.statements);
+  result.skipped += plan.skip.length + summarised.length;
+  result.delayed = plan.delay.length;
+  result.held = Math.max(0, result.rows - plan.skip.length - plan.delay.length - outcomes.size);
+  const done = await d1.batch(writes);
+  result.queries++;
+  result.skipped += done[0]?.meta.changes ?? 0;
+  return result;
+}

@@ -1,4 +1,4 @@
-import { NOTIFICATION_KINDS, QUIET_END_DEFAULT, QUIET_START_DEFAULT } from "@trace/shared/notifications";
+import { NOTIFICATION_KINDS, PUSH_STATES, QUIET_END_DEFAULT, QUIET_START_DEFAULT } from "@trace/shared/notifications";
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { id, userId } from "./app";
@@ -30,6 +30,11 @@ export const notifications = sqliteTable(
       .$defaultFn(() => Date.now()),
     readAt: integer("read_at"),
     deletedAt: integer("deleted_at"),
+    /** Push (release 2): not before this Unix ms (the end of quiet hours moves it later); null on rows made before push. */
+    deliverAfter: integer("deliver_after"),
+    pushedAt: integer("pushed_at"),
+    /** `pending` is the sender's queue. Rows made before push exist as `skipped`, so they are never pushed. */
+    pushState: text("push_state", { enum: PUSH_STATES }).notNull().default("skipped"),
   },
   (t) => [
     uniqueIndex("notifications_user_dedupe_uq").on(t.userId, t.dedupeKey),
@@ -37,6 +42,10 @@ export const notifications = sqliteTable(
     index("notifications_user_created_idx").on(t.userId, t.createdAt, t.id),
     // "Is anything unread": an exists on this index, never a count.
     index("notifications_user_unread_idx").on(t.userId).where(sql`read_at is null and deleted_at is null`),
+    // Reads of an admin announcement's progress (how many people read it) by its dedupe key.
+    index("notifications_announcement_idx").on(t.dedupeKey).where(sql`kind = 'announcement'`),
+    // The sender's queue: due and pending rows, oldest first.
+    index("notifications_push_queue_idx").on(t.deliverAfter, t.id).where(sql`push_state = 'pending'`),
   ],
 );
 
@@ -54,6 +63,8 @@ export const notificationSettings = sqliteTable("notification_settings", {
   budgetOver: integer("budget_over", { mode: "boolean" }).notNull().default(true),
   reviewDigest: integer("review_digest", { mode: "boolean" }).notNull().default(true),
   weeklyRecap: integer("weekly_recap", { mode: "boolean" }).notNull().default(true),
+  /** Messages from the Trace team (admin announcements). */
+  announcement: integer("announcement", { mode: "boolean" }).notNull().default(true),
   quietStart: integer("quiet_start").notNull().default(QUIET_START_DEFAULT),
   quietEnd: integer("quiet_end").notNull().default(QUIET_END_DEFAULT),
   showAmounts: integer("show_amounts", { mode: "boolean" }).notNull().default(false),

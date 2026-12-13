@@ -8,3 +8,5 @@ docs: |-
 
   Run signed in. A bad page marker, bad ids and settings bodies are 400 `VALIDATION_ERROR`; another person's or an
   unknown id is 404 `NOT_FOUND`; a stale settings edit is 409 `CONFLICT` with `current`.
+  A bad push token or kind is 400 `VALIDATION_ERROR`. The 429s of the push requests (10 registrations and 3 tests an hour)
+  are not run here: they would lock you out of them for an hour.

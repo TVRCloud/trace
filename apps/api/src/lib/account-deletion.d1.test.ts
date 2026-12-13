@@ -53,6 +53,7 @@ async function populate(u: string) {
   await run("insert into budgets (id, user_id, category_id, month, amount, created_at, updated_at) values (?, ?, ?, '2026-12', 5000, ?, ?)", `bu-${u}`, u, `cat-${u}`, now, now);
   await run("insert into notifications (id, user_id, kind, dedupe_key, title, body, link, created_at) values (?, ?, 'review_digest', 'review:2026-12-01', 't', 'b', '/review', ?)", `no-${u}`, u, now);
   await run("insert into notification_settings (user_id, updated_at) values (?, ?)", u, now);
+  await run("insert into push_endpoints (id, user_id, session_id, kind, token, created_at, last_seen_at) values (?, ?, ?, 'fcm', ?, ?, ?)", `pe-${u}`, u, `s-${u}`, `push-${u}`, now, now);
   await run("insert into category_rules (id, user_id, match, category_id, created_at) values (?, ?, 'swiggy', ?, ?)", `cr-${u}`, u, `cat-${u}`, now);
   await run(
     "insert into captures (id, user_id, channel, content_hash, received_at, local_date, parser_id, parser_version, confidence, status, account_id, created_at, updated_at) values (?, ?, 'sms', ?, ?, '2026-12-01', 'p', 6, 0.9, 'pending', ?, ?, ?)",

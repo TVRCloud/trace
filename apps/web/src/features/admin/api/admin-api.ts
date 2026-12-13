@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { AdminPermission } from "@trace/shared/admin";
 import type { AppConfig, AppControlKey } from "@trace/shared/app-config";
 import type { CaptureReason } from "@trace/shared/captures";
@@ -118,3 +118,41 @@ export async function downloadCaptureFormatsCsv({ reason, sender }: CaptureForma
   link.click();
   URL.revokeObjectURL(url);
 }
+
+/** A message sent to users from the admin area (ADR 0038): what it said, to whom, and how many have read it. */
+export type Announcement = {
+  id: string;
+  title: string;
+  body: string;
+  link: string | null;
+  audience: "all" | "users";
+  recipients: number;
+  readCount: number;
+  createdAt: number;
+  createdBy: { id: string; name: string; email: string } | null;
+};
+
+export type CreateAnnouncementInput = { title: string; body: string; link: string | null; audience: "all" | "users"; userIds?: string[] };
+
+/** Sent messages, newest first; `fetchNextPage` loads the next by cursor. */
+export const announcementsQuery = infiniteQueryOptions({
+  queryKey: ["admin", "announcements", "list"],
+  queryFn: async ({ pageParam }) =>
+    request<{ items: Announcement[]; nextCursor: string | null }>(() => api.api.admin.announcements.$get({ query: pageParam ? { cursor: pageParam } : {} })),
+  initialPageParam: "",
+  getNextPageParam: (last) => last.nextCursor ?? undefined,
+  staleTime: 15_000,
+  retry: false,
+});
+
+/** How many people "Everyone" reaches right now. */
+export const announcementAudienceQuery = queryOptions({
+  queryKey: ["admin", "announcements", "audience"],
+  queryFn: async () => request<{ all: number }>(() => api.api.admin.announcements.audience.$get()),
+  staleTime: 60_000,
+  retry: false,
+});
+
+/** Not retried by itself: a retry after a landed send would message everyone twice. */
+export const sendAnnouncement = (input: CreateAnnouncementInput) =>
+  request<{ id: string; recipients: number }>(() => api.api.admin.announcements.$post({ json: input }));

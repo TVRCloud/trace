@@ -1,5 +1,5 @@
 import { adminAudit } from "@trace/db";
-import { ADMIN_WRITES_PER_MINUTE, type AdminPermission, type AuditAction, can, ErrorCode, isAdminRole } from "@trace/shared";
+import { ADMIN_ANNOUNCEMENTS_PER_HOUR, ADMIN_WRITES_PER_MINUTE, type AdminPermission, type AuditAction, can, ErrorCode, isAdminRole } from "@trace/shared";
 import { and, count, eq, gt } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
 import { createDb } from "./db";
@@ -93,6 +93,24 @@ export const limitAdminWrites: MiddlewareHandler<AppEnv> = async (c, next) => {
     if ((row?.n ?? 0) >= ADMIN_WRITES_PER_MINUTE) {
       c.header("retry-after", "60");
       return apiError(c, 429, ErrorCode.RATE_LIMITED, "Too many changes. Wait a minute and try again.");
+    }
+  }
+  await next();
+};
+
+/** At most ADMIN_ANNOUNCEMENTS_PER_HOUR announcements per admin an hour (counted from the activity log). */
+export const limitAnnouncements: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const actorId = currentContext()?.userId;
+  if (actorId) {
+    const since = Date.now() - 3_600_000;
+    const row = await createDb(c.env.DB)
+      .select({ n: count() })
+      .from(adminAudit)
+      .where(and(eq(adminAudit.actorId, actorId), eq(adminAudit.action, "announcement.send"), gt(adminAudit.createdAt, since)))
+      .get();
+    if ((row?.n ?? 0) >= ADMIN_ANNOUNCEMENTS_PER_HOUR) {
+      c.header("retry-after", "3600");
+      return apiError(c, 429, ErrorCode.RATE_LIMITED, "Too many announcements this hour. Try again later.");
     }
   }
   await next();

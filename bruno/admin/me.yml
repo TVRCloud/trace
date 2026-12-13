@@ -16,6 +16,8 @@ runtime:
           expect(res.status).to.equal(200);
           expect(res.body.role).to.equal("admin");
           expect(res.body.permissions).to.include("config.write");
+          expect(res.body.permissions).to.include("notifications.send");
+          bru.setVar("adminUserId", res.body.userId);
         });
         test("never cached", function () {
           expect(res.headers["cache-control"]).to.equal("no-store");

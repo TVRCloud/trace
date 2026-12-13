@@ -29,3 +29,10 @@ Releases: (1) inbox, (2) Android push, (3) web push, (4) extras (encrypted FCM p
 - New secrets (names only): `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY`; the reserved `VAPID_*` names are used for web push. The owner creates the Firebase project before release 2.
 - Google can read FCM payloads, which is why amounts are off by default until payloads are encrypted (release 4).
 - The CPU figures for RSA signing and Web Push encryption are estimates; they are measured before releases 2 and 3.
+
+## Amendment (2026-12-14): release 2 and admin messages
+
+- Release 2 (Android push) is built as decided: FCM data-only messages, Firebase started by hand from public values, no google-services plugin, no Analytics. The owner chose real push over phone-side checking after polling and Cloudflare options were compared (no Cloudflare product can wake a closed Android app).
+- Every push carries a user mark (`u`, first 16 hex of SHA-256 of the user id); the phone shows only pushes for the signed-in person, and a different account starts with push off. The server pushes only to endpoints whose session is still live.
+- A device is removed only for its own errors (404 UNREGISTERED, a 400 naming the token, 403 SENDER_ID_MISMATCH); outages and our credential errors never remove devices. No `collapse_key` (the phone replaces by notification id).
+- New kind `announcement`: admins with `notifications.send` send plain-text messages to everyone or chosen people from Admin > Messages (web only, ADR 0021). Each person has a "Messages from Trace" switch; quiet hours and the daily cap apply. Fan-out is one `INSERT ... SELECT`.

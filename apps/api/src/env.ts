@@ -21,6 +21,13 @@ export type Bindings = {
   /** Sender name shown in the inbox. Default "Trace". */
   MAIL_FROM_NAME?: string;
   SENTRY_DSN?: string;
+  /**
+   * Android push (ADR 0038, release 2): the Firebase project id and the service account's email and PKCS#8 private key
+   * (newlines may be escaped as `\n`). Any unset: nothing is pushed, rows wait and expire after two days.
+   */
+  FCM_PROJECT_ID?: string;
+  FCM_CLIENT_EMAIL?: string;
+  FCM_PRIVATE_KEY?: string;
   /** Phase 5: web push. */
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;

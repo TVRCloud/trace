@@ -1,0 +1,41 @@
+info:
+  name: Register this device for push
+  type: http
+  seq: 15
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/notifications/endpoints"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "kind": "fcm", "token": "bruno-test-token-not-a-real-device", "label": "Bruno" }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("204 registered, empty body, no token echoed", function () {
+          expect(res.status).to.equal(204);
+          expect(JSON.stringify(res.body || "")).to.not.contain("bruno-test-token");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Register this device for push
+
+  `PUT /api/notifications/endpoints` with `{ kind: "fcm", token, label? }` (token up to 4096 characters, label up to 60).
+  204 with no body. The device is tied to this session, so signing out removes it. Safe to repeat: it refreshes the
+  device. A token another person registered moves to you; a new token from this session replaces the old one; past 10
+  devices the least recently seen goes. 10 requests an hour per person (429 `RATE_LIMITED`, with Retry-After). The
+  token is never returned or logged. The token here is made up, so **Remove this device** cleans it up. Send
+  `Content-Type: application/json`.

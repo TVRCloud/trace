@@ -141,6 +141,13 @@
       "when": 1797179004506,
       "tag": "0019_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797187420334,
+      "tag": "0020_push",
+      "breakpoints": true
     }
   ]
 }

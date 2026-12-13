@@ -1,0 +1,43 @@
+info:
+  name: Send with a bad message
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/admin/announcements"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "title": "", "body": "two\nlines", "audience": "users", "link": "/nowhere" }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR per field", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          const paths = res.body.issues.map(function (i) { return i.path; });
+          expect(paths).to.include("title");
+          expect(paths).to.include("body");
+          expect(paths).to.include("link");
+          expect(paths).to.include("userIds");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Send with a bad message
+
+  An empty title, a line break in the body, a screen that is not in the list and `users` with no ids: 400 with an issue
+  per field, and nothing is sent. A plain user gets 403 `FORBIDDEN`, another origin 403, the 11th send in an hour 429
+  `RATE_LIMITED` (not run here).

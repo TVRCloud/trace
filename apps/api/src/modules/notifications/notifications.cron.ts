@@ -35,7 +35,7 @@ import {
 // (`15,45 * * * *`), so it has its own 10 ms CPU and 50-query budget apart from the recurring run. Per run: one read of
 // the time zones in use, one batch of reads (what is due, in each owner's own day), and the inserts in batches of
 // INSERT_CHUNK. Rows are INSERT OR IGNORE on the unique (user_id, dedupe_key) index, so a repeat or an overlapping run
-// makes nothing twice. Quiet hours do not apply: they delay a push, and the inbox has none.
+// makes nothing twice. Quiet hours do not apply here: they delay a push (notifications.push.ts), and the inbox has none. A new row is `pending` for the sender, due now.
 
 /** The cron expression this job runs on (wrangler.jsonc `triggers.crons`). */
 export const NOTIFY_CRON = "15,45 * * * *";
@@ -50,9 +50,17 @@ export const PRUNE_ROWS = 400;
  * allows 50 per invocation; the worst case here is 1 + 4 + 8 + 1 = 14.
  */
 export const NOTIFY_QUERY_BUDGET = 40;
+/** The most D1 queries the create step can send: 1 zones + 4 reads + 8 insert chunks + 1 prune. The send step budgets with it when the create step throws. */
+export const NOTIFY_WORST_QUERIES = 14;
 const SLOT_MS = 30 * 60 * 1000;
+/** Push devices unseen this long are removed. */
+export const ENDPOINT_KEEP_DAYS = 30;
 
-const INSERT = `insert or ignore into notifications (id, user_id, kind, dedupe_key, title, body, link, data, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+// A row is `pending` only when its person has a device whose session is still valid; otherwise it is born `skipped`, so a person
+// with no phone never uses a read slot of the sender's queue (notifications.push.ts).
+const INSERT = `insert or ignore into notifications (id, user_id, kind, dedupe_key, title, body, link, data, created_at, deliver_after, push_state)
+  select ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9,
+         case when exists (select 1 from push_endpoints e join session s on s.id = e.session_id where e.user_id = ?2 and e.kind = 'fcm' and s.expires_at > ?9) then 'pending' else 'skipped' end`;
 const DAY_MS = 86_400_000;
 
 type NewRow = { userId: string; kind: NotificationKind; dedupeKey: string; title: string; body: string; data: Record<string, unknown> };
@@ -158,6 +166,10 @@ function pruneStatement(d1: D1Database, now: number): D1PreparedStatement {
     .bind(Math.floor(now / SLOT_MS), PRUNE_ROWS, now - NOTIFICATION_KEEP_DAYS * DAY_MS, now - NOTIFICATION_KEEP_UNREAD_DAYS * DAY_MS);
 }
 
+/** Devices not seen for ENDPOINT_KEEP_DAYS (the app re-registers on each start): their token is likely dead. Uses the last_seen_at index. */
+const pruneEndpoints = (d1: D1Database, now: number): D1PreparedStatement =>
+  d1.prepare("delete from push_endpoints where last_seen_at < ?").bind(now - ENDPOINT_KEEP_DAYS * DAY_MS);
+
 /**
  * Makes the inbox rows that are due now. Reads never write: only the inserts and the prune do. Each kind is read and
  * written on its own, so one that fails (logged) does not drop the others. Returns what it did, with the number of D1
@@ -202,7 +214,7 @@ export async function createNotifications(d1: D1Database, now = new Date()): Pro
       }
     }
     try {
-      await pruneStatement(d1, createdAt).run();
+      await d1.batch([pruneStatement(d1, createdAt), pruneEndpoints(d1, createdAt)]);
       queries++;
     } catch (error) {
       log("error", "notifications.prune_failed", { error: error instanceof Error ? error.message : String(error) });

@@ -8,8 +8,25 @@ export type { ListNotificationsQuery, UpdateNotificationSettingsInput } from "./
 // switches and routes, dedupe keys, the plain-language copy, and the person's local clock. No zod here (the web's
 // entry chunk imports this file); the request shapes are in notifications-schemas.ts.
 
-export const NOTIFICATION_KINDS = ["bill_due", "budget_near", "budget_over", "review_digest", "weekly_recap"] as const;
+export const NOTIFICATION_KINDS = ["bill_due", "budget_near", "budget_over", "review_digest", "weekly_recap", "announcement"] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/**
+ * The routes an admin announcement may open when tapped, with the plain label the admin picks by. Fixed list: the apps
+ * only know these screens (an unknown route opens Overview).
+ */
+export const ANNOUNCEMENT_LINKS = [
+  { route: "/", label: "Home" },
+  { route: "/transactions", label: "Transactions" },
+  { route: "/plan", label: "Plan" },
+  { route: "/accounts", label: "Accounts" },
+  { route: "/review", label: "Review" },
+  { route: "/recurring", label: "Bills" },
+  { route: "/weekly-review", label: "Weekly recap" },
+  { route: "/notifications", label: "Inbox" },
+  { route: "/settings", label: "Settings" },
+] as const;
+export const ANNOUNCEMENT_ROUTES = ANNOUNCEMENT_LINKS.map((l) => l.route);
 
 /** The app route a tap on each kind opens. Clients map it to their own screen (an unknown route opens Overview). */
 export const NOTIFICATION_LINKS: Record<NotificationKind, string> = {
@@ -18,6 +35,8 @@ export const NOTIFICATION_LINKS: Record<NotificationKind, string> = {
   budget_over: "/plan",
   review_digest: "/review",
   weekly_recap: "/weekly-review",
+  // An announcement carries its own link (ANNOUNCEMENT_LINKS), or this one.
+  announcement: "/notifications",
 };
 
 /** Local hour (0-23) from which each kind is made. The cron runs at :15 and :45, so "09:00" lands at 09:15. */
@@ -32,6 +51,15 @@ export const NOTIFICATION_PAGE_SIZE = 30;
 /** Quiet hours as minutes after midnight, in the person's time zone. Used by push (release 2); the inbox ignores them. */
 export const QUIET_START_DEFAULT = 22 * 60;
 export const QUIET_END_DEFAULT = 8 * 60;
+
+/** Where a row is in the push queue. `failed`: FCM refused it for good. */
+export const PUSH_STATES = ["pending", "sent", "skipped", "failed"] as const;
+export type PushState = (typeof PUSH_STATES)[number];
+
+/** Error code of POST /api/notifications/test when the server has no FCM credentials. */
+export const PUSH_NOT_CONFIGURED = "PUSH_NOT_CONFIGURED";
+/** Error code of POST /api/notifications/test when Google's push service could not be reached or refused the server's credentials. */
+export const PUSH_UNAVAILABLE = "PUSH_UNAVAILABLE";
 
 export type NotificationData = Record<string, unknown>;
 
@@ -62,7 +90,7 @@ export type NotificationSettings = {
 };
 
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
-  enabled: { bill_due: true, budget_near: true, budget_over: true, review_digest: true, weekly_recap: true },
+  enabled: { bill_due: true, budget_near: true, budget_over: true, review_digest: true, weekly_recap: true, announcement: true },
   quietStart: QUIET_START_DEFAULT,
   quietEnd: QUIET_END_DEFAULT,
   showAmounts: false,
