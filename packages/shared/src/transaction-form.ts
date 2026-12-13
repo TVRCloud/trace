@@ -47,11 +47,12 @@ export function transactionFormFrom(t: Transaction): TransactionFormValues {
 /**
  * The moment to store: now for today; for another day, that day at the
  * current time of day (the old app kept the time when the date changed). When
- * editing without changing the date, the original moment stays.
+ * editing without changing the date, the original moment stays. `today` is the
+ * person's today (their settings time zone); it defaults to the device's day.
  */
-export function occurredAtFor(date: string, now = new Date(), original?: { localDate: string; occurredAt: number }): number {
+export function occurredAtFor(date: string, now = new Date(), original?: { localDate: string; occurredAt: number }, today = localDate(now)): number {
   if (original && original.localDate === date) return original.occurredAt;
-  if (date === localDate(now)) return now.getTime();
+  if (date === today) return now.getTime();
   const [y, m, d] = date.split("-").map(Number);
   const at = new Date(now);
   at.setFullYear(y ?? now.getFullYear(), (m ?? 1) - 1, d ?? 1);
@@ -83,7 +84,7 @@ export function transactionErrors(issues: readonly { path: string | PropertyKey[
 
 type Parsed<T> = { ok: true; input: T } | { ok: false; errors: TransactionFormErrors };
 
-function common(values: TransactionFormValues, original?: Transaction) {
+function common(values: TransactionFormValues, original?: Transaction, today?: string) {
   const amount = parseAmount(values.amount);
   return {
     type: values.type,
@@ -92,22 +93,22 @@ function common(values: TransactionFormValues, original?: Transaction) {
     toAccountId: values.type === "transfer" ? values.toAccountId || null : null,
     categoryId: values.type === "transfer" ? null : values.categoryId || null,
     localDate: values.date,
-    occurredAt: occurredAtFor(values.date, new Date(), original),
+    occurredAt: occurredAtFor(values.date, new Date(), original, today),
     payee: values.payee.trim() || null,
     note: values.note.trim() || null,
   };
 }
 
-export function toCreateTransaction(values: TransactionFormValues, id: string): Parsed<CreateTransactionInput> {
+export function toCreateTransaction(values: TransactionFormValues, id: string, today?: string): Parsed<CreateTransactionInput> {
   if (!values.accountId) return { ok: false, errors: { accountId: "Pick an account." } };
-  const input = { id, ...common(values) };
+  const input = { id, ...common(values, undefined, today) };
   const result = createTransactionSchema.safeParse(input);
   return result.success ? { ok: true, input } : { ok: false, errors: transactionErrors(result.error.issues) };
 }
 
 /** Only what changed. `null` input: nothing to save. */
-export function toUpdateTransaction(values: TransactionFormValues, original: Transaction): Parsed<UpdateTransactionInput | null> {
-  const next = common(values, original);
+export function toUpdateTransaction(values: TransactionFormValues, original: Transaction, today?: string): Parsed<UpdateTransactionInput | null> {
+  const next = common(values, original, today);
   const input: UpdateTransactionInput = {};
   for (const key of Object.keys(next) as (keyof typeof next)[]) {
     if (next[key] !== original[key]) (input as Record<string, unknown>)[key] = next[key];

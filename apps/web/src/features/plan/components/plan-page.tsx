@@ -31,7 +31,9 @@ const PlanSetupDialog = lazy(() => import("@/components/money-plan/plan-setup-di
  */
 export function PlanPage() {
   const today = useToday();
-  const [month, setMonth] = useState(today.slice(0, 7));
+  // The month the person moved to; until then it follows today, so a late-arriving settings zone moves it too.
+  const [picked, setMonth] = useState<string | null>(null);
+  const month = picked ?? today.slice(0, 7);
   const [dialog, setDialog] = useState<BudgetDialogState>(null);
   const [sheet, setSheet] = useState<"breakdown" | "setup" | null>(null);
   const query = useQuery({ ...planQuery(month), placeholderData: keepPreviousData });

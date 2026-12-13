@@ -56,8 +56,19 @@ private fun amountsFollowMandate(text: String): Boolean {
     return true
 }
 
+private val MONEY_WORD = ri("""\b(?:debit\w*|withdr[ae]w\w*|spen[dt]\w*|paid|pay(?:ment|ing|s)?|charg\w*|deduct\w*|kaat\w*|transferr?\w*|sent)\b""")
+private val AUTOPAY_NAME = ri("""\b(?:auto\s?-?|google\s|amazon\s|samsung\s|apple\s)pay\b""")
+
+private fun amountNearMask(text: String): Boolean {
+    for (m in AMOUNT_ANY.findAll(text)) {
+        if (MASK_NEAR.test(text.slice(maxOf(0, m.index - 30), m.index + m.whole.length + 30))) return true
+    }
+    return false
+}
+
 private fun plainSetup(text: String): Boolean {
     if (TRANSACTION_OF.test(text) || !amountsFollowMandate(text)) return false
+    if (MONEY_WORD.test(AUTOPAY_NAME.replace(text, " ")) || amountNearMask(text)) return false
     if (SETUP_AFTER.test(text)) return true
     return (SETUP_DIRECT.test(text) || SETUP_BEFORE.test(text)) && !MASK_NEAR.test(text)
 }

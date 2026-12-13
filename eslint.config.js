@@ -1,4 +1,5 @@
 import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import js from "@eslint/js";
 import checkFile from "eslint-plugin-check-file";
 import tseslint from "typescript-eslint";
@@ -12,7 +13,7 @@ const SHARED_DIRS = ["components", "hooks", "lib", "utils", "config", "types", "
 
 const featuresOf = (app) => {
   try {
-    return readdirSync(`apps/${app}/src/features`, { withFileTypes: true })
+    return readdirSync(join(import.meta.dirname, `apps/${app}/src/features`), { withFileTypes: true })
       .filter((d) => d.isDirectory())
       .map((d) => d.name);
   } catch {
@@ -33,7 +34,7 @@ const API_MODULE_IMPORTS = {
 
 const apiModules = () => {
   try {
-    return readdirSync("apps/api/src/modules", { withFileTypes: true })
+    return readdirSync(join(import.meta.dirname, "apps/api/src/modules"), { withFileTypes: true })
       .filter((d) => d.isDirectory())
       .map((d) => d.name);
   } catch {
@@ -56,6 +57,11 @@ const apiModuleRules = [
                 // "../other-module/file" is a module import; "../../lib/x" is not.
                 regex: allowed ? `^\\.\\./(?!\\.\\./)(?!(?:${allowed})$)[^/]+/` : "^\\.\\./(?!\\.\\./)[^/]+/",
                 message: `modules/${name} may import another module only through API_MODULE_IMPORTS in eslint.config.js (docs/guidelines/structure.md). Move shared code to lib/ or packages/shared.`,
+              },
+              {
+                // The same module import written from any depth: "../../modules/other/file".
+                regex: allowed ? `^(?:\\.\\./)+modules/(?!${name}/)(?!(?:${allowed})$)` : `^(?:\\.\\./)+modules/(?!${name}/)`,
+                message: `modules/${name} may import another module only through API_MODULE_IMPORTS in eslint.config.js (docs/guidelines/structure.md).`,
               },
               { regex: "^(\\.\\./)+(index|jobs)(/|$)", message: "Modules can't import the app entry or the cron jobs." },
             ],

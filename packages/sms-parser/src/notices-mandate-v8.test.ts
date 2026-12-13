@@ -56,3 +56,24 @@ describe("a mandate debit is still money (v8)", () => {
     expect(parseCapture("Rs.199 debited via UPI Mandate towards Streamly Media", AT, { sender: "VM-SBIUPI-S" })).toMatchObject({ kind: "money", type: "expense", amountMinor: 19900 });
   });
 });
+
+describe("a set-up sentence that also moves money goes to Review or money, never dropped (v8 review)", () => {
+  it.each([
+    "UPI-Mandate Rs.199.00 debits from A/c XX4417 towards Streamly Media. UPI-Mandate successfully created.",
+    "UPI-Mandate successfully created. Rs.199.00 is debiting from A/c XX4417 towards Streamly Media.",
+    "UPI-Mandate successfully created towards Streamly Media. Rs.199.00 will be charged from A/c XX4417.",
+    "UPI-Mandate successfully created towards Streamly Media. Rs.199.00 kaat liya gaya A/c XX4417 se.",
+    "UPI-Mandate successfully created towards Streamly Media. Rs.199.00 withdrawn from your account.",
+    "UPI-Mandate for Rs.199.00 successfully created. Rs.199.00 A/c XX4417 Streamly Media.",
+    "AutoPay set up for auto debit of Rs 199 to Streamly Media.",
+    // Decimal after the last sentence end: the mandate word sits in an earlier sentence, so the amount is not its size.
+    "UPI Mandate created. Balance 1.5 Rs 199 for Streamly Media",
+  ])("%s", (text) => {
+    for (const sender of SENDERS) expect(kind(parseCapture(text, AT, { sender })), String(sender)).not.toBe("mandate");
+  });
+
+  it("books the present-tense debit shape as money or Review", () => {
+    const p = parseCapture("UPI-Mandate Rs.199.00 debits from A/c XX4417 towards Streamly Media. UPI-Mandate successfully created.", AT, { sender: "VM-SBIUPI-S" });
+    expect(["money", "unknown"]).toContain(p.kind);
+  });
+});

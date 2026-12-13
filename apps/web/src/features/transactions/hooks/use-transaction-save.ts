@@ -3,6 +3,7 @@ import { type TransactionFormErrors, type TransactionFormValues, toCreateTransac
 import type { Transaction } from "@trace/shared/transactions";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { useToday } from "@/hooks/use-today";
 import { useTransactionActions } from "@/hooks/use-transaction-actions";
 import { ApiError, conflictCurrent } from "@/lib/api-error";
 import { QUEUED_MESSAGE, enqueue, removeEntry } from "@/lib/outbox";
@@ -19,6 +20,8 @@ type Last = { kind: OutboxKind; entityId: string; input: unknown; base?: number 
  */
 export function useTransactionSave({ transaction, outboxKey, createId, onSaved }: { transaction?: Transaction; outboxKey?: string; createId?: string; onSaved: () => void }) {
   const { create, update, remove } = useTransactionActions();
+  // Today in the settings time zone: an entry dated today stores the real moment now.
+  const today = useToday();
   // A failed queued create being fixed keeps its id, so the fix replaces it in the list.
   const id = useRef(createId ?? newId());
   const last = useRef<Last | null>(null);
@@ -35,7 +38,7 @@ export function useTransactionSave({ transaction, outboxKey, createId, onSaved }
     setError(null);
     try {
       if (transaction) {
-        const parsed = toUpdateTransaction(values, transaction);
+        const parsed = toUpdateTransaction(values, transaction, today);
         if (!parsed.ok) return parsed.errors;
         const editBase = baseOverride ?? base;
         if (parsed.input) {
@@ -44,7 +47,7 @@ export function useTransactionSave({ transaction, outboxKey, createId, onSaved }
           await update.mutateAsync({ id: transaction.id, input: parsed.input, base: editBase });
         }
       } else {
-        const parsed = toCreateTransaction(values, id.current);
+        const parsed = toCreateTransaction(values, id.current, today);
         if (!parsed.ok) return parsed.errors;
         last.current = { kind: "transaction.create", entityId: id.current, input: parsed.input };
         await create.mutateAsync(parsed.input);
