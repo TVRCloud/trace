@@ -121,10 +121,10 @@ void main() {
         await tester.pumpAndSettle();
         final entries = planGroups.expand((g) => g.entries).toList();
         expect(entries.map((e) => e.title), [
-          'Accounts',
           'Budgets',
           'Credit cards',
-          'Bills and recurring',
+          'Bills',
+          'Weekly recap',
         ]);
         for (final e in entries) {
           expect(find.text(e.title), findsOneWidget, reason: e.title);
@@ -133,14 +133,14 @@ void main() {
         expect(find.text('Soon'), findsNothing);
         String? route(String title) =>
             entries.firstWhere((e) => e.title == title).route;
-        expect(route('Accounts'), '/accounts');
         expect(route('Credit cards'), '/plan/credit-cards');
         expect(route('Budgets'), '/plan/budgets');
-        expect(route('Bills and recurring'), '/plan/recurring');
+        expect(route('Bills'), '/plan/recurring');
+        expect(route('Weekly recap'), '/weekly-review');
       },
     );
 
-    testWidgets('the Bills and recurring tile shows how many are due now', (
+    testWidgets('the Bills tile shows how many are due now', (
       tester,
     ) async {
       usePhone(tester, logical: const Size(360, 1800));
@@ -193,12 +193,6 @@ void main() {
           reason: 'hero and the Budgets tile',
         );
         expect(find.text('68%'), findsNWidgets(2));
-        expect(
-          find.text('₹1,27,700'),
-          findsOneWidget,
-          reason: 'accounts total without the archived one',
-        );
-        expect(find.text('2 accounts'), findsOneWidget);
       },
     );
 
@@ -238,7 +232,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Plan your month'), findsOneWidget);
       expect(
-        find.text('Banks, cards, cash and wallets'),
+        find.text('What you owe and when it is due'),
         findsOneWidget,
         reason: 'tiles fall back to their subtitle',
       );
@@ -294,7 +288,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.text('Accounts'), findsOneWidget);
+          expect(find.text('Budgets'), findsWidgets);
         });
       }
     }

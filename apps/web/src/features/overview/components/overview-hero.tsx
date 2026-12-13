@@ -5,6 +5,7 @@ import { useState } from "react";
 import { HeroSurface } from "@/components/brand/hero-surface";
 import { cn } from "@/lib/utils";
 import { usePeriodChoice } from "../hooks/use-period-choice";
+import { todayLimitLine } from "../utils/left-today-text";
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -19,11 +20,10 @@ function dayName(date: string): string {
  * The Overview hero (old OverviewHero): spent this week or month with a
  * Week/Month switch, the comparison with last week or month by now, day bars
  * (hover or tap one for its amount; the ember accent marks today and the
- * picked day, the rest are a neutral step), then Came in, A usual day
- * and Balance.
+ * picked day, the rest are a neutral step), then Came in and A usual day.
+ * Home's hero when there is no plan (ADR 0037); the balance lives on Accounts.
  */
-/** `balance` is null when the accounts didn't load: it shows as not loaded, never as ₹0. */
-export function OverviewHero({ overview, balance }: { overview: Overview; balance: number | null }) {
+export function OverviewHero({ overview }: { overview: Overview }) {
   const [period, setPeriod] = usePeriodChoice();
   const [picked, setPicked] = useState<string | null>(null);
   const p = period === "week" ? overview.week : overview.month;
@@ -31,6 +31,7 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
   const caption = comparisonText(p, period, (x) => formatMoney(x, { whole: true }));
   const pickedDay = p.days.find((d) => d.date === picked);
   const less = p.spent < p.previousSpent;
+  const todayLine = todayLimitLine(overview.limits.daily);
 
   return (
     <HeroSurface as="section" aria-label="Spending" className="p-6">
@@ -64,6 +65,7 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
           </>
         )}
       </p>
+      {todayLine ? <p className="tabular mt-1 text-footnote text-hero-ink2">{todayLine}</p> : null}
 
       <div className="mt-5 flex h-24 gap-1" onMouseLeave={() => setPicked(null)}>
         {p.days.map((d, i) => {
@@ -96,23 +98,15 @@ export function OverviewHero({ overview, balance }: { overview: Overview; balanc
         })}
       </div>
 
-      <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-hero-line pt-4">
+      <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-hero-line pt-4">
         {[
           ["Came in", p.income],
           ["A usual day", overview.month.usualDay],
-          ["Balance", balance],
         ].map(([label, value]) => (
           <div key={label as string} className="min-w-0">
             <dt className="text-caption text-hero-ink2">{label}</dt>
             <dd className="tabular truncate text-headline">
-              {value === null ? (
-                <>
-                  <span aria-hidden="true">—</span>
-                  <span className="sr-only">Not loaded</span>
-                </>
-              ) : (
-                formatMoney(value as number, { whole: true })
-              )}
+              {formatMoney(value as number, { whole: true })}
             </dd>
           </div>
         ))}

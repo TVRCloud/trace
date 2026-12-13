@@ -53,7 +53,10 @@ SentryEvent? _scrub(SentryEvent event, Hint hint) {
   event.request = null;
   final message = event.message;
   if (message != null) event.message = SentryMessage(redactText(message.formatted));
+  // `extra` is deprecated in the SDK but still sent, so it is still scrubbed.
+  // ignore: deprecated_member_use
   final extra = event.extra;
+  // ignore: deprecated_member_use
   if (extra != null) event.extra = (redact(extra) as Map).cast<String, dynamic>();
   for (final e in event.exceptions ?? const <SentryException>[]) {
     final value = e.value;
@@ -97,12 +100,4 @@ Future<void> initTelemetry() async {
 void setTelemetryUser(String? id) {
   if (!telemetryOn) return;
   Sentry.configureScope((s) => s.setUser(id == null ? null : SentryUser(id: id)));
-}
-
-/// Reports a handled error with a short label. Never throws.
-void reportError(Object error, StackTrace? stack, {String? where}) {
-  if (!telemetryOn) return;
-  Sentry.captureException(error, stackTrace: stack, withScope: (s) {
-    if (where != null) s.setTag('where', where);
-  });
 }

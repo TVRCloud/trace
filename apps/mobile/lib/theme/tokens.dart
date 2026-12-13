@@ -291,12 +291,6 @@ abstract final class AppFixed {
   static const nearBlack = Color(0xFF0A0A0B);
   static const glowViolet = Color(0xFF9B5CFF);
 
-  /// Warm light on dark metal: the glow on the Home hero.
-  static const glowGold = Color(0xFFFFC463);
-
-  /// Munshi's orb: dark ink in both themes, so the gold light inside reads.
-  static const orbInk = Color(0xFF141416);
-
   /// Dark-mode thumb of the segmented control (lighter than its track).
   static const segmentThumbDark = Color(0xFF3A3A3F);
 
@@ -364,9 +358,6 @@ abstract final class AppSizes {
 
   /// Minimum height of a field or picker trigger (account and bank pickers, the filter pills): Material's 48dp.
   static const double fieldTarget = 48;
-
-  /// Munshi's floating orb.
-  static const double orb = 52;
 
   /// Primary and secondary button height.
   static const double button = 56;

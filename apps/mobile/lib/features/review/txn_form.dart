@@ -20,10 +20,9 @@ class TxnDraft extends ChangeNotifier {
     required String type,
     required this._accountId,
     required this._date,
-    required String? categoryId,
+    required this._categoryId,
     required String description,
   }) : amountCtrl = TextEditingController(text: amount == null ? '' : paiseToInput(amount)),
-       _categoryId = categoryId,
        descriptionCtrl = TextEditingController(text: description),
        _type = type == 'income' ? 'income' : 'expense' {
     amountCtrl.addListener(notifyListeners);

@@ -1,0 +1,62 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+// Route smoke test: every signed-in page renders on the server with a signed-in
+// session and an empty API, without throwing, and shows its main heading. Pages
+// render their first (loading) state: nothing here waits on data. This is the gate
+// for the navigation change: a renamed page keeps its heading and its old address.
+
+vi.stubGlobal("window", { location: { origin: "http://localhost", pathname: "/" }, addEventListener: () => {}, removeEventListener: () => {}, matchMedia: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }) });
+const session = { user: { id: "u1", name: "Asha", email: "asha@example.com", role: "admin" }, session: { id: "s1" } };
+vi.stubGlobal(
+  "fetch",
+  vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.includes("/api/auth/get-session")) return Response.json(session);
+    return Response.json({ code: "unavailable", message: "Down for the test" }, { status: 503 });
+  }),
+);
+const { routeTree } = await import("../routeTree.gen");
+
+async function render(path: string): Promise<string> {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({ routeTree, context: { queryClient }, history: createMemoryHistory({ initialEntries: [path] }) });
+  await router.load();
+  return renderToString(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+// path, the page title (every route sets one), and whether the first render has an h1.
+const PAGES: [string, string, boolean][] = [
+  ["/overview", "Home · Trace", true],
+  ["/transactions", "Transactions · Trace", true],
+  ["/accounts", "Accounts · Trace", true],
+  ["/categories", "Categories · Trace", true],
+  ["/plan", "Plan · Trace", true],
+  ["/weekly-review", "Weekly recap · Trace", true],
+  ["/recurring", "Bills · Trace", false],
+  ["/review", "Review · Trace", true],
+  ["/settings", "Settings · Trace", false],
+  ["/admin", "Admin · Trace", false],
+  ["/admin/users", "Users · Admin · Trace", false],
+  ["/admin/activity", "Activity · Admin · Trace", false],
+  ["/admin/controls", "App controls · Admin · Trace", false],
+  ["/admin/unmatched", "Unmatched messages · Admin · Trace", false],
+];
+
+describe("route smoke", () => {
+  it.each(PAGES)("%s renders", async (path, title, hasHeading) => {
+    const html = await render(path);
+    // renderToString swallows a render error and leaves a client-render marker. A lazy chunk (the
+    // toaster) only suspends and a browser-only store has no server snapshot; any other message is a page that threw.
+    const errors = [...html.matchAll(/data-msg="([^"]*)"/g)].map((m) => m[1] ?? "").filter((m) => !/Suspense|suspended|getServerSnapshot/i.test(m));
+    expect(errors).toEqual([]);
+    expect(html).toContain(`<title>${title}</title>`);
+    if (hasHeading) expect(html).toMatch(/<h1[^>]*>/);
+  });
+});

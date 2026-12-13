@@ -1,7 +1,7 @@
 import 'package:trace_money/app.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/features/activity/ledger_detail_sheet.dart';
-import 'package:trace_money/features/home/home_screen.dart';
+import 'package:trace_money/features/home/home_hero.dart';
 import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/shared/large_title_scaffold.dart';
 import 'package:trace_money/theme/tokens.dart';
@@ -29,21 +29,25 @@ Future<void> pumpApp(WidgetTester tester, Size size) async {
   await tester.pump(const Duration(seconds: 2));
 }
 
-/// Pushes [path] over the tabs, the way the app opens Review, Plan and Profile.
+/// Pushes [path] over the tabs, the way the app opens Review and Settings.
 Future<void> push(WidgetTester tester, String path) async {
   GoRouter.of(tester.element(find.byType(Scaffold).first)).push(path);
   await tester.pump(const Duration(milliseconds: 500));
   await tester.pump(const Duration(seconds: 2));
 }
 
-/// Overview's Accounts section header (the tab bar has an Accounts label too).
-Finder get _accounts => find.descendant(
-  of: find.byType(HomeScreen),
-  matching: find.text('Accounts'),
-);
+/// Opens the Plan tab (a tab root, not a pushed page).
+Future<void> openPlan(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Plan').first);
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump(const Duration(seconds: 2));
+}
+
+/// Home's hero, the money column's first card.
+Finder get _accounts => find.byType(HomeHero);
 
 void main() {
-  group('Overview', () {
+  group('Home', () {
     testWidgets('an expanded window puts the lists beside the money', (
       tester,
     ) async {
@@ -68,7 +72,7 @@ void main() {
       await pumpApp(tester, const Size(AppBreakpoints.expanded - 1, 1800));
       expect(
         tester.getTopLeft(find.text('Latest transactions')).dx,
-        tester.getTopLeft(_accounts).dx,
+        closeTo(tester.getTopLeft(_accounts).dx, 8),
       );
     });
 
@@ -95,7 +99,7 @@ void main() {
           await pumpApp(tester, size);
           final latest = tester.getTopLeft(find.text('Latest transactions'));
           final accounts = tester.getTopLeft(_accounts);
-          expect(latest.dx, accounts.dx);
+          expect(latest.dx, closeTo(accounts.dx, 8));
           expect(latest.dy, greaterThan(accounts.dy));
           await tester.pumpWidget(const SizedBox());
         }
@@ -106,20 +110,20 @@ void main() {
   group('Plan', () {
     Future<(double, double)> firstThree(WidgetTester tester, Size size) async {
       await pumpApp(tester, size);
-      await push(tester, '/plan');
+      await openPlan(tester);
       Finder onPlan(String text) => find
           .descendant(of: find.byType(PlanScreen), matching: find.text(text))
           .first;
       return (
-        tester.getTopLeft(onPlan('Accounts')).dy,
-        tester.getTopLeft(onPlan('Credit cards')).dy,
+        tester.getTopLeft(onPlan('Budgets')).dy,
+        tester.getTopLeft(onPlan('Bills')).dy,
       );
     }
 
     testWidgets('an expanded window shows three tiles in a row, a phone two', (
       tester,
     ) async {
-      // Accounts, Budgets and Credit cards are the three tiles; the first and the last are compared.
+      // Budgets, Credit cards and Bills are the first three tiles (Weekly recap is the fourth); the first and the third are compared.
       final (a, b) = await firstThree(tester, const Size(1376, 1032));
       expect(a, b);
       await tester.pumpWidget(const SizedBox());
@@ -144,7 +148,7 @@ void main() {
 
     testWidgets('the Plan page still finds all its sections', (tester) async {
       await pumpApp(tester, const Size(1376, 1032));
-      await push(tester, '/plan');
+      await openPlan(tester);
       expect(find.byType(PlanScreen), findsOneWidget);
     });
   });
@@ -166,7 +170,6 @@ void main() {
         await tester.tap(find.text('Multiplex').first);
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.text('Pick a transaction'), findsNothing);
-        expect(find.text('Transaction'), findsOneWidget);
         expect(
           find.descendant(
             of: find.byKey(const Key('detailPane')),
@@ -179,8 +182,8 @@ void main() {
           find.text('Nike Store With A Very Long Merchant Name'),
           findsWidgets,
         );
-        // Done clears the pane, it does not pop the page.
-        await tester.tap(find.text('Done'));
+        // Close clears the pane, it does not pop the page.
+        await tester.tap(find.byKey(const Key('receiptClose')));
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.text('Pick a transaction'), findsOneWidget);
         expect(find.byKey(const Key('detailPane')), findsOneWidget);
@@ -214,7 +217,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(LedgerDetailSheet), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.byKey(const Key('receiptClose')));
       await tester.pump(const Duration(seconds: 6));
     });
 
@@ -227,7 +230,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byType(LedgerDetailSheet), findsOneWidget);
       expect(find.text('Pick a transaction'), findsNothing);
-      await tester.tap(find.text('Done'));
+      await tester.tapAt(const Offset(5, 5)); // the scrim closes the sheet
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 5));
     });
@@ -254,25 +257,25 @@ void main() {
       ('a split view third', const Size(320, 1024)),
       ('a phone upright', const Size(390, 844)),
     ]) {
-      // The three tabs are tapped; Review, Plan and Profile are pages pushed over them.
+      // The four tabs are tapped; Review and Settings are pages pushed over them.
       for (final (tab, path) in [
-        ('Overview', null),
+        ('Home', null),
         ('Transactions', null),
+        ('Plan', null),
         ('Accounts', null),
         ('Review', '/review'),
-        ('Plan', '/plan'),
-        ('Profile', '/settings'),
+        ('Settings', '/settings'),
       ]) {
         // Review overflows 6px under the test font on a plain phone too (the real font fits, see the rendered shots), and
-        // Profile (the old Settings) at 320 wide is the known split-view wrap; both predate the wide layouts.
-        final known = tab == 'Review' || (tab == 'Profile' && size.width < 340);
+        // Settings at 320 wide is the known split-view wrap; both predate the wide layouts.
+        final known = tab == 'Review' || (tab == 'Settings' && size.width < 340);
         testWidgets('$tab has no overflow on $name', skip: known, (
           tester,
         ) async {
           await pumpApp(tester, size);
           if (path != null) {
             await push(tester, path);
-          } else if (tab != 'Overview') {
+          } else if (tab != 'Home') {
             await tester.tap(find.byTooltip(tab).first);
             await tester.pump(const Duration(milliseconds: 500));
             await tester.pump(const Duration(seconds: 2));

@@ -100,14 +100,17 @@ feel but our own: a near-black graphite page in dark and a soft grey page in lig
 grey cards, off-white pill buttons with dark text in dark and black pills in light, and one warm ember accent used
 only for links and small highlights. Apple's craft in how it moves and reads.
 
-- **Navigation.** Three tabs in a floating glass capsule (Overview, Transactions, Accounts) and beside it one round
-  New entry button in the primary colour, the app's main action. The avatar at the right of every tab's top bar opens
-  Profile (everything that was Settings). Review and Plan are pages pushed over the tabs; Overview has doors into both.
+- **Navigation (ADR 0037).** Four tabs in a floating glass capsule (Home, Transactions, Plan, Accounts) and beside it
+  one round New entry button in the primary colour, the app's main action. The avatar at the right of every tab's top
+  bar opens Settings. Review, the Weekly recap and Plan's tools (Budgets, Bills, Credit cards) are pages pushed over
+  the tabs. The tab list is defined once, in `AppShell.tabs`; the router's branch order matches it. Back on a tab
+  other than Home goes to Home; on Home it asks once before exit. Each tab is 1/4 of the capsule (about 48 dp at 320
+  wide, where "Transactions" shrinks to fit); labels stop growing at 130% text.
 - **One hero card per screen.** `HeroCard` is the bold element, and it follows the theme. Light: a raised white card
   (`heroSurface` #FFFFFF to `heroSurface2` #FBFBF9 top to bottom), a 1px hairline (`heroLine`, ink at 9%) and a small
   neutral shadow (`AppShadows.hero`). Dark: one lifted step above `card` (#202023 to #18181A) with a 1px top highlight
   (white at 8%) and no shadow. No glow, wash or grain (ticket #55): the richness is the content. It holds the one hero
-  figure (spent this week, net worth, the Profile card), set large in Bricolage; the day bars are a neutral step
+  figure (Left to spend today or spent this week on Home, net worth, the Settings card), set large in Bricolage; the day bars are a neutral step
   (`heroBar`, 3:1 on the surface) with the ember accent (`hero`) only on today or the picked day. Its text uses
   `heroInk` and `heroInk2` (7:1 on both stops), handed to its contents as `ink` / `ink2` (`AppColors.onHeroCard`).
   Everything else is quiet: `Card`, `GroupedSection`, `Slab`.
@@ -172,7 +175,7 @@ an iPad in split view and a tablet in portrait all behave by their width. Use `M
 
 - **Compact (under 600):** one column, the floating glass tab bar. The column is the width minus the gutters.
 - **Medium (600 to 840) and expanded (840 and up):** the tabs move to a glass side rail (`AppShell`'s `_SideRail`,
-  key `sideRail`): the same five tabs, the Review count on its icon, a tinted pill that slides to the active tab with
+  key `sideRail`): the same four tabs, the Review count on its icon, a tinted pill that slides to the active tab with
   `Motion.settle` (no animation under "remove animations"), tap only (no scrubbing). It floats at the left edge,
   centred vertically, with the soft shadow tier, and scrolls inside itself when the window is shorter than the
   column. Pages sit in the rest of the width in a centred column capped at `AppLayout.contentMedium` (640) or
@@ -181,8 +184,6 @@ an iPad in split view and a tablet in portrait all behave by their width. Use `M
 - **Sheets** (`showAppSheet`): the width is capped at `AppLayout.sheetMaxWidth` (560) and centred, so on a wide
   window a form sheet is a form sheet, not a full-width slab; it stands at 88% of the height there (94% on a
   phone) and takes the whole height on a window shorter than `AppBreakpoints.shortHeight` (a phone on its side).
-- **Munshi's orb** is placed inside the content area (to the right of the rail) and keeps `AppLayout.bottomRoom`
-  below it instead of the bar's clearance.
 - Check a change at phone (390 wide), phone on its side (844 x 390), iPad (834 x 1194 and 1376 x 1032), an Android
   tablet (800 x 1280) and a third of a screen (320 wide), light and dark, with
   `FLUTTER_ROOT=$(dirname $(dirname $(which flutter))) flutter test tool/shots/adaptive_shots_test.dart --update-goldens`.
@@ -195,13 +196,12 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | Component | File | Use for |
 | --- | --- | --- |
 | `LargeTitleScaffold` | `large_title_scaffold.dart` | Tab-root page: large title that hands over to a blurred compact bar |
-| `AppShell` (floating tab bar), `NewEntryButton` | `app_shell.dart` | The three tabs (Overview, Transactions, Accounts) with labels and the Review count on Transactions, and beside them the round New entry button (under the tabs on the side rail). Labels stop growing at 130% text; the tooltip and screen reader label keep the full word. Tap, or press and drag along the bar: the pill follows the finger and the tab changes on release (with release velocity). Bar and button slide away together while scrolling down, return on scroll up. |
-| `ProfileButton`, `ProfileAvatar` | `profile_button.dart` | The avatar at the right of each tab's top bar (`LargeTitleScaffold(showProfile: true)`), opening Profile; the disc alone for the Profile card |
+| `AppShell` (floating tab bar), `NewEntryButton` | `app_shell.dart` | The four tabs (Home, Transactions, Plan, Accounts) with labels and the Review count on Transactions, and beside them the round New entry button (under the tabs on the side rail). Labels stop growing at 130% text; the tooltip and screen reader label keep the full word. Tap, or press and drag along the bar: the pill follows the finger and the tab changes on release (with release velocity). Bar and button slide away together while scrolling down, return on scroll up. |
+| `ProfileButton`, `ProfileAvatar` | `profile_button.dart` | The avatar at the right of each tab's top bar (`LargeTitleScaffold(showProfile: true)`), opening Settings; the disc alone for the Settings card |
 | `GroupedSection`, `ListRow`, `RowIcon` | `widgets.dart` | Settings, pickers and fact lists (grouped list, sentence-case headers, round tinted row tokens) |
 | `TxnRow`, `AppTile`, `CategoryTile`, `TileIcon`, `InitialsAvatar` | `widgets.dart` | Transaction and capture rows, leading tiles |
 | `AmountText`, `moneyStyle`, `displayMoney` | `widgets.dart`, `theme/app_theme.dart`, `motion.dart` (`displayMoney`) | Every money figure |
 | `SegmentedPills`, `AccountPill`, `RoundIconButton` | `widgets.dart` | Filters, pickers, nav-bar actions. On the dark hero card (`HeroSurfaceScope`, set by `HeroCard`) the segmented track sinks to the page tone `bg` with the hero hairline, since `card` is 1.04:1 against the hero surface (`test/contrast_test.dart`) |
-| `AlertsBell` | `alerts_bell.dart` | The Alerts button: a `RoundIconButton` with a badge dot while alerts are unread. `LargeTitleScaffold` and `DetailScaffold` add it as the right-most bar button on every screen; `showAlertsBell: false` opts out (Profile and its pages, Alerts). Never place one by hand. |
 | `SectionHeader`, `DayHeader`, `SectionCard` | `widgets.dart` | Grouping and headings |
 | `InlineMessage`, `StatusPill`, `EmptyState` | `widgets.dart` | Feedback: status, warning, empty |
 | `ErrorState`, `InlineError`, `ErrorReference`, `errorCopy` | `widgets.dart` | A failed load. `ErrorState` (a page region) and `InlineError` (a card, for one part of a page) take the `error` and pick the words by cause: offline "Couldn't load your accounts. Check your connection and try again.", server "Something went wrong on our side. Your data is safe. Try again in a minute." with the reference, not found "This isn't here any more" (an `action` such as Back to cards replaces Retry). The button is always **Retry**. A live region; nothing at all without a session. |
@@ -214,21 +214,21 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `confirmDestructive` | `dialogs.dart` | Irreversible confirmations |
 | `LiquidGlass` | `liquid_glass.dart` | Translucent material |
 | `Pressable`, `Entrance`, `BlurSwitcher`, `Pop`, `Spinning` | `motion.dart` | Touch feedback and entrance/transition motion |
-| `HeroCard` | `premium.dart` | The one bold surface per screen (Overview hero, Accounts net worth, Profile card): follows the theme (raised white card with a hairline and small shadow in light; a lifted step with a top highlight in dark), no glow or grain; its contents read the hero ink through `AppColors.onHeroCard`; `HeroCard.decoration` gives a small drawn piece the same surface |
+| `HeroCard` | `premium.dart` | The one bold surface per screen (Home hero, Accounts net worth, Settings card): follows the theme (raised white card with a hairline and small shadow in light; a lifted step with a top highlight in dark), no glow or grain; its contents read the hero ink through `AppColors.onHeroCard`; `HeroCard.decoration` gives a small drawn piece the same surface |
 | `Slab`, `ProgressRing`, `GlowBar`, `DetailScaffold`, `ConfettiBurst`, `HeroFigure`, `AuroraBackdrop` | `premium.dart` | Money screens (Plan, Accounts, Budgets, Goals): raised surface with a lit rim and optional glow, animated ring and bar with a glow, the pushed-screen header, one-shot confetti, hero figure that counts up, slow colour backdrop. Slab never sits on another slab. |
 | `ProgressButton`, `HeroAmountField`, `LiveRing`, `EasedRing`, `ScrollFade` | `sheet_kit.dart` | Form sheets: save button that shows a spinner then a check, the amount typed as a big figure, a ring that follows a slider 1:1 or eases to a tapped value, a scroll body that fades into the pinned button. |
-| `MunshiOrb`, `MunshiPopover`, `VoiceLight` | `features/munshi/` | Voice assistant: a 52dp ink bead with a lit rim and gold light (`AppSizes.orb`, `AppFixed.orbInk`) that you drag to either edge; a glass popover that grows out of it (figure, one sentence, `GlowBar` rows); a gold light rising from the screen's bottom edge with the voice. Never stack it on another light translucent surface. |
 | `Haptics` | `haptics.dart` | Select (tick), success and tab (click), warn and threshold (heavy click). Played by the vibrator through `HapticsChannel.kt`, because Flutter's view-based haptics are silent on many phones; falls back to them if the native call fails |
 | `BrandMark` | `brand_mark.dart` | Logo mark for splash and onboarding |
 
 Feature-level sheets and cards: `ActivityFilterSheet`
 (`features/activity/filter_sheet.dart`: date presets, custom range, category
 chips), `MonthSheet` (`features/home/month_sheet.dart`: income, spent, net,
-categories, accounts; opened from the Overview hero).
+categories, accounts; opened from Home's hero when there is no plan).
 
-Feature-level cards that are also in the style guide: `OverviewHero`
-(`features/home/overview_hero.dart`: spent this week or month on the hero card, day bars you can scrub, came in,
-a usual day, balance), `AccountCard`
+Feature-level cards that are also in the style guide: `HomeHero`
+(`features/home/home_hero.dart`: Left to spend today with the month's figure and spent this week on the hero card, or
+spent this week with a "Plan your month" link when there is no plan; wording in `HomeHeroText`), the "Needs you" group
+(`features/home/needs_you.dart`: one `GroupedSection` of `ListRow`s, hidden when empty), `AccountCard`
 (`features/home/account_card.dart`), `SpendingCard`
 (`features/home/spending_card.dart`).
 

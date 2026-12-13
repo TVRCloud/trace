@@ -145,10 +145,11 @@ Future<WipeResult> wipePrivateFilesNow({
     await Future<void>.delayed(retryAfter);
     r = await wipePrivateFiles(cache: cache);
   }
-  if (!r.ok)
+  if (!r.ok) {
     debugPrint(
       'Disconnect: ${r.failed} shared file(s) could not be removed from the cache folder.',
     );
+  }
   return r;
 }
 

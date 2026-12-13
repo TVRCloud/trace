@@ -4,6 +4,7 @@ import '../../core/api/models.dart';
 import '../../core/category_style.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
+import '../../theme/app_theme.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 
@@ -22,7 +23,7 @@ String transferPath(String? from, String? to) => '${from ?? 'Account'} to ${to ?
 /// signed amount. Income avatars carry a soft green tint so a list scans
 /// by direction, never by colour alone (the sign and label carry it too).
 class LedgerRow extends StatelessWidget {
-  const LedgerRow({super.key, required this.txn, this.category, this.accountName, this.transferToName, this.onTap, this.highlight});
+  const LedgerRow({super.key, required this.txn, this.category, this.accountName, this.transferToName, this.onTap, this.highlight, this.hidden = false});
   final LedgerTransaction txn;
 
   /// The row's category (null for a transfer, or while categories load).
@@ -37,6 +38,9 @@ class LedgerRow extends StatelessWidget {
   /// Search text to set bold in the title.
   final String? highlight;
 
+  /// Hide balance is on: the amount shows as dots and TalkBack says "amount hidden".
+  final bool hidden;
+
   /// Row text starts at 16 + 44 + 12.
   static const dividerIndent = AppSpace.gutter + 44 + 12;
 
@@ -47,7 +51,15 @@ class LedgerRow extends StatelessWidget {
     final transfer = txn.type == 'transfer';
     final credit = txn.type == 'income';
     final status = ledgerStatus(txn.type);
-    final amount = transfer
+    final amount = hidden
+        ? Semantics(
+            label: transfer
+                ? 'Transfer ${transferPath(accountName, transferToName)}, amount hidden'
+                : '${credit ? 'Credit' : 'Debit'}, amount hidden, $title',
+            excludeSemantics: true,
+            child: Text(hiddenMoney(), style: moneyStyle(context, size: 15, color: transfer ? c.ink : (credit ? c.income : c.expense))),
+          )
+        : transfer
         ? Semantics(
             label: 'Transfer ${transferPath(accountName, transferToName)}, ${spokenPaise(txn.amount)}',
             excludeSemantics: true,

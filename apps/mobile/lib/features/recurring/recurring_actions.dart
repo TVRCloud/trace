@@ -8,9 +8,6 @@ import '../../core/recurring.dart';
 import '../../shared/haptics.dart';
 import '../activity/add_transaction_sheet.dart' show refreshLedger;
 
-/// The words a series goes by: payee, else note, else [fallback] (the category name or "Transfer").
-String seriesTitle(RecurringSeries s, String fallback) => s.label ?? fallback;
-
 /// Adds the next occurrence of [s] now (`POST /api/recurring/{id}/post`), refreshes what a new transaction changes
 /// (accounts, Home, Activity) and the series list, and says what happened in a snackbar. Safe to call with a
 /// context that is about to go away: everything it needs is read before the first await.

@@ -1,6 +1,6 @@
 import { PiggyBank } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { monthEndText } from "@/utils/plan-text";
+import { monthEndText } from "@trace/shared/plan-text";
 
 /**
  * The first week of a month, when last month ended with money left: did it go to savings? Trace records money, it

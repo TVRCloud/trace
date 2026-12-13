@@ -1,5 +1,5 @@
 import { formatMoney } from "@trace/shared/money";
-import { barPercent } from "@/utils/plan-split";
+import { barPercent } from "@trace/shared/plan-split";
 
 const money = (p: number) => formatMoney(p, { whole: true });
 

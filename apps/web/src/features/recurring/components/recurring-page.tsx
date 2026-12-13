@@ -22,7 +22,7 @@ import type { RecurringFormValues } from "../utils/recurring-form";
 import { type RecurringDialogState, RecurringForm, recurringHeading } from "./recurring-form";
 import { RecurringRow } from "./recurring-row";
 
-/** Bills and recurring: what is due now, what is coming up, paused and ended series. Open one to edit it. */
+/** Bills: what is due now, what is coming up, paused and ended series. Open one to edit it. */
 export function RecurringPage() {
   const query = useQuery(recurringQuery);
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
@@ -70,8 +70,8 @@ export function RecurringPage() {
   return (
     <>
       <PageHeader
-        title="Bills and recurring"
-        subtitle="Rent, subscriptions, salary: what repeats."
+        title="Bills"
+        subtitle="And other repeating payments: rent, subscriptions, salary."
         actions={
           <Button onClick={() => gate.ask(() => { setFix(null); setDialog({ mode: "create" }); })}>
             <Plus /> <span className="max-sm:sr-only">Add</span>

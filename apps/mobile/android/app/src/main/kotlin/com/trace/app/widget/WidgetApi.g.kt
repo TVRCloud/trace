@@ -385,159 +385,6 @@ data class WidgetRecentData (
     return "WidgetRecentData(rows=$rows, currencyCode=$currencyCode, currencyExponent=$currencyExponent, updatedAtMillis=$updatedAtMillis, hidden=$hidden)"
   }
 }
-
-/**
- * One of today's expenses on the Spent widget. [amountMinor] is positive.
- *
- * Generated class from Pigeon that represents data sent in messages.
- */
-data class WidgetMonthRow (
-  val title: String,
-  val category: String,
-  val amountMinor: Long
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): WidgetMonthRow {
-      val title = pigeonVar_list[0] as String
-      val category = pigeonVar_list[1] as String
-      val amountMinor = pigeonVar_list[2] as Long
-      return WidgetMonthRow(title, category, amountMinor)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      title,
-      category,
-      amountMinor,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as WidgetMonthRow
-    return WidgetApiPigeonUtils.deepEquals(this.title, other.title) && WidgetApiPigeonUtils.deepEquals(this.category, other.category) && WidgetApiPigeonUtils.deepEquals(this.amountMinor, other.amountMinor)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.title)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.category)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.amountMinor)
-    return result
-  }
-  override fun toString(): String {
-    return "WidgetMonthRow(title=$title, category=$category, amountMinor=$amountMinor)"
-  }
-}
-
-/**
- * What the Spent widget (the `Month*` classes keep their names) draws: today's spending, big, and this month's under
- * it. [spentTodayMinor] is `spendLimit.today.spent` of `GET /home` (what Left today counts: this local day's expenses,
- * recurring payments and the limit's excluded categories left out, transfers never in); null when the server sends no
- * `spendLimit`, then the widget shows the month alone.
- *
- * Generated class from Pigeon that represents data sent in messages.
- */
-data class WidgetMonthData (
-  val spentTodayMinor: Long? = null,
-  val spentMonthMinor: Long,
-  val currencyCode: String,
-  val currencyExponent: Long,
-  val updatedAtMillis: Long,
-  /** The phone's local day the numbers were written on (yyyy-MM-dd): on a later day "spent today" reads as zero. */
-  val dayKey: String,
-  /** The phone's local month the numbers were written in (yyyy-MM): in a later month "spent this month" reads as zero. */
-  val monthKey: String,
-  val hidden: Boolean,
-  /** What Left today holds: null with no daily limit (or while it is paused), so no bar. */
-  val leftTodayMinor: Long? = null,
-  val dailyLimitMinor: Long? = null,
-  val alertAtPercent: Long,
-  /**
-   * Today's expenses (at most 20, from the 20 newest transactions the app asks Home for) and whether they are all of
-   * today's (then biggest first, "Biggest today"; else newest first, "Latest today").
-   */
-  val rows: List<WidgetMonthRow>,
-  val rowsComplete: Boolean,
-  /** The expense of each of the last days of this month up to today, oldest first, at most 7; empty when not asked for. */
-  val week: List<Long>
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): WidgetMonthData {
-      val spentTodayMinor = pigeonVar_list[0] as Long?
-      val spentMonthMinor = pigeonVar_list[1] as Long
-      val currencyCode = pigeonVar_list[2] as String
-      val currencyExponent = pigeonVar_list[3] as Long
-      val updatedAtMillis = pigeonVar_list[4] as Long
-      val dayKey = pigeonVar_list[5] as String
-      val monthKey = pigeonVar_list[6] as String
-      val hidden = pigeonVar_list[7] as Boolean
-      val leftTodayMinor = pigeonVar_list[8] as Long?
-      val dailyLimitMinor = pigeonVar_list[9] as Long?
-      val alertAtPercent = pigeonVar_list[10] as Long
-      val rows = pigeonVar_list[11] as List<WidgetMonthRow>
-      val rowsComplete = pigeonVar_list[12] as Boolean
-      val week = pigeonVar_list[13] as List<Long>
-      return WidgetMonthData(spentTodayMinor, spentMonthMinor, currencyCode, currencyExponent, updatedAtMillis, dayKey, monthKey, hidden, leftTodayMinor, dailyLimitMinor, alertAtPercent, rows, rowsComplete, week)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      spentTodayMinor,
-      spentMonthMinor,
-      currencyCode,
-      currencyExponent,
-      updatedAtMillis,
-      dayKey,
-      monthKey,
-      hidden,
-      leftTodayMinor,
-      dailyLimitMinor,
-      alertAtPercent,
-      rows,
-      rowsComplete,
-      week,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as WidgetMonthData
-    return WidgetApiPigeonUtils.deepEquals(this.spentTodayMinor, other.spentTodayMinor) && WidgetApiPigeonUtils.deepEquals(this.spentMonthMinor, other.spentMonthMinor) && WidgetApiPigeonUtils.deepEquals(this.currencyCode, other.currencyCode) && WidgetApiPigeonUtils.deepEquals(this.currencyExponent, other.currencyExponent) && WidgetApiPigeonUtils.deepEquals(this.updatedAtMillis, other.updatedAtMillis) && WidgetApiPigeonUtils.deepEquals(this.dayKey, other.dayKey) && WidgetApiPigeonUtils.deepEquals(this.monthKey, other.monthKey) && WidgetApiPigeonUtils.deepEquals(this.hidden, other.hidden) && WidgetApiPigeonUtils.deepEquals(this.leftTodayMinor, other.leftTodayMinor) && WidgetApiPigeonUtils.deepEquals(this.dailyLimitMinor, other.dailyLimitMinor) && WidgetApiPigeonUtils.deepEquals(this.alertAtPercent, other.alertAtPercent) && WidgetApiPigeonUtils.deepEquals(this.rows, other.rows) && WidgetApiPigeonUtils.deepEquals(this.rowsComplete, other.rowsComplete) && WidgetApiPigeonUtils.deepEquals(this.week, other.week)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.spentTodayMinor)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.spentMonthMinor)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.currencyCode)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.currencyExponent)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.updatedAtMillis)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.dayKey)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.monthKey)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.hidden)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.leftTodayMinor)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.dailyLimitMinor)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.alertAtPercent)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.rows)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.rowsComplete)
-    result = 31 * result + WidgetApiPigeonUtils.deepHash(this.week)
-    return result
-  }
-  override fun toString(): String {
-    return "WidgetMonthData(spentTodayMinor=$spentTodayMinor, spentMonthMinor=$spentMonthMinor, currencyCode=$currencyCode, currencyExponent=$currencyExponent, updatedAtMillis=$updatedAtMillis, dayKey=$dayKey, monthKey=$monthKey, hidden=$hidden, leftTodayMinor=$leftTodayMinor, dailyLimitMinor=$dailyLimitMinor, alertAtPercent=$alertAtPercent, rows=$rows, rowsComplete=$rowsComplete, week=$week)"
-  }
-}
 private open class WidgetApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -554,16 +401,6 @@ private open class WidgetApiPigeonCodec : StandardMessageCodec() {
       131.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           WidgetRecentData.fromList(it)
-        }
-      }
-      132.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          WidgetMonthRow.fromList(it)
-        }
-      }
-      133.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          WidgetMonthData.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -583,14 +420,6 @@ private open class WidgetApiPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.toList())
       }
-      is WidgetMonthRow -> {
-        stream.write(132)
-        writeValue(stream, value.toList())
-      }
-      is WidgetMonthData -> {
-        stream.write(133)
-        writeValue(stream, value.toList())
-      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -602,13 +431,6 @@ interface WidgetHostApi {
   fun update(data: WidgetData)
   /** Stores the Recent activity rows (encrypted) and redraws that widget. Skipped with no such widget placed. */
   fun updateRecent(data: WidgetRecentData)
-  /** Stores the Spent figures (today and this month) (encrypted) and redraws that widget. Skipped with no such widget placed. */
-  fun updateMonth(data: WidgetMonthData)
-  /**
-   * The biggest Spent layout placed (0 none, 1 to 4). From tier 3 the app also fetches the last days, so the strip is
-   * filled; the background job reads the same value.
-   */
-  fun spentTier(): Long
   /** Changes only the privacy flag (Hide balance) of everything stored and redraws. Does nothing without stored numbers. */
   fun setFlags(hidden: Boolean)
   /** Deletes every widget's numbers (Disconnect): the widgets then say "Not connected". */
@@ -655,39 +477,6 @@ interface WidgetHostApi {
             val wrapped: List<Any?> = try {
               api.updateRecent(dataArg)
               listOf(null)
-            } catch (exception: Throwable) {
-              WidgetApiPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.expense_companion.WidgetHostApi.updateMonth$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val dataArg = args[0] as WidgetMonthData
-            val wrapped: List<Any?> = try {
-              api.updateMonth(dataArg)
-              listOf(null)
-            } catch (exception: Throwable) {
-              WidgetApiPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.expense_companion.WidgetHostApi.spentTier$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              listOf(api.spentTier())
             } catch (exception: Throwable) {
               WidgetApiPigeonUtils.wrapError(exception)
             }

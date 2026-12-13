@@ -3,9 +3,9 @@ import { ChevronRight, Info } from "lucide-react";
 import { formatMoney } from "@trace/shared/money";
 import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
 import { Button } from "@/components/ui/button";
-import { BUCKET_COLORS } from "@/utils/plan-buckets";
-import { splitLabel } from "@/utils/plan-split";
-import { overTargetText, savingsText, wantsPaceText } from "@/utils/plan-text";
+import { BUCKET_COLORS } from "@trace/shared/plan-buckets";
+import { splitLabel } from "@trace/shared/plan-split";
+import { overTargetText, savingsText, wantsPaceText } from "@trace/shared/plan-text";
 import { SplitBarRow } from "./split-bar-row";
 
 type Split = NonNullable<PlanMonth["split"]>;

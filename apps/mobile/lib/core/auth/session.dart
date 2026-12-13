@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/account_reset.dart';
-import '../alerts.dart';
 import '../api/api_error.dart';
 import '../home.dart';
 import '../legal.dart';
@@ -163,7 +162,6 @@ Future<bool> endSession(
   bool tellServer = true,
 }) async {
   final native = container.read(captureNativeProvider);
-  final alerts = container.read(alertsProvider.notifier);
   final homeCache = container.read(homeCacheProvider);
   final api = container.read(authApiProvider);
   final pending = container.read(pendingWritesProvider.notifier);
@@ -186,7 +184,6 @@ Future<bool> endSession(
     await native.toggleChannel(CaptureChannel.sms, false);
     await native.toggleChannel(CaptureChannel.notification, false);
     await native.clearCredentials();
-    await alerts.turnOff();
   } on Object {
     container.read(disconnectingProvider.notifier).set(false);
     container.read(sessionProvider.notifier).set(true);
@@ -237,12 +234,13 @@ Future<void> validateStoredSession(ProviderContainer container) async {
       setTelemetryUser(user.id);
     }
   } on ApiException catch (e) {
-    if (e.isUnauthorized)
+    if (e.isUnauthorized) {
       await endSession(
         container,
         notice: sessionEndedNotice,
         tellServer: false,
       );
+    }
   } on Object {
     // Offline, slow, or anything else: keep the session.
   }

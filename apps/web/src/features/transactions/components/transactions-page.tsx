@@ -28,6 +28,7 @@ import { transactionsQuery } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
 import { useDebounced } from "../hooks/use-debounced";
 import { ListEnd } from "./list-end";
+import { ReviewBanner } from "./review-banner";
 import { TransactionDetail } from "./transaction-detail";
 import { TransactionList } from "./transaction-list";
 
@@ -90,6 +91,14 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
     void navigate({ search: (prev) => ({ ...prev, open: id }), replace: true, resetScroll: false });
   };
 
+  // After a delete the detail closes and the deleted row goes: focus the list, not the page body. Late, so it wins
+  // over the dialog's own focus return on a narrow window.
+  const listRef = useRef<HTMLDivElement>(null);
+  const deleted = () => {
+    open(undefined);
+    window.setTimeout(() => listRef.current?.focus(), 80);
+  };
+
   // Load the next page when the end of the list comes into view.
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -128,6 +137,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
               onBack={() => gate.ask(() => setEditingId(null))}
               onSaved={() => setEditingId(null)}
               onClose={() => open(undefined)}
+              onDeleted={deleted}
               onDirtyChange={gate.setUnsaved}
             />
           ) : null
@@ -139,6 +149,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
         emptyBody="Open one from the list to see where it came from and change anything."
       >
       <div className="flex max-w-4xl flex-col gap-4 xl:max-w-none">
+        <ReviewBanner />
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-ink3" aria-hidden="true" />
           <Input type="search" aria-label="Search transactions" placeholder="Search transactions" value={search} onChange={(e) => setSearch(e.target.value)} className="bg-card pl-11" />
@@ -190,7 +201,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
                 <EmptyState icon={ReceiptText} title={EMPTY[type] ?? EMPTY[""]!} body="Add what you spend and receive, and it shows here by day." action={<Button onClick={() => openNewEntry()}>New entry</Button>} />
               )
             ) : (
-              <div className={cn("transition-opacity", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData || undefined}>
+              <div ref={listRef} tabIndex={-1} role="region" aria-label="Transactions list" className={cn("outline-none transition-opacity", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData || undefined}>
                 <TransactionList items={items} categories={categoryMap} accounts={accountMap} selectedId={fix ? undefined : openId} sendingIds={pending.pendingIds} onOpen={(t) => gate.ask(() => open(t.id))} />
                 <div ref={end} className="py-4 text-center text-footnote text-ink2">
                   <ListEnd loading={list.isFetchingNextPage} more={list.hasNextPage} failed={list.isFetchNextPageError} retry={() => void list.fetchNextPage()} />

@@ -4,11 +4,10 @@ Purpose: source of truth for the typed Dart-Kotlin bridge.
 ## Files
 - capture_api.dart: `CaptureHostApi` (credentials, channels, status, outbox log, bank apps, allowlist, generic-sender switch, Home cache encrypt and decrypt, sync) and `CaptureEventsApi` (`onOutboxChanged`).
 - update_api.dart: `UpdateHostApi` (install permission, update file, install, cleanup, install error).
-- widget_api.dart: `WidgetHostApi` (`update`, `updateRecent`, `updateMonth`, `setFlags`, `clear`, `takeLaunchAction`, `spentTier`) and the `WidgetData`, `WidgetRecentData` (with `WidgetRecentRow`) and `WidgetMonthData` (the Spent widget: `spentTodayMinor`, `spentMonthMinor`, `dayKey`, `monthKey`, `leftTodayMinor`, `dailyLimitMinor`, `alertAtPercent`, `rows` of `WidgetMonthRow`, `rowsComplete`, `week`) messages (amounts in minor units plus the currency code and its exponent, the privacy flag) for the home screen widgets.
-- alerts_api.dart: `AlertsHostApi` (`isEnabled`, async `setEnabled`, `takeLaunchAction`) for phone notifications of alerts.
+- widget_api.dart: `WidgetHostApi` (`update`, `updateRecent`, `setFlags`, `clear`, `takeLaunchAction`) and the `WidgetData` and `WidgetRecentData` (with `WidgetRecentRow`) messages (amounts in minor units plus the currency code and its exponent, the privacy flag) for the home screen widgets.
 
 ## Talks to
-- Generates `lib/core/native/capture_api.g.dart`, `lib/core/native/update_api.g.dart`, `lib/core/native/widget_api.g.dart`, `lib/core/native/alerts_api.g.dart`, and `CaptureApi.g.kt` / `UpdateApi.g.kt` / `WidgetApi.g.kt` / `AlertsApi.g.kt` under `android/app/src/main/kotlin/com/trace/app/{capture,update,widget,alerts}/`.
+- Generates `lib/core/native/capture_api.g.dart`, `lib/core/native/update_api.g.dart`, `lib/core/native/widget_api.g.dart`, and `CaptureApi.g.kt` / `UpdateApi.g.kt` / `WidgetApi.g.kt` under `android/app/src/main/kotlin/com/trace/app/{capture,update,widget}/`.
 
 ## Rules and gotchas
 - `capture_api.dart` also writes `ios/Runner/CaptureApi.g.swift` (`swiftOut`); the iOS host is `ios/Runner/CaptureHostApiImpl.swift`. The other three Pigeon files have no Swift output yet.
@@ -22,4 +21,4 @@ Purpose: source of truth for the typed Dart-Kotlin bridge.
 
 ## Last changed
 Ticket 173 (Swift output for the capture API);
-Ticket 166 (Spent widget grows: `WidgetMonthRow`, more `WidgetMonthData` fields, `spentTier`); Ticket 146 (alerts API); Ticket 148 (Recent activity and This month messages); Ticket 152 (`WidgetMonthData` is now Spent: today and month, no budget totals); PR #138 (widget API added, ticket 67); PR #72 (cache cipher and generic-sender methods); PR #17 (update API added).
+Wave 2.2 (the Spent and alerts messages and APIs removed); Ticket 148 (Recent activity message); PR #138 (widget API added, ticket 67); PR #72 (cache cipher and generic-sender methods); PR #17 (update API added).

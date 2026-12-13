@@ -10,7 +10,6 @@ import '../offline/write_recorder.dart';
 import '../offload.dart';
 import '../version.dart';
 import '../update_models.dart';
-import 'models.dart';
 import 'review_models.dart';
 
 /// Where the per-request credentials come from: the native side in the app,
@@ -264,64 +263,6 @@ class ReviewApi {
       return jsonDecode(raw);
     } on FormatException {
       return null;
-    }
-  }
-
-  /// GET /api/integrations/changes: which resources changed since [since]
-  /// (epoch ms). No [since] answers an empty list plus the server clock.
-  Future<({int now, List<String> changed})> changes({int? since}) async {
-    final path = since == null ? '/api/integrations/changes' : '/api/integrations/changes?since=$since';
-    final m = _map(await _send('GET', path));
-    final now = m['now'];
-    final changed = m['changed'];
-    if (now is! num) throw const ApiException(code: 'BAD_RESPONSE', message: '');
-    return (
-      now: now.toInt(),
-      changed: [
-        if (changed is List)
-          for (final c in changed) c.toString(),
-      ],
-    );
-  }
-
-  /// GET /api/integrations/events as decoded text chunks (Server-Sent
-  /// Events). Ends when the server closes the stream; cancelling the
-  /// subscription closes the connection. Failures are [ApiException]s.
-  Stream<String> eventStream() async* {
-    final h = await _auth.header();
-    if (h == null) throw const ApiException(code: 'NOT_CONNECTED', message: '');
-    final cancel = CancelToken();
-    try {
-      final Response<ResponseBody> res;
-      try {
-        res = await _dio.request<ResponseBody>(
-          '${h.baseUrl}/api/integrations/events',
-          cancelToken: cancel,
-          options: Options(
-            method: 'GET',
-            responseType: ResponseType.stream,
-            receiveTimeout: Duration.zero, // long-lived: no idle cut-off here
-            headers: {...traceHeaders(h.authorization), 'Accept': 'text/event-stream', 'Cache-Control': 'no-cache'},
-          ),
-        );
-      } on DioException catch (e) {
-        throw ApiException.fromDio(e);
-      }
-      final body = res.data;
-      if (body == null) throw const ApiException(code: 'BAD_RESPONSE', message: '');
-      final status = res.statusCode;
-      if (status != 200) {
-        final raw = await utf8.decodeStream(body.stream);
-        unwrapEnvelope(_decode(raw), status, requestId: requestIdOf(res.headers)); // throws the mapped error
-        throw ApiException(code: 'BAD_RESPONSE', message: '', status: status, requestId: requestIdOf(res.headers));
-      }
-      try {
-        yield* utf8.decoder.bind(body.stream);
-      } on DioException catch (e) {
-        throw ApiException.fromDio(e);
-      }
-    } finally {
-      if (!cancel.isCancelled) cancel.cancel();
     }
   }
 

@@ -104,84 +104,6 @@ class WidgetSectionPresentersTest {
         assertEquals("30 Oct", WidgetDays.label("2026-10-30", today)) // a future day is a date, not a weekday
     }
 
-    // ---- Spent
-
-    private fun month(
-        todayMinor: Long? = 64_000, spent: Long = 4_567_800,
-        hidden: Boolean = false, unknown: Boolean = false, day: String = "2026-10-25", key: String = "2026-10", updated: Long = now,
-    ) = MonthSnapshot(todayMinor, spent, "INR", 2, updated, day, key, hidden, unknown)
-
-    private fun mv(s: MonthSnapshot, at: Long = now, day: LocalDate = today) = MonthPresenter.present(SectionState.Data(s), at, day)
-
-    @Test fun spentStates() {
-        val none = MonthPresenter.present(SectionState.NoData, now, today)
-        assertEquals(WidgetMode.NO_DATA, none.mode)
-        assertEquals("Not set up", none.figure)
-        val gone = MonthPresenter.present(SectionState.Disconnected, now, today)
-        assertEquals(WidgetMode.DISCONNECTED, gone.mode)
-        assertEquals("Not connected", gone.figure)
-    }
-
-    @Test fun spentTodayIsTheFigureAndTheMonthIsUnderIt() {
-        val v = mv(month())
-        assertEquals(WidgetMode.READY, v.mode)
-        assertEquals("Spent today", v.caption)
-        assertEquals("₹640.00", v.figure)
-        assertEquals("₹45,678.00 this month", v.note)
-        assertEquals("Spent today, ₹640.00, ₹45,678.00 this month", v.description)
-        assertEquals("₹0.00", mv(month(todayMinor = 0)).figure) // a day with nothing spent is a figure, not a blank
-    }
-
-    @Test fun spentWithoutATodayFigureShowsTheMonthAlone() {
-        val v = mv(month(todayMinor = null))
-        assertEquals("Spent this month", v.caption)
-        assertEquals("₹45,678.00", v.figure)
-        assertEquals("", v.note)
-        assertEquals(WidgetMode.READY, v.mode)
-    }
-
-    @Test fun spentPrivacyOrder() {
-        val v = mv(month(hidden = true))
-        assertEquals(WidgetMode.MASKED, v.mode)
-        assertEquals(WidgetPrivacy.MASK, v.figure)
-        assertEquals("Hidden by Hide balance", v.note)
-        assertEquals("Spent today, hidden by Hide balance. Open the app to view.", v.description)
-        assertFalse(v.description.contains("640"))
-        assertFalse(v.description.contains("45,678"))
-        // never told: its own words, not the privacy wording
-        val u = mv(month(hidden = true, unknown = true))
-        assertEquals(WidgetMode.SETUP, u.mode)
-        assertEquals("Open the app once to set up", u.note)
-        // Hide balance off shows the amounts (the app lock is not a snapshot field at all)
-        assertEquals(WidgetMode.READY, mv(month()).mode)
-        // masked beats stale, a new day and a wrong month: no amount, whatever else is true
-        assertEquals(WidgetMode.MASKED, mv(month(hidden = true, day = "2026-09-01", key = "2026-09", updated = now - 9L * 24 * 3600 * 1000)).mode)
-    }
-
-    @Test fun spentStaleIsNotDrawn() {
-        val day = 24L * 60 * 60 * 1000
-        val stale = mv(month(updated = now - day - 1))
-        assertEquals(WidgetMode.REFRESH, stale.mode)
-        assertEquals("—", stale.figure)
-        assertEquals("Open the app to refresh", stale.note)
-        assertEquals(WidgetMode.REFRESH, mv(month(updated = now + day + 1)).mode) // clock set back
-        assertEquals(WidgetMode.READY, mv(month(updated = now - day)).mode)
-    }
-
-    @Test fun aNewDayResetsTodayToZeroAndAMonthKeepsItsOwnReset() {
-        // Written yesterday (still under a day old): today reads zero, not yesterday's figure; the month stays.
-        val nextDay = mv(month(day = "2026-10-24"))
-        assertEquals("₹0.00", nextDay.figure)
-        assertEquals("₹45,678.00 this month", nextDay.note)
-        assertFalse(nextDay.description.contains("640"))
-        // A new month as well: both read zero.
-        val nextMonth = mv(month(day = "2026-10-31", key = "2026-10"), day = LocalDate.of(2026, 11, 1))
-        assertEquals("₹0.00", nextMonth.figure)
-        assertEquals("₹0.00 this month", nextMonth.note)
-        // Month alone (no today figure) in a new month reads zero too.
-        assertEquals("₹0.00", mv(month(todayMinor = null, key = "2026-09"), day = LocalDate.of(2026, 10, 25)).figure)
-    }
-
     // ---- Quick add and sizing
 
     @Test fun quickAddNeverShowsNumbersAndAsksToConnectAfterDisconnect() {
@@ -195,8 +117,6 @@ class WidgetSectionPresentersTest {
         assertFalse(WidgetSizing.quickAddShowsLabels(319, 100))
         assertFalse(WidgetSizing.quickAddShowsLabels(400, 79)) // wide but one slim row: round icons
         assertTrue(WidgetSizing.quickAddShowsLabels(320, 80))
-        assertFalse(WidgetSizing.spentShowsMonth(79))
-        assertTrue(WidgetSizing.spentShowsMonth(80))
         assertFalse(WidgetSizing.recentIsRoomy(199))
         assertTrue(WidgetSizing.recentIsRoomy(200))
     }

@@ -5,11 +5,12 @@ import type { WeeklyReview } from "@trace/shared/weekly-review";
 import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Button } from "@/components/ui/button";
-import { weeklySplitText } from "@/utils/plan-text";
+import { weeklySplitText } from "@trace/shared/plan-text";
 import { changeText } from "../utils/review-text";
 import { BiggestPayments } from "./biggest-payments";
 import { BudgetsNearLimit } from "./budgets-near-limit";
 import { TopCategories } from "./top-categories";
+import { WeeklyLimitCard } from "./weekly-limit-card";
 
 /** One week's numbers: the total, the needs and wants line (with the split on), days over the daily limit, top categories, biggest payments and budgets near their limit. */
 export function WeeklyReviewBody({ data, categories, today }: { data: WeeklyReview; categories: Map<string, Category>; today: string }) {
@@ -39,6 +40,7 @@ export function WeeklyReviewBody({ data, categories, today }: { data: WeeklyRevi
           <span className="tabular text-income">+{formatMoney(data.income, { whole: true })}</span>
         </p>
       </section>
+      <WeeklyLimitCard spent={data.spent} current={data.running} />
       {data.split ? (
         <section className="rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="week-split">
           <h2 id="week-split" className="text-headline">

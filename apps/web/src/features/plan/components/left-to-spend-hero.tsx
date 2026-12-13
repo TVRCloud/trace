@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
 import { HeroSurface } from "@/components/brand/hero-surface";
-import { basisText, confidenceLine, leftCaption, leftFigure, nextMonthText, perDayText } from "@/utils/plan-text";
+import { basisText, confidenceLine, leftCaption, leftFigure, nextMonthText, perDayText } from "@trace/shared/plan-text";
 
 /**
  * Plan's one bold thing (ADR 0036): Left to spend for the month, set large; the per-day line while the month runs;

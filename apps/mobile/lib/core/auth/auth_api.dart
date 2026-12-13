@@ -101,8 +101,9 @@ class AuthApi {
       final pair = line.split(';').first.trim();
       final name = pair.split('=').first;
       if (name.endsWith('better-auth.session_token') &&
-          pair.length > name.length + 1)
+          pair.length > name.length + 1) {
         return pair;
+      }
     }
     return null;
   }
@@ -144,8 +145,9 @@ class AuthApi {
     _throwIfFailed(res);
     final cookie = sessionCookie(res.headers);
     final user = _json(res.data)['user'];
-    if (cookie == null || user is! Map)
+    if (cookie == null || user is! Map) {
       throw const ApiException(code: 'BAD_RESPONSE', message: '');
+    }
     return (
       user: SignedInUser.fromJson(Map<String, dynamic>.from(user)),
       cookie: cookie,

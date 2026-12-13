@@ -1,6 +1,6 @@
 import type { Bucket } from "@trace/shared/money-plan-schemas";
 import { cn } from "@/lib/utils";
-import { BUCKETS, BUCKET_COLORS, BUCKET_LABELS } from "@/utils/plan-buckets";
+import { BUCKETS, BUCKET_COLORS, BUCKET_LABELS } from "@trace/shared/plan-buckets";
 
 const OPTIONS: { value: Bucket | null; label: string; color: string }[] = [
   ...BUCKETS.map((b) => ({ value: b, label: BUCKET_LABELS[b], color: BUCKET_COLORS[b] })),

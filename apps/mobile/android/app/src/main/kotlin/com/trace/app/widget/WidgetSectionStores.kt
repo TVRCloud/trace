@@ -13,22 +13,14 @@ object WidgetSections {
         RecentSnapshot::encode, RecentSnapshot::decode, RecentSnapshot::withFlags,
     )
 
-    fun monthStore(context: Context) = SectionStore(
-        PrefsBlobStore(context, "widget_month"),
-        KeystoreTextCipher("widget_month_key"),
-        MonthSnapshot::encode, MonthSnapshot::decode, MonthSnapshot::withFlags,
-    )
-
     fun marker(context: Context) = ConnectionMarker(PrefsBlobStore(context, "widget_connection"))
 
     fun hasRecent(context: Context) = ids(context, RecentWidgetProvider::class.java).isNotEmpty()
-    fun hasMonth(context: Context) = ids(context, MonthWidgetProvider::class.java).isNotEmpty()
 
     /** Redraws every placed widget of the newer kinds from what is stored. */
     fun refreshAll(context: Context) {
         QuickAddWidgetProvider.refresh(context)
         RecentWidgetProvider.refresh(context)
-        MonthWidgetProvider.refresh(context)
     }
 
     internal fun ids(context: Context, cls: Class<*>): IntArray {

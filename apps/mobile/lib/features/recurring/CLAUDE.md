@@ -1,5 +1,5 @@
 # Recurring (Bills and recurring)
-Purpose: a pushed page (`/plan/recurring`, from the Plan tile and Overview's "Due this week" See all): every bill, subscription, salary or transfer that repeats (issue #41, ADR 0029). Groups Due now (Add and Skip), Coming up, Paused, Ended; a + in the top bar adds one; opening a row edits it.
+Purpose: a pushed page (`/plan/recurring`, titled Bills; from the Plan tile and Home's "Due this week" See all): every bill, subscription, salary or transfer that repeats (issue #41, ADR 0029). Groups Due now (Add and Skip), Coming up, Paused, Ended; a + in the top bar adds one; opening a row edits it.
 
 ## Files
 - recurring_screen.dart: `RecurringScreen` (`DetailScaffold`): the four groups as `GroupedSection`s of `RecurringRow`, skeleton while loading, an empty card with "Add one", an error with Try again. Pull to refresh reloads. Hide balance masks amounts.

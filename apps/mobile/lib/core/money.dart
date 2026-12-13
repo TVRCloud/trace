@@ -29,32 +29,6 @@ String speakBaseSign(String text) => text.replaceAll(
   _baseCode == 'INR' ? 'rupees ' : '$_baseCode ',
 );
 
-/// The base currency in words for spoken text: "rupees", or the code ("USD") on another base.
-String baseCurrencyWord() => _baseCode == 'INR' ? 'rupees' : _baseCode;
-
-/// Digit grouping for a whole number in the base currency's style: lakhs (1,00,000) for rupees, thousands
-/// (100,000) otherwise.
-String groupWhole(num n) =>
-    NumberFormat.decimalPattern(_baseCode == 'INR' ? 'en_IN' : 'en_US')
-        .format(n);
-
-/// Grouping for an amount being typed: "125050.5" shows as "1,25,050.5" in rupees and "125,050.5" in another
-/// currency. The decimals and a trailing dot stay as typed.
-String groupTypedAmount(String typed) {
-  final dot = typed.indexOf('.');
-  final whole = dot < 0 ? typed : typed.substring(0, dot);
-  final rest = dot < 0 ? '' : typed.substring(dot);
-  if (whole.length <= 3) return '$whole$rest';
-  final head = whole.substring(0, whole.length - 3);
-  final tail = whole.substring(whole.length - 3);
-  final size = _baseCode == 'INR' ? 2 : 3;
-  final parts = <String>[];
-  for (var i = head.length; i > 0; i -= size) {
-    parts.insert(0, head.substring(i - size < 0 ? 0 : i - size, i));
-  }
-  return '${parts.join(',')},$tail$rest';
-}
-
 /// 125050 -> "₹1,250.50"; -25000 -> "−₹250.00" (a true minus, U+2212, and no space: the web's `formatMoney`
 /// gives the same string, checked by `test/money_golden_test.dart`). On another base currency the same figure reads
 /// in that currency ("$1,250.50").
@@ -111,8 +85,9 @@ String amountSemantics({
   String? counterparty,
 }) {
   final parts = [isCredit ? 'Credit' : 'Debit', spokenPaise(paise)];
-  if (counterparty != null && counterparty.trim().isNotEmpty)
+  if (counterparty != null && counterparty.trim().isNotEmpty) {
     parts.add(counterparty.trim());
+  }
   return parts.join(', ');
 }
 
@@ -151,10 +126,6 @@ String formatRupees(int paise) {
 /// A limit or a spend figure as people say it: whole rupees when there are no paise ("₹1,000"), otherwise with
 /// them ("₹1,250.50"). Negative figures get the true minus of [formatPaise].
 String formatLimit(int paise) => paise % 100 == 0 ? formatRupees(paise) : formatPaise(paise);
-
-/// The ".50" part of [formatPaise], for a smaller trailing fragment.
-String paiseFraction(int paise) =>
-    '.${(paise.abs() % 100).toString().padLeft(2, '0')}';
 
 // ---- Other currencies ------------------------------------------------------
 // Rupees stay in paise above. A foreign amount is integer minor units of its
@@ -243,15 +214,6 @@ String formatMinor(int minor, String code, {int? exponent}) {
   return '${minor < 0 ? minusSign : ''}${currencySymbol(upper)}$body';
 }
 
-/// Signed with a leading + or − (U+2212), like [formatSignedPaise].
-String formatSignedMinor(
-  int minor,
-  String code, {
-  required bool isCredit,
-  int? exponent,
-}) =>
-    '${isCredit ? '+' : '−'}${formatMinor(minor.abs(), code, exponent: exponent)}';
-
 /// "25 dollars"-style words are not worth a table: TalkBack reads the figure
 /// and the code ("1,250.50 USD"), which is exact and unambiguous.
 String spokenMinor(int minor, String code, {int? exponent}) {
@@ -290,16 +252,6 @@ int? parseToMinor(String input, int exponent, {bool capped = true}) {
   return minor > 0 ? minor : null;
 }
 
-/// 2505 cents -> "25.05" for an edit field; 1500 yen -> "1500".
-String minorToInput(int minor, int exponent) {
-  if (exponent == 0) return '$minor';
-  final unit = _pow10(exponent);
-  final rest = minor % unit;
-  return rest == 0
-      ? '${minor ~/ unit}'
-      : '${minor ~/ unit}.${rest.toString().padLeft(exponent, '0')}';
-}
-
 /// What an [originalMinor] amount comes to in base paise at [rate] (base
 /// units per one unit of the foreign currency), half up. For the live preview
 /// while typing only: the server converts again when the row is saved and its
@@ -309,8 +261,9 @@ int? convertToPaise({
   required int exponent,
   required num? rate,
 }) {
-  if (rate == null || !rate.isFinite || rate <= 0 || originalMinor <= 0)
+  if (rate == null || !rate.isFinite || rate <= 0 || originalMinor <= 0) {
     return null;
+  }
   final paise = originalMinor / _pow10(exponent) * rate * 100;
   if (!paise.isFinite || paise > 1e13) return null;
   final rounded = paise.round();

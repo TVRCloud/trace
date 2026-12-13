@@ -537,7 +537,7 @@ void main() {
         usePhone(t, logical: Size(400, scale > 1 ? 4000 : 2400));
         await t.pumpWidget(harness(screen: const SettingsScreen(), brightness: b, textScale: scale));
         await t.pumpAndSettle();
-        expect(find.text('Preferences'), findsOneWidget);
+        expect(find.text('Plan & money'), findsOneWidget);
       });
     }
   });

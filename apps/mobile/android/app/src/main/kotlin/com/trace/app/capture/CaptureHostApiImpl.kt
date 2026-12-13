@@ -14,8 +14,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.util.Base64
 import android.service.notification.NotificationListenerService
-import com.trace.app.alerts.AlertsScheduler
-import com.trace.app.widget.WidgetRefreshScheduler
+import com.trace.app.widget.WidgetAccount
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -62,25 +61,18 @@ class CaptureHostApiImpl(
         // hand them to a different one.
         graph.creds.get()?.let {
             if (!ServerUrl.sameServer(it.baseUrl, url)) graph.repo.clearAll()
-            // Alerts belong to an account: any new key (or server) restarts the phone notifications from now.
-            if (it.baseUrl != url || it.apiKey != key) AlertsScheduler.resetForNewCredentials(context, key)
         }
         graph.creds.set(url, key)
         graph.settings.reconnectNeeded = false
-        // Widgets too, after the key is saved and the reconnect flag is down (the job reads both): numbers of another
-        // account must not outlive the switch, and the widgets fill without the app.
-        WidgetRefreshScheduler.onCredentialsSet(context, key)
+        // Widgets too, after the key is saved: numbers of another account must not outlive the switch.
+        WidgetAccount.onCredentialsSet(context, key)
         graph.repo.resetRetryTimers()
         UploadScheduler.kick(context)
     }
 
     override suspend fun clearCredentials() = withContext(Dispatchers.IO) {
-        // No key, no alert check (first, so a failure below cannot leave it running).
-        AlertsScheduler.disable(context)
-        WidgetRefreshScheduler.cancel(context)
         graph.creds.clear()
-        // After the key is gone: a refresh still in flight then fails its key check instead of writing figures back.
-        WidgetRefreshScheduler.onDisconnect(context)
+        WidgetAccount.onDisconnect(context)
         graph.repo.clearAll()
         graph.settings.reconnectNeeded = false
         // Saves waiting for the connection belong to the session that ends (Dart wipes them too).

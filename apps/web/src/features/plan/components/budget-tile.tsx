@@ -3,7 +3,13 @@ import type { Category } from "@trace/shared/categories";
 import { formatMoney } from "@trace/shared/money";
 import { CategoryToken } from "@/components/brand/category-token";
 import { cn } from "@/lib/utils";
-import { LEVEL_COLOR } from "./budget-ring";
+
+const LEVEL_COLOR: Record<ReturnType<typeof budgetLevel>, string> = {
+  ok: "var(--t-row-green)",
+  near: "var(--t-row-amber)",
+  over: "var(--t-row-red)",
+  paused: "var(--t-row-graphite)",
+};
 
 const STATUS: Record<ReturnType<typeof budgetLevel>, string> = { ok: "On track", near: "Close to the limit", over: "Over", paused: "Paused" };
 

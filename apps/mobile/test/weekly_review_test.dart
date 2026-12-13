@@ -2,13 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trace_money/core/api/models.dart' show Settings;
+import 'package:trace_money/core/currencies.dart';
 import 'package:trace_money/shared/widgets.dart' show RoundIconButton;
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/overview_api.dart';
 import 'package:trace_money/core/api/weekly_review_api.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/core/weekly_review.dart';
-import 'package:trace_money/features/home/spend_limit_card.dart';
 import 'package:trace_money/features/weekly_review/weekly_review_screen.dart';
 
 import 'helpers/fake_native.dart';
@@ -62,6 +63,13 @@ Map<String, dynamic> weeklyJson({
 class _Hidden extends BalanceHidden {
   @override
   bool build() => true;
+}
+
+class _Settings extends SettingsController {
+  _Settings(this.initial);
+  final Settings initial;
+  @override
+  Future<Settings?> build() async => initial;
 }
 
 void main() {
@@ -298,50 +306,19 @@ void main() {
     });
   });
 
-  group('spend limit card', () {
-    Future<void> pumpCard(
-      WidgetTester tester,
-      OverviewLimits l, {
-      bool hidden = false,
-      double scale = 1,
-    }) async {
-      usePhone(tester);
+  group('weekly limit', () {
+    testWidgets('the Weekly recap holds the weekly limit row', (tester) async {
+      usePhone(tester, logical: const Size(400, 3000));
       await tester.pumpWidget(
         harness(
-          screen: Scaffold(
-            body: SpendLimitCard(limits: l, hidden: hidden),
-          ),
-          brightness: Brightness.dark,
-          textScale: scale,
+          screen: const WeeklyReviewScreen(),
+          brightness: Brightness.light,
           native: FakeNative(),
+          extra: [settingsProvider.overrideWith(() => _Settings(const Settings()))],
         ),
       );
       await tester.pumpAndSettle();
-    }
-
-    testWidgets('left and over, hidden, 200% text', (tester) async {
-      const l = OverviewLimits(
-        daily: SpendLimit(limit: 100000, spent: 130000, left: -30000),
-        weekly: SpendLimit(limit: 500000, spent: 100000, left: 400000),
-      );
-      await pumpCard(tester, l);
-      expect(find.text('₹300 over'), findsOneWidget);
-      expect(find.text('₹4,000 left'), findsOneWidget);
-      await pumpCard(tester, l, hidden: true);
-      expect(find.textContaining('300'), findsNothing);
-      await pumpCard(tester, l, scale: 2);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a single limit shows one row', (tester) async {
-      await pumpCard(
-        tester,
-        const OverviewLimits(
-          weekly: SpendLimit(limit: 500000, spent: 0, left: 500000),
-        ),
-      );
-      expect(find.text('Today'), findsNothing);
-      expect(find.text('This week'), findsOneWidget);
+      expect(find.byKey(const Key('weeklyLimit')), findsOneWidget);
     });
   });
 }

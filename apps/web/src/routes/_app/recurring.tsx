@@ -4,7 +4,7 @@ import { categoriesQuery } from "@/lib/categories";
 import { recurringQuery } from "@/lib/recurring";
 
 export const Route = createFileRoute("/_app/recurring")({
-  head: () => ({ meta: [{ title: "Bills and recurring · Trace" }] }),
+  head: () => ({ meta: [{ title: "Bills · Trace" }] }),
   loader: ({ context }) => {
     void context.queryClient.prefetchQuery(recurringQuery);
     void context.queryClient.prefetchQuery(categoriesQuery);

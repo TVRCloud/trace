@@ -60,7 +60,7 @@ class _Auth implements AuthSource {
       (baseUrl: 'https://x.test', authorization: 'session=k');
 }
 
-Future<(HomeData, _Trace)> fetchHome({
+Future<(HomeData, _Trace)> _fetchHome({
   _Trace? trace,
   int latest = homeLatestCount,
 }) async {
@@ -78,7 +78,7 @@ Future<(HomeData, _Trace)> fetchHome({
 
 void main() {
   test('Home is one overview, the accounts and the categories', () async {
-    final (home, trace) = await fetchHome(latest: 3);
+    final (home, trace) = await _fetchHome(latest: 3);
     expect(trace.paths.toSet(), {
       'https://x.test/api/overview',
       'https://x.test/api/accounts',
@@ -98,7 +98,7 @@ void main() {
   test(
     'a widget that wants more rows makes Home read the transaction list too',
     () async {
-      final (home, trace) = await fetchHome();
+      final (home, trace) = await _fetchHome();
       expect(trace.paths, contains('https://x.test/api/transactions?limit=8'));
       expect(home.latest, hasLength(8));
       expect(home.asked, 8);
@@ -108,7 +108,7 @@ void main() {
   test(
     'archived accounts are not on Home and the balance adds the live ones',
     () async {
-      final (home, _) = await fetchHome(
+      final (home, _) = await _fetchHome(
         trace: _Trace(
           accounts: [
             ...(accountsApiJson()['accounts'] as List)
@@ -129,7 +129,7 @@ void main() {
   );
 
   test('spending is named by category, biggest first, and an unknown id reads Other', () async {
-    final (home, _) = await fetchHome(latest: 3);
+    final (home, _) = await _fetchHome(latest: 3);
     expect(home.byCategory.map((e) => (e.category, e.total)), [
       ('Rent', 1500000),
       ('Food', 845050),
@@ -144,7 +144,7 @@ void main() {
   test(
     'a fresher review count replaces the old one and keeps the rest',
     () async {
-      final (home, _) = await fetchHome(latest: 3);
+      final (home, _) = await _fetchHome(latest: 3);
       final next = home.withReviewCount(1);
       expect(next.toReview, 1);
       expect(next.summary.stats.expense, home.summary.stats.expense);

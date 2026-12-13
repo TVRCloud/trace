@@ -90,64 +90,6 @@ class WidgetRecentData {
   bool hidden;
 }
 
-/// One of today's expenses on the Spent widget. [amountMinor] is positive.
-class WidgetMonthRow {
-  WidgetMonthRow({required this.title, required this.category, required this.amountMinor});
-
-  String title;
-  String category;
-  int amountMinor;
-}
-
-/// What the Spent widget (the `Month*` classes keep their names) draws: today's spending, big, and this month's under
-/// it. [spentTodayMinor] is `spendLimit.today.spent` of `GET /home` (what Left today counts: this local day's expenses,
-/// recurring payments and the limit's excluded categories left out, transfers never in); null when the server sends no
-/// `spendLimit`, then the widget shows the month alone.
-class WidgetMonthData {
-  WidgetMonthData({
-    this.spentTodayMinor,
-    required this.spentMonthMinor,
-    required this.currencyCode,
-    required this.currencyExponent,
-    required this.updatedAtMillis,
-    required this.dayKey,
-    required this.monthKey,
-    required this.hidden,
-    this.leftTodayMinor,
-    this.dailyLimitMinor,
-    required this.alertAtPercent,
-    required this.rows,
-    required this.rowsComplete,
-    required this.week,
-  });
-
-  int? spentTodayMinor;
-  int spentMonthMinor;
-  String currencyCode;
-  int currencyExponent;
-  int updatedAtMillis;
-
-  /// The phone's local day the numbers were written on (yyyy-MM-dd): on a later day "spent today" reads as zero.
-  String dayKey;
-
-  /// The phone's local month the numbers were written in (yyyy-MM): in a later month "spent this month" reads as zero.
-  String monthKey;
-  bool hidden;
-
-  /// What Left today holds: null with no daily limit (or while it is paused), so no bar.
-  int? leftTodayMinor;
-  int? dailyLimitMinor;
-  int alertAtPercent;
-
-  /// Today's expenses (at most 20, from the 20 newest transactions the app asks Home for) and whether they are all of
-  /// today's (then biggest first, "Biggest today"; else newest first, "Latest today").
-  List<WidgetMonthRow> rows;
-  bool rowsComplete;
-
-  /// The expense of each of the last days of this month up to today, oldest first, at most 7; empty when not asked for.
-  List<int> week;
-}
-
 @HostApi()
 abstract class WidgetHostApi {
   /// Stores [data] (encrypted) and redraws the widgets.
@@ -155,13 +97,6 @@ abstract class WidgetHostApi {
 
   /// Stores the Recent activity rows (encrypted) and redraws that widget. Skipped with no such widget placed.
   void updateRecent(WidgetRecentData data);
-
-  /// Stores the Spent figures (today and this month) (encrypted) and redraws that widget. Skipped with no such widget placed.
-  void updateMonth(WidgetMonthData data);
-
-  /// The biggest Spent layout placed (0 none, 1 to 4). From tier 3 the app also fetches the last days, so the strip is
-  /// filled; the background job reads the same value.
-  int spentTier();
 
   /// Changes only the privacy flag (Hide balance) of everything stored and redraws. Does nothing without stored numbers.
   void setFlags(bool hidden);

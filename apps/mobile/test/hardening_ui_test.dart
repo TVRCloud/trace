@@ -275,7 +275,7 @@ void main() {
     );
 
     testWidgets(
-      'Home warns about battery with a Fix button once the checklist is hidden',
+      'Home has one capture row for battery once the checklist is hidden',
       (tester) async {
         SharedPreferences.setMockInitialValues({'pref.checklistDone.v1': true});
         final prefs = await SharedPreferences.getInstance();
@@ -289,11 +289,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(
-          find.textContaining('may pause capture to save battery'),
-          findsOneWidget,
-        );
-        expect(find.widgetWithText(FilledButton, 'Fix'), findsOneWidget);
+        expect(find.byKey(const ValueKey('need-capture')), findsOneWidget);
+        expect(find.text('Capture may pause'), findsOneWidget);
       },
     );
 
@@ -313,10 +310,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(
-          find.textContaining('may pause capture to save battery'),
-          findsNothing,
-        );
+        expect(find.byKey(const ValueKey('need-capture')), findsNothing);
       },
     );
 

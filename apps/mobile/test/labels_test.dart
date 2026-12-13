@@ -23,13 +23,6 @@ void main() {
     expect(outcomeFor(entry(id: 'a', server: 'ignored', reason: 'otp')).label, 'Ignored');
   });
 
-  test('source banner copy', () {
-    expect(sourceBanner('sms').text, 'Values from SMS (source of truth)');
-    expect(sourceBanner('sms').primary, isTrue);
-    expect(sourceBanner('notification').text, 'Values from app notification — SMS not received yet, please verify');
-    expect(sourceBanner('notification').primary, isFalse);
-  });
-
   group('balance preview', () {
     test('amount up on an expense lowers the balance by the difference', () {
       expect(

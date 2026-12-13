@@ -8,7 +8,6 @@ the root `CLAUDE.md`; setup and the contribution flow are in `CONTRIBUTING.md`.
 | `feature-map.md` | Which directory and files hold a feature, its tests, and the web route or area it talks to | Before opening code for any change |
 | Feature `CLAUDE.md` files (listed in `feature-map.md`) | What each file is for, who it talks to, non-obvious rules | Before editing a directory |
 | `architecture.md` | Capture and upload pipeline, outbox, filter, Flutter side, outcome chips, design behaviour | Touching capture, upload, Home data or UI behaviour |
-| `realtime.md` | SSE and polling flow, resource refresh table, battery rules | Touching `lib/core/realtime/` |
 | `security.md` | Security controls, pre-upload checklist, known gaps | Touching storage, permissions, transport, lock |
 | `updates.md` | How in-app update finds, verifies and installs a release, cleanup, manual QA U1 to U10 | Touching update code or release naming |
 | `widgets.md` | What Android expects of a home screen widget, the four widgets this app ships and why, what it leaves out | Adding or changing a widget |

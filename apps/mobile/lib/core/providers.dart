@@ -395,12 +395,13 @@ class ActivityFeed extends Notifier<ActivityState> {
     final gen = ++_generation;
     final f = state.filter;
     final shown = state.items.length;
-    if (!quiet)
+    if (!quiet) {
       state = ActivityState(
         filter: f,
         items: state.items,
         nextCursor: state.nextCursor,
       );
+    }
     try {
       final page = await _fetch(
         f,

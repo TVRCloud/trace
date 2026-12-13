@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DIRECTION, categoryMonthText, dayIn, momentText, duplicatePreset, shortReference, signedFigure, sourceText, timeOfDay, wasEdited, whenText } from "./transaction-view";
+import { ACCOUNT_LABEL, DIRECTION, WAITING_TEXT, accountLine, sourceRow, spokenFigure, categoryMonthText, dayIn, momentText, duplicatePreset, shortReference, signedFigure, sourceText, timeOfDay, wasEdited, whenText } from "./transaction-view";
 
 // 2026-12-12 09:02 UTC = 2:32 pm in Kolkata (UTC+5:30).
 const AT = Date.UTC(2026, 11, 12, 9, 2);
@@ -12,6 +12,18 @@ describe("signedFigure", () => {
   });
   it("names every direction in words", () => {
     expect(DIRECTION).toEqual({ expense: "Spent", income: "Received", transfer: "Moved" });
+  });
+});
+
+describe("spokenFigure and labels", () => {
+  it("says the direction before the amount, without relying on the sign", () => {
+    expect(spokenFigure({ type: "expense", amount: 34_900 })).toBe("Spent ₹349.00");
+    expect(spokenFigure({ type: "income", amount: 5_000_000 })).toBe("Received ₹50,000.00");
+    expect(spokenFigure({ type: "transfer", amount: 200_000 })).toBe("Moved ₹2,000.00");
+  });
+  it("labels the account row by direction", () => {
+    expect(ACCOUNT_LABEL).toEqual({ expense: "Paid with", income: "Received in", transfer: "From" });
+    expect(WAITING_TEXT).toBe("Waiting for review");
   });
 });
 
@@ -50,6 +62,26 @@ describe("sourceText", () => {
   });
   it("says a manual entry was added by you", () => {
     expect(sourceText("manual", "HDFC")).toBe("Added by you");
+  });
+});
+
+describe("sourceRow", () => {
+  it("splits a captured row into its label and the channel with the bank", () => {
+    expect(sourceRow("sms", "HDFC")).toEqual({ label: "Captured", value: "SMS · HDFC" });
+    expect(sourceRow("notification", null)).toEqual({ label: "Captured", value: "Notification" });
+  });
+  it("says a manual entry was added by you", () => {
+    expect(sourceRow("manual", "HDFC")).toEqual({ label: "Added", value: "Added by you" });
+  });
+});
+
+describe("accountLine", () => {
+  it("reads the bank and the last digits", () => {
+    expect(accountLine({ name: "Salary" }, "HDFC", "2499")).toBe("HDFC •• 2499");
+  });
+  it("falls back to the name, with digits when it has them", () => {
+    expect(accountLine({ name: "Wallet" })).toBe("Wallet");
+    expect(accountLine({ name: "Visa" }, null, "1832")).toBe("Visa •• 1832");
   });
 });
 

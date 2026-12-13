@@ -111,8 +111,9 @@ class AppLockController extends Notifier<bool> {
   /// the other choices count time spent out of the app.
   void onScreenOff() {
     if (ref.read(appLockEnabledProvider) &&
-        ref.read(appLockDelayProvider) == lockOnScreenOff)
+        ref.read(appLockDelayProvider) == lockOnScreenOff) {
       state = true;
+    }
   }
 
   void unlock() => state = false;

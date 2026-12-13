@@ -19,6 +19,7 @@ import 'features/recurring/recurring_screen.dart';
 import 'features/review/review_screen.dart';
 import 'features/weekly_review/weekly_review_screen.dart';
 import 'features/settings/bank_apps_screen.dart';
+import 'features/settings/bank_messages_screen.dart';
 import 'features/settings/battery_screen.dart';
 import 'features/settings/categories_screen.dart';
 import 'features/settings/check_capture_screen.dart';
@@ -43,8 +44,8 @@ class _SessionListenable extends ChangeNotifier {
 /// False for a page that needs something this phone cannot do (capture setup, the battery page):
 /// a deep link or a future entry lands on Settings instead of running native calls that are not there.
 bool _phoneCanOpen(String loc, PlatformCapabilities caps) {
-  if (loc.startsWith('/settings/rationale/alerts')) return caps.phoneAlerts;
   if (loc.startsWith('/settings/rationale/')) return caps.autoCapture;
+  if (loc.startsWith('/settings/bank-messages')) return caps.autoCapture;
   if (loc.startsWith('/settings/bank-apps')) return caps.notificationCapture;
   if (loc.startsWith('/settings/senders')) return caps.smsCapture;
   if (loc.startsWith('/settings/battery')) return caps.batteryHelp;
@@ -72,8 +73,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       final atWelcome = loc == '/welcome';
       // The style guide is a developer tool: reachable in debug builds only.
       if (kDebugMode && loc == '/design-system') return null;
-      // Lands on Overview: Profile is pushed over the tabs, so a redirect straight to it would leave no tabs under it.
+      // Lands on Home: Settings is pushed over the tabs, so a redirect straight to it would leave no tabs under it.
       if (signedIn && !_phoneCanOpen(loc, ref.read(platformCapabilitiesProvider))) return '/home';
+      // The phone alerts page is gone; an old link lands on Home too.
+      if (signedIn && loc.startsWith('/settings/rationale/alerts')) return '/home';
       // Accounts became a tab; an old link to the Plan page lands there.
       if (signedIn && loc == '/plan/accounts') return '/accounts';
       if (signedIn) {
@@ -112,12 +115,37 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [GoRoute(path: '/activity', builder: (_, _) => const ActivityScreen())],
           ),
+          // Plan is a tab; its tools are pushed over the tabs (root navigator) and back returns to it.
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/plan',
+                builder: (_, _) => const PlanScreen(),
+                routes: [
+                  GoRoute(path: 'budgets', parentNavigatorKey: _rootKey, builder: (_, _) => const BudgetsScreen()),
+                  GoRoute(path: 'recurring', parentNavigatorKey: _rootKey, builder: (_, _) => const RecurringScreen()),
+                  GoRoute(
+                    path: 'credit-cards',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, _) => const CreditCardsScreen(),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        parentNavigatorKey: _rootKey,
+                        builder: (_, state) => CardDetailScreen(accountId: state.pathParameters['id']!),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
           StatefulShellBranch(
             routes: [GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen(asTab: true))],
           ),
         ],
       ),
-      // Pushed over the tabs: Review (from Overview and Transactions), Plan (from Overview) and Profile (the avatar).
+      // Pushed over the tabs: Review (Home and Transactions), the Weekly recap (Plan) and Settings (the avatar).
       GoRoute(
         path: '/review',
         parentNavigatorKey: _rootKey,
@@ -127,27 +155,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/weekly-review',
         parentNavigatorKey: _rootKey,
         builder: (_, _) => const WeeklyReviewScreen(),
-      ),
-      GoRoute(
-        path: '/plan',
-        parentNavigatorKey: _rootKey,
-        builder: (_, _) => const PlanScreen(),
-        routes: [
-          GoRoute(path: 'budgets', parentNavigatorKey: _rootKey, builder: (_, _) => const BudgetsScreen()),
-          GoRoute(path: 'recurring', parentNavigatorKey: _rootKey, builder: (_, _) => const RecurringScreen()),
-          GoRoute(
-            path: 'credit-cards',
-            parentNavigatorKey: _rootKey,
-            builder: (_, _) => const CreditCardsScreen(),
-            routes: [
-              GoRoute(
-                path: ':id',
-                parentNavigatorKey: _rootKey,
-                builder: (_, state) => CardDetailScreen(accountId: state.pathParameters['id']!),
-              ),
-            ],
-          ),
-        ],
       ),
       GoRoute(
         path: '/settings',
@@ -160,11 +167,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) => RationaleScreen(
               channel: switch (s.pathParameters['channel']) {
                 'sms' => RationaleChannel.sms,
-                'alerts' => RationaleChannel.alerts,
                 _ => RationaleChannel.notification,
               },
             ),
           ),
+          GoRoute(path: 'bank-messages', parentNavigatorKey: _rootKey, builder: (_, _) => const BankMessagesScreen()),
           GoRoute(path: 'bank-apps', parentNavigatorKey: _rootKey, builder: (_, _) => const BankAppsScreen()),
           GoRoute(path: 'senders', parentNavigatorKey: _rootKey, builder: (_, _) => const SenderAllowlistScreen()),
           GoRoute(path: 'categories', parentNavigatorKey: _rootKey, builder: (_, _) => const CategoriesScreen()),

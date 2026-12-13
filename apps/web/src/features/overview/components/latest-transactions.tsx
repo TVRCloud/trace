@@ -19,7 +19,7 @@ export function LatestTransactions({ overview, categories, children }: { overvie
       {children ??
         (overview?.recent.length ? (
           <ul className="mt-2 divide-y divide-line2">
-            {overview.recent.map((t) => {
+            {overview.recent.slice(0, 5).map((t) => {
               const category = categories.get(t.categoryId ?? "");
               return (
                 <li key={t.id} className="flex items-center gap-3 py-2.5">

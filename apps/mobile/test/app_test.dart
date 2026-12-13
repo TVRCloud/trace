@@ -35,9 +35,9 @@ Future<void> push(WidgetTester tester, String path) async {
   await tester.pumpAndSettle();
 }
 
-/// Opens Profile (the old Settings tab) from the avatar in the tab root's top bar.
+/// Opens Settings from the avatar in the tab root's top bar.
 Future<void> openProfile(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Profile'));
+  await tester.tap(find.byTooltip('Settings'));
   await tester.pumpAndSettle();
 }
 
@@ -60,14 +60,14 @@ void main() {
   });
 
   testWidgets(
-    'connected: three tabs and New entry, the Review count on Transactions, Review and Profile pushed',
+    'connected: four tabs and New entry, the Review count on Transactions, Review and Settings pushed',
     (tester) async {
       usePhone(tester);
       await tester.pumpWidget(app(FakeNative(), connected: true));
       await tester.pumpAndSettle();
       final bar = find.byKey(const Key('tabBar'));
       expect(bar, findsOneWidget);
-      for (final tab in ['Overview', 'Transactions', 'Accounts']) {
+      for (final tab in ['Home', 'Transactions', 'Plan', 'Accounts']) {
         expect(
           find.descendant(of: bar, matching: find.byTooltip(tab)),
           findsOneWidget,
@@ -88,9 +88,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Eva Novak'), findsOneWidget);
 
-      // Review is pushed from the card on Overview.
+      // Review is pushed from the card on Home.
       await tester.tap(
-        find.descendant(of: bar, matching: find.byTooltip('Overview')),
+        find.descendant(of: bar, matching: find.byTooltip('Home')),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('5 payments to review'));
@@ -117,7 +117,7 @@ void main() {
       await tester.pumpAndSettle();
       final bar = find.byKey(const Key('tabBar'));
       final home = tester.getCenter(
-        find.descendant(of: bar, matching: find.byTooltip('Overview')),
+        find.descendant(of: bar, matching: find.byTooltip('Home')),
       );
       final accounts = tester.getCenter(
         find.descendant(of: bar, matching: find.byTooltip('Accounts')),
@@ -127,7 +127,7 @@ void main() {
       await g.moveTo(Offset((home.dx + accounts.dx) / 2, home.dy));
       await g.moveTo(accounts);
       await tester.pump(const Duration(milliseconds: 100));
-      // Still on Overview while the finger is down.
+      // Still on Home while the finger is down.
       expect(find.byType(AccountsScreen), findsNothing);
       await g.up();
       await tester.pumpAndSettle();
@@ -186,7 +186,7 @@ void main() {
     },
   );
 
-  testWidgets('three tabs fit at 200% text and Plan opens from Overview', (
+  testWidgets('four tabs fit at 200% text and Plan is a tab', (
     tester,
   ) async {
     usePhone(tester);
@@ -195,33 +195,54 @@ void main() {
     await tester.pumpWidget(app(FakeNative(), connected: true));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(
-      find.text('All of Plan'),
-      300,
-      scrollable: find.byType(Scrollable).first,
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('tabBar')),
+        matching: find.byTooltip('Plan'),
+      ),
     );
-    // Mid-screen, clear of the top bar and the tab bar.
-    await Scrollable.ensureVisible(
-      tester.element(find.text('All of Plan')),
-      alignment: 0.5,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('All of Plan'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(PlanScreen), findsOneWidget);
-    expect(find.text('Budgets'), findsOneWidget);
-    // Back from Plan returns to Overview, where it was opened.
+    // Back from the Plan tab returns to Home.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Hi, Amegh'), findsWidgets);
   });
 
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('four tabs and New entry fit the 320-wide bar at ${scale}x text, each tappable', (tester) async {
+      usePhone(tester, logical: const Size(320, 640));
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await tester.pumpWidget(app(FakeNative(), connected: true));
+      await tester.pumpAndSettle();
+      final bar = find.byKey(const Key('tabBar'));
+      for (final tab in ['Home', 'Transactions', 'Plan', 'Accounts']) {
+        final b = find.descendant(of: bar, matching: find.byTooltip(tab));
+        expect(b.hitTestable(), findsOneWidget, reason: tab);
+        expect(tester.getSize(b).width, greaterThanOrEqualTo(44), reason: '$tab is a touch target');
+      }
+      expect(find.byKey(const Key('newEntry')).hitTestable(), findsOneWidget);
+      expect(tester.getRect(find.byKey(const Key('newEntry'))).right, lessThanOrEqualTo(320));
+      await tester.tap(find.descendant(of: bar, matching: find.byTooltip('Plan')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PlanScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('Plan opens Budgets, and back returns to Plan', (tester) async {
     usePhone(tester);
     await tester.pumpWidget(app(FakeNative(), connected: true));
     await tester.pumpAndSettle();
-    await push(tester, '/plan');
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('tabBar')),
+        matching: find.byTooltip('Plan'),
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Budgets'));
     await tester.pumpAndSettle();
     expect(find.byType(BudgetsScreen), findsOneWidget);
@@ -259,6 +280,8 @@ void main() {
       await tester.pumpWidget(app(native, connected: true));
       await tester.pumpAndSettle();
       await openProfile(tester);
+      await tester.tap(find.byKey(const Key('bankMessages')));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
           of: find.widgetWithText(ListRow, 'Bank SMS'),
@@ -329,7 +352,7 @@ void main() {
       },
     );
 
-    testWidgets('on another tab back returns to Overview without a prompt', (
+    testWidgets('on another tab back returns to Home without a prompt', (
       tester,
     ) async {
       usePhone(tester);
@@ -376,14 +399,14 @@ void main() {
     });
 
     testWidgets(
-      'a pushed screen handles back first, then Profile, then Overview',
+      'a pushed screen handles back first, then Settings, then Home',
       (tester) async {
         usePhone(tester);
         final exits = await watchExit(tester);
         await tester.pumpWidget(app(FakeNative(), connected: true));
         await tester.pumpAndSettle();
         await openProfile(tester);
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+        await tester.tap(find.byKey(const Key('bankMessages')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Bank apps'));
         await tester.pumpAndSettle();
@@ -392,11 +415,14 @@ void main() {
         expect(
           find.text('Bank apps'),
           findsOneWidget,
-          reason: 'back at Profile, not exited',
+          reason: 'back at Settings, not exited',
         );
         expect(find.text('Press back again to exit'), findsNothing);
         expect(exits, isEmpty);
-        // Profile is pushed over the tabs: back closes it and lands on Overview, with no exit prompt yet.
+        // Bank messages, then Settings, are pushed over the tabs: back closes each, ending on Home.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Bank messages'), findsWidgets, reason: 'back at Settings');
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.text('Bank apps'), findsNothing);
@@ -406,7 +432,7 @@ void main() {
       },
     );
 
-    testWidgets('a pushed Plan page handles back before the tabs do', (
+    testWidgets('a page pushed from Plan handles back before the tabs do', (
       tester,
     ) async {
       usePhone(tester);
@@ -418,15 +444,19 @@ void main() {
         find.descendant(of: bar, matching: find.byTooltip('Transactions')),
       );
       await tester.pumpAndSettle();
-      await push(tester, '/plan');
-      expect(find.text('Budgets'), findsOneWidget);
+      await tester.tap(
+        find.descendant(of: bar, matching: find.byTooltip('Plan')),
+      );
+      await tester.pumpAndSettle();
+      await push(tester, '/plan/budgets');
+      expect(find.byType(BudgetsScreen), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(
-        find.text('Eva Novak'),
-        findsOneWidget,
-        reason: 'back on the tab Plan was opened from, not Overview',
-      );
+      expect(find.byType(PlanScreen), findsOneWidget, reason: 'back on the Plan tab');
+      // Back on a tab root other than Home goes to Home, no prompt.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Hi, Amegh'), findsWidgets);
       expect(find.text('Press back again to exit'), findsNothing);
       expect(exits, isEmpty);
     });

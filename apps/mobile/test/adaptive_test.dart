@@ -52,14 +52,14 @@ void main() {
       ('an iPad 13-inch on its side', const Size(1376, 1032)),
       ('a phone on its side', const Size(800, 360)),
     ]) {
-      testWidgets('$name shows the side rail with all three tabs and New entry, and no bar', (tester) async {
+      testWidgets('$name shows the side rail with all four tabs and New entry, and no bar', (tester) async {
         usePhone(tester, logical: size);
         await tester.pumpWidget(app(FakeNative()));
         await tester.pumpAndSettle();
         final rail = find.byKey(const Key('sideRail'));
         expect(rail, findsOneWidget);
         expect(find.byKey(const Key('tabBar')), findsNothing);
-        for (final tab in ['Overview', 'Transactions', 'Accounts']) {
+        for (final tab in ['Home', 'Transactions', 'Plan', 'Accounts']) {
           expect(
             find.descendant(of: rail, matching: find.byTooltip(tab)),
             findsOneWidget,
@@ -90,17 +90,17 @@ void main() {
       expect(find.byType(AccountsScreen), findsOneWidget);
     });
 
-    testWidgets('resizing the window swaps the bar for the rail and back, keeping the tab and the scroll position', (
+    testWidgets('resizing the window swaps the bar for the rail and back, keeping the tab and the page state', (
       tester,
     ) async {
       usePhone(tester);
       await tester.pumpWidget(app(FakeNative()));
       await tester.pumpAndSettle();
-      // Home is long enough to scroll on a phone.
+      // Home scrolls a little on a phone.
       final scrollable = find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical).first;
-      tester.state<ScrollableState>(scrollable).position.jumpTo(200);
+      tester.state<ScrollableState>(scrollable).position.jumpTo(100);
       await tester.pumpAndSettle();
-      expect(tester.state<ScrollableState>(scrollable).position.pixels, 200);
+      expect(tester.state<ScrollableState>(scrollable).position.pixels, 100);
 
       final page = tester.state<ScrollableState>(scrollable);
 
@@ -110,14 +110,14 @@ void main() {
       expect(find.byKey(const Key('tabBar')), findsNothing);
       // The same page, not one rebuilt from nothing: its state lives on and is still scrolled.
       expect(page.mounted, isTrue);
-      expect(page.position.pixels, greaterThan(0));
+      // (Home no longer fills the taller window, so the offset itself clamps back to 0 there.)
 
       tester.view.physicalSize = const Size(390, 844) * 3;
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('tabBar')), findsOneWidget);
       expect(find.byKey(const Key('sideRail')), findsNothing);
       expect(page.mounted, isTrue);
-      expect(page.position.pixels, greaterThan(0));
+      // (Home no longer fills the taller window, so the offset itself clamps back to 0 there.)
       expect(
         find.descendant(of: find.byKey(const Key('tabBar')), matching: find.byTooltip('Accounts')).hitTestable(),
         findsOneWidget,
@@ -130,13 +130,13 @@ void main() {
       await tester.pumpAndSettle();
       final rail = tester.getRect(find.byKey(const Key('sideRail')));
       final column = tester.getRect(
-        find.descendant(of: find.byKey(const Key('sideRail')), matching: find.byTooltip('Overview')),
+        find.descendant(of: find.byKey(const Key('sideRail')), matching: find.byTooltip('Home')),
       );
       expect(column.top, greaterThan(300), reason: 'not stuck to the top');
       expect(rail.height, 1194);
       // The tabs and the New entry button under them float together.
       final first = tester.getRect(
-        find.descendant(of: find.byKey(const Key('sideRail')), matching: find.byTooltip('Overview')),
+        find.descendant(of: find.byKey(const Key('sideRail')), matching: find.byTooltip('Home')),
       );
       final last = tester.getRect(
         find.descendant(of: find.byKey(const Key('sideRail')), matching: find.byKey(const Key('newEntry'))),

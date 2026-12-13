@@ -37,7 +37,12 @@
     "./auth-errors": "./src/auth-errors.ts",
     "./app-config": "./src/app-config.ts",
     "./schemas/auth": "./src/schemas/auth.ts",
-    "./auth-rules": "./src/auth-rules.ts"
+    "./auth-rules": "./src/auth-rules.ts",
+    "./plan-text": "./src/plan-text.ts",
+    "./plan-split": "./src/plan-split.ts",
+    "./plan-buckets": "./src/plan-buckets.ts",
+    "./plan-breakdown": "./src/plan-breakdown.ts",
+    "./month-end": "./src/month-end.ts"
   },
   "scripts": {
     "typecheck": "tsc"

@@ -39,7 +39,7 @@ void main() {
 
   test('every direction is named in words', () {
     expect([for (final t in ['expense', 'income', 'transfer']) directionWord(t)], ['Spent', 'Received', 'Moved']);
-    expect([for (final t in ['expense', 'income', 'transfer']) accountsCaption(t)], ['Paid from', 'Received in', 'Moved between']);
+    expect([for (final t in ['expense', 'income', 'transfer']) accountLabel(t)], ['Paid with', 'Received in', 'From']);
   });
 
   test('whenText puts the day first: Today, Yesterday, or the date', () {
@@ -108,5 +108,19 @@ void main() {
       final p = duplicatePreset(row(categoryId: 'gone'), accountIds: {'other'}, categoryIds: categories);
       expect((p.accountId, p.categoryId), (null, null));
     });
+  });
+
+  test('the grouped list rows say where it came from and what the account is for', () {
+    expect(sourceRow('sms', bank: 'HDFC'), (label: 'Captured', value: 'SMS · HDFC'));
+    expect(sourceRow('notification', bank: 'HDFC'), (label: 'Captured', value: 'Notification · HDFC'));
+    expect(sourceRow('notification'), (label: 'Captured', value: 'Notification'));
+    expect(sourceRow('manual'), (label: 'Added', value: 'Added by you'));
+    expect(accountLine('Salary', bank: 'HDFC', digits: '2499'), 'HDFC •• 2499');
+    expect(accountLine('Wallet'), 'Wallet');
+    expect(accountLine('Visa', digits: '1832'), 'Visa •• 1832');
+    expect(spokenFigure('expense', 34900), 'Spent ₹349.00');
+    expect(spokenFigure('income', 5000000), 'Received ₹50,000.00');
+    expect(spokenFigure('transfer', 200000), 'Moved ₹2,000.00');
+    expect(waitingText, 'Waiting for review');
   });
 }

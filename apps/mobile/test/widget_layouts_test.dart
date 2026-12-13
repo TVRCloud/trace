@@ -238,9 +238,7 @@ void main() {
         final sizes = {
           'expense_widget_info': (2, 1),
           'quick_add_widget_info': (3, 1),
-          'month_widget_info': (2, 1),
           'recent_widget_info': (2, 2),
-          'munshi_widget_info': (2, 1),
         };
         sizes.forEach((info, cells) {
           final xml = File('$res/xml/$info.xml').readAsStringSync();
@@ -299,13 +297,6 @@ void main() {
   group('stretching a widget uses the room', () {
     String info(String name) => File('$res/xml/$name.xml').readAsStringSync();
 
-    test('Spent has no maximum size: its largest layout fills any height with a list', () {
-      final xml = info('month_widget_info');
-      expect(xml, isNot(contains('maxResizeWidth')));
-      expect(xml, isNot(contains('maxResizeHeight')));
-      expect(xml, contains('android:resizeMode="horizontal|vertical"'));
-    });
-
     test('the widgets with nothing more to show cannot be stretched into empty space', () {
       expect(
         info('expense_widget_info'),
@@ -314,145 +305,6 @@ void main() {
       expect(info('quick_add_widget_info'), contains('maxResizeWidth='));
       expect(info('quick_add_widget_info'), isNot(contains('vertical')));
       expect(info('recent_widget_info'), contains('maxResizeHeight='));
-      expect(info('munshi_widget_info'), contains('maxResizeWidth='));
-      expect(info('munshi_widget_info'), isNot(contains('vertical')));
-    });
-
-    final layouts = [
-      'widget_month_tall',
-      'widget_month_wide',
-      'widget_month_full',
-    ];
-
-    for (final name in layouts) {
-      test(
-        '$name is top-aligned (spare height is spare, never a centred gap) and carries the launch id',
-        () {
-          final xml = File('$res/layout/$name.xml')
-              .readAsStringSync()
-              .replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
-          final root = RegExp(
-            r'<LinearLayout[^>]*?>',
-            dotAll: true,
-          ).firstMatch(xml)!.group(0)!;
-          expect(root, isNot(contains('android:gravity=')));
-          expect(root, contains('android:id="@android:id/background"'));
-          for (final id in [
-            'widget_month_caption',
-            'widget_month_figure',
-            'widget_month_note',
-            'widget_month_left',
-            'widget_month_left_line',
-          ]) {
-            expect(xml, contains('@+id/$id"'), reason: '$name lacks $id');
-          }
-        },
-      );
-    }
-
-    test('the stacked layouts have row slots for the expenses and the wide one a strip that takes the spare height', () {
-      for (final name in ['widget_month_tall', 'widget_month_wide']) {
-        final xml = File('$res/layout/$name.xml').readAsStringSync();
-        expect(xml, contains('@+id/widget_month_row2_amount"'), reason: name);
-        expect(xml, contains('@+id/widget_month_rows_message"'), reason: name);
-      }
-      final wide = File('$res/layout/widget_month_wide.xml').readAsStringSync();
-      expect(
-        RegExp(
-          r'widget_month_week"[^>]*?layout_height="0dp"[^>]*?layout_weight="1"',
-          dotAll: true,
-        ).hasMatch(wide),
-        isTrue,
-      );
-    });
-
-    test('the largest layout has the three add buttons as 48dp targets that say what they do, and a scrolling list', () {
-      final xml = File('$res/layout/widget_month_full.xml').readAsStringSync();
-      for (final id in [
-        'widget_month_qa_expense',
-        'widget_month_qa_income',
-        'widget_month_qa_transfer',
-        'widget_month_qai_expense',
-        'widget_month_qai_income',
-        'widget_month_qai_transfer',
-      ]) {
-        final block = RegExp(
-          '<(?:Linear|Frame)Layout[^>]*?@\\+id/$id"[^>]*?>',
-          dotAll: true,
-        ).firstMatch(xml)!.group(0)!;
-        expect(block, contains('android:contentDescription='), reason: id);
-        expect(block, contains('android:layout_height="48dp"'), reason: id);
-      }
-      expect(
-        RegExp(
-          r'<ListView[^>]*?widget_month_list"[^>]*?layout_height="0dp"[^>]*?layout_weight="1"',
-          dotAll: true,
-        ).hasMatch(xml),
-        isTrue,
-      );
-      final row = File('$res/layout/widget_month_list_row.xml')
-          .readAsStringSync();
-      expect(row, contains('android:minHeight="48dp"'));
-    });
-
-    test('every id the Spent provider sets exists in the layouts that use it (a missing id is a silent no-op)', () {
-      final code = File(
-        'android/app/src/main/kotlin/com/trace/app/widget/MonthWidgetProvider.kt',
-      ).readAsStringSync();
-      final ids = RegExp(r'R\.id\.(widget_month_\w+)')
-          .allMatches(code)
-          .map((m) => m.group(1)!)
-          .toSet();
-      expect(ids, isNotEmpty);
-      final full = File('$res/layout/widget_month_full.xml').readAsStringSync();
-      final stacked = [
-        'widget_month_tall',
-        'widget_month_wide',
-      ].map((n) => File('$res/layout/$n.xml').readAsStringSync()).join();
-      const fullOnly = {
-        'widget_month_list',
-        'widget_month_qa_chips',
-        'widget_month_qa_icons',
-      };
-      const stackedOnly = {'widget_month_rows'};
-      for (final id in ids) {
-        final present =
-            full.contains('@+id/$id"') ||
-            stacked.contains('@+id/$id"') ||
-            File('$res/layout/widget_month.xml')
-                .readAsStringSync()
-                .contains('@+id/$id"');
-        expect(
-          present,
-          isTrue,
-          reason: '$id is set in code but is in no layout',
-        );
-      }
-      for (final id in fullOnly) {
-        expect(full, contains('@+id/$id"'));
-      }
-      for (final id in stackedOnly) {
-        expect(stacked, contains('@+id/$id"'));
-      }
-      for (final id in ids.where(
-        (i) =>
-            i.startsWith('widget_month_qa') || i.startsWith('widget_month_qai'),
-      )) {
-        expect(full, contains('@+id/$id"'), reason: id);
-      }
-    });
-
-    test('the strip bars are level lists in widget colours only, today in the accent', () {
-      final past = File('$res/drawable/widget_week_bar.xml').readAsStringSync();
-      final today = File('$res/drawable/widget_week_bar_today.xml')
-          .readAsStringSync();
-      expect(past, contains('@color/widget_ink2'));
-      expect(today, contains('@color/widget_accent'));
-      for (final xml in [past, today]) {
-        for (var level = 0; level <= 10; level++) {
-          expect(xml, contains('android:minLevel="$level"'));
-        }
-      }
     });
   });
 }

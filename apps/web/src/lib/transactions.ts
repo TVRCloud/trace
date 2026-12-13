@@ -76,7 +76,3 @@ export function cachedTransaction(queryClient: QueryClient, id: string): Transac
   }
   return undefined;
 }
-
-export async function getTransaction(id: string) {
-  return request<Transaction>(() => api.api.transactions[":id"].$get({ param: { id } }));
-}

@@ -3,6 +3,7 @@ import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/core/update.dart';
 import 'package:trace_money/features/activity/activity_screen.dart';
 import 'package:trace_money/features/home/home_screen.dart';
+import 'package:trace_money/features/settings/bank_messages_screen.dart';
 import 'package:trace_money/features/settings/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,11 +21,9 @@ void main() {
         isTrue,
       );
       expect(
-        c.quickWindow && c.secureWindow && c.widgets,
+        c.secureWindow && c.widgets,
         isTrue,
       );
-      // Trace has no notifications feed yet, so the "Alerts on this phone" switch would do nothing.
-      expect(c.phoneAlerts, isFalse);
       expect(c.autoCapture, isTrue);
     });
 
@@ -40,9 +39,7 @@ void main() {
         expect(
           c.apkUpdate ||
               c.batteryHelp ||
-              c.quickWindow ||
               c.widgets ||
-              c.phoneAlerts ||
               c.secureWindow,
           isFalse,
           reason: '$p',
@@ -61,7 +58,7 @@ void main() {
   final basicOverride = platformCapabilitiesProvider.overrideWithValue(basic);
 
   testWidgets(
-    'Settings without capture: no capture, alerts, bank app, battery or update rows',
+    'Settings without capture: no capture, bank app, battery or update rows',
     (tester) async {
       usePhone(tester, logical: const Size(400, 2400));
       await tester.pumpWidget(
@@ -73,10 +70,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       for (final gone in [
-        'Capture',
+        'Bank messages',
         'Bank SMS',
         'Bank-app notifications',
-        'Alerts on this phone',
         'Bank apps',
         'Extra SMS senders',
         'Check capture',
@@ -91,14 +87,20 @@ void main() {
       }
       // What a server does for you is still here.
       expect(find.text('Categories', skipOffstage: false), findsOneWidget);
-      expect(find.text('Connected'), findsOneWidget);
     },
   );
 
-  testWidgets('Settings with capture keeps every Android row', (tester) async {
+  testWidgets('Settings with capture has the Bank messages row and its screen keeps every Android row', (tester) async {
     usePhone(tester, logical: const Size(400, 2400));
     await tester.pumpWidget(
       harness(screen: const SettingsScreen(), brightness: Brightness.light),
+    );
+    await tester.pumpAndSettle();
+    for (final here in ['Bank messages', 'Check for updates']) {
+      expect(find.text(here, skipOffstage: false), findsOneWidget, reason: here);
+    }
+    await tester.pumpWidget(
+      harness(screen: const BankMessagesScreen(), brightness: Brightness.light),
     );
     await tester.pumpAndSettle();
     for (final here in [
@@ -106,13 +108,9 @@ void main() {
       'Bank-app notifications',
       'Bank apps',
       'Keep capture running',
-      'Check for updates',
+      'Capture log',
     ]) {
-      expect(
-        find.text(here, skipOffstage: false),
-        findsOneWidget,
-        reason: here,
-      );
+      expect(find.text(here, skipOffstage: false), findsOneWidget, reason: here);
     }
   });
 

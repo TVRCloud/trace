@@ -12,7 +12,7 @@ import 'helpers/fake_native.dart';
 import 'helpers/harness.dart';
 
 void main() {
-  testWidgets('Home: the setup checklist shows, and Hide removes it for good', (
+  testWidgets('Home: Finish setup opens a sheet of steps, and Hide removes the row for good', (
     tester,
   ) async {
     usePhone(tester, logical: const Size(400, 1400));
@@ -20,7 +20,9 @@ void main() {
       harness(screen: const HomeScreen(), brightness: Brightness.light),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Finish setup'), findsOneWidget);
+    expect(find.textContaining('Finish setup, '), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('need-setup')));
+    await tester.pumpAndSettle();
     expect(find.text('Turn on capture'), findsOneWidget);
     await tester.tap(find.text('Hide'));
     await tester.pumpAndSettle();
@@ -39,8 +41,6 @@ void main() {
       harness(screen: const HomeScreen(), brightness: Brightness.light),
     );
     await tester.pumpAndSettle();
-    // The Overview hero (a ledger page) opens the sheet when the page itself is tapped; its day bars keep their taps
-    // for reading one day, so tap the label at the top.
     expect(
       find.bySemanticsLabel("Opens this month's breakdown"),
       findsOneWidget,
@@ -66,17 +66,32 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Dark'),
+      find.text('Theme'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Dark'));
+    // Match system, then Light, then Dark: the row cycles.
+    await tester.tap(find.text('Theme'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Theme'));
     await tester.pumpAndSettle();
     final c = ProviderScope.containerOf(
       tester.element(find.byType(SettingsScreen)),
     );
     expect(c.read(themeModeProvider), ThemeMode.dark);
     expect(prefs.getString('pref.theme.v1'), 'dark');
+  });
+
+  testWidgets('Settings: six groups, the limits and capture rows have moved out', (tester) async {
+    usePhone(tester, logical: const Size(400, 3000));
+    await tester.pumpWidget(harness(screen: const SettingsScreen(), brightness: Brightness.light));
+    await tester.pumpAndSettle();
+    for (final here in ['You', 'Plan & money', 'Bank messages', 'Appearance', 'About & account']) {
+      expect(find.text(here, skipOffstage: false), findsWidgets, reason: here);
+    }
+    for (final gone in ['Daily limit', 'Weekly limit', 'Bank SMS', 'Check capture', 'Take-home pay', 'Preferences']) {
+      expect(find.text(gone, skipOffstage: false), findsNothing, reason: gone);
+    }
   });
 
   test('hide balance on open starts the balance hidden', () {

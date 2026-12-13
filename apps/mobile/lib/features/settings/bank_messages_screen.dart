@@ -1,0 +1,237 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/native/capture_native.dart';
+import '../../core/platform_capabilities.dart';
+import '../../core/prefs.dart';
+import '../../core/providers.dart';
+import '../../core/home.dart';
+import '../../shared/haptics.dart';
+import '../../shared/motion.dart';
+import '../../shared/premium.dart';
+import '../../shared/widgets.dart';
+import '../../theme/tokens.dart';
+import 'settings_screen.dart' show bankAppsCountProvider, senderCountProvider;
+
+/// The status line and its dot colour for capture. Existing wording, kept word for word: tests and the QA matrix read
+/// it. [captures] is false where the phone has no automatic capture.
+(String, Color) captureStatusLine({required CaptureStatus? status, required CredentialStatus? creds, required bool captures}) {
+  final s = status;
+  final reconnect = creds?.reconnectNeeded ?? false;
+  final broken =
+      s != null &&
+      ((s.sms.enabled && !s.sms.permissionGranted) || (s.notification.enabled && !s.notification.permissionGranted));
+  final off = s != null && !s.sms.enabled && !s.notification.enabled;
+  return switch (s) {
+    _ when reconnect => ('Uploads paused', RowColors.amber),
+    _ when !captures && creds == null => ('Checking…', RowColors.graphite),
+    _ when !captures => ('Connected', RowColors.green),
+    _ when broken => ('Capture needs permission', RowColors.amber),
+    _ when off => ('Capture is off', RowColors.graphite),
+    null => ('Checking…', RowColors.graphite),
+    final s when s.pendingCount > 0 => ('Capture on · ${s.pendingCount} waiting to send', RowColors.green),
+    _ => ('Capture on · all sent', RowColors.green),
+  };
+}
+
+/// Settings > Bank messages (`/settings/bank-messages`): everything about capture in one place: whether it is healthy,
+/// the two switches, bank apps, sending now, the capture log, and the advanced items (extra SMS senders, unmatched
+/// messages, the self-test, keeping capture running). Rows show only where the phone has them.
+class BankMessagesScreen extends ConsumerWidget {
+  const BankMessagesScreen({super.key});
+
+  Future<void> _toggle(BuildContext context, WidgetRef ref, CaptureChannel ch, bool on) async {
+    Haptics.select();
+    final native = ref.read(captureNativeProvider);
+    if (on) {
+      // Rationale first, OS prompt only from there.
+      await context.push('/settings/rationale/${ch == CaptureChannel.sms ? 'sms' : 'notification'}');
+    } else {
+      await native.toggleChannel(ch, false);
+    }
+    ref.read(outboxTickProvider.notifier).bump();
+  }
+
+  Future<void> _open(BuildContext context, WidgetRef ref, String path) async {
+    await context.push(path);
+    ref.invalidate(bankAppsCountProvider);
+    ref.invalidate(senderCountProvider);
+    ref.read(outboxTickProvider.notifier).bump();
+  }
+
+  Future<void> _sync(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final syncing = ref.read(syncingProvider.notifier);
+    if (ref.read(syncingProvider)) return;
+    final native = ref.read(captureNativeProvider);
+    Haptics.select();
+    syncing.set(true);
+    String message;
+    try {
+      // Hold the spinner a beat so the action reads as done, not skipped.
+      await Future.wait([native.syncNow(), Future<void>.delayed(const Duration(milliseconds: 700))]);
+      final left = (await native.captureStatus()).pendingCount;
+      Haptics.success();
+      message = left == 0 ? 'Everything is sent' : '$left still waiting to send';
+    } catch (_) {
+      Haptics.warn();
+      message = "Couldn't sync. Captures are kept and sent later.";
+    } finally {
+      syncing.set(false);
+    }
+    ref.read(outboxTickProvider.notifier).bump();
+    unawaited(ref.read(homeProvider.notifier).refresh());
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String? _count(AsyncValue<int> v) => switch (v) {
+    AsyncData(:final value) => value == 0 ? 'None' : '$value',
+    _ => null,
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(captureStatusProvider).value;
+    final creds = ref.watch(credentialStatusProvider).value;
+    final caps = ref.watch(platformCapabilitiesProvider);
+    final syncing = ref.watch(syncingProvider);
+    final apps = caps.notificationCapture ? ref.watch(bankAppsCountProvider) : null;
+    final senders = caps.smsCapture ? ref.watch(senderCountProvider) : null;
+    final (line, dot) = captureStatusLine(status: status, creds: creds, captures: caps.autoCapture);
+
+    Widget channel(
+      CaptureChannel ch,
+      ChannelStatus? s, {
+      required String title,
+      required IconData icon,
+      required Color color,
+    }) {
+      final needsFix = s != null && s.enabled && !s.permissionGranted;
+      final route = '/settings/rationale/${ch == CaptureChannel.sms ? 'sms' : 'notification'}';
+      return ListRow(
+        leading: RowIcon(icon, color: color),
+        title: title,
+        subtitle: needsFix ? 'Needs permission' : null,
+        warn: needsFix,
+        onTap: needsFix ? () => _open(context, ref, route) : null,
+        trailing: Switch(value: s?.enabled ?? false, onChanged: s == null ? null : (v) => _toggle(context, ref, ch, v)),
+      );
+    }
+
+    final pending = status?.pendingCount ?? 0;
+    final last = status?.lastSyncMillis;
+    return DetailScaffold(
+      title: 'Bank messages',
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpace.s, bottom: AppSpace.m),
+          child: Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: AppSpace.s),
+              Flexible(child: Text(line, style: Theme.of(context).textTheme.bodyLarge)),
+            ],
+          ),
+        ),
+        GroupedSection(
+          header: 'Capture',
+          footer: 'Only bank messages with an amount leave this phone. OTPs never do.',
+          children: [
+            if (caps.smsCapture)
+              channel(
+                CaptureChannel.sms,
+                status?.sms,
+                title: 'Bank SMS',
+                icon: Icons.sms_rounded,
+                color: RowColors.green,
+              ),
+            if (caps.notificationCapture)
+              channel(
+                CaptureChannel.notification,
+                status?.notification,
+                title: 'Bank-app notifications',
+                icon: Icons.notifications_rounded,
+                color: RowColors.indigo,
+              ),
+            if (apps != null)
+              ListRow(
+                leading: const RowIcon(Icons.account_balance_rounded, color: RowColors.blue),
+                title: 'Bank apps',
+                value: _count(apps),
+                chevron: true,
+                onTap: () => _open(context, ref, '/settings/bank-apps'),
+              ),
+          ],
+        ),
+        GroupedSection(
+          header: 'Status',
+          children: [
+            ListRow(
+              leading: RowIcon(pending == 0 ? Icons.cloud_done_rounded : Icons.cloud_upload_rounded, color: RowColors.blue),
+              title: syncing ? 'Sending…' : (pending == 0 ? 'All sent' : '$pending waiting to send'),
+              subtitle: last == null
+                  ? 'Not synced yet · tap to send now'
+                  : 'Last sync ${relativeTime(DateTime.fromMillisecondsSinceEpoch(last))} · tap to send now',
+              trailing: Spinning(active: syncing, child: const Icon(Icons.sync_rounded, size: 20)),
+              onTap: syncing ? null : () => _sync(context, ref),
+            ),
+            ListRow(
+              leading: const RowIcon(Icons.history_rounded, color: RowColors.teal),
+              title: 'Capture log',
+              chevron: true,
+              onTap: () {
+                ref.read(activityTabProvider.notifier).set(ActivityTab.captures);
+                context.go('/activity');
+              },
+            ),
+          ],
+        ),
+        GroupedSection(
+          header: 'Advanced',
+          children: [
+            if (senders != null)
+              ListRow(
+                leading: const RowIcon(Icons.playlist_add_check_rounded, color: RowColors.teal),
+                title: 'Extra SMS senders',
+                value: _count(senders),
+                chevron: true,
+                onTap: () => _open(context, ref, '/settings/senders'),
+              ),
+            if (caps.smsCapture || caps.notificationCapture)
+              ListRow(
+                leading: const RowIcon(Icons.mark_email_unread_rounded, color: RowColors.purple),
+                title: 'Unmatched messages',
+                chevron: true,
+                onTap: () => _open(context, ref, '/settings/unmatched'),
+              ),
+            ListRow(
+              leading: const RowIcon(Icons.health_and_safety_rounded, color: RowColors.green),
+              title: 'Check capture',
+              value: ref.watch(captureCheckedProvider) ? null : 'Not checked',
+              chevron: true,
+              onTap: () => _open(context, ref, '/settings/check'),
+            ),
+            if (caps.batteryHelp)
+              ListRow(
+                leading: const RowIcon(Icons.battery_charging_full_rounded, color: RowColors.amber),
+                title: 'Keep capture running',
+                value: status == null ? null : (status.batteryOptimizationIgnored ? 'On' : 'Set up'),
+                warn: status != null && !status.batteryOptimizationIgnored,
+                chevron: true,
+                onTap: () => _open(context, ref, '/settings/battery'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}

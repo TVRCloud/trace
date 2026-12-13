@@ -23,17 +23,19 @@ import 'window_class.dart';
 @visibleForTesting
 DateTime Function() backClock = DateTime.now;
 
-/// Three tabs (Overview, Transactions, Accounts) in a floating glass capsule, the active one on a tinted pill that
+/// Four tabs (Home, Transactions, Plan, Accounts) in a floating glass capsule, the active one on a tinted pill that
 /// glides across, and beside it the round New entry button (primary: off-white in dark, black in light), the app's one main action. Icons carry a visible
-/// label (an icon alone is a guess); Transactions shows how many captured payments wait in Review. Review, Plan and
-/// Profile are pages pushed over the tabs.
+/// label (an icon alone is a guess); Transactions shows how many captured payments wait in Review. Review, the Weekly
+/// recap and Settings are pages pushed over the tabs. This list is the one place the app's destinations are defined
+/// (ADR 0037); the branch order in `lib/router.dart` matches it.
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
   static const tabs = [
-    (label: 'Overview', icon: Icons.donut_large_rounded, selected: Icons.donut_small_rounded),
+    (label: 'Home', icon: Icons.home_outlined, selected: Icons.home_rounded),
     (label: 'Transactions', icon: Icons.receipt_long_outlined, selected: Icons.receipt_long_rounded),
+    (label: 'Plan', icon: Icons.event_note_outlined, selected: Icons.event_note_rounded),
     (label: 'Accounts', icon: Icons.account_balance_wallet_outlined, selected: Icons.account_balance_wallet_rounded),
   ];
 
@@ -154,7 +156,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       extendBody: true,
       // Wide windows: the tabs sit in a glass rail on the left and the pages get the rest. Narrow ones keep the bar.
       // The same shape in both cases (the rail's slot is empty on a narrow window), so the pages, their scroll positions
-      // and Munshi's orb are not rebuilt from nothing when a rotation or a split-screen resize crosses 600 wide.
+      // are not rebuilt from nothing when a rotation or a split-screen resize crosses 600 wide.
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -212,7 +214,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 }
 
-/// The tabs on wide windows: a glass column floating at the left edge, vertically centred, with the same five tabs, the
+/// The tabs on wide windows: a glass column floating at the left edge, vertically centred, with the same four tabs, the
 /// Review badge and a tinted pill that slides to the active one. Tap only (there is no scrubbing: a column has no room
 /// for it). It scrolls on its own when the window is shorter than the column (a phone on its side).
 class _SideRail extends StatelessWidget {
@@ -562,7 +564,7 @@ class _TabButton extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    // Three labels share the bar beside the add button, so the label stops growing at
+                    // Four labels share the bar beside the add button, so the label stops growing at
                     // 130% text (the tooltip and semantics label carry the full word).
                     MediaQuery.withClampedTextScaling(
                       maxScaleFactor: 1.3,

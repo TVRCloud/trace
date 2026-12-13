@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/alerts.dart';
 import '../../core/api/api_error.dart';
+import '../../core/auth/auth_api.dart' show SignedInUser;
 import '../../core/auth/session.dart';
-import '../../core/native/capture_native.dart';
+import '../../core/currencies.dart' show settingsProvider;
 import '../../core/home.dart';
 import '../../core/platform_capabilities.dart';
 import '../../core/app_lock.dart';
@@ -19,16 +19,14 @@ import '../../core/legal.dart';
 import '../../shared/legal_links.dart';
 import '../../shared/unsent_prompt.dart';
 import '../../shared/haptics.dart';
-import '../../core/api/models.dart';
-import '../../core/money.dart';
-import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/profile_button.dart';
-import '../../theme/app_theme.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import 'delete_account_sheet.dart';
-import 'plan_rows.dart';
+import '../../core/screenshot_policy.dart';
+import '../plan/plan_setup_sheet.dart';
+import 'bank_messages_screen.dart' show captureStatusLine;
 import 'preference_rows.dart';
 import 'verify_email_row.dart';
 import '../update/update_sheet.dart';
@@ -43,30 +41,6 @@ final senderCountProvider = FutureProvider.autoDispose<int>(
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
-
-  Future<void> _toggle(BuildContext context, WidgetRef ref, CaptureChannel ch, bool on) async {
-    Haptics.select();
-    final native = ref.read(captureNativeProvider);
-    if (on) {
-      // Rationale first, OS prompt only from there.
-      await context.push('/settings/rationale/${ch == CaptureChannel.sms ? 'sms' : 'notification'}');
-    } else {
-      await native.toggleChannel(ch, false);
-    }
-    ref.read(outboxTickProvider.notifier).bump();
-  }
-
-  /// Rationale first on the way in; the system prompt (Android 13 and later) comes from there. Off needs no prompt.
-  Future<void> _toggleAlerts(BuildContext context, WidgetRef ref, bool on) async {
-    Haptics.select();
-    final alerts = ref.read(alertsProvider.notifier);
-    if (on) {
-      await context.push('/settings/rationale/alerts');
-      await alerts.refresh();
-    } else {
-      await alerts.turnOff();
-    }
-  }
 
   Future<void> _open(BuildContext context, WidgetRef ref, String path) async {
     await context.push(path);
@@ -175,45 +149,20 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  String? _count(AsyncValue<int> v) => switch (v) {
-    AsyncData(:final value) => value == 0 ? 'None' : '$value',
-    _ => null,
-  };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(captureStatusProvider).value;
     final creds = ref.watch(credentialStatusProvider).value;
+    final status = ref.watch(captureStatusProvider).value;
     final user = ref.watch(signedInUserProvider);
     final caps = ref.watch(platformCapabilitiesProvider);
-    // The counts ask native for the bank apps and the SMS senders: only where capture exists.
-    final apps = caps.notificationCapture ? ref.watch(bankAppsCountProvider) : null;
-    final senders = caps.smsCapture ? ref.watch(senderCountProvider) : null;
-    final alerts = ref.watch(alertsProvider);
-
-    Widget channel(
-      CaptureChannel ch,
-      ChannelStatus? s, {
-      required String title,
-      required IconData icon,
-      required Color color,
-    }) {
-      final needsFix = s != null && s.enabled && !s.permissionGranted;
-      final route = '/settings/rationale/${ch == CaptureChannel.sms ? 'sms' : 'notification'}';
-      return ListRow(
-        leading: RowIcon(icon, color: color),
-        title: title,
-        subtitle: needsFix ? 'Needs permission' : null,
-        warn: needsFix,
-        onTap: needsFix ? () => _open(context, ref, route) : null,
-        trailing: Switch(value: s?.enabled ?? false, onChanged: s == null ? null : (v) => _toggle(context, ref, ch, v)),
-      );
-    }
+    final theme = ref.watch(themeModeProvider);
+    final screenshotsAllowed = ref.watch(screenshotPolicyProvider);
+    final (captureLine, _) = captureStatusLine(status: status, creds: creds, captures: caps.autoCapture);
 
     return DetailScaffold(
-      title: 'Profile',
+      title: 'Settings',
       children: [
-        _ProfileHeader(status: status, creds: creds, captures: caps.autoCapture),
+        _ProfileHeader(user: user, host: creds?.host),
         if (creds?.reconnectNeeded ?? false)
           Padding(
             padding: const EdgeInsets.only(top: AppSpace.m),
@@ -227,122 +176,58 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-        if (caps.autoCapture)
-          GroupedSection(
-            header: 'Capture',
-            footer: 'Only bank messages with an amount leave this phone. OTPs never do.',
-            children: [
-              if (caps.smsCapture)
-                channel(
-                  CaptureChannel.sms,
-                  status?.sms,
-                  title: 'Bank SMS',
-                  icon: Icons.sms_rounded,
-                  color: RowColors.green,
-                ),
-              if (caps.notificationCapture)
-                channel(
-                  CaptureChannel.notification,
-                  status?.notification,
-                  title: 'Bank-app notifications',
-                  icon: Icons.notifications_rounded,
-                  color: RowColors.indigo,
-                ),
-              if (apps != null)
-                ListRow(
-                  leading: const RowIcon(Icons.account_balance_rounded, color: RowColors.blue),
-                  title: 'Bank apps',
-                  value: _count(apps),
-                  chevron: true,
-                  onTap: () => _open(context, ref, '/settings/bank-apps'),
-                ),
-              if (senders != null)
-                ListRow(
-                  leading: const RowIcon(Icons.playlist_add_check_rounded, color: RowColors.teal),
-                  title: 'Extra SMS senders',
-                  value: _count(senders),
-                  chevron: true,
-                  onTap: () => _open(context, ref, '/settings/senders'),
-                ),
-              if (caps.smsCapture || caps.notificationCapture)
-                ListRow(
-                  leading: const RowIcon(Icons.mark_email_unread_rounded, color: RowColors.purple),
-                  title: 'Unmatched messages',
-                  chevron: true,
-                  onTap: () => _open(context, ref, '/settings/unmatched'),
-                ),
-              ListRow(
-                leading: const RowIcon(Icons.health_and_safety_rounded, color: RowColors.green),
-                title: 'Check capture',
-                value: ref.watch(captureCheckedProvider) ? null : 'Not checked',
-                chevron: true,
-                onTap: () => _open(context, ref, '/settings/check'),
-              ),
-              if (caps.batteryHelp)
-                ListRow(
-                  leading: const RowIcon(Icons.battery_charging_full_rounded, color: RowColors.amber),
-                  title: 'Keep capture running',
-                  value: status == null ? null : (status.batteryOptimizationIgnored ? 'On' : 'Set up'),
-                  warn: status != null && !status.batteryOptimizationIgnored,
-                  chevron: true,
-                  onTap: () => _open(context, ref, '/settings/battery'),
-                ),
-            ],
-          ),
-        if (caps.phoneAlerts)
-          GroupedSection(
-            header: 'Alerts',
-            // The footer wraps; a row subtitle would be cut to one line at normal text size.
-            footer:
-                'Get budget, bill and weekly review alerts as phone notifications. Checked every 15 minutes or so.'
-                '${alerts.denied ? '\nNotifications are off for this app in Android settings.' : ''}',
-            children: [
-              ListRow(
-                leading: const RowIcon(Icons.notifications_active_rounded, color: RowColors.amber),
-                title: 'Alerts on this phone',
-                trailing: Switch(
-                  value: alerts.on,
-                  onChanged: alerts.busy ? null : (v) => _toggleAlerts(context, ref, v),
-                ),
-              ),
-            ],
-          ),
         GroupedSection(
-          header: 'Appearance',
+          header: 'You',
           children: [
-            for (final (mode, label, icon, color) in [
-              (ThemeMode.system, 'Match system', Icons.brightness_auto_rounded, RowColors.graphite),
-              (ThemeMode.light, 'Light', Icons.light_mode_rounded, RowColors.amber),
-              (ThemeMode.dark, 'Dark', Icons.dark_mode_rounded, RowColors.indigo),
-            ])
+            if (user != null && !user.emailVerified) VerifyEmailRow(user: user),
+            ListRow(leading: const RowIcon(Icons.person_rounded), title: 'Name', value: user?.name ?? '—'),
+            ListRow(
+              leading: const RowIcon(Icons.alternate_email_rounded),
+              title: 'Email',
+              value: user?.email ?? '—',
+              trailing: user == null ? null : _EmailStatus(verified: user.emailVerified),
+              semanticsLabel: user == null
+                  ? null
+                  : 'Email, ${user.email}, ${user.emailVerified ? 'verified' : 'not verified'}',
+            ),
+          ],
+        ),
+        GroupedSection(
+          header: 'Plan & money',
+          children: [
+            ...preferenceRows(context, ref),
+            if (ref.watch(settingsProvider).value != null)
               ListRow(
-                leading: RowIcon(icon, color: color),
-                title: label,
-                trailing: ref.watch(themeModeProvider) == mode
-                    ? Icon(Icons.check_rounded, color: context.colors.link)
-                    : null,
-                semanticsLabel: ref.watch(themeModeProvider) == mode ? '$label, selected' : label,
-                onTap: () {
-                  Haptics.select();
-                  ref.read(themeModeProvider.notifier).set(mode);
-                },
+                key: const Key('planSettings'),
+                leading: const RowIcon(LucideIcons.chartPie, color: RowColors.indigo),
+                title: 'Plan settings',
+                subtitle: 'Take-home pay, the split, savings, your own daily amount',
+                chevron: true,
+                onTap: () => showPlanSetup(context),
               ),
           ],
         ),
-        if (planRows(context, ref) case final rows when rows.isNotEmpty)
+        if (caps.autoCapture)
           GroupedSection(
-            header: 'Plan',
-            footer: 'What you take home, how it splits, and where you save. Left to spend on Overview and Plan is '
-                'worked out from these.',
-            children: rows,
+            header: 'Bank messages',
+            children: [
+              ListRow(
+                key: const Key('bankMessages'),
+                leading: const RowIcon(Icons.sms_rounded, color: RowColors.green),
+                title: 'Capture and status',
+                subtitle: captureLine,
+                warn: status != null && captureLine == 'Capture needs permission',
+                chevron: true,
+                onTap: () => _open(context, ref, '/settings/bank-messages'),
+              ),
+            ],
           ),
         GroupedSection(
-          header: 'Preferences',
+          header: 'Categories',
           children: [
-            ...preferenceRows(context, ref),
             ListRow(
               leading: const RowIcon(LucideIcons.shapes, color: RowColors.pink),
-              title: 'Categories',
+              title: 'Manage categories',
               subtitle: 'Add, rename or archive the categories you file spending under',
               chevron: true,
               onTap: () => _open(context, ref, '/settings/categories'),
@@ -350,9 +235,55 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
         GroupedSection(
-          header: 'Privacy',
-          footer: 'The lock uses your phone\'s fingerprint, face or screen lock. The cover hides balances in the recent apps list.',
+          header: 'Appearance',
+          footer: "The lock uses your phone's fingerprint, face or screen lock.",
           children: [
+            ListRow(
+              leading: RowIcon(
+                switch (theme) {
+                  ThemeMode.system => Icons.brightness_auto_rounded,
+                  ThemeMode.light => Icons.light_mode_rounded,
+                  ThemeMode.dark => Icons.dark_mode_rounded,
+                },
+                color: RowColors.graphite,
+              ),
+              title: 'Theme',
+              value: switch (theme) {
+                ThemeMode.system => 'Match system',
+                ThemeMode.light => 'Light',
+                ThemeMode.dark => 'Dark',
+              },
+              chevron: true,
+              semanticsLabel: 'Theme, ${theme.name}. Tap to change.',
+              onTap: () {
+                Haptics.select();
+                ref.read(themeModeProvider.notifier).set(ThemeMode.values[(theme.index + 1) % ThemeMode.values.length]);
+              },
+            ),
+            ListRow(
+              leading: const RowIcon(Icons.visibility_off_rounded, color: RowColors.teal),
+              title: 'Hide balance on open',
+              trailing: Switch(
+                value: ref.watch(hideBalanceOnOpenProvider),
+                onChanged: (v) {
+                  Haptics.select();
+                  ref.read(hideBalanceOnOpenProvider.notifier).set(v);
+                },
+              ),
+            ),
+            // With screenshots blocked the whole window is private already: the cover would do nothing.
+            if (screenshotsAllowed)
+              ListRow(
+                leading: const RowIcon(Icons.shield_rounded, color: RowColors.blue),
+                title: 'Cover in recent apps',
+                trailing: Switch(
+                  value: ref.watch(privacyCoverProvider),
+                  onChanged: (v) {
+                    Haptics.select();
+                    ref.read(privacyCoverProvider.notifier).set(v);
+                  },
+                ),
+              ),
             ListRow(
               leading: const RowIcon(Icons.fingerprint_rounded, color: RowColors.green),
               title: 'Lock the app',
@@ -385,56 +316,10 @@ class SettingsScreen extends ConsumerWidget {
                   ref.read(appLockedProvider.notifier).lock();
                 },
               ),
-            ListRow(
-              leading: const RowIcon(Icons.visibility_off_rounded, color: RowColors.teal),
-              title: 'Hide balance on open',
-              trailing: Switch(
-                value: ref.watch(hideBalanceOnOpenProvider),
-                onChanged: (v) {
-                  Haptics.select();
-                  ref.read(hideBalanceOnOpenProvider.notifier).set(v);
-                },
-              ),
-            ),
-            ListRow(
-              leading: const RowIcon(Icons.shield_rounded, color: RowColors.blue),
-              title: 'Cover in recent apps',
-              trailing: Switch(
-                value: ref.watch(privacyCoverProvider),
-                onChanged: (v) {
-                  Haptics.select();
-                  ref.read(privacyCoverProvider.notifier).set(v);
-                },
-              ),
-            ),
           ],
         ),
         GroupedSection(
-          header: 'Account',
-          children: [
-            if (user != null && !user.emailVerified) VerifyEmailRow(user: user),
-            ListRow(leading: const RowIcon(Icons.person_rounded), title: 'Name', value: user?.name ?? '—'),
-            ListRow(
-              leading: const RowIcon(Icons.alternate_email_rounded),
-              title: 'Email',
-              value: user?.email ?? '—',
-              trailing: user == null ? null : _EmailStatus(verified: user.emailVerified),
-              semanticsLabel: user == null
-                  ? null
-                  : 'Email, ${user.email}, ${user.emailVerified ? 'verified' : 'not verified'}',
-            ),
-            ListRow(leading: const RowIcon(Icons.dns_rounded), title: 'Server', value: creds?.host ?? 'Not signed in'),
-            ListRow(
-              leading: const RowIcon(Icons.delete_forever_rounded, color: RowColors.red),
-              title: 'Delete account',
-              destructive: true,
-              chevron: true,
-              onTap: () => _deleteAccount(context, ref),
-            ),
-          ],
-        ),
-        GroupedSection(
-          header: 'About',
+          header: 'About & account',
           footer: caps.autoCapture
               ? 'Bank messages are filtered on this phone. OTPs and personal messages never leave it. '
                     'For a message it cannot read, the phone sends only a masked outline of the wording (names, numbers, amounts, codes, emails and links hidden), never the message itself. '
@@ -454,18 +339,24 @@ class SettingsScreen extends ConsumerWidget {
               chevron: true,
               onTap: () => showLegal(context, LegalPage.terms),
             ),
-            if (kDebugMode)
+            if (kDebugMode) ...[
+              ListRow(leading: const RowIcon(Icons.dns_rounded), title: 'Server', value: creds?.host ?? 'Not signed in'),
               ListRow(
                 leading: const RowIcon(Icons.palette_rounded, color: RowColors.purple),
                 title: 'Design system',
                 chevron: true,
                 onTap: () => context.push('/design-system'),
               ),
+            ],
+            ListRow(
+              leading: const RowIcon(Icons.delete_forever_rounded, color: RowColors.red),
+              title: 'Delete account',
+              destructive: true,
+              chevron: true,
+              onTap: () => _deleteAccount(context, ref),
+            ),
+            ListRow(title: 'Sign out', destructive: true, onTap: () => _signOut(context, ref)),
           ],
-        ),
-        const SizedBox(height: AppSpace.l),
-        GroupedSection(
-          children: [ListRow(title: 'Sign out', destructive: true, onTap: () => _signOut(context, ref))],
         ),
         const _VersionLine(),
       ],
@@ -473,190 +364,54 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// The one ledger page of Profile: who this is, where the phone sends, whether capture is healthy, and three figures
-/// from the account (net worth, accounts, the day streak when there is one). Problems show here first.
+/// Who this is: avatar, name and email on the hero card. Capture status and figures live elsewhere now (Bank messages,
+/// the Accounts tab).
 class _ProfileHeader extends ConsumerWidget {
-  const _ProfileHeader({required this.status, required this.creds, required this.captures});
-  final CaptureStatus? status;
-  final CredentialStatus? creds;
-
-  /// False where the phone has no automatic capture: the status then says only that it is connected.
-  final bool captures;
-
-  /// The status line and its dot colour. Existing wording, kept word for word: tests and the QA matrix read it.
-  (String, Color) _status() {
-    final s = status;
-    final reconnect = creds?.reconnectNeeded ?? false;
-    final broken =
-        s != null &&
-        ((s.sms.enabled && !s.sms.permissionGranted) || (s.notification.enabled && !s.notification.permissionGranted));
-    final off = s != null && !s.sms.enabled && !s.notification.enabled;
-    return switch (s) {
-      _ when reconnect => ('Uploads paused', RowColors.amber),
-      _ when !captures && creds == null => ('Checking…', RowColors.graphite),
-      _ when !captures => ('Connected', RowColors.green),
-      _ when broken => ('Capture needs permission', RowColors.amber),
-      _ when off => ('Capture is off', RowColors.graphite),
-      null => ('Checking…', RowColors.graphite),
-      final s when s.pendingCount > 0 => ('Capture on · ${s.pendingCount} waiting to send', RowColors.green),
-      _ => ('Capture on · all sent', RowColors.green),
-    };
-  }
+  const _ProfileHeader({required this.user, required this.host});
+  final SignedInUser? user;
+  final String? host;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final home = ref.watch(homeProvider).value;
-    final user = ref.watch(signedInUserProvider);
     final name = (user?.name.trim().isNotEmpty ?? false) ? user!.name.trim() : (home?.summary.userName?.trim() ?? '');
-    final accounts = home?.summary.accounts ?? const [];
-    final hidden = ref.watch(balanceHiddenProvider);
-    final (line, dot) = _status();
-
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final big = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          name.isEmpty ? 'Your ledger' : name,
+          style: t.headlineSmall?.copyWith(color: c.ink),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          (user?.email.isNotEmpty ?? false) ? user!.email : (host ?? 'Not signed in'),
+          style: t.bodyMedium?.copyWith(color: c.ink2),
+          maxLines: big ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.s),
       child: HeroCard(
-        child: Builder(
-          builder: (context) {
-            final t = Theme.of(context).textTheme;
-            final c = context.colors;
-            final big = MediaQuery.textScalerOf(context).scale(10) > 13;
-            final details = Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  name.isEmpty ? 'Your ledger' : name,
-                  style: t.headlineSmall?.copyWith(color: c.ink),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  (user?.email.isNotEmpty ?? false) ? user!.email : (creds?.host ?? 'Not signed in'),
-                  style: t.bodyMedium?.copyWith(color: c.ink2),
-                  maxLines: big ? 2 : 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            );
-            final figures = <Widget>[
-              _Figure(
-                label: 'Balance',
-                semantics: hidden ? 'Balance hidden' : 'Balance ${formatPaise(home?.summary.totalBalance ?? 0)}',
-                child: home == null
-                    ? Text('—', style: moneyStyle(context, size: 24, color: c.ink))
-                    : hidden
-                    ? Text('••••', style: moneyStyle(context, size: 24, color: c.ink))
-                    : AnimatedMoney(
-                        paise: home.summary.totalBalance,
-                        format: formatRupees,
-                        style: moneyStyle(context, size: 24, color: c.ink),
-                      ),
-              ),
-              _Figure(
-                label: accounts.length == 1 ? 'Account' : 'Accounts',
-                semantics: '${accounts.length} ${accounts.length == 1 ? 'account' : 'accounts'}',
-                child: Text(
-                  home == null ? '—' : '${accounts.length}',
-                  style: moneyStyle(context, size: 24, color: c.ink),
-                ),
-              ),
-            ];
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                MergeSemantics(
-                  child: Flex(
-                    // Under big text the avatar sits above the name, so the name and host keep the full width.
-                    direction: big ? Axis.vertical : Axis.horizontal,
-                    crossAxisAlignment: big ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-                    children: [
-                      ProfileAvatar(name: name, size: 68),
-                      SizedBox(width: AppSpace.gutter, height: AppSpace.m),
-                      if (big) details else Expanded(child: details),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpace.m),
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: AppSpace.s),
-                    Flexible(
-                      child: Text(line, style: t.bodyMedium?.copyWith(color: c.ink)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.l),
-                if (big)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final (i, f) in figures.indexed) ...[if (i > 0) const SizedBox(height: AppSpace.m), f],
-                    ],
-                  )
-                else
-                  LayoutBuilder(
-                    builder: (context, box) {
-                      // On a phone the figures share the width (net worth gets the most); on a wide window they keep
-                      // their own width, set from the left, so the row does not drift apart.
-                      final wide = box.maxWidth >= 480;
-                      return IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final (i, f) in figures.indexed) ...[
-                              if (i > 0)
-                                Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: wide ? AppSpace.l : AppSpace.m),
-                                  child: VerticalDivider(width: 1, thickness: 1, color: c.line),
-                                ),
-                              if (wide) f else Expanded(flex: i == 0 ? 2 : 1, child: f),
-                            ],
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-/// One figure of the Profile header: the value large in Bricolage, its plain label under it.
-class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.semantics, required this.child});
-  final String label;
-  final String semantics;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Semantics(
-      label: semantics,
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: t.bodySmall?.copyWith(color: context.colors.ink2),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        child: MergeSemantics(
+          child: Flex(
+            // Under big text the avatar sits above the name, so the name and email keep the full width.
+            direction: big ? Axis.vertical : Axis.horizontal,
+            crossAxisAlignment: big ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            children: [
+              ProfileAvatar(name: name, size: 68),
+              SizedBox(width: AppSpace.gutter, height: AppSpace.m),
+              if (big) details else Expanded(child: details),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

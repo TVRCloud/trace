@@ -18,6 +18,8 @@ import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../core/dates.dart';
+import '../../core/currencies.dart' show settingsProvider;
+import '../settings/preference_rows.dart' show spendLimitRow;
 
 /// "3 Nov to 9 Nov" for a week's first and last day.
 String weekRangeLabel(String from, String to) {
@@ -92,7 +94,7 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
     final at = r?.from ?? _week ?? _today();
     final running = r?.running ?? _week == null;
     return DetailScaffold(
-      title: 'Weekly review',
+      title: 'Weekly recap',
       onRefresh: _refresh,
       children: [
         _WeekBar(
@@ -115,6 +117,25 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
             onEarlier: () => _step(value.from, -1),
           ),
         ),
+        if (ref.watch(settingsProvider).value case final settings?) ...[
+          const SizedBox(height: AppSpace.m),
+          GroupedSection(
+            header: 'Weekly limit',
+            children: [
+              spendLimitRow(
+                context,
+                ref,
+                rowKey: const Key('weeklyLimit'),
+                icon: Icons.date_range_rounded,
+                title: 'Weekly limit',
+                hint: 'What you aim to spend in a week',
+                key: 'weeklyLimit',
+                current: settings.weeklyLimit,
+                done: 'Weekly limit',
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }

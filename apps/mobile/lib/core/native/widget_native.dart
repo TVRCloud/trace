@@ -3,8 +3,6 @@ import 'widget_api.g.dart';
 export 'widget_api.g.dart'
     show
         WidgetData,
-        WidgetMonthData,
-        WidgetMonthRow,
         WidgetRecentData,
         WidgetRecentRow;
 
@@ -16,12 +14,6 @@ abstract class WidgetNative {
 
   /// Stores the Recent activity rows (encrypted, native side); skipped there with no such widget placed.
   Future<void> updateRecent(WidgetRecentData data);
-
-  /// Stores the This month figures (encrypted, native side); skipped there with no such widget placed.
-  Future<void> updateMonth(WidgetMonthData data);
-
-  /// The biggest Spent layout placed (0 none, 1 to 4).
-  Future<int> spentTier();
 
   /// Changes only the privacy flags of what is stored.
   Future<void> setFlags({required bool hidden});
@@ -42,10 +34,6 @@ class PigeonWidgetNative implements WidgetNative {
   @override
   Future<void> updateRecent(WidgetRecentData data) => _api.updateRecent(data);
   @override
-  Future<void> updateMonth(WidgetMonthData data) => _api.updateMonth(data);
-  @override
-  Future<int> spentTier() => _api.spentTier();
-  @override
   Future<void> setFlags({required bool hidden}) => _api.setFlags(hidden);
   @override
   Future<void> clear() => _api.clear();
@@ -60,10 +48,6 @@ class NoopWidgetNative implements WidgetNative {
   Future<void> update(WidgetData data) async {}
   @override
   Future<void> updateRecent(WidgetRecentData data) async {}
-  @override
-  Future<void> updateMonth(WidgetMonthData data) async {}
-  @override
-  Future<int> spentTier() async => 0;
   @override
   Future<void> setFlags({required bool hidden}) async {}
   @override

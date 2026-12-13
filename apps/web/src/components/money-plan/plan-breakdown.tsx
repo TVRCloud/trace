@@ -3,8 +3,8 @@ import type { Category } from "@trace/shared/categories";
 import { formatMoney } from "@trace/shared/money";
 import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
 import { cn } from "@/lib/utils";
-import { breakdownLines, cardDueLines } from "@/utils/plan-breakdown";
-import { basisText } from "@/utils/plan-text";
+import { breakdownLines, cardDueLines } from "@trace/shared/plan-breakdown";
+import { basisText } from "@trace/shared/plan-text";
 
 /**
  * "How this is worked out": the figure as a sum, one line per part, ending with Left to spend under a rule. Each

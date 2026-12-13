@@ -27,6 +27,7 @@ import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import '../settings/preference_rows.dart' show spendLimitRow;
 import 'plan_look.dart';
 import '../../core/dates.dart';
 
@@ -478,6 +479,25 @@ class _PlanSetupSheetState extends ConsumerState<PlanSetupSheet> {
           count: saving.length,
           onTap: () => setState(() => _page = _Page.accounts),
           lines: [(color: null, text: saving.isEmpty ? 'None yet' : shortList(saving, 3)!)],
+        ),
+        _heading(
+          'My own daily amount',
+          caption: 'Optional. A fixed amount to spend each day. When set, Left to spend today uses it instead of your plan.',
+        ),
+        GroupedSection(
+          children: [
+            spendLimitRow(
+              context,
+              ref,
+              rowKey: const Key('dailyLimit'),
+              icon: Icons.today_rounded,
+              title: 'Daily amount',
+              hint: 'What you aim to spend in a day',
+              key: 'dailyLimit',
+              current: ref.watch(settingsProvider).value?.dailyLimit,
+              done: 'Daily amount',
+            ),
+          ],
         ),
       ],
     );

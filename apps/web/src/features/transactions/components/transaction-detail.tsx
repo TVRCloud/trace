@@ -16,7 +16,7 @@ import { TransactionReceipt } from "./transaction-receipt";
  * The open transaction (?open=) or a queued save being fixed. It opens as a receipt; Edit turns it into the form in
  * place, and saving or "Back to details" returns to the receipt. The row from the loaded list shows at once and
  * refreshes in the background; a 404 says it was deleted with a way back, any other failure offers Retry.
- * Focus follows the switch: into the amount when editing starts, back to Edit when it ends.
+ * Focus follows the switch: into the amount when editing starts, back to the ••• button when it ends.
  */
 export function TransactionDetail({
   openId,
@@ -27,6 +27,7 @@ export function TransactionDetail({
   onBack,
   onSaved,
   onClose,
+  onDeleted,
   onDirtyChange,
 }: {
   openId?: string;
@@ -39,6 +40,8 @@ export function TransactionDetail({
   /** The form saved: back to the receipt. */
   onSaved: () => void;
   onClose: () => void;
+  /** Delete went through: the detail closes and focus goes to the list. */
+  onDeleted: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const queryClient = useQueryClient();
@@ -68,7 +71,7 @@ export function TransactionDetail({
     if (!editing && !fixing) {
       return (
         <div ref={root}>
-          <TransactionReceipt transaction={single.data} sending={sending} onEdit={onEdit} onDeleted={onClose} />
+          <TransactionReceipt transaction={single.data} sending={sending} onEdit={onEdit} onDeleted={onDeleted} />
         </div>
       );
     }
@@ -85,7 +88,7 @@ export function TransactionDetail({
           initialValues={fixing ? (fixing.draft as TransactionFormValues) : undefined}
           outboxKey={fixing?.key}
           onDone={fixing ? onClose : onSaved}
-          onDeleted={onClose}
+          onDeleted={onDeleted}
           onDirtyChange={onDirtyChange}
         />
       </div>

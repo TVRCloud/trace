@@ -93,47 +93,6 @@ Outcome outcomeFor(OutboxEntry e) {
   return Outcome.added;
 }
 
-/// Plain-language queue reason (mirrors the backend QUEUE_COPY).
-String queueReasonCopy(String? reason) => switch (reason) {
-  'unparsed' => "This bank message couldn't be read automatically.",
-  'low_confidence' => "The message was read, but the details weren't certain.",
-  'no_matching_account' => "The message didn't match any of your accounts. Pick one below; you can match these digits next time.",
-  'no_matching_loan' =>
-    "An EMI payment message didn't match any of your loans.",
-  'possible_duplicate' =>
-    'This looks like a payment you already have. Is it the same one?',
-  'source_conflict' =>
-    'An SMS disagrees with a transaction you already confirmed.',
-  _ => 'This message needs a decision.',
-};
-
-/// Source banner copy for the review detail sheet.
-({String text, IconData icon, bool primary}) sourceBanner(
-  String source,
-) => switch (source) {
-  'sms' => (
-    text: 'Values from SMS (source of truth)',
-    icon: Icons.verified_outlined,
-    primary: true,
-  ),
-  'aa' => (
-    text: 'Values from your bank (Bank sync)',
-    icon: Icons.account_balance_outlined,
-    primary: true,
-  ),
-  'n8n' => (
-    text: 'Values from forwarded SMS (n8n)',
-    icon: Icons.forward_to_inbox_outlined,
-    primary: true,
-  ),
-  'notification' => (
-    text: 'Values from app notification — SMS not received yet, please verify',
-    icon: Icons.warning_amber_rounded,
-    primary: false,
-  ),
-  _ => (text: 'Added by you', icon: Icons.person_outline, primary: true),
-};
-
 String channelShort(String channel) => switch (channel) {
   'sms' => 'SMS',
   'notification' => 'Notification',

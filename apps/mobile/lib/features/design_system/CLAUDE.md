@@ -2,7 +2,7 @@
 Purpose: debug-only living style guide that renders the real tokens and shared widgets.
 
 ## Files
-- design_system_screen.dart: swatches, type scale, spacing, radii and component demos (the hero card, profile avatars and the New entry button at the top; the Munshi orb, idle and listening) with a light/dark switch.
+- design_system_screen.dart: swatches, type scale, spacing, radii and component demos (the hero card, profile avatars and the New entry button at the top) with a light/dark switch.
 
 ## Talks to
 - Reads `lib/theme/tokens.dart`, `lib/theme/app_theme.dart` and `lib/shared/*`. No providers, no network.
@@ -21,4 +21,4 @@ Purpose: debug-only living style guide that renders the real tokens and shared w
 States audit (state demos);
 Ticket 55 (the hero card demo reads the hero ink through the theme);
 Ticket 196 (Graphite colours on the hero card);
-Ticket 194 (Ledger page, ProfileAvatar and NewEntryButton demos); Ticket 182 (a Wide screens section shows the window classes and widths); Ticket 154 (the debug screen has no Alerts bell); PR #13 (introduced in `099706c`); PR #28 (account card demos).
+Ticket 194 (Ledger page, ProfileAvatar and NewEntryButton demos); Ticket 182 (a Wide screens section shows the window classes and widths); PR #13 (introduced in `099706c`); PR #28 (account card demos).

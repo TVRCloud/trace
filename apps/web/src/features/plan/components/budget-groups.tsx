@@ -3,7 +3,7 @@ import type { Category } from "@trace/shared/categories";
 import { formatMoney } from "@trace/shared/money";
 import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
 import type { Bucket } from "@trace/shared/money-plan-schemas";
-import { BUCKET_COLORS, BUCKET_GROUP_LABELS, budgetsByBucket } from "@/utils/plan-buckets";
+import { BUCKET_COLORS, BUCKET_GROUP_LABELS, budgetsByBucket } from "@trace/shared/plan-buckets";
 import { BudgetTile } from "./budget-tile";
 
 const money = (p: number) => formatMoney(p, { whole: true });

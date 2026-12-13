@@ -17,6 +17,7 @@ import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/window_class.dart';
 import '../../shared/error_text.dart';
+import '../../shared/large_title_scaffold.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
@@ -30,11 +31,10 @@ import '../../core/dates.dart';
 
 /// The tools behind the Plan page. [PlanEntry.section] picks the live figure a
 /// ready tile shows.
-enum PlanSection { accounts, budgets, cards, recurring }
+enum PlanSection { budgets, cards, recurring, weekly }
 
-/// One tool on the Plan page. A section with no [route] yet is shown under
-/// "Soon" and does nothing; the ticket that builds the screen adds its route
-/// here and in `lib/router.dart`.
+/// One tool on the Plan page. A tool is listed only once its screen exists: add its route here and in
+/// `lib/router.dart`.
 class PlanEntry {
   const PlanEntry({
     required this.section,
@@ -64,14 +64,6 @@ class PlanGroup {
 const planGroups = [
   PlanGroup('Money', [
     PlanEntry(
-      section: PlanSection.accounts,
-      title: 'Accounts',
-      subtitle: 'Banks, cards, cash and wallets',
-      icon: LucideIcons.landmark,
-      color: RowColors.blue,
-      route: '/accounts',
-    ),
-    PlanEntry(
       section: PlanSection.budgets,
       title: 'Budgets',
       subtitle: 'Monthly limits per category',
@@ -89,11 +81,19 @@ const planGroups = [
     ),
     PlanEntry(
       section: PlanSection.recurring,
-      title: 'Bills and recurring',
+      title: 'Bills',
       subtitle: 'Rent, subscriptions and salary that repeat',
       icon: LucideIcons.calendarClock,
       color: RowColors.amber,
       route: '/plan/recurring',
+    ),
+    PlanEntry(
+      section: PlanSection.weekly,
+      title: 'Weekly recap',
+      subtitle: 'How your week went',
+      icon: LucideIcons.chartColumnBig,
+      color: RowColors.indigo,
+      route: '/weekly-review',
     ),
   ]),
 ];
@@ -102,7 +102,7 @@ const planGroups = [
 /// Budgets screen was left on (same key, so both share one fetch).
 DateTime _thisMonth(DateTime now) => DateTime(now.year, now.month);
 
-/// Plan (pushed from Overview): the home of everything beyond the daily view. Leads with what
+/// Plan (a tab): the home of the month. Leads with what
 /// is left to spend this month, then one tile per tool with a live figure.
 class PlanScreen extends ConsumerWidget {
   const PlanScreen({super.key});
@@ -181,8 +181,9 @@ class PlanScreen extends ConsumerWidget {
       ]);
       at += g.entries.length;
     }
-    return DetailScaffold(
+    return LargeTitleScaffold(
       title: 'Plan',
+      showProfile: true,
       onRefresh: () => _refresh(ref),
       children: [
         ..._top(context, ref),
@@ -453,21 +454,6 @@ class _Tile extends ConsumerWidget {
   (_Live?, bool) _live(WidgetRef ref, bool hidden) {
     final c = ref.context.colors;
     switch (entry.section) {
-      case PlanSection.accounts:
-        final a = ref.watch(accountsProvider);
-        if (a.isLoading && !a.hasValue) return (null, true);
-        if (a.hasError && !a.hasValue) return (_failedOr(a.error), false);
-        final w = a.hasValue ? AccountTotals.of(a.requireValue) : null;
-        if (w == null) return (const _Live(), false);
-        return (
-          _Live(
-            figure: hidden ? null : w.total,
-            figureText: hidden ? '••••' : null,
-            caption: '${w.count} ${w.count == 1 ? 'account' : 'accounts'}',
-            spoken: '${w.count} ${w.count == 1 ? 'account' : 'accounts'}, ${hidden ? 'hidden' : spokenPaise(w.total)}',
-          ),
-          false,
-        );
       case PlanSection.budgets:
         final b = ref.watch(budgetsProvider(_thisMonth(ref.watch(zonedNowProvider))));
         if (b.isLoading && !b.hasValue) return (null, true);
@@ -508,6 +494,8 @@ class _Tile extends ConsumerWidget {
           ),
           false,
         );
+      case PlanSection.weekly:
+        return (const _Live(), false);
       case PlanSection.recurring:
         final r = ref.watch(recurringProvider);
         if (r.isLoading && !r.hasValue) return (null, true);
@@ -592,8 +580,7 @@ class _Tile extends ConsumerWidget {
     return Slab(
       tint: loading ? null : (l.tone ?? (l.figure != null || l.figureText != null ? entry.color : null)),
       padding: const EdgeInsets.all(AppSpace.m + 2),
-      // The Accounts tab is switched to; every other page (Plan's own and Profile's) is pushed over the tabs.
-      onTap: () => entry.route == '/accounts' ? context.go('/accounts') : context.push(entry.route!),
+      onTap: () => context.push(entry.route!),
       semanticLabel: '$semantic. Opens ${entry.title.toLowerCase()}',
       child: wide
           ? Row(

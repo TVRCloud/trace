@@ -5,7 +5,9 @@ import 'package:trace_money/core/auth/session.dart';
 import 'package:trace_money/core/categories.dart';
 import 'package:trace_money/core/dates.dart';
 import 'package:trace_money/core/home.dart';
+import 'package:trace_money/core/api/recurring_api.dart' show RecurringSeries;
 import 'package:trace_money/core/plan.dart';
+import 'package:trace_money/core/recurring.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/core/spend_trend.dart';
 import 'package:trace_money/core/update.dart';
@@ -47,6 +49,7 @@ List<Override> defaultOverrides(
   bool defaultCategories = true,
   bool defaultAccounts = true,
   bool defaultPlan = true,
+  bool defaultRecurring = true,
   bool defaultClock = true,
   HomeData? home,
 }) => [
@@ -74,6 +77,8 @@ List<Override> defaultOverrides(
     spendTrendProvider.overrideWith(
       (ref) async => SpendTrend.fromOverview(Overview.fromJson(overviewJson())),
     ),
+  // Home's Needs you reads the bills: none unless a test supplies some (a test's `extra` comes after and wins).
+  if (defaultRecurring) recurringProvider.overrideWith((ref) async => <RecurringSeries>[]),
   // No network or platform bridge for updates unless a test supplies one.
   if (defaultUpdate) ...[
     releaseSourceProvider.overrideWithValue(() async => null),
@@ -122,6 +127,7 @@ Widget harness({
         defaultCategories: !extra.any((e) => e.origin == categoriesProvider),
         defaultAccounts: !extra.any((e) => e.origin == accountsProvider),
         defaultPlan: !extra.any((e) => e.origin == planProvider),
+        defaultRecurring: !extra.any((e) => e.origin == recurringProvider),
         defaultClock: !extra.any((e) => e.origin == zonedNowProvider),
         home: home,
       ),

@@ -6,8 +6,6 @@
     <!-- Requested at runtime only after the SMS rationale screen. -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Alerts on this phone (Android 13 and later): requested at runtime only after the Alerts rationale screen. -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Haptic feedback (normal permission, no prompt). -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- In-app updates (sideloaded builds only): lets the app hand a downloaded

@@ -6,6 +6,7 @@ import 'package:trace_money/shared/app_shell.dart' show NewEntryButton;
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/api/review_api.dart';
+import 'package:trace_money/core/offline/connectivity.dart';
 import 'package:trace_money/core/offline/pending_writes.dart';
 import 'package:trace_money/core/api/transactions_api.dart';
 import 'package:trace_money/core/api/uuid.dart';
@@ -660,8 +661,12 @@ void main() {
       'the detail sheet shows the category name and offers Edit and Delete',
       (tester) async {
         await openRow(tester, 'Eva Novak');
+        await tester.tap(find.byKey(const Key('receiptMenu')));
+        await tester.pumpAndSettle();
         expect(find.byKey(const Key('receiptEdit')), findsOneWidget);
         expect(find.byKey(const Key('receiptDelete')), findsOneWidget);
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
         expect(find.text('Category'), findsWidgets);
         expect(
           find.text('Salary'),
@@ -675,7 +680,9 @@ void main() {
       'editing sends only what changed (any field can change) and closes with a toast',
       (tester) async {
         await openRow(tester, 'Eva Novak');
-        await tester.tap(find.byKey(const Key('receiptEdit')));
+        await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('receiptEdit')));
         await tester.pumpAndSettle();
         expect(find.text('Edit transaction'), findsOneWidget);
         expect(
@@ -703,6 +710,8 @@ void main() {
 
     testWidgets('the amount can be changed in an edit', (tester) async {
       await openRow(tester, 'Multiplex');
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('receiptEdit')));
       await tester.pumpAndSettle();
       // The amount was ₹124.55: clear it with Delete, then type 7.
@@ -729,6 +738,8 @@ void main() {
 
     testWidgets('a failed edit keeps the sheet and says why', (tester) async {
       await openRow(tester, 'Eva Novak');
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('receiptEdit')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('entryPayee')), 'Eva N.');
@@ -753,7 +764,9 @@ void main() {
       'delete asks first, deletes, and the toast has Undo that restores',
       (tester) async {
         await openRow(tester, 'Eva Novak');
-        await tester.tap(find.byKey(const Key('receiptDelete')));
+        await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('receiptDelete')));
         await tester.pumpAndSettle();
         expect(find.text('Delete this transaction?'), findsOneWidget);
         expect(
@@ -776,11 +789,65 @@ void main() {
 
     testWidgets('cancelling the confirmation deletes nothing', (tester) async {
       await openRow(tester, 'Eva Novak');
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('receiptDelete')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(tx.deleted, isEmpty);
+    });
+
+    testWidgets('offline, Delete is disabled with the reason and asks nothing', (tester) async {
+      await openRow(tester, 'Eva Novak');
+      ProviderScope.containerOf(tester.element(find.byType(LedgerDetailSheet)))
+          .read(connectivityProvider.notifier)
+          .failed();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
+      expect(find.text(deleteOfflineText), findsOneWidget);
+      await tester.tap(find.byKey(const Key('receiptDelete')), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this transaction?'), findsNothing);
+      expect(tx.deleted, isEmpty);
+    });
+
+    testWidgets('Undo offline says why instead of a network error', (tester) async {
+      await openRow(tester, 'Eva Novak');
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('receiptDelete')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: findDialog, matching: find.text('Delete')));
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(tester.element(find.byType(ActivityScreen)))
+          .read(connectivityProvider.notifier)
+          .failed();
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(tx.restored, isEmpty);
+      expect(find.text(undoOfflineText), findsOneWidget);
+    });
+
+    testWidgets('a phone sheet always has a Close button that pops it', (tester) async {
+      usePhone(tester, logical: const Size(400, 1000));
+      await tester.pumpWidget(
+        harness(
+          screen: const ActivityScreen(),
+          brightness: Brightness.light,
+          native: FakeNative(),
+          extra: [transactionsApiProvider.overrideWithValue(_FakeTx())],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Eva Novak'));
+      await tester.pumpAndSettle();
+      final close = find.byKey(const Key('receiptClose'));
+      expect(tester.getSize(close).height, greaterThanOrEqualTo(48));
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(find.byType(LedgerDetailSheet), findsNothing);
     });
 
     testWidgets('a transfer shows From and To and can be edited and deleted', (
@@ -798,6 +865,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('From'), findsOneWidget);
       expect(find.text('To'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('receiptEdit')), findsOneWidget);
       expect(find.byKey(const Key('receiptDelete')), findsOneWidget);
     });

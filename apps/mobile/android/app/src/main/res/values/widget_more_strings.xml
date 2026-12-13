@@ -32,22 +32,4 @@
     <string name="widget_recent_sample_5">Chai point</string>
     <string name="widget_recent_sample_5_sub">Food · Sat</string>
     <string name="widget_recent_sample_5_amount">-₹55.00</string>
-
-    <string name="widget_month_label">Spent</string>
-    <string name="widget_month_description">What you spent today, with this month\'s total under it. Amounts stay hidden while Hide balance is on.</string>
-    <string name="widget_month_preview_caption">Spent today</string>
-    <string name="widget_month_preview_figure">₹640.00</string>
-    <string name="widget_month_preview_left">₹360.00 left today</string>
-    <string name="widget_month_preview_of">of ₹1,000.00 a day</string>
-    <string name="widget_month_preview_row_title">Groceries</string>
-    <string name="widget_month_preview_row_amount">₹420.00</string>
-    <string name="widget_month_preview_rows_label">Biggest today</string>
-    <string name="widget_month_preview_day">M</string>
-    <string name="widget_month_nothing">Nothing spent today</string>
-    <string name="widget_month_preview_note">₹18,400.00 this month</string>
-
-    <string name="widget_munshi_label">Munshi</string>
-    <string name="widget_munshi_description">Ask Munshi about your spending out loud. Opens a small window over your home screen, not the app. Shows no amounts.</string>
-    <string name="widget_munshi_title">Ask Munshi</string>
-    <string name="widget_munshi_hint">What did I spend this week?</string>
 </resources>
