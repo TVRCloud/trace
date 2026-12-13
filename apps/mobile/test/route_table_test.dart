@@ -31,7 +31,7 @@ const _signedIn = <(String from, String lands)>[
   ('/settings', '/settings'),
   ('/settings/rationale/sms', '/settings/rationale/sms'),
   ('/settings/rationale/notification', '/settings/rationale/notification'),
-  ('/settings/rationale/alerts', '/settings/rationale/alerts'),
+  ('/settings/rationale/alerts', '/home'), // the phone alerts page is gone: an old link lands on Overview
   ('/settings/bank-apps', '/settings/bank-apps'),
   ('/settings/senders', '/settings/senders'),
   ('/settings/categories', '/settings/categories'),

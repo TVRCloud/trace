@@ -43,7 +43,6 @@ class _SessionListenable extends ChangeNotifier {
 /// False for a page that needs something this phone cannot do (capture setup, the battery page):
 /// a deep link or a future entry lands on Settings instead of running native calls that are not there.
 bool _phoneCanOpen(String loc, PlatformCapabilities caps) {
-  if (loc.startsWith('/settings/rationale/alerts')) return caps.phoneAlerts;
   if (loc.startsWith('/settings/rationale/')) return caps.autoCapture;
   if (loc.startsWith('/settings/bank-apps')) return caps.notificationCapture;
   if (loc.startsWith('/settings/senders')) return caps.smsCapture;
@@ -74,6 +73,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (kDebugMode && loc == '/design-system') return null;
       // Lands on Overview: Profile is pushed over the tabs, so a redirect straight to it would leave no tabs under it.
       if (signedIn && !_phoneCanOpen(loc, ref.read(platformCapabilitiesProvider))) return '/home';
+      // The phone alerts page is gone; an old link lands on Overview too.
+      if (signedIn && loc.startsWith('/settings/rationale/alerts')) return '/home';
       // Accounts became a tab; an old link to the Plan page lands there.
       if (signedIn && loc == '/plan/accounts') return '/accounts';
       if (signedIn) {
@@ -160,7 +161,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) => RationaleScreen(
               channel: switch (s.pathParameters['channel']) {
                 'sms' => RationaleChannel.sms,
-                'alerts' => RationaleChannel.alerts,
                 _ => RationaleChannel.notification,
               },
             ),

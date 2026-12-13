@@ -9,10 +9,10 @@ to check on a real iPhone.
 | | iPhone and iPad | Why |
 |---|---|---|
 | Home, Activity, Review, Plan, every money screen, Settings, Bank sync, rules, CSV import and export, backup | Yes | Plain Flutter and the server |
-| Add a transaction by hand, scan the connect QR, attach a receipt, Munshi by voice, app lock (Face ID) | Yes | Plugins that support iOS |
+| Add a transaction by hand, scan the connect QR, attach a receipt, app lock (Face ID) | Yes | Plugins that support iOS |
 | Automatic capture of bank SMS and bank-app notifications | No | iOS gives apps no access to messages or other apps' notifications |
-| Home screen widgets, alerts as phone notifications | Not yet | Later tickets (WidgetKit, background refresh) |
-| In-app update, "Keep capture running", Munshi window over the home screen, "lock when the screen turns off" | No | Android only |
+| Home screen widgets | Not yet | Later tickets (WidgetKit, background refresh) |
+| In-app update, "Keep capture running", "lock when the screen turns off" | No | Android only |
 
 The app asks `platformCapabilitiesProvider` (`lib/core/platform_capabilities.dart`) what the phone can do and hides
 the rows that need something it cannot, so nothing on iOS offers a feature that cannot work.

@@ -50,10 +50,6 @@ export class ApiError extends Error {
   }
 }
 
-export function isApiError(error: unknown): error is ApiError {
-  return error instanceof ApiError;
-}
-
 /** True when the request got no answer (offline, dropped, timed out). */
 export function isNetworkError(error: unknown): boolean {
   return error instanceof ApiError && error.network;
@@ -117,11 +113,6 @@ export async function ok<T>(response: ResponseLike | Promise<ResponseLike>): Pro
   if (!res.ok) throw await readError(res);
   if (res.status === 204) return undefined as T;
   return (await res.json().catch(() => null)) as T;
-}
-
-/** Waits for the response and throws on failure, ignoring the body (deletes). */
-export async function okEmpty(response: ResponseLike | Promise<ResponseLike>): Promise<void> {
-  await ok<unknown>(response);
 }
 
 /** The current row a 409 CONFLICT carries (the edit's base changed elsewhere), when the API sent one. */

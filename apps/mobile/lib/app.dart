@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'core/alerts.dart';
 import 'core/auth/auth_look.dart';
 import 'core/auth/reauth.dart';
 import 'core/auth/session.dart';
@@ -84,7 +83,6 @@ class _TraceAppState extends ConsumerState<TraceApp> {
       // The home screen widget: keep it in step, and see whether its Add button opened the app.
       ref.read(widgetSyncProvider);
       ref.read(widgetLaunchProvider.notifier).check();
-      ref.read(alertsLaunchProvider.notifier).check();
       // Saves kept while offline (or by an app that was killed): send what waits.
       if (ref.read(sessionProvider)) unawaited(ref.read(pendingWritesProvider.notifier).flush());
     });
@@ -94,8 +92,6 @@ class _TraceAppState extends ConsumerState<TraceApp> {
         // On the phone only: no request to the server.
         ref.read(outboxTickProvider.notifier).bump();
         ref.read(widgetLaunchProvider.notifier).check();
-        ref.read(alertsLaunchProvider.notifier).check();
-        ref.read(alertsProvider.notifier).refresh();
         final update = ref.read(appUpdateProvider.notifier);
         if (!_resume.resumed()) {
           unawaited(update.onResume());
@@ -162,21 +158,6 @@ class _TraceAppState extends ConsumerState<TraceApp> {
     }
   }
 
-  /// A tapped alert notification opened the app: show the Alerts screen once the app is unlocked and signed in (a
-  /// locked phone shows the lock screen first and the screen follows the unlock). Signed out, it is dropped.
-  void _openAlertsIfReady() {
-    if (!mounted || !ref.read(alertsLaunchProvider)) return;
-    if (!ref.read(sessionSettledProvider) && !ref.read(sessionProvider)) return;
-    if (!ref.read(sessionProvider)) {
-      ref.read(alertsLaunchProvider.notifier).consume();
-      return;
-    }
-    if (ref.read(appLockedProvider) && ref.read(appLockEnabledProvider)) return;
-    if (ref.read(alertsLaunchProvider.notifier).expired()) return;
-    // Trace has no alerts inbox yet: a tapped phone alert just opens the app.
-    ref.read(alertsLaunchProvider.notifier).consume();
-  }
-
   /// Marks every element dirty (state is kept) so each amount is drawn again with the new currency sign.
   void _rebuildEverything() {
     void dirty(Element e) {
@@ -209,21 +190,11 @@ class _TraceAppState extends ConsumerState<TraceApp> {
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
-    ref.listen(sessionProvider, (_, _) {
-      _openAddIfReady();
-      _openAlertsIfReady();
-    });
-    ref.listen(sessionSettledProvider, (_, _) {
-      _openAddIfReady();
-      _openAlertsIfReady();
-    });
+    ref.listen(sessionProvider, (_, _) => _openAddIfReady());
+    ref.listen(sessionSettledProvider, (_, _) => _openAddIfReady());
     ref.listen(unauthorizedTickProvider, (_, _) => _onUnauthorized());
     ref.listen(widgetLaunchProvider, (_, _) => _openAddIfReady());
-    ref.listen(alertsLaunchProvider, (_, _) => _openAlertsIfReady());
-    ref.listen(appLockedProvider, (_, _) {
-      _openAddIfReady();
-      _openAlertsIfReady();
-    });
+    ref.listen(appLockedProvider, (_, _) => _openAddIfReady());
     final themeMode = ref.watch(themeModeProvider);
     // Every amount is drawn by a plain function reading the base currency, so when it changes (the first load
     // for a non-rupee account that had no remembered base) every widget is asked to rebuild, keeping its state: a

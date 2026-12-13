@@ -15,8 +15,6 @@ import 'core/platform_capabilities.dart';
 import 'core/prefs.dart';
 import 'core/update.dart';
 import 'core/update_models.dart';
-import 'core/alerts.dart';
-import 'core/native/alerts_native.dart';
 import 'core/native/widget_native.dart';
 import 'core/widget_sync.dart';
 import 'core/telemetry/reporter.dart';
@@ -91,7 +89,6 @@ Future<void> main() async {
       // A bridge only where its native side exists; the others keep their no-op defaults.
       if (caps.apkUpdate) updateNativeProvider.overrideWithValue(updateNative),
       if (caps.widgets) widgetNativeProvider.overrideWithValue(PigeonWidgetNative()),
-      if (caps.phoneAlerts) alertsNativeProvider.overrideWithValue(PigeonAlertsNative()),
       sessionProvider.overrideWith(() => Session(connected)),
       sessionSettledProvider.overrideWith(() => SessionSettled(settled)),
       onboardingDoneProvider.overrideWith(() => OnboardingDone(onboardingSeen || connected)),

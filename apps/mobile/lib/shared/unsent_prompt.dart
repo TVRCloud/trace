@@ -8,14 +8,6 @@ import 'haptics.dart';
 
 enum _UnsentChoice { sendNow, discard, cancel }
 
-/// Whether two server URLs point at the same server (scheme, host, port).
-bool sameServer(String a, String b) {
-  final x = Uri.tryParse(a.trim());
-  final y = Uri.tryParse(b.trim());
-  if (x == null || y == null) return false;
-  return x.scheme.toLowerCase() == y.scheme.toLowerCase() && x.host.toLowerCase() == y.host.toLowerCase() && x.port == y.port;
-}
-
 /// Asks before something removes captures that were not sent yet
 /// (Disconnect, or a key for a different server). With nothing waiting it is
 /// the plain destructive confirm (or nothing at all with [onlyIfWaiting]). With captures waiting the person chooses:

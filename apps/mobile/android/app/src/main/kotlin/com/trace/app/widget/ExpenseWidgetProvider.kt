@@ -20,11 +20,7 @@ import java.time.LocalDate
 class ExpenseWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         draw(context, manager, ids)
-        WidgetRefreshScheduler.onUpdateIfEmpty(context)
     }
-
-    /** The first widget of any kind: book the background refresh and fill it now, without the app. */
-    override fun onEnabled(context: Context) = WidgetRefreshScheduler.onWidgetEnabled(context)
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
         draw(context, manager, intArrayOf(id))
@@ -36,7 +32,6 @@ class ExpenseWidgetProvider : AppWidgetProvider() {
             store(context).wipe()
         } catch (_: Exception) {
         }
-        WidgetRefreshScheduler.cancelIfNone(context)
     }
 
     companion object {

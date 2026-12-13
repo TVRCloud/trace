@@ -101,11 +101,3 @@ void setTelemetryUser(String? id) {
   if (!telemetryOn) return;
   Sentry.configureScope((s) => s.setUser(id == null ? null : SentryUser(id: id)));
 }
-
-/// Reports a handled error with a short label. Never throws.
-void reportError(Object error, StackTrace? stack, {String? where}) {
-  if (!telemetryOn) return;
-  Sentry.captureException(error, stackTrace: stack, withScope: (s) {
-    if (where != null) s.setTag('where', where);
-  });
-}

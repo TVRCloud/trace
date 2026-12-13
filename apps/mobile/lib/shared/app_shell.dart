@@ -154,7 +154,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       extendBody: true,
       // Wide windows: the tabs sit in a glass rail on the left and the pages get the rest. Narrow ones keep the bar.
       // The same shape in both cases (the rail's slot is empty on a narrow window), so the pages, their scroll positions
-      // and Munshi's orb are not rebuilt from nothing when a rotation or a split-screen resize crosses 600 wide.
+      // are not rebuilt from nothing when a rotation or a split-screen resize crosses 600 wide.
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -20,11 +20,9 @@ void main() {
         isTrue,
       );
       expect(
-        c.quickWindow && c.secureWindow && c.widgets,
+        c.secureWindow && c.widgets,
         isTrue,
       );
-      // Trace has no notifications feed yet, so the "Alerts on this phone" switch would do nothing.
-      expect(c.phoneAlerts, isFalse);
       expect(c.autoCapture, isTrue);
     });
 
@@ -40,9 +38,7 @@ void main() {
         expect(
           c.apkUpdate ||
               c.batteryHelp ||
-              c.quickWindow ||
               c.widgets ||
-              c.phoneAlerts ||
               c.secureWindow,
           isFalse,
           reason: '$p',
@@ -61,7 +57,7 @@ void main() {
   final basicOverride = platformCapabilitiesProvider.overrideWithValue(basic);
 
   testWidgets(
-    'Settings without capture: no capture, alerts, bank app, battery or update rows',
+    'Settings without capture: no capture, bank app, battery or update rows',
     (tester) async {
       usePhone(tester, logical: const Size(400, 2400));
       await tester.pumpWidget(
@@ -76,7 +72,6 @@ void main() {
         'Capture',
         'Bank SMS',
         'Bank-app notifications',
-        'Alerts on this phone',
         'Bank apps',
         'Extra SMS senders',
         'Check capture',

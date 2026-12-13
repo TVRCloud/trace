@@ -17,13 +17,7 @@ import com.trace.app.R
 class QuickAddWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         draw(context, manager, ids)
-        WidgetRefreshScheduler.onUpdateIfEmpty(context)
     }
-
-    /** The first widget of any kind: book the background refresh (Quick add holds no numbers, but a later widget will). */
-    override fun onEnabled(context: Context) = WidgetRefreshScheduler.onWidgetEnabled(context)
-
-    override fun onDisabled(context: Context) = WidgetRefreshScheduler.cancelIfNone(context)
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) =
         draw(context, manager, intArrayOf(id))

@@ -10,10 +10,6 @@ const _kTheme = 'pref.theme.v1';
 const _kHideBalance = 'pref.hideBalance.v1';
 const _kPrivacyBlur = 'pref.privacyBlur.v1';
 const _kSearches = 'pref.searches.v1';
-const _kMunshiOn = 'pref.munshiOn.v1';
-const _kMunshiRationale = 'pref.munshiRationale.v1';
-const _kMunshiRight = 'pref.munshiRight.v1';
-const _kMunshiY = 'pref.munshiY.v1';
 const _kAppLock = 'pref.appLock.v1';
 const _kAppLockDelay = 'pref.appLockDelay.v1';
 const _kChecklistDone = 'pref.checklistDone.v1';
@@ -124,51 +120,4 @@ class SearchHistory extends Notifier<List<String>> {
 
 final searchHistoryProvider = NotifierProvider<SearchHistory, List<String>>(
   SearchHistory.new,
-);
-
-/// Munshi's floating orb is shown. Off hides it everywhere (Settings brings it back).
-final munshiEnabledProvider = NotifierProvider<BoolPref, bool>(
-  () => BoolPref(_kMunshiOn, true),
-);
-
-/// The person has read why Munshi needs the microphone.
-final munshiRationaleProvider = NotifierProvider<BoolPref, bool>(
-  () => BoolPref(_kMunshiRationale, false),
-);
-
-/// Where the orb rests: on the right or left edge, and how far down the free
-/// height it sits (0 top, 1 bottom).
-@immutable
-class OrbSpot {
-  const OrbSpot({this.right = true, this.y = 1});
-  final bool right;
-  final double y;
-
-  @override
-  bool operator ==(Object other) =>
-      other is OrbSpot && other.right == right && other.y == y;
-  @override
-  int get hashCode => Object.hash(right, y);
-}
-
-class OrbSpotState extends Notifier<OrbSpot> {
-  @override
-  OrbSpot build() {
-    final p = ref.read(prefsProvider);
-    return OrbSpot(
-      right: p?.getBool(_kMunshiRight) ?? true,
-      y: (p?.getDouble(_kMunshiY) ?? 1).clamp(0.0, 1.0),
-    );
-  }
-
-  void set(OrbSpot v) {
-    state = v;
-    final p = ref.read(prefsProvider);
-    p?.setBool(_kMunshiRight, v.right);
-    p?.setDouble(_kMunshiY, v.y);
-  }
-}
-
-final orbSpotProvider = NotifierProvider<OrbSpotState, OrbSpot>(
-  OrbSpotState.new,
 );

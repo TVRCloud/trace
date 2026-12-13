@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/alerts.dart';
 import '../../core/api/api_error.dart';
 import '../../core/auth/session.dart';
 import '../../core/native/capture_native.dart';
@@ -54,18 +53,6 @@ class SettingsScreen extends ConsumerWidget {
       await native.toggleChannel(ch, false);
     }
     ref.read(outboxTickProvider.notifier).bump();
-  }
-
-  /// Rationale first on the way in; the system prompt (Android 13 and later) comes from there. Off needs no prompt.
-  Future<void> _toggleAlerts(BuildContext context, WidgetRef ref, bool on) async {
-    Haptics.select();
-    final alerts = ref.read(alertsProvider.notifier);
-    if (on) {
-      await context.push('/settings/rationale/alerts');
-      await alerts.refresh();
-    } else {
-      await alerts.turnOff();
-    }
   }
 
   Future<void> _open(BuildContext context, WidgetRef ref, String path) async {
@@ -189,7 +176,6 @@ class SettingsScreen extends ConsumerWidget {
     // The counts ask native for the bank apps and the SMS senders: only where capture exists.
     final apps = caps.notificationCapture ? ref.watch(bankAppsCountProvider) : null;
     final senders = caps.smsCapture ? ref.watch(senderCountProvider) : null;
-    final alerts = ref.watch(alertsProvider);
 
     Widget channel(
       CaptureChannel ch,
@@ -287,24 +273,6 @@ class SettingsScreen extends ConsumerWidget {
                   chevron: true,
                   onTap: () => _open(context, ref, '/settings/battery'),
                 ),
-            ],
-          ),
-        if (caps.phoneAlerts)
-          GroupedSection(
-            header: 'Alerts',
-            // The footer wraps; a row subtitle would be cut to one line at normal text size.
-            footer:
-                'Get budget, bill and weekly review alerts as phone notifications. Checked every 15 minutes or so.'
-                '${alerts.denied ? '\nNotifications are off for this app in Android settings.' : ''}',
-            children: [
-              ListRow(
-                leading: const RowIcon(Icons.notifications_active_rounded, color: RowColors.amber),
-                title: 'Alerts on this phone',
-                trailing: Switch(
-                  value: alerts.on,
-                  onChanged: alerts.busy ? null : (v) => _toggleAlerts(context, ref, v),
-                ),
-              ),
             ],
           ),
         GroupedSection(

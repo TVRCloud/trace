@@ -181,8 +181,6 @@ an iPad in split view and a tablet in portrait all behave by their width. Use `M
 - **Sheets** (`showAppSheet`): the width is capped at `AppLayout.sheetMaxWidth` (560) and centred, so on a wide
   window a form sheet is a form sheet, not a full-width slab; it stands at 88% of the height there (94% on a
   phone) and takes the whole height on a window shorter than `AppBreakpoints.shortHeight` (a phone on its side).
-- **Munshi's orb** is placed inside the content area (to the right of the rail) and keeps `AppLayout.bottomRoom`
-  below it instead of the bar's clearance.
 - Check a change at phone (390 wide), phone on its side (844 x 390), iPad (834 x 1194 and 1376 x 1032), an Android
   tablet (800 x 1280) and a third of a screen (320 wide), light and dark, with
   `FLUTTER_ROOT=$(dirname $(dirname $(which flutter))) flutter test tool/shots/adaptive_shots_test.dart --update-goldens`.
@@ -201,7 +199,6 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `TxnRow`, `AppTile`, `CategoryTile`, `TileIcon`, `InitialsAvatar` | `widgets.dart` | Transaction and capture rows, leading tiles |
 | `AmountText`, `moneyStyle`, `displayMoney` | `widgets.dart`, `theme/app_theme.dart`, `motion.dart` (`displayMoney`) | Every money figure |
 | `SegmentedPills`, `AccountPill`, `RoundIconButton` | `widgets.dart` | Filters, pickers, nav-bar actions. On the dark hero card (`HeroSurfaceScope`, set by `HeroCard`) the segmented track sinks to the page tone `bg` with the hero hairline, since `card` is 1.04:1 against the hero surface (`test/contrast_test.dart`) |
-| `AlertsBell` | `alerts_bell.dart` | The Alerts button: a `RoundIconButton` with a badge dot while alerts are unread. `LargeTitleScaffold` and `DetailScaffold` add it as the right-most bar button on every screen; `showAlertsBell: false` opts out (Profile and its pages, Alerts). Never place one by hand. |
 | `SectionHeader`, `DayHeader`, `SectionCard` | `widgets.dart` | Grouping and headings |
 | `InlineMessage`, `StatusPill`, `EmptyState` | `widgets.dart` | Feedback: status, warning, empty |
 | `ErrorState`, `InlineError`, `ErrorReference`, `errorCopy` | `widgets.dart` | A failed load. `ErrorState` (a page region) and `InlineError` (a card, for one part of a page) take the `error` and pick the words by cause: offline "Couldn't load your accounts. Check your connection and try again.", server "Something went wrong on our side. Your data is safe. Try again in a minute." with the reference, not found "This isn't here any more" (an `action` such as Back to cards replaces Retry). The button is always **Retry**. A live region; nothing at all without a session. |
@@ -217,7 +214,6 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `HeroCard` | `premium.dart` | The one bold surface per screen (Overview hero, Accounts net worth, Profile card): follows the theme (raised white card with a hairline and small shadow in light; a lifted step with a top highlight in dark), no glow or grain; its contents read the hero ink through `AppColors.onHeroCard`; `HeroCard.decoration` gives a small drawn piece the same surface |
 | `Slab`, `ProgressRing`, `GlowBar`, `DetailScaffold`, `ConfettiBurst`, `HeroFigure`, `AuroraBackdrop` | `premium.dart` | Money screens (Plan, Accounts, Budgets, Goals): raised surface with a lit rim and optional glow, animated ring and bar with a glow, the pushed-screen header, one-shot confetti, hero figure that counts up, slow colour backdrop. Slab never sits on another slab. |
 | `ProgressButton`, `HeroAmountField`, `LiveRing`, `EasedRing`, `ScrollFade` | `sheet_kit.dart` | Form sheets: save button that shows a spinner then a check, the amount typed as a big figure, a ring that follows a slider 1:1 or eases to a tapped value, a scroll body that fades into the pinned button. |
-| `MunshiOrb`, `MunshiPopover`, `VoiceLight` | `features/munshi/` | Voice assistant: a 52dp ink bead with a lit rim and gold light (`AppSizes.orb`, `AppFixed.orbInk`) that you drag to either edge; a glass popover that grows out of it (figure, one sentence, `GlowBar` rows); a gold light rising from the screen's bottom edge with the voice. Never stack it on another light translucent surface. |
 | `Haptics` | `haptics.dart` | Select (tick), success and tab (click), warn and threshold (heavy click). Played by the vibrator through `HapticsChannel.kt`, because Flutter's view-based haptics are silent on many phones; falls back to them if the native call fails |
 | `BrandMark` | `brand_mark.dart` | Logo mark for splash and onboarding |
 

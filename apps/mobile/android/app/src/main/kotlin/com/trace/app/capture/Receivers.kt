@@ -7,7 +7,6 @@ import android.content.Intent
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import com.trace.app.widget.WidgetRefreshScheduler
 import java.util.concurrent.Executors
 
 private val captureExecutor = Executors.newSingleThreadExecutor()
@@ -135,9 +134,6 @@ class BootReceiver : BroadcastReceiver() {
                         val graph = CaptureGraph.get(context)
                         UploadScheduler.kick(context)
                         UploadScheduler.scheduleHeld(context, graph.repo.nextHoldExpiry())
-                        // WorkManager keeps booked work across a reboot; an app update from before the background
-                        // refresh existed has none booked, so this books it and fills the widgets once.
-                        if (graph.creds.get() != null) WidgetRefreshScheduler.onWidgetEnabledIfAny(context)
                     } finally {
                         pending.finish()
                     }

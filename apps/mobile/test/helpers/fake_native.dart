@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:trace_money/core/update.dart';
 import 'package:trace_money/core/native/capture_native.dart';
-import 'package:trace_money/core/native/alerts_native.dart';
 import 'package:trace_money/core/native/widget_native.dart';
 
 class FakeNative implements CaptureNative {
@@ -237,9 +236,7 @@ class FakeWidgetNative implements WidgetNative {
   final updates = <WidgetData>[];
   WidgetData? stored;
   final recentUpdates = <WidgetRecentData>[];
-  final monthUpdates = <WidgetMonthData>[];
   WidgetRecentData? storedRecent;
-  WidgetMonthData? storedMonth;
   bool? hidden;
   String? launchAction;
 
@@ -259,19 +256,6 @@ class FakeWidgetNative implements WidgetNative {
   }
 
   @override
-  Future<void> updateMonth(WidgetMonthData data) async {
-    calls.add('updateMonth');
-    monthUpdates.add(data);
-    storedMonth = data;
-  }
-
-  /// What `spentTier` answers: the biggest Spent layout placed.
-  int tier = 0;
-
-  @override
-  Future<int> spentTier() async => tier;
-
-  @override
   Future<void> setFlags({required bool hidden}) async {
     calls.add('setFlags');
     this.hidden = hidden;
@@ -282,43 +266,11 @@ class FakeWidgetNative implements WidgetNative {
     calls.add('clear');
     stored = null;
     storedRecent = null;
-    storedMonth = null;
   }
 
   @override
   Future<String?> takeLaunchAction() async {
     calls.add('takeLaunchAction');
-    final a = launchAction;
-    launchAction = null;
-    return a;
-  }
-}
-
-/// Stand-in for the alerts bridge: records what the app asked and plays the phone's permission answer.
-class FakeAlertsNative implements AlertsNative {
-  FakeAlertsNative({this.allow = true});
-
-  /// What the phone says to the permission prompt.
-  bool allow;
-  bool on = false;
-  String? launchAction;
-  final calls = <String>[];
-
-  @override
-  Future<bool> isEnabled() async {
-    calls.add('isEnabled');
-    return on && allow;
-  }
-
-  @override
-  Future<bool> setEnabled(bool value) async {
-    calls.add('setEnabled($value)');
-    on = value && allow;
-    return on;
-  }
-
-  @override
-  Future<String?> takeLaunchAction() async {
     final a = launchAction;
     launchAction = null;
     return a;

@@ -43,11 +43,6 @@ String categoryLabel(String category) {
   return c.isEmpty ? 'Other' : c[0].toUpperCase() + c.substring(1);
 }
 
-/// The category names that have their own look; Munshi matches spoken words
-/// against these.
-Iterable<String> get knownCategories =>
-    _styles.keys.where((k) => k != 'transfer');
-
 /// The colour a colour key (Trace `ACCOUNT_COLORS`) is drawn in; an unknown key is graphite.
 Color rowColorOf(String? key) => switch (key) {
   'blue' => RowColors.blue,

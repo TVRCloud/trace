@@ -392,7 +392,6 @@ void main() {
       await c.read(homeProvider.future);
       await pumpEventQueue();
       expect(w.updates, isEmpty);
-      expect(w.monthUpdates, isEmpty);
     });
   });
 
@@ -692,12 +691,6 @@ class _ThrowingWidget extends FakeWidgetNative {
   @override
   Future<void> updateRecent(WidgetRecentData data) async {
     calls.add('updateRecent');
-    throw StateError('native is gone');
-  }
-
-  @override
-  Future<void> updateMonth(WidgetMonthData data) async {
-    calls.add('updateMonth');
     throw StateError('native is gone');
   }
 

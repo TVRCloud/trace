@@ -61,7 +61,6 @@ final _routes = <_Route>[
   _Route('/settings', () => _text('Profile'), pushed: true),
   _Route('/settings/rationale/sms', () => _text('Bank SMS capture'), pushed: true),
   _Route('/settings/rationale/notification', () => _text('Notification capture'), pushed: true),
-  _Route('/settings/rationale/alerts', () => _text('Alerts on this phone'), pushed: true),
   _Route('/settings/bank-apps', () => _text('Bank apps'), pushed: true),
   _Route('/settings/senders', () => _text('Extra SMS senders'), pushed: true),
   _Route('/settings/categories', () => _text('Categories'), pushed: true),
@@ -77,7 +76,7 @@ Widget _app({required bool signedIn, bool seenTour = true}) => ProviderScope(
     sessionProvider.overrideWith(() => Session(signedIn)),
     onboardingDoneProvider.overrideWith(() => OnboardingDone(seenTour)),
     managedAccountsProvider.overrideWith((ref) async => accountsFixture),
-    // Every capture and alert page is reachable (the Android default hides the phone alerts page).
+    // Every capture page is reachable.
     platformCapabilitiesProvider.overrideWithValue(const PlatformCapabilities()),
   ],
   retry: (_, _) => null,

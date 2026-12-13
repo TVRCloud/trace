@@ -60,11 +60,6 @@ export function dueAt(rule: Rule, endDate: string | null, index: number): string
   return endDate !== null && date > endDate ? null : date;
 }
 
-/** Index of the first occurrence not before today for a series being made or rescheduled (a start in the past does not post the past). */
-export function firstUpcomingIndex(rule: Rule, today: string): number {
-  return firstIndexOnOrAfter(rule, today);
-}
-
 
 /**
  * Why the cron stopped posting a series by itself: its account was deleted or archived, its category deleted, or a
