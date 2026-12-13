@@ -39,6 +39,7 @@ Purpose: native pipeline from SMS or notification to server ack: filter, encrypt
 ## Tests
 - `android/app/src/test/kotlin/com/trace/app/capture/`: `CaptureFilterTest`, `CaptureParsingTest`, `DeviceMatcherTest`, `OutboxMergeTest`, `UploadPolicyTest`, `RereadTest` (re-read after a parser update), `MiscTest`, `MessageKeepTest` (what text is kept, for how long, when it goes). `CaptureFilterTest` covers the sender rule. Run `(cd android && ./gradlew testDebugUnitTest)`.
 - Device: `scripts/e2e_native.sh`, `integration_test/`. `docs/qa-matrix.md` rows 1 to 14, 19, 56, 57, 80, 81.
+- (Audit H3) `SecureCreds.Creds.cookie` is the full `Cookie` header (token plus `session_data`); `Upload.kt` and `Reread.kt` send `creds.cookie`, not `apiKey`. The server's `duplicate` outcome (an SMS and a notification of the same payment) is an ack.
 
 ## Last changed
 Re-read of kept Review messages after a parser update (`Reread.kt`, parser v7);

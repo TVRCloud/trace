@@ -1,3 +1,5 @@
+import 'package:trace_money/core/offline/pending_writes.dart';
+import 'package:trace_money/core/offline/write_recorder.dart';
 import 'package:trace_money/core/prefs.dart';
 import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/features/activity/activity_screen.dart';
@@ -10,6 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fixtures.dart';
 import 'helpers/harness.dart';
+
+class _Pending extends PendingWrites {
+  _Pending(this.items);
+  final List<PendingWrite> items;
+  @override
+  List<PendingWrite> build() => items;
+}
 
 void main() {
   group('date presets', () {
@@ -104,6 +113,85 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.last, isNull);
     expect(find.byType(InputChip), findsNothing);
+  });
+
+  group('rows with a save waiting on the phone', () {
+    final first = ledgerJson().first['id'] as String;
+    PendingWrite edit(PendingStatus status) => PendingWrite(
+      id: 'p1',
+      kind: 'transaction',
+      label: 'Edit',
+      writes: [RecordedWrite(method: 'PATCH', path: '/api/transactions/$first', body: const {'amount': 5})],
+      createdAt: 1,
+      entityId: first,
+      status: status,
+    );
+    final created = PendingWrite(
+      id: 'p2',
+      kind: 'transaction',
+      label: 'Expense',
+      writes: [
+        RecordedWrite(
+          method: 'POST',
+          path: '/api/transactions',
+          body: {
+            'id': 'new-1',
+            'type': 'expense',
+            'amount': 77700,
+            'accountId': 'acc1',
+            'occurredAt': DateTime.now().millisecondsSinceEpoch,
+            'localDate': DateTime.now().toIso8601String().substring(0, 10),
+            'payee': 'Offline Cafe',
+          },
+        ),
+      ],
+      createdAt: 2,
+      entityId: 'new-1',
+    );
+
+    testWidgets('an edited row says Sending and a new entry shows as a row with the mark', (tester) async {
+      usePhone(tester, logical: const Size(400, 1000));
+      await tester.pumpWidget(
+        harness(
+          screen: const ActivityScreen(),
+          brightness: Brightness.light,
+          extra: [pendingWritesProvider.overrideWith(() => _Pending([edit(PendingStatus.waiting), created]))],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sending…'), findsNWidgets(2));
+      expect(find.text('Offline Cafe'), findsOneWidget);
+    });
+
+    testWidgets('a refused one says tap to fix on its row', (tester) async {
+      usePhone(tester, logical: const Size(400, 1000));
+      await tester.pumpWidget(
+        harness(
+          screen: const ActivityScreen(),
+          brightness: Brightness.light,
+          extra: [pendingWritesProvider.overrideWith(() => _Pending([edit(PendingStatus.failed)]))],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('rowFailed')), findsOneWidget);
+      expect(find.text("Couldn't save, tap to fix"), findsOneWidget);
+    });
+
+    testWidgets('a new entry is not listed under a search or filter', (tester) async {
+      usePhone(tester, logical: const Size(400, 1000));
+      await tester.pumpWidget(
+        harness(
+          screen: const ActivityScreen(),
+          brightness: Brightness.light,
+          extra: [pendingWritesProvider.overrideWith(() => _Pending([created]))],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Offline Cafe'), findsOneWidget);
+      await tester.tap(find.text('Spent'));
+      await tester.pumpAndSettle();
+      expect(find.text('Offline Cafe'), findsNothing);
+    });
   });
 
   testWidgets('day headers show that day\'s net', (tester) async {

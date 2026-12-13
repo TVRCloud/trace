@@ -175,7 +175,7 @@ class _TraceAppState extends ConsumerState<TraceApp> {
   void _onUnauthorized() {
     if (_signingOut || !ref.read(sessionProvider) || ref.read(disconnectingProvider)) return;
     _signingOut = true;
-    endSession(ProviderScope.containerOf(context), notice: sessionEndedNotice, tellServer: false)
+    endSession(ProviderScope.containerOf(context), notice: sessionEndedNotice, tellServer: false, keepSaves: true)
         .whenComplete(() => _signingOut = false)
         .ignore();
   }

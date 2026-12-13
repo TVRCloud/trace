@@ -14,6 +14,12 @@ extension _ActivityScreenFeed on _ActivityScreenState {
 
 
 
+  /// "Couldn't save, tap to fix" on a row: reopens that save's sheet (the same as the banner's line).
+  void _fixPending(BuildContext context, String entityId) {
+    final item = ref.read(pendingWritesProvider).where((p) => p.entityId == entityId).firstOrNull;
+    if (item != null) unawaited(fixPendingWrite(context, item));
+  }
+
   List<Widget> _feed(
     BuildContext context,
     ActivityState feed,
@@ -31,8 +37,13 @@ extension _ActivityScreenFeed on _ActivityScreenState {
         ),
       ];
     }
-    if (feed.items.isEmpty) {
-      final f = feed.filter;
+    final pending = ref.watch(pendingWritesProvider);
+    final marks = pendingStatusById(pending);
+    // A new entry still waiting for the connection is drawn at the top of the unfiltered list.
+    final f = feed.filter;
+    final unfiltered = f.search.isEmpty && f.accountId == null && !f.hasSheetFilters && f.type == null;
+    final waitingNew = unfiltered ? pendingNewTransactions(pending, {for (final t in feed.items) t.id}) : const <LedgerTransaction>[];
+    if (feed.items.isEmpty && waitingNew.isEmpty) {
       final filtered = f.accountId != null || f.hasSheetFilters;
       if (f.search.isNotEmpty) {
         return [
@@ -78,6 +89,7 @@ extension _ActivityScreenFeed on _ActivityScreenState {
         ),
       ];
     }
+    final items = [...waitingNew, ...feed.items];
     return [
       // A refresh failed with rows on screen: they stay, with the reason and Retry above them.
       if (feed.error != null && !_moreFailed)
@@ -86,7 +98,7 @@ extension _ActivityScreenFeed on _ActivityScreenState {
           child: StaleNotice(error: feed.error, onRetry: () => ref.read(activityFeedProvider.notifier).refresh()),
         ),
       // A malformed date never breaks the list: the row falls back to the day it happened on the phone.
-      for (final (n, d) in groupByDay(feed.items, (x) => DateTime.tryParse(x.localDate) ?? x.date, now: ref.watch(zonedNowProvider)).indexed)
+      for (final (n, d) in groupByDay(items, (x) => DateTime.tryParse(x.localDate) ?? x.date, now: ref.watch(zonedNowProvider)).indexed)
         Entrance(
           key: ValueKey('day-${d.label}'),
           index: n,
@@ -107,7 +119,12 @@ extension _ActivityScreenFeed on _ActivityScreenState {
                           : null,
                       transferToName: txn.toAccountId == null ? null : accountName[txn.toAccountId],
                       highlight: feed.filter.search,
-                      onTap: () => _open(context, txn, wide: windowClassOf(context) == WindowClass.expanded),
+                      pending: marks[txn.id],
+                      onTap: marks[txn.id] == PendingStatus.failed
+                          ? () => _fixPending(context, txn.id)
+                          : marks[txn.id] != null && waitingNew.any((w) => w.id == txn.id)
+                          ? null
+                          : () => _open(context, txn, wide: windowClassOf(context) == WindowClass.expanded),
                     ),
                 ],
               ),

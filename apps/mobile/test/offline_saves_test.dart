@@ -27,6 +27,7 @@ import 'package:trace_money/core/offline/pending_writes.dart';
 import 'package:trace_money/core/offline/resume_gate.dart';
 import 'package:trace_money/core/offline/save_runner.dart';
 import 'package:trace_money/core/offline/write_recorder.dart';
+import 'package:trace_money/core/private_files.dart';
 import 'package:trace_money/core/prefs.dart';
 import 'package:trace_money/core/providers.dart';
 
@@ -65,6 +66,19 @@ class ScriptAdapter implements HttpClientAdapter {
 }
 
 Answer ans(int status, [Object? body, Map<String, List<String>>? headers]) => (status: status, body: body, headers: headers);
+
+class _DeadSession extends AuthApi {
+  _DeadSession() : super(baseUrl: 'https://api.test');
+  @override
+  Future<SignedInUser?> currentUser(String cookie) async => null;
+}
+
+class _LiveSession extends AuthApi {
+  _LiveSession(this.user) : super(baseUrl: 'https://api.test');
+  final SignedInUser user;
+  @override
+  Future<SignedInUser?> currentUser(String cookie) async => user;
+}
 
 class _Auth implements AuthSource {
   @override
@@ -513,6 +527,108 @@ void main() {
       await pending.wipe();
       expect(c.read(pendingWritesProvider), isEmpty);
       expect(offline.pending, isNull);
+    });
+  });
+
+  group('a dead session keeps the waiting saves', () {
+    const me = SignedInUser(id: 'u1', name: 'A', email: 'a@x.com', role: 'user');
+    final signIn = (user: me, cookie: 'better-auth.session_token=abc');
+
+    Future<({ProviderContainer c, MemoryOfflineNative offline, SharedPreferences prefs, ScriptAdapter adapter})> rig({
+      SignedInUser? user = me,
+      List<Object>? answers,
+      AuthApi? auth,
+    }) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final offline = MemoryOfflineNative();
+      final adapter = ScriptAdapter(answers ?? [ans(201, {})]);
+      final c = ProviderContainer(overrides: [
+        offlineNativeProvider.overrideWithValue(offline),
+        captureNativeProvider.overrideWithValue(FakeNative()),
+        prefsProvider.overrideWithValue(prefs),
+        sessionProvider.overrideWith(() => Session(true)),
+        reviewApiProvider.overrideWithValue(apiOver(adapter)),
+        authApiProvider.overrideWithValue(auth ?? _DeadSession()),
+        privateFilesWiperProvider.overrideWith((ref) => () async => const WipeResult()),
+      ]);
+      addTearDown(c.dispose);
+      if (user != null) c.read(signedInUserProvider.notifier).set(user);
+      final pending = c.read(pendingWritesProvider.notifier);
+      await pending.add(
+        kind: 'transaction',
+        label: 'Lunch',
+        writes: [const RecordedWrite(method: 'POST', path: '/api/transactions', body: {'id': 't1', 'amount': 100})],
+        draft: {'amount': '1'},
+      );
+      await c.read(draftStoreProvider).saveNow(newTransactionDraft, {'amount': '9'});
+      return (c: c, offline: offline, prefs: prefs, adapter: adapter);
+    }
+
+    test('start-up with a dead session signs out but keeps saves and drafts, and asks to sign in', () async {
+      final r = await rig();
+      await validateStoredSession(r.c);
+      expect(r.c.read(sessionProvider), isFalse);
+      expect(r.c.read(sessionNoticeProvider), sessionEndedWithSavesNotice);
+      expect(r.c.read(pendingWritesProvider), hasLength(1));
+      expect(r.offline.pending, isNotNull, reason: 'still in the encrypted file');
+      expect(r.c.read(draftStoreProvider).has(newTransactionDraft), isTrue);
+      expect(r.adapter.requests, isEmpty, reason: 'nothing is sent with no session');
+    });
+
+    test('the same person signing in again sends them', () async {
+      final r = await rig();
+      await validateStoredSession(r.c);
+      await completeSignIn(r.c, signIn);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(r.adapter.requests.where((q) => q.o.method == 'POST').map((q) => q.o.path), ['https://api.test/api/transactions']);
+      expect(r.c.read(pendingWritesProvider), isEmpty);
+      expect(r.prefs.getString('pref.savesOwner.v1'), isNull);
+    });
+
+    test('another person signing in wipes them', () async {
+      final r = await rig();
+      await validateStoredSession(r.c);
+      await completeSignIn(r.c, (user: const SignedInUser(id: 'u2', name: 'B', email: 'b@x.com', role: 'user'), cookie: 'c'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(r.adapter.requests.where((q) => q.o.method == 'POST'), isEmpty);
+      expect(r.c.read(pendingWritesProvider), isEmpty);
+      expect(r.offline.pending, isNull);
+      expect(r.c.read(draftStoreProvider).has(newTransactionDraft), isFalse);
+    });
+
+    test('an unknown owner cannot be told apart, so the saves go', () async {
+      final r = await rig(user: null);
+      await validateStoredSession(r.c);
+      expect(r.c.read(pendingWritesProvider), isEmpty);
+      expect(r.offline.pending, isNull);
+    });
+
+    test('the person signing out keeps nothing', () async {
+      final r = await rig();
+      await endSession(r.c);
+      expect(r.c.read(pendingWritesProvider), isEmpty);
+      expect(r.offline.pending, isNull);
+      expect(r.prefs.getString('pref.savesOwner.v1'), isNull);
+    });
+
+    test('resume asks for the background job again (it stops on a 401) and sends', () async {
+      final r = await rig(answers: [ans(401, {'code': 'UNAUTHORIZED', 'message': 'no'}), ans(201, {})]);
+      final pending = r.c.read(pendingWritesProvider.notifier);
+      await pending.flush();
+      expect(r.c.read(pendingWritesProvider), hasLength(1), reason: 'a 401 keeps the save');
+      final before = r.offline.schedules;
+      await pending.resume();
+      expect(r.offline.schedules, greaterThan(before));
+      expect(r.c.read(pendingWritesProvider), isEmpty);
+    });
+
+    test('a good start-up session check resumes sending', () async {
+      final r = await rig(auth: _LiveSession(me));
+      await validateStoredSession(r.c);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(r.adapter.requests, hasLength(1));
+      expect(r.c.read(pendingWritesProvider), isEmpty);
     });
   });
 

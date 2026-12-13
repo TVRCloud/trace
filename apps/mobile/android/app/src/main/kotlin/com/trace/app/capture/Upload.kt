@@ -219,7 +219,7 @@ class UploadRunner(
     private fun send(url: String, creds: SecureCreds.Creds, chunk: List<Pair<OutboxRow, String>>, onChange: () -> Unit): Step {
         val attempt = chunk.maxOf { it.first.attempts } + 1
         val response = try {
-            http.post(url, creds.apiKey, UploadPayload.build(chunk))
+            http.post(url, creds.cookie, UploadPayload.build(chunk))
         } catch (_: IOException) {
             return retry(chunk, UploadPolicy.backoffMs(attempt))
         }

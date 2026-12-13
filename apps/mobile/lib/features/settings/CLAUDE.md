@@ -62,6 +62,7 @@ Purpose: Settings (route `/settings`, opened by the avatar at the end of every t
 - Group headers must not repeat a row title (tests find them exactly once): hence "Capture and status" under the Bank messages header and "Manage categories" under Categories.
 - The word "Capture" appears only where the phone captures (`test/platform_capabilities_test.dart`).
 - Navigate here with `context.push('/settings')`, never `go` (it would drop the tabs).
+- (Ticket 56) Settings saves send `X-Base-Updated-At` (`Settings.updatedAt`, `SettingsApi.update(baseUpdatedAt:)`, read in `SettingsController.save` on every try). A 409 with `current` is "Changed on another device. Showing the latest." and the latest is adopted; a 409 without `current` is the fixed-currency rule (`settingsConflictText`).
 
 ## Last changed
 ADR 0037 wave 2.5 (six groups, Bank messages screen, spend limits moved, Server and Design system debug-only);

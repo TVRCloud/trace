@@ -4,7 +4,7 @@ What Android expects of a widget in 2026, which kinds fit an expense app, and wh
 deliberately leaves out. Researched for ticket #148 (October 2026); background refresh added in ticket 153. Code map: the widget `CLAUDE.md` in
 `android/app/src/main/kotlin/com/trace/app/widget/`.
 
-**Status (wave 2.2):** two widgets ship, Quick add and Recent activity. Spent, Munshi and the background refresh (the 30-minute job that read `/api/integrations/*`) were removed; the Left today widget is not registered either, but its store (`ExpenseWidgetProvider`) and message are kept until the owner decides. Sections below that describe removed parts are history.
+**Status (wave 2.2):** two widgets ship, Quick add and Recent activity. Spent, Munshi and the background refresh (the 30-minute job that read `/api/integrations/*`) were removed; the Left today widget and its provider, layouts and picker entry were deleted; its store, presenter and the `update` message stay (the store is only wiped) until the owner decides. Sections below that describe removed parts are history.
 
 ## What the platform asks of a widget
 

@@ -22,6 +22,7 @@ Purpose: the in-app update UI (what is new, permission step, download, verify, i
 ## Tests
 - `test/updated_toast_test.dart` (shown once, cleared, silent without an update), `test/update_test.dart` (check, install, banner, cleanup, sheet at large text), `test/api_client_test.dart` (app update group).
 - `docs/qa-matrix.md` row 68. Manual rows U1 to U10 are in `docs/updates.md`.
+- An update whose release has no SHA-256 digest is refused before anything is downloaded ("This update can't be verified, so it was not installed. Try again later."); only the digest GitHub reports is used (the workflow publishes no checksum file).
 
 ## Last changed
 The Trace API flow (no backend token, no signed link); PR #75 (update note is a toast); PR #73 (why install permission); PR #17 (in-app update).

@@ -29,6 +29,7 @@ extension _AccountFormSave on _AccountFormState {
         case Saved<Object?>():
           Haptics.success();
           _refresh();
+          _replaceWaiting();
           SheetDiscardGuard.setDirty(context, false);
           setState(() => _phase = SubmitPhase.done);
           await Future<void>.delayed(doneHold(context));
@@ -85,7 +86,7 @@ extension _AccountFormSave on _AccountFormState {
   }
 
   void _refresh() {
-    if (ref.exists(accountsLoaderProvider)) ref.read(accountsLoaderProvider).clear();
+    if (ref.read(accountsLoaderProvider.exists)) ref.read(accountsLoaderProvider).clear();
     ref.invalidate(managedAccountsProvider);
     ref.invalidate(accountsProvider);
     ref.read(homeProvider.notifier).refresh().ignore();
@@ -102,13 +103,21 @@ extension _AccountFormSave on _AccountFormState {
       kind: 'account',
       label: _editing ? 'Changes to $name' : 'New account $name',
       writes: offline.writes,
+      draft: _draftValues(),
     );
     if (!mounted) return;
+    _replaceWaiting();
     SheetDiscardGuard.setDirty(context, false);
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text("Saved on this phone. It's sent when the connection is back.")));
     Navigator.of(context).pop(false);
+  }
+
+  /// A refused pending save was fixed here (saved, or kept again as a new entry): the old entry leaves the list.
+  void _replaceWaiting() {
+    final id = widget.pendingId;
+    if (id != null) unawaited(ref.read(pendingWritesProvider.notifier).remove(id));
   }
 
   Future<void> _save() async {

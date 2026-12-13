@@ -35,7 +35,7 @@ class AppRelease {
   final DateTime? publishedAt;
   final int? sizeBytes;
 
-  /// Lower-case hex SHA-256 of the APK, when GitHub reports it (null: the download is not checksum-verified).
+  /// Lower-case hex SHA-256 of the APK, when GitHub reports it (null: the update is refused, never installed unverified).
   final String? sha256;
 }
 

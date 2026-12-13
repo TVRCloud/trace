@@ -19,6 +19,7 @@ Purpose: send the saves the person kept with "Save when connection is back" (tic
 ## Tests
 - `android/app/src/test/kotlin/com/trace/app/pending/PendingRunnerTest.kt`, `PendingFileTest.kt` (IO and transient Keystore errors keep the file; key gone, bad tag, damaged text delete it). Run `(cd android && ./gradlew testDebugUnitTest)`.
 - `docs/qa-matrix.md` row 286.
+- A 401 stops the job quietly and it stays stopped: Dart enqueues it again (`PendingWrites.resume()`) after a sign-in, the re-auth sheet or a good start-up session check.
 
 ## Last changed
 Review fix: delete the list file only on a confirmed unrecoverable state (`PendingFile`). Ticket 56 (new).

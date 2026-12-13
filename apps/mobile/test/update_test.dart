@@ -330,14 +330,16 @@ void main() {
       expect(r.state.phase, UpdatePhase.installing);
     });
 
-    test('an update with no hash is installed unverified (Android still checks the signing key)', () async {
+    test('an update with no hash is refused: nothing downloaded or installed', () async {
       final r = await rig(
         latest: AppRelease(version: '1.1.0', build: 11, url: release().url),
       );
       await r.update.check();
       await r.update.install();
-      expect(r.state.phase, UpdatePhase.installing);
-      expect(r.native.calls, contains('install:${r.native.path}'));
+      expect(r.state.phase, UpdatePhase.failed);
+      expect(r.state.message, contains("can't be verified"));
+      expect(r.calls.where((c) => c.startsWith('download')), isEmpty);
+      expect(r.native.calls, isEmpty);
     });
 
     test('a damaged download is never installed and is deleted', () async {

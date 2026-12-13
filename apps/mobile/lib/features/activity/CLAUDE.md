@@ -41,6 +41,7 @@ Purpose: the Transactions tab (`/activity`; search, filters, day totals) with ad
 - `test/ledger_receipt_test.dart` (grouped list rows, Hide balance, Confirm, menu, Add again, layout; the menu opens with `receiptMenu` first), `test/receipt_text_test.dart` (the web's fixtures).
 - `test/manual_transaction_test.dart` (the API requests, add, edit, delete and Undo, transfers, errors, layout at 1x and 2x text), `test/activity_features_test.dart` (Transactions tab, filter sheet, dates, empty state), `test/ui_logic_test.dart` (cursor paging, day grouping), `test/wide_screens_test.dart`, `test/screens_test.dart`, `test/hardening_ui_test.dart`.
 - `docs/qa-matrix.md` rows 262, 34, 35, 36, 66, 89, 90, 105, 124, 125 to 128.
+- (Ticket 56) `pending_rows.dart`: a save waiting on the phone marks its row: an edited row says "Sending…" (key `rowSending`) or "Couldn't save, tap to fix" (key `rowFailed`, opens the save's sheet), and a new entry still waiting is drawn as a row at the top of the unfiltered All list (built from the body that will be sent, not tappable while waiting).
 
 ## Last changed
 Transaction detail rebuilt as the grouped list (direction B: small hero, four rows, ••• menu, Confirm only while waiting);

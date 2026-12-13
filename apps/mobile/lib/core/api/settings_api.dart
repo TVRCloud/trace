@@ -21,10 +21,12 @@ class SettingsApi {
   Future<Settings> get() async =>
       _one(await _api.request('GET', '/api/settings'));
 
-  /// PATCH with only what changed (baseCurrency, timezone, weekStartsOn). Changing the currency once money is in
-  /// the app answers 409.
-  Future<Settings> update(Map<String, Object?> changes) async =>
-      _one(await _api.request('PATCH', '/api/settings', body: changes));
+  /// PATCH with only what changed (baseCurrency, timezone, weekStartsOn, limits, plan). Changing the currency once
+  /// money is in the app answers 409. [baseUpdatedAt]: the settings' `updatedAt` when they were read (ADR 0032): a
+  /// 409 `CONFLICT` with `current` when they changed on another device since.
+  Future<Settings> update(Map<String, Object?> changes, {int? baseUpdatedAt}) async => _one(
+    await _api.request('PATCH', '/api/settings', body: changes, headers: ReviewApi.baseHeaders(baseUpdatedAt)),
+  );
 
   Settings _one(Object? data) {
     if (data is! Map) {

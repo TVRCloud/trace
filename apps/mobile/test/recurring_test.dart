@@ -541,6 +541,33 @@ void main() {
       expect(find.text('Undo'), findsNothing);
     });
 
+    testWidgets('Skip is retried after a server error with the same Idempotency-Key', (tester) async {
+      var n = 0;
+      final (rec, a) = api((o) => ++n == 1 ? (500, {'code': 'INTERNAL_ERROR', 'message': 'x'}) : (200, seriesJson('due')));
+      await pump(tester, () => mixed, recurringApi: a);
+      await tester.tap(find.byKey(const ValueKey('skip-due')));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 2));
+      }
+      await tester.pumpAndSettle();
+      final skips = rec.calls.where((c) => c.uri.path == '/api/recurring/due/skip').toList();
+      expect(skips, hasLength(2));
+      expect(skips[0].headers['Idempotency-Key'], isNotNull);
+      expect(skips[0].headers['Idempotency-Key'], skips[1].headers['Idempotency-Key']);
+      expect(skips[0].headers['X-Occurrence'], isNotNull);
+      expect(skips[0].headers['X-Occurrence'], skips[1].headers['X-Occurrence']);
+      expect(find.text('Skipped Rent this time'), findsOneWidget);
+    });
+
+    testWidgets('a skip answered 409 with the series says it already moved on and reloads', (tester) async {
+      final (rec, a) = api((o) => (409, {'code': 'CONFLICT', 'message': 'x', 'current': seriesJson('due')}));
+      await pump(tester, () => mixed, recurringApi: a);
+      await tester.tap(find.byKey(const ValueKey('skip-due')));
+      await tester.pumpAndSettle();
+      expect(rec.calls.where((c) => c.uri.path.endsWith('/skip')), hasLength(1), reason: 'a refusal is not retried');
+      expect(find.text('This one already moved on. Showing the latest.'), findsOneWidget);
+    });
+
     testWidgets('a failed Add shows the reason', (tester) async {
       final (_, a) = api(
         (o) => (500, {'code': 'INTERNAL_ERROR', 'message': 'x'}),

@@ -75,6 +75,12 @@ class DraftStore {
       _ref.read(prefsProvider)?.getString(_k(name)) != null ||
       _memory.containsKey(name);
 
+  /// True when any draft is kept (used to keep them through an ended session).
+  bool get hasAny {
+    final prefs = _ref.read(prefsProvider);
+    return _memory.isNotEmpty || (prefs?.getKeys().any((k) => k.startsWith(_prefix)) ?? false);
+  }
+
   Future<void> clear(String name) async {
     _timers.remove(name)?.cancel();
     _memory.remove(name);

@@ -8,9 +8,7 @@ import android.content.Context
  */
 class WidgetHostApiImpl(
     context: Context,
-    private val store: () -> WidgetStore = { ExpenseWidgetProvider.store(context.applicationContext) },
-    private val refresh: () -> Unit = { ExpenseWidgetProvider.refreshAll(context.applicationContext) },
-    private val hasWidgets: () -> Boolean = { ExpenseWidgetProvider.hasWidgets(context.applicationContext) },
+    private val store: () -> WidgetStore = { WidgetStores.leftToday(context.applicationContext) },
     private val recentStore: () -> SectionStore<RecentSnapshot> = { WidgetSections.recentStore(context.applicationContext) },
     private val marker: () -> ConnectionMarker = { WidgetSections.marker(context.applicationContext) },
     private val hasRecent: () -> Boolean = { WidgetSections.hasRecent(context.applicationContext) },
@@ -18,32 +16,15 @@ class WidgetHostApiImpl(
     private val meta: () -> WidgetMeta = { PrefsWidgetMeta(context.applicationContext) },
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) : WidgetHostApi {
+    /**
+     * The Left today message. No widget draws it any more, so nothing is stored: only the currency and Hide balance flag
+     * are remembered (Quick add and Recent read them), and a signed-in write clears the "Not connected" marker.
+     */
     override fun update(data: WidgetData) {
-        val snapshot = WidgetSnapshot(
-            leftTodayMinor = data.leftTodayMinor,
-            dailyLimitMinor = data.dailyLimitMinor,
-            spentMonthMinor = data.spentMonthMinor,
-            currency = data.currencyCode.uppercase(),
-            exponent = data.currencyExponent.toInt().coerceIn(0, 3),
-            alertAtPercent = data.alertAtPercent.toInt().coerceIn(1, 100),
-            updatedAtMillis = data.updatedAtMillis,
-            dayKey = data.dayKey,
-            hidden = data.hidden,
-        )
         // Kept even with no widget placed: a widget added later reads them.
-        safely { remember(snapshot.currency, snapshot.hidden) }
-        // No widget placed: store nothing.
+        safely { remember(data.currencyCode.uppercase(), data.hidden) }
         // Signed in and syncing: a Quick add widget stops asking to connect.
         safely { marker().markConnected() }
-        safely {
-            if (hasWidgets()) {
-                synchronized(WidgetLock.lock) {
-                    val stored = (store().state() as? WidgetState.Data)?.snapshot?.updatedAtMillis
-                    if (isNewer(snapshot.updatedAtMillis, stored)) store().save(snapshot) else store().saveFlags(snapshot.hidden)
-                }
-                refresh()
-            }
-        }
         safely { refreshSections() }
     }
 
@@ -73,9 +54,6 @@ class WidgetHostApiImpl(
         // Written even with no widget placed and no stored numbers: the app calls this at every start.
         safely { meta().apply { this.hidden = hidden } }
         safely {
-            if (store().saveFlags(hidden)) refresh()
-        }
-        safely {
             if (recentStore().saveFlags(hidden)) refreshSections()
         }
     }
@@ -92,14 +70,12 @@ class WidgetHostApiImpl(
         synchronized(WidgetLock.lock) {
             // A kind with no widget placed is wiped, not marked: a widget of that kind added after reconnecting must say
             // "Open the app", not "Not connected".
-            safely { if (hasWidgets()) store().clear() else store().wipe() }
+            // The old Left today numbers of an earlier install never outlive Disconnect.
+            safely { store().wipe() }
             safely { if (hasRecent()) recentStore().clear() else recentStore().wipe() }
             safely { marker().markDisconnected() }
         }
-        safely {
-            refresh()
-            refreshSections()
-        }
+        safely { refreshSections() }
     }
 
     override fun takeLaunchAction(): String? = WidgetLaunch.take()

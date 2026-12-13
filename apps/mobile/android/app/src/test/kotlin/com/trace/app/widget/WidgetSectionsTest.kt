@@ -130,8 +130,6 @@ class WidgetSectionsTest {
         val api = WidgetHostApiImpl(
             context = android.content.ContextWrapper(null),
             store = { WidgetStore(MemoryBlob(), FakeCipher()) },
-            refresh = {},
-            hasWidgets = { false },
             recentStore = { rs },
             marker = { ConnectionMarker(markerBlob) },
             hasRecent = { hasRecent },

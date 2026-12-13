@@ -9,7 +9,7 @@ import org.junit.Test
 
 /** Review preview and the unmatched log: what text stays on the phone, for how long, and when it goes. */
 class MessageKeepTest {
-    private val creds = SecureCreds.Creds("https://money.example.com", "better-auth.session_token=" + "b".repeat(40) + ".sig")
+    private val creds = SecureCreds.Creds("https://money.example.com", "better-auth.session_token=" + "b".repeat(40) + ".sig", "better-auth.session_token=" + "b".repeat(40) + ".sig" + "; better-auth.session_data=cache")
     private val payment = "Rs 250.00 debited from A/c XX1234 on 26-09-26 to VPA swiggy@icici. UPI Ref 426912345678"
     private val noFormat = "Dear customer your statement for card ending 1234 is ready, total due Rs 4,200 by 05 Oct"
 

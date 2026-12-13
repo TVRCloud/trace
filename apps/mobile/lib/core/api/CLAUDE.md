@@ -83,6 +83,7 @@ Web routes under `/api/integrations/`:
 ## Tests
 - `test/offline_saves_test.dart` (retries with the same id and key, base header, conflict, request id, re-auth retry).
 - `test/household_test.dart` (sharing calls, models, error words), `test/budgets_test.dart` (budgets calls), `test/envelopes_test.dart` (envelope calls), `test/manual_transaction_test.dart` (TransactionsApi requests), `test/api_client_test.dart` (envelope, error mapping, Idempotency-Key on mutations, app update, goals api), `test/realtime_test.dart`.
+- (Ticket 56) `ReviewApi.write` / `_mutate` take `headers`; `RecurringApi.skip(id, occurrence:)` sends `X-Occurrence`; `Settings.updatedAt` and `SettingsApi.update(baseUpdatedAt:)`. `AppRelease.sha256` null means the update is refused (no checksum file is published by `.github/workflows/android.yml`, GitHub's digest is the only source).
 
 ## Last changed
 Ticket 56 (per-try timeouts, recorded writes, base header, re-auth retry, request id everywhere, `updatedAt` and `blocked` on the models);

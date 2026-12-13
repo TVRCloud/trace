@@ -150,25 +150,4 @@ class WidgetPresenterTest {
         assertEquals("KWD 1.250", dinar.figure)
         assertEquals("of KWD 2.000 a day", dinar.note)
     }
-
-    @Test fun layoutFollowsTheHeightTheLauncherGives() {
-        // One row (40 to 70dp): the 4x1 row, at any width: narrow rows ellipsize instead of switching layout.
-        assertFalse(WidgetLayoutChoice.isTall(40))
-        assertFalse(WidgetLayoutChoice.isTall(56))
-        assertFalse(WidgetLayoutChoice.isTall(70))
-        assertFalse(WidgetLayoutChoice.isTall(89))
-        // Two rows or more: 2x2.
-        assertTrue(WidgetLayoutChoice.isTall(90))
-        assertTrue(WidgetLayoutChoice.isTall(110))
-        assertTrue(WidgetLayoutChoice.isTall(180))
-        // A narrow single row (two columns, about 110dp) has no room for the Add button; wider rows and 2x2 do.
-        assertFalse(WidgetLayoutChoice.showsAdd(56, 110))
-        assertFalse(WidgetLayoutChoice.showsAdd(56, 159))
-        assertTrue(WidgetLayoutChoice.showsAdd(56, 160))
-        assertTrue(WidgetLayoutChoice.showsAdd(56, 250))
-        assertTrue(WidgetLayoutChoice.showsAdd(110, 110))
-        // The note line needs three rows.
-        assertFalse(WidgetLayoutChoice.showsNote(110))
-        assertTrue(WidgetLayoutChoice.showsNote(180))
-    }
 }

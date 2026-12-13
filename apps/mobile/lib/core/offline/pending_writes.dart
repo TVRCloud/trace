@@ -340,6 +340,20 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
     await flush();
   }
 
+  /// Sends again after the session is good again (a sign-in, the re-auth sheet, a start-up check that found the session
+  /// fine): the background job stops quietly on a 401 and is only enqueued again here, so what waited for it goes now.
+  Future<void> resume() async {
+    await load();
+    if (!ref.mounted || state.isEmpty) return;
+    try {
+      if (state.any((i) => !i.failed)) await _native.schedulePending();
+    } on Object {
+      // The job is a backup; the app sends below.
+    }
+    _probeStep = 0;
+    await flush();
+  }
+
   /// Sign-out, account deletion, another account: nothing of the old account is kept or sent.
   Future<void> wipe() async {
     _probe?.cancel();

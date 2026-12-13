@@ -130,34 +130,15 @@ class WidgetStoreTest {
         assertEquals(WidgetState.NoData, WidgetStore(blob, FakeCipher()).state())
     }
 
-    @Test fun hostApiHonoursWidgetPresenceAndAlwaysClears() {
+    @Test fun hostApiNoLongerStoresLeftTodayButStillWipesAnOldCopy() {
         val blob = MemoryBlob()
         val store = WidgetStore(blob, FakeCipher())
-        var refreshed = 0
-        var placed = false
-        val api = WidgetHostApiImpl(
-            context = fakeContext(),
-            store = { store },
-            refresh = { refreshed++ },
-            hasWidgets = { placed },
-        )
-        val data = WidgetData(125_000, 200_000, 4_567_800, "INR", 2, 80, 1_800_000_000_000L, "2026-10-25", false)
-        api.update(data)
-        assertNull(blob.value) // no widget placed: nothing stored
-        assertEquals(0, refreshed)
-        placed = true
-        api.update(data)
-        assertEquals(WidgetState.Data(snapshot), store.state())
-        assertEquals(1, refreshed)
-        api.setFlags(hidden = true)
-        assertTrue((store.state() as WidgetState.Data).snapshot.hidden)
-        assertEquals(2, refreshed)
-        api.clear() // a widget is placed: it says "Not connected"
-        assertEquals(WidgetState.Disconnected, store.state())
-        // No widget placed: nothing of it stays, not even the marker, so a widget added after reconnecting says
-        // "Open the app" until the numbers change.
-        api.update(data)
-        placed = false
+        val api = WidgetHostApiImpl(context = fakeContext(), store = { store }, recentStore = { throw IllegalStateException() }, marker = { throw IllegalStateException() })
+        // No widget draws Left today any more: an update stores nothing.
+        api.update(WidgetData(125_000, 200_000, 4_567_800, "INR", 2, 80, 1_800_000_000_000L, "2026-10-25", false))
+        assertNull(blob.value)
+        // A copy an earlier install left behind never outlives Disconnect.
+        store.save(snapshot)
         api.clear()
         assertEquals(WidgetState.NoData, store.state())
     }
