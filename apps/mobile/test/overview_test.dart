@@ -131,11 +131,12 @@ void main() {
   });
 
   group('HomeHero', () {
-    Overview ov({Map<String, dynamic>? plan, int weekPrev = 10000}) {
-      return Overview.fromJson({..._overview(weekPrev: weekPrev), 'plan': ?plan});
+    Overview ov({Map<String, dynamic>? plan, int weekPrev = 10000, Map<String, dynamic>? limits}) {
+      return Overview.fromJson({..._overview(weekPrev: weekPrev), 'plan': ?plan, 'limits': ?limits});
     }
 
-    Map<String, dynamic> plan({int left = 940000, int? today = 61000, int? over}) => {
+    Map<String, dynamic> plan({int left = 940000, int? today = 61000, int? over, bool own = false}) => {
+      'usesDailyLimit': own,
       'leftToSpend': left,
       'perDay': 99000,
       'leftToday': today,
@@ -166,6 +167,32 @@ void main() {
       final none = HomeHeroText.of(ov(plan: plan(today: null)), hidden: false);
       expect(none.label, 'Left to spend this month');
       expect(none.figure, 940000);
+    });
+
+    test('an own daily amount sets left today and is the amount the line quotes', () {
+      final limits = {
+        'daily': {'limit': 50000, 'spent': 20000, 'left': 30000},
+      };
+      final t = HomeHeroText.of(ov(plan: plan(own: true), limits: limits), hidden: false);
+      expect(t.label, 'Left to spend today');
+      expect(t.figure, 30000);
+      expect(t.line, '₹9,400 left this month · your ₹500 a day');
+      expect(HomeHeroText.of(ov(plan: plan(own: true), limits: limits), hidden: true).line, isNot(contains('500')));
+      // Not used when the plan's own per-day figure is the one in use.
+      expect(HomeHeroText.of(ov(plan: plan(), limits: limits), hidden: false).figure, 61000);
+    });
+
+    test('without a plan, a daily amount adds a Today line, masked when hidden', () {
+      final limits = {
+        'daily': {'limit': 100000, 'spent': 39000, 'left': 61000},
+      };
+      expect(HomeHeroText.of(ov(limits: limits), hidden: false).todayLine, 'Today: ₹610 left of ₹1,000');
+      final over = {
+        'daily': {'limit': 100000, 'spent': 120000, 'left': -20000},
+      };
+      expect(HomeHeroText.of(ov(limits: over), hidden: false).todayLine, 'Today: ₹200 over ₹1,000');
+      expect(HomeHeroText.of(ov(limits: limits), hidden: true).todayLine, allOf(contains('••••'), isNot(contains('610'))));
+      expect(HomeHeroText.of(ov(), hidden: false).todayLine, isNull);
     });
 
     test('without a plan it is the week against last week', () {

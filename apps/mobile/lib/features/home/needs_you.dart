@@ -193,7 +193,7 @@ class NeedsYou extends ConsumerWidget {
     final hidden = ref.watch(balanceHiddenProvider);
     final series = ref.watch(recurringProvider).value;
     final update = ref.watch(appUpdateProvider);
-    final weekStart = ref.watch(settingsProvider).value?.weekStartsOn ?? 1;
+    final weekStart = ref.watch(settingsProvider).value?.weekStartsOn;
 
     int? setupDone;
     CaptureIssue? issue;
@@ -224,7 +224,7 @@ class NeedsYou extends ConsumerWidget {
       today: today,
       hidden: hidden,
       setupDone: setupDone,
-      recap: isRecapDay(today, weekStart),
+      recap: weekStart != null && isRecapDay(today, weekStart),
       updateText: caps.apkUpdate && ref.watch(updateBannerProvider) && update.release != null
           ? [
               'Version ${update.release!.version}',

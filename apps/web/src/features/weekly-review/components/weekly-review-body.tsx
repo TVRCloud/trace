@@ -40,7 +40,7 @@ export function WeeklyReviewBody({ data, categories, today }: { data: WeeklyRevi
           <span className="tabular text-income">+{formatMoney(data.income, { whole: true })}</span>
         </p>
       </section>
-      <WeeklyLimitCard spent={data.spent} />
+      <WeeklyLimitCard spent={data.spent} current={data.running} />
       {data.split ? (
         <section className="rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="week-split">
           <h2 id="week-split" className="text-headline">

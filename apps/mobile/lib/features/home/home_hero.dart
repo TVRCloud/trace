@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/overview_api.dart' show Overview;
 import '../../core/api/plan_api.dart';
 import '../../core/money.dart';
+import '../../core/plan_text.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../theme/app_theme.dart';
@@ -15,7 +16,7 @@ import '../plan/plan_look.dart';
 /// figure is used, "More than planned" when the month is over, the month's figure when there is no per-day one);
 /// without a plan it is what was spent this week against the same days last week.
 class HomeHeroText {
-  const HomeHeroText({required this.label, required this.figure, this.line, this.note});
+  const HomeHeroText({required this.label, required this.figure, this.line, this.note, this.todayLine});
 
   /// Above the figure: "Left to spend today".
   final String label;
@@ -28,6 +29,9 @@ class HomeHeroText {
 
   /// Only without a plan: the line is a comparison, drawn with a direction icon (`less` true when spending is down).
   final ({bool less})? note;
+
+  /// Only without a plan, with a daily amount set: "Today: ₹610 left of ₹1,000" (or "₹200 over ₹1,000").
+  final String? todayLine;
 
   static HomeHeroText of(Overview o, {required bool hidden}) {
     final plan = o.plan;
@@ -49,20 +53,29 @@ class HomeHeroText {
         line = '$amount than by now last week';
         note = (less: less);
       }
-      return HomeHeroText(label: 'Spent this week', figure: spent, line: line, note: note);
+      final daily = o.limits.daily;
+      final todayLine = daily == null
+          ? null
+          : daily.left < 0
+          ? 'Today: ${planMoney(-daily.left, hidden)} over ${planMoney(daily.limit, hidden)}'
+          : 'Today: ${planMoney(daily.left, hidden)} left of ${planMoney(daily.limit, hidden)}';
+      return HomeHeroText(label: 'Spent this week', figure: spent, line: line, note: note, todayLine: todayLine);
     }
-    final month = '${planMoney(plan.leftToSpend < 0 ? 0 : plan.leftToSpend, hidden)} left this month';
-    if (plan.over) {
-      return HomeHeroText(
-        label: 'More than planned this month',
-        figure: plan.overBy ?? 0,
-        line: nextMonthLine(plan),
-      );
+    // A daily amount of the person's own wins over the plan's per-day figure, for left today and the line under it.
+    final own = plan.usesDailyLimit ? o.limits.daily : null;
+    final today = own != null ? own.left : plan.leftToday;
+    final perDay = own == null ? null : 'your ${planMoney(own.limit, hidden)} a day';
+    final month =
+        '${planMoney(plan.leftToSpend < 0 ? 0 : plan.leftToSpend, hidden)} left this month${perDay == null ? '' : ' · $perDay'}';
+    if (today == null) {
+      if (plan.over) {
+        return HomeHeroText(label: 'More than planned this month', figure: plan.overBy ?? 0, line: nextMonthLine(plan));
+      }
+      return HomeHeroText(label: 'Left to spend this month', figure: plan.leftToSpend);
     }
-    final today = plan.leftToday;
-    if (today == null) return HomeHeroText(label: 'Left to spend this month', figure: plan.leftToSpend);
-    if (today >= 0) return HomeHeroText(label: 'Left to spend today', figure: today, line: month);
-    return HomeHeroText(label: "Past today's amount", figure: -today, line: month);
+    final line = plan.over ? overPlanText(plan.overBy ?? 0, plan.daysLeft, hidden: hidden) : month;
+    if (today >= 0) return HomeHeroText(label: 'Left to spend today', figure: today, line: line);
+    return HomeHeroText(label: "Past today's amount", figure: -today, line: line);
   }
 
   static String nextMonthLine(PlanSummary plan) =>
@@ -99,7 +112,7 @@ class HomeHero extends StatelessWidget {
       child: IconButton(
         tooltip: hidden ? 'Show amounts' : 'Hide amounts',
         onPressed: onToggleHidden,
-        style: IconButton.styleFrom(backgroundColor: c.ink.withValues(alpha: 0.1), minimumSize: const Size(44, 44)),
+        style: IconButton.styleFrom(backgroundColor: c.ink.withValues(alpha: 0.1), minimumSize: const Size(AppSizes.fieldTarget, AppSizes.fieldTarget)),
         icon: AnimatedSwitcher(
           duration: Motion.of(context, Motion.fast),
           transitionBuilder: (w, a) => FadeTransition(opacity: a, child: w),
@@ -167,6 +180,10 @@ class HomeHero extends StatelessWidget {
                 Flexible(child: Text(line, style: t.bodyMedium?.copyWith(color: c.ink2))),
               ],
             ),
+          ],
+          if (text.todayLine case final today?) ...[
+            const SizedBox(height: AppSpace.xs),
+            Text(today, style: t.bodyMedium?.copyWith(color: c.ink2)),
           ],
           if (hasPlan) ...[
             const SizedBox(height: AppSpace.gutter),

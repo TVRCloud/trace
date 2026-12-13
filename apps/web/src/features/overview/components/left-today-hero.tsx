@@ -2,9 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { formatMoney } from "@trace/shared/money";
 import type { PlanSummary } from "@trace/shared/money-plan-schemas";
 import { type Overview, comparisonText } from "@trace/shared/overview";
-import { basisText, confidenceLine, nextMonthText, perDayText } from "@trace/shared/plan-text";
+import { basisText, confidenceLine } from "@trace/shared/plan-text";
 import { ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
 import { HeroSurface } from "@/components/brand/hero-surface";
+import { leftTodayText } from "../utils/left-today-text";
 
 const money = (p: number) => formatMoney(p, { whole: true });
 
@@ -14,25 +15,20 @@ const money = (p: number) => formatMoney(p, { whole: true });
  * Over plan reads "more than planned", never red. "How this is worked out" opens the breakdown.
  */
 export function LeftTodayHero({ overview, plan, onBreakdown }: { overview: Overview; plan: PlanSummary; onBreakdown: () => void }) {
-  const own = plan.usesDailyLimit ? overview.limits.daily : null;
-  const leftToday = own ? own.left : plan.leftToday;
-  const over = plan.overBy !== null && plan.overBy > 0;
+  const text = leftTodayText(overview, plan);
   const rough = confidenceLine(plan.confidence);
   const basis = basisText(plan.basis);
   const week = overview.week;
   const less = week.spent < week.previousSpent;
   const caption = comparisonText(week, "week", money);
-  const monthLine = over ? `${money(plan.overBy ?? 0)} more than planned this month. ${nextMonthText(plan.daysLeft)}` : `${money(plan.leftToSpend)} left this month${perDayText(plan.perDay, plan.daysLeft) ? ` · ${perDayText(plan.perDay, plan.daysLeft)?.toLowerCase()}` : ""}`;
 
   return (
     <HeroSurface as="section" aria-labelledby="home-left" className="flex flex-col gap-1 p-6">
       <h2 id="home-left" className="text-caption text-hero-ink2">
-        {leftToday !== null ? "Left to spend today" : "Left to spend this month"}
+        {text.label}
       </h2>
-      <p className="tabular font-display text-figure leading-none">
-        {leftToday !== null ? (leftToday >= 0 ? money(leftToday) : `${money(-leftToday)} over`) : over ? money(plan.overBy ?? 0) : money(plan.leftToSpend)}
-      </p>
-      {leftToday !== null || over ? <p className="tabular mt-1 text-body-sm text-hero-ink2">{monthLine}</p> : null}
+      <p className="tabular font-display text-figure leading-none">{text.figure}</p>
+      {text.line ? <p className="tabular mt-1 text-body-sm text-hero-ink2">{text.line}</p> : null}
       {basis && !rough ? <p className="text-footnote text-hero-ink2">{basis}</p> : null}
       {rough ? (
         rough.to ? (

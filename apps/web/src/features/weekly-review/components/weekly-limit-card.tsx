@@ -10,7 +10,7 @@ const money = (p: number) => formatMoney(p, { whole: true });
  * The weekly amount the person set in Plan setup, against what this week came to. The only place it shows (ADR 0037).
  * Nothing while settings load or when none is set; a failed settings read just leaves it out (the recap stands alone).
  */
-export function WeeklyLimitCard({ spent }: { spent: number }) {
+export function WeeklyLimitCard({ spent, current = true }: { spent: number; current?: boolean }) {
   const limit = useQuery(settingsQuery).data?.weeklyLimit ?? null;
   if (limit === null) return null;
   const left = limit - spent;
@@ -29,7 +29,7 @@ export function WeeklyLimitCard({ spent }: { spent: number }) {
         <div className={cn("h-full rounded-full", over ? "bg-expense" : "bg-link")} style={{ width: `${used}%` }} />
       </div>
       <p className="mt-1 text-caption text-ink2">
-        {money(spent)} of {money(limit)}. Change it in Plan setup.
+        {money(spent)} of {money(limit)}.{current ? " Change it in Plan setup." : ""}
       </p>
     </section>
   );

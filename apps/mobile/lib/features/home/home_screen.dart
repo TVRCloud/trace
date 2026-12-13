@@ -104,6 +104,7 @@ class HomeScreen extends ConsumerWidget {
                 LedgerRow(
                   key: ValueKey(t.id),
                   txn: t,
+                  hidden: hidden,
                   category: categories.where((c) => c.id == t.categoryId).firstOrNull,
                   accountName: accountNames[t.accountId],
                   transferToName: t.toAccountId == null ? null : accountNames[t.toAccountId],

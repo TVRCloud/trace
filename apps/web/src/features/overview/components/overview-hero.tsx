@@ -5,6 +5,7 @@ import { useState } from "react";
 import { HeroSurface } from "@/components/brand/hero-surface";
 import { cn } from "@/lib/utils";
 import { usePeriodChoice } from "../hooks/use-period-choice";
+import { todayLimitLine } from "../utils/left-today-text";
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -30,6 +31,7 @@ export function OverviewHero({ overview }: { overview: Overview }) {
   const caption = comparisonText(p, period, (x) => formatMoney(x, { whole: true }));
   const pickedDay = p.days.find((d) => d.date === picked);
   const less = p.spent < p.previousSpent;
+  const todayLine = todayLimitLine(overview.limits.daily);
 
   return (
     <HeroSurface as="section" aria-label="Spending" className="p-6">
@@ -63,6 +65,7 @@ export function OverviewHero({ overview }: { overview: Overview }) {
           </>
         )}
       </p>
+      {todayLine ? <p className="tabular mt-1 text-footnote text-hero-ink2">{todayLine}</p> : null}
 
       <div className="mt-5 flex h-24 gap-1" onMouseLeave={() => setPicked(null)}>
         {p.days.map((d, i) => {

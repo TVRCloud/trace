@@ -3,7 +3,8 @@ import { sortBudgets } from "@trace/shared/budgets";
 import { addMonths } from "@trace/shared/dates";
 import { monthName } from "@trace/shared/transactions";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
-import { Suspense, lazy, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { DetailPanel } from "@/components/layout/detail-panel";
 import { PageHeader } from "@/components/layout/page-header";
@@ -36,6 +37,16 @@ export function PlanPage({ openSetup = false }: { openSetup?: boolean }) {
   const month = picked ?? today.slice(0, 7);
   const [dialog, setDialog] = useState<BudgetDialogState>(null);
   const [sheet, setSheet] = useState<"breakdown" | "setup" | null>(openSetup ? "setup" : null);
+  const navigate = useNavigate();
+  // ?setup=1 can arrive while the page is open (a Settings link): open the sheet when it appears.
+  useEffect(() => {
+    if (openSetup) setSheet("setup");
+  }, [openSetup]);
+  // Closing the setup sheet clears ?setup=1, so the same link opens it again later.
+  const closeSheet = () => {
+    setSheet(null);
+    if (openSetup) void navigate({ to: "/plan", search: {}, replace: true });
+  };
   const query = useQuery({ ...planQuery(month), placeholderData: keepPreviousData });
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
   const list = sortBudgets(query.data?.budgets.budgets ?? []);
@@ -120,8 +131,8 @@ export function PlanPage({ openSetup = false }: { openSetup?: boolean }) {
       </DetailDialog>
       {sheet ? (
         <Suspense fallback={null}>
-          <PlanBreakdownDialog open={sheet === "breakdown"} month={month} onClose={() => setSheet(null)} onEdit={() => setSheet("setup")} />
-          <PlanSetupDialog open={sheet === "setup"} onClose={() => setSheet(null)} />
+          <PlanBreakdownDialog open={sheet === "breakdown"} month={month} onClose={closeSheet} onEdit={() => setSheet("setup")} />
+          <PlanSetupDialog open={sheet === "setup"} onClose={closeSheet} />
         </Suspense>
       ) : null}
     </>
