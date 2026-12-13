@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { netWorthOf } from "@trace/shared/net-worth";
 import { formatMoney } from "@trace/shared/money";
 import type { ReactNode } from "react";
-import { ChartPie, ChevronRight, HandCoins, ListChecks, CalendarClock, CalendarDays, Target, Wallet } from "lucide-react";
+import { ChevronRight, ListChecks, CalendarClock, CalendarDays, Target, Wallet } from "lucide-react";
 import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";
@@ -92,10 +92,8 @@ export function OverviewPage() {
             </h2>
             <div className="grid grid-cols-2 gap-3">
               <DoorRow to="/plan" icon={Target} title="Budgets" detail={o ? budgetDetail(o.budgets) : "Monthly limits by category"} />
-              <DoorRow to="/plan" icon={HandCoins} title="Lent and borrowed" detail="Coming soon" />
-              <DoorRow to="/plan" icon={ChartPie} title="Goals" detail="Coming soon" />
               <DoorRow to="/recurring" icon={CalendarClock} title="Bills and recurring" detail="What repeats, and what is due" />
-              <DoorRow to="/plan" icon={ChevronRight} title="All of Plan" detail="Budgets, goals and bills" />
+              <DoorRow to="/plan" icon={ChevronRight} title="All of Plan" detail="Budgets, bills and the month ahead" />
             </div>
           </section>
         </div>

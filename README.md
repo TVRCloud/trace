@@ -13,7 +13,8 @@ Trace is a faster, leaner rebuild of an earlier expense tracker. "Trace" is a wo
 | Accounts (bank, cash, wallet, savings, investment, credit card), transactions, categories, budgets, Overview | Web and Android |
 | Bank SMS and bank-app notification capture, on-device parser, Review inbox | Android. Confident payments are created by themselves; the rest wait in Review with the original message shown on the phone |
 | Sign-up and sign-in (email and password), in-app updates, admin area (web only) | Live |
-| Not built yet: recurring, bills, goals, loans, investments, analytics, import and export, push alerts | See [the feature tracker](docs/features.md) |
+| Bills and recurring | Web and Android |
+| Not built yet: goals, loans, investments, analytics, import and export, push alerts | See [the feature tracker](docs/features.md) |
 
 The full state, open items and how the owner works are in [docs/progress.md](docs/progress.md). Read it first when continuing the work.
 

@@ -111,15 +111,15 @@ void main() {
           .descendant(of: find.byType(PlanScreen), matching: find.text(text))
           .first;
       return (
-        tester.getTopLeft(onPlan('Accounts')).dy,
-        tester.getTopLeft(onPlan('Credit cards')).dy,
+        tester.getTopLeft(onPlan('Budgets')).dy,
+        tester.getTopLeft(onPlan('Bills and recurring')).dy,
       );
     }
 
     testWidgets('an expanded window shows three tiles in a row, a phone two', (
       tester,
     ) async {
-      // Accounts, Budgets and Credit cards are the three tiles; the first and the last are compared.
+      // Budgets, Credit cards and Bills and recurring are the three tiles; the first and the last are compared.
       final (a, b) = await firstThree(tester, const Size(1376, 1032));
       expect(a, b);
       await tester.pumpWidget(const SizedBox());

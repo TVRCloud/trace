@@ -42,17 +42,6 @@ Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SE
   - small functions over flags;
   - plain objects over classes.
 
-### Animations on mobile (Reanimated worklets)
-
-- The functions passed to `useAnimatedStyle`, `useAnimatedProps`, `useDerivedValue`, `useAnimatedScrollHandler` and gesture callbacks run on the **UI thread**.
-- Inside them, call only:
-  - Reanimated helpers (`interpolate`, `interpolateColor`, `withTiming`, `Easing`);
-  - `Math`;
-  - functions that start with `"worklet";` (like `clamp01`, `arcPath`).
-- Never call a plain helper such as `withAlpha`, `textStyle` or a theme function inside one. Compute the value outside, on the JS thread, and use the result. Otherwise the app crashes at runtime with "Tried to synchronously call a Remote Function".
-- Call JS from a worklet with `runOnJS(fn)(…)`: for haptics, state setters and navigation.
-- Typecheck and the bundle build can't catch this, so check every animated screen in Expo Go after changing it.
-
 ## 4. Data and state
 
 | Kind | Where |
@@ -61,7 +50,7 @@ Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SE
 | Writes | `useMutation`, then invalidate or set the affected queries. After auth changes, refetch the session (`fetchQuery`, staleTime 0) |
 | UI state | `useState` / `useReducer` in the component that owns it |
 | Shared client state | Context (small) or a tiny external store (`useSyncExternalStore`, as in `lib/theme-store.ts`). No global state library until one is needed |
-| Persistent device state (mobile) | `expo-sqlite` (data), `expo-sqlite/kv-store` (flags), `expo-secure-store` (secrets only) |
+| Persistent device state (mobile) | `shared_preferences` (flags); the session and saved drafts in Keystore-encrypted native storage (secrets only; see `apps/mobile/CLAUDE.md`) |
 
 - Web routes prefetch in loaders. Screens read the cache and never wait on a waterfall ([performance.md](../performance.md)).
 - **Money** is integer paise end to end. Convert only for display.
@@ -102,12 +91,12 @@ Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SE
 ## 7. Config and secrets
 
 - **Env is read in one place and validated:**
-  - mobile: `config/env.ts` with zod;
+  - web: `VITE_` values read through one typed module;
   - api: the `Bindings` type plus `secrets.required`.
-- **Secrets** live only in dotenvx-encrypted env files or Worker secrets. They're never in code, logs, URLs or client bundles (only `VITE_` / `EXPO_PUBLIC_` values are public).
+- **Secrets** live only in dotenvx-encrypted env files or Worker secrets. They're never in code, logs, URLs or client bundles (only `VITE_` values are public on web; the Android app has no secrets in its build).
 - **Tokens:**
   - Session tokens never appear in JSON or JavaScript-reachable storage on web (ADR 0015).
-  - Mobile keeps the session in SecureStore through Better Auth's Expo plugin.
+  - Mobile keeps the session cookie in Keystore-encrypted native storage, never in Dart prefs or files.
 
 ## 8. Imports
 

@@ -191,8 +191,8 @@ Sources: NN/g, GOV.UK Design System, IBM Carbon, Android permission guidance, SA
 | Sign in again, confirm | Dialog | Bottom sheet |
 | Refresh | Thin top progress line | Pull to refresh |
 | Offline writes | Saves: "Save when connection is back", then "Sending…". Deletes and bulk: disabled, with the reason | Queued, "Waiting to sync" |
-| Haptics | None | `expo-haptics` |
-| Reduce motion | `prefers-reduced-motion` | `useReducedMotion` (Reanimated) |
+| Haptics | None | `HapticFeedback` through `lib/shared/haptics.dart` |
+| Reduce motion | `prefers-reduced-motion` | the system "remove animations" setting |
 
 ## Checklist
 

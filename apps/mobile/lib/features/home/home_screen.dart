@@ -467,7 +467,7 @@ class _PlanTiles extends ConsumerWidget {
         icon: Icons.grid_view_rounded,
         color: RowColors.graphite,
         title: 'All of Plan',
-        line: 'Accounts, budgets and cards',
+        line: 'Budgets, cards and bills',
         route: '/plan',
       ),
     ];

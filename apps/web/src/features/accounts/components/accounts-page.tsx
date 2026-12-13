@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type Account, accountOwes } from "@trace/shared/accounts";
 import { netWorthOf } from "@trace/shared/net-worth";
-import { HandCoins, Plus, Wallet } from "lucide-react";
+import { Plus, Wallet } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
@@ -21,7 +21,6 @@ import { AccountSection } from "./account-section";
 import { AccountStats } from "./account-stats";
 import { AccountsSkeleton } from "./accounts-skeleton";
 import { ArchivedSection } from "./archived-section";
-import { ComingSoonRow } from "./coming-soon-row";
 import { ConfirmDialog } from "./confirm-dialog";
 import { NetWorthHero } from "./net-worth-hero";
 
@@ -122,7 +121,6 @@ export function AccountsPage() {
                     lines={lines}
                   />
                 ) : null}
-                <ComingSoonRow icon={HandCoins} color="indigo" title="Lent and borrowed" subtitle="Money you lent or borrowed" />
                 <ArchivedSection accounts={all.filter((a) => a.archivedAt !== null)} actions={controls.rowActions} />
               </div>
             </div>

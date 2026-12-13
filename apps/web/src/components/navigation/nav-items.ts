@@ -18,7 +18,7 @@ export const TAB_ITEMS: readonly NavItem[] = [
 
 export const TOOL_ITEMS: readonly NavItem[] = [
   { to: "/review", label: "Review", icon: ListChecks, description: "Confirm what Trace captured" },
-  { to: "/plan", label: "Plan", icon: Target, description: "Budgets, goals and bills" },
+  { to: "/plan", label: "Plan", icon: Target, description: "Budgets and bills" },
 ];
 
 /** Shown only to admins (role from the database); the admin area and API check again (ADR 0021). */

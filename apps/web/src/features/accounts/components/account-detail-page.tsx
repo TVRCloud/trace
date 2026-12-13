@@ -4,8 +4,7 @@ import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, cr
 import { netWorthOf } from "@trace/shared/net-worth";
 import { formatMoney } from "@trace/shared/money";
 import { cardFigure, cardFigureText } from "@trace/shared/money-display";
-import { ArrowLeftRight, ChevronLeft, Banknote, CreditCard, Pencil, RotateCcw } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeftRight, ChevronLeft, CreditCard, Pencil, RotateCcw } from "lucide-react";
 import { NotFound } from "@/components/feedback/not-found";
 import { QueryState } from "@/components/feedback/query-state";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";
@@ -137,11 +136,6 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
                       <ArrowLeftRight /> Transfer
                     </>
                   )}
-                </Button>
-              ) : null}
-              {account.type === "cash" ? (
-                <Button variant="secondary" onClick={() => toast("Cash details are coming soon.")}>
-                  <Banknote /> Cash details
                 </Button>
               ) : null}
               <Button variant="secondary" onClick={() => controls.edit(account)}>

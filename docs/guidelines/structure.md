@@ -74,7 +74,7 @@ drizzle/                Generated SQL migrations (never edit an applied one)
 
 ## Inside an app (web and mobile)
 
-Both apps use the same layers ([ADR 0018](../adr/0018-app-folder-structure.md), after [bulletproof-react](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md) and [Expo's guide](https://expo.dev/blog/expo-app-folder-structure-best-practices)). Code flows one way, **shared → features → routes**, and ESLint enforces it (`eslint.config.js`).
+The web app and the API use these layers ([ADR 0018](../adr/0018-app-folder-structure.md), after [bulletproof-react](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)); the Android app has its own layout (see apps/mobile specifics below). Code flows one way, **shared → features → routes**, and ESLint enforces it (`eslint.config.js`).
 
 ```
 src/
@@ -103,7 +103,7 @@ Only create a folder when something goes in it.
 1. **Shared code** (`components`, `hooks`, `lib`, `utils`, `config`, `types`, `theme`) never imports `@/features/*` or routes.
 2. **A feature** imports only itself and the shared layer, never another feature. When two features need the same thing, move it to the shared layer, or compose them in a route (example: the landing page gets `signedIn` from its route, which reads the auth session).
 3. **Inside a feature,** use relative imports (`../hooks/use-loop`). Anywhere else, use `@/`. `../../` is an error.
-4. **Routes stay thin** (review rule): `routes/_app.tsx` is a guard plus `<AppHeader actions={<SignOutButton />} />`, and Expo's `app/sign-in.tsx` is one line.
+4. **Routes stay thin** (review rule): `routes/_app.tsx` is a guard plus `<AppHeader actions={<SignOutButton />} />`.
 5. **One component per file,** with a `max-lines` warning at 250 (every line counts: blanks and comments too). **No barrel `index.ts` files;** import the file itself.
 6. **Kebab-case** file and folder names (`check-file` plugin). Framework-named route files (`__root.tsx`, `_app.tsx`, `_layout.tsx`) are exempt.
 7. **Tests sit next to the code** (`safe-redirect.test.ts`). Pure functions in `utils/` get tests.

@@ -172,7 +172,7 @@ an iPad in split view and a tablet in portrait all behave by their width. Use `M
 
 - **Compact (under 600):** one column, the floating glass tab bar. The column is the width minus the gutters.
 - **Medium (600 to 840) and expanded (840 and up):** the tabs move to a glass side rail (`AppShell`'s `_SideRail`,
-  key `sideRail`): the same five tabs, the Review count on its icon, a tinted pill that slides to the active tab with
+  key `sideRail`): the same three tabs, the Review count on its icon, a tinted pill that slides to the active tab with
   `Motion.settle` (no animation under "remove animations"), tap only (no scrubbing). It floats at the left edge,
   centred vertically, with the soft shadow tier, and scrolls inside itself when the window is shorter than the
   column. Pages sit in the rest of the width in a centred column capped at `AppLayout.contentMedium` (640) or

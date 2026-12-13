@@ -30,11 +30,10 @@ import '../../core/dates.dart';
 
 /// The tools behind the Plan page. [PlanEntry.section] picks the live figure a
 /// ready tile shows.
-enum PlanSection { accounts, budgets, cards, recurring }
+enum PlanSection { budgets, cards, recurring }
 
-/// One tool on the Plan page. A section with no [route] yet is shown under
-/// "Soon" and does nothing; the ticket that builds the screen adds its route
-/// here and in `lib/router.dart`.
+/// One tool on the Plan page. A tool is listed only once its screen exists: add its route here and in
+/// `lib/router.dart`.
 class PlanEntry {
   const PlanEntry({
     required this.section,
@@ -63,14 +62,6 @@ class PlanGroup {
 /// Everything the Plan page lists. Add a route to an entry when its screen ships.
 const planGroups = [
   PlanGroup('Money', [
-    PlanEntry(
-      section: PlanSection.accounts,
-      title: 'Accounts',
-      subtitle: 'Banks, cards, cash and wallets',
-      icon: LucideIcons.landmark,
-      color: RowColors.blue,
-      route: '/accounts',
-    ),
     PlanEntry(
       section: PlanSection.budgets,
       title: 'Budgets',
@@ -453,21 +444,6 @@ class _Tile extends ConsumerWidget {
   (_Live?, bool) _live(WidgetRef ref, bool hidden) {
     final c = ref.context.colors;
     switch (entry.section) {
-      case PlanSection.accounts:
-        final a = ref.watch(accountsProvider);
-        if (a.isLoading && !a.hasValue) return (null, true);
-        if (a.hasError && !a.hasValue) return (_failedOr(a.error), false);
-        final w = a.hasValue ? AccountTotals.of(a.requireValue) : null;
-        if (w == null) return (const _Live(), false);
-        return (
-          _Live(
-            figure: hidden ? null : w.total,
-            figureText: hidden ? '••••' : null,
-            caption: '${w.count} ${w.count == 1 ? 'account' : 'accounts'}',
-            spoken: '${w.count} ${w.count == 1 ? 'account' : 'accounts'}, ${hidden ? 'hidden' : spokenPaise(w.total)}',
-          ),
-          false,
-        );
       case PlanSection.budgets:
         final b = ref.watch(budgetsProvider(_thisMonth(ref.watch(zonedNowProvider))));
         if (b.isLoading && !b.hasValue) return (null, true);
@@ -592,8 +568,7 @@ class _Tile extends ConsumerWidget {
     return Slab(
       tint: loading ? null : (l.tone ?? (l.figure != null || l.figureText != null ? entry.color : null)),
       padding: const EdgeInsets.all(AppSpace.m + 2),
-      // The Accounts tab is switched to; every other page (Plan's own and Profile's) is pushed over the tabs.
-      onTap: () => entry.route == '/accounts' ? context.go('/accounts') : context.push(entry.route!),
+      onTap: () => context.push(entry.route!),
       semanticLabel: '$semantic. Opens ${entry.title.toLowerCase()}',
       child: wide
           ? Row(
