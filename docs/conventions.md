@@ -21,6 +21,7 @@
 - The version comes from commit types since the last tag: `fix:` gives a patch, `feat:` a minor, `BREAKING CHANGE:` in the body (or `feat!:`) a major. Docs and chores alone don't release.
 - Before launch the app stays on `0.x` (first tag `v0.1.0`).
 - Merge ship PRs with **Create a merge commit** (the only merge option enabled), so every commit on `develop` reaches the release notes.
+- A release is titled `Trace vX.Y.Z: <Headline>`, the ship PR title without `Release vX.Y.Z: ` and `(#NN)`, first letter capitalised (a step in `release.yml`; plain `Trace vX.Y.Z` if the subject doesn't match). Deploy and Android runs are named after the ship (`run-name`).
 - Release notes are the changelog. There's no `CHANGELOG.md` file, so nothing is ever committed back to `main`.
 - PRs get labels automatically from the paths they touch (`.github/labeler.yml`): api, web, mobile, db, packages, docs, ci, dependencies, env.
 
