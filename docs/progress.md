@@ -2,7 +2,7 @@
 
 Where Trace stands and what's next. Written so a new Claude session (or person) can pick up the work without the old chat. Read this after `CLAUDE.md`, then the guidelines in `docs/guidelines/`.
 
-Last updated: 2026-12-13. Latest release **v0.24.0** (APK `trace-0.24.0-27.apk`, 2026-12-13, migrations through 0018 on production; data-safety round, security hardening, top bar). Next: wave 3c or wave 4 (see Open items, item 1). 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
+Last updated: 2026-12-13. Latest release **v0.25.0** (APK `trace-0.25.0-28.apk`, 2026-12-13, migrations through 0019 on production; notifications inbox, clearer Accounts, shared menus). Next: notifications release 2 (Android push, needs the owner's Firebase project), see Open items, item 1. 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
 
 **Keep this file current:** update it in the same commit as any change that moves the project, and before every ship (`CLAUDE.md` rule).
 
@@ -25,7 +25,7 @@ Last updated: 2026-12-13. Latest release **v0.24.0** (APK `trace-0.24.0-27.apk`,
 
 | Area | State | Where |
 |---|---|---|
-| Monorepo, CI, deploy, releases | Live (latest v0.24.0, APK `trace-0.24.0-27.apk`, 2026-12-13; migrations through 0018 on production; data safety, top bar) | ADR 0001, 0011, 0013; `.github/workflows/` |
+| Monorepo, CI, deploy, releases | Live (latest v0.25.0, APK `trace-0.25.0-28.apk`, 2026-12-13; migrations through 0019 on production; notifications inbox) | ADR 0001, 0011, 0013; `.github/workflows/` |
 | Auth (email + password), hardened sessions | Live | ADR 0014–0016; Bruno `auth/` |
 | Web landing, sign-in/up, navigation shell | Live | `apps/web` |
 | Mobile (Flutter, ADR 0026): splash, tour, sign-in/up (two looks, admin switch), Overview, Transactions, Accounts, Budgets, credit cards, Review, Settings and categories, in-app update | Shipped in v0.10.0; never run on a phone | `apps/mobile` |
@@ -73,7 +73,7 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 
    - **Shipped in v0.24.0 (no migration):** open-items round 2026-12-13: duplicate SMS/notification captures counted once (a missing merchant never matches), hand-logged card bill linked instead of booked twice, settings conflict checks (X-Base-Updated-At) on both clients, safe bill Skip (X-Occurrence), web saves and drafts encrypted at rest and kept across an expired session for the same person, Android saves kept across a dead session and drafts for account / recurring / budget sheets, verified updates only (GitHub digest required), capture uploads send the full session cookie, 28 Dart package bumps, Left today widget code removed, Review side panel on wide web windows, COOP/CORP headers. Then a 72-hour limit on saves kept after a session ends (ADR 0032) and the top bar redesign (direction A; bell slot reserved). Reviewed twice and fixed. Notifications: plan in `docs/research/notifications.md`, 10 decisions waiting for the owner.
 
-   - **On `develop`, not shipped (v0.25.0, migration 0019, tested on a production copy):** notifications release 1 (ADR 0038: inbox, bell, settings switches, its own cron `15,45 * * * *`; no push yet: release 2 needs the owner's Firebase project), Accounts clarity (Money you have / Cards, overdrawn banks stay put, owed / in credit words, shorter subtitles), one shared ••• menu per platform. Reviewed and fixed.
+   - **Shipped in v0.25.0 (migration 0019; PR #65, 2026-12-13; after deploy: `0019_notifications.sql` in `d1_migrations`, tables and 4 indexes present, rollup check all 0 with 9 triggers, both crons `*/30 * * * *` and `15,45 * * * *` registered):** notifications release 1 (ADR 0038: inbox, bell, settings switches, its own cron `15,45 * * * *`; no push yet: release 2 needs the owner's Firebase project), Accounts clarity (Money you have / Cards, overdrawn banks stay put, owed / in credit words, shorter subtitles), one shared ••• menu per platform. Reviewed and fixed.
 
 2. **Check by hand on a phone and in a browser** (nothing below was seen by the owner yet; qa-matrix rows in `apps/mobile/docs/qa-matrix.md`):
    - The Flutter app with real data: add, edit, delete and undo a transaction, accounts, budgets, credit cards, Review, Settings, categories, sign out; then run the Bruno folders on Local. The first real in-app update (download, check, install) still has to be watched.
