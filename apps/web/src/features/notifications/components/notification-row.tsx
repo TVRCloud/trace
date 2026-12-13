@@ -1,18 +1,11 @@
 import type { Notification } from "@trace/shared/notifications";
 import { notificationDetail } from "@trace/shared/notifications";
 import { formatMoney } from "@trace/shared/money";
-import { CalendarClock, ChartNoAxesColumn, CircleAlert, Gauge, ListChecks, type LucideIcon, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { cn } from "@/lib/utils";
+import { notificationIcon } from "../utils/notification-icon";
 import { relativeTime } from "../utils/relative-time";
-
-const ICONS: Record<Notification["kind"], LucideIcon> = {
-  bill_due: CalendarClock,
-  budget_near: Gauge,
-  budget_over: CircleAlert,
-  review_digest: ListChecks,
-  weekly_recap: ChartNoAxesColumn,
-};
 
 /**
  * One inbox row: a button (tap opens its screen and marks it read) beside a ••• menu with Delete. Unread rows are
@@ -34,7 +27,7 @@ export function NotificationRow({
   canWrite: boolean;
   reason?: string;
 }) {
-  const Icon = ICONS[item.kind];
+  const Icon = notificationIcon(item.kind);
   const unread = item.readAt === null;
   const detail = notificationDetail(item.kind, item.data, (paise) => formatMoney(paise));
   return (

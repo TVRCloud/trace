@@ -7,6 +7,7 @@ export const NOTIFICATION_SWITCHES: { kind: NotificationKind; label: string; hin
   { kind: "budget_over", label: "Budget used up", hint: "When you go over a budget." },
   { kind: "review_digest", label: "Payments to review", hint: "At 8 pm, when payments wait in Review." },
   { kind: "weekly_recap", label: "Weekly recap", hint: "On the first day of your week." },
+  { kind: "announcement", label: "Messages from Trace", hint: "News and notices from the Trace team." },
 ];
 
 export const NOTIFICATION_CHANGED_TEXT = "Changed on another device. Showing the latest.";

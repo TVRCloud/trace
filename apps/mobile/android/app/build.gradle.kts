@@ -14,6 +14,16 @@ val keyProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// The Firebase project's PUBLIC values for push (ADR 0038), committed in android/firebase.properties. Empty values (the
+// default) mean push is not set up in this build: no Firebase start, no crash, the Settings rows say so. No
+// google-services plugin and no Analytics: FirebaseApp is started by hand in Kotlin from these (`push/PushConfig.kt`).
+val firebaseProps = Properties().apply {
+    val f = rootProject.file("firebase.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun firebaseValue(key: String): String =
+    (firebaseProps.getProperty(key) ?: "").trim().replace("\\", "").replace("\"", "")
+
 android {
     namespace = "com.trace.app"
     compileSdk = flutter.compileSdkVersion
@@ -33,6 +43,14 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${firebaseValue("projectId")}\"")
+        buildConfigField("String", "FIREBASE_APPLICATION_ID", "\"${firebaseValue("applicationId")}\"")
+        buildConfigField("String", "FIREBASE_SENDER_ID", "\"${firebaseValue("gcmSenderId")}\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${firebaseValue("apiKey")}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     signingConfigs {
@@ -100,6 +118,10 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("androidx.security:security-crypto:1.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    // Push (ADR 0038): FCM only. No Analytics, no google-services plugin. play-services-base is for the Play services
+    // check (firebase-messaging pulls it in at run time only).
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
+    implementation("com.google.android.gms:play-services-base:18.9.0")
 
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is a stub on the JVM; use the real one in unit tests.

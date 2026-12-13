@@ -6,8 +6,10 @@ Purpose: source of truth for the typed Dart-Kotlin bridge.
 - update_api.dart: `UpdateHostApi` (install permission, update file, install, cleanup, install error).
 - widget_api.dart: `WidgetHostApi` (`update`, `updateRecent`, `setFlags`, `clear`, `takeLaunchAction`) and the `WidgetData` and `WidgetRecentData` (with `WidgetRecentRow`) messages (amounts in minor units plus the currency code and its exponent, the privacy flag) for the home screen widgets.
 
+- push_api.dart: `PushHostApi` (`isAvailable`, `permissionState`, `deviceLabel`, `requestPermission`, `getToken`, `deleteToken`, `setUser`, `openSystemSettings`, `takeOpened`), `PushEventsApi` (`onOpened`), `PushPermission`, `PushOpened`.
+
 ## Talks to
-- Generates `lib/core/native/capture_api.g.dart`, `lib/core/native/update_api.g.dart`, `lib/core/native/widget_api.g.dart`, and `CaptureApi.g.kt` / `UpdateApi.g.kt` / `WidgetApi.g.kt` under `android/app/src/main/kotlin/com/trace/app/{capture,update,widget}/`.
+- Generates `lib/core/native/capture_api.g.dart`, `lib/core/native/update_api.g.dart`, `lib/core/native/widget_api.g.dart`, and `CaptureApi.g.kt` / `UpdateApi.g.kt` / `WidgetApi.g.kt` under `android/app/src/main/kotlin/com/trace/app/{capture,update,widget}/`; `push_api.dart` makes `lib/core/native/push_api.g.dart` and `push/PushApi.g.kt`.
 
 ## Rules and gotchas
 - `capture_api.dart` also writes `ios/Runner/CaptureApi.g.swift` (`swiftOut`); the iOS host is `ios/Runner/CaptureHostApiImpl.swift`. The other three Pigeon files have no Swift output yet.

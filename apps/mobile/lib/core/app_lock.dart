@@ -107,6 +107,18 @@ class AppLockController extends Notifier<bool> {
     }
   }
 
+  /// True when the app is out of sight for at least the chosen delay but has not yet been told it came back: the lock
+  /// is due and will show on resume. A push tap or widget button reaches Dart (`onNewIntent`) before that resume is
+  /// handled, so it must not open its screen while this is true (the lock comes first). False when the lock is off,
+  /// already showing (use the locked state), or not yet due.
+  bool isLockDue({DateTime? now}) {
+    final since = _away;
+    if (since == null || !ref.read(appLockEnabledProvider)) return false;
+    final delay = ref.read(appLockDelayProvider);
+    if (delay == lockOnScreenOff) return false;
+    return (now ?? DateTime.now()).difference(since) >= Duration(minutes: delay);
+  }
+
   /// The screen went dark. Only matters for the "screen turns off" choice;
   /// the other choices count time spent out of the app.
   void onScreenOff() {

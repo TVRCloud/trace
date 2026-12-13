@@ -209,7 +209,7 @@ object PendingScheduler {
     }
 }
 
-private fun clientVersion(context: Context): String = try {
+internal fun clientVersion(context: Context): String = try {
     context.packageManager.getPackageInfo(context.packageName, 0).versionName?.substringBefore('+').orEmpty().ifEmpty { "0" }
 } catch (_: Exception) {
     "0"

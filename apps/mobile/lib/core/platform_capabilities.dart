@@ -16,6 +16,7 @@ class PlatformCapabilities {
     this.secureWindow = true,
     this.widgets = true,
     this.screenOffLock = true,
+    this.push = true,
   });
 
   /// Everything Android offers.
@@ -29,7 +30,8 @@ class PlatformCapabilities {
       batteryHelp = false,
       secureWindow = false,
       widgets = false,
-      screenOffLock = false;
+      screenOffLock = false,
+      push = false;
 
   factory PlatformCapabilities.forPlatform(TargetPlatform platform) =>
       platform == TargetPlatform.android
@@ -56,6 +58,9 @@ class PlatformCapabilities {
 
   /// The app can hear the screen turning off, so the app lock can lock then.
   final bool screenOffLock;
+
+  /// Phone notifications through Firebase (Android only; the native side says whether this build and phone can).
+  final bool push;
 
   /// Any capture channel at all.
   bool get autoCapture => smsCapture || notificationCapture;

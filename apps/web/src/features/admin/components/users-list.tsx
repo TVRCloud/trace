@@ -1,20 +1,22 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Search, Users } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { MessageSquarePlus, Search, Users } from "lucide-react";
 import { useId, useState } from "react";
 import { UserAvatar } from "@/components/brand/user-avatar";
 import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { type AdminUser, adminUsersQuery } from "../api/admin-api";
+import { type AdminUser, adminMeQuery, adminUsersQuery } from "../api/admin-api";
 import { useDebounced } from "../hooks/use-debounced";
+import { canSendMessages } from "../utils/admin-links";
 import { relativeTime } from "../utils/relative-time";
 
 const joined = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" });
 
-function Row({ user }: { user: AdminUser }) {
+function Row({ user, canMessage }: { user: AdminUser; canMessage: boolean }) {
   return (
     <li className="flex items-center gap-3 py-3">
       <UserAvatar name={user.name} className="size-10 shrink-0" />
@@ -29,11 +31,22 @@ function Row({ user }: { user: AdminUser }) {
         <p className="text-footnote text-ink2">Joined {joined.format(user.createdAt)}</p>
         <p className="text-caption2 text-ink3">{user.lastActiveAt ? `Active ${relativeTime(user.lastActiveAt, Date.now())}` : "Never active"}</p>
       </div>
+      {canMessage ? (
+        <Link
+          to="/admin/messages"
+          search={{ to: user.email }}
+          aria-label={`Send a message to ${user.name}`}
+          className={cn(buttonVariants({ variant: "secondary", size: "icon" }), "shrink-0 sm:w-auto sm:px-4")}
+        >
+          <MessageSquarePlus aria-hidden="true" />
+          <span className="hidden sm:inline">Send message</span>
+        </Link>
+      ) : null}
     </li>
   );
 }
 
-function Page({ q, before, onMore }: { q: string; before?: number; onMore?: (next: number) => void }) {
+function Page({ q, before, onMore, canMessage }: { q: string; before?: number; onMore?: (next: number) => void; canMessage: boolean }) {
   // The first page keeps the last answer on screen while a new search loads (no flash back to a skeleton).
   const { data, isPending, isError, error, refetch, isRefetching, isPlaceholderData } = useQuery({
     ...adminUsersQuery(q, before),
@@ -58,7 +71,7 @@ function Page({ q, before, onMore }: { q: string; before?: number; onMore?: (nex
       ) : null}
       <ul className="divide-y divide-line2">
         {data.users.map((u) => (
-          <Row key={u.id} user={u} />
+          <Row key={u.id} user={u} canMessage={canMessage} />
         ))}
       </ul>
       {data.nextBefore && onMore ? (
@@ -81,6 +94,8 @@ export function UsersList() {
   const q = useDebounced(query.trim());
   const [pages, setPages] = useState<number[]>([]);
   const searchId = useId();
+  const { data: me } = useQuery(adminMeQuery);
+  const canMessage = me ? canSendMessages(me.permissions) : false;
   return (
     <section className="grid gap-3" aria-label="Users">
       <div className="relative">
@@ -102,9 +117,9 @@ export function UsersList() {
       </div>
       <div className="rounded-xl bg-card px-5 py-1 ring-1 ring-line2">
         {/* One first page for every search, so it can keep showing the last results while the next load. */}
-        <Page q={q} onMore={(next) => setPages([next])} />
+        <Page q={q} canMessage={canMessage} onMore={(next) => setPages([next])} />
         {pages.map((before, i) => (
-          <Page key={`${q}-${before}`} q={q} before={before} onMore={i === pages.length - 1 ? (next) => setPages([...pages, next]) : undefined} />
+          <Page key={`${q}-${before}`} q={q} canMessage={canMessage} before={before} onMore={i === pages.length - 1 ? (next) => setPages([...pages, next]) : undefined} />
         ))}
       </div>
     </section>
