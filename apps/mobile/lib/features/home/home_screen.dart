@@ -23,6 +23,7 @@ import '../activity/ledger_detail_sheet.dart';
 import '../activity/ledger_row.dart';
 import '../plan/breakdown_sheet.dart';
 import '../update/updated_toast.dart';
+import 'account_card.dart';
 import 'home_hero.dart';
 import 'month_sheet.dart';
 import 'needs_you.dart';
@@ -79,6 +80,14 @@ class HomeScreen extends ConsumerWidget {
       AsyncError(:final error) => retry(errorText(error, fallback: "Couldn't load your numbers."), warn: true),
       _ => const Skeleton(height: 200, radius: AppRadii.xl),
     };
+
+    // The swipeable account cards under the hero: hidden until Home has data and when there are no accounts.
+    final strip = <Widget>[
+      if (home.value?.summary.accounts case final list? when list.isNotEmpty) ...[
+        SectionHeader('Accounts', actionLabel: 'See all', onAction: () => context.go('/accounts')),
+        _AccountTiles(accounts: list, hidden: hidden),
+      ],
+    ];
 
     final needs = home.hasValue ? const Entrance(index: 1, child: NeedsYou()) : null;
 
@@ -155,7 +164,7 @@ class HomeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [hero, ?needs]),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [hero, ...strip, ?needs]),
               ),
               const SizedBox(width: AppSpace.l),
               Expanded(
@@ -163,8 +172,42 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           )
-        else ...[hero, ?needs, ...recent],
+        else ...[hero, ...strip, ?needs, ...recent],
       ],
+    );
+  }
+}
+
+/// Horizontal strip of wallet-style account cards; a tap opens that account's transactions.
+class _AccountTiles extends ConsumerWidget {
+  const _AccountTiles({required this.accounts, required this.hidden});
+  final List<Account> accounts;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SizedBox(
+      height: AccountCard.heightOf(context) + 12,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        padding: const EdgeInsets.only(bottom: 12),
+        itemCount: accounts.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpace.m),
+        itemBuilder: (_, i) => Entrance(
+          index: i + 3,
+          child: AccountCard(
+            account: accounts[i],
+            hidden: hidden,
+            onTap: () {
+              Haptics.select();
+              ref.read(activityTabProvider.notifier).set(ActivityTab.all);
+              ref.read(activityFeedProvider.notifier).setFilter(ActivityFilter(accountId: accounts[i].id));
+              context.go('/activity');
+            },
+          ),
+        ),
+      ),
     );
   }
 }

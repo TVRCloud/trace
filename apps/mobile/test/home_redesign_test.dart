@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:trace_money/features/home/account_card.dart';
 import 'package:trace_money/features/home/home_screen.dart';
 import 'package:trace_money/features/home/home_hero.dart';
 import 'package:trace_money/theme/tokens.dart';
@@ -71,8 +72,14 @@ void main() {
           expect(find.descendant(of: hero, matching: find.text('Plan your month')), findsOneWidget);
           expect(find.text('Needs you'), findsOneWidget);
           expect(find.text('5 payments to review'), findsOneWidget);
-          // Calm Home: the strip, the spending card and the capture row are gone.
-          expect(find.text('Accounts'), findsNothing);
+          // Calm Home keeps the swipeable accounts strip under the hero; the spending card and capture row are gone.
+          expect(find.descendant(of: find.byType(HomeScreen), matching: find.text('Accounts')), findsOneWidget);
+          expect(find.byType(AccountCard), findsWidgets);
+          expect(tester.getTopLeft(find.byType(AccountCard).first).dy, greaterThan(tester.getBottomLeft(hero).dy - 1));
+          expect(
+            tester.getTopLeft(find.text('Needs you')).dy,
+            greaterThan(tester.getTopLeft(find.byType(AccountCard).first).dy),
+          );
           expect(find.text('Spending'), findsNothing);
           expect(find.text('Capture'), findsNothing);
           // The Plan tiles and the weekly review door moved to the Plan tab (ADR 0037).

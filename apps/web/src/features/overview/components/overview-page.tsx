@@ -14,6 +14,7 @@ import { useToday } from "@/hooks/use-today";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { overviewQuery } from "../api/overview-api";
+import { AccountsStrip } from "./accounts-strip";
 import { LatestTransactions } from "./latest-transactions";
 import { LeftTodayHero } from "./left-today-hero";
 import { NeedsYou } from "./needs-you";
@@ -25,7 +26,7 @@ const PlanSetupDialog = lazy(() => import("@/components/money-plan/plan-setup-di
 
 /**
  * Home (route /overview, ADR 0037): one hero (Left to spend today, or the spending hero with a "Plan your month"
- * link when there is no plan), "Needs you" (hidden when empty) and the latest 5 transactions. Two columns on wide
+ * link when there is no plan), the swipeable accounts strip, "Needs you" (hidden when empty) and the latest 5 transactions. Two columns on wide
  * windows. A failed request takes only its own part, with Retry (states.md section 3).
  */
 export function OverviewPage() {
@@ -34,6 +35,7 @@ export function OverviewPage() {
   const deviceToday = useToday();
   const accounts = useQuery(accountsQuery);
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
+  const live = (accounts.data ?? []).filter((a) => a.archivedAt === null);
   const [open, setOpen] = useState<"breakdown" | "setup" | null>(null);
   const firstName = user.name.split(" ")[0];
   const header = <PageHeader title={firstName ? `Hi, ${firstName}` : "Hi there"} subtitle="Here's where your money stands." />;
@@ -85,6 +87,11 @@ export function OverviewPage() {
             <CardError error={overview.error} what="load your spending" onRetry={retry} retrying={overview.isFetching} />
           ) : loading ? (
             <SkeletonHero label="Loading your spending" />
+          ) : null}
+          {accounts.isError && !accounts.data ? (
+            <CardError error={accounts.error} what="load your accounts" onRetry={() => void accounts.refetch()} retrying={accounts.isFetching} />
+          ) : live.length ? (
+            <AccountsStrip accounts={live} />
           ) : null}
           {o ? <NeedsYou today={today} reviewCount={o.reviewCount} /> : null}
         </div>
