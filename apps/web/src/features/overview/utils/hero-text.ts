@@ -26,12 +26,21 @@ export function weekDirection(week: WeekPeriod): "less" | "more" | null {
   return week.spent < week.previousSpent ? "less" : "more";
 }
 
+/** The pace in plain words: "₹627 under pace", "₹300 over pace", "on pace"; null when the month has nothing to pace. */
+export function paceWords(pace: MonthPace): string | null {
+  if (pace.state === "none") return null;
+  if (pace.state === "on") return "on pace";
+  const dir = `${pace.state} pace`;
+  return pace.rupees == null ? dir : `${money(pace.rupees * 100)} ${dir}`;
+}
+
 /** One sentence for screen readers; the drawing (track, bars) is hidden, so this carries what it shows. */
 export function planHeroSummary(text: LeftTodayText, pace: MonthPace, week: Overview["week"]): string {
   const first = text.today ? (text.over ? `${text.figure} over today's amount.` : `${text.figure} left to spend today${text.of ? `, ${text.of}` : ""}.`) : `${text.label}: ${text.figure}.`;
   const month = text.month ? ` ${text.month.amount} ${text.month.rest}.` : "";
   const days = text.daysToGo ? ` ${text.daysToGo}.` : "";
-  const track = ` Day ${pace.day} of ${pace.days}: spending is ${pace.underPace ? "under" : "ahead of"} the month's pace.`;
+  const words = paceWords(pace);
+  const track = ` Day ${pace.day} of ${pace.days}${words ? `: ${words}` : ""}.`;
   return `${first}${month}${days}${track} This week ${money(week.spent)}, ${weekFooterText(week).toLowerCase()}.`;
 }
 

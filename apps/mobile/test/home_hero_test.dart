@@ -78,34 +78,48 @@ void main() {
       expect(periodOf('2027-02-01').length, 28);
     });
 
-    test('on track: the fill is left of the tick and the person is ahead of an even pace', () {
+    test('under pace: spent less than an even pace', () {
       final pace = monthPace(period: periodOf('2026-12-18'), monthSpent: 1447000, leftToSpend: 1153000);
       expect(pace.spentFraction, closeTo(0.5565, 0.0001));
       expect(pace.todayFraction, closeTo(18 / 31, 0.0001));
-      expect(pace.underPace, isTrue);
-      // An even pace by the end of today is 2,600,000 x 18 / 31 = 1,509,677 paise; 62,677 paise (about 627) ahead.
-      expect(pace.aheadBy, 62677);
-      expect(pace.aheadRupees, 627);
+      // An even pace by the end of today is 2,600,000 x 18 / 31 = 1,509,677 paise; 62,677 paise (about 627) under.
+      expect(pace.state, PaceState.under);
+      expect(pace.rupees, 627);
     });
 
-    test('behind pace: spent more than an even pace', () {
+    test('over pace: spent more than an even pace', () {
       final pace = monthPace(period: periodOf('2026-12-18'), monthSpent: 1700000, leftToSpend: 900000);
-      expect(pace.underPace, isFalse);
-      expect(pace.aheadBy, lessThan(0));
-      expect(pace.aheadRupees, -(1700000 - 1509677) ~/ 100);
+      expect(pace.state, PaceState.over);
+      expect(pace.rupees, 1903);
     });
 
-    test('over the month: the track is full, never past it, and the amount is behind', () {
+    test('over the month: the track is full, never past it, and over pace', () {
       final pace = monthPace(period: periodOf('2026-12-18'), monthSpent: 2700000, leftToSpend: -100000);
       expect(pace.spentFraction, 1);
-      expect(pace.underPace, isFalse);
-      expect(pace.aheadBy, isNegative);
+      expect(pace.state, PaceState.over);
     });
 
-    test('nothing to take a pace from: no amount', () {
+    test('spending with no total: full track, over pace, no amount', () {
       final pace = monthPace(period: periodOf('2026-12-18'), monthSpent: 500000, leftToSpend: -500000);
-      expect(pace.aheadBy, isNull);
+      expect(pace.state, PaceState.over);
+      expect(pace.rupees, isNull);
       expect(pace.spentFraction, 1);
+    });
+
+    test('zero month: no words, empty track, the tick still at today', () {
+      final pace = monthPace(period: periodOf('2026-12-18'), monthSpent: 0, leftToSpend: 0);
+      expect(pace.state, PaceState.none);
+      expect(pace.spentFraction, 0);
+      expect(pace.todayFraction, closeTo(18 / 31, 1e-9));
+      expect(HomeHeroText.paceSpoken(pace, hidden: false), isNull);
+    });
+
+    test('spoken: direction only when hidden', () {
+      final under = monthPace(period: periodOf('2026-12-18'), monthSpent: 1447000, leftToSpend: 1153000);
+      expect(HomeHeroText.paceSpoken(under, hidden: false), '627 rupees under pace');
+      expect(HomeHeroText.paceSpoken(under, hidden: true), 'under pace');
+      final over = monthPace(period: periodOf('2026-12-18'), monthSpent: 1700000, leftToSpend: 900000);
+      expect(HomeHeroText.paceSpoken(over, hidden: true), 'over pace');
     });
 
     test('the first and last day of the month', () {
@@ -126,8 +140,7 @@ void main() {
       expect(t.daysLine, '14 days to go');
       expect(t.weekLine, '₹260 less than last week');
       expect(t.weekNote?.less, isTrue);
-      expect(t.summary, contains('ahead of pace'));
-      expect(t.summary, contains('627 rupees ahead of pace'));
+      expect(t.summary, contains('627 rupees under pace'));
       expect(t.summary, startsWith('Left to spend today, 610 rupees of 1,000 rupees.'));
     });
 
@@ -142,14 +155,14 @@ void main() {
       expect(t.weekNote?.less, isFalse);
     });
 
-    test('over the month: the month line says over, the pace is behind', () {
+    test('over the month: the month line says over, the pace is over', () {
       final t = HomeHeroText.of(heroOv(left: -230000, today: null, perDay: null, over: 230000, monthSpent: 2830000), hidden: false);
       expect(t.label, 'More than planned this month');
       expect(t.figure, 230000);
       expect(t.hasMonth, isTrue);
       expect(t.daysLine, 'Next month starts in 14 days.');
       expect(t.pace?.spentFraction, 1);
-      expect(t.summary, contains('behind pace'));
+      expect(t.summary, contains('over pace'));
     });
 
     test('no per-day figure: the month figure leads', () {
@@ -177,7 +190,7 @@ void main() {
       final t = HomeHeroText.of(heroOv(), hidden: true);
       expect(t.summary, isNot(matches(RegExp(r'\d{3}'))));
       expect(t.summary, contains('hidden'));
-      expect(t.summary, contains('ahead of pace'));
+      expect(t.summary, contains('under pace'));
       expect(t.weekLine, 'Less than last week');
     });
 
@@ -343,7 +356,7 @@ void main() {
       // TalkBack: one sentence, masked, with only the pace direction.
       final node = tester.getSemantics(find.bySemanticsLabel(RegExp(r'^Left to spend today, hidden')));
       expect(node.label, isNot(matches(RegExp(r'\d{3}'))));
-      expect(node.label, contains('ahead of pace'));
+      expect(node.label, contains('under pace'));
       handle.dispose();
     });
 
@@ -353,19 +366,19 @@ void main() {
       await tester.pumpWidget(harness(screen: Scaffold(body: heroUnderTest(heroOv(), onTap: () {})), brightness: Brightness.light));
       await tester.pump(const Duration(seconds: 2));
       expect(
-        find.bySemanticsLabel(RegExp(r'^Left to spend today, 610 rupees of 1,000 rupees\. 11,530 rupees left this month, 14 days to go, 627 rupees ahead of pace\. This week 1,540 rupees, ₹260 less than last week\.$')),
+        find.bySemanticsLabel(RegExp(r'^Left to spend today, 610 rupees of 1,000 rupees\. 11,530 rupees left this month, 14 days to go, 627 rupees under pace\. This week 1,540 rupees, ₹260 less than last week\.$')),
         findsOneWidget,
       );
       expect(find.byTooltip('Hide amounts'), findsOneWidget);
       handle.dispose();
     });
 
-    testWidgets('behind pace is spoken as behind', (tester) async {
+    testWidgets('over pace is spoken as over', (tester) async {
       usePhone(tester);
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(harness(screen: Scaffold(body: heroUnderTest(heroOv(monthSpent: 1700000, left: 900000))), brightness: Brightness.light));
       await tester.pump(const Duration(seconds: 2));
-      expect(find.bySemanticsLabel(RegExp(r'behind pace')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'over pace')), findsOneWidget);
       handle.dispose();
     });
 

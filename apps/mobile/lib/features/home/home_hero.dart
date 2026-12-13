@@ -76,12 +76,19 @@ class HomeHeroText {
   final String? weekLine;
   final ({bool less})? weekNote;
 
-  /// "₹1,200 ahead of pace", "₹300 behind pace", "on pace"; the amount is left out when [hidden].
-  static String paceSpoken(MonthPace pace, {required bool hidden}) {
-    final r = pace.aheadRupees;
-    if (r == 0) return 'on pace';
-    final dir = r > 0 ? 'ahead of pace' : 'behind pace';
-    return hidden ? dir : '${spokenPaise(r.abs() * 100)} $dir';
+  /// "627 rupees under pace", "300 rupees over pace", "on pace"; the amount is left out when [hidden]. Null for a
+  /// month with nothing to pace.
+  static String? paceSpoken(MonthPace pace, {required bool hidden}) {
+    switch (pace.state) {
+      case PaceState.none:
+        return null;
+      case PaceState.on:
+        return 'on pace';
+      case PaceState.under || PaceState.over:
+        final dir = pace.state == PaceState.under ? 'under pace' : 'over pace';
+        final r = pace.rupees;
+        return hidden || r == null ? dir : '${spokenPaise(r * 100)} $dir';
+    }
   }
 
   /// The comparison with last week: "₹260 less than last week" (the [by] text says how: "last week" or "by now last
@@ -135,7 +142,7 @@ class HomeHeroText {
     final week = o.week.spent;
     final weekSay = 'This week ${planSpoken(week, hidden)}, $weekLine.';
     final paseSay = paceSpoken(pace, hidden: hidden);
-    final paceTail = pace.aheadBy == null ? '' : ', $paseSay';
+    final paceTail = paseSay == null ? '' : ', $paseSay';
     final daysTail = daysLine == null ? '' : ', $daysLine';
 
     if (today == null) {

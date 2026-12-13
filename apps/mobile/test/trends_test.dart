@@ -267,6 +267,12 @@ void main() {
       expect(summaryLine(t.periods.first, hidden: false), endsWith('Saved ₹19,000 (20%)'));
       expect(summaryLine(cur, hidden: false), endsWith('Saved ₹5,000'));
       expect(summaryLine(cur, hidden: true), isNot(contains(RegExp(r'₹\s?\d'))));
+      const out = TrendsPeriod(key: '2026-11', income: 0, needs: 300000, saved: -300000);
+      expect(summaryLine(out, hidden: false), 'Spent ₹3,000 · Took out ₹3,000 from savings');
+      expect(summaryLine(out, hidden: true), isNot(contains(RegExp(r'₹\s?\d'))));
+      expect(barSpoken(out, split: false, hidden: false), isNot(contains('Came in')));
+      expect(barSpoken(out, split: false, hidden: false), contains('Took out 3,000 rupees from savings'));
+      expect(barSpoken(out, split: false, hidden: true), contains('Took out hidden from savings'));
       expect(monthStartNote(25), 'Months start on the 25th');
       expect(monthStartNote(1), 'Months start on the 1st');
       expect(monthStartNote(22), 'Months start on the 22nd');

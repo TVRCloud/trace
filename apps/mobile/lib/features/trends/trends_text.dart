@@ -50,11 +50,15 @@ String? partialNote(TrendsPeriod p) {
   return 'so far, $n ${n == 1 ? 'day' : 'days'} left';
 }
 
-/// "Came in ₹95,000 · Spent ₹41,900 · Saved ₹5,000 (5%)".
+/// "Came in ₹95,000 · Spent ₹41,900 · Saved ₹5,000 (5%)". No "Came in" with no income; a negative saving reads "Took
+/// out ₹X from savings". Same words as the web's `summaryLine`.
 String summaryLine(TrendsPeriod p, {required bool hidden}) {
   final rate = p.savingsRate == null ? '' : ' (${p.savingsRate}%)';
-  return 'Came in ${planMoney(p.income, hidden)} · Spent ${planMoney(p.spent, hidden)} · '
-      'Saved ${planMoney(p.saved, hidden)}$rate';
+  return [
+    if (p.income > 0) 'Came in ${planMoney(p.income, hidden)}',
+    'Spent ${planMoney(p.spent, hidden)}',
+    if (p.saved < 0) 'Took out ${planMoney(-p.saved, hidden)} from savings' else 'Saved ${planMoney(p.saved, hidden)}$rate',
+  ].join(' · ');
 }
 
 /// What a bar says to TalkBack.
@@ -62,13 +66,16 @@ String barSpoken(TrendsPeriod p, {required bool split, required bool hidden}) {
   final note = partialNote(p);
   final parts = <String>[
     '${longMonth(p)}${note == null ? '' : ', $note'}',
-    'Came in ${planSpoken(p.income, hidden)}',
+    if (p.income > 0) 'Came in ${planSpoken(p.income, hidden)}',
     if (split)
       'Spent ${planSpoken(p.spent, hidden)}: needs ${planSpoken(p.needs, hidden)}, wants ${planSpoken(p.wants, hidden)}, '
           'not sorted ${planSpoken(p.unsorted, hidden)}'
     else
       'Spent ${planSpoken(p.spent, hidden)}',
-    'Saved ${planSpoken(p.saved, hidden)}${p.savingsRate == null ? '' : ', ${p.savingsRate} percent of what came in'}',
+    if (p.saved < 0)
+      'Took out ${planSpoken(-p.saved, hidden)} from savings'
+    else
+      'Saved ${planSpoken(p.saved, hidden)}${p.savingsRate == null ? '' : ', ${p.savingsRate} percent of what came in'}',
   ];
   return parts.join('. ');
 }

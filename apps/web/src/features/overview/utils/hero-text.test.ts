@@ -1,6 +1,6 @@
 import type { Overview } from "@trace/shared/overview";
 import { describe, expect, it } from "vitest";
-import { planHeroSummary, weekCompareText, weekDirection, weekFooterText, weekHeroSummary } from "./hero-text";
+import { paceWords, planHeroSummary, weekCompareText, weekDirection, weekFooterText, weekHeroSummary } from "./hero-text";
 import type { LeftTodayText } from "./left-today-text";
 import { monthPace } from "./month-pace";
 
@@ -35,7 +35,7 @@ describe("planHeroSummary", () => {
   const pace = monthPace("2026-12-18", 1_447_000, 1_153_000);
   it("reads today, month, days, pace and week", () => {
     expect(planHeroSummary(text(), pace, week(154_000, 180_000))).toBe(
-      "₹610 left to spend today, of ₹1,000. ₹11,530 left this month. 14 days to go. Day 18 of 31: spending is under the month's pace. This week ₹1,540, ₹260 less than last week.",
+      "₹610 left to spend today, of ₹1,000. ₹11,530 left this month. 14 days to go. Day 18 of 31: ₹627 under pace. This week ₹1,540, ₹260 less than last week.",
     );
   });
   it("says over in words", () => {
@@ -49,4 +49,14 @@ describe("planHeroSummary", () => {
 describe("weekHeroSummary", () => {
   it("covers the week and the plan row", () => expect(weekHeroSummary(week(154_000, 180_000))).toBe("Spent this week ₹1,540. ₹260 less than by now last week. No plan yet: Plan your month shows what you can spend each day."));
   it("includes the daily amount line", () => expect(weekHeroSummary(week(154_000, 180_000), "Today: ₹610 left of ₹1,000")).toContain("less than by now last week. Today: ₹610 left of ₹1,000. No plan"));
+});
+
+describe("paceWords", () => {
+  it("says under, over, on, and nothing for a zero month", () => {
+    expect(paceWords(monthPace("2026-12-18", 1_447_000, 1_153_000))).toBe("₹627 under pace");
+    expect(paceWords(monthPace("2026-12-18", 1_700_000, 900_000))).toBe("₹1,903 over pace");
+    expect(paceWords(monthPace("2026-12-18", 1_509_677, 1_090_323))).toBe("on pace");
+    expect(paceWords(monthPace("2026-12-18", 500_000, -500_000))).toBe("over pace");
+    expect(paceWords(monthPace("2026-12-18", 0, 0))).toBeNull();
+  });
 });

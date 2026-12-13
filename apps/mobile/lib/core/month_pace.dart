@@ -27,42 +27,47 @@ PacePeriod periodOf(String today) {
   return PacePeriod(start: start, end: end, day: d.clamp(1, end.day), length: end.day);
 }
 
+/// Where spending stands against an even pace: [under] spent less than the pace by the end of today, [over] more,
+/// [on] within a rupee, [none] when the month has nothing at all (nothing spent and nothing left).
+enum PaceState { none, under, over, on }
+
 /// How the month is going against an even pace.
 class MonthPace {
-  const MonthPace({required this.spentFraction, required this.todayFraction, required this.aheadBy});
+  const MonthPace({required this.spentFraction, required this.todayFraction, required this.state, this.rupees});
 
-  /// 0 to 1 of what the month can take that is spent (1 when over, or when nothing is left to take).
+  /// 0 to 1 of what the month can take that is spent (1 when over, or when nothing is left to take; 0 for a zero month).
   final double spentFraction;
 
   /// 0 to 1 of the period that ends with today: where the ember tick sits.
   final double todayFraction;
 
-  /// Paise under an even pace by the end of today: positive is ahead (spent less than an even pace), negative is
-  /// behind. Null when the month has no total to take a pace from.
-  final int? aheadBy;
+  final PaceState state;
 
-  /// At or left of the tick.
-  bool get underPace => spentFraction <= todayFraction;
-
-  /// Whole rupees ahead (positive), behind (negative) or 0 for on pace.
-  int get aheadRupees => aheadBy == null ? 0 : _wholeRupees(aheadBy!);
-
-  static int _wholeRupees(int paise) {
-    final r = (paise.abs() + 50) ~/ 100;
-    return paise < 0 ? -r : r;
-  }
+  /// Whole rupees under or over the pace (never negative). Null when the month has no total to take a pace from.
+  final int? rupees;
 }
 
 /// Spent against what the month can take (spent plus left to spend; all of it when over), and the pace tick at the end
-/// of today in [period].
+/// of today in [period]. Same rule as the web; `packages/shared/src/month-pace-golden.json` pins both.
 MonthPace monthPace({required PacePeriod period, required int monthSpent, required int leftToSpend}) {
   final total = monthSpent + leftToSpend;
   final today = period.day / period.length;
-  final expected = total <= 0 ? null : (total * today).round();
-  final fraction = leftToSpend <= 0 || total <= 0 ? 1.0 : (monthSpent / total).clamp(0.0, 1.0);
+  if (total <= 0) {
+    // Nothing spent and nothing left: no words, an empty track. Spending with no total is over, the track full.
+    if (monthSpent <= 0) return MonthPace(spentFraction: 0, todayFraction: today, state: PaceState.none);
+    return MonthPace(spentFraction: 1, todayFraction: today, state: PaceState.over);
+  }
+  final fraction = leftToSpend <= 0 ? 1.0 : (monthSpent / total).clamp(0.0, 1.0);
+  final diff = (total * today).round() - monthSpent;
+  final rupees = (diff.abs() + 50) ~/ 100;
   return MonthPace(
     spentFraction: fraction,
     todayFraction: today,
-    aheadBy: expected == null ? null : expected - monthSpent,
+    state: rupees == 0
+        ? PaceState.on
+        : diff > 0
+        ? PaceState.under
+        : PaceState.over,
+    rupees: rupees,
   );
 }
