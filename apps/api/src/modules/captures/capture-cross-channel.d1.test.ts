@@ -84,4 +84,32 @@ describe("syncCaptures: one payment by SMS and by notification", () => {
     expect(out.map((r) => r.outcome)).toEqual(["queued", "duplicate"]);
     expect(await reviewCount()).toBe(before + 1);
   });
+
+  it("a missing merchant is not a wildcard, and two UPI payments to different merchants are both kept", async () => {
+    const base = T0 + 50_000_000;
+    const out = await syncCaptures(DB, U, [
+      item("sms", base, { amount: 250, ref: null, merchant: null }),
+      item("notification", base + 120_000, { amount: 250, ref: null, merchant: "Zomato" }),
+      item("sms", base + 600_000, { amount: 100, ref: null, merchant: "ravi kumar" }),
+      item("notification", base + 601_000, { amount: 100, ref: null, merchant: "asha stores" }),
+      item("sms", base + 900_000, { amount: 300, ref: null, merchant: "Zomato" }),
+      item("notification", base + 901_000, { amount: 300, ref: null, merchant: "zomato" }),
+    ]);
+    expect(out.map((r) => r.outcome)).toEqual(["created", "created", "created", "created", "created", "duplicate"]);
+  });
+
+  it("the better read wins: a waiting copy is discarded when the other channel's copy is booked", async () => {
+    const base = T0 + 60_000_000;
+    // The SMS has no known digits so it waits in Review; the notification knows the card and is booked.
+    const sms = item("sms", base, { amount: 4242, last4: "1234", ref: "RB1", merchant: "Cafe", confidence: 0.5 });
+    const [first] = await syncCaptures(DB, U, [sms]);
+    expect(first!.outcome).toBe("queued");
+    const note = item("notification", base + 30_000, { amount: 4242, last4: "1234", ref: "RB1", merchant: "Cafe" });
+    const [second] = await syncCaptures(DB, U, [note]);
+    expect(second).toMatchObject({ outcome: "created" });
+    const earlier = await DB.prepare("select status, reason, transaction_id from captures where id = ?").bind(sms.id).first();
+    expect(earlier).toEqual({ status: "discarded", reason: null, transaction_id: second!.transactionId });
+    // A retry of the earlier one answers duplicate of the booked payment.
+    expect((await syncCaptures(DB, U, [{ ...sms }]))[0]).toMatchObject({ outcome: "duplicate", transactionId: second!.transactionId });
+  });
 });

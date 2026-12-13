@@ -4,10 +4,10 @@ import { newId } from "@trace/shared/id";
 import { ApiError, describeError } from "./api-error";
 import { isReachable, subscribeConnection } from "./connection";
 import { deviceOwner, onOwnerChange } from "./device-owner";
-import { type OutboxEntry, type OutboxKind, addEntry, dependenciesOf, failDependents, isFinalFailure, nextToSend, parseEntries } from "./outbox-queue";
+import { type OutboxEntry, type OutboxKind, addEntry, dependenciesOf, failDependents, isFinalFailure, mergeStored, nextToSend, parseEntries, rebaseSettings } from "./outbox-queue";
 import { OUTBOX_REFRESH, sendEntry } from "./outbox-senders";
 import { outboxRetryDelay } from "./retry";
-import { onVaultChange, vaultDelete, vaultGet, vaultRefresh, vaultSet } from "./vault";
+import { onVaultChange, setVaultMerge, vaultDelete, vaultGet, vaultReady, vaultRefresh, vaultSet } from "./vault";
 
 // Saves waiting for the connection (issue #56, "Save when connection is
 // back"). The list lives in this browser's localStorage, encrypted (vault.ts),
@@ -43,12 +43,17 @@ function load(): OutboxEntry[] {
   return seen ? parseEntries(JSON.stringify(seen)) : [];
 }
 
+// A save made before the stored list finished loading is joined with it (by key), never written over it.
+setVaultMerge(STORAGE_PREFIX, (stored, current) => mergeStored(parseEntries(JSON.stringify(stored)), current as OutboxEntry[]));
+
 function persist() {
   const key = storageKey(deviceOwner());
   // Nobody signed in: the list stays in this tab's memory only.
   if (!key) return;
   // Only the owner's entries are stored under the owner's key.
   const mine = entries.filter((e) => e.userId === deviceOwner());
+  // Before the stored list is loaded an empty list says nothing about it: don't delete what is stored.
+  if (!mine.length && !vaultReady()) return;
   if (mine.length) vaultSet(key, mine, false);
   else vaultDelete(key, false);
   seen = mine.length ? mine : null;
@@ -112,6 +117,12 @@ export function enqueue(write: { kind: OutboxKind; entityId: string | null; inpu
 /** Takes an entry off the list (sent from its form, or discarded). */
 export function removeEntry(key: string) {
   set(entries.filter((e) => e.key !== key));
+}
+
+/** After a settings edit went through online: queued settings fields it replaced are dropped and the rest is based on its updatedAt. */
+export function rebaseQueuedSettings(updatedAt: number, saved: object) {
+  if (!entries.some((e) => e.kind === "settings.update")) return;
+  set(rebaseSettings(entries, updatedAt, saved));
 }
 
 /** Empties the list (sign-out). */

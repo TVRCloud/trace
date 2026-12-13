@@ -139,6 +139,7 @@ Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
     await drafts.wipe();
   }
   await prefs?.remove(_kSavesOwner);
+  if (!sameOwner) await prefs?.remove(listOwnerKey);
   resetAccountData(container);
   container.read(signedInUserProvider.notifier).set(result.user);
   setTelemetryUser(result.user.id);
@@ -152,12 +153,36 @@ Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
 /// The re-auth sheet signed in again (states.md section 8): the same person keeps everything (open sheets, pending
 /// writes, drafts, the screen they were on) and the new cookie is stored in place, without rebuilding the API client,
 /// so the call that failed can be sent again. Someone else signing in is a new account: [completeSignIn] wipes.
+/// The owner is the remembered user, else the owner stamped with the saves. With no owner at all and saves waiting
+/// (or not readable), nothing is assumed: [confirmSend] asks "Send N waiting saves to this account?" (N null while the
+/// list is unread); without an answer of yes the saves go like another person's.
 /// Returns true when it was the same person.
-Future<bool> reauthenticate(ProviderContainer container, SignIn result) async {
+Future<bool> reauthenticate(
+  ProviderContainer container,
+  SignIn result, {
+  Future<bool> Function(int? count)? confirmSend,
+}) async {
+  final prefs = container.read(prefsProvider);
+  final pending = container.read(pendingWritesProvider.notifier);
   final current = container.read(signedInUserProvider);
-  if (current != null && current.id.isNotEmpty && current.id != result.user.id) {
+  String? owner = current != null && current.id.isNotEmpty ? current.id : null;
+  owner ??= _nonEmpty(prefs?.getString(_kSavesOwner)) ?? _nonEmpty(prefs?.getString(listOwnerKey));
+  if (owner != null && owner != result.user.id) {
     await completeSignIn(container, result);
     return false;
+  }
+  if (owner == null) {
+    await pending.load();
+    final known = pending.isLoaded;
+    final count = container.read(pendingWritesProvider).length;
+    if (!known || count > 0) {
+      final ok = confirmSend != null && await confirmSend(known ? count : null);
+      if (!ok) {
+        await completeSignIn(container, result);
+        return false;
+      }
+      await prefs?.setString(listOwnerKey, result.user.id);
+    }
   }
   await container.read(captureNativeProvider).setCredentials(apiUrl, result.cookie);
   final auth = container.read(authSourceProvider);
@@ -168,6 +193,8 @@ Future<bool> reauthenticate(ProviderContainer container, SignIn result) async {
   unawaited(container.read(pendingWritesProvider.notifier).resume());
   return true;
 }
+
+String? _nonEmpty(String? v) => v == null || v.isEmpty ? null : v;
 
 /// Ends the session on this phone: no request goes out with the old cookie from the first step, capture is switched
 /// off, the cookie is removed from native storage, everything held about the account is dropped and the server is told
@@ -188,12 +215,21 @@ Future<bool> endSession(
   // person to send after signing in again. Only with a known owner; otherwise they cannot be told apart from another
   // account's, so they go.
   String? keepFor;
+  var unreadUnowned = false;
   if (keepSaves) {
-    final id = container.read(signedInUserProvider)?.id;
-    if (id != null && id.isNotEmpty) {
-      await pending.load();
-      final drafted = drafts.hasAny;
-      if (container.read(pendingWritesProvider).isNotEmpty || drafted) keepFor = id;
+    final prefs = container.read(prefsProvider);
+    final signedIn = container.read(signedInUserProvider)?.id;
+    final id = signedIn != null && signedIn.isNotEmpty ? signedIn : _nonEmpty(prefs?.getString(listOwnerKey));
+    await pending.load();
+    // A list that could not be read is never taken for an empty one: it stays for its owner, and the next read
+    // (`resume` after signing in) tries again.
+    final unread = !pending.isLoaded;
+    final drafted = drafts.hasAny;
+    final waiting = unread || container.read(pendingWritesProvider).isNotEmpty || drafted;
+    if (id != null) {
+      if (waiting) keepFor = id;
+    } else if (unread) {
+      unreadUnowned = true;
     }
   }
   // The cookie for the server's sign-out, read before the auth source goes quiet.
@@ -244,7 +280,9 @@ Future<bool> endSession(
   // Saves waiting for the connection and unsaved sheets belong to the account: they go with it, unless the session
   // only ended and the same person is asked to sign in again (they stay encrypted on the phone).
   if (keepFor == null) {
-    await pending.wipe();
+    // An unread list with no known owner is left in the file untouched; a sign-in that is not the same person
+    // wipes it.
+    if (!unreadUnowned) await pending.wipe();
     await drafts.wipe();
   }
   resetAccountData(container);

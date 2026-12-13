@@ -175,3 +175,32 @@ export function parseEntries(raw: string | null): OutboxEntry[] {
     return [];
   }
 }
+
+/**
+ * What a save written before the stored list finished loading joins with it:
+ * every stored entry the list doesn't already hold (by key) is added back,
+ * oldest first. Returns `current` itself when nothing was missing.
+ */
+export function mergeStored(stored: OutboxEntry[], current: OutboxEntry[]): OutboxEntry[] {
+  const have = new Set(current.map((e) => e.key));
+  const missing = stored.filter((e) => !have.has(e.key));
+  if (!missing.length) return current;
+  return [...current, ...missing].sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/**
+ * After a settings edit went through online (the API's updatedAt is `updatedAt`):
+ * queued settings fields that edit set are dropped (it is newer), and what
+ * stays is based on the new updatedAt, so the person's own edit doesn't make
+ * their queued one a 409. An entry on the wire is left alone.
+ */
+export function rebaseSettings(entries: OutboxEntry[], updatedAt: number, saved: object): OutboxEntry[] {
+  const fields = Object.keys(saved);
+  return entries.flatMap((e) => {
+    if (e.kind !== "settings.update" || e.status === "sending") return [e];
+    const rest = Object.fromEntries(Object.entries((e.input ?? {}) as Record<string, unknown>).filter(([k]) => !fields.includes(k)));
+    if (!Object.keys(rest).length) return [];
+    const draft = e.draft && typeof e.draft === "object" ? Object.fromEntries(Object.entries(e.draft as Record<string, unknown>).filter(([k]) => !fields.includes(k))) : e.draft;
+    return [{ ...e, input: rest, draft, base: updatedAt }];
+  });
+}

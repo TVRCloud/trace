@@ -80,6 +80,7 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
   const unmatched: { item: CaptureItem; reason: CaptureReason }[] = [];
   const captureRows: (typeof captures.$inferInsert)[] = [];
   const txRows: (typeof transactions.$inferInsert)[] = [];
+  const supersede: { id: string; transactionId: string }[] = [];
 
   for (const item of items) {
     if (foreign.has(item.id)) {
@@ -104,8 +105,12 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
     }
     // The same payment already kept from the other channel: keep one. The copy is stored (discarded, no reason) so a
     // retry answers the same and the content hash is known, but it never becomes a transaction or a Review item.
+    // Exception, the better read wins: an earlier copy still waiting in Review while this one would be booked by
+    // itself is the copy that gets discarded, and this one is booked.
+    const p = item.parse;
+    const d = decide(ctx, p);
     const twin = findCrossChannelDuplicate(candidates, item);
-    if (twin) {
+    if (twin && !(d.create && !twin.transactionId)) {
       captureRows.push({
         id: item.id,
         userId,
@@ -124,10 +129,15 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
       results.set(item.id, { id: item.id, outcome: "duplicate", reason: null, transactionId: twin.transactionId });
       continue;
     }
-    const p = item.parse;
-    const d = decide(ctx, p);
     const transactionId = d.create ? newId() : null;
     if (transactionId) txRows.push(transactionRow(userId, transactionId, item, p, d));
+    if (twin && transactionId) {
+      // The earlier waiting copy becomes the duplicate: out of Review, pointing at the booked payment.
+      const inBatch = captureRows.find((c) => c.id === twin.id);
+      if (inBatch) Object.assign(inBatch, { status: "discarded", reason: null, accountId: null, transactionId });
+      else supersede.push({ id: twin.id, transactionId });
+      candidates.splice(candidates.findIndex((c) => c.id === twin.id), 1);
+    }
     captureRows.push({
       id: item.id,
       userId,
@@ -154,6 +164,12 @@ export async function syncCaptures(d1: D1Database, userId: string, items: Captur
     // One insert per capture: a multi-row insert of 50 captures would pass D1's 100 bound values per statement.
     ...captureRows.map((c) => db.insert(captures).values(c)),
     ...txRows.map((t) => db.insert(transactions).values(t)),
+    ...supersede.map((x) =>
+      db
+        .update(captures)
+        .set({ status: "discarded", reason: null, accountId: null, transactionId: x.transactionId, updatedAt: Date.now() })
+        .where(and(eq(captures.id, x.id), eq(captures.userId, userId), eq(captures.status, "pending"))),
+    ),
   ];
   const [first, ...rest] = writes;
   if (first) await db.batch([first, ...rest]);

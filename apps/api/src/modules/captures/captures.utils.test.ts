@@ -84,7 +84,16 @@ describe("findCrossChannelDuplicate", () => {
 
   it("finds the other channel's copy, merchant matching either way round", () => {
     expect(findCrossChannelDuplicate([stored], arriving())?.id).toBe("a");
-    expect(findCrossChannelDuplicate([stored], arriving({ merchant: null }))?.id).toBe("a");
+  });
+
+  it("a missing merchant is not a wildcard; a short or partial name never joins two", () => {
+    expect(findCrossChannelDuplicate([stored], arriving({ merchant: null }))).toBeNull();
+    expect(findCrossChannelDuplicate([{ ...stored, merchant: null }], arriving())).toBeNull();
+    expect(findCrossChannelDuplicate([{ ...stored, merchant: null }], arriving({ merchant: null }))).toBeNull();
+    expect(findCrossChannelDuplicate([{ ...stored, merchant: "UPI" }], arriving({ merchant: "UPI Payment to Zomato" }))).toBeNull();
+    expect(findCrossChannelDuplicate([{ ...stored, merchant: "Swigg" }], arriving({ merchant: "Swiggy" }))).toBeNull();
+    // An equal reference joins them whatever the merchant says.
+    expect(findCrossChannelDuplicate([{ ...stored, merchant: null, ref: "R1" }], arriving({ ref: "R1", merchant: null }))?.id).toBe("a");
   });
 
   it("is not a duplicate on the same channel, another amount, another day part or another merchant", () => {

@@ -12,6 +12,7 @@ import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
 import { sessionQuery } from "../api/session-query";
+import { useSessionEndedNotice } from "../hooks/use-session-ended-notice";
 import { safeRedirect } from "../utils/safe-redirect";
 import { AuthField } from "./auth-field";
 import { PasswordToggle } from "./password-toggle";
@@ -25,6 +26,7 @@ export function SignInForm({ redirect }: { redirect?: string }) {
   const [formError, setFormError] = useState<string>();
   const [shake, setShake] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
+  const endedNotice = useSessionEndedNotice();
   const form = useForm<SignInInput>({ resolver: zodResolver(signInSchema), defaultValues: { email: "", password: "" } });
 
   async function onSubmit(values: SignInInput) {
@@ -59,7 +61,7 @@ export function SignInForm({ redirect }: { redirect?: string }) {
       <form onSubmit={form.handleSubmit(onSubmit, () => setShake((n) => n + 1))} noValidate className="flex flex-col gap-6">
         <div key={shake} className={shake ? "animate-[shake_380ms_var(--ease-settle)]" : undefined}>
           <FieldGroup className="gap-5">
-            <InlineMessage message={formError} warn />
+            <InlineMessage message={formError ?? endedNotice} warn />
             <Controller
               name="email"
               control={form.control}

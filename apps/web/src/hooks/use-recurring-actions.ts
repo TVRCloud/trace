@@ -3,7 +3,7 @@ import { formatMoney } from "@trace/shared/money";
 import type { CreateRecurringInput, RecurringSeries, UpdateRecurringInput } from "@trace/shared/recurring";
 import { toast } from "sonner";
 import { useToday } from "@/hooks/use-today";
-import { describeError, isStaleConflict } from "@/lib/api-error";
+import { describeError, isConflict } from "@/lib/api-error";
 import { createRecurring, deleteRecurring, postRecurring, recurringQuery, skipRecurring, updateRecurring } from "@/lib/recurring";
 import { refreshMoney } from "@/lib/transactions";
 import { shortDay } from "@/lib/recurring-view";
@@ -56,8 +56,13 @@ export function useRecurringActions() {
       toast(s.nextDue ? `Skipped ${shortDay(s.nextDue, today)}` : "Skipped");
     },
     onError: (e) => {
-      // 409 with the series: it moved on another device; the refreshed list shows where it stands.
-      if (isStaleConflict(e)) refreshList();
+      // 409: the occurrence was already posted (or moved on another device), not skipped. Refresh to show where it stands, with no "Skipped" toast.
+      if (isConflict(e)) {
+        refreshList();
+        refreshMoney(queryClient);
+        toast.message("This one already moved on. Showing the latest.");
+        return;
+      }
       toast.error(describeError(e, "skip this payment"));
     },
   });

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { deviceOwner } from "./device-owner";
-import { onVaultChange, vaultDelete, vaultGet, vaultKeys, vaultSet } from "./vault";
+import { onVaultChange, startVault, vaultDelete, vaultGet, vaultKeys, vaultReady, vaultSet } from "./vault";
 
 // Open forms keep a draft in this browser so a reload or a crash loses
 // nothing typed (issue #56). Drafts are kept per person
@@ -29,7 +29,15 @@ export function writeDraft(key: string, values: unknown) {
 
 export function clearDraft(key: string) {
   const stored = draftKey(deviceOwner(), key);
-  if (stored && vaultGet(stored) !== null) vaultDelete(stored);
+  if (!stored) return;
+  if (!vaultReady()) {
+    // Stored drafts aren't loaded yet, so "no draft" proves nothing: remove it once they are.
+    void startVault().then(() => {
+      if (draftKey(deviceOwner(), key) === stored && vaultGet(stored) !== null) vaultDelete(stored);
+    });
+    return;
+  }
+  if (vaultGet(stored) !== null) vaultDelete(stored);
 }
 
 /** Removes every draft of every account (sign-out, account deleted: nothing of one account stays for the next). */

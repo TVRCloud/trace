@@ -70,7 +70,37 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
       final result = await container
           .read(authApiProvider)
           .signIn(email: email, password: _password.text);
-      final same = await reauthenticate(container, result);
+      final same = await reauthenticate(
+        container,
+        result,
+        confirmSend: (count) async =>
+            mounted &&
+            (await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    key: const Key('confirmSendSaves'),
+                    title: Text(
+                      count == null
+                          ? 'Send waiting saves to this account?'
+                          : 'Send $count waiting ${count == 1 ? 'save' : 'saves'} to this account?',
+                    ),
+                    content: const Text("Trace can't tell whose they are. If they aren't yours, don't send them."),
+                    actions: [
+                      TextButton(
+                        key: const Key('confirmSendNo'),
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                        child: const Text("Don't send"),
+                      ),
+                      TextButton(
+                        key: const Key('confirmSendYes'),
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        child: const Text('Send'),
+                      ),
+                    ],
+                  ),
+                ) ??
+                false),
+      );
       Haptics.success();
       if (mounted) {
         Navigator.of(context).pop(same ? ReauthOutcome.signedIn : ReauthOutcome.signedOut);

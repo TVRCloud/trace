@@ -283,6 +283,20 @@ void main() {
         },
       );
 
+      test('a card bill resolve answers the id of the transaction the server returns', () async {
+        api = make((_) => (status: 200, body: {'id': 'earlier-transfer', 'type': 'transfer'}, headers: null));
+        final id = await api.resolveCapture(
+          'q1',
+          transactionId: 'new-id',
+          accountId: 'bank',
+          toAccountId: 'card',
+          type: 'transfer',
+          amount: 5000,
+        );
+        expect(id, 'earlier-transfer', reason: 'the returned transaction, not the id the app sent');
+        expect(adapter.requests.last.body, containsPair('toAccountId', 'card'));
+      });
+
       test('discard is DELETE of the capture', () async {
         await api.discardCapture('q1');
         final r = adapter.requests.single.options;

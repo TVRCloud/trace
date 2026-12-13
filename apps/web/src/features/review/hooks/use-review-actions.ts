@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ResolveCaptureInput } from "@trace/shared/captures";
 import { toast } from "sonner";
-import { describeError } from "@/lib/api-error";
+import { describeError, isConflict } from "@/lib/api-error";
 import { refreshMoney } from "@/lib/transactions";
 import { confirmEverything, confirmPayment, discardCapture, resolveCapture } from "../api/review-api";
 
@@ -27,7 +27,15 @@ export function useReviewActions() {
       },
       onError: fail("confirm the payments"),
     }),
-    resolve: useMutation({ mutationFn: ({ id, input }: { id: string; input: ResolveCaptureInput }) => resolveCapture(id, input), onSuccess: refresh, meta: { inline: true } }),
+    resolve: useMutation({ mutationFn: ({ id, input }: { id: string; input: ResolveCaptureInput }) => resolveCapture(id, input), onSuccess: refresh,
+      onError: (e) => {
+        // 409: the message was already linked to a different transfer. Reload Review to show where it stands.
+        if (!isConflict(e)) return;
+        toast.message("This one already moved on. Showing the latest.");
+        refresh();
+      },
+      meta: { inline: true },
+    }),
     discard: useMutation({ mutationFn: (id: string) => discardCapture(id), onSuccess: refresh, onError: fail("discard the message") }),
   };
 }

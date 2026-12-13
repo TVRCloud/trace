@@ -97,14 +97,24 @@ export async function postNext(d1: D1Database, userId: string, id: string): Prom
 /**
  * Skip the next occurrence: the series moves on without a transaction. With `occurrence` (the due date the person saw)
  * a retry is safe (ADR 0032): when the series has already moved past that date (the first try landed and the answer
- * was lost, or another device dealt with it) the answer is the series as it is, and nothing is skipped twice. A series
+ * was lost) the answer is the series as it is, and nothing is skipped twice. If that date was posted instead, or the
+ * end date now falls before it, the answer is a CONFLICT with the series, so a client does not say "Skipped". A series
  * that is somehow behind that date is a CONFLICT. Without it, the skip is applied to whatever is next.
  */
 export async function skipNext(d1: D1Database, userId: string, id: string, occurrence?: string): Promise<Result<RecurringSeries>> {
   const row = await findRow(d1, userId, id);
   if (!row) return { ok: false, error: { kind: "NOT_FOUND" } };
   if (occurrence !== undefined && row.nextDue !== occurrence) {
-    if (row.nextDue === null || row.nextDue > occurrence) return { ok: true, value: toSeries(row) };
+    if (row.nextDue === null || row.nextDue > occurrence) {
+      // Moved past it by a skip (this retry): the series as it is. Moved past by a post, or the end date cut it off: not skipped.
+      const posted = await createDb(d1)
+        .select({ id: transactions.id })
+        .from(transactions)
+        .where(and(eq(transactions.userId, userId), eq(transactions.recurringId, id), eq(transactions.recurringDate, occurrence)))
+        .get();
+      const cutOff = row.endDate !== null && occurrence > row.endDate;
+      return posted || cutOff ? { ok: false, error: { kind: "CONFLICT", current: toSeries(row) } } : { ok: true, value: toSeries(row) };
+    }
     return { ok: false, error: { kind: "CONFLICT", current: toSeries(row) } };
   }
   if (row.nextDue === null) return { ok: false, error: { kind: "ENDED" } };

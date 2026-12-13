@@ -5,6 +5,7 @@ import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
+import { conflictBody } from "../../lib/saves";
 import { type AuthVariables, requireAuth } from "../../lib/session";
 import { confirm, confirmAll, discardCapture, getInbox, resolveCapture, reviewCounts } from "./review.service";
 
@@ -48,7 +49,7 @@ const resolve = createRoute({
   path: "/review/captures/{id}/resolve",
   summary: "Make the transaction for a message that couldn't be matched (a card bill payment as a transfer to the card)",
   description:
-    "Expense or income: `categoryId` required, no `toAccountId`. Transfer (a card bill paid from a bank account): `accountId` is the bank, `toAccountId` the credit card (yours, live, not archived, not the same account), no `categoryId`; anything else is 400 VALIDATION_ERROR with `issues`. Sending the same `transactionId` again after it landed answers that transaction (200). A message already resolved with another transaction, removed, or not yours is 404 NOT_FOUND. A `transactionId` already used is 409 CONFLICT and the message keeps waiting.",
+    "Expense or income: `categoryId` required, no `toAccountId`. Transfer (a card bill paid from a bank account): `accountId` is the bank, `toAccountId` the credit card (yours, live, not archived, not the same account), no `categoryId`; anything else is 400 VALIDATION_ERROR with `issues`. Sending the same `transactionId` again after it landed answers that transaction (200). A message already resolved with another transaction, removed, or not yours is 404 NOT_FOUND. A message that was linked to a transfer logged earlier by hand answers that transfer (200) only when the request's type, amount and accounts match it; otherwise 409 CONFLICT with `current` (that transfer). A `transactionId` already used is 409 CONFLICT and the message keeps waiting.",
   request: { params: idParam, body: json(resolveCaptureSchema) },
   responses: { 200: { description: "Created", ...json(anyObject) }, ...errorResponses(400, 401, 403, 404, 409) },
 });
@@ -81,6 +82,7 @@ export const reviewRoutes = router
     if (result.error === "NOT_FOUND") return c.json(notFound("message"), 404);
     if (result.error.kind === "INVALID") return c.json(errorBody(ErrorCode.VALIDATION_ERROR, "Some details are missing or not valid.", result.error.issues), 400);
     if (result.error.kind === "ID_TAKEN") return c.json(errorBody(ErrorCode.CONFLICT, "Something went wrong saving this. Please try again."), 409);
+    if (result.error.kind === "CONFLICT") return c.json(conflictBody(result.error.current), 409);
     return c.json(notFound("message"), 404);
   })
   .openapi(discard, async (c) => {

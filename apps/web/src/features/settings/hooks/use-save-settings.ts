@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Settings, UpdateSettingsInput } from "@trace/shared/settings";
 import { toast } from "sonner";
 import { conflictCurrent, describeError, isNetworkError } from "@/lib/api-error";
-import { QUEUED_MESSAGE, enqueue } from "@/lib/outbox";
+import { QUEUED_MESSAGE, enqueue, rebaseQueuedSettings } from "@/lib/outbox";
 import { saveSettingsFrom, settingsBase, settingsQuery } from "@/lib/settings";
 import { settingsConflictText } from "../utils/settings-conflict";
 import { settingsRefreshKeys } from "../utils/settings-refresh";
@@ -27,6 +27,8 @@ export function useSaveSettings({ inline = false }: { inline?: boolean } = {}) {
     meta: { action: "save your settings", inline },
     onSuccess: (settings, input) => {
       queryClient.setQueryData(settingsQuery.queryKey, settings);
+      // A settings edit waiting for the connection was made from the old updatedAt: it would 409 against this very edit.
+      rebaseQueuedSettings(settings.updatedAt, input);
       for (const key of settingsRefreshKeys(input)) void queryClient.invalidateQueries({ queryKey: key });
       if (!inline) toast.success("Saved");
     },

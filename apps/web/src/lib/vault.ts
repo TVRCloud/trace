@@ -1,5 +1,5 @@
 import { deviceOwner, onOwnerChange } from "./device-owner";
-import { decryptText, encryptText, forgetKeys, isEncrypted } from "./secure-store";
+import { encryptText, forgetKeys, isEncrypted, openText } from "./secure-store";
 
 // What this browser keeps of the signed-in person's data (waiting saves, form
 // drafts), encrypted at rest (secure-store.ts). Reads are synchronous from
@@ -18,6 +18,15 @@ let epoch = 0;
 let ready = false;
 let started: Promise<void> | null = null;
 let writes: Promise<void> = Promise.resolve();
+// Keys whose stored value couldn't be opened this start (key store failed): the stored text is kept as it is, so nothing is written over or removed for them; tried again next start.
+const held = new Set<string>();
+// How a key's value found in storage joins what memory already holds for it (written before the load finished). Default: memory wins.
+const mergers: { prefix: string; merge: (stored: unknown, current: unknown) => unknown }[] = [];
+
+/** Registers how stored data under `prefix` is joined with what was written before the load finished. */
+export function setVaultMerge(prefix: string, merge: (stored: unknown, current: unknown) => unknown) {
+  mergers.push({ prefix, merge });
+}
 
 function emit() {
   for (const listener of listeners) listener();
@@ -56,7 +65,9 @@ export function vaultSet(key: string, value: unknown, notify = true) {
   const owner = deviceOwner();
   if (owner) {
     const mine = epoch;
-    writes = writes.then(() => store(owner, key, value, mine)).catch(() => undefined);
+    // Nothing is written before what is stored has been loaded and joined with this value (the load would otherwise be overwritten).
+    const loaded = (started ?? Promise.resolve()).catch(() => undefined);
+    writes = writes.then(() => loaded).then(() => store(owner, key, value, mine)).catch(() => undefined);
   }
   if (notify) emit();
 }
@@ -64,6 +75,11 @@ export function vaultSet(key: string, value: unknown, notify = true) {
 /** Removes `key` from memory and storage. */
 export function vaultDelete(key: string, notify = true) {
   memory.delete(key);
+  // The stored value couldn't be opened: it may be fine, so it stays for the next start.
+  if (held.has(key)) {
+    if (notify) emit();
+    return;
+  }
   try {
     localStorage.removeItem(key);
   } catch {
@@ -74,9 +90,9 @@ export function vaultDelete(key: string, notify = true) {
 
 async function store(owner: string, key: string, value: unknown, at: number) {
   // Someone else signed in, or the value changed again meanwhile: this write is stale.
-  if (at !== epoch || owner !== deviceOwner() || memory.get(key) !== value) return;
+  if (at !== epoch || owner !== deviceOwner() || memory.get(key) !== value || held.has(key)) return;
   const sealed = await encryptText(owner, key, JSON.stringify(value));
-  if (!sealed || at !== epoch || memory.get(key) !== value) return;
+  if (!sealed || at !== epoch || memory.get(key) !== value || held.has(key)) return;
   try {
     localStorage.setItem(key, sealed);
   } catch {
@@ -84,16 +100,19 @@ async function store(owner: string, key: string, value: unknown, at: number) {
   }
 }
 
-async function readStored(owner: string, key: string, raw: string): Promise<unknown> {
+/** The value, "lost" when it can never be read (key lost, text changed, damaged), or "unavailable" when the key store failed and it may be readable later. */
+async function readStored(owner: string, key: string, raw: string): Promise<{ value: unknown } | "lost" | "unavailable"> {
   try {
     if (isEncrypted(raw)) {
-      const text = await decryptText(owner, key, raw);
-      return text === null ? null : JSON.parse(text);
+      const opened = await openText(owner, key, raw);
+      if (opened.status === "unavailable") return "unavailable";
+      if (opened.status === "lost") return "lost";
+      return { value: JSON.parse(opened.text) };
     }
     // Plain text from an earlier version: use it once; it is rewritten encrypted below.
-    return JSON.parse(raw);
+    return { value: JSON.parse(raw) };
   } catch {
-    return null;
+    return "lost";
   }
 }
 
@@ -112,9 +131,9 @@ export async function vaultRefresh(key: string) {
     if (memory.delete(key)) emit();
     return;
   }
-  const value = await readStored(owner, key, raw);
-  if (at !== epoch || value === null) return;
-  memory.set(key, value);
+  const read = await readStored(owner, key, raw);
+  if (at !== epoch || typeof read === "string") return;
+  memory.set(key, read.value);
   emit();
 }
 
@@ -137,10 +156,15 @@ async function hydrate(owner: string) {
       continue;
     }
     if (raw === null) continue;
-    const value = await readStored(owner, key, raw);
+    const read = await readStored(owner, key, raw);
     if (at !== epoch) return;
-    if (value === null) {
-      // Unreadable (key gone, text changed): it can never come back, so drop it.
+    if (read === "unavailable") {
+      // The key store failed: the stored value may be fine. Keep it untouched, write nothing over it, try again next start.
+      held.add(key);
+      continue;
+    }
+    if (read === "lost") {
+      // The key loaded and can't open it (another or a lost key, changed text): it can never come back, so drop it.
       try {
         localStorage.removeItem(key);
       } catch {
@@ -148,8 +172,17 @@ async function hydrate(owner: string) {
       }
       continue;
     }
-    // Anything typed since load wins over what was stored.
-    if (!memory.has(key)) memory.set(key, value);
+    // Anything written since load is joined with what was stored, never skipped.
+    if (!memory.has(key)) memory.set(key, read.value);
+    else {
+      const current = memory.get(key);
+      const merge = mergers.find((m) => key.startsWith(m.prefix))?.merge;
+      const joined = merge ? merge(read.value, current) : current;
+      if (joined !== current) {
+        memory.set(key, joined);
+        vaultSet(key, joined, false);
+      }
+    }
     if (!isEncrypted(raw)) {
       // Plain text left by an earlier version: encrypt it, or drop it when this browser can't.
       try {
@@ -186,6 +219,7 @@ export function vaultFlush(): Promise<void> {
 export function resetVault() {
   epoch += 1;
   memory.clear();
+  held.clear();
   forgetKeys();
   ready = false;
   started = null;

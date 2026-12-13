@@ -129,6 +129,11 @@ export function isStaleConflict(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409 && conflictCurrent(error) !== null;
 }
 
+/** Any 409: a stale base, a duplicate, or an occurrence that was already posted. */
+export function isConflict(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 409;
+}
+
 /** "Wait a minute and try again." or "Wait 15 minutes and try again.", from a 429's Retry-After. */
 export function waitText(seconds: number | null): string {
   if (seconds === null || seconds <= 60) return "Wait a minute and try again.";

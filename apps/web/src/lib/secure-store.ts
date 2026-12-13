@@ -16,6 +16,8 @@ const VERSION = "enc1";
 export type KeyStore = {
   get(owner: string): Promise<CryptoKey | undefined>;
   put(owner: string, key: CryptoKey): Promise<void>;
+  /** Deletes one person's key (a wipe happened while it was being made). */
+  remove?(owner: string): Promise<void>;
 };
 
 function idbRequest<T>(request: IDBRequest<T>): Promise<T> {
@@ -57,19 +59,37 @@ const indexedDbStore: KeyStore = {
       db.close();
     }
   },
+  async remove(owner) {
+    const db = await openDb();
+    try {
+      const tx = db.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).delete(owner);
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  },
 };
 
 let store: KeyStore = indexedDbStore;
+// Bumped when the keys are forgotten (the owner changed and the stored data was wiped): a key still being made then is stale.
+let generation = 0;
 const keys = new Map<string, Promise<CryptoKey | null>>();
 
 /** Tests only: use another key store (and forget cached keys). */
 export function setKeyStore(next: KeyStore | null) {
   store = next ?? indexedDbStore;
+  generation += 1;
   keys.clear();
 }
 
 /** Forgets the keys held in memory (the database itself is deleted by the device-owner wipe). */
 export function forgetKeys() {
+  generation += 1;
   keys.clear();
 }
 
@@ -79,11 +99,19 @@ export function secureAvailable(): boolean {
 }
 
 async function loadKey(owner: string): Promise<CryptoKey | null> {
+  const at = generation;
+  const current = store;
   try {
-    const found = await store.get(owner);
+    const found = await current.get(owner);
     if (found) return found;
     const fresh = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-    await store.put(owner, fresh);
+    await current.put(owner, fresh);
+    if (at !== generation) {
+      // A wipe (sign-out, another person) ran while the key was being saved: it must not outlive the wipe.
+      // Unless a newer attempt for this person already started, which may have picked this key up.
+      if (!keys.has(owner)) await current.remove?.(owner).catch(() => undefined);
+      return null;
+    }
     return fresh;
   } catch {
     // IndexedDB blocked (private window, policy) or WebCrypto failed: no encryption, so nothing is stored.
@@ -98,7 +126,10 @@ function keyFor(owner: string): Promise<CryptoKey | null> {
     key = loadKey(owner);
     keys.set(owner, key);
     // A failed attempt is not cached: the next call tries again.
-    void key.then((k) => k ?? keys.delete(owner));
+    const attempt = key;
+    void key.then((k) => {
+      if (!k && keys.get(owner) === attempt) keys.delete(owner);
+    });
   }
   return key;
 }
@@ -128,16 +159,29 @@ export async function encryptText(owner: string, slot: string, text: string): Pr
   }
 }
 
-/** Decrypts what `encryptText` made; null when the key is gone, the text was changed or it isn't ours. */
-export async function decryptText(owner: string, slot: string, stored: string): Promise<string | null> {
+/**
+ * What opening a stored value came to: the text; "lost" when the key loaded but
+ * can't open it (another or a lost key, changed text: it can never be read);
+ * "unavailable" when the key store failed or this browser can't decrypt (the
+ * value may still be fine, try again later).
+ */
+export type Opened = { status: "ok"; text: string } | { status: "lost" } | { status: "unavailable" };
+
+export async function openText(owner: string, slot: string, stored: string): Promise<Opened> {
   const [version, iv, data] = stored.split(":");
-  if (version !== VERSION || !iv || !data) return null;
+  if (version !== VERSION || !iv || !data) return { status: "lost" };
   const key = await keyFor(owner);
-  if (!key) return null;
+  if (!key) return { status: "unavailable" };
   try {
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(iv), additionalData: new TextEncoder().encode(slot) }, key, fromBase64(data));
-    return new TextDecoder().decode(plain);
+    return { status: "ok", text: new TextDecoder().decode(plain) };
   } catch {
-    return null;
+    return { status: "lost" };
   }
+}
+
+/** Decrypts what `encryptText` made; null when the key is gone, the text was changed or it isn't ours. */
+export async function decryptText(owner: string, slot: string, stored: string): Promise<string | null> {
+  const opened = await openText(owner, slot, stored);
+  return opened.status === "ok" ? opened.text : null;
 }

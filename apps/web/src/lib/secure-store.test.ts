@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type KeyStore, decryptText, encryptText, isEncrypted, secureAvailable, setKeyStore } from "./secure-store";
+import { type KeyStore, decryptText, encryptText, forgetKeys, isEncrypted, openText, secureAvailable, setKeyStore } from "./secure-store";
 
 function memoryStore(): KeyStore & { keys: Map<string, CryptoKey> } {
   const keys = new Map<string, CryptoKey>();
@@ -70,4 +70,35 @@ describe("secure store", () => {
     setKeyStore({ get: async () => { throw new Error("blocked"); }, put: async () => undefined });
     expect(await encryptText("u1", "slot", "x")).toBeNull();
   });
+
+  it("tells a lost key from a failing key store", async () => {
+    setKeyStore(memoryStore());
+    const sealed = (await encryptText("u1", "slot", "secret")) as string;
+    expect(await openText("u1", "slot", sealed)).toMatchObject({ status: "ok" });
+    setKeyStore(memoryStore());
+    expect(await openText("u1", "slot", sealed)).toEqual({ status: "lost" });
+    setKeyStore({ get: async () => { throw new Error("blocked"); }, put: async () => undefined });
+    expect(await openText("u1", "slot", sealed)).toEqual({ status: "unavailable" });
+  });
+
+  it("deletes a key again when a wipe happened while it was being saved", async () => {
+    const keys = new Map<string, CryptoKey>();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    setKeyStore({
+      get: async (o) => keys.get(o),
+      put: async (o, k) => {
+        await gate;
+        keys.set(o, k);
+      },
+      remove: async (o) => void keys.delete(o),
+    });
+    const pending = encryptText("u1", "slot", "x");
+    await new Promise((r) => setTimeout(r, 0));
+    forgetKeys();
+    release();
+    expect(await pending).toBeNull();
+    expect(keys.size).toBe(0);
+  });
 });
+

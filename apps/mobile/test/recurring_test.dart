@@ -568,6 +568,15 @@ void main() {
       expect(find.text('This one already moved on. Showing the latest.'), findsOneWidget);
     });
 
+    testWidgets('a skip answered 409 with no series shows the server words, never "Skipped"', (tester) async {
+      final (rec, a) = api((o) => (409, {'code': 'CONFLICT', 'message': 'Already added.'}));
+      await pump(tester, () => mixed, recurringApi: a);
+      await tester.tap(find.byKey(const ValueKey('skip-due')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Skipped'), findsNothing);
+      expect(rec.calls.where((c) => c.uri.path.endsWith('/skip')), hasLength(1));
+    });
+
     testWidgets('a failed Add shows the reason', (tester) async {
       final (_, a) = api(
         (o) => (500, {'code': 'INTERNAL_ERROR', 'message': 'x'}),

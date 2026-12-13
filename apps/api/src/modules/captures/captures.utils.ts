@@ -65,11 +65,19 @@ export type DuplicateCandidate = {
   transactionId: string | null;
 };
 
+/** Equal keys, or one contains the other as whole words with at least 4 letters ("pay" or "upi" alone never joins two). */
+function sameMerchant(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.length >= 4 && ` ${long} `.includes(` ${short} `);
+}
+
 /**
  * The earlier capture that is the same payment arriving by the other channel (an SMS and a bank-app notification
  * of one payment): another channel, same type and amount, within ten minutes, the same card or account digits, and
  * a compatible reference and merchant. Two different references are two payments; with no digits on one side only
- * an equal reference joins them; a merchant that is on both must match one way or the other. Null when none.
+ * an equal reference joins them. Without an equal reference, both sides must name a merchant and the names must agree
+ * (equal, or one inside the other as whole words of 4+ letters); a missing merchant never matches. Null when none.
  */
 export function findCrossChannelDuplicate(
   candidates: readonly DuplicateCandidate[],
@@ -85,8 +93,10 @@ export function findCrossChannelDuplicate(
     if (c.ref && p.ref && !sameRef) return false;
     const digitsKnown = !!c.last4 && !!p.last4;
     if (digitsKnown ? c.last4 !== p.last4 : !sameRef) return false;
+    if (sameRef) return true;
+    // No shared reference: both sides must name a merchant, and the names must agree. A missing merchant is no match.
     const theirs = c.merchant ? merchantKey(c.merchant) : null;
-    return !merchant || !theirs || merchant.includes(theirs) || theirs.includes(merchant);
+    return !!merchant && !!theirs && sameMerchant(merchant, theirs);
   });
   hits.sort((a, b) => Math.abs(a.receivedAt - item.receivedAt) - Math.abs(b.receivedAt - item.receivedAt));
   return hits[0] ?? null;

@@ -24,7 +24,9 @@ import 'message_preview.dart';
 import 'review_widgets.dart';
 import 'txn_form.dart';
 
-enum ResolveSheetResult { created, discarded }
+/// [moved]: the server says this message is already linked to a different transfer (409 with `current`); nothing was
+/// added, the list reloads.
+enum ResolveSheetResult { created, discarded, moved }
 
 /// Sheet for a message Trace could not match ("Couldn't match"): make the transaction with an account and a
 /// category, record it as a card bill paid from a bank account ("Paid my card bill", a transfer with no category), or
@@ -156,6 +158,10 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
       if (mounted) Navigator.of(context).pop(ResolveSheetResult.created);
     } catch (e) {
       if (!mounted) return;
+      if (e is ApiException && e.isConflict && e.current != null) {
+        Navigator.of(context).pop(ResolveSheetResult.moved);
+        return;
+      }
       final issues = _issuesOf(e);
       setState(() {
         _issues = issues;

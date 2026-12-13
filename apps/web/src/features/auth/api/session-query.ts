@@ -23,8 +23,10 @@ export const sessionQuery = queryOptions({
     });
     if (!res.ok) throw new Error(`Session check failed (${res.status})`);
     const session = (await res.json()) as Session | null;
-    // Waiting saves and drafts belong to this person only: nobody signed in, or someone else, wipes them.
-    claimDevice(session?.user.id ?? null);
+    // Waiting saves and drafts belong to this person only: someone else signing in wipes them. A session that merely ran out
+    // does not: they stay encrypted for the same owner and go out after the same person signs in again (explicit sign-out
+    // and account deletion wipe through claimDevice(null) themselves).
+    if (session) claimDevice(session.user.id);
     return session;
   },
   staleTime: 60_000,

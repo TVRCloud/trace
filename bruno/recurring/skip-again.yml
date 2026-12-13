@@ -31,3 +31,6 @@ docs: |-
 
   The same `POST /api/recurring/{id}/skip` with the same `X-Occurrence` as the request before (a retry after a lost
   answer): 200 with the series unchanged.
+
+  If that date was posted instead (a tap on Add, or the cron), or the series' end date now falls before it, the answer
+  is 409 `CONFLICT` with `current` (the series as it is), so the client does not say "Skipped".

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:trace_money/core/update.dart';
 import 'package:trace_money/core/native/capture_native.dart';
 import 'package:trace_money/core/native/widget_native.dart';
@@ -158,7 +159,8 @@ class FakeNative implements CaptureNative {
 
   @override
   Future<String> decryptCache(String blob) async {
-    if (cacheCryptoBroken || !blob.startsWith('enc:')) throw Exception('cannot decrypt');
+    if (cacheCryptoBroken) throw Exception('cannot decrypt');
+    if (!blob.startsWith('enc:')) throw PlatformException(code: 'AEADBadTagException', message: 'cannot decrypt');
     return utf8.decode(base64.decode(blob.substring(4)));
   }
 

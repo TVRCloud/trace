@@ -303,6 +303,10 @@ describe("a card bill already logged by hand", () => {
     // The same resolve again, even with a new transactionId, is the same answer.
     expect(await resolveCapture(DB, U, id, transfer())).toMatchObject({ ok: true, value: { id: hand } });
     expect(await resolveCapture(DB, U, id, body)).toMatchObject({ ok: true, value: { id: hand } });
+    // A different request for the same message (other amount, accounts or type) is a conflict showing the transfer.
+    expect(await resolveCapture(DB, U, id, transfer({ amount: 100 }))).toMatchObject({ ok: false, error: { kind: "CONFLICT", current: { id: hand } } });
+    expect(await resolveCapture(DB, U, id, transfer({ toAccountId: CARD_B }))).toMatchObject({ ok: false, error: { kind: "CONFLICT", current: { id: hand } } });
+    expect(await resolveCapture(DB, U, id, expense())).toMatchObject({ ok: false, error: { kind: "CONFLICT", current: { id: hand } } });
   });
 
   it("books normally when nothing matches: other amount, accounts, date, deleted, or already linked to a message", async () => {

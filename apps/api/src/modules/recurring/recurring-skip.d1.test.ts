@@ -51,4 +51,19 @@ describe("skipNext with an occurrence", () => {
     await DB.prepare("update recurring_series set next_due = '2026-11-01', next_index = 0 where id = ?").bind(SER).run();
     expect(await skipNext(DB, U, SER, "2026-12-05")).toMatchObject({ ok: false, error: { kind: "CONFLICT", current: { nextDue: "2026-11-01" } } });
   });
+
+  it("a date that was posted, or that the end date now cuts off, is a CONFLICT and not a skip", async () => {
+    const S2 = "0195f3a0-0000-7000-8000-500000000002";
+    await DB.prepare(
+      `insert into recurring_series (id, user_id, type, amount, account_id, category_id, every, unit, start_date, end_date, next_index, next_due, auto_post, created_at, updated_at)
+       values (?, ?, 'expense', 1000, ?, ?, 1, 'month', '2026-12-05', '2027-06-05', 1, '2027-01-05', 0, 1, 1)`,
+    ).bind(S2, U, ACC, CAT).run();
+    await DB.prepare(
+      `insert into transactions (id, user_id, type, amount, account_id, category_id, occurred_at, local_date, source, recurring_id, recurring_date, created_at, updated_at)
+       values ('0195f3a0-0000-7000-8000-700000000001', ?, 'expense', 1000, ?, ?, 1, '2026-12-05', 'manual', ?, '2026-12-05', 1, 1)`,
+    ).bind(U, ACC, CAT, S2).run();
+    expect(await skipNext(DB, U, S2, "2026-12-05")).toMatchObject({ ok: false, error: { kind: "CONFLICT", current: { nextDue: "2027-01-05" } } });
+    await DB.prepare("update recurring_series set end_date = '2026-12-31', next_due = null where id = ?").bind(S2).run();
+    expect(await skipNext(DB, U, S2, "2027-01-05")).toMatchObject({ ok: false, error: { kind: "CONFLICT", current: { nextDue: null } } });
+  });
 });

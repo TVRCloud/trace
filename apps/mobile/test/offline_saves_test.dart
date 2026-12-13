@@ -632,6 +632,197 @@ void main() {
     });
   });
 
+  group('owner of waiting saves', () {
+    const me = SignedInUser(id: 'u1', name: 'A', email: 'a@x.com', role: 'user');
+    const other = SignedInUser(id: 'u2', name: 'B', email: 'b@x.com', role: 'user');
+
+    ProviderContainer make(_FlakyOfflineNative offline, SharedPreferences prefs, ScriptAdapter adapter) {
+      final c = ProviderContainer(overrides: [
+        offlineNativeProvider.overrideWithValue(offline),
+        captureNativeProvider.overrideWithValue(FakeNative()),
+        prefsProvider.overrideWithValue(prefs),
+        sessionProvider.overrideWith(() => Session(true)),
+        reviewApiProvider.overrideWithValue(apiOver(adapter)),
+        authApiProvider.overrideWithValue(_DeadSession()),
+        privateFilesWiperProvider.overrideWith((ref) => () async => const WipeResult()),
+      ]);
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    Future<({ProviderContainer c, _FlakyOfflineNative offline, SharedPreferences prefs, ScriptAdapter adapter})> rig({
+      SignedInUser? user = me,
+    }) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final offline = _FlakyOfflineNative();
+      final adapter = ScriptAdapter([ans(201, {})]);
+      final c = make(offline, prefs, adapter);
+      if (user != null) c.read(signedInUserProvider.notifier).set(user);
+      await c.read(pendingWritesProvider.notifier).add(
+        kind: 'transaction',
+        label: 'Lunch',
+        writes: [const RecordedWrite(method: 'POST', path: '/api/transactions', body: {'id': 't1', 'amount': 100})],
+      );
+      return (c: c, offline: offline, prefs: prefs, adapter: adapter);
+    }
+
+    test('the signed-in user is stored before the session turns true (before any save can exist)', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final c = ProviderContainer(overrides: [
+        offlineNativeProvider.overrideWithValue(MemoryOfflineNative()),
+        captureNativeProvider.overrideWithValue(FakeNative()),
+        prefsProvider.overrideWithValue(prefs),
+        sessionProvider.overrideWith(() => Session(false)),
+        privateFilesWiperProvider.overrideWith((ref) => () async => const WipeResult()),
+      ]);
+      addTearDown(c.dispose);
+      String? seen;
+      c.listen<bool>(sessionProvider, (was, now) {
+        if (now) seen = prefs.getString('pref.user.v1');
+      });
+      await completeSignIn(c, (user: me, cookie: 'better-auth.session_token=abc'));
+      expect(seen, isNotNull, reason: 'pref.user.v1 is written before the session is true');
+      expect(jsonDecode(seen!)['id'], 'u1');
+    });
+
+    test('the first save stamps its owner, a wipe removes the stamp', () async {
+      final r = await rig();
+      expect(r.prefs.getString(listOwnerKey), 'u1');
+      await r.c.read(pendingWritesProvider.notifier).wipe();
+      expect(r.prefs.getString(listOwnerKey), isNull);
+    });
+
+    test('an unread list is kept when the session ends, and sent after the same person signs in', () async {
+      final r = await rig();
+      r.offline.failLoads = 1 << 30;
+      final c = make(r.offline, r.prefs, r.adapter); // a new run: the stored list is not read yet
+      await endSession(c, keepSaves: true, tellServer: false);
+      expect(r.offline.pending, isNotNull, reason: 'the unread file is never wiped');
+      expect(r.prefs.getString('pref.savesOwner.v1'), 'u1');
+      r.offline.failLoads = 0;
+      await completeSignIn(c, (user: me, cookie: 'c'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(r.adapter.requests.where((q) => q.o.method == 'POST'), hasLength(1));
+    });
+
+    test('an unread list with no known owner is not wiped by the end of the session', () async {
+      final r = await rig(user: null);
+      r.offline.failLoads = 1 << 30;
+      final c = make(r.offline, r.prefs, r.adapter);
+      await endSession(c, keepSaves: true, tellServer: false);
+      expect(r.offline.pending, isNotNull);
+    });
+
+    test('re-auth with no remembered user and the saves stamped for someone else signs out and wipes', () async {
+      final r = await rig();
+      r.c.read(signedInUserProvider.notifier).set(null);
+      final same = await reauthenticate(r.c, (user: other, cookie: 'c'));
+      expect(same, isFalse);
+      expect(r.offline.pending, isNull);
+    });
+
+    test('re-auth with no remembered user and the stamped owner signing in keeps the saves', () async {
+      final r = await rig();
+      r.c.read(signedInUserProvider.notifier).set(null);
+      final same = await reauthenticate(r.c, (user: me, cookie: 'c'));
+      expect(same, isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(r.adapter.requests.where((q) => q.o.method == 'POST'), hasLength(1), reason: 'the stamped owner is the same person');
+    });
+
+    test('re-auth with no owner at all asks, and declining wipes', () async {
+      final r = await rig();
+      r.c.read(signedInUserProvider.notifier).set(null);
+      await r.prefs.remove(listOwnerKey);
+      int? asked = -1;
+      final same = await reauthenticate(r.c, (user: me, cookie: 'c'), confirmSend: (n) async {
+        asked = n;
+        return false;
+      });
+      expect(asked, 1);
+      expect(same, isFalse);
+      expect(r.offline.pending, isNull);
+      expect(r.adapter.requests, isEmpty);
+    });
+
+    test('re-auth with no owner at all and a yes keeps and sends the saves', () async {
+      final r = await rig();
+      r.c.read(signedInUserProvider.notifier).set(null);
+      await r.prefs.remove(listOwnerKey);
+      final same = await reauthenticate(r.c, (user: me, cookie: 'c'), confirmSend: (n) async => true);
+      expect(same, isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(r.adapter.requests.where((q) => q.o.method == 'POST'), hasLength(1));
+    });
+
+    test('re-auth with no owner and no callback never assumes the same person', () async {
+      final r = await rig();
+      r.c.read(signedInUserProvider.notifier).set(null);
+      await r.prefs.remove(listOwnerKey);
+      expect(await reauthenticate(r.c, (user: me, cookie: 'c')), isFalse);
+      expect(r.adapter.requests, isEmpty);
+    });
+
+    test('re-auth with nothing waiting and no owner needs no question', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final c = ProviderContainer(overrides: [
+        offlineNativeProvider.overrideWithValue(MemoryOfflineNative()),
+        captureNativeProvider.overrideWithValue(FakeNative()),
+        prefsProvider.overrideWithValue(prefs),
+        sessionProvider.overrideWith(() => Session(true)),
+        authApiProvider.overrideWithValue(_DeadSession()),
+      ]);
+      addTearDown(c.dispose);
+      expect(await reauthenticate(c, (user: me, cookie: 'c')), isTrue);
+    });
+  });
+
+  group('drafts races', () {
+    test('a saveNow in flight across a wipe does not write the old account draft', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final native = _SlowEncryptNative();
+      final c = ProviderContainer(overrides: [
+        prefsProvider.overrideWithValue(prefs),
+        captureNativeProvider.overrideWithValue(native),
+      ]);
+      addTearDown(c.dispose);
+      final store = c.read(draftStoreProvider);
+      final inFlight = store.saveNow('x', {'a': 1});
+      await store.wipe();
+      native.gate.complete();
+      await inFlight;
+      expect(store.has('x'), isFalse);
+      expect(prefs.getKeys().where((k) => k.startsWith('draft.')), isEmpty);
+      await store.saveNow('x', {'a': 2});
+      expect(store.has('x'), isTrue, reason: 'a save after the wipe is a new account\'s');
+    });
+
+    test('a transient decrypt failure keeps the draft; a damaged blob drops it', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final native = FakeNative();
+      final c = ProviderContainer(overrides: [
+        prefsProvider.overrideWithValue(prefs),
+        captureNativeProvider.overrideWithValue(native),
+      ]);
+      addTearDown(c.dispose);
+      final store = c.read(draftStoreProvider);
+      await store.saveNow('x', {'a': 1});
+      native.cacheCryptoBroken = true; // a busy Keystore: a plain failure, not a key-gone one
+      expect(await store.read('x'), isNull);
+      expect(store.has('x'), isTrue, reason: 'kept for the next try');
+      native.cacheCryptoBroken = false;
+      expect(await store.read('x'), {'a': 1});
+      await prefs.setString('draft.v1.y', 'garbage');
+      expect(await store.read('y'), isNull);
+      expect(store.has('y'), isFalse, reason: 'key-gone or damaged: removed for good');
+    });
+  });
+
   group('drafts', () {
     test('kept encrypted, read back after a restart, wiped on sign-out', () async {
       SharedPreferences.setMockInitialValues({});
@@ -783,5 +974,16 @@ class _FlakyOfflineNative extends MemoryOfflineNative {
   Future<void> savePending(String json) async {
     saves++;
     return super.savePending(json);
+  }
+}
+
+/// Encryption that waits for [gate], so a save can be held in flight.
+class _SlowEncryptNative extends FakeNative {
+  final gate = Completer<void>();
+
+  @override
+  Future<String> encryptCache(String plain) async {
+    await gate.future;
+    return super.encryptCache(plain);
   }
 }

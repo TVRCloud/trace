@@ -98,7 +98,7 @@ export async function resolveCapture(d1: D1Database, userId: string, id: string,
   const db = createDb(d1);
   const capture = await db.select().from(captures).where(and(eq(captures.id, id), eq(captures.userId, userId))).get();
   if (!capture) return { ok: false, error: "NOT_FOUND" };
-  if (capture.status !== "pending") return landed(d1, userId, capture, input.transactionId);
+  if (capture.status !== "pending") return landed(d1, userId, capture, input);
   const isTransfer = input.type === "transfer";
   const toAccountId = isTransfer ? (input.toAccountId ?? null) : null;
   const categoryId = isTransfer ? null : (input.categoryId ?? null);
@@ -175,7 +175,7 @@ export async function resolveCapture(d1: D1Database, userId: string, id: string,
       if (!latest) return { ok: false, error: "NOT_FOUND" };
       // Still waiting: the transfer it was to link to changed. Book it as a new transaction instead.
       if (latest.status === "pending" && existing) return resolveCapture(d1, userId, id, input, false);
-      return landed(d1, userId, latest, input.transactionId);
+      return landed(d1, userId, latest, input);
     }
     // The transaction id is taken (another row of yours or someone else's): the batch rolled back, the capture still waits.
     if (isUniqueError(error)) return { ok: false, error: { kind: "ID_TAKEN" } };
@@ -184,7 +184,7 @@ export async function resolveCapture(d1: D1Database, userId: string, id: string,
 }
 
 /** A capture that is no longer pending: this same resolve that already landed answers its transaction, else NOT_FOUND. */
-async function landed(d1: D1Database, userId: string, capture: typeof captures.$inferSelect, transactionId: string): Promise<ResolveResult> {
+async function landed(d1: D1Database, userId: string, capture: typeof captures.$inferSelect, input: ResolveInput): Promise<ResolveResult> {
   if (capture.status !== "resolved" || !capture.transactionId) return { ok: false, error: "NOT_FOUND" };
   const row = await createDb(d1)
     .select()
@@ -194,8 +194,13 @@ async function landed(d1: D1Database, userId: string, capture: typeof captures.$
   if (!row) return { ok: false, error: "NOT_FOUND" };
   // The same id: this resolve landed. Another id is only a retry when the message was linked to a transfer made
   // earlier by hand (that transaction is older than the resolve; one this resolve made has the same timestamp).
+  if (capture.transactionId === input.transactionId) return { ok: true, value: toTransaction(row) };
   const linkedEarlier = row.createdAt < capture.updatedAt;
-  return capture.transactionId === transactionId || linkedEarlier ? { ok: true, value: toTransaction(row) } : { ok: false, error: "NOT_FOUND" };
+  if (!linkedEarlier) return { ok: false, error: "NOT_FOUND" };
+  // A retry only when it asks for what that transfer is; a different request is a conflict that shows the current one.
+  const sameAsked =
+    row.type === input.type && row.amount === input.amount && row.accountId === input.accountId && (row.toAccountId ?? null) === (input.type === "transfer" ? (input.toAccountId ?? null) : null);
+  return sameAsked ? { ok: true, value: toTransaction(row) } : { ok: false, error: { kind: "CONFLICT", current: toTransaction(row) } };
 }
 
 /** Removes a message from Review. Removing it again is a success (ADR 0032); one already made into a transaction is not found. */

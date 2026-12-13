@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_error.dart';
 import '../api/uuid.dart';
 import '../categories.dart';
+import '../auth/session.dart';
+import '../prefs.dart';
 import '../providers.dart';
 import '../realtime/realtime_dispatcher.dart';
 import 'connectivity.dart';
@@ -173,6 +175,10 @@ List<String> _dependsOn(List<RecordedWrite> writes, Iterable<PendingWrite> other
   ];
 }
 
+/// The id of the person whose saves are in the pending list (written with the first save, removed when the list is
+/// wiped). Only an id, never a value.
+const listOwnerKey = 'pref.listOwner.v1';
+
 /// What sending one entry came to.
 enum _Sent { done, failed, stop }
 
@@ -218,6 +224,10 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
   /// False while a save made in this run is only in memory: the stored list could not be read yet, so it was not
   /// written (a read is tried again before every add, send and probe). An app kill now loses that save.
   bool get keptOnPhone => _loaded && _unsaved.isEmpty;
+
+  /// True once the stored list was read in this run (or wiped). While false, whether saves wait on the phone is
+  /// unknown: never treat the list as empty.
+  bool get isLoaded => _loaded;
 
   /// Reads the list from the phone (once per app run; [force] reads again, after the background job ran). A read
   /// that fails is tried again by the next call.
@@ -277,6 +287,7 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
       if (state.isEmpty) {
         await _native.clearPending();
         await _native.cancelPending();
+        await ref.read(prefsProvider)?.remove(listOwnerKey);
       } else {
         await _native.savePending(
           jsonEncode({
@@ -317,8 +328,18 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
     // Still unread: kept in memory only (never written over the stored list) and merged in by the next good read.
     if (!_loaded) _unsaved.add(item.id);
     await _persist();
+    await _stampOwner();
     _scheduleProbe();
     return item;
+  }
+
+  /// Remembers whose saves the list holds (an id only), so a later sign-in can tell the same person from another one
+  /// even when the remembered user is gone. Set once; cleared with the list.
+  Future<void> _stampOwner() async {
+    final prefs = ref.read(prefsProvider);
+    if (prefs == null || prefs.getString(listOwnerKey) != null) return;
+    final id = ref.read(signedInUserProvider)?.id;
+    if (id != null && id.isNotEmpty) await prefs.setString(listOwnerKey, id);
   }
 
   /// Drops one entry (the person fixed it in the sheet, or discarded it).
@@ -362,6 +383,11 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
     // The old account's stored list is never read back into this run, and the next save may replace it.
     _loaded = true;
     _loading = Future.value();
+    try {
+      await ref.read(prefsProvider)?.remove(listOwnerKey);
+    } on Object {
+      // Nothing stored.
+    }
     try {
       await _native.clearPending();
       await _native.cancelPending();
