@@ -22,5 +22,5 @@ The privacy policy said "ask us" to delete an account. People should be able to 
 
 - No undo. A mistaken delete is gone; the confirmation steps are the only protection.
 - Another device holding a signed session cookie keeps passing the fast session check for up to 5 minutes (ADR 0014); its writes then fail on the foreign key to a user that no longer exists, so nothing is orphaned.
-- An admin whose delete fails after stepping down (rare: the delete itself erroring) stays as a normal user; `admin:grant` restores the role. `admin:revoke` is not guarded and can still remove the last admin by hand.
+- An admin whose delete fails after stepping down (rare: the delete itself erroring) stays as a normal user; `admin:grant` restores the role. `admin:revoke` is now guarded too (2026-12-13): its update only matches while another admin exists and the script exits with an error when the role did not change.
 - Existing users are not told about the new option or the privacy policy change yet (listed in `docs/progress.md`).

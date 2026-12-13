@@ -24,6 +24,9 @@ const OverviewSchema = z
     limits: z.object({ daily: Limit, weekly: Limit }).openapi({ description: "Daily and weekly spend limits with what is spent and left (null when not set)" }),
     reviewCount: z.number(),
     plan: planSummarySchema.nullable().openapi({ description: "Left to spend this month (ADR 0036); null when there is no figure yet" }),
+    accounts: z.array(z.record(z.string(), z.unknown())).openapi({ description: "Every live account with its balance, as GET /api/accounts returns them" }),
+    billsDue: z.number().openapi({ description: "Bills due today or earlier, or in the next 3 days (at most 20)" }),
+    weekStartsOn: z.number().openapi({ description: "First day of the week from Settings (0 Sunday)" }),
   })
   .openapi("Overview");
 

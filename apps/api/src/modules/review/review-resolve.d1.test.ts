@@ -121,8 +121,8 @@ describe("resolve a card bill payment as a transfer", () => {
     const body = transfer({ rememberDigits: true });
     const result = await resolveCapture(m.DB, U, id, body);
     expect(result).toMatchObject({ ok: true, value: { id: body.transactionId, type: "transfer", accountId: BANK, toAccountId: CARD, categoryId: null, amount: 500000, source: "sms", reviewStatus: "confirmed", localDate: "2026-12-01" } });
-    // capture read, refs check, card type check, write batch
-    expect(m.queries).toBe(4);
+    // capture read, refs check, card type check, hand-logged bill lookup, write batch
+    expect(m.queries).toBe(5);
     expect(await row(id)).toEqual({ status: "resolved", transaction_id: body.transactionId, account_id: BANK });
     expect(await balance(BANK)).toEqual({ delta: bank.delta - 500000, n: bank.n + 1 });
     expect(await balance(CARD)).toEqual({ delta: card.delta + 500000, n: card.n + 1 });
@@ -272,5 +272,68 @@ describe("inbox suggests the card a bill payment paid", () => {
     const inbox = await getInbox(DB, U);
     const suggested = Object.fromEntries(inbox.couldntMatch.map((c) => [c.id, c.suggestedToAccountId]));
     expect(suggested).toEqual({ [byLastFour]: CARD, [bySaved]: CARD_B, [tie]: CARD_B, [none]: null, [notPayment]: null });
+  });
+});
+
+describe("a card bill already logged by hand", () => {
+  const byHand = async (over: { date?: string; amount?: number; account?: string; to?: string; deleted?: boolean; captureId?: string | null } = {}) => {
+    const id = uuid(700_000 + (t += 1));
+    await DB.prepare(
+      `insert into transactions (id, user_id, type, amount, account_id, to_account_id, occurred_at, local_date, source, review_status, deleted_at, capture_id, created_at, updated_at)
+       values (?, ?, 'transfer', ?, ?, ?, 1795899000000, ?, 'manual', 'confirmed', ?, ?, 1000, 1000)`,
+    )
+      .bind(id, U, over.amount ?? 500000, over.account ?? BANK, over.to ?? CARD, over.date ?? "2026-12-02", over.deleted ? 5 : null, over.captureId ?? null)
+      .run();
+    return id;
+  };
+  const count = async () => (await DB.prepare("select count(*) n from transactions where user_id = ? and type = 'transfer' and deleted_at is null").bind(U).first<{ n: number }>())!.n;
+
+  it("links the message to it instead of booking twice: balances unchanged, answer is the existing transfer", async () => {
+    const hand = await byHand();
+    const id = await capture();
+    const [bank, card, transfers] = [await balance(BANK), await balance(CARD), await count()];
+    const body = transfer();
+    const result = await resolveCapture(DB, U, id, body);
+    expect(result).toMatchObject({ ok: true, value: { id: hand, reviewStatus: "confirmed" } });
+    expect(await row(id)).toEqual({ status: "resolved", transaction_id: hand, account_id: BANK });
+    expect((await txFor(id)).map((x) => x.id)).toEqual([hand]);
+    expect(await count()).toBe(transfers);
+    expect(await balance(BANK)).toEqual(bank);
+    expect(await balance(CARD)).toEqual(card);
+    // The same resolve again, even with a new transactionId, is the same answer.
+    expect(await resolveCapture(DB, U, id, transfer())).toMatchObject({ ok: true, value: { id: hand } });
+    expect(await resolveCapture(DB, U, id, body)).toMatchObject({ ok: true, value: { id: hand } });
+  });
+
+  it("books normally when nothing matches: other amount, accounts, date, deleted, or already linked to a message", async () => {
+    await byHand({ amount: 123 });
+    await byHand({ to: CARD_B });
+    await byHand({ date: "2026-12-09" });
+    await byHand({ deleted: true });
+    await byHand({ captureId: await capture({ status: "resolved" }) });
+    const id = await capture();
+    const body = transfer();
+    expect(await resolveCapture(DB, U, id, body)).toMatchObject({ ok: true, value: { id: body.transactionId } });
+  });
+
+  it("two messages for one hand-logged bill: the first links, the second books its own", async () => {
+    const hand = await byHand({ date: "2026-12-03", amount: 654321 });
+    const [first, second] = [await capture(), await capture()];
+    const a = await resolveCapture(DB, U, first, transfer({ amount: 654321 }));
+    const bodyB = transfer({ amount: 654321 });
+    const b = await resolveCapture(DB, U, second, bodyB);
+    expect(a).toMatchObject({ ok: true, value: { id: hand } });
+    expect(b).toMatchObject({ ok: true, value: { id: bodyB.transactionId } });
+  });
+
+  it("books it when the transfer is deleted between the read and the write", async () => {
+    const hand = await byHand({ date: "2026-12-04", amount: 777000 });
+    const id = await capture();
+    const body = transfer({ amount: 777000 });
+    const racing = raceBeforeWrite(DB, async () => {
+      await DB.prepare("update transactions set deleted_at = 9 where id = ?").bind(hand).run();
+    });
+    expect(await resolveCapture(racing, U, id, body)).toMatchObject({ ok: true, value: { id: body.transactionId } });
+    expect(await row(id)).toMatchObject({ status: "resolved", transaction_id: body.transactionId });
   });
 });

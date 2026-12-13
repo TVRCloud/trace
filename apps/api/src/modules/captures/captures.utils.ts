@@ -49,3 +49,45 @@ export function isBetterRead(stored: { amount: number | null; type: string | nul
   if (hadMoney && !hasMoney) return false;
   return p.confidence > stored.confidence;
 }
+
+/** How close in time the SMS and the notification of one payment arrive (ADR 0025 amendment). */
+export const CROSS_CHANNEL_WINDOW_MS = 10 * 60_000;
+
+export type DuplicateCandidate = {
+  id: string;
+  channel: string;
+  receivedAt: number;
+  type: string | null;
+  amount: number | null;
+  last4: string | null;
+  merchant: string | null;
+  ref: string | null;
+  transactionId: string | null;
+};
+
+/**
+ * The earlier capture that is the same payment arriving by the other channel (an SMS and a bank-app notification
+ * of one payment): another channel, same type and amount, within ten minutes, the same card or account digits, and
+ * a compatible reference and merchant. Two different references are two payments; with no digits on one side only
+ * an equal reference joins them; a merchant that is on both must match one way or the other. Null when none.
+ */
+export function findCrossChannelDuplicate(
+  candidates: readonly DuplicateCandidate[],
+  item: { channel: string; receivedAt: number; parse: CaptureParsed },
+): DuplicateCandidate | null {
+  const p = item.parse;
+  if (p.kind !== "money" || !p.amount || !p.type) return null;
+  const merchant = p.merchant ? merchantKey(p.merchant) : null;
+  const hits = candidates.filter((c) => {
+    if (c.channel === item.channel || c.type !== p.type || c.amount !== p.amount) return false;
+    if (Math.abs(c.receivedAt - item.receivedAt) > CROSS_CHANNEL_WINDOW_MS) return false;
+    const sameRef = !!c.ref && !!p.ref && c.ref === p.ref;
+    if (c.ref && p.ref && !sameRef) return false;
+    const digitsKnown = !!c.last4 && !!p.last4;
+    if (digitsKnown ? c.last4 !== p.last4 : !sameRef) return false;
+    const theirs = c.merchant ? merchantKey(c.merchant) : null;
+    return !merchant || !theirs || merchant.includes(theirs) || theirs.includes(merchant);
+  });
+  hits.sort((a, b) => Math.abs(a.receivedAt - item.receivedAt) - Math.abs(b.receivedAt - item.receivedAt));
+  return hits[0] ?? null;
+}

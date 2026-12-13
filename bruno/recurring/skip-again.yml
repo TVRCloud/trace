@@ -1,0 +1,33 @@
+info:
+  name: Skip the same one again
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/recurring/{{recId}}/skip"
+  headers:
+    - name: X-Occurrence
+      value: "{{recNextDue}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 and nothing is skipped twice", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.nextDue).to.equal(bru.getVar("recSkippedTo"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Skip the same one again
+
+  The same `POST /api/recurring/{id}/skip` with the same `X-Occurrence` as the request before (a retry after a lost
+  answer): 200 with the series unchanged.

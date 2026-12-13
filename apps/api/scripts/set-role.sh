@@ -15,6 +15,18 @@ if ! printf '%s' "$email" | grep -Eq '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$'; 
   echo "usage: admin:grant <email> [--remote]" >&2
   exit 1
 fi
-XDG_CONFIG_HOME="$PWD/../../.cloudflare" wrangler d1 execute trace-db "$where" \
-  --command "UPDATE user SET role = '$role' WHERE lower(email) = '$email'; SELECT email, role FROM user WHERE lower(email) = '$email';"
+# Revoking never removes the last admin (the same rule as deleting an admin account): the update only matches while
+# another admin exists, then the new role is read back and a revoke that did not take is an error.
+if [ "$role" = "user" ]; then
+  change="UPDATE user SET role = 'user' WHERE lower(email) = '$email' AND (role <> 'admin' OR EXISTS (SELECT 1 FROM user other WHERE other.role = 'admin' AND lower(other.email) <> '$email'));"
+else
+  change="UPDATE user SET role = 'admin' WHERE lower(email) = '$email';"
+fi
+out=$(XDG_CONFIG_HOME="$PWD/../../.cloudflare" wrangler d1 execute trace-db "$where" \
+  --command "$change SELECT email, role, 'role_now=' || role AS check_role FROM user WHERE lower(email) = '$email';")
+printf '%s\n' "$out"
+if [ "$role" = "user" ] && printf '%s' "$out" | grep -q 'role_now=admin'; then
+  echo "Refused: this is the last admin. Make another admin first (admin:grant), then revoke this one." >&2
+  exit 1
+fi
 echo "Signed-in sessions see the change at once on admin routes (they read the role from the database)."

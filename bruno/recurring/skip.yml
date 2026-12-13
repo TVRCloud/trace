@@ -6,6 +6,9 @@ info:
 http:
   method: POST
   url: "{{baseUrl}}/api/recurring/{{recId}}/skip"
+  headers:
+    - name: X-Occurrence
+      value: "{{recNextDue}}"
   auth: inherit
 
 runtime:
@@ -15,6 +18,7 @@ runtime:
         test("200 moved on", function () {
           expect(res.status).to.equal(200);
           expect(res.body.nextDue > bru.getVar("recNextDue")).to.equal(true);
+          bru.setVar("recSkippedTo", res.body.nextDue);
         });
 
 settings:
@@ -27,3 +31,7 @@ docs: |-
   # Skip the next one
   
   `POST /api/recurring/{id}/skip`: the series moves to the following date and nothing is added.
+
+  Send `X-Occurrence: <YYYY-MM-DD>` (the due date you saw) so a retry is safe: sent again, the series is already past
+  that date, so the answer is the series as it is and nothing is skipped twice (ADR 0032). A date that is not a
+  calendar day is 400. Without the header the skip applies to whatever is next.

@@ -183,8 +183,13 @@ describe("GET /api/plan numbers", () => {
     const overview = await getOverview(m.DB, U, NOW);
     expect(overview.plan).toMatchObject({ leftToSpend: 2_900_100, perDay: 268_341, daysLeft: 12, basis: "set", wants: { target: 2_640_000, spent: 330_000 }, usesDailyLimit: false });
     expect(overview.budgets).toEqual({ count: 2, limit: 1_700_000, spent: 910_000 });
-    // Settings, the days, the latest 3, the plan batch (with budgets and spending by category), review counts.
-    expect(m.queries).toBe(5);
+    // Settings, the days, the latest 3, the plan batch (with budgets and spending by category), review counts, plus
+    // Home's accounts (one batch) and bills, read in parallel.
+    expect(m.queries).toBe(7);
+    expect(overview.accounts.length).toBeGreaterThan(0);
+    expect(overview.accounts.every((a) => typeof a.balance === "number")).toBe(true);
+    expect(overview.weekStartsOn).toBe(1);
+    expect(typeof overview.billsDue).toBe("number");
     const review = await getWeeklyReview(DB, U, "2026-12-16", NOW);
     expect(review?.split).toEqual({ needs: 600_000, wants: 330_000, wantsShare: 4, planWants: 30 });
   });

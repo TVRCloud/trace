@@ -51,6 +51,8 @@ export type Settings = {
   split: SplitPercent | null;
   /** True once any money is in the app: the currency can't change after that. */
   currencyLocked: boolean;
+  /** Unix ms of the last change. Send it back as `X-Base-Updated-At` when editing so a stale edit gets 409 `CONFLICT` (ADR 0032). */
+  updatedAt: number;
 };
 
 /** Old names some browsers still report for a zone, and the name the picker uses (Calcutta is Kolkata). */

@@ -22,3 +22,8 @@ The owner wants to stay on Cloudflare's free plan for now. Workers Free allows 1
 - Optional later: Better Auth's Have I Been Pwned check to reject breached passwords at sign-up.
 
 Sources: [Better Auth security (custom hash)](https://better-auth.com/docs/reference/security), [Better Auth Cloudflare guide](https://better-auth.com/docs/guides/cloudflare), [forum: CPU exceeded on auth](https://answeroverflow.com/m/1344293536778031144), [email and password auth on Workers](https://flaviocopes.com/native-email-password-authentication-cloudflare-workers/), [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits).
+
+## Amendment (2026-12-13): measured, kept at 60,000, rehash on sign-in
+
+- Measured PBKDF2-SHA256 through WebCrypto (Node on a laptop, per derivation): 60,000 iterations 4.8 ms, 120,000 8.3 ms, 210,000 14.5 ms. OWASP's 600,000 would be about 48 ms, nearly five times the whole 10 ms request. Building Better Auth already costs about 10 ms on a cold isolate (`lib/auth.ts`), so even 120,000 would risk the limit at sign-in. **60,000 stays**; raising it needs a paid plan or a different place to hash (the number is `ITERATIONS` in `lib/password.ts`).
+- A successful email sign-in now rehashes a stored hash that uses fewer iterations than `ITERATIONS` (Better Auth `after` hook, `lib/password-upgrade.ts`): one indexed read of the credential account per sign-in, and a write only for an older hash. The update matches only the hash that was read, so a password change in between is never overwritten. Raising `ITERATIONS` later upgrades every person the next time they sign in.

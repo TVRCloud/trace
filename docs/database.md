@@ -29,7 +29,7 @@ Owned by Better Auth. We don't add product fields to them; user preferences live
 |---|---|
 | `user` | id, name, email (unique), email_verified (set by the emailed link; soft, never blocks sign-in; migration 0016 marked every account made before it verified, ADR 0034), image, role (`user` or `admin`, default `user`; set only with `pnpm --filter @trace/api admin:grant`, ADR 0020), created_at, updated_at |
 | `session` | id, user_id, token (unique), expires_at, ip_address, user_agent, created_at, updated_at |
-| `account` | id, user_id, account_id, provider_id, password (hash), access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, created_at, updated_at |
+| `account` | (`password` hash is rehashed on sign-in when it has fewer iterations than now, ADR 0009) id, user_id, account_id, provider_id, password (hash), access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, created_at, updated_at |
 | `verification` | id, identifier, value, expires_at, created_at, updated_at (password reset and other one-time tokens; a reset row's `value` is the user id; email verification links are signed tokens with no row). A deleted account's rows (`value` = its id, or `identifier` = its email) are removed with it |
 | `rate_limit` | id, key, count, last_request. Keeps login rate limits in D1 so they hold across Worker isolates. The API's per-person write limits share it (`lib/rate-limit.ts`, keys `api:<bucket>:<user id>`, `last_request` holds when the one-minute window started), and so do the per-person mail caps (`lib/mail/deliver.ts`, keys `mail:<reset or verify>:<user id>`, 15-minute window) and the mail day cap (key `mail:day:<YYYY-MM-DD>` UTC, one counter for verify and reset mails; its `last_request` is the end of that day, so it survives pruning until the day is over). Better Auth deletes rows whose `last_request` is older than its longest rule window, now 1 hour (sign-up), so every other window here is at most 1 hour. Keys with a user id are deleted with the account (`forgetUser`) |
 
@@ -46,7 +46,7 @@ Sign-up works the same from web and mobile: both call Better Auth's email and pa
 | daily_limit, weekly_limit | integer, nullable | Optional spend limits in minor units (issue #42, migration 0009). Null means none |
 | monthly_income | integer, nullable | Take-home pay a month in minor units for the money plan (ADR 0036, migration 0017). Null: the plan uses the last 3 full months' income averaged |
 | split_needs, split_wants, split_savings | integer, nullable | The needs / wants / savings split in whole percents adding up to 100 (zod checks it). All three null: split off |
-| updated_at | integer ms | |
+| updated_at | integer ms | Returned as `updatedAt`; the base of the settings conflict check (`X-Base-Updated-At`, ADR 0032 amendment) |
 
 Created with these defaults at sign-up, together with the default categories (`lib/user-setup.ts`); people who signed up earlier get them on their first read, and only then (a read that finds the row never writes). `base_currency` can't change once an account has a balance or any transaction exists: two `exists` checks, a row or two read, not a count. Overview, weekly review and recurring read only time zone, week start and limits by primary key (`getDaySettings`, one row).
 

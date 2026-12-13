@@ -94,10 +94,19 @@ export async function postNext(d1: D1Database, userId: string, id: string): Prom
   return { ok: true, value: { transaction: inserted[0] ? toTransaction(inserted[0]) : null, series: toSeries(fresh!) } };
 }
 
-/** Skip the next occurrence: the series moves on without a transaction. */
-export async function skipNext(d1: D1Database, userId: string, id: string): Promise<Result<RecurringSeries>> {
+/**
+ * Skip the next occurrence: the series moves on without a transaction. With `occurrence` (the due date the person saw)
+ * a retry is safe (ADR 0032): when the series has already moved past that date (the first try landed and the answer
+ * was lost, or another device dealt with it) the answer is the series as it is, and nothing is skipped twice. A series
+ * that is somehow behind that date is a CONFLICT. Without it, the skip is applied to whatever is next.
+ */
+export async function skipNext(d1: D1Database, userId: string, id: string, occurrence?: string): Promise<Result<RecurringSeries>> {
   const row = await findRow(d1, userId, id);
   if (!row) return { ok: false, error: { kind: "NOT_FOUND" } };
+  if (occurrence !== undefined && row.nextDue !== occurrence) {
+    if (row.nextDue === null || row.nextDue > occurrence) return { ok: true, value: toSeries(row) };
+    return { ok: false, error: { kind: "CONFLICT", current: toSeries(row) } };
+  }
   if (row.nextDue === null) return { ok: false, error: { kind: "ENDED" } };
   const after = row.nextIndex + 1;
   const [updated] = await createDb(d1)

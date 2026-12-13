@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
-import { RECURRING_BLOCKED, RECURRING_UNITS } from "@trace/shared/recurring";
+import { RECURRING_BLOCKED, RECURRING_UNITS, isCalendarDate } from "@trace/shared/recurring";
 import { createRecurringSchema, updateRecurringSchema } from "@trace/shared/recurring-schemas";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { errorBody, errorResponses } from "../../lib/errors";
@@ -92,9 +92,19 @@ const skip = createRoute({
   method: "post",
   path: "/recurring/{id}/skip",
   summary: "Skip the next occurrence: the series moves on without adding a transaction",
+  description:
+    "Send `X-Occurrence: <YYYY-MM-DD>` (the due date you saw) to make a retry safe: if the series is already past that date the answer is the series as it is and nothing is skipped twice (ADR 0032). Without it the skip applies to whatever is next.",
   request: { params: idParam },
-  responses: { 200: { description: "The series, moved on", ...json(SeriesSchema) }, ...errorResponses(400, 401, 403, 404, 409, 429) },
+  responses: { 200: { description: "The series, moved on", ...json(SeriesSchema) }, ...errorResponses(400, 401, 403, 404, 429), ...conflictResponse(SeriesSchema) },
 });
+
+/** Request header with the due date being skipped, so a retried skip is a no-op (ADR 0032). */
+const OCCURRENCE_HEADER = "x-occurrence";
+const badOccurrenceBody = {
+  code: ErrorCode.VALIDATION_ERROR,
+  message: "Some details are missing or not valid.",
+  issues: [{ path: "X-Occurrence", message: "Send the due date you saw as YYYY-MM-DD." }],
+};
 
 function failure(error: RecurringError) {
   if (error.kind === "NOT_FOUND") return { status: 404 as const, body: errorBody(ErrorCode.NOT_FOUND, "That recurring transaction doesn't exist or was deleted.") };
@@ -143,7 +153,9 @@ export const recurringRoutes = router
     return c.json({ transaction: result.value.transaction as Record<string, unknown> | null, series: result.value.series }, 200);
   })
   .openapi(skip, async (c) => {
-    const result = await skipNext(c.env.DB, c.var.user.id, c.req.valid("param").id);
+    const occurrence = c.req.header(OCCURRENCE_HEADER);
+    if (occurrence !== undefined && !isCalendarDate(occurrence)) return c.json(badOccurrenceBody, 400);
+    const result = await skipNext(c.env.DB, c.var.user.id, c.req.valid("param").id, occurrence);
     if (!result.ok) {
       const f = failure(result.error);
       return f.status === 404 ? c.json(f.body, 404) : c.json(f.body, 409);

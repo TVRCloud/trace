@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CaptureParsed } from "@trace/shared/captures";
-import { isBetterRead, matchAccount, matchRule, suggestCard } from "./captures.utils";
+import { findCrossChannelDuplicate, isBetterRead, matchAccount, matchRule, suggestCard } from "./captures.utils";
 
 describe("matchAccount", () => {
   const accounts = [
@@ -73,5 +73,31 @@ describe("isBetterRead", () => {
     const stored = { amount: 4000, type: "expense", confidence: 0.3 };
     expect(isBetterRead(stored, { ...read, kind: "unknown", amount: null, type: null, confidence: 0.9 })).toBe(false);
     expect(isBetterRead(empty, { ...read, kind: "unknown", amount: null, type: null, confidence: 0.99 })).toBe(true);
+  });
+});
+
+describe("findCrossChannelDuplicate", () => {
+  const stored = { id: "a", channel: "sms", receivedAt: 1_000_000, type: "expense", amount: 500, last4: "1234", merchant: "Swiggy Order", ref: null, transactionId: "t1" };
+  const parse = (over: Partial<CaptureParsed> = {}) =>
+    ({ kind: "money", type: "expense", amount: 500, last4: "1234", merchant: "SWIGGY", ref: null, ...over }) as CaptureParsed;
+  const arriving = (over: Partial<CaptureParsed> = {}, receivedAt = 1_060_000, channel = "notification") => ({ channel, receivedAt, parse: parse(over) });
+
+  it("finds the other channel's copy, merchant matching either way round", () => {
+    expect(findCrossChannelDuplicate([stored], arriving())?.id).toBe("a");
+    expect(findCrossChannelDuplicate([stored], arriving({ merchant: null }))?.id).toBe("a");
+  });
+
+  it("is not a duplicate on the same channel, another amount, another day part or another merchant", () => {
+    expect(findCrossChannelDuplicate([stored], arriving({}, 1_060_000, "sms"))).toBeNull();
+    expect(findCrossChannelDuplicate([stored], arriving({ amount: 501 }))).toBeNull();
+    expect(findCrossChannelDuplicate([stored], arriving({}, 1_000_000 + 11 * 60_000))).toBeNull();
+    expect(findCrossChannelDuplicate([stored], arriving({ merchant: "ZOMATO" }))).toBeNull();
+    expect(findCrossChannelDuplicate([stored], arriving({ last4: "9999" }))).toBeNull();
+  });
+
+  it("two different references are two payments; with no digits only an equal reference joins them", () => {
+    expect(findCrossChannelDuplicate([{ ...stored, ref: "R1" }], arriving({ ref: "R2" }))).toBeNull();
+    expect(findCrossChannelDuplicate([{ ...stored, last4: null }], arriving())).toBeNull();
+    expect(findCrossChannelDuplicate([{ ...stored, last4: null, ref: "R1" }], arriving({ ref: "R1" }))?.id).toBe("a");
   });
 });
