@@ -7,20 +7,13 @@ import { DEFAULT_SETTINGS } from "@trace/shared/settings";
 import { createDb } from "../../lib/db";
 import { carryForward, shapeBudgets } from "../budgets/budgets.service";
 import { splitOf } from "../settings/settings.service";
-import { type PlanReadOptions, planReads } from "./plan.reads";
+import { type PlanData, type PlanReadOptions, readPlan } from "./plan.reads";
 
 // The money plan (ADR 0036): one engine for GET /api/plan, Overview's `plan` and the weekly review's split line.
 // One read batch (plan.reads.ts), plus the ADR 0035 fill when the person's current month has no budget row yet.
 
-type Batch = Awaited<ReturnType<typeof readBatch>>;
-
-async function readBatch(d1: D1Database, userId: string, month: string, options: PlanReadOptions) {
-  const db = createDb(d1);
-  return db.batch(planReads(db, userId, month, options));
-}
-
 /** A credit line's dues for the info line: what its cards owe together, named after its first live card. */
-function cardDues(rows: Batch[9], today: string): PlanCore["cards"] {
+function cardDues(rows: PlanData["cards"], today: string): PlanCore["cards"] {
   const lines = new Map<string, { name: string | null; balance: number; dueDay: number | null }>();
   for (const r of rows) {
     const line = lines.get(r.creditLineId) ?? { name: null, balance: 0, dueDay: null };
@@ -49,18 +42,21 @@ export async function loadPlan(
   options: PlanReadOptions & { month?: string; now?: number } = { average: "always" },
 ): Promise<LoadedPlan> {
   const now = options.now ?? Date.now();
-  let month = options.month ?? currentMonthIn(DEFAULT_SETTINGS.timezone, now);
-  let batch = await readBatch(d1, userId, month, options);
-  const timezone = batch[0][0]?.timezone ?? DEFAULT_SETTINGS.timezone;
+  const db = createDb(d1);
+  const given = options.settings;
+  let month = options.month ?? currentMonthIn(given?.timezone ?? DEFAULT_SETTINGS.timezone, now);
+  let data = await readPlan(db, userId, month, options);
+  const row = data.settings[0];
+  const settings = given ?? (row && { timezone: row.timezone, dailyLimit: row.dailyLimit, monthlyIncome: row.monthlyIncome, split: splitOf(row) });
+  const timezone = settings?.timezone ?? DEFAULT_SETTINGS.timezone;
   if (!options.month && currentMonthIn(timezone, now) !== month) {
     month = currentMonthIn(timezone, now);
-    batch = await readBatch(d1, userId, month, options);
+    data = await readPlan(db, userId, month, options);
   }
-  const [settingsRows, rows, incomeRows, first, series, found, prevRows, prevSpent, waiting, cardRows, buckets] = batch;
-  const settings = settingsRows[0];
+  const { rows, income: incomeRows, first, series, budgets: found, previousBudgets: prevRows, previousSpent: prevSpent, waiting, cards: cardRows, buckets } = data;
   const today = todayIn(timezone, new Date(now));
 
-  const budgetRows = found.length ? found : await carryForward(createDb(d1), userId, month, now);
+  const budgetRows = found.length ? found : await carryForward(db, userId, month, now);
   const spent = new Map<string, number>();
   for (const r of rows) if (r.type === "expense" && r.categoryId) spent.set(r.categoryId, (spent.get(r.categoryId) ?? 0) + r.amount);
   const budgets = shapeBudgets(month, budgetRows, prevRows, [...spent].map(([categoryId, s]) => ({ categoryId, spent: s })), prevSpent);
@@ -77,7 +73,7 @@ export async function loadPlan(
     month,
     today,
     monthlyIncome: settings?.monthlyIncome ?? null,
-    split: settings ? splitOf(settings) : null,
+    split: settings?.split ?? null,
     incomeByMonth: before,
     firstDate: first[0]?.date ?? null,
     rows: rows.map((r) => ({ type: r.type, bucket: r.bucket, fromSavings: !!r.fromSavings, toSavings: !!r.toSavings, toCard: !!r.toCard, date: r.date, amount: r.amount })),

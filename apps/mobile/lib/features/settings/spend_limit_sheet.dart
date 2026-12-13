@@ -8,6 +8,7 @@ import '../../shared/haptics.dart';
 import '../../shared/sheet_kit.dart';
 import '../../shared/sheets.dart';
 import '../../theme/tokens.dart';
+import 'settings_conflict.dart';
 
 /// A sheet to set a daily or weekly spend limit ([title] "Daily limit" or "Weekly limit"). [current] is what is
 /// set now (paise) or null. [save] runs with the new amount, or null to clear the limit when the field is empty;
@@ -77,6 +78,7 @@ class _SpendLimitSheetState extends State<SpendLimitSheet> {
           _phase = SavePhase.idle;
           _error = switch (result) {
             SaveFailed<void>(:final error) => error is ApiException ? error.plainMessage : "Couldn't save. Try again.",
+            SaveConflict<void>(:final current) => settingsConflictText(const {}, current),
             SaveOffline<void>() => "Couldn't reach the server. Check your connection and try again.",
             _ => "Couldn't save. Try again.",
           };

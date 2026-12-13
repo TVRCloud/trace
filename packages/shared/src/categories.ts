@@ -1,6 +1,7 @@
-import { z } from "zod";
-import { ACCOUNT_COLORS, type AccountColor } from "./accounts";
-import { type Bucket, bucketSchema } from "./money-plan-schemas";
+import type { AccountColor } from "./accounts";
+import type { Bucket } from "./money-plan-schemas";
+
+export type { CreateCategoryInput, UpdateCategoryInput } from "./categories-schemas";
 
 // Categories (issue #19): a real table with defaults made for every new
 // person, instead of the old app's free text and three different lists.
@@ -73,26 +74,6 @@ export const BUCKET_INCOME_MESSAGE = "Only spending categories go in needs, want
 export const CATEGORY_NAME_MAX = 40;
 export const CATEGORIES_MAX = 200;
 
-const name = z.string().trim().min(1, "Give the category a name.").max(CATEGORY_NAME_MAX, `Keep it under ${CATEGORY_NAME_MAX} characters.`);
-
-export const createCategorySchema = z
-  .object({
-    id: z.uuid(),
-    kind: z.enum(CATEGORY_KINDS),
-    name,
-    icon: z.enum(CATEGORY_ICONS).default("tag"),
-    color: z.enum(ACCOUNT_COLORS).default("graphite"),
-    /** Need, want or savings (ADR 0036); null is "not sorted". Spending categories only. */
-    bucket: bucketSchema.nullable().default(null),
-  })
-  .refine((c) => c.kind === "expense" || c.bucket === null, { message: BUCKET_INCOME_MESSAGE, path: ["bucket"] });
-export type CreateCategoryInput = z.input<typeof createCategorySchema>;
-
-export const updateCategorySchema = z
-  .object({ name, icon: z.enum(CATEGORY_ICONS), color: z.enum(ACCOUNT_COLORS), archived: z.boolean(), bucket: bucketSchema.nullable() })
-  .partial()
-  .refine((v) => Object.keys(v).length > 0, "Send at least one change.");
-export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 
 export type Category = {
   id: string;

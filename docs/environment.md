@@ -94,6 +94,10 @@ read -rs GMAIL_PW && pnpm exec dotenvx set GMAIL_APP_PASSWORD "$GMAIL_PW" -f app
 
 Gmail allows about 500 messages a day. To rotate the app password: revoke it in the Google account, create a new one, and run step 2 again.
 
+## Cloudflare logs
+
+Both Workers keep Workers Logs on (`observability.enabled`) for `console` and error output, and turn the automatic per-request invocation log off (`observability.logs.invocation_logs: false` in `apps/api/wrangler.jsonc` and `apps/web/wrangler.jsonc`). Request context already rides on every app log line (ADR 0019), so the invocation log only used up the free log quota.
+
 ## Rules
 
 - **Back up `.env.keys`** in a password manager. If it's lost, the encrypted files can't be read and every secret must be recreated.

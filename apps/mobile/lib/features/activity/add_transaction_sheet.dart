@@ -12,6 +12,7 @@ import '../../core/api/models.dart';
 import '../../core/api/transactions_api.dart';
 import '../../core/api/uuid.dart';
 import '../../core/categories.dart';
+import '../../core/dates.dart';
 import '../../core/home.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
@@ -52,6 +53,8 @@ Future<AddedTransaction?> showAddTransaction(
   String? fromAccountId,
   String? toAccountId,
   int? amount,
+  String? categoryId,
+  String? payee,
   Map<String, Object?>? draft,
 }) => showAppSheet<AddedTransaction>(
   context,
@@ -61,6 +64,8 @@ Future<AddedTransaction?> showAddTransaction(
     fromAccountId: fromAccountId,
     toAccountId: toAccountId,
     initialAmount: amount,
+    initialCategoryId: categoryId,
+    initialPayee: payee,
     draft: draft,
   ),
 );
@@ -83,14 +88,17 @@ Future<bool> reopenTransactionDraft(
 
 /// The whole add flow for an entry point (Home, Activity, an account): the sheet, then a toast saying what was
 /// added. The toast has Undo, which deletes the new row again.
-/// [toAccountId] and [amount] fill a transfer in advance (Plan's "Record a transfer"). Returns whether something was
-/// added (or kept on the phone to send later).
+/// [toAccountId] and [amount] fill a transfer in advance (Plan's "Record a transfer"); [categoryId] and [payee] fill
+/// an entry in advance too (the receipt's "Add again"). Returns whether something was added (or kept on the phone to
+/// send later).
 Future<bool> addTransactionFlow(
   BuildContext context, {
   String kind = 'expense',
   String? fromAccountId,
   String? toAccountId,
   int? amount,
+  String? categoryId,
+  String? payee,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
@@ -101,6 +109,8 @@ Future<bool> addTransactionFlow(
     fromAccountId: fromAccountId,
     toAccountId: toAccountId,
     amount: amount,
+    categoryId: categoryId,
+    payee: payee,
   );
   if (added == null) return false;
   if (added.queued) {
@@ -174,6 +184,8 @@ class AddTransactionSheet extends ConsumerStatefulWidget {
     this.fromAccountId,
     this.toAccountId,
     this.initialAmount,
+    this.initialCategoryId,
+    this.initialPayee,
     this.edit,
     this.draft,
   });
@@ -185,6 +197,10 @@ class AddTransactionSheet extends ConsumerStatefulWidget {
   /// A transfer's To account and an amount in paise to start from (Plan's "Record a transfer").
   final String? toAccountId;
   final int? initialAmount;
+
+  /// A category and a payee to start from ("Add again" on a transaction's detail).
+  final String? initialCategoryId;
+  final String? initialPayee;
   final LedgerTransaction? edit;
 
   /// Values to start from (a save that waited on this phone and is being fixed).
@@ -247,7 +263,11 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     _accountId = widget.fromAccountId;
     _toId = widget.toAccountId;
     if (widget.initialAmount case final a? when a > 0) _amountCtrl.text = paiseToInput(a);
-    _date = DateTime.now();
+    _categoryId = widget.initialCategoryId;
+    _payeeCtrl.text = widget.initialPayee ?? '';
+    // A new entry is for today in the settings time zone. `_date` holds the calendar day (the zone's); the instant
+    // that is sent comes from `_instant`.
+    _date = ref.read(zonedNowProvider);
     if (_base != null) _loadRow(_base!);
     final draft = widget.draft;
     if (draft != null) {
@@ -275,7 +295,8 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     _accountId = e.accountId;
     _toId = e.toAccountId;
     _categoryId = e.categoryId;
-    _date = e.date;
+    // The day the row was filed under (the settings zone's), not the phone's reading of the instant.
+    _date = _dayOf(e);
     _amountCtrl.text = paiseToInput(e.amount);
     _noteCtrl.text = e.note ?? '';
     _payeeCtrl.text = e.payee ?? '';
@@ -341,6 +362,16 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
 
   int? get _amount => parseRupeesToPaise(_amountCtrl.text);
 
+  static DateTime _dayOf(LedgerTransaction e) => DateTime.tryParse(e.localDate) ?? e.date;
+
+  /// The moment to store, as the web's `occurredAtFor`: the real current instant when the day is today in the settings
+  /// zone (so it is never shifted by the zone difference), else the picked day at the phone's current time of day.
+  DateTime _instant() {
+    final now = DateTime.now();
+    if (_sameDay(_date, ref.read(zonedNowProvider))) return now;
+    return DateTime(_date.year, _date.month, _date.day, now.hour, now.minute, now.second);
+  }
+
   static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
   /// What an edit would change, against the row as it was opened.
@@ -358,8 +389,8 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
       if (typeChanged || _categoryId != e.categoryId) out['categoryId'] = _categoryId;
       if (typeChanged) out['toAccountId'] = null;
     }
-    if (!_sameDay(_date, e.date)) {
-      out['occurredAt'] = _date.millisecondsSinceEpoch;
+    if (!_sameDay(_date, _dayOf(e))) {
+      out['occurredAt'] = _instant().millisecondsSinceEpoch;
       out['localDate'] = localDateOf(_date);
     }
     final payee = _payeeCtrl.text.trim();
@@ -421,6 +452,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     final api = ref.read(transactionsApiProvider);
     final base = _base;
     final changes = base == null ? null : _changes();
+    // Fixed before the first try, so a retry sends the same instant and day.
+    final at = _instant();
+    final day = localDateOf(_date);
     try {
       final result = await ref.read(saveRunnerProvider).run<LedgerTransaction>(
         () => base != null
@@ -432,7 +466,8 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                 accountId: _accountId!,
                 toAccountId: _toId,
                 categoryId: _categoryId,
-                date: _date,
+                date: at,
+                localDate: day,
                 payee: _payeeCtrl.text,
                 note: _noteCtrl.text,
               ),
@@ -567,7 +602,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   }
 
   String _dateLabel() {
-    final now = DateTime.now();
+    final now = ref.watch(zonedNowProvider);
     if (_sameDay(_date, now)) return 'Today';
     if (_sameDay(_date, now.subtract(const Duration(days: 1)))) return 'Yesterday';
     return DateFormat('d MMM y').format(_date);

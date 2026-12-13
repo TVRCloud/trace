@@ -4,6 +4,7 @@ import 'api/budgets_api.dart';
 import 'api/plan_api.dart';
 import 'prefs.dart';
 import 'providers.dart';
+import 'dates.dart';
 
 final planApiProvider = Provider<PlanApi>((ref) => PlanApi(ref.watch(reviewApiProvider)));
 
@@ -11,12 +12,12 @@ final planApiProvider = Provider<PlanApi>((ref) => PlanApi(ref.watch(reviewApiPr
 class PlanMonth extends Notifier<DateTime> {
   @override
   DateTime build() {
-    final now = DateTime.now();
+    final now = ref.read(zonedNowProvider);
     return DateTime(now.year, now.month);
   }
 
   void shift(int months) {
-    final now = DateTime.now();
+    final now = ref.read(zonedNowProvider);
     final next = DateTime(state.year, state.month + months);
     if (next.isAfter(DateTime(now.year, now.month))) return;
     state = next;

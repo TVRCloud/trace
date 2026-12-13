@@ -1,4 +1,5 @@
-import { APP_CONTROLS, AUDIT_ACTIONS, isAppControlKey } from "@trace/shared";
+import { AUDIT_ACTIONS } from "@trace/shared/admin";
+import { APP_CONTROLS, isAppControlKey } from "@trace/shared/app-config";
 
 /** A control value as people read it ("Blocked", "Dark premium"), falling back to the raw value. */
 export function labelForValue(key: string | null, value: unknown): string {

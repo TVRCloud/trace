@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canonicalTimeZone, isTimeZone, timeZoneLabel, timeZones, updateSettingsSchema } from "./settings";
+import { canonicalTimeZone, isTimeZone, timeZoneLabel, timeZones } from "./settings";
+import { updateSettingsSchema } from "./settings-schemas";
 
 describe("settings", () => {
   it("knows real time zones", () => {

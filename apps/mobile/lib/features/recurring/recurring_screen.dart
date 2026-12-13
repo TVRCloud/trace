@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/models.dart' show Category;
 import '../../core/api/recurring_api.dart';
-import '../../core/api/transactions_api.dart' show localDateOf;
 import '../../core/categories.dart';
 import '../../core/providers.dart';
 import '../../core/recurring.dart';
@@ -17,6 +16,7 @@ import '../../theme/tokens.dart';
 import 'recurring_actions.dart';
 import 'recurring_row.dart';
 import 'recurring_sheet.dart';
+import '../../core/dates.dart';
 
 /// Bills and recurring (`/api/recurring`, issue #41): what repeats, grouped into Due now (Add or Skip), Coming up,
 /// Paused and Ended. The + in the top bar adds a series; opening a row edits it. Pushed from Plan and Overview.
@@ -38,7 +38,7 @@ class RecurringScreen extends ConsumerWidget {
     final hidden = ref.watch(balanceHiddenProvider);
     final categories =
         ref.watch(categoriesProvider).value ?? const <Category>[];
-    final today = localDateOf(DateTime.now());
+    final today = ref.watch(todayProvider);
     void add() {
       Haptics.select();
       showRecurringSheet(context);

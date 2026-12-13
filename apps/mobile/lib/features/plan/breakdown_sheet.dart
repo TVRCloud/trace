@@ -13,11 +13,12 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'plan_look.dart';
 import 'plan_setup_sheet.dart';
+import '../../core/dates.dart';
 
 /// "How this is worked out" (ADR 0036): the month's Left to spend, line by line, like a receipt. Opened from the
 /// Overview card and the Plan hero; reads the same `GET /api/plan` the Plan screen does (one fetch per month).
 Future<void> showPlanBreakdown(BuildContext context, {DateTime? month}) {
-  final now = DateTime.now();
+  final now = zonedNowOf(context);
   final m = month ?? DateTime(now.year, now.month);
   return showAppSheet<void>(context, builder: (_) => PlanBreakdownSheet(month: m));
 }

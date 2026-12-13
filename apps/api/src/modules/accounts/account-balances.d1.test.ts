@@ -1,9 +1,10 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { meter, startD1 } from "../../lib/d1-test-harness";
+import { meter, startD1 } from "../../test/d1-harness";
 import { getDaySettings, getSettings } from "../settings/settings.service";
 import { createTransaction, deleteTransaction, updateTransaction } from "../transactions/transactions.service";
-import { deleteAccount, findAccount, listAccounts } from "./accounts.service";
+import { deleteAccount } from "./accounts.service";
+import { findAccount, listAccounts } from "./accounts.reads";
 
 // The account_balances rollup (ADR 0033) against a real local D1: the triggers
 // keep it equal to a full recount through every kind of write, and reading

@@ -76,3 +76,12 @@ describe("sanitizeSender", () => {
     expect(sanitizeSender(null)).toBe("unknown");
   });
 });
+
+describe("sanitizeFormat mandate notices", () => {
+  it("keeps the mandate words and hides the merchant", () => {
+    expect(sanitizeFormat("UPI-Mandate successfully created towards Netflix for Rs.199.00 -SBI")).toBe("UPI-Mandate successfully created towards {w} for Rs.9.9 -SBI");
+  });
+  it("splits e-mandate and auto-pay on the hyphen", () => {
+    expect(sanitizeFormat("E-Mandate registered. Auto-Pay revoked")).toBe("E-Mandate registered. Auto-Pay revoked");
+  });
+});

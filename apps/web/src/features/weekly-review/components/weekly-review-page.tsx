@@ -1,11 +1,11 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { localDate } from "@trace/shared/accounts";
 import { CalendarClock, ChevronLeft, ChevronRight } from "lucide-react";
 import { QueryState } from "@/components/feedback/query-state";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { useToday } from "@/hooks/use-today";
 import { ApiError } from "@/lib/api-error";
 import { categoriesQuery } from "@/lib/categories";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ export function WeeklyReviewPage({ week }: { week?: string }) {
   const navigate = useNavigate();
   const review = useQuery({ ...weeklyReviewQuery(week), placeholderData: keepPreviousData });
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
-  const today = localDate();
+  const today = useToday();
   const go = (to?: string) => void navigate({ to: "/weekly-review", search: to ? { week: to } : {} });
   // Shown data matches the asked week only when it isn't the previous week kept on screen.
   const r = review.isPlaceholderData ? undefined : review.data;

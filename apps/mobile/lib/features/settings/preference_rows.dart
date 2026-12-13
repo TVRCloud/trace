@@ -17,6 +17,7 @@ import '../../shared/error_text.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
+import 'settings_conflict.dart';
 import 'spend_limit_sheet.dart';
 
 /// Week start choices Trace offers (0 Sunday ... 6 Saturday).
@@ -90,11 +91,13 @@ List<Widget> preferenceRows(BuildContext context, WidgetRef ref) {
           label: 'Save when back',
           onPressed: () => unawaited(pending.add(kind: 'settings', label: done, writes: writes)),
         );
-      case SaveConflict<void>():
-        text = 'Your currency is fixed once you have money in the app.';
+      case SaveConflict<void>(:final current):
+        // Another device changed it first: say which kind of clash, and reload so the rows show the latest.
+        text = settingsConflictText(changes, current);
+        ref.invalidate(settingsProvider);
       case SaveFailed<void>(:final error):
-        text = error is ApiException && error.status == 409
-            ? 'Your currency is fixed once you have money in the app.'
+        text = error is ApiException && error.status == 409 && changes.containsKey('baseCurrency')
+            ? currencyFixedText
             : result.message;
     }
     messenger
@@ -202,7 +205,13 @@ Widget _limitRow(
         hint: hint,
         current: current,
         save: (paise) async {
-          await ref.read(settingsProvider.notifier).save({key: paise});
+          try {
+            await ref.read(settingsProvider.notifier).save({key: paise});
+          } on ApiException catch (e) {
+            // Changed on another device: the rows reload to the latest while the sheet says so.
+            if (e.isConflict) ref.invalidate(settingsProvider);
+            rethrow;
+          }
           // Home's Spend limit card and the weekly review read the limits.
           ref.invalidate(weeklyReviewProvider);
           unawaited(ref.read(homeProvider.notifier).refresh().catchError((_) {}));

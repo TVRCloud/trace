@@ -5,8 +5,9 @@ import { and, asc, eq, gte, isNotNull, isNull, lt, lte, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/sqlite-core";
 import type { createDb } from "../../lib/db";
 import { budgetRows, spentByCategory } from "../budgets/budgets.service";
+import type { DaySettings } from "../settings/settings.service";
 
-// The reads behind the money plan (ADR 0036): eleven statements in one D1 batch, every one scoped by user_id and
+// The reads behind the money plan (ADR 0036): eleven named statements in one D1 batch, every one scoped by user_id and
 // served by an index (transactions_user_date_idx, recurring_user_due_idx, budgets_user_month_idx,
 // captures_user_status_idx, account_cards_user_idx); joins are by primary key. Query builder only: a raw
 // statement with bound values can't go in a batch (docs/progress.md gotchas).
@@ -26,14 +27,18 @@ const toCard = sql<number>`coalesce(${toAccount.type} = 'credit_card', 0)`;
  * `average`: read the 3 months before (Plan always: the setup shows it), or skip it ("never": the caller knows
  * take-home pay is set, so the average is not used; the statement stays in the batch as `where 0` and reads nothing).
  */
-export type PlanReadOptions = { average: "always" | "never" };
+export type PlanReadOptions = {
+  average: "always" | "never";
+  /** The person's settings when the caller already read them: the batch then reads no settings row. */
+  settings?: DaySettings;
+};
 
 export function planReads(db: Db, userId: string, month: string, options: PlanReadOptions) {
   const start = `${month}-01`;
   const end = `${month}-31`;
   const live = and(eq(transactions.userId, userId), isNull(transactions.deletedAt));
-  return [
-    db
+  return {
+    settings: db
       .select({
         timezone: userSettings.timezone,
         dailyLimit: userSettings.dailyLimit,
@@ -43,9 +48,10 @@ export function planReads(db: Db, userId: string, month: string, options: PlanRe
         splitSavings: userSettings.splitSavings,
       })
       .from(userSettings)
-      .where(eq(userSettings.userId, userId)),
+      // A caller that already has the settings passes them in: the statement stays in the batch as `where 0`.
+      .where(and(eq(userSettings.userId, userId), options.settings ? sql`0` : undefined)),
     // The month's transactions, grouped: per category for budgets, per bucket and account flags for the plan.
-    db
+    rows: db
       .select({
         type: transactions.type,
         categoryId: transactions.categoryId,
@@ -66,7 +72,7 @@ export function planReads(db: Db, userId: string, month: string, options: PlanRe
       .where(and(live, gte(transactions.localDate, start), lte(transactions.localDate, end)))
       .groupBy(sql`1, 2, 3, 4, 5, 6, 7`),
     // Income in each of the 3 full months before (the average).
-    db
+    income: db
       .select({ month: sql<string>`substr(${transactions.localDate}, 1, 7)`, amount: sql<number>`sum(${transactions.amount})` })
       .from(transactions)
       .where(
@@ -79,8 +85,8 @@ export function planReads(db: Db, userId: string, month: string, options: PlanRe
         ),
       )
       .groupBy(sql`1`),
-    db.select({ date: transactions.localDate }).from(transactions).where(live).orderBy(asc(transactions.localDate)).limit(1),
-    db
+    first: db.select({ date: transactions.localDate }).from(transactions).where(live).orderBy(asc(transactions.localDate)).limit(1),
+    series: db
       .select({
         id: recurringSeries.id,
         type: recurringSeries.type,
@@ -112,10 +118,10 @@ export function planReads(db: Db, userId: string, month: string, options: PlanRe
           isNull(recurringSeries.pausedAt),
         ),
       ),
-    budgetRows(db, userId, month),
-    budgetRows(db, userId, addMonths(month, -1)),
-    spentByCategory(db, userId, addMonths(month, -1)),
-    db
+    budgets: budgetRows(db, userId, month),
+    previousBudgets: budgetRows(db, userId, addMonths(month, -1)),
+    previousSpent: spentByCategory(db, userId, addMonths(month, -1)),
+    waiting: db
       .select({
         count: sql<number>`count(*)`,
         amount: sql<number>`coalesce(sum(case when ${captures.type} = 'expense' then ${captures.amount} else 0 end), 0)`,
@@ -123,7 +129,7 @@ export function planReads(db: Db, userId: string, month: string, options: PlanRe
       .from(captures)
       .where(and(eq(captures.userId, userId), eq(captures.status, "pending"))),
     // Credit cards (archived too: what they owe is still owed) with their line and cached balance (ADR 0033).
-    db
+    cards: db
       .select({
         name: accounts.name,
         archivedAt: accounts.archivedAt,
@@ -139,12 +145,22 @@ export function planReads(db: Db, userId: string, month: string, options: PlanRe
       .where(and(eq(accountCards.userId, userId), isNull(accounts.deletedAt)))
       .orderBy(asc(accounts.sortOrder), asc(accounts.createdAt)),
     // Every spending category's bucket (inherited from the parent), for the budgets (categories_user_order_idx).
-    db
+    buckets: db
       .select({ id: categories.id, bucket: bucketOf })
       .from(categories)
       .leftJoin(parent, eq(parent.id, categories.parentId))
       .where(and(eq(categories.userId, userId), isNull(categories.deletedAt), eq(categories.kind, "expense"))),
-  ] as const;
+  };
 }
 
 export type PlanReads = ReturnType<typeof planReads>;
+/** What each read returned, by name. */
+export type PlanData = { [K in keyof PlanReads]: Awaited<PlanReads[K]> };
+
+/** Runs the reads in one D1 batch and hands the rows back by name, so reordering the statements breaks nothing. */
+export async function readPlan(db: Db, userId: string, month: string, options: PlanReadOptions): Promise<PlanData> {
+  const reads = planReads(db, userId, month, options);
+  const names = Object.keys(reads) as (keyof PlanReads)[];
+  const results = await db.batch(names.map((name) => reads[name]) as unknown as [PlanReads["settings"], ...PlanReads["settings"][]]);
+  return Object.fromEntries(names.map((name, i) => [name, results[i]])) as unknown as PlanData;
+}

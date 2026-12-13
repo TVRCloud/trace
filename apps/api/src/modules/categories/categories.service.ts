@@ -1,6 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { categories } from "@trace/db";
-import { CATEGORIES_MAX, type Category, type UpdateCategoryInput, type createCategorySchema } from "@trace/shared/categories";
+import { CATEGORIES_MAX, type Category, type UpdateCategoryInput } from "@trace/shared/categories";
+import type { createCategorySchema } from "@trace/shared/categories-schemas";
 import { and, asc, count, eq, isNull, max } from "drizzle-orm";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";

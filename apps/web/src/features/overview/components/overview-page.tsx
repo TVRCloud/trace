@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { localDate, netWorthOf } from "@trace/shared/accounts";
+import { netWorthOf } from "@trace/shared/net-worth";
 import { formatMoney } from "@trace/shared/money";
 import type { ReactNode } from "react";
 import { ChartPie, ChevronRight, HandCoins, ListChecks, CalendarClock, CalendarDays, Target, Wallet } from "lucide-react";
@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
+import { useToday } from "@/hooks/use-today";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { overviewQuery } from "../api/overview-api";
@@ -32,6 +33,7 @@ import { SpendingCard } from "./spending-card";
 export function OverviewPage() {
   const { user } = useShell();
   const overview = useQuery(overviewQuery);
+  const deviceToday = useToday();
   const accounts = useQuery(accountsQuery);
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
   const live = (accounts.data ?? []).filter((a) => a.archivedAt === null);
@@ -58,7 +60,7 @@ export function OverviewPage() {
   }
 
   const o = overview.data;
-  const today = o?.today ?? localDate();
+  const today = o?.today ?? deviceToday;
   const overviewFailed = !o && overview.isError;
   const retryOverview = () => void overview.refetch();
   // While the overview loads (after 300 ms) its cards are skeletons; when it failed, one in-card error stands for them.

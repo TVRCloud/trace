@@ -52,7 +52,7 @@ class TransactionsApi {
       _one(await _api.request('GET', '/api/transactions/$id'));
 
   /// POST /api/transactions. [amount] is positive paise. An expense or income needs [categoryId]; a transfer
-  /// needs [toAccountId] and has no category. [date] gives both the instant and the local day.
+  /// needs [toAccountId] and has no category. [date] is the instant; [localDate] is the day it is filed under (the settings zone's), the phone's reading of [date] when null.
   Future<LedgerTransaction> create({
     required String type,
     required int amount,
@@ -60,6 +60,7 @@ class TransactionsApi {
     String? toAccountId,
     String? categoryId,
     required DateTime date,
+    String? localDate,
     String? payee,
     String? note,
     String? id,
@@ -76,7 +77,7 @@ class TransactionsApi {
           'toAccountId': type == 'transfer' ? toAccountId : null,
           'categoryId': type == 'transfer' ? null : categoryId,
           'occurredAt': date.millisecondsSinceEpoch,
-          'localDate': localDateOf(date),
+          'localDate': localDate ?? localDateOf(date),
           'payee': _blank(payee),
           'note': _blank(note),
         },

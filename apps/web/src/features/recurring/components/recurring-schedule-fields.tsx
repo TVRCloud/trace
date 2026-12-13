@@ -1,5 +1,5 @@
-import { localDate } from "@trace/shared/accounts";
 import { RECURRING_UNITS, UNIT_LABELS } from "@trace/shared/recurring";
+import { useToday } from "@/hooks/use-today";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { RecurringFormErrors, RecurringFormValues } from "../utils/recurring-form";
@@ -9,6 +9,7 @@ type Set = <K extends keyof RecurringFormValues>(key: K, value: RecurringFormVal
 /** How often a series repeats, from when, and until when; each field with its own error. */
 export function RecurringScheduleFields({ values, errors, set }: { values: RecurringFormValues; errors: RecurringFormErrors; set: Set }) {
   const every = Number(values.every);
+  const today = useToday();
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-subhead">Repeats every</legend>
@@ -48,7 +49,7 @@ export function RecurringScheduleFields({ values, errors, set }: { values: Recur
           <Input
             id="rc-end"
             type="date"
-            min={values.startDate || localDate()}
+            min={values.startDate || today}
             value={values.endDate}
             onChange={(e) => set("endDate", e.target.value)}
             aria-invalid={!!errors.endDate}

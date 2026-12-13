@@ -1,7 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { type CaptureParsed, type RereadItem, SYNC_BATCH_MAX } from "@trace/shared/captures";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { meter, raceBeforeWrite, startD1 } from "../../lib/d1-test-harness";
+import { meter, raceBeforeWrite, startD1 } from "../../test/d1-harness";
 import { WRITE_LIMITS } from "../../lib/rate-limit";
 import { rereadCaptures } from "./captures.service";
 
@@ -18,7 +18,7 @@ vi.mock("../../lib/session", async (original) => {
   return { ...real, requireAuth };
 });
 
-const { reviewRoutes } = await import("../review/review.routes");
+const { capturesRoutes } = await import("./captures.routes");
 
 let DB: D1Database;
 let dispose: () => Promise<void>;
@@ -204,7 +204,7 @@ describe("rereadCaptures", () => {
 
 describe("POST /captures/reread", () => {
   const send = (body: unknown, user = U) =>
-    reviewRoutes.request(
+    capturesRoutes.request(
       "/captures/reread",
       { method: "POST", headers: { "content-type": "application/json", "x-user": user }, body: JSON.stringify(body) },
       { DB, BETTER_AUTH_URL: "http://localhost:5173" },

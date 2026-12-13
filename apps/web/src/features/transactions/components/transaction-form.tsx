@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { localDate } from "@trace/shared/accounts";
 import { pickable } from "@trace/shared/categories";
 import { formatMoney, parseAmount } from "@trace/shared/money";
 import { type TransactionFormErrors, type TransactionFormValues, emptyTransactionForm, transactionFormFrom } from "@trace/shared/transaction-form";
@@ -17,6 +16,7 @@ import { useCanWrite } from "@/hooks/use-can-write";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { useReportDirty } from "@/hooks/use-report-dirty";
+import { useToday } from "@/hooks/use-today";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { readDraft } from "@/lib/drafts";
@@ -38,6 +38,7 @@ const ACTION = { expense: "Add expense", income: "Add income", transfer: "Move m
  * after 3 s, and when the save can't land, "Save when connection is back".
  * `initialValues` and `outboxKey` reopen a queued save that failed ("tap to fix"). `preset` opens a new entry
  * for something a screen knows (a transfer out of an account, a card's bill); it starts fresh, not from a draft.
+ * `onDeleted` runs after Delete (the detail closes); without it, `onDone`.
  */
 export function TransactionForm({
   transaction,
@@ -47,6 +48,7 @@ export function TransactionForm({
   outboxKey,
   createId,
   preset,
+  onDeleted,
 }: {
   transaction?: Transaction;
   onDone: () => void;
@@ -55,15 +57,17 @@ export function TransactionForm({
   outboxKey?: string;
   createId?: string;
   preset?: EntryPreset;
+  onDeleted?: () => void;
 }) {
   const accounts = useQuery(accountsQuery);
   const categories = useQuery(categoriesQuery);
   const last = useLastAccount();
   const live = (accounts.data ?? []).filter((a) => a.archivedAt === null);
   const fallback = defaultFromAccount(live, last.read(), preset?.toAccountId);
+  const today = useToday();
   const draftKey = `transaction.${transaction?.id ?? outboxKey ?? "new"}`;
   // What the form shows untouched: the row, or a blank entry (its defaults do not count as edits).
-  const [baseline, setBaseline] = useState<TransactionFormValues>(() => (transaction ? transactionFormFrom(transaction) : preset ? presetEntry(preset, fallback) : emptyTransactionForm(fallback)));
+  const [baseline, setBaseline] = useState<TransactionFormValues>(() => (transaction ? transactionFormFrom(transaction) : preset ? presetEntry(preset, fallback, today) : emptyTransactionForm(fallback, today)));
   const [restored, setRestored] = useState(() => (initialValues || preset ? null : readDraft<TransactionFormValues>(draftKey)));
   const [values, setValues] = useState<TransactionFormValues>(() => initialValues ?? restored ?? baseline);
   const [errors, setErrors] = useState<TransactionFormErrors>({});
@@ -129,7 +133,7 @@ export function TransactionForm({
             <Input
               id="tx-date"
               type="date"
-              max={localDate()}
+              max={today}
               value={values.date}
               onChange={(e) => set("date", e.target.value)}
               aria-invalid={!!errors.date}
@@ -205,7 +209,7 @@ export function TransactionForm({
             title={reason}
             onClick={() => {
               tx.remove.mutate(transaction);
-              onDone();
+              (onDeleted ?? onDone)();
             }}
           >
             <Trash2 /> Delete

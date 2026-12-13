@@ -33,6 +33,46 @@ private val MASK_NEAR = ri("""(?:\b(?:a/c|acct|account|card)\b[^.;\d]{0,12}?[x*]
 private val TRANSACTION_OF = ri("""\b(?:transaction|txn|trxn)s?\s+(?:of|for|worth|amount)\b""")
 private val CLAUSE_END = rx("""[.;!?](?!\d)|\n""")
 
+// A plain set-up, change, pause or revoke notice (v8; mirrors plainSetup in notices.ts).
+private const val SETUP_EVENT = """created|registered|modified|paused|revoked|cancell?ed|resumed|set\s?-?up"""
+private val SETUP_AFTER = ri("""\b$MANDATE_SRC\b${CLAUSE}{0,100}?\b(?:successfully|(?:is|was|has\s+been|have\s+been|been)(?:\s+successfully)?)\s+(?:$SETUP_EVENT)\b""")
+private val SETUP_DIRECT = ri("""\b$MANDATE_SRC\s+(?:$SETUP_EVENT)\b""")
+private val SETUP_BEFORE = ri("""\b(?:you\s+(?:have\s+)?)?(?:$SETUP_EVENT)\s+(?:a\s|an\s|the\s|your\s)?(?:new\s)?(?:UPI\s)?$MANDATE_SRC\b""")
+
+/** Index of the last sentence end (. ; ! ? not followed by a digit) in the text, or -1. */
+private fun lastSentenceEnd(text: String): Int {
+    for (i in text.indices.reversed()) {
+        val c = text[i]
+        if ((c == '.' || c == ';' || c == '!' || c == '?') && !(i + 1 < text.length && text[i + 1] in '0'..'9')) return i
+    }
+    return -1
+}
+
+private fun amountsFollowMandate(text: String): Boolean {
+    for (m in AMOUNT_ANY.findAll(text)) {
+        val before = text.slice(maxOf(0, m.index - 120), m.index)
+        if (!MANDATE_WORD.test(before.slice(lastSentenceEnd(before) + 1))) return false
+    }
+    return true
+}
+
+private val MONEY_WORD = ri("""\b(?:debit\w*|withdr[ae]w\w*|spen[dt]\w*|paid|pay(?:ment|ing|s)?|charg\w*|deduct\w*|kaat\w*|transferr?\w*|sent)\b""")
+private val AUTOPAY_NAME = ri("""\b(?:auto\s?-?|google\s|amazon\s|samsung\s|apple\s)pay\b""")
+
+private fun amountNearMask(text: String): Boolean {
+    for (m in AMOUNT_ANY.findAll(text)) {
+        if (MASK_NEAR.test(text.slice(maxOf(0, m.index - 30), m.index + m.whole.length + 30))) return true
+    }
+    return false
+}
+
+private fun plainSetup(text: String): Boolean {
+    if (TRANSACTION_OF.test(text) || !amountsFollowMandate(text)) return false
+    if (MONEY_WORD.test(AUTOPAY_NAME.replace(text, " ")) || amountNearMask(text)) return false
+    if (SETUP_AFTER.test(text)) return true
+    return (SETUP_DIRECT.test(text) || SETUP_BEFORE.test(text)) && !MASK_NEAR.test(text)
+}
+
 /** Every amount the message prints is the mandate's limit, and none sits next to an account or card. */
 private fun onlyLimitAmounts(text: String): Boolean {
     if (TRANSACTION_OF.test(text)) return false
@@ -137,7 +177,7 @@ fun parseMandateNotice(raw: String): MandateParse? {
     val text = WHITESPACE.replace(raw, " ").trim()
     val plain = FUTURE_DEBIT.replace(text, " ")
     if (!MANDATE_WORD.test(text) || NOT_A_NOTICE.test(text)) return null
-    if (moneyMoved(plain) || MONEY_NOUN.test(plain) || unknownPast(plain) || !onlyLimitAmounts(plain)) return null
+    if (moneyMoved(plain) || MONEY_NOUN.test(plain) || unknownPast(plain) || !(onlyLimitAmounts(plain) || plainSetup(plain))) return null
     val event = EVENTS.firstOrNull { (_, after, before) -> after.test(text) || before.test(text) }?.first ?: return null
 
     var merchant: String? = null

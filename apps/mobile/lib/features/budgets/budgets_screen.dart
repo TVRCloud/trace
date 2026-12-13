@@ -19,6 +19,7 @@ import 'budget_look.dart';
 import 'budget_ring.dart';
 import 'budget_sheet.dart';
 import 'month_swipe.dart';
+import '../../core/dates.dart';
 
 const _monthNames = [
   'January',
@@ -312,7 +313,7 @@ class _Hero extends StatelessWidget {
     final level = monthLevel(planned, spent);
     final color = budgetColor(context, level);
     String money(int p) => hidden ? '••••' : formatRupees(p);
-    final days = daysLeftIn(month, DateTime.now());
+    final days = daysLeftIn(month, zonedNowOf(context));
     final pace = left > 0 && days != null
         ? 'About ${money(left ~/ days)} a day for ${days == 1 ? 'the last day' : '$days more days'}'
         : null;

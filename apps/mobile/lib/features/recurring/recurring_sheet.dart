@@ -27,6 +27,7 @@ import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
 import '../activity/txn_sheet_parts.dart' show CategoryGrid, KindSwitch;
 import 'recurring_row.dart' show seriesName;
+import '../../core/dates.dart';
 
 /// Opens the sheet to add a series (when [series] is null) or edit one. True when something changed.
 Future<bool?> showRecurringSheet(
@@ -77,7 +78,7 @@ Future<DatePicked?> pickRecurringDate(
             mode: CupertinoDatePickerMode.date,
             initialDateTime: initial.isBefore(min) ? min : initial,
             minimumDate: min,
-            maximumDate: DateTime(DateTime.now().year + 30),
+            maximumDate: DateTime(zonedNowOf(context).year + 30),
             onDateTimeChanged: (d) {
               Haptics.select();
               picked = d;
@@ -215,8 +216,9 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
     Navigator.of(context).pop(false);
   }
 
-  static DateTime _today() {
-    final n = DateTime.now();
+  /// Today in the settings time zone.
+  DateTime _today() {
+    final n = ref.read(zonedNowProvider);
     return DateTime(n.year, n.month, n.day);
   }
 

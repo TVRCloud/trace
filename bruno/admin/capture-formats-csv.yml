@@ -1,0 +1,35 @@
+info:
+  name: Unmatched message outlines as CSV
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/capture-formats?download=csv"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 as a CSV download", function () {
+          expect(res.status).to.equal(200);
+          expect(res.headers["content-type"]).to.contain("text/csv");
+          expect(res.headers["content-disposition"]).to.match(/^attachment; filename="trace-unmatched-\d{4}-\d{2}-\d{2}\.csv"$/);
+          expect(res.body.split("\r\n")[0]).to.equal("\"id\",\"reason\",\"sender\",\"channel\",\"parserId\",\"parserVersion\",\"format\",\"count\",\"firstSeenAt\",\"lastSeenAt\"");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Unmatched message outlines as CSV
+
+  `GET /api/admin/capture-formats?download=csv` (same filters as the JSON
+  request). Returns `text/csv; charset=utf-8` with
+  `Content-Disposition: attachment; filename="trace-unmatched-YYYY-MM-DD.csv"`.
+  Every field is quoted; a cell starting with `=`, `+`, `-` or `@` gets a
+  leading `'` so a spreadsheet never runs it as a formula.

@@ -1,26 +1,13 @@
-/// <reference types="node" />
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { D1Database } from "@cloudflare/workers-types";
-import { getPlatformProxy } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { applyMigrations, startD1 } from "../../test/d1-harness";
 
 // Migration 0017 (ADR 0036) on data shaped like production before it: default buckets by name, "counts as savings"
 // from account type and recent income, and the balance triggers (ADR 0033) still in place and working after it.
 
-const DRIZZLE = join(import.meta.dirname, "../../../drizzle");
-const migrations = readdirSync(DRIZZLE).filter((f) => f.endsWith(".sql")).sort();
 
-let dir: string;
 let dispose: () => Promise<void>;
 let DB: D1Database;
-
-async function apply(files: string[]) {
-  for (const file of files) {
-    for (const sql of readFileSync(join(DRIZZLE, file), "utf8").split("--> statement-breakpoint")) if (sql.trim()) await DB.prepare(sql).run();
-  }
-}
 
 const U = "u1";
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
@@ -31,11 +18,8 @@ const transaction = (type: string, amount: number, account: string, date: string
   ).bind(`00000000-0000-7000-8000-${String((tx += 1)).padStart(12, "0")}`, U, type, amount, account, to, category, date);
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "trace-d1-"));
-  const proxy = await getPlatformProxy<{ DB: D1Database }>({ configPath: join(DRIZZLE, "../wrangler.jsonc"), persist: { path: dir } });
-  DB = proxy.env.DB;
-  dispose = proxy.dispose;
-  await apply(migrations.filter((f) => f < "0017"));
+  ({ DB, dispose } = await startD1({ migrate: false }));
+  await applyMigrations(DB, (f) => f < "0017");
   const category = (id: string, kind: string, name: string, parent: string | null = null) =>
     DB.prepare("insert into categories (id, user_id, kind, name, parent_id, created_at, updated_at) values (?, ?, ?, ?, ?, 5, 5)").bind(id, U, kind, name, parent);
   const account = (id: string, type: string) =>
@@ -64,12 +48,11 @@ beforeAll(async () => {
     transaction("expense", 50_000, "bank", daysAgo(3), "food"),
     transaction("transfer", 300_000, "salary-savings", daysAgo(2), null, "rd"),
   ]);
-  await apply(migrations.filter((f) => f >= "0017"));
+  await applyMigrations(DB, (f) => f >= "0017");
 }, 60_000);
 
 afterAll(async () => {
   await dispose?.();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe("migration 0017", () => {

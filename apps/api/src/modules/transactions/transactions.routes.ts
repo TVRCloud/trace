@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
-import { TRANSACTION_TYPES, createTransactionSchema, listTransactionsSchema, updateTransactionSchema } from "@trace/shared/transactions";
+import { TRANSACTION_TYPES } from "@trace/shared/transactions";
+import { createTransactionSchema, listTransactionsSchema, updateTransactionSchema } from "@trace/shared/transactions-schemas";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { createRouter } from "../../lib/router";

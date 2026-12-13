@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { AppControlKey } from "@trace/shared";
+import type { AppControlKey } from "@trace/shared/app-config";
 import { toast } from "sonner";
 import { describeError } from "@/lib/api-error";
 import { type AdminConfig, adminConfigQuery, saveAppControl } from "../api/admin-api";

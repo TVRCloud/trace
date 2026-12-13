@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api/transactions_api.dart' show localDateOf;
 import '../../core/plan.dart';
 import '../../core/plan_text.dart';
 import '../../core/providers.dart';
 import '../../shared/premium.dart';
 import '../../theme/tokens.dart';
 import '../activity/add_transaction_sheet.dart';
+import '../../core/dates.dart';
 
 /// Early in a new month (the first [monthEndDays] days), when last month ended with money left: "November ended
 /// with ₹6,200 left. Did you move it to savings?" with Record a transfer (New entry as a transfer, the amount filled
@@ -19,7 +19,7 @@ class MonthEndCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = localDateOf(DateTime.now());
+    final today = ref.watch(todayProvider);
     final ask = monthEndToAsk(today, ref.watch(monthEndDismissedProvider));
     if (ask == null) return const SizedBox.shrink();
     final month = DateTime(int.parse(ask.substring(0, 4)), int.parse(ask.substring(5, 7)));

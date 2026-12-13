@@ -47,11 +47,11 @@ export function splitOf(row: { splitNeeds: number | null; splitWants: number | n
   return needs === null || wants === null || savings === null ? null : { needs, wants, savings };
 }
 
-export type DaySettings = Pick<Settings, "timezone" | "weekStartsOn" | "dailyLimit" | "weeklyLimit" | "monthlyIncome">;
+export type DaySettings = Pick<Settings, "timezone" | "weekStartsOn" | "dailyLimit" | "weeklyLimit" | "monthlyIncome" | "split">;
 
 /**
  * What screens need to work out "today" and the limits: time zone, week start
- * and limits, from the primary key (one row read). Defaults when the row does
+ * and limits and the split, from the primary key (one row read). Defaults when the row does
  * not exist yet, without writing it (a GET never writes).
  */
 export async function getDaySettings(d1: D1Database, userId: string): Promise<DaySettings> {
@@ -62,11 +62,18 @@ export async function getDaySettings(d1: D1Database, userId: string): Promise<Da
       dailyLimit: userSettings.dailyLimit,
       weeklyLimit: userSettings.weeklyLimit,
       monthlyIncome: userSettings.monthlyIncome,
+      splitNeeds: userSettings.splitNeeds,
+      splitWants: userSettings.splitWants,
+      splitSavings: userSettings.splitSavings,
     })
     .from(userSettings)
     .where(eq(userSettings.userId, userId))
     .get();
-  return row ?? { timezone: DEFAULT_SETTINGS.timezone, weekStartsOn: DEFAULT_SETTINGS.weekStartsOn, dailyLimit: null, weeklyLimit: null, monthlyIncome: null };
+  if (row) {
+    const { splitNeeds: _n, splitWants: _w, splitSavings: _s, ...rest } = row;
+    return { ...rest, split: splitOf(row) };
+  }
+  return { timezone: DEFAULT_SETTINGS.timezone, weekStartsOn: DEFAULT_SETTINGS.weekStartsOn, dailyLimit: null, weeklyLimit: null, monthlyIncome: null, split: null };
 }
 
 export type SettingsError = "CURRENCY_LOCKED";

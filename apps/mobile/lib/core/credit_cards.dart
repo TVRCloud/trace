@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'accounts.dart';
 import 'api/models.dart';
 import 'percent.dart';
+import 'dates.dart';
 
 /// One credit card as the Credit cards screen shows it, worked out from its Trace account (ADR 0024): the balance
 /// below zero is what is owed, the card details give the limit and the billing and due days. Trace keeps no
@@ -111,8 +112,8 @@ class CreditSummary {
 
 /// The credit cards among the live accounts. Invalidated with the accounts (`managedAccountsProvider`).
 final creditSummaryProvider = FutureProvider.autoDispose<CreditSummary>((ref) async {
+  final now = ref.watch(zonedNowProvider);
   final accounts = await ref.watch(managedAccountsProvider.future);
-  final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final credit = [
     for (final a in accounts)

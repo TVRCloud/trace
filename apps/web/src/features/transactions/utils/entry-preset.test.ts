@@ -32,4 +32,13 @@ describe("presetEntry", () => {
   it("is a blank expense with no preset", () => {
     expect(presetEntry({}, "bank")).toMatchObject({ type: "expense", accountId: "bank", toAccountId: "" });
   });
+  it("fills what it was for and the category (Add again)", () => {
+    expect(presetEntry({ type: "expense", accountId: "bank", amount: 25_000, categoryId: "food", payee: "Swiggy" }, "card")).toMatchObject({
+      type: "expense",
+      accountId: "bank",
+      amount: "250",
+      categoryId: "food",
+      payee: "Swiggy",
+    });
+  });
 });

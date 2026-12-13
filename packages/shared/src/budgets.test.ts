@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Budget, budgetLevel, carriedOver, currentMonthIn, dailyPace, isCurrentMonthSomewhere, monthTotals, sortBudgets } from "./budgets";
+import { type Budget, budgetLevel, isNearLimit, carriedOver, dailyPace, isCurrentMonthSomewhere, monthTotals, sortBudgets } from "./budgets";
 
 const b = (over: Partial<Budget>): Budget => ({
   id: "x", categoryId: "c", month: "2026-11", amount: 1000, alertPercent: 80, rollover: false, active: true, carried: 0, limit: 1000, spent: 0, ...over,
@@ -36,14 +36,6 @@ describe("budgets", () => {
   });
 });
 
-describe("currentMonthIn", () => {
-  it("is the month in the person's time zone", () => {
-    const now = Date.parse("2026-12-31T20:00:00Z");
-    expect(currentMonthIn("Asia/Kolkata", now)).toBe("2027-01");
-    expect(currentMonthIn("America/New_York", now)).toBe("2026-12");
-  });
-});
-
 describe("isCurrentMonthSomewhere", () => {
   it("covers UTC-12 to UTC+14, never a past or future month", () => {
     const now = Date.parse("2026-12-31T11:00:00Z");
@@ -52,5 +44,14 @@ describe("isCurrentMonthSomewhere", () => {
     expect(isCurrentMonthSomewhere("2026-11", now)).toBe(false);
     expect(isCurrentMonthSomewhere("2027-02", now)).toBe(false);
     expect(isCurrentMonthSomewhere("2027-01", Date.parse("2026-12-15T00:00:00Z"))).toBe(false);
+  });
+});
+
+describe("isNearLimit", () => {
+  it("uses each budget's own alert percent, and counts over and paused correctly", () => {
+    expect(isNearLimit(b({ spent: 600, alertPercent: 50 }))).toBe(true);
+    expect(isNearLimit(b({ spent: 600, alertPercent: 80 }))).toBe(false);
+    expect(isNearLimit(b({ spent: 1001, alertPercent: 100 }))).toBe(true);
+    expect(isNearLimit(b({ spent: 900, active: false }))).toBe(false);
   });
 });

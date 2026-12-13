@@ -9,6 +9,7 @@ import 'package:trace_money/core/api/review_api.dart';
 import 'package:trace_money/core/offline/pending_writes.dart';
 import 'package:trace_money/core/api/transactions_api.dart';
 import 'package:trace_money/core/api/uuid.dart';
+import 'package:trace_money/core/dates.dart';
 import 'package:trace_money/features/activity/txn_sheet_parts.dart';
 import 'package:trace_money/features/activity/activity_screen.dart';
 import 'package:trace_money/features/activity/add_transaction_sheet.dart';
@@ -75,6 +76,10 @@ class _FakeTx extends TransactionsApi {
   /// The id of every create try, failed ones too.
   final tries = <String?>[];
 
+  /// The `occurredAt` and `localDate` of every create try.
+  final instants = <int>[];
+  final days = <String?>[];
+
   void _maybeFail() {
     final f = failNext;
     if (f != null) {
@@ -101,11 +106,14 @@ class _FakeTx extends TransactionsApi {
     String? toAccountId,
     String? categoryId,
     required DateTime date,
+    String? localDate,
     String? payee,
     String? note,
     String? id,
   }) async {
     tries.add(id);
+    instants.add(date.millisecondsSinceEpoch);
+    days.add(localDate);
     _maybeFail();
     created.add({
       'id': id,
@@ -400,6 +408,40 @@ void main() {
       },
     );
 
+    testWidgets(
+      'at today in a zone that is not the phone\'s: the day is the zone\'s, the instant is the real now',
+      (tester) async {
+        usePhone(tester, logical: const Size(400, 1000));
+        tx = _FakeTx();
+        // The settings zone is on another day than the phone (say Kolkata at 01:30 on the 9th, phone at 20:00Z on the
+        // 8th): the clock the app reads for the person's day says 2031-03-09, the phone's own clock is the real now.
+        await tester.pumpWidget(
+          harness(
+            screen: withNewEntry(const ActivityScreen()),
+            brightness: Brightness.light,
+            native: FakeNative(),
+            extra: [
+              transactionsApiProvider.overrideWithValue(tx),
+              zonedNowProvider.overrideWith((ref) => DateTime(2031, 3, 9, 1, 30)),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('New entry'));
+        await tester.pumpAndSettle();
+        expect(find.text('Today'), findsWidgets, reason: 'the chip reads the zone\'s day');
+        await typeAmount(tester, '5');
+        await tester.tap(cat('Food'));
+        await tester.pumpAndSettle();
+        final before = DateTime.now().millisecondsSinceEpoch;
+        await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+        await closeSheet(tester);
+        final after = DateTime.now().millisecondsSinceEpoch;
+        expect(tx.days.single, '2031-03-09');
+        expect(tx.instants.single, inInclusiveRange(before, after), reason: 'never shifted by the zone difference');
+      },
+    );
+
     testWidgets('the payee and note are sent', (tester) async {
       await openAdd(tester);
       await typeAmount(tester, '10');
@@ -618,8 +660,8 @@ void main() {
       'the detail sheet shows the category name and offers Edit and Delete',
       (tester) async {
         await openRow(tester, 'Eva Novak');
-        expect(find.widgetWithText(ListRow, 'Edit'), findsOneWidget);
-        expect(find.widgetWithText(ListRow, 'Delete'), findsOneWidget);
+        expect(find.byKey(const Key('receiptEdit')), findsOneWidget);
+        expect(find.byKey(const Key('receiptDelete')), findsOneWidget);
         expect(find.text('Category'), findsWidgets);
         expect(
           find.text('Salary'),
@@ -633,7 +675,7 @@ void main() {
       'editing sends only what changed (any field can change) and closes with a toast',
       (tester) async {
         await openRow(tester, 'Eva Novak');
-        await tester.tap(find.widgetWithText(ListRow, 'Edit'));
+        await tester.tap(find.byKey(const Key('receiptEdit')));
         await tester.pumpAndSettle();
         expect(find.text('Edit transaction'), findsOneWidget);
         expect(
@@ -661,7 +703,7 @@ void main() {
 
     testWidgets('the amount can be changed in an edit', (tester) async {
       await openRow(tester, 'Multiplex');
-      await tester.tap(find.widgetWithText(ListRow, 'Edit'));
+      await tester.tap(find.byKey(const Key('receiptEdit')));
       await tester.pumpAndSettle();
       // The amount was ₹124.55: clear it with Delete, then type 7.
       for (var i = 0; i < 6; i++) {
@@ -687,7 +729,7 @@ void main() {
 
     testWidgets('a failed edit keeps the sheet and says why', (tester) async {
       await openRow(tester, 'Eva Novak');
-      await tester.tap(find.widgetWithText(ListRow, 'Edit'));
+      await tester.tap(find.byKey(const Key('receiptEdit')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('entryPayee')), 'Eva N.');
       await tester.pump();
@@ -711,7 +753,7 @@ void main() {
       'delete asks first, deletes, and the toast has Undo that restores',
       (tester) async {
         await openRow(tester, 'Eva Novak');
-        await tester.tap(find.widgetWithText(ListRow, 'Delete'));
+        await tester.tap(find.byKey(const Key('receiptDelete')));
         await tester.pumpAndSettle();
         expect(find.text('Delete this transaction?'), findsOneWidget);
         expect(
@@ -734,7 +776,7 @@ void main() {
 
     testWidgets('cancelling the confirmation deletes nothing', (tester) async {
       await openRow(tester, 'Eva Novak');
-      await tester.tap(find.widgetWithText(ListRow, 'Delete'));
+      await tester.tap(find.byKey(const Key('receiptDelete')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
@@ -754,10 +796,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(ListRow, 'From'), findsOneWidget);
-      expect(find.widgetWithText(ListRow, 'To'), findsOneWidget);
-      expect(find.widgetWithText(ListRow, 'Edit'), findsOneWidget);
-      expect(find.widgetWithText(ListRow, 'Delete'), findsOneWidget);
+      expect(find.text('From'), findsOneWidget);
+      expect(find.text('To'), findsOneWidget);
+      expect(find.byKey(const Key('receiptEdit')), findsOneWidget);
+      expect(find.byKey(const Key('receiptDelete')), findsOneWidget);
     });
   });
 

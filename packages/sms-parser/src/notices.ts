@@ -61,6 +61,54 @@ const LIMIT_WORD_BEFORE =
 const MASK_NEAR = /(?:\b(?:a\/c|acct|account|card)\b[^.;\d]{0,12}?[x*]{1,12}\s?\d{3,4}|\b[x*]{2,}\d{3,4}\b|\bending\s(?:with\s)?\d{4}\b)/i;
 const TRANSACTION_OF = /\b(?:transaction|txn|trxn)s?\s+(?:of|for|worth|amount)\b/i;
 
+// A plain set-up, change, pause or revoke notice (v8): the mandate word and one of these events said outright, so an amount
+// printed after the mandate word ("UPI-Mandate for Rs.199.00 is successfully created towards NETFLIX") is the mandate's
+// size, not a payment. "confirmed", "accepted" and "approved" stay out: "AutoPay of Rs 437 to X confirmed" can be a payment.
+// moneyMoved, unknownPast and MONEY_NOUN still run first, so any word that says money moved sends it to Review.
+const SETUP_EVENT = String.raw`created|registered|modified|paused|revoked|cancell?ed|resumed|set\s?-?up`;
+const SETUP_AFTER = new RegExp(
+  String.raw`\b${MANDATE_SRC}\b${CLAUSE}{0,100}?\b(?:successfully|(?:is|was|has\s+been|have\s+been|been)(?:\s+successfully)?)\s+(?:${SETUP_EVENT})\b`,
+  "i"
+);
+const SETUP_DIRECT = new RegExp(String.raw`\b${MANDATE_SRC}\s+(?:${SETUP_EVENT})\b`, "i");
+const SETUP_BEFORE = new RegExp(String.raw`\b(?:you\s+(?:have\s+)?)?(?:${SETUP_EVENT})\s+(?:a\s|an\s|the\s|your\s)?(?:new\s)?(?:UPI\s)?${MANDATE_SRC}\b`, "i");
+
+/** Every amount sits after the mandate word in the same sentence: the mandate's own size, not money from another sentence. */
+function amountsFollowMandate(text: string): boolean {
+  for (const m of text.matchAll(AMOUNT_ANY)) {
+    const before = text.slice(Math.max(0, (m.index ?? 0) - 120), m.index);
+    const clause = before.slice(before.search(/[.;!?](?!\d)(?![\s\S]*[.;!?](?!\d))/) + 1);
+    if (!MANDATE_WORD.test(clause)) return false;
+  }
+  return true;
+}
+
+// A word that says money moved or is moving, in any tense ("debits", "is debiting", "will be charged", "kaat liya").
+// A set-up notice has no use for these, so a message with one goes to Review, never dropped (a false negative costs one
+// Review item; a dropped debit is lost). "AutoPay" and "Google Pay" style names are taken out first.
+const MONEY_WORD =
+  /\b(?:debit\w*|withdr[ae]w\w*|spen[dt]\w*|paid|pay(?:ment|ing|s)?|charg\w*|deduct\w*|kaat\w*|transferr?\w*|sent)\b/i;
+const AUTOPAY_NAME = /\b(?:auto\s?-?|google\s|amazon\s|samsung\s|apple\s)pay\b/gi;
+
+/** Some amount has an account or card mask within 30 characters of it. */
+function amountNearMask(text: string): boolean {
+  for (const m of text.matchAll(AMOUNT_ANY)) {
+    const index = m.index ?? 0;
+    if (MASK_NEAR.test(text.slice(Math.max(0, index - 30), index + m[0].length + 30))) return true;
+  }
+  return false;
+}
+
+/** A set-up notice that says its event outright. A bank-mask far from the amount is allowed when the event follows the
+ * mandate word with "successfully" or "is/has been" (the bank's "from A/c No: XXXX1234" footer on the user's own account).
+ * Any money-movement word, or a mask right next to an amount, sends it to Review instead. */
+function plainSetup(text: string): boolean {
+  if (TRANSACTION_OF.test(text) || !amountsFollowMandate(text)) return false;
+  if (MONEY_WORD.test(text.replace(AUTOPAY_NAME, " ")) || amountNearMask(text)) return false;
+  if (SETUP_AFTER.test(text)) return true;
+  return (SETUP_DIRECT.test(text) || SETUP_BEFORE.test(text)) && !MASK_NEAR.test(text);
+}
+
 /** Every amount the message prints is the mandate's limit, and none sits next to an account or card. */
 function onlyLimitAmounts(text: string): boolean {
   if (TRANSACTION_OF.test(text)) return false;
@@ -176,7 +224,7 @@ export function parseMandateNotice(raw: string): MandateParse | null {
   const text = raw.replace(/\s+/g, " ").trim();
   const plain = text.replace(FUTURE_DEBIT, " ");
   if (!MANDATE_WORD.test(text) || NOT_A_NOTICE.test(text)) return null;
-  if (moneyMoved(plain) || MONEY_NOUN.test(plain) || unknownPast(plain) || !onlyLimitAmounts(plain)) return null;
+  if (moneyMoved(plain) || MONEY_NOUN.test(plain) || unknownPast(plain) || !(onlyLimitAmounts(plain) || plainSetup(plain))) return null;
   const event = EVENTS.find(([, after, before]) => after.test(text) || before.test(text))?.[0];
   if (!event) return null;
 

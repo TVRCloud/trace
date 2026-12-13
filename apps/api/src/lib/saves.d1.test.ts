@@ -7,7 +7,7 @@ import { createCategory, updateCategory } from "../modules/categories/categories
 import { createRecurring, deleteRecurring, updateRecurring } from "../modules/recurring/recurring.service";
 import { discardCapture } from "../modules/review/review.service";
 import { createTransaction, deleteTransaction, updateTransaction } from "../modules/transactions/transactions.service";
-import { raceBeforeWrite, startD1 } from "./d1-test-harness";
+import { raceBeforeWrite, startD1 } from "../test/d1-harness";
 import { WRITE_LIMITS, limitWrites } from "./rate-limit";
 
 // Saves that survive a weak connection (ADR 0032, issue #56) against a real

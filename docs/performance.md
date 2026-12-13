@@ -40,7 +40,7 @@ Each rule comes from a measured cause in the old app (`expense-tracker`, investi
 
 - **Rows read: 5 million a day.** Count rows read, not just time: an `exists (... )` or a keyed read instead of a `count(*)` or a scan of the person's history. D1 counts every index entry scanned, so a covering index does not lower rows read.
 - **50 queries per Worker invocation** (a `db.batch()` is one). Long loops, the cron above all, budget their queries (`CRON_QUERY_BUDGET`).
-- Measure in a `*.d1.test.ts` with `meter()` from `lib/d1-test-harness.ts` (D1's own `rows_read` and the query count).
+- Measure in a `*.d1.test.ts` with `meter()` from `apps/api/src/test/d1-harness.ts` (D1's own `rows_read` and the query count).
 
 ## How to check
 

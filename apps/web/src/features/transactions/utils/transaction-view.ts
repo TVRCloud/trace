@@ -1,0 +1,102 @@
+import { localDate } from "@trace/shared/accounts";
+import { formatMoney } from "@trace/shared/money";
+import { type Overview, todayIn } from "@trace/shared/overview";
+import { type Transaction, type TransactionType, dayLabel } from "@trace/shared/transactions";
+import type { EntryPreset } from "./entry-preset";
+
+// What the transaction detail (the receipt view) says. Pure, so the words stay the same in the panel and the sheet.
+
+/** The direction in words, so the amount never relies on colour alone (the list's Spent / Income / Moved). */
+export const DIRECTION: Record<TransactionType, string> = { expense: "Spent", income: "Received", transfer: "Moved" };
+
+/** The amount with its direction sign: "−₹250.00" spent (U+2212), "+₹250.00" received, a transfer unsigned. */
+export function signedFigure(t: Pick<Transaction, "type" | "amount">): string {
+  const sign = t.type === "expense" ? "−" : t.type === "income" ? "+" : "";
+  return `${sign}${formatMoney(t.amount)}`;
+}
+
+/** The time of day in the person's time zone, "2:32 pm"; the device's zone when the saved one is unknown. */
+export function timeOfDay(atMs: number, timeZone?: string): string {
+  const options: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit", hour12: true };
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat("en-IN", { ...options, timeZone }).formatToParts(atMs);
+  } catch {
+    // An unknown zone name throws a RangeError: fall back to the device's zone rather than show nothing.
+    parts = new Intl.DateTimeFormat("en-IN", options).formatToParts(atMs);
+  }
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("hour")}:${part("minute")} ${part("dayPeriod").toLowerCase()}`;
+}
+
+/** When it happened: "Today, 2:32 pm", "Yesterday, 9:05 am", "28 November, 2:32 pm" (the year when it isn't this one). */
+export function whenText(t: Pick<Transaction, "localDate" | "occurredAt">, today: string, timeZone?: string): string {
+  return `${dayLabel(t.localDate, today)}, ${timeOfDay(t.occurredAt, timeZone)}`;
+}
+
+/** The calendar day of a moment in the person's time zone (YYYY-MM-DD); the device's day when the zone is unknown. */
+export function dayIn(atMs: number, timeZone?: string): string {
+  try {
+    if (timeZone) return todayIn(timeZone, new Date(atMs));
+  } catch {
+    // An unknown zone name throws a RangeError: the device's day is the closest honest answer.
+  }
+  return localDate(new Date(atMs));
+}
+
+/** Any moment, day first: "Today, 3:10 pm" (the last change). */
+export function momentText(atMs: number, today: string, timeZone?: string): string {
+  return `${dayLabel(dayIn(atMs, timeZone), today)}, ${timeOfDay(atMs, timeZone)}`;
+}
+
+/** Where the row came from: "Captured from SMS · HDFC", "Captured from a bank notification", "Added by you". */
+export function sourceText(source: string, bank?: string | null): string {
+  const from = source === "sms" ? "SMS" : source === "notification" ? "a bank notification" : null;
+  if (!from) return "Added by you";
+  return bank ? `Captured from ${from} · ${bank}` : `Captured from ${from}`;
+}
+
+/**
+ * "₹4,210 on Food this month", from the Overview already in memory (no request of its own). Only for spending in
+ * the Overview's month; null when there is nothing to say.
+ */
+export function categoryMonthText(
+  overview: Pick<Overview, "today" | "byCategory"> | undefined,
+  t: Pick<Transaction, "type" | "categoryId" | "localDate">,
+  categoryName: string | undefined,
+): string | null {
+  if (!overview || t.type !== "expense" || !t.categoryId || !categoryName) return null;
+  if (t.localDate.slice(0, 7) !== overview.today.slice(0, 7)) return null;
+  const spent = overview.byCategory.find((c) => c.categoryId === t.categoryId)?.spent;
+  if (!spent) return null;
+  return `${formatMoney(spent, { whole: true })} on ${categoryName} this month`;
+}
+
+/** The short reference shown beside the copy button: the id's last 8 characters (its random part in a UUIDv7). */
+export function shortReference(id: string): string {
+  return id.replace(/-/g, "").slice(-8);
+}
+
+/** Whether the row was changed after it was added (a minute's grace, so the first save's own write doesn't count). */
+export function wasEdited(t: Pick<Transaction, "createdAt" | "updatedAt">): boolean {
+  return t.updatedAt - t.createdAt > 60_000;
+}
+
+/**
+ * New entry preset to add the same thing again: type, amount, what it was for, the category and accounts. The date
+ * is left to today. An archived account or category is left out, so the form falls back to its defaults.
+ */
+export function duplicatePreset(
+  t: Pick<Transaction, "type" | "amount" | "accountId" | "toAccountId" | "categoryId" | "payee">,
+  live: { accountIds: ReadonlySet<string>; categoryIds: ReadonlySet<string> },
+): EntryPreset {
+  const account = (id: string | null) => (id && live.accountIds.has(id) ? id : undefined);
+  return {
+    type: t.type,
+    amount: t.amount,
+    accountId: account(t.accountId),
+    toAccountId: t.type === "transfer" ? account(t.toAccountId) : undefined,
+    categoryId: t.type !== "transfer" && t.categoryId && live.categoryIds.has(t.categoryId) ? t.categoryId : undefined,
+    payee: t.payee ?? undefined,
+  };
+}

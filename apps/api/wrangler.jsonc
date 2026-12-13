@@ -21,7 +21,9 @@
   "triggers": {
     "crons": ["*/30 * * * *"]
   },
+  // Workers Logs on for console and error output; the automatic one-line-per-request invocation log is off.
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false }
   }
 }

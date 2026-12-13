@@ -28,6 +28,7 @@ import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'plan_look.dart';
+import '../../core/dates.dart';
 
 /// "Plan your month" (ADR 0036): one sheet for take-home pay, the split, the categories' buckets and the accounts
 /// that count as savings. The category and account lists push inside the sheet. Saves through [SaveRunner] in one
@@ -359,7 +360,7 @@ class _PlanSetupSheetState extends ConsumerState<PlanSetupSheet> {
   Widget _main(List<Category> categories, List<Account> accounts) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final now = DateTime.now();
+    final now = ref.watch(zonedNowProvider);
     final average = ref.watch(planProvider(DateTime(now.year, now.month))).value?.average;
     final hidden = ref.watch(balanceHiddenProvider);
     final income = _incomePaise;

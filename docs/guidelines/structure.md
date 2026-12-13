@@ -59,14 +59,18 @@ src/
 ├── modules/<feature>/  One folder per feature
 │   ├── <feature>.routes.ts    Route definitions (zod-openapi) and handlers; thin
 │   ├── <feature>.service.ts   Business logic; no HTTP types
-│   └── <feature>.test.ts
+│   ├── <feature>.reads.ts     Optional: the read side, when the service grows past 250 lines
+│   └── <feature>.test.ts      D1 tests are <topic>.d1.test.ts
+├── test/d1-harness.ts  Test helpers only (startD1, meter, raceBeforeWrite); never imported by the Worker
 └── jobs/index.ts       Cron entry point; one file per job as they arrive
 drizzle/                Generated SQL migrations (never edit an applied one)
 ```
 
 - Follows Hono's guidance: compose with `app.route()`, no controller classes. Keep the mount chain in one expression so `AppType` carries every route's types.
 - Routes validate input with Zod and call a service. Services take plain values and the db, so they're testable without HTTP.
-- Request and response schemas that web or mobile also need live in `packages/shared/src/schemas/<feature>.ts`.
+- Request schemas that web or mobile also need live in `packages/shared/src/<feature>-schemas.ts`, next to the pure `<feature>.ts` (constants, types, functions, no zod). The web's first-load code imports only the pure file, so zod stays out of the entry chunk; the API and lazy forms import the schemas file. OpenAPI-only response shapes used by two modules (for example `BudgetSchema`) go in `apps/api/src/lib/`, never in another module's routes file.
+- **Module boundaries** (ESLint, `API_MODULE_IMPORTS` in `eslint.config.js`): a module imports `lib/` and `@trace/*` freely, but another module only through its listed file. Base modules (`settings`, `transactions`, `budgets`, `captures`) import no other module; `plan` composes `budgets` and `settings`; `overview`, `insights`, `review` and `recurring` compose the base modules and `plan`. `lib/` never imports a module. Tests may import any module. To allow a new edge, add it to the list in the same commit and say why.
+- One route file per resource: the captured-message endpoints (`/captures/*`) are in `modules/captures/captures.routes.ts`, the Review inbox (`/review/*`) in `modules/review/review.routes.ts`.
 
 ## Inside an app (web and mobile)
 
@@ -100,7 +104,7 @@ Only create a folder when something goes in it.
 2. **A feature** imports only itself and the shared layer, never another feature. When two features need the same thing, move it to the shared layer, or compose them in a route (example: the landing page gets `signedIn` from its route, which reads the auth session).
 3. **Inside a feature,** use relative imports (`../hooks/use-loop`). Anywhere else, use `@/`. `../../` is an error.
 4. **Routes stay thin** (review rule): `routes/_app.tsx` is a guard plus `<AppHeader actions={<SignOutButton />} />`, and Expo's `app/sign-in.tsx` is one line.
-5. **One component per file,** with a `max-lines` warning at 250. **No barrel `index.ts` files;** import the file itself.
+5. **One component per file,** with a `max-lines` warning at 250 (every line counts: blanks and comments too). **No barrel `index.ts` files;** import the file itself.
 6. **Kebab-case** file and folder names (`check-file` plugin). Framework-named route files (`__root.tsx`, `_app.tsx`, `_layout.tsx`) are exempt.
 7. **Tests sit next to the code** (`safe-redirect.test.ts`). Pure functions in `utils/` get tests.
 8. **Code shared between web and mobile** (rules, error messages, money, ids) lives in `packages/shared`, and design tokens in `packages/ui-tokens`.

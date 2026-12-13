@@ -1,13 +1,11 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
-import { CAPTURE_REASONS, confirmSchema, rereadCapturesSchema, resolveCaptureSchema, syncCapturesSchema } from "@trace/shared/captures";
+import { confirmSchema, resolveCaptureSchema } from "@trace/shared/captures-schemas";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
 import { type AuthVariables, requireAuth } from "../../lib/session";
-import { log } from "../../lib/telemetry/log";
-import { rereadCaptures, syncCaptures } from "../captures/captures.service";
 import { confirm, confirmAll, discardCapture, getInbox, resolveCapture, reviewCounts } from "./review.service";
 
 // Captured bank messages and the Review inbox (ADR 0025).
@@ -15,40 +13,6 @@ import { confirm, confirmAll, discardCapture, getInbox, resolveCapture, reviewCo
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const idParam = z.object({ id: z.uuid() });
 const anyObject = z.record(z.string(), z.unknown());
-
-const sync = createRoute({
-  method: "post",
-  path: "/captures/sync",
-  summary: "Send a batch of parsed bank messages from the phone (no message text)",
-  request: { body: json(syncCapturesSchema) },
-  responses: {
-    200: {
-      description: "What happened to each: created, queued for Review, or duplicate",
-      ...json(z.object({ results: z.array(z.object({ id: z.string(), outcome: z.enum(["created", "queued", "duplicate", "rejected"]), reason: z.string().nullable(), transactionId: z.string().nullable() })) })),
-    },
-    ...errorResponses(400, 401, 403, 429),
-  },
-});
-
-const reread = createRoute({
-  method: "post",
-  path: "/captures/reread",
-  summary: "Send a newer parser's reads of messages waiting in Review (no message text)",
-  request: { body: json(rereadCapturesSchema) },
-  responses: {
-    200: {
-      description: "What happened to each, in order: created, still queued with the new read, or skipped (nothing changed)",
-      ...json(
-        z.object({
-          results: z.array(
-            z.object({ captureId: z.string(), outcome: z.enum(["created", "queued", "skipped"]), reason: z.enum(CAPTURE_REASONS).nullable(), transactionId: z.string().nullable() }),
-          ),
-        }),
-      ),
-    },
-    ...errorResponses(400, 401, 403, 429),
-  },
-});
 
 const inbox = createRoute({
   method: "get",
@@ -98,21 +62,12 @@ const discard = createRoute({
 });
 
 const router = createRouter<AuthVariables>();
-router.use("/captures/*", requireAuth(), rejectCrossOrigin, limitWrites("sync"));
 router.use("/review", requireAuth());
 router.use("/review/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
 
 const notFound = (what: string) => errorBody(ErrorCode.NOT_FOUND, `That ${what} isn't waiting in Review.`);
 
 export const reviewRoutes = router
-  .openapi(sync, async (c) => {
-    const { items } = c.req.valid("json");
-    const results = await syncCaptures(c.env.DB, c.var.user.id, items);
-    log("info", "captures.sync", { items: items.length, created: results.filter((r) => r.outcome === "created").length });
-    return c.json({ results }, 200);
-  })
-  // Same per-person bucket as sync: the /captures/* middleware above counts it.
-  .openapi(reread, async (c) => c.json({ results: await rereadCaptures(c.env.DB, c.var.user.id, c.req.valid("json").items) }, 200))
   .openapi(inbox, async (c) => c.json(await getInbox(c.env.DB, c.var.user.id), 200))
   .openapi(counts, async (c) => c.json(await reviewCounts(c.env.DB, c.var.user.id), 200))
   .openapi(confirmOne, async (c) => {

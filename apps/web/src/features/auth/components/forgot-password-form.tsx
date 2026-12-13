@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "@tanstack/react-router";
-import { type ForgotPasswordInput, RESEND_COOLDOWN_SECONDS, authFormErrors, forgotPasswordSchema } from "@trace/shared";
+import { authFormErrors } from "@trace/shared/auth-errors";
+import { type ForgotPasswordInput, RESEND_COOLDOWN_SECONDS, forgotPasswordSchema } from "@trace/shared/schemas/auth";
 import { Mail } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";

@@ -1,19 +1,13 @@
-/// <reference types="node" />
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { D1Database } from "@cloudflare/workers-types";
-import { getPlatformProxy } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startD1 } from "../test/d1-harness";
 
 // Deleting an account is one `delete from user` (ADR 0031). This proves, on a
 // real local D1 with every migration applied and foreign keys enforced, that
 // nothing of the person is left, that another person's rows are untouched, and
 // that the anonymous capture_formats table survives. No server is started.
 
-const DRIZZLE = join(import.meta.dirname, "../../drizzle");
 
-let dir: string;
 let dispose: () => Promise<void>;
 let DB: D1Database;
 
@@ -21,18 +15,11 @@ const run = (sql: string, ...values: unknown[]) => DB.prepare(sql).bind(...value
 const one = async <T>(sql: string, ...values: unknown[]) => (await DB.prepare(sql).bind(...values).first<T>()) as T;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "trace-d1-"));
-  const proxy = await getPlatformProxy<{ DB: D1Database }>({ configPath: join(DRIZZLE, "../wrangler.jsonc"), persist: { path: dir } });
-  DB = proxy.env.DB;
-  dispose = proxy.dispose;
-  for (const file of readdirSync(DRIZZLE).filter((f) => f.endsWith(".sql")).sort()) {
-    for (const sql of readFileSync(join(DRIZZLE, file), "utf8").split("--> statement-breakpoint")) if (sql.trim()) await DB.prepare(sql).run();
-  }
+  ({ DB, dispose } = await startD1());
 }, 60_000);
 
 afterAll(async () => {
   await dispose?.();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 const now = Date.now();

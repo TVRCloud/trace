@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { type ResetPasswordInput, authFormErrors, resetPasswordSchema } from "@trace/shared";
+import { authFormErrors } from "@trace/shared/auth-errors";
+import { type ResetPasswordInput, resetPasswordSchema } from "@trace/shared/schemas/auth";
 import { Lock } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";

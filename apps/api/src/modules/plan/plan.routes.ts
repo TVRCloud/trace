@@ -1,9 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { planCoreSchema } from "@trace/shared/money-plan-schemas";
+import { BudgetSchema } from "../../lib/budget-schema";
 import { errorResponses } from "../../lib/errors";
 import { createRouter } from "../../lib/router";
 import { type AuthVariables, requireAuth } from "../../lib/session";
-import { BudgetSchema } from "../budgets/budgets.routes";
 import { loadPlan } from "./plan.service";
 
 // The money plan (ADR 0036): the Plan screen's one request. Left to spend, per day, the needs / wants / savings

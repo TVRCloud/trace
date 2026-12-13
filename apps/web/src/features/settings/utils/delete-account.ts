@@ -1,4 +1,4 @@
-import { ErrorCode, isApiErrorBody } from "@trace/shared";
+import { ErrorCode, isApiErrorBody } from "@trace/shared/errors";
 
 /** The word typed to confirm: a deliberate extra step before something that cannot be undone. */
 export const DELETE_CONFIRM_WORD = "DELETE";

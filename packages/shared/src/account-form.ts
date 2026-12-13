@@ -7,10 +7,9 @@ import {
   type CardNetwork,
   type CreateAccountInput,
   type UpdateAccountInput,
-  createAccountSchema,
   parseMatchDigits,
-  updateAccountSchema,
 } from "./accounts";
+import { createAccountSchema, updateAccountSchema } from "./accounts-schemas";
 import type { InstitutionId } from "./institutions";
 
 // The account form works in text (what people type); these turn it into API

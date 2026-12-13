@@ -1,5 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { transactions } from "@trace/db";
+import { monthTotals } from "@trace/shared/budgets";
 import { planSummary } from "@trace/shared/money-plan";
 import { type DailyTotal, type Overview, overviewStart, spendLimits, summarize, todayIn } from "@trace/shared/overview";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
@@ -33,12 +34,12 @@ export async function getOverview(d1: D1Database, userId: string, now = Date.now
       .orderBy(desc(transactions.localDate), desc(transactions.occurredAt), desc(transactions.id))
       .limit(3),
     // The 3-month average only matters when no take-home pay is set.
-    loadPlan(d1, userId, { month: today.slice(0, 7), now, average: settings.monthlyIncome === null ? "always" : "never" }),
+    loadPlan(d1, userId, { month: today.slice(0, 7), now, settings, average: settings.monthlyIncome === null ? "always" : "never" }),
     reviewCounts(d1, userId),
   ]);
   const list = loaded.plan.budgets.budgets;
-  const active = list.filter((b) => b.active);
-  const budgets = { count: list.length, limit: active.reduce((s, b) => s + b.limit, 0), spent: active.reduce((s, b) => s + b.spent, 0) };
+  const { limit, spent } = monthTotals(list);
+  const budgets = { count: list.length, limit, spent };
   const summary = summarize(daily, today, settings.weekStartsOn);
   return {
     ...summary,

@@ -13,6 +13,7 @@ When a guideline and the code disagree, fix one of them in the same commit; neve
 
 ## Rules
 
+- Code is written by Sonnet: every subagent that writes or edits code is started with `model: "sonnet"`. The lead session plans, reviews and commits; research, audits and reviews may use any model.
 - Work on `develop` only. `main` changes only through a PR from `develop` when the owner says "ship". See [docs/conventions.md](docs/conventions.md).
 - Use Conventional Commits: the type decides the release version (see docs/conventions.md#releases-and-tags). Merge ship PRs with a merge commit; don't squash.
 - Use the owner's personal GitHub account for every git and `gh` action, never the work account. Repo-local git config already sets this; never change global git or `gh` state.

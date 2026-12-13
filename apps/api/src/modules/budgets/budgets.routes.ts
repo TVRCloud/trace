@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
-import { createBudgetSchema, updateBudgetSchema } from "@trace/shared/budgets";
+import { createBudgetSchema, updateBudgetSchema } from "@trace/shared/budgets-schemas";
+import { BudgetSchema } from "../../lib/budget-schema";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
@@ -10,22 +11,6 @@ import { type AuthVariables, requireAuth } from "../../lib/session";
 import { type BudgetError, createBudget, deleteBudget, listBudgets, updateBudget } from "./budgets.service";
 
 // Budgets (issue #22): a monthly limit per spending category.
-
-export const BudgetSchema = z
-  .object({
-    id: z.string(),
-    categoryId: z.string(),
-    month: z.string(),
-    amount: z.number(),
-    alertPercent: z.number(),
-    rollover: z.boolean(),
-    active: z.boolean(),
-    carried: z.number().openapi({ description: "Left over from last month (rollover)" }),
-    limit: z.number().openapi({ description: "amount + carried" }),
-    spent: z.number(),
-    updatedAt: z.number().optional().openapi({ description: "Last change (Unix ms); send back as X-Base-Updated-At" }),
-  })
-  .openapi("Budget");
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 

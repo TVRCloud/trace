@@ -1,9 +1,10 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { meter, raceBeforeWrite, startD1 } from "../../lib/d1-test-harness";
+import { meter, raceBeforeWrite, startD1 } from "../../test/d1-harness";
 import { updateAccount } from "../accounts/accounts.service";
 import { CRON_FAILS_TO_BLOCK, CRON_QUERY_BUDGET, postDueSeries } from "./recurring.cron";
-import { postNext, skipNext, updateRecurring } from "./recurring.service";
+import { postNext, skipNext } from "./recurring.posting";
+import { updateRecurring } from "./recurring.service";
 
 // The recurring cron (ADR 0029) against a real local D1: due is judged in each
 // owner's time zone inside the query, not-yet-due series are neither read nor

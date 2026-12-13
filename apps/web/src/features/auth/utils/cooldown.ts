@@ -1,4 +1,4 @@
-import { RESEND_COOLDOWN_SECONDS } from "@trace/shared";
+import { RESEND_COOLDOWN_SECONDS } from "@trace/shared/auth-rules";
 
 // The wait between two account emails (verify, reset) on the web: the server
 // sends nothing for a second ask within RESEND_COOLDOWN_SECONDS (or while its

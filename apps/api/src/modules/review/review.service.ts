@@ -1,6 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { accountMatchDigits, accounts, captures, categoryRules, transactions } from "@trace/db";
-import { type ReviewInbox, type resolveCaptureSchema, merchantKey } from "@trace/shared/captures";
+import { type ReviewInbox, merchantKey } from "@trace/shared/captures";
+import type { resolveCaptureSchema } from "@trace/shared/captures-schemas";
 import type { Transaction } from "@trace/shared/transactions";
 import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { z } from "zod";

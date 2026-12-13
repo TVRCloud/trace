@@ -1,41 +1,28 @@
-/// <reference types="node" />
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { D1Database } from "@cloudflare/workers-types";
-import { getPlatformProxy } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Bindings } from "../env";
 import { createAuth } from "./auth";
 import { secureAuthResponse } from "./session";
+import { startD1 } from "../test/d1-harness";
 
 // POST /api/auth/delete-user through the real Better Auth instance on a real
 // local D1 (issue #43): password required, the only admin refused, and a
 // delete that removes the person. No server is started.
 
-const DRIZZLE = join(import.meta.dirname, "../../drizzle");
 const ORIGIN = "http://localhost:5173";
 const PASSWORD = "correct-horse-battery";
 
-let dir: string;
 let dispose: () => Promise<void>;
 let DB: D1Database;
 let env: Bindings;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "trace-d1-"));
-  const proxy = await getPlatformProxy<{ DB: D1Database }>({ configPath: join(DRIZZLE, "../wrangler.jsonc"), persist: { path: dir } });
-  DB = proxy.env.DB;
-  dispose = proxy.dispose;
-  for (const file of readdirSync(DRIZZLE).filter((f) => f.endsWith(".sql")).sort()) {
-    for (const sql of readFileSync(join(DRIZZLE, file), "utf8").split("--> statement-breakpoint")) if (sql.trim()) await DB.prepare(sql).run();
-  }
+  ({ DB, dispose } = await startD1());
   env = { DB, BETTER_AUTH_SECRET: "test-secret-at-least-32-characters-long", BETTER_AUTH_URL: ORIGIN } as unknown as Bindings;
 }, 60_000);
 
 afterAll(async () => {
   await dispose?.();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 // A new address per call: sign-up and delete-user are rate limited per address.

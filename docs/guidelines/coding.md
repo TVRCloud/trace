@@ -6,7 +6,7 @@ How code is written in Trace, in every app and package. Pair it with [structure.
 
 - **TypeScript in strict mode** everywhere (`noUncheckedIndexedAccess` included). No `any`. Use `unknown` and narrow it.
 - **Types come from the source of truth:**
-  - Request shapes: `z.infer` of the zod schema.
+  - Request shapes: `z.infer` of the zod schema. In `packages/shared` the schema sits in `<name>-schemas.ts`; the pure `<name>.ts` re-exports the inferred types with `export type { ... } from "./<name>-schemas"` (erased at build, so no zod is pulled in).
   - Response shapes: the Hono typed client (`AppType`).
   - Rows: the Drizzle schema.
   - Never hand-write a duplicate type.
@@ -35,7 +35,7 @@ Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SE
   - A hook is a function that uses other hooks (state, effects, queries).
   - Keep business rules out of hooks: a hook calls a pure function.
 - **Components render:** keep logic in hooks and utils, and props small and explicit.
-  - Split a component once it does two jobs, or past ~150 lines; lint warns at 250 per file.
+  - Split a component once it does two jobs, or past ~150 lines; lint warns at 250 per file (blank lines and comments count). Split a file by moving a whole concern out (reads, posting, net worth); never disable the rule.
 - **Routes compose** features and hold only route concerns (guards, loaders, params).
 - **Prefer:**
   - early returns over nesting;
@@ -70,6 +70,9 @@ Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SE
 ## 5. API code (apps/api)
 
 - Routes are thin: validate with zod (`createRoute`), call a service, return.
+- **Modules** reach each other only through the allow-list in `eslint.config.js` (structure.md). Compose settings and budgets by passing what you already read: `loadPlan` takes `settings`, so a screen reads settings once per request. Budget rules (`budgetLevel`, `monthTotals`, `isNearLimit`) come from `@trace/shared/budgets`; never redo them in a service.
+- **Read batches** return rows by name (`readPlan` gives `{ rows, income, budgets, ... }`), never by array position.
+- **D1 tests** use `startD1` from `src/test/d1-harness.ts`; never call `getPlatformProxy` in a test.
 - **Responses** follow [ADR 0016](../adr/0016-api-response-format.md):
   - Errors come only through `apiError()`.
   - Error statuses are declared with `...errorResponses(…)`.

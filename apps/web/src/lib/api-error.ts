@@ -1,4 +1,4 @@
-import { ErrorCode, codeForStatus, isApiErrorBody } from "@trace/shared";
+import { ErrorCode, codeForStatus, isApiErrorBody } from "@trace/shared/errors";
 
 // One error type for every call to the API (ADR 0016), and the plain copy the
 // UI shows for it (states.md section 3). Features never write their own.

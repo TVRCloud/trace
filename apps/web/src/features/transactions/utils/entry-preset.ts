@@ -3,8 +3,11 @@ import { amountInputValue } from "@trace/shared/money";
 import { type TransactionFormValues, emptyTransactionForm } from "@trace/shared/transaction-form";
 import type { TransactionType } from "@trace/shared/transactions";
 
-/** What a screen opened New entry for (the shell's NewEntryIntent): a type, the accounts on either side, an amount in paise. */
-export type EntryPreset = { type?: TransactionType; accountId?: string; toAccountId?: string; amount?: number };
+/**
+ * What a screen opened New entry for (the shell's NewEntryIntent): a type, the accounts on either side, an amount in
+ * paise, and for "Add again" what it was for and its category.
+ */
+export type EntryPreset = { type?: TransactionType; accountId?: string; toAccountId?: string; amount?: number; categoryId?: string; payee?: string };
 
 type Live = Pick<Account, "id" | "type">;
 
@@ -21,8 +24,15 @@ export function defaultFromAccount(live: readonly Live[], lastId: string | null,
 }
 
 /** A blank entry with the preset applied. The from-account stays "" unless preset, so the default fills it once accounts load. */
-export function presetEntry(preset: EntryPreset, fallback: string): TransactionFormValues {
-  const blank = emptyTransactionForm(preset.accountId ?? (preset.toAccountId ? "" : fallback));
+export function presetEntry(preset: EntryPreset, fallback: string, today?: string): TransactionFormValues {
+  const blank = emptyTransactionForm(preset.accountId ?? (preset.toAccountId ? "" : fallback), today);
   const amount = preset.amount !== undefined && preset.amount > 0 ? amountInputValue(preset.amount) : blank.amount;
-  return { ...blank, type: preset.type ?? blank.type, toAccountId: preset.toAccountId ?? "", amount };
+  return {
+    ...blank,
+    type: preset.type ?? blank.type,
+    toAccountId: preset.toAccountId ?? "",
+    amount,
+    categoryId: preset.categoryId ?? "",
+    payee: preset.payee ?? "",
+  };
 }

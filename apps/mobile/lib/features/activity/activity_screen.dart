@@ -32,6 +32,7 @@ import 'add_transaction_sheet.dart';
 import 'filter_sheet.dart';
 import 'ledger_detail_sheet.dart';
 import 'ledger_row.dart';
+import '../../core/dates.dart';
 
 /// The Transactions tab: a nudge when payments wait in Review, search (with the Munshi mic), All / Spending / Income /
 /// Transfers, quiet account and category pills with a round date button, rows grouped by day with each day's net.
@@ -371,7 +372,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   if (filter.dateFrom case final from? when filter.dateTo != null)
                     InputChip(
                       avatar: const Icon(Icons.calendar_month_rounded, size: 18),
-                      label: Text(presetOf(from, filter.dateTo)?.label ?? describeRange(from, filter.dateTo!)),
+                      label: Text(presetOf(from, filter.dateTo, ref.watch(zonedNowProvider))?.label ?? describeRange(from, filter.dateTo!)),
                       onDeleted: () => _setFilter((f) => f.copyWith(dateFrom: () => null, dateTo: () => null)),
                       deleteButtonTooltipMessage: 'Remove date filter',
                     ),
@@ -555,7 +556,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           child: StaleNotice(error: feed.error, onRetry: () => ref.read(activityFeedProvider.notifier).refresh()),
         ),
       // A malformed date never breaks the list: the row falls back to the day it happened on the phone.
-      for (final (n, d) in groupByDay(feed.items, (x) => DateTime.tryParse(x.localDate) ?? x.date).indexed)
+      for (final (n, d) in groupByDay(feed.items, (x) => DateTime.tryParse(x.localDate) ?? x.date, now: ref.watch(zonedNowProvider)).indexed)
         Entrance(
           key: ValueKey('day-${d.label}'),
           index: n,

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { APP_CONTROL_KEYS, APP_CONTROLS, type AppControlKey } from "@trace/shared";
+import { APP_CONTROL_KEYS, APP_CONTROLS, type AppControlKey } from "@trace/shared/app-config";
 import { useState } from "react";
 import { CardError } from "@/components/feedback/card-error";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";

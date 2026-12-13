@@ -1,7 +1,8 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
 import { ACCOUNT_COLORS } from "@trace/shared/accounts";
-import { BUCKET_INCOME_MESSAGE, CATEGORY_ICONS, CATEGORY_KINDS, createCategorySchema, updateCategorySchema } from "@trace/shared/categories";
+import { BUCKET_INCOME_MESSAGE, CATEGORY_ICONS, CATEGORY_KINDS } from "@trace/shared/categories";
+import { createCategorySchema, updateCategorySchema } from "@trace/shared/categories-schemas";
 import { BUCKETS, setBucketsSchema } from "@trace/shared/money-plan-schemas";
 import { errorBody, errorResponses } from "../../lib/errors";
 import { rejectCrossOrigin } from "../../lib/origin";

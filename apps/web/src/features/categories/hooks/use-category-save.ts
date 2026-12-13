@@ -1,4 +1,5 @@
-import { type Category, type CategoryKind, createCategorySchema, updateCategorySchema } from "@trace/shared/categories";
+import { type Category, type CategoryKind } from "@trace/shared/categories";
+import { createCategorySchema, updateCategorySchema } from "@trace/shared/categories-schemas";
 import { newId } from "@trace/shared/id";
 import { useRef, useState } from "react";
 import { toast } from "sonner";

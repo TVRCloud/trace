@@ -1,7 +1,6 @@
-import { z } from "zod";
-import { AMOUNT_MAX } from "./accounts";
 import type { Paise } from "./money";
-import { todayIn } from "./overview";
+export { currentMonthIn } from "./dates";
+export type { CreateBudgetInput, UpdateBudgetInput } from "./budgets-schemas";
 
 // Budgets (issue #22): a monthly limit per spending category, a warning
 // level, rollover of what's left, and a pause switch (old Active toggle).
@@ -9,26 +8,6 @@ import { todayIn } from "./overview";
 export const ALERT_MIN = 50;
 export const ALERT_MAX = 100;
 
-const month = z.string().regex(/^\d{4}-\d{2}$/, "Pick a month.");
-const amount = z.number({ message: "Enter an amount greater than 0, like 5000." }).int().positive("Enter an amount greater than 0, like 5000.").max(AMOUNT_MAX);
-const alertPercent = z.number().int().min(ALERT_MIN).max(ALERT_MAX);
-
-export const createBudgetSchema = z.object({
-  id: z.uuid(),
-  categoryId: z.uuid("Pick or type a category."),
-  month,
-  amount,
-  alertPercent: alertPercent.default(80),
-  rollover: z.boolean().default(false),
-  active: z.boolean().default(true),
-});
-export type CreateBudgetInput = z.input<typeof createBudgetSchema>;
-
-export const updateBudgetSchema = z
-  .object({ amount, alertPercent, rollover: z.boolean(), active: z.boolean() })
-  .partial()
-  .refine((v) => Object.keys(v).length > 0, "Send at least one change.");
-export type UpdateBudgetInput = z.infer<typeof updateBudgetSchema>;
 
 export type BudgetLevel = "ok" | "near" | "over" | "paused";
 
@@ -53,11 +32,6 @@ export type BudgetMonth = { month: string; budgets: Budget[] };
 
 const HOUR_MS = 60 * 60 * 1000;
 
-/** The month it is now in a time zone, as YYYY-MM. */
-export function currentMonthIn(timeZone: string, nowMs: number): string {
-  return todayIn(timeZone, new Date(nowMs)).slice(0, 7);
-}
-
 /**
  * Whether `month` is the current month somewhere on Earth (UTC-12 to UTC+14): a cheap check before reading the
  * person's time zone. Budgets carry only into the person's current month (ADR 0035).
@@ -77,6 +51,12 @@ export function budgetLevel(b: Pick<Budget, "spent" | "limit" | "alertPercent" |
   if (!b.active) return "paused";
   if (b.spent > b.limit) return "over";
   return b.limit > 0 && (b.spent / b.limit) * 100 >= b.alertPercent ? "near" : "ok";
+}
+
+/** A budget at or past its own warning level (`alertPercent`) or over its limit: what the weekly review lists. */
+export function isNearLimit(b: Pick<Budget, "spent" | "limit" | "alertPercent" | "active">): boolean {
+  const level = budgetLevel(b);
+  return level === "near" || level === "over";
 }
 
 /** Active budgets first, then by share used, highest first (old budgets list). */

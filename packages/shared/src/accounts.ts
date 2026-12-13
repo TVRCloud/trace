@@ -1,6 +1,7 @@
-import { z } from "zod";
-import { INSTITUTION_IDS, type InstitutionId, sameInstitution } from "./institutions";
+import { type InstitutionId, sameInstitution } from "./institutions";
 import type { Paise } from "./money";
+
+export type { CardDetails, CreateAccountInput, UpdateAccountInput } from "./accounts-schemas";
 
 // Account rules shared by the API, web and mobile, so every side agrees on
 // types, limits and messages. Balances are derived (ADR 0005): opening balance
@@ -58,29 +59,6 @@ export const AMOUNT_MAX: Paise = 1_000_000_000_000;
 /** The 400 when a card shares a limit with a card from another bank (ADR 0028 amendment), on `card.shareLimitWith`. */
 export const SHARE_LIMIT_BANK_MESSAGE = "Cards share a limit only with a card from the same bank.";
 
-const lastFour = z.string().regex(/^\d{4}$/, "Use exactly 4 digits for the last digits, like 1234.");
-const day = (what: string) =>
-  z.number().int().min(1, `The ${what} day is a day of the month, 1 to 31.`).max(31, `The ${what} day is a day of the month, 1 to 31.`);
-
-/**
- * A card as sent to the API (ADR 0028). The limit belongs to the card's credit line:
- * `shareLimitWith` (another of the person's credit cards) puts this card on that
- * card's line and the limit sent here is ignored; null gives the card a line of
- * its own with `creditLimit`. `billTogether` makes the card use its line's bill and
- * due day (one statement for every card on the line that says so); otherwise the
- * card keeps its own.
- */
-export const cardDetailsSchema = z.object({
-  network: z.enum(CARD_NETWORKS).nullable(),
-  nameOnCard: z.string().trim().max(CARD_NAME_MAX, `Keep it under ${CARD_NAME_MAX} characters.`).nullable(),
-  lastFour: lastFour.nullable(),
-  creditLimit: z.number().int().positive("Enter the credit limit as an amount, like 150000.").max(AMOUNT_MAX).nullable(),
-  billDay: day("billing").nullable(),
-  dueDay: day("due").nullable(),
-  shareLimitWith: z.uuid("Pick one of your credit cards.").nullable().default(null),
-  billTogether: z.boolean().default(false),
-});
-export type CardDetails = z.infer<typeof cardDetailsSchema>;
 
 /** A card as the API returns it: the limit and days are the effective ones (the line's when it shares). */
 export type AccountCard = {
@@ -95,47 +73,6 @@ export type AccountCard = {
   creditLineId: string;
   billTogether: boolean;
 };
-
-const name = z.string().trim().min(1, "Give the account a name.").max(ACCOUNT_NAME_MAX, `Keep it under ${ACCOUNT_NAME_MAX} characters.`);
-const openingBalance = z.number().int().min(-AMOUNT_MAX).max(AMOUNT_MAX);
-const matchDigits = z.array(lastFour).max(MATCH_DIGITS_MAX, `Add at most ${MATCH_DIGITS_MAX}.`);
-/** The bank or provider behind the account (an INSTITUTION_IDS id), null when not known. */
-const institution = z.enum(INSTITUTION_IDS, "Pick a bank from the list.").nullable();
-
-/** POST /api/accounts. The app makes the id (UUIDv7), so a retried create can't duplicate. */
-export const createAccountSchema = z.object({
-  id: z.uuid(),
-  name,
-  type: z.enum(ACCOUNT_TYPES),
-  openingBalance: openingBalance.default(0),
-  color: z.enum(ACCOUNT_COLORS).nullable().default(null),
-  institution: institution.default(null),
-  card: cardDetailsSchema.nullable().default(null),
-  matchDigits: matchDigits.default([]),
-  /** Whether money moved in counts as saved in the plan (ADR 0036). Left out: on for investment accounts only. */
-  countsAsSavings: z.boolean().optional(),
-});
-export type CreateAccountInput = z.input<typeof createAccountSchema>;
-
-/** PATCH /api/accounts/:id. Only the fields sent change; the type is fixed once created. */
-export const updateAccountSchema = z
-  .object({
-    name,
-    openingBalance,
-    color: z.enum(ACCOUNT_COLORS).nullable(),
-    institution,
-    card: cardDetailsSchema.nullable(),
-    matchDigits,
-    archived: z.boolean(),
-    countsAsSavings: z.boolean(),
-  })
-  .partial()
-  .refine((v) => Object.keys(v).length > 0, "Send at least one change.");
-export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
-
-export const reorderAccountsSchema = z.object({
-  ids: z.array(z.uuid()).min(1).max(ACCOUNTS_MAX),
-});
 
 /** An account as the API returns it. */
 export type Account = {
@@ -189,37 +126,6 @@ export function accountSubtitle(account: Pick<Account, "type" | "card" | "matchD
   return digits ? `${label} ending ${digits}` : label;
 }
 
-export type NetWorthPart = "cash" | "savings" | "investments" | "other" | "owed";
-export const NET_WORTH_PART_LABELS: Record<NetWorthPart, string> = {
-  cash: "Cash and bank",
-  savings: "Savings",
-  investments: "Investments",
-  other: "Other assets",
-  owed: "Owed",
-};
-
-export type NetWorth = { total: Paise; own: Paise; owed: Paise; parts: Record<NetWorthPart, Paise> };
-
-/** Net worth from live (not archived) accounts, split for the hero's bar. Owed is positive. */
-export function netWorthOf(accounts: readonly Pick<Account, "type" | "balance" | "archivedAt">[]): NetWorth {
-  const parts: Record<NetWorthPart, Paise> = { cash: 0, savings: 0, investments: 0, other: 0, owed: 0 };
-  for (const a of accounts) {
-    if (a.archivedAt !== null) continue;
-    if (accountOwes(a)) parts.owed += Math.max(0, -a.balance);
-    else if (a.type === "bank" || a.type === "cash" || a.type === "wallet") parts.cash += a.balance;
-    else if (a.type === "savings") parts.savings += a.balance;
-    else if (a.type === "investment") parts.investments += a.balance;
-    else parts.other += a.balance;
-  }
-  // A card in credit (balance above 0) still counts as money you have.
-  const cardCredit = accounts
-    .filter((a) => a.archivedAt === null && a.type === "credit_card" && a.balance > 0)
-    .reduce((sum, a) => sum + a.balance, 0);
-  parts.other += cardCredit;
-  const own = parts.cash + parts.savings + parts.investments + parts.other;
-  return { total: own - parts.owed, own, owed: parts.owed, parts };
-}
-
 export type CardUsage = { used: Paise; available: Paise; ratio: number; level: "low" | "mid" | "high"; over: boolean };
 
 /**
@@ -254,45 +160,8 @@ export function parseMatchDigits(text: string): string[] {
     .filter(Boolean);
 }
 
-/** Net worth ranges for the hero's switch, and how many days each covers (null: all). */
-export const NET_WORTH_RANGES = { "1M": 30, "3M": 91, "1Y": 365, All: null } as const;
-export type NetWorthRange = keyof typeof NET_WORTH_RANGES;
-
-/**
- * Net worth per day, oldest first, ending today. Built backwards from today's
- * total using each day's net change (the API returns only days with changes).
- * `from` and `to` are local dates (YYYY-MM-DD).
- */
-export function netWorthSeries(
-  current: Paise,
-  deltas: readonly { date: string; delta: Paise }[],
-  from: string,
-  to: string,
-): { date: string; value: Paise }[] {
-  const byDate = new Map(deltas.map((d) => [d.date, d.delta]));
-  const out: { date: string; value: Paise }[] = [];
-  let value = current;
-  for (let date = to; date >= from; date = addDays(date, -1)) {
-    out.push({ date, value });
-    value -= byDate.get(date) ?? 0;
-  }
-  return out.reverse();
-}
-
-/** Adds days to a YYYY-MM-DD date, in UTC so it never shifts by a time zone. */
-export function addDays(date: string, days: number): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-/** Today (or `date`) as YYYY-MM-DD in this device's time zone. */
-export function localDate(date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+// Kept so existing imports work; the date helpers live in dates.ts.
+export { addDays, localDate } from "./dates";
 
 /** One credit limit and the cards drawing on it. */
 export type CreditLine = {

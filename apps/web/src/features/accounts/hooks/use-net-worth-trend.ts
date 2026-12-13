@@ -1,5 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { NET_WORTH_RANGES, type NetWorthRange, addDays, localDate, netWorthSeries } from "@trace/shared/accounts";
+import { addDays } from "@trace/shared/accounts";
+import { NET_WORTH_RANGES, type NetWorthRange, netWorthSeries } from "@trace/shared/net-worth";
+import { useToday } from "@/hooks/use-today";
 import { netWorthQuery } from "../api/accounts-api";
 
 /**
@@ -8,7 +10,7 @@ import { netWorthQuery } from "../api/accounts-api";
  * the first transaction, or 30 days back when there are none.
  */
 export function useNetWorthTrend(total: number, range: NetWorthRange) {
-  const today = localDate();
+  const today = useToday();
   const days = NET_WORTH_RANGES[range];
   const from = days === null ? null : addDays(today, -days);
   // The last range stays on screen while the next one loads (no jump back to a skeleton).

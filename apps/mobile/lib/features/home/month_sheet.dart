@@ -8,6 +8,7 @@ import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'spending_card.dart';
+import '../../core/dates.dart';
 
 Future<void> showMonthSheet(
   BuildContext context, {
@@ -48,7 +49,7 @@ class MonthSheet extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SheetHeader(
-          title: DateFormat('MMMM y').format(DateTime.now()),
+          title: DateFormat('MMMM y').format(zonedNowOf(context)),
           trailing: SheetAction('Done', strong: true, onPressed: () => Navigator.of(context).pop()),
         ),
         Flexible(

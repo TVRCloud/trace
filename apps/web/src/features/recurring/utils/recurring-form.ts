@@ -1,13 +1,6 @@
-import { localDate } from "@trace/shared/accounts";
 import { amountInputValue, parseAmount } from "@trace/shared/money";
-import {
-  type CreateRecurringInput,
-  type RecurringSeries,
-  type RecurringUnit,
-  type UpdateRecurringInput,
-  createRecurringSchema,
-  updateRecurringSchema,
-} from "@trace/shared/recurring";
+import { type CreateRecurringInput, type RecurringSeries, type RecurringUnit, type UpdateRecurringInput } from "@trace/shared/recurring";
+import { createRecurringSchema, updateRecurringSchema } from "@trace/shared/recurring-schemas";
 import type { TransactionType } from "@trace/shared/transactions";
 
 export type RecurringFormValues = {
@@ -30,7 +23,7 @@ export type RecurringFormValues = {
 
 export type RecurringFormErrors = Partial<Record<keyof RecurringFormValues | "form", string>>;
 
-export function emptyRecurringForm(accountId = "", today = localDate()): RecurringFormValues {
+export function emptyRecurringForm(accountId = "", today = ""): RecurringFormValues {
   return { type: "expense", amount: "", accountId, toAccountId: "", categoryId: "", payee: "", note: "", every: "1", unit: "month", startDate: today, endDate: "", autoPost: false };
 }
 

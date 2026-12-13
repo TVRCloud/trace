@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { type Account, accountOwes, netWorthOf } from "@trace/shared/accounts";
+import { type Account, accountOwes } from "@trace/shared/accounts";
+import { netWorthOf } from "@trace/shared/net-worth";
 import { HandCoins, Plus, Wallet } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
