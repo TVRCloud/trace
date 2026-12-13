@@ -14,6 +14,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { NotificationsBell } from "./notifications-bell";
 import { NAV_ITEMS } from "./nav-items";
 import { UserMenuTrigger } from "./user-menu-trigger";
 
@@ -50,10 +51,13 @@ export function AppSidebar() {
   return (
     <Sidebar variant="floating" collapsible="icon">
       <SidebarHeader className="gap-3 p-3">
-        <Link to="/overview" aria-label="Trace home" className="flex h-10 items-center rounded-md px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
-          <BrandLockup className="group-data-[collapsible=icon]:hidden" />
-          <BrandMark className="hidden size-8 group-data-[collapsible=icon]:block" />
-        </Link>
+        <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col">
+          <Link to="/overview" aria-label="Trace home" className="flex h-10 min-w-0 flex-1 items-center rounded-md px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
+            <BrandLockup className="group-data-[collapsible=icon]:hidden" />
+            <BrandMark className="hidden size-8 group-data-[collapsible=icon]:block" />
+          </Link>
+          <NotificationsBell className="size-10 group-data-[collapsible=icon]:size-8" />
+        </div>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton

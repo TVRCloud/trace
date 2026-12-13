@@ -23,9 +23,9 @@ const ROW = "flex items-center gap-3 rounded-xl bg-card p-5 outline-none ring-1 
 /**
  * Settings in six blocks (ADR 0037): You (with `notice`, the verify-your-email card the route adds); Money and plan
  * (Plan setup lives on Plan, linked here; currency and region); Categories; Bank messages (what the Android app does,
- * nothing to set on the web); Appearance; About and account (legal, Admin for admins, sign out, delete account).
+ * nothing to set on the web); Notifications (`notifications`, the switches, composed in by the route since features never import each other); Appearance; About and account (legal, Admin for admins, sign out, delete account).
  */
-export function SettingsPage({ notice }: { notice?: ReactNode }) {
+export function SettingsPage({ notice, notifications }: { notice?: ReactNode; notifications?: ReactNode }) {
   const { user, signOut, signingOut } = useShell();
   const { choice, setTheme } = useTheme();
   return (
@@ -51,6 +51,7 @@ export function SettingsPage({ notice }: { notice?: ReactNode }) {
           </Link>
           <PreferencesSection />
         </div>
+        {notifications}
         <Link to="/categories" className={ROW}>
           <Tags className="size-5 text-link" aria-hidden="true" />
           <span className="min-w-0 flex-1">

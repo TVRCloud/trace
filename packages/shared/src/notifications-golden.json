@@ -1,0 +1,19 @@
+{
+  "about": "Expected output of notificationDetail (notifications.ts), shared with the Android app (lib/core/api/notifications_api.dart). Each case is { kind, data, expected }; money is formatted as the text P<paise> (so P1250 is 1250 paise) to keep the test independent of the currency format. expected null means no detail line.",
+  "cases": [
+    { "kind": "bill_due", "data": { "amount": 129900 }, "expected": "P129900 due" },
+    { "kind": "bill_due", "data": { "amount": 0 }, "expected": "P0 due" },
+    { "kind": "bill_due", "data": {}, "expected": null },
+    { "kind": "bill_due", "data": null, "expected": null },
+    { "kind": "bill_due", "data": { "amount": "1299" }, "expected": null },
+    { "kind": "budget_near", "data": { "spent": 40000, "limit": 50000 }, "expected": "P10000 left of P50000" },
+    { "kind": "budget_near", "data": { "spent": 60000, "limit": 50000 }, "expected": "P0 left of P50000" },
+    { "kind": "budget_near", "data": { "spent": 40000 }, "expected": null },
+    { "kind": "budget_over", "data": { "spent": 62000, "limit": 50000 }, "expected": "Over by P12000 this month" },
+    { "kind": "budget_over", "data": { "spent": 30000, "limit": 50000 }, "expected": "Over by P0 this month" },
+    { "kind": "budget_over", "data": { "limit": 50000 }, "expected": null },
+    { "kind": "weekly_recap", "data": { "spent": 456700 }, "expected": "You spent P456700" },
+    { "kind": "weekly_recap", "data": { "previousSpent": 1 }, "expected": null },
+    { "kind": "review_digest", "data": { "count": 3 }, "expected": null }
+  ]
+}

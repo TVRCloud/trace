@@ -27,6 +27,7 @@ export function AppShell({
   signOut,
   signingOut,
   reviewCount = 0,
+  hasUnread = false,
   newEntry,
   children,
 }: {
@@ -34,6 +35,7 @@ export function AppShell({
   signOut: () => void;
   signingOut: boolean;
   reviewCount?: number;
+  hasUnread?: boolean;
   /** The New entry form; `close` shuts the dialog after saving, `intent` presets it (null: a blank entry). */
   newEntry: (close: () => void, intent: NewEntryIntent | null) => ReactNode;
   children: ReactNode;
@@ -48,12 +50,12 @@ export function AppShell({
   // What this opening of New entry is for; each opening gets a fresh form (the key), so a preset always shows.
   const [entry, setEntry] = useState<{ intent: NewEntryIntent | null; n: number }>({ intent: null, n: 0 });
   const value = useMemo<ShellContextValue>(
-    () => ({ user, signOut, signingOut, reviewCount, openNewEntry: (intent?: NewEntryIntent) => {
+    () => ({ user, signOut, signingOut, reviewCount, hasUnread, openNewEntry: (intent?: NewEntryIntent) => {
       setEntry((e) => ({ intent: intent ?? null, n: e.n + 1 }));
       setEntryLoaded(true);
       setEntryOpen(true);
     } }),
-    [user, signOut, signingOut, reviewCount],
+    [user, signOut, signingOut, reviewCount, hasUnread],
   );
 
   return (

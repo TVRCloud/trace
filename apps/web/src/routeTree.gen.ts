@@ -20,6 +20,7 @@ import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppBudgetsRouteImport } from './routes/_app/budgets'
 import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
 import { Route as AppCreditCardsRouteImport } from './routes/_app/credit-cards'
+import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppRecurringRouteImport } from './routes/_app/recurring'
@@ -94,6 +95,11 @@ const AppCategoriesRoute = AppCategoriesRouteImport.update({
 const AppCreditCardsRoute = AppCreditCardsRouteImport.update({
   id: '/credit-cards',
   path: '/credit-cards',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNotificationsRoute = AppNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOverviewRoute = AppOverviewRouteImport.update({
@@ -217,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/budgets': typeof AppBudgetsRoute
   '/categories': typeof AppCategoriesRoute
   '/credit-cards': typeof AppCreditCardsRoute
+  '/notifications': typeof AppNotificationsRoute
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
   '/recurring': typeof AppRecurringRoute
@@ -249,6 +256,7 @@ export interface FileRoutesByTo {
   '/budgets': typeof AppBudgetsRoute
   '/categories': typeof AppCategoriesRoute
   '/credit-cards': typeof AppCreditCardsRoute
+  '/notifications': typeof AppNotificationsRoute
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
   '/recurring': typeof AppRecurringRoute
@@ -285,6 +293,7 @@ export interface FileRoutesById {
   '/_app/budgets': typeof AppBudgetsRoute
   '/_app/categories': typeof AppCategoriesRoute
   '/_app/credit-cards': typeof AppCreditCardsRoute
+  '/_app/notifications': typeof AppNotificationsRoute
   '/_app/overview': typeof AppOverviewRoute
   '/_app/plan': typeof AppPlanRoute
   '/_app/recurring': typeof AppRecurringRoute
@@ -320,6 +329,7 @@ export interface FileRouteTypes {
     | '/budgets'
     | '/categories'
     | '/credit-cards'
+    | '/notifications'
     | '/overview'
     | '/plan'
     | '/recurring'
@@ -352,6 +362,7 @@ export interface FileRouteTypes {
     | '/budgets'
     | '/categories'
     | '/credit-cards'
+    | '/notifications'
     | '/overview'
     | '/plan'
     | '/recurring'
@@ -387,6 +398,7 @@ export interface FileRouteTypes {
     | '/_app/budgets'
     | '/_app/categories'
     | '/_app/credit-cards'
+    | '/_app/notifications'
     | '/_app/overview'
     | '/_app/plan'
     | '/_app/recurring'
@@ -499,6 +511,13 @@ declare module '@tanstack/react-router' {
       path: '/credit-cards'
       fullPath: '/credit-cards'
       preLoaderRoute: typeof AppCreditCardsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/notifications': {
+      id: '/_app/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AppNotificationsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/overview': {
@@ -683,6 +702,7 @@ interface AppRouteChildren {
   AppBudgetsRoute: typeof AppBudgetsRoute
   AppCategoriesRoute: typeof AppCategoriesRoute
   AppCreditCardsRoute: typeof AppCreditCardsRoute
+  AppNotificationsRoute: typeof AppNotificationsRoute
   AppOverviewRoute: typeof AppOverviewRoute
   AppPlanRoute: typeof AppPlanRoute
   AppRecurringRoute: typeof AppRecurringRoute
@@ -703,6 +723,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBudgetsRoute: AppBudgetsRoute,
   AppCategoriesRoute: AppCategoriesRoute,
   AppCreditCardsRoute: AppCreditCardsRoute,
+  AppNotificationsRoute: AppNotificationsRoute,
   AppOverviewRoute: AppOverviewRoute,
   AppPlanRoute: AppPlanRoute,
   AppRecurringRoute: AppRecurringRoute,

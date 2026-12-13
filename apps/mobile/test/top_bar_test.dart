@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trace_money/core/notifications.dart';
 import 'package:trace_money/shared/large_title_scaffold.dart';
+import 'package:trace_money/shared/notification_bell.dart';
 import 'package:trace_money/shared/premium.dart';
 import 'package:trace_money/shared/profile_button.dart';
 import 'package:trace_money/shared/top_bar.dart';
@@ -63,7 +65,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a tab root holds the avatar in a capsule, no bell, Settings tooltip', (t) async {
+  testWidgets('a tab root holds the bell and the avatar in one capsule, 48 high', (t) async {
     await t.pumpWidget(
       harness(
         screen: const LargeTitleScaffold(title: 'Plan', showProfile: true, children: [SizedBox(height: 40)]),
@@ -74,8 +76,59 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(TopBarCapsule), findsOneWidget);
     expect(find.byTooltip('Settings'), findsOneWidget);
-    expect(find.byTooltip('Notifications'), findsNothing);
+    expect(find.byTooltip('Notifications'), findsOneWidget);
+    expect(find.descendant(of: find.byType(TopBarCapsule), matching: find.byType(NotificationBell)), findsOneWidget);
     expect(t.widget<ProfileAvatar>(find.byType(ProfileAvatar)).quiet, isTrue);
     expect(t.getSize(find.byType(TopBarCapsule)).height, 48);
   });
+
+  Widget tabRoot({bool unread = false, double scale = 1}) => harness(
+    screen: const LargeTitleScaffold(title: 'Plan', showProfile: true, children: [SizedBox(height: 40)]),
+    brightness: Brightness.light,
+    textScale: scale,
+    native: FakeNative(),
+    extra: [hasUnreadProvider.overrideWith(() => unread ? _Unread() : HasUnread())],
+  );
+
+  testWidgets('the bell is a 48 target with no dot and a plain TalkBack label while nothing is unread', (t) async {
+    final handle = t.ensureSemantics();
+    await t.pumpWidget(tabRoot());
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('unreadDot')), findsNothing);
+    expect(find.bySemanticsLabel('Notifications'), findsOneWidget);
+    expect(t.getSize(find.byType(NotificationBell)).height, greaterThanOrEqualTo(48));
+    expect(t.getSize(find.byType(NotificationBell)).width, greaterThanOrEqualTo(48));
+    handle.dispose();
+  });
+
+  testWidgets('unread: an ember dot and "Notifications, unread" for TalkBack', (t) async {
+    final handle = t.ensureSemantics();
+    await t.pumpWidget(tabRoot(unread: true));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('unreadDot')), findsOneWidget);
+    expect(find.bySemanticsLabel('Notifications, unread'), findsOneWidget);
+    expect(find.bySemanticsLabel('Notifications'), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('the bell opens the inbox route', (t) async {
+    await t.pumpWidget(tabRoot());
+    await t.pumpAndSettle();
+    await t.tap(find.byType(NotificationBell));
+    await t.pumpAndSettle();
+    // The harness router has no /notifications route: go_router says so instead of crashing the tap.
+    expect(find.byType(NotificationBell), findsNothing);
+  });
+
+  testWidgets('the capsule holds both controls at 200% text without overflow', (t) async {
+    await t.pumpWidget(tabRoot(unread: true, scale: 2));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(t.getSize(find.byType(TopBarCapsule)).height, greaterThanOrEqualTo(48));
+  });
+}
+
+class _Unread extends HasUnread {
+  @override
+  bool build() => true;
 }

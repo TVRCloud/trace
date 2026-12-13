@@ -31,10 +31,12 @@ const _signedIn = <(String from, String lands)>[
   ('/plan/trends', '/plan/trends'),
   ('/accounts/cards', '/accounts/cards'),
   ('/accounts/cards/acc2', '/accounts/cards/acc2'),
+  ('/notifications', '/notifications'),
   ('/settings', '/settings'),
   ('/settings/rationale/sms', '/settings/rationale/sms'),
   ('/settings/rationale/notification', '/settings/rationale/notification'),
   ('/settings/rationale/alerts', '/home'), // the phone alerts page is gone: an old link lands on Home
+  ('/settings/notifications', '/settings/notifications'),
   ('/settings/bank-messages', '/settings/bank-messages'),
   ('/settings/bank-apps', '/settings/bank-apps'),
   ('/settings/senders', '/settings/senders'),

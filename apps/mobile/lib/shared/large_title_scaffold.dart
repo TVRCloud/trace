@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
+import 'notification_bell.dart';
 import 'profile_button.dart';
 import 'top_bar.dart';
 import 'window_class.dart';
@@ -157,8 +158,8 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
                 leading: widget.leading,
                 actions: [
                   ...widget.actions,
-                  // One glass capsule for the trailing group. The bell joins it later (see [TopBarCapsule]).
-                  if (widget.showProfile) const TopBarCapsule(children: [ProfileButton()]),
+                  // One glass capsule for the trailing group: the bell, then the avatar (see [TopBarCapsule]).
+                  if (widget.showProfile) const TopBarCapsule(children: [NotificationBell(), ProfileButton()]),
                 ],
                 top: top,
               ),

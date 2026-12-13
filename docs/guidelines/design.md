@@ -106,8 +106,8 @@ Decided in [ADR 0037](../adr/0037-navigation-four-tabs.md), the same on web and 
 
 | Window | Navigation |
 |---|---|
-| 1024 px and up | A floating sidebar (fluid width) in the Graphite look: brand, New entry, then a flat list of the four tabs (no groups; the Review count is a badge on Transactions), and the user menu at the foot holding Settings, Admin (admins only), theme and sign out. Collapses to icons (⌘B) |
-| Under 1024 px | **The app's layout, not a squeezed dashboard:** the floating glass bottom tab bar with the four tabs and the round New entry button, large page titles, and the account avatar in a trailing glass capsule in the page header (a bell slot is reserved before it, empty until the inbox exists) |
+| 1024 px and up | A floating sidebar (fluid width) in the Graphite look: brand with the notifications bell beside it, New entry, then a flat list of the four tabs (no groups; the Review count is a badge on Transactions), and the user menu at the foot holding Settings, Admin (admins only), theme and sign out. Collapses to icons (⌘B) |
+| Under 1024 px | **The app's layout, not a squeezed dashboard:** the floating glass bottom tab bar with the four tabs and the round New entry button, large page titles, and, in a trailing glass capsule in the page header, the notifications bell then the account avatar |
 | Every page | `PageHeader` (large title, optional subtitle, actions) inside the fluid `page` container. A pushed page passes `back`: a round 44 px chevron at the leading (left) edge, never in the actions; actions stay trailing |
 
 Rules:

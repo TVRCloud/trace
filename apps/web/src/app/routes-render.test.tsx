@@ -43,6 +43,7 @@ const PAGES: [string, string, boolean][] = [
   ["/weekly-review", "Weekly recap · Trace", true],
   ["/recurring", "Bills · Trace", false],
   ["/review", "Review · Trace", true],
+  ["/notifications", "Notifications · Trace", true],
   ["/settings", "Settings · Trace", false],
   ["/admin", "Admin · Trace", false],
   ["/admin/users", "Users · Admin · Trace", false],
@@ -91,9 +92,11 @@ describe("page header", () => {
     expect(html.indexOf(`aria-label="${label}"`)).toBeGreaterThan(-1);
     expect(html.indexOf(`aria-label="${label}"`)).toBeLessThan(html.indexOf("<h1"));
   });
-  it("keeps the account button and no bell", async () => {
+  it("has the account button and the bell, without a dot until something is unread", async () => {
     const html = await render("/overview");
     expect(html).toContain('aria-label="Account"');
-    expect(html).not.toMatch(/aria-label="Notifications/);
+    expect(html).toContain('aria-label="Notifications"');
+    expect(html).not.toContain("Notifications, unread");
+    expect(html).not.toContain('data-testid="unread-dot"');
   });
 });

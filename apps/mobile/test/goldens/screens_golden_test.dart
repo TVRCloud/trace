@@ -20,7 +20,8 @@ import 'package:trace_money/core/api/plan_api.dart';
 import 'package:trace_money/core/api/recurring_api.dart';
 import 'package:trace_money/core/api/weekly_review_api.dart';
 import 'package:trace_money/core/budgets.dart';
-import 'package:trace_money/core/dates.dart' show zonedNowProvider;
+import 'package:trace_money/core/dates.dart' show clockProvider, zonedNowProvider;
+import 'package:trace_money/core/notifications.dart' show notificationsApiProvider;
 import 'package:trace_money/core/home.dart';
 import 'package:trace_money/core/offload.dart';
 import 'package:trace_money/core/plan.dart';
@@ -34,6 +35,7 @@ import 'package:trace_money/features/activity/ledger_detail_sheet.dart';
 import 'package:trace_money/features/budgets/budgets_screen.dart';
 import 'package:trace_money/features/credit_cards/credit_cards_screen.dart';
 import 'package:trace_money/features/home/home_screen.dart';
+import 'package:trace_money/features/notifications/notifications_screen.dart';
 import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/features/recurring/recurring_screen.dart';
 import 'package:trace_money/features/review/review_screen.dart';
@@ -48,6 +50,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../budgets_test.dart' as budgets;
 import '../credit_cards_test.dart' as cards;
 import '../helpers/fake_native.dart';
+import '../helpers/fake_notifications.dart';
 import '../helpers/fixtures.dart';
 import '../helpers/fonts.dart';
 import '../helpers/harness.dart';
@@ -70,6 +73,8 @@ Map<String, dynamic> _overview() {
   final spends = [0, 42000, 18000, 96000, 0, 31000, 12000, 54000, 8000, 0, 22000, 160000, 47000, 9000, 0, 36000, 71000, 15000, 28000, 40000];
   final monthSpent = spends.fold<int>(0, (a, b) => a + b);
   return {
+    // Something unread: the bell on Home shows its dot.
+    'hasUnread': true,
     'today': _ymd(today),
     'week': {
       'from': _ymd(monday),
@@ -185,6 +190,64 @@ List<Override> _data({bool withPlan = false}) {
   ];
 }
 
+/// The inbox scene: two unread rows and three read, one more page behind "Load more".
+List<Override> _inbox() {
+  int ago(Duration d) => _now.subtract(d).millisecondsSinceEpoch;
+  return [
+    clockProvider.overrideWithValue(() => _now),
+    notificationsApiProvider.overrideWithValue(
+      FakeNotificationsApi(
+        unread: true,
+        pages: [
+          [
+            notificationJson(id: 'n1', title: 'Rent is due tomorrow', createdAt: ago(const Duration(minutes: 40))),
+            notificationJson(
+              id: 'n2',
+              kind: 'budget_near',
+              title: 'Food budget at 80%',
+              body: '10 days left in November.',
+              link: '/plan',
+              data: {'spent': 400000, 'limit': 500000},
+              createdAt: ago(const Duration(hours: 3)),
+            ),
+            notificationJson(
+              id: 'n3',
+              kind: 'budget_over',
+              title: 'Shopping budget is used up',
+              body: 'Tap to see where it went.',
+              link: '/plan',
+              data: {'spent': 530000, 'limit': 400000},
+              createdAt: ago(const Duration(days: 1)),
+              readAt: 1,
+            ),
+            notificationJson(
+              id: 'n4',
+              kind: 'review_digest',
+              title: '3 payments to check',
+              body: "Trace wasn't sure about these.",
+              link: '/review',
+              data: null,
+              createdAt: ago(const Duration(days: 2)),
+              readAt: 1,
+            ),
+            notificationJson(
+              id: 'n5',
+              kind: 'weekly_recap',
+              title: 'Your week in Trace',
+              body: 'Spending was 12% lower than the week before.',
+              link: '/weekly-review',
+              data: {'spent': 456700},
+              createdAt: ago(const Duration(days: 5)),
+              readAt: 1,
+            ),
+          ],
+          [notificationJson(id: 'n6', createdAt: ago(const Duration(days: 9)), readAt: 1)],
+        ],
+      ),
+    ),
+  ];
+}
+
 /// Opens [open] over an empty page as soon as it is drawn (a sheet is a route over a screen).
 class _OpensSheet extends StatefulWidget {
   const _OpensSheet(this.open);
@@ -216,6 +279,7 @@ void main() {
     'plan': const PlanScreen(),
     'accounts': const AccountsScreen(asTab: true),
     'review': const ReviewScreen(),
+    'notifications': const NotificationsScreen(),
     'profile': const SettingsScreen(),
     'budgets': const BudgetsScreen(),
     'recurring': const RecurringScreen(),
@@ -259,7 +323,7 @@ void main() {
               'accounts': accountsApiJson()['accounts'],
               'categories': categoriesJson()['categories'],
             }),
-            extra: _data(withPlan: scene == 'plan'),
+            extra: [..._data(withPlan: scene == 'plan'), if (scene == 'notifications') ..._inbox()],
           ),
         );
         for (var i = 0; i < 4; i++) {

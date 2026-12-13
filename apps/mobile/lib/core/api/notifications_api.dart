@@ -1,0 +1,198 @@
+// Notifications (ADR 0038, release 1): the inbox and its settings (`/api/notifications`). Plain Dart. Amounts live in
+// `data` as integer paise; `title` and `body` never hold one.
+import 'api_error.dart';
+import 'review_api.dart';
+
+/// The kinds the server makes, as it names them (`NOTIFICATION_KINDS`). A kind this build does not know is kept as it
+/// is and shown with its title and body only.
+const notificationKinds = ['bill_due', 'budget_near', 'budget_over', 'review_digest', 'weekly_recap'];
+
+Map<String, dynamic> _map(Object? v) {
+  if (v is Map<String, dynamic>) return v;
+  if (v is Map) return v.cast<String, dynamic>();
+  throw const ApiException(code: 'BAD_RESPONSE', message: '');
+}
+
+/// One inbox row.
+class AppNotification {
+  const AppNotification({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.body,
+    required this.link,
+    required this.data,
+    required this.createdAt,
+    required this.readAt,
+  });
+
+  factory AppNotification.fromJson(Object? json) {
+    final m = _map(json);
+    final id = m['id'];
+    final title = m['title'];
+    final createdAt = m['createdAt'];
+    if (id is! String || title is! String || createdAt is! num) {
+      throw const ApiException(code: 'BAD_RESPONSE', message: '');
+    }
+    final data = m['data'];
+    final readAt = m['readAt'];
+    return AppNotification(
+      id: id,
+      kind: m['kind'] is String ? m['kind'] as String : '',
+      title: title,
+      body: m['body'] is String ? m['body'] as String : '',
+      link: m['link'] is String ? m['link'] as String : '',
+      data: data is Map ? data.cast<String, dynamic>() : null,
+      createdAt: createdAt.toInt(),
+      readAt: readAt is num ? readAt.toInt() : null,
+    );
+  }
+
+  final String id;
+  final String kind;
+  final String title;
+  final String body;
+
+  /// An app route the tap opens; see [notificationRoute].
+  final String link;
+  final Map<String, dynamic>? data;
+
+  /// Unix ms.
+  final int createdAt;
+
+  /// Unix ms when read; null while unread.
+  final int? readAt;
+
+  bool get unread => readAt == null;
+
+  AppNotification asRead(int at) => AppNotification(
+    id: id,
+    kind: kind,
+    title: title,
+    body: body,
+    link: link,
+    data: data,
+    createdAt: createdAt,
+    readAt: readAt ?? at,
+  );
+}
+
+/// One page of the inbox, newest first.
+class NotificationPage {
+  const NotificationPage({required this.items, required this.nextCursor});
+
+  factory NotificationPage.fromJson(Object? json) {
+    final m = _map(json);
+    final items = m['items'];
+    if (items is! List) throw const ApiException(code: 'BAD_RESPONSE', message: '');
+    final next = m['nextCursor'];
+    return NotificationPage(
+      items: [for (final i in items) AppNotification.fromJson(i)],
+      nextCursor: next is String && next.isNotEmpty ? next : null,
+    );
+  }
+
+  final List<AppNotification> items;
+  final String? nextCursor;
+}
+
+/// The switches (`GET` and `PATCH /api/notifications/settings`). Quiet hours and "show amounts" belong to push (release
+/// 2); they are kept so a later build can edit them, and never sent by this one.
+class NotificationSettings {
+  const NotificationSettings({required this.enabled, required this.updatedAt});
+
+  factory NotificationSettings.fromJson(Object? json) {
+    final m = _map(json);
+    final e = m['enabled'];
+    final enabled = e is Map ? e : const {};
+    return NotificationSettings(
+      enabled: {for (final k in notificationKinds) k: enabled[k] != false},
+      updatedAt: m['updatedAt'] is num ? (m['updatedAt'] as num).toInt() : 0,
+    );
+  }
+
+  final Map<String, bool> enabled;
+
+  /// Unix ms of the last change, 0 before the first save: sent as `X-Base-Updated-At` on the next edit.
+  final int updatedAt;
+
+  bool on(String kind) => enabled[kind] ?? true;
+}
+
+/// Where a tap on a notification goes: the server sends a web route, the app maps it to its own screen. Unknown goes
+/// to Home.
+String notificationRoute(String link) => switch (link) {
+  '/recurring' => '/plan/recurring',
+  '/plan' => '/plan',
+  '/review' => '/review',
+  '/weekly-review' => '/weekly-review',
+  _ => '/home',
+};
+
+/// The second line with amounts, the same words as the web (`notificationDetail` in
+/// `packages/shared/src/notifications.ts`, pinned by `notifications-golden.json`). Null when the kind has none or the
+/// data is not what the server wrote. [format] turns paise into text (so Hide balance can mask it).
+String? notificationDetail(String kind, Map<String, dynamic>? data, String Function(int paise) format) {
+  int? n(String key) => data?[key] is num ? (data![key] as num).toInt() : null;
+  int atLeast0(int v) => v < 0 ? 0 : v;
+  switch (kind) {
+    case 'bill_due':
+      final amount = n('amount');
+      return amount == null ? null : '${format(amount)} due';
+    case 'budget_near':
+    case 'budget_over':
+      final spent = n('spent');
+      final limit = n('limit');
+      if (spent == null || limit == null) return null;
+      return kind == 'budget_over'
+          ? 'Over by ${format(atLeast0(spent - limit))} this month'
+          : '${format(atLeast0(limit - spent))} left of ${format(limit)}';
+    case 'weekly_recap':
+      final spent = n('spent');
+      return spent == null ? null : 'You spent ${format(spent)}';
+  }
+  return null;
+}
+
+/// `/api/notifications`.
+class NotificationsApi {
+  const NotificationsApi(this._api);
+  final ReviewApi _api;
+
+  Future<NotificationPage> list({String? cursor}) async => NotificationPage.fromJson(
+    await _api.getJson('/api/notifications${cursor == null ? '' : '?cursor=${Uri.encodeQueryComponent(cursor)}'}'),
+  );
+
+  Future<bool> hasUnread() async => _map(await _api.getJson('/api/notifications/unread'))['hasUnread'] == true;
+
+  Future<AppNotification> markRead(String id) async =>
+      AppNotification.fromJson(await _api.write('POST', '/api/notifications/$id/read'));
+
+  Future<void> markAllRead() async {
+    await _api.write('POST', '/api/notifications/read-all');
+  }
+
+  /// A notification already gone counts as deleted.
+  Future<void> delete(String id) async {
+    try {
+      await _api.write('DELETE', '/api/notifications/$id');
+    } on ApiException catch (e) {
+      if (e.code != 'NOT_FOUND') rethrow;
+    }
+  }
+
+  Future<NotificationSettings> settings() async =>
+      NotificationSettings.fromJson(await _api.getJson('/api/notifications/settings'));
+
+  /// Switches kinds on or off. [baseUpdatedAt] is the settings' `updatedAt` when they were read (ADR 0032): a 409
+  /// `CONFLICT` with `current` when they changed on another device since.
+  Future<NotificationSettings> updateSettings(Map<String, bool> enabled, {int? baseUpdatedAt}) async =>
+      NotificationSettings.fromJson(
+        await _api.write(
+          'PATCH',
+          '/api/notifications/settings',
+          body: {'enabled': enabled},
+          headers: ReviewApi.baseHeaders(baseUpdatedAt),
+        ),
+      );
+}
