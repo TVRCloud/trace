@@ -6,4 +6,4 @@ info:
 docs: |-
   # insights
 
-  Read-only summaries worked out from your transactions (issue #42, ADR 0029). Run signed in.
+  Read-only summaries worked out from your transactions: the weekly review (issue #42, ADR 0029) and Trends (ADR 0036 v2). Run signed in.

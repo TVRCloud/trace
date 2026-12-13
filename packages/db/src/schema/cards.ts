@@ -1,6 +1,6 @@
 import { CARD_NETWORKS } from "@trace/shared/accounts";
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { accounts, id, userId } from "./app";
 
 // Credit cards and their credit lines (ADR 0028), and the balance rollup (ADR 0033), apart from app.ts to keep each
@@ -24,6 +24,41 @@ export const accountBalances = sqliteTable(
     n: integer("n").notNull().default(0),
   },
   (t) => [index("account_balances_user_idx").on(t.userId)],
+);
+
+/**
+ * Monthly totals of income and expenses by category and paying account (ADR 0036 v2), a cache for Trends and other
+ * multi-month reads. Calendar months (`substr(local_date, 1, 7)`); a custom month start day is put together at read
+ * time, so changing it rebuilds nothing. Kept by six triggers on `transactions` (migration 0018), like
+ * `account_balances`; `transactions` stays the source of truth. No FK on category or account (never hard-deleted with
+ * live rows); rows with `n = 0` are ignored. Created `WITHOUT ROWID` by the migration (drizzle cannot say so).
+ */
+export const categoryMonthTotals = sqliteTable(
+  "category_month_totals",
+  {
+    userId: userId(),
+    month: text("month").notNull(),
+    categoryId: text("category_id").notNull(),
+    accountId: text("account_id").notNull(),
+    type: text("type", { enum: ["expense", "income"] }).notNull(),
+    amount: integer("amount").notNull().default(0),
+    n: integer("n").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.month, t.categoryId, t.accountId, t.type] })],
+);
+
+/** Monthly transfer totals per account pair (ADR 0036 v2), same triggers and rules as `categoryMonthTotals`. */
+export const transferMonthTotals = sqliteTable(
+  "transfer_month_totals",
+  {
+    userId: userId(),
+    month: text("month").notNull(),
+    accountId: text("account_id").notNull(),
+    toAccountId: text("to_account_id").notNull(),
+    amount: integer("amount").notNull().default(0),
+    n: integer("n").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.month, t.accountId, t.toAccountId] })],
 );
 
 /**

@@ -39,6 +39,7 @@ const PAGES: [string, string, boolean][] = [
   ["/accounts/cards", "Credit cards · Trace", true],
   ["/categories", "Categories · Trace", true],
   ["/plan", "Plan · Trace", true],
+  ["/plan/trends", "Trends · Trace", true],
   ["/weekly-review", "Weekly recap · Trace", true],
   ["/recurring", "Bills · Trace", false],
   ["/review", "Review · Trace", true],

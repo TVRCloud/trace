@@ -33,8 +33,8 @@ export async function startD1(options: { migrate?: boolean } = {}): Promise<{ DB
   };
 }
 
-/** rowsRead: D1's rows_read; statements: every SQL statement; queries: D1 calls (a batch is one, as D1's per-invocation limit counts). */
-export type Meter = { DB: D1Database; rowsRead: number; statements: number; queries: number; reset: () => void };
+/** rowsRead and rowsWritten: D1's rows_read and rows_written (triggers and index entries included); statements: every SQL statement; queries: D1 calls (a batch is one, as D1's per-invocation limit counts). */
+export type Meter = { DB: D1Database; rowsRead: number; rowsWritten: number; statements: number; queries: number; reset: () => void };
 
 const READ = /^\s*(select|with)\b/i;
 
@@ -47,16 +47,19 @@ export function meter(db: D1Database): Meter {
   const m: Meter = {
     DB: undefined as unknown as D1Database,
     rowsRead: 0,
+    rowsWritten: 0,
     statements: 0,
     queries: 0,
     reset() {
       m.rowsRead = 0;
+      m.rowsWritten = 0;
       m.statements = 0;
       m.queries = 0;
     },
   };
   const add = <T>(r: D1Result<T>) => {
     m.rowsRead += r.meta.rows_read ?? 0;
+    m.rowsWritten += r.meta.rows_written ?? 0;
     return r;
   };
   const real = new WeakMap<object, D1PreparedStatement>();

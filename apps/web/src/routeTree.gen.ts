@@ -41,6 +41,7 @@ import { Route as AppAdminUnmatchedRouteImport } from './routes/_app/admin/unmat
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
 import { Route as AppPlanBudgetsRouteImport } from './routes/_app/plan_.budgets'
 import { Route as AppPlanCreditCardsRouteImport } from './routes/_app/plan_.credit-cards'
+import { Route as AppPlanTrendsRouteImport } from './routes/_app/plan_.trends'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -200,6 +201,11 @@ const AppPlanCreditCardsRoute = AppPlanCreditCardsRouteImport.update({
   path: '/plan/credit-cards',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPlanTrendsRoute = AppPlanTrendsRouteImport.update({
+  id: '/plan_/trends',
+  path: '/plan/trends',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -230,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AppAdminUsersRoute
   '/plan/budgets': typeof AppPlanBudgetsRoute
   '/plan/credit-cards': typeof AppPlanCreditCardsRoute
+  '/plan/trends': typeof AppPlanTrendsRoute
   '/accounts/': typeof AppAccountsIndexRoute
   '/admin/': typeof AppAdminIndexRoute
 }
@@ -261,6 +268,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AppAdminUsersRoute
   '/plan/budgets': typeof AppPlanBudgetsRoute
   '/plan/credit-cards': typeof AppPlanCreditCardsRoute
+  '/plan/trends': typeof AppPlanTrendsRoute
   '/accounts': typeof AppAccountsIndexRoute
   '/admin': typeof AppAdminIndexRoute
 }
@@ -296,6 +304,7 @@ export interface FileRoutesById {
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/plan_/budgets': typeof AppPlanBudgetsRoute
   '/_app/plan_/credit-cards': typeof AppPlanCreditCardsRoute
+  '/_app/plan_/trends': typeof AppPlanTrendsRoute
   '/_app/accounts/': typeof AppAccountsIndexRoute
   '/_app/admin/': typeof AppAdminIndexRoute
 }
@@ -330,6 +339,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/plan/budgets'
     | '/plan/credit-cards'
+    | '/plan/trends'
     | '/accounts/'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -361,6 +371,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/plan/budgets'
     | '/plan/credit-cards'
+    | '/plan/trends'
     | '/accounts'
     | '/admin'
   id:
@@ -395,6 +406,7 @@ export interface FileRouteTypes {
     | '/_app/admin/users'
     | '/_app/plan_/budgets'
     | '/_app/plan_/credit-cards'
+    | '/_app/plan_/trends'
     | '/_app/accounts/'
     | '/_app/admin/'
   fileRoutesById: FileRoutesById
@@ -636,6 +648,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPlanCreditCardsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/plan_/trends': {
+      id: '/_app/plan_/trends'
+      path: '/plan/trends'
+      fullPath: '/plan/trends'
+      preLoaderRoute: typeof AppPlanTrendsRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -675,6 +694,7 @@ interface AppRouteChildren {
   AppAccountsCardsRoute: typeof AppAccountsCardsRoute
   AppPlanBudgetsRoute: typeof AppPlanBudgetsRoute
   AppPlanCreditCardsRoute: typeof AppPlanCreditCardsRoute
+  AppPlanTrendsRoute: typeof AppPlanTrendsRoute
   AppAccountsIndexRoute: typeof AppAccountsIndexRoute
 }
 
@@ -694,6 +714,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountsCardsRoute: AppAccountsCardsRoute,
   AppPlanBudgetsRoute: AppPlanBudgetsRoute,
   AppPlanCreditCardsRoute: AppPlanCreditCardsRoute,
+  AppPlanTrendsRoute: AppPlanTrendsRoute,
   AppAccountsIndexRoute: AppAccountsIndexRoute,
 }
 

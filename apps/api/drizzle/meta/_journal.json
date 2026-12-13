@@ -127,6 +127,13 @@
       "when": 1796972598799,
       "tag": "0017_money_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797168375795,
+      "tag": "0018_month_totals",
+      "breakpoints": true
     }
   ]
 }

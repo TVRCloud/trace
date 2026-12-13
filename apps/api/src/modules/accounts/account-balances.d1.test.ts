@@ -79,7 +79,7 @@ afterAll(async () => {
 
 describe("account_balances rollup", () => {
   it("has its three triggers after every migration (a rebuilt transactions table would drop them)", async () => {
-    const names = (await DB.prepare("select name from sqlite_master where type = 'trigger' and tbl_name = 'transactions' order by name").all<{ name: string }>()).results.map((r) => r.name);
+    const names = (await DB.prepare("select name from sqlite_master where type = 'trigger' and tbl_name = 'transactions' and name like 'transactions_balance_%' order by name").all<{ name: string }>()).results.map((r) => r.name);
     expect(names).toEqual(["transactions_balance_delete", "transactions_balance_insert", "transactions_balance_update"]);
   });
 

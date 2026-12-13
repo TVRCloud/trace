@@ -28,6 +28,7 @@ const _signedIn = <(String from, String lands)>[
   ('/plan', '/plan'),
   ('/plan/budgets', '/plan/budgets'),
   ('/plan/recurring', '/plan/recurring'),
+  ('/plan/trends', '/plan/trends'),
   ('/accounts/cards', '/accounts/cards'),
   ('/accounts/cards/acc2', '/accounts/cards/acc2'),
   ('/settings', '/settings'),
@@ -115,7 +116,7 @@ void main() {
     router.go('/plan');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('tabBar')), findsOneWidget, reason: 'Plan has the tab bar');
-    for (final path in ['/plan/budgets', '/plan/recurring']) {
+    for (final path in ['/plan/budgets', '/plan/recurring', '/plan/trends']) {
       router.push(path);
       await tester.pumpAndSettle();
       expect(find.byType(PlanScreen), findsNothing, reason: '$path opened');

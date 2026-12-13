@@ -1,0 +1,26 @@
+# Trends
+Purpose: a pushed page (`/plan/trends`, root navigator over the Plan tab, opened by Plan's Trends tile; wave 3a, ADR 0036 v2): the history of the months. Spec: `docs/research/wave-3-money-plan-v2.md` sections 3 and 4.
+
+## Files
+- trends_screen.dart: `TrendsScreen` (`DetailScaffold`): 6 / 12 months `SegmentedPills`, the "Months start on the 25th" note (only when not the 1st), the chart card (range and "so far, N days left", the summary line, chart, legend), then the category table and top payees. Keeps the last answer (`_shown`) so picking another month leaves the chart on screen while the table region (an `AsyncView`) loads. States: skeleton, empty ("Trends fill in after your first month." with New entry), one period ("Next month you'll see how it compares."), error with Retry (`AsyncView`), an older server ("Update the server").
+- trends_chart.dart: `TrendsChart` (tap or drag selects, haptic tick per bar; x labels as text clamped to 120% and scaled to fit), `TrendsPainter` (stacked rects from the baseline: needs, wants, not sorted, saved; income tick; the selected bar lit in bucket colours (`bucketColor`) with an outline, the others neutral steps of `heroBar`; `semanticsBuilder` gives one button node per bar with its spoken summary), `TrendsLegend`.
+- trends_geometry.dart: `layoutTrendBars`, `TrendLayout.hit`, `trendMax`: pure geometry (one scale for income and stacks, negative parts floor at 0, bars 3 to 48 wide), tested without a canvas.
+- trends_text.dart: every sentence (range, summary, spoken bar and chart, change in words, "usual (N months)"), all take `hidden`.
+- category_table.dart: `CategoryTable` (name, figure, usual, change in words, no red; refunds "-₹200 (refunds)"; a tap opens a sheet with the category's months), payees_list.dart: `PayeesList` (not tappable: Transactions has no payee-and-period filter).
+- trends_provider.dart: `trendsProvider` (autoDispose family on `(months, period)`), `trendsApiProvider`. Client and models: `lib/core/api/trends_api.dart`.
+
+## Talks to
+`GET /api/insights/trends?months=6|12&period=YYYY-MM` (`apps/api`, shape in `packages/shared/src/trends-schemas.ts`), `categoriesProvider` (names), `balanceHiddenProvider`, `bucketColor` / `planMoney` / `planSpoken` from `lib/features/plan/plan_look.dart`, `addTransactionFlow` (empty state).
+
+## Rules and gotchas
+- Every figure comes from the server; the app only formats. Parsed leniently (missing field reads as nothing; `average` and `change` null means no usual: the column and change words are hidden).
+- Hide balance masks every amount, spoken labels included (`hidden` in `trends_text.dart`); the shape stays. `savingsRate` percent is not an amount and stays.
+- The current period is last, partial, `savingsRate` null; its label says "so far".
+- No offline cache yet: a failed refresh keeps what was loaded (`AsyncView`), a cold offline start shows the error with Retry. Not wired into realtime: it reloads on entering the screen and on pull to refresh.
+- No axis figure on the chart (the selected month's words carry the numbers); colour is never the only signal (legend, spoken bars, summary).
+
+## Tests
+`test/trends_test.dart` (parsing, geometry, words, screen states, 12 months at 1x/2x light/dark, tap and TalkBack selection, Hide balance), `test/route_table_test.dart`, `test/route_smoke_test.dart`, goldens `trends_*` in `test/goldens/screens/`.
+
+## Last changed
+Wave 3a: first version.

@@ -56,6 +56,7 @@ final _routes = <_Route>[
   _Route('/weekly-review', () => _text('Weekly recap'), pushed: true),
   _Route('/plan/budgets', () => _text('Budgets'), pushed: true),
   _Route('/plan/recurring', () => _text('Bills'), pushed: true),
+  _Route('/plan/trends', () => _text('Trends'), pushed: true),
   _Route('/accounts/cards', () => _text('Credit cards'), pushed: true),
   _Route('/accounts/cards/acc2', () => find.byType(Scaffold), pushed: true),
   _Route('/settings', () => _text('Settings'), pushed: true),
