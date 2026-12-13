@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, creditLines, ordinalDay } from "@trace/shared/accounts";
+import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, belowZero, creditLines, ordinalDay } from "@trace/shared/accounts";
 import { netWorthOf } from "@trace/shared/net-worth";
 import { formatMoney } from "@trace/shared/money";
 import { cardFigure, cardFigureText } from "@trace/shared/money-display";
@@ -84,7 +84,7 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
   const line = creditLines(all).find((l) => l.id === account.card?.creditLineId);
   const others = line?.shared ? line.cards.filter((c) => c.id !== account.id) : [];
   const own = netWorthOf(all).own;
-  const share = !owes && own > 0 ? Math.round((account.balance / own) * 100) : null;
+  const share = !owes && account.balance > 0 && own > 0 ? Math.round((account.balance / own) * 100) : null;
   const live = all.filter((a) => a.archivedAt === null);
   const details: [string, string][] = [
     ["Type", ACCOUNT_TYPE_LABELS[account.type]],
@@ -174,6 +174,6 @@ function balanceHeadline(account: Account): { label: string; amount: string } {
     const label = { owed: "You owe", in_credit: "In credit", settled: "Nothing owed" }[figure.state];
     return { label, amount: figure.amount };
   }
-  if (accountOwes(account)) return { label: "You owe", amount: formatMoney(Math.max(0, -account.balance)) };
+  if (belowZero(account)) return { label: "Balance, below zero", amount: formatMoney(account.balance) };
   return { label: "Balance", amount: formatMoney(account.balance) };
 }

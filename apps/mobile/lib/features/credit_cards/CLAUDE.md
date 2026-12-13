@@ -1,5 +1,5 @@
 # Credit cards
-Purpose: credit card dues and limits. A list of cards with what is owed, when the due day falls and how much of each limit is used; a card detail with the same and the billing and due days. Everything is worked out from the card accounts (ADR 0024: card details are part of an account). Opened from the Credit cards row in Accounts (What you owe).
+Purpose: credit card dues and limits. A list of cards with what is owed, when the due day falls and how much of each limit is used; a card detail with the same and the billing and due days. Everything is worked out from the card accounts (ADR 0024: card details are part of an account). Opened from the Credit cards row in Accounts (Cards and loans).
 
 ## Files
 - credit_cards_screen.dart: `CreditCardsScreen` (`DetailScaffold`; the card with something owed and the soonest due day first; empty, error and loading states; pull to refresh), `CardsHero` (what is owed across all cards, counting up, a ring of every limit in use), `CardTile` (a `Slab` per card: drawn mini card, what is owed, a due pill, a glow bar for the limit used), `MiniCard`, `CardsSkeleton`.

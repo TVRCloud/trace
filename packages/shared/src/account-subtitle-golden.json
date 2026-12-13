@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "name": "bank with last four, bank in the name", "account": { "type": "bank", "name": "HDFC Savings", "institution": "hdfc", "matchDigits": ["6390"] }, "expected": "Bank account · 6390" },
+    { "name": "name check ignores case", "account": { "type": "credit_card", "name": "hdfc Regalia", "institution": "hdfc", "lastFour": "4609" }, "expected": "Credit card · 4609" },
+    { "name": "bank missing from the name is added", "account": { "type": "credit_card", "name": "Regalia", "institution": "hdfc", "lastFour": "4609" }, "expected": "HDFC · Credit card · 4609" },
+    { "name": "card last four wins over message digits", "account": { "type": "credit_card", "name": "My card", "institution": null, "lastFour": "1111", "matchDigits": ["2222"] }, "expected": "Credit card · 1111" },
+    { "name": "no digits, no bank", "account": { "type": "cash", "name": "Wallet cash", "institution": null }, "expected": "Cash" },
+    { "name": "bank but no digits", "account": { "type": "savings", "name": "Salary", "institution": "sbi" }, "expected": "SBI · Savings" },
+    { "name": "unknown institution id reads as none", "account": { "type": "bank", "name": "Main", "institution": "nope", "matchDigits": ["77"] }, "expected": "Bank account · 77" },
+    { "name": "bank short name inside a longer word counts as in the name", "account": { "type": "bank", "name": "SBI Savings", "institution": "sbi", "matchDigits": ["1234"] }, "expected": "Bank account · 1234" }
+  ]
+}

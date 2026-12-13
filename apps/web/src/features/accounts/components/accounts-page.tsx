@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { type Account, accountOwes } from "@trace/shared/accounts";
+import { type Account, accountOwes, cardsOwedTotal } from "@trace/shared/accounts";
+import { formatMoney } from "@trace/shared/money";
 import { netWorthOf } from "@trace/shared/net-worth";
 import { Link } from "@tanstack/react-router";
 import { CreditCard, Plus, Wallet } from "lucide-react";
@@ -30,12 +31,11 @@ import { NetWorthHero } from "./net-worth-hero";
 
 type Filter = "all" | "cards" | "banks";
 const ownTotal = (list: Account[]) => list.reduce((s, a) => s + a.balance, 0);
-const owedTotal = (list: Account[]) => list.reduce((s, a) => s + Math.max(0, -a.balance), 0);
 
 /**
  * Accounts (old app's Accounts tab, laid out for the browser): net worth hero
- * and totals on the left, then what you own, what you owe, lent and
- * borrowed, and archived accounts. Filter by cards or banks, drag to reorder.
+ * and totals on the left, then "Money you have" (grouped by type, never by balance), "Cards and loans" and
+ * archived accounts. Filter by cards or banks, drag to reorder.
  */
 export function AccountsPage() {
   const query = useQuery(accountsQuery);
@@ -111,8 +111,8 @@ export function AccountsPage() {
                 {pending}
                 {filter !== "cards" || own.length ? (
                   <AccountSection
-                    title="What you own"
-                    total={ownTotal(own)}
+                    title="Money you have"
+                    totalText={formatMoney(ownTotal(own), { whole: true })}
                     accounts={own}
                     actions={controls.rowActions}
                     addLabel="Add an account"
@@ -123,8 +123,8 @@ export function AccountsPage() {
                 ) : null}
                 {filter !== "banks" || owe.length ? (
                   <AccountSection
-                    title="What you owe"
-                    total={owedTotal(owe)}
+                    title="Cards and loans"
+                    totalText={`${formatMoney(cardsOwedTotal(owe), { whole: true })} owed`}
                     accounts={owe}
                     actions={controls.rowActions}
                     addLabel="Add a card or loan"

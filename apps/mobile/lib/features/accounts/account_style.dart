@@ -5,6 +5,7 @@ import '../../core/api/accounts_api.dart';
 import '../../core/api/models.dart';
 import '../../core/category_style.dart' show rowColorOf;
 import '../../core/labels.dart';
+import '../../core/money.dart' show roundHalfAway;
 import '../../theme/tokens.dart';
 
 /// The colours an account can wear: Trace's eight swatches by key (the same keys the web stores), drawn from
@@ -43,7 +44,27 @@ String accountSubtitle(Account a) {
   return last == null ? base : '$base ending ${last.padLeft(4)}';
 }
 
-/// Whether an account sits under "What you owe": a card, or anything
-/// that has gone below zero (an overdraft).
-bool accountOwes(Account a) =>
-    a.isCredit || a.balance < 0;
+/// The grey line of an Accounts row: only what the name does not already say. The kind and the last four
+/// ("Bank account · 6390"); the bank's short name goes first only when the name lacks it (case-insensitive). The web's
+/// `accountListSubtitle`; `packages/shared/src/account-subtitle-golden.json` pins both.
+String accountListSubtitle(Account a) {
+  final last = a.lastFour;
+  final bank = accountInstitution(a)?.short;
+  final showBank = bank != null && !a.name.toLowerCase().contains(bank.toLowerCase());
+  return [if (showBank) bank, accountTypeLabel(a.type), ?last].join(' · ');
+}
+
+/// Whether an account sits under "Cards and loans": by type only, never by balance. A bank account below zero stays
+/// in "Money you have" (see [accountBelowZero]).
+bool accountOwes(Account a) => a.isCredit;
+
+/// A non-card account under zero (an overdraft): drawn signed in the expense colour with a "Below zero" line.
+bool accountBelowZero(Account a) => !a.isCredit && a.balance < 0;
+
+/// What a card row shows as owed, whole rupees in paise (0 for a card in credit or settled): the Credit cards row adds
+/// these, so its total is the sum of the rows.
+int cardOwedShown(int balance) => balance < 0 ? roundHalfAway(-balance, 100) * 100 : 0;
+
+/// The "Credit cards" row total: the sum of what the card rows show as owed.
+int cardsOwedTotal(Iterable<Account> accounts) =>
+    accounts.where((a) => a.isCredit).fold(0, (s, a) => s + cardOwedShown(a.balance));
