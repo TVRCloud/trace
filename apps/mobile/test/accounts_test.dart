@@ -137,10 +137,10 @@ class FakeAccounts extends AccountsApi {
     if (saveError != null) throw saveError!;
     lastCreate = {
       'id': id,
+      'color': color,
       'countsAsSavings': countsAsSavings,
       'institution': institution,
       'openingBalance': openingBalance,
-      'color': color,
       'card': card == null ? null : cardToJson(card),
       'matchDigits': matchDigits,
     };
@@ -800,6 +800,7 @@ void main() {
         expect(fake.calls, ['create:Federal Bank:bank']);
         expect(uuidPattern.hasMatch(fake.lastCreate!['id']! as String), isTrue);
         expect(fake.lastCreate!['openingBalance'], 500000);
+        expect(fake.lastCreate!['color'], 'blue', reason: 'the colour is chosen for the person');
         expect(
           find.widgetWithText(FilledButton, 'Create account'),
           findsNothing,
@@ -1051,9 +1052,10 @@ void main() {
         expect(find.widgetWithText(TextField, 'Shared credit limit'), findsOneWidget);
         final limit = tester.widget<TextField>(find.widgetWithText(TextField, 'Shared credit limit'));
         expect(limit.controller!.text, '30000');
-        await tester.ensureVisible(find.text('One bill with the other card'));
+        await reveal(tester, find.text('One bill with the other card'));
         await tester.tap(find.text('One bill with the other card'));
         await tester.pumpAndSettle();
+        await reveal(tester, find.widgetWithText(TextField, 'Shared bill day'));
         expect(find.widgetWithText(TextField, 'Shared bill day'), findsOneWidget);
         await tester.tap(find.text('Create account'));
         await closeSheet(tester);
@@ -1130,9 +1132,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<AccountCard>(find.byType(AccountCard)).tint,
-        isNull,
-        reason: 'no colour picked yet',
+        RowColors.blue,
+        reason: 'the first colour is chosen for a first account',
       );
+      await tester.ensureVisible(find.byKey(const Key('colourChange')));
+      await tester.tap(find.byKey(const Key('colourChange')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.bySemanticsLabel('Red'));
       await tester.tap(find.bySemanticsLabel('Red'));
       await tester.pumpAndSettle();

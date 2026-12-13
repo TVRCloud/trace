@@ -84,6 +84,16 @@ A cache of what each account's live transactions add to its opening balance, so 
 
 Index: `(user_id)`. Balance = `opening_balance + delta`. A migration that rebuilds `transactions` drops the triggers and must create them again.
 
+### `category_month_totals` and `transfer_month_totals` (ADR 0036 v2)
+
+Caches of each person's live transactions by calendar month (`substr(local_date, 1, 7)`), for Trends and other multi-month reads, so they read about 50 rows a month instead of every transaction. `transactions` stays the source of truth. Never written by app code: six SQLite triggers on `transactions` (`transactions_cmt_*` and `transactions_tmt_*`: insert; update of type, amount, account, to account, category, local date or deleted_at; delete) keep them in the same statement as every write, whoever makes it. Removals only update (never insert), and a `WHEN` clause skips edits that change nothing relevant (a payee or note edit writes nothing). A custom month start day is put together at read time, so changing it rebuilds nothing. Migration 0018 (both tables `WITHOUT ROWID`, the triggers, then an `INSERT OR REPLACE` backfill). `month-totals.d1.test.ts` runs 500 seeded random writes against a full recount; `pnpm --filter @trace/api rollup:check` (read-only) compares both tables and `account_balances` with a recount on the real D1 and counts the nine triggers.
+
+`category_month_totals`: primary key `(user_id, month, category_id, account_id, type)`; `type` is `expense` or `income` (an income row in a spending category is a refund, wave 3c); `amount` (minor units, default 0), `n` (live rows, default 0). Only `user_id` has a foreign key (cascade); category and account are joined at read time (categories are never hard-deleted, an account only with no live rows). Rows with `n = 0` are ignored.
+
+`transfer_month_totals`: primary key `(user_id, month, account_id, to_account_id)`; `amount`, `n` as above.
+
+The primary key is the only index: a read of `(user_id, month)` is a prefix range. Each write adds about 1 row written (2 for an edit of amount, category, date or account), none for a payee or note edit. A migration that rebuilds `transactions` drops all nine triggers and must create them again and re-run both backfills.
+
 ### `credit_lines`
 
 A bank's credit limit ([0028](adr/0028-credit-lines.md)). Every credit card is on exactly one line: cards that share a limit point at the same line, any other card has a line of its own. Removed with its last card.

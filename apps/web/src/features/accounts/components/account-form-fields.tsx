@@ -59,7 +59,7 @@ export function AccountFormFields({ values, errors, set, rename, pickBank, editi
 
       {hasBank(values.type) ? <BankField bank={bankOf(values, accounts.find((a) => a.id === selfId))} picked={values.institutionPicked} type={values.type} error={errors.institution} onPick={pickBank} /> : null}
 
-      <ColorPicker value={values.color} onChange={(color) => set("color", color)} />
+      <ColorPicker value={values.color} type={values.type} onChange={(color) => set("color", color)} />
 
       <div data-field="balance">
         {isCard ? (

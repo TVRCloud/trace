@@ -38,6 +38,9 @@ import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/features/recurring/recurring_screen.dart';
 import 'package:trace_money/features/review/review_screen.dart';
 import 'package:trace_money/features/settings/settings_screen.dart';
+import 'package:trace_money/features/trends/trends_provider.dart';
+import 'package:trace_money/features/trends/trends_screen.dart';
+import 'package:trace_money/core/api/trends_api.dart';
 import 'package:trace_money/features/weekly_review/weekly_review_screen.dart';
 
 import '../budgets_test.dart' as budgets;
@@ -49,6 +52,7 @@ import '../helpers/harness.dart';
 import '../ledger_receipt_test.dart' as receipt;
 import '../money_plan_test.dart' as money_plan;
 import '../recurring_test.dart' as recurring;
+import '../trends_test.dart' as trends;
 import '../weekly_review_test.dart' as weekly;
 
 /// The clock every picture is drawn at.
@@ -174,6 +178,7 @@ List<Override> _data({bool withPlan = false}) {
         RecurringSeries.fromJson(recurring.seriesJson('r4', nextDue: '2026-12-05', payee: 'Gym', paused: true)),
       ],
     ),
+    trendsProvider.overrideWith((ref, q) async => Trends.fromJson(trends.trendsJson(months: q.months, selected: q.period))),
     weeklyReviewProvider.overrideWith((ref, week) async => WeeklyReview.fromJson(weekly.weeklyJson())),
   ];
 }
@@ -214,6 +219,7 @@ void main() {
     'recurring': const RecurringScreen(),
     'credit_cards': const CreditCardsScreen(),
     'weekly_review': const WeeklyReviewScreen(),
+    'trends': const TrendsScreen(),
     'transaction_sheet': _OpensSheet((c) => showLedgerDetail(c, receipt.txn())),
     'account_sheet': _OpensSheet((c) => showAccountSheet(c, account: accountsFixture.first)),
   };

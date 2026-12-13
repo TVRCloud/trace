@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "name": "under pace", "today": "2026-12-18", "spent": 1447000, "left": 1153000, "spentPct": 55.6538, "tickPct": 58.0645, "state": "under", "rupees": 627, "words": "under pace" },
+    { "name": "over pace", "today": "2026-12-18", "spent": 1700000, "left": 900000, "spentPct": 65.3846, "tickPct": 58.0645, "state": "over", "rupees": 1903, "words": "over pace" },
+    { "name": "on pace", "today": "2026-12-18", "spent": 1509677, "left": 1090323, "spentPct": 58.0645, "tickPct": 58.0645, "state": "on", "rupees": 0, "words": "on pace" },
+    { "name": "month used up: track full, over pace", "today": "2026-12-18", "spent": 2700000, "left": -100000, "spentPct": 100, "tickPct": 58.0645, "state": "over", "rupees": 11903, "words": "over pace" },
+    { "name": "zero month: no words, empty track, tick at today", "today": "2026-12-18", "spent": 0, "left": 0, "spentPct": 0, "tickPct": 58.0645, "state": "none", "rupees": null, "words": null },
+    { "name": "spending with a total of 0 or less: full, over pace, no amount", "today": "2026-12-18", "spent": 500000, "left": -500000, "spentPct": 100, "tickPct": 58.0645, "state": "over", "rupees": null, "words": "over pace" },
+    { "name": "first day, nothing spent", "today": "2026-12-01", "spent": 0, "left": 3100000, "spentPct": 0, "tickPct": 3.2258, "state": "under", "rupees": 1000, "words": "under pace" },
+    { "name": "last day, all spent", "today": "2026-12-31", "spent": 3100000, "left": 0, "spentPct": 100, "tickPct": 100, "state": "on", "rupees": 0, "words": "on pace" }
+  ]
+}

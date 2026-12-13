@@ -29,7 +29,7 @@ import '../../core/dates.dart';
 
 /// The tools behind the Plan page. [PlanEntry.section] picks the live figure a
 /// ready tile shows.
-enum PlanSection { budgets, recurring, weekly }
+enum PlanSection { budgets, recurring, weekly, trends }
 
 /// One tool on the Plan page. A tool is listed only once its screen exists: add its route here and in
 /// `lib/router.dart`.
@@ -84,6 +84,14 @@ const planGroups = [
       icon: LucideIcons.chartColumnBig,
       color: RowColors.indigo,
       route: '/weekly-review',
+    ),
+    PlanEntry(
+      section: PlanSection.trends,
+      title: 'Trends',
+      subtitle: 'Spending month by month',
+      icon: LucideIcons.chartLine,
+      color: RowColors.teal,
+      route: '/plan/trends',
     ),
   ]),
 ];
@@ -462,6 +470,7 @@ class _Tile extends ConsumerWidget {
           false,
         );
       case PlanSection.weekly:
+      case PlanSection.trends:
         return (const _Live(), false);
       case PlanSection.recurring:
         final r = ref.watch(recurringProvider);

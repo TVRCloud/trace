@@ -79,7 +79,7 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
       AsyncError(:final error) => retry(errorText(error, fallback: "Couldn't load your numbers."), warn: true),
-      _ => const Skeleton(height: 200, radius: AppRadii.xl),
+      _ => const HomeHeroSkeleton(),
     };
 
     // The swipeable account cards under the hero: hidden until Home has data and when there are no accounts.

@@ -35,6 +35,7 @@ const ROUTES: [string, string][] = [
   ["/plan", "/_app/plan"],
   // Old addresses, kept as redirects (wave 2.7): budgets live on Plan, cards inside Accounts.
   ["/budgets", "/_app/budgets"],
+  ["/plan/trends", "/_app/plan_/trends"],
   ["/plan/budgets", "/_app/plan_/budgets"],
   ["/credit-cards", "/_app/credit-cards"],
   ["/plan/credit-cards", "/_app/plan_/credit-cards"],

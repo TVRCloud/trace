@@ -1,10 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { Suspense, lazy, useState } from "react";
 import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
-import { SkeletonHero } from "@/components/feedback/skeleton-hero";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
@@ -15,6 +14,7 @@ import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { overviewQuery } from "../api/overview-api";
 import { AccountsStrip, AccountsStripSkeleton } from "./accounts-strip";
+import { HomeHeroSkeleton } from "./home-hero-skeleton";
 import { LatestTransactions } from "./latest-transactions";
 import { LeftTodayHero } from "./left-today-hero";
 import { NeedsYou } from "./needs-you";
@@ -25,8 +25,7 @@ const PlanBreakdownDialog = lazy(() => import("@/components/money-plan/plan-brea
 const PlanSetupDialog = lazy(() => import("@/components/money-plan/plan-setup-dialog").then((m) => ({ default: m.PlanSetupDialog })));
 
 /**
- * Home (route /overview, ADR 0037): one hero (Left to spend today, or the spending hero with a "Plan your month"
- * link when there is no plan), the swipeable accounts strip, "Needs you" (hidden when empty) and the latest 5 transactions. Two columns on wide
+ * Home (route /overview, ADR 0037): one hero ("Month pace": Left to spend today with the month's track, or this week with a "Plan your month" row when there is no plan), the swipeable accounts strip, "Needs you" (hidden when empty) and the latest 5 transactions. Two columns on wide
  * windows. A failed request takes only its own part, with Retry (states.md section 3).
  */
 export function OverviewPage() {
@@ -72,21 +71,12 @@ export function OverviewPage() {
             o.plan ? (
               <LeftTodayHero overview={o} plan={o.plan} onBreakdown={() => setOpen("breakdown")} />
             ) : (
-              <>
-                <OverviewHero overview={o} />
-                <Link to="/plan" className="group flex items-center gap-3 rounded-xl bg-card p-4 ring-1 ring-line2 outline-none transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-headline">Plan your month</span>
-                    <span className="block text-footnote text-ink2">Tell Trace what you take home to see what's left to spend each day.</span>
-                  </span>
-                  <ChevronRight className="size-5 text-ink3" aria-hidden="true" />
-                </Link>
-              </>
+              <OverviewHero overview={o} />
             )
           ) : failed ? (
             <CardError error={overview.error} what="load your spending" onRetry={retry} retrying={overview.isFetching} />
           ) : loading ? (
-            <SkeletonHero label="Loading your spending" />
+            <HomeHeroSkeleton label="Loading your spending" />
           ) : null}
           {accounts.isError && !accounts.data ? (
             <CardError error={accounts.error} what="load your accounts" onRetry={() => void accounts.refetch()} retrying={accounts.isFetching} />

@@ -1,0 +1,39 @@
+{
+  "cases": [
+    { "name": "no accounts: first swatch", "accounts": [], "expected": "blue" },
+    { "name": "first taken: next", "accounts": [{ "type": "bank", "color": "blue", "archived": false }], "expected": "green" },
+    { "name": "gap is filled", "accounts": [
+      { "type": "bank", "color": "blue", "archived": false },
+      { "type": "bank", "color": "indigo", "archived": false }
+    ], "expected": "green" },
+    { "name": "no own colour counts as the type's colour", "accounts": [{ "type": "cash", "color": null, "archived": false }], "expected": "blue" },
+    { "name": "type colour outside the swatches is ignored", "accounts": [{ "type": "bank", "color": null, "archived": false }], "expected": "blue" },
+    { "name": "type colour inside the swatches counts", "accounts": [
+      { "type": "bank", "color": "blue", "archived": false },
+      { "type": "cash", "color": null, "archived": false }
+    ], "expected": "indigo" },
+    { "name": "archived accounts do not count", "accounts": [{ "type": "bank", "color": "blue", "archived": true }], "expected": "blue" },
+    { "name": "colour outside the swatches does not count", "accounts": [{ "type": "bank", "color": "graphite", "archived": false }], "expected": "blue" },
+    { "name": "all swatches worn once: cycle to first", "accounts": [
+      { "type": "bank", "color": "blue", "archived": false },
+      { "type": "bank", "color": "green", "archived": false },
+      { "type": "bank", "color": "indigo", "archived": false },
+      { "type": "bank", "color": "teal", "archived": false },
+      { "type": "bank", "color": "amber", "archived": false },
+      { "type": "bank", "color": "red", "archived": false },
+      { "type": "bank", "color": "purple", "archived": false },
+      { "type": "bank", "color": "pink", "archived": false }
+    ], "expected": "blue" },
+    { "name": "all worn, first worn twice: next least worn", "accounts": [
+      { "type": "bank", "color": "blue", "archived": false },
+      { "type": "bank", "color": "blue", "archived": false },
+      { "type": "bank", "color": "green", "archived": false },
+      { "type": "bank", "color": "indigo", "archived": false },
+      { "type": "bank", "color": "teal", "archived": false },
+      { "type": "bank", "color": "amber", "archived": false },
+      { "type": "bank", "color": "red", "archived": false },
+      { "type": "bank", "color": "purple", "archived": false },
+      { "type": "bank", "color": "pink", "archived": false }
+    ], "expected": "green" }
+  ]
+}

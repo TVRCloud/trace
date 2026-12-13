@@ -157,6 +157,9 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.textContaining('Finish setup, '), findsOneWidget);
+        // The taller hero pushes Needs you below the fold of a small phone.
+        await tester.ensureVisible(find.byKey(const ValueKey('need-setup')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('need-setup')));
         await tester.pumpAndSettle();
         expect(find.text('Turn on capture'), findsOneWidget);
@@ -393,7 +396,7 @@ void main() {
       await tester.tap(find.byTooltip('Hide amounts'));
       await tester.pumpAndSettle();
       expect(
-        find.bySemanticsLabel(RegExp(r'^Spent this week hidden$')),
+        find.bySemanticsLabel(RegExp(r'^Spent this week, hidden\.')),
         findsOneWidget,
       );
       await tester.tap(find.byTooltip('Show amounts'));

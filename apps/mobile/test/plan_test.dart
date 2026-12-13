@@ -114,7 +114,7 @@ void main() {
 
   group('Plan tab', () {
     testWidgets(
-      'lists the three tiles, each with its route, and no Soon rows',
+      'lists the four tiles, each with its route, and no Soon rows',
       (tester) async {
         usePhone(tester, logical: const Size(360, 1800));
         await tester.pumpWidget(plan());
@@ -124,6 +124,7 @@ void main() {
           'Budgets',
           'Bills',
           'Weekly recap',
+          'Trends',
         ]);
         for (final e in entries) {
           expect(find.text(e.title), findsOneWidget, reason: e.title);
@@ -136,6 +137,7 @@ void main() {
         expect(route('Budgets'), '/plan/budgets');
         expect(route('Bills'), '/plan/recurring');
         expect(route('Weekly recap'), '/weekly-review');
+        expect(route('Trends'), '/plan/trends');
       },
     );
 

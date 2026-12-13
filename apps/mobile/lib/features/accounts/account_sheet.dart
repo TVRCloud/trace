@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/account_colour.dart';
 import '../../core/account_identity.dart';
 import '../../core/accounts.dart';
 import '../../core/api/accounts_api.dart';
@@ -88,7 +89,13 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   late final _due = TextEditingController(text: a?.card?.dueDay?.toString() ?? '');
   late String _type = a?.type ?? widget.initialType ?? 'bank';
   late String? _network = a?.card?.network;
-  late String? _color = a?.color;
+
+  // The colour is chosen for the person (`autoColourFor`: the first swatch their active accounts use least, read live
+  // so a list that loads late still counts); `_colorChoice` is their own pick, which then stays. An edit keeps the
+  // saved colour. The swatches stay folded behind "Change".
+  String? _colorChoice;
+  bool _colourOpen = false;
+  String? get _color => _colorChoice ?? (_editing ? a!.color : autoColourFor(_allAccounts));
 
   // Sharing a limit (ADR 0028). The saved state is read off the person's accounts each time until they pick, so a
   // list that loads after the sheet opens still shows a shared limit as shared (and never splits the card off).
@@ -339,8 +346,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                       ),
                     ),
                   ],
-                  _heading('Colour'),
-                  _swatches(),
+                  _colourRow(),
                   if (_credit) ...[
                     _heading('Card'),
                     _networkPills(),

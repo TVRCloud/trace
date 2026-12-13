@@ -1,11 +1,8 @@
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/overview_api.dart';
 import 'package:trace_money/core/spend_trend.dart';
-import 'package:trace_money/features/home/home_hero.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'helpers/harness.dart';
 
 /// An overview as `GET /api/overview` sends it, for a fixed Thursday (19 November 2026).
 Map<String, dynamic> _overview({
@@ -127,114 +124,6 @@ void main() {
         () => Overview.fromJson({'today': '2026-11-19'}),
         throwsA(isA<ApiException>()),
       );
-    });
-  });
-
-  group('HomeHero', () {
-    Overview ov({Map<String, dynamic>? plan, int weekPrev = 10000, Map<String, dynamic>? limits}) {
-      return Overview.fromJson({..._overview(weekPrev: weekPrev), 'plan': ?plan, 'limits': ?limits});
-    }
-
-    Map<String, dynamic> plan({int left = 940000, int? today = 61000, int? over, bool own = false}) => {
-      'usesDailyLimit': own,
-      'leftToSpend': left,
-      'perDay': 99000,
-      'leftToday': today,
-      'daysLeft': 11,
-      'overBy': ?over,
-    };
-
-    Widget hero(Overview o, {bool hidden = false}) => Center(
-      child: SingleChildScrollView(
-        child: HomeHero(overview: o, hidden: hidden, onToggleHidden: () {}),
-      ),
-    );
-
-    test('with a plan the hero is what is left today, then the month', () {
-      final t = HomeHeroText.of(ov(plan: plan()), hidden: false);
-      expect(t.label, 'Left to spend today');
-      expect(t.figure, 61000);
-      expect(t.line, '₹9,400 left this month');
-    });
-
-    test('past today\'s amount, over plan and no per-day figure', () {
-      final past = HomeHeroText.of(ov(plan: plan(today: -20000)), hidden: false);
-      expect(past.label, "Past today's amount");
-      expect(past.figure, 20000);
-      final over = HomeHeroText.of(ov(plan: plan(left: -230000, today: null, over: 230000)), hidden: false);
-      expect(over.label, 'More than planned this month');
-      expect(over.figure, 230000);
-      final none = HomeHeroText.of(ov(plan: plan(today: null)), hidden: false);
-      expect(none.label, 'Left to spend this month');
-      expect(none.figure, 940000);
-    });
-
-    test('an own daily amount sets left today and is the amount the line quotes', () {
-      final limits = {
-        'daily': {'limit': 50000, 'spent': 20000, 'left': 30000},
-      };
-      final t = HomeHeroText.of(ov(plan: plan(own: true), limits: limits), hidden: false);
-      expect(t.label, 'Left to spend today');
-      expect(t.figure, 30000);
-      expect(t.line, '₹9,400 left this month · your ₹500 a day');
-      expect(HomeHeroText.of(ov(plan: plan(own: true), limits: limits), hidden: true).line, isNot(contains('500')));
-      // Not used when the plan's own per-day figure is the one in use.
-      expect(HomeHeroText.of(ov(plan: plan(), limits: limits), hidden: false).figure, 61000);
-    });
-
-    test('without a plan, a daily amount adds a Today line, masked when hidden', () {
-      final limits = {
-        'daily': {'limit': 100000, 'spent': 39000, 'left': 61000},
-      };
-      expect(HomeHeroText.of(ov(limits: limits), hidden: false).todayLine, 'Today: ₹610 left of ₹1,000');
-      final over = {
-        'daily': {'limit': 100000, 'spent': 120000, 'left': -20000},
-      };
-      expect(HomeHeroText.of(ov(limits: over), hidden: false).todayLine, 'Today: ₹200 over ₹1,000');
-      expect(HomeHeroText.of(ov(limits: limits), hidden: true).todayLine, allOf(contains('••••'), isNot(contains('610'))));
-      expect(HomeHeroText.of(ov(), hidden: false).todayLine, isNull);
-    });
-
-    test('without a plan it is the week against last week', () {
-      final t = HomeHeroText.of(ov(), hidden: false);
-      expect(t.label, 'Spent this week');
-      expect(t.figure, 3500);
-      expect(t.line, '₹65 less than by now last week');
-      expect(t.note?.less, isTrue);
-      expect(HomeHeroText.of(ov(), hidden: true).line, 'Less than by now last week');
-    });
-
-    for (final (b, scale) in variants) {
-      for (final withPlan in [true, false]) {
-        testWidgets('fits without overflow (${b.name}, ${scale}x, plan: $withPlan)', (tester) async {
-          usePhone(tester);
-          await tester.pumpWidget(
-            harness(
-              screen: Scaffold(body: hero(ov(plan: withPlan ? plan() : null))),
-              brightness: b,
-              textScale: scale,
-            ),
-          );
-          await tester.pump(const Duration(seconds: 2));
-          expect(tester.takeException(), isNull);
-          expect(find.text(withPlan ? 'Left to spend today' : 'Spent this week'), findsWidgets);
-          expect(find.text('Plan your month'), withPlan ? findsNothing : findsOneWidget);
-        });
-      }
-    }
-
-    testWidgets('hidden amounts never show a figure', (tester) async {
-      usePhone(tester);
-      await tester.pumpWidget(
-        harness(
-          screen: Scaffold(body: hero(ov(plan: plan()), hidden: true)),
-          brightness: Brightness.light,
-        ),
-      );
-      await tester.pump(const Duration(seconds: 2));
-      expect(find.textContaining('610'), findsNothing);
-      expect(find.textContaining('9,400'), findsNothing);
-      expect(find.textContaining('••••'), findsWidgets);
     });
   });
 }

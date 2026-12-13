@@ -15,6 +15,7 @@ import 'features/home/home_screen.dart';
 import 'features/budgets/budgets_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/plan/plan_screen.dart';
+import 'features/trends/trends_screen.dart';
 import 'features/recurring/recurring_screen.dart';
 import 'features/review/review_screen.dart';
 import 'features/weekly_review/weekly_review_screen.dart';
@@ -129,6 +130,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(path: 'budgets', parentNavigatorKey: _rootKey, builder: (_, _) => const BudgetsScreen()),
                   GoRoute(path: 'recurring', parentNavigatorKey: _rootKey, builder: (_, _) => const RecurringScreen()),
+                  GoRoute(path: 'trends', parentNavigatorKey: _rootKey, builder: (_, _) => const TrendsScreen()),
                 ],
               ),
             ],

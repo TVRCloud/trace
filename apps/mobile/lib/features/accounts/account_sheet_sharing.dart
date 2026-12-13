@@ -150,6 +150,40 @@ extension _AccountFormSharing on _AccountFormState {
     );
   }
 
+  /// "Colour: swatch, Change" until the person opens it; the colour is already chosen for them.
+  Widget _colourRow() {
+    if (_colourOpen) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_heading('Colour'), _swatches()]);
+    }
+    final c = context.colors;
+    final shown = accountColorOf(_color) ?? accountTypeColor(_type);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.l, AppSpace.xs, AppSpace.s),
+      child: Wrap(
+        key: const Key('colourRow'),
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpace.m,
+        children: [
+          Text('Colour', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: c.ink)),
+          Semantics(
+            label: accountColorName(_color),
+            child: Container(
+              key: const Key('colourSwatch'),
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: shown),
+            ),
+          ),
+          TextButton(
+            key: const Key('colourChange'),
+            onPressed: _busy ? null : () => setState(() => _colourOpen = true),
+            child: const Text('Change'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _swatches() {
     final c = context.colors;
     Widget dot({
@@ -171,7 +205,10 @@ extension _AccountFormSharing on _AccountFormState {
                 ? null
                 : () {
                     Haptics.select();
-                    setState(() => _color = key);
+                    setState(() {
+                      _colorChoice = key;
+                      _colourOpen = false;
+                    });
                     _touched();
                   },
             child: SizedBox(

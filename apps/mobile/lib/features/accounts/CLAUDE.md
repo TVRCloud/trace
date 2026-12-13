@@ -27,7 +27,7 @@ Purpose: the Accounts tab (third tab, `/accounts`). Net worth on the hero card, 
 - Net worth is the live accounts added together; the trend is built backwards from today using `GET /accounts/net-worth` (days with a change only, `buildTrend`). With no transaction yet the line and switch are left out.
 - Delete works only for an account no transaction uses (the API answers 409 IN_USE otherwise; its sentence is shown). Archive keeps the history.
 - The bank is an id of `lib/core/institutions.dart` (the mirror of `packages/shared/src/institutions.ts`; `test/institutions_test.dart` fails when they drift). An id the app does not know reads as none. PATCH sends `institution` only when it changed (null clears it); only a new account guesses the bank from its name, a rename never changes the bank.
-- Colours are keys (`blue`, `amber`, ...), the same as the web; there is no way back to "no colour" from the form.
+- Colours are keys (`blue`, `amber`, ...), the same as the web. A new account gets its colour automatically (`autoColourFor` in `lib/core/account_colour.dart`, mirror of `autoAccountColor`; golden `packages/shared/src/account-colour-golden.json`): the first swatch the active accounts wear least (the bank list has no brand colours). The sheet shows "Colour: swatch, Change" and opens the eight swatches on Change; a pick stays; an edit keeps the saved colour. The create call always carries a colour.
 - Trace has no loans, so there is no "Lent and borrowed" row, and a cash account has no cash details page.
 - The icon is not edited: the type's icon is drawn.
 - A save shows a check for about half a second, then closes. Tests call `pump(1s)` after a save.

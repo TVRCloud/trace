@@ -19,6 +19,7 @@
     "admin:revoke": "sh scripts/set-role.sh user",
     "db:migrate:local": "CI=true XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler d1 migrations apply trace-db --local",
     "db:migrate:remote": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler d1 migrations apply trace-db --remote",
+    "rollup:check": "XDG_CONFIG_HOME=\"$PWD/../../.cloudflare\" wrangler d1 execute trace-db --remote --file scripts/rollup-check.sql",
     "typecheck": "tsc"
   },
   "dependencies": {

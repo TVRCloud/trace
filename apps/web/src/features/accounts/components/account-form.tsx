@@ -1,4 +1,5 @@
 import { type AccountFormValues, cardStartOwed } from "@trace/shared/account-form";
+import { autoAccountColor } from "@trace/shared/account-colour";
 import type { Account, AccountType } from "@trace/shared/accounts";
 import type { InstitutionId } from "@trace/shared/institutions";
 import { parseAmount } from "@trace/shared/money";
@@ -18,6 +19,9 @@ import { useAccountSubmit } from "../hooks/use-account-submit";
 import { type AccountFormState, emptyFormState, formStateFrom, pickInstitution, renameAccount, toFormState, toFormValues } from "../utils/bank-fields";
 import { AccountFormFields } from "./account-form-fields";
 import { CardFace } from "./card-face";
+
+/** An empty form for a new account, with the colour already chosen: the first swatch the person's active accounts use least. */
+const newFormState = (type: AccountType, accounts: readonly Account[]): AccountFormState => ({ ...emptyFormState(type), color: autoAccountColor(accounts) });
 
 /** A save from the pending list reopened to fix (issue #56): what was typed, and the queued entry it replaces. */
 type Fix = { draft?: AccountFormValues; outboxKey?: string; createId?: string };
@@ -77,12 +81,12 @@ function AccountFormBody({
   const all = useQuery(accountsQuery).data ?? [];
   const formRef = useRef<HTMLFormElement>(null);
   // Taken once: the accounts can change under an open form (another is archived), which must not look like an edit.
-  const [initial] = useState(() => (account ? formStateFrom(account, all) : emptyFormState(state.mode === "create" ? state.type : "bank")));
+  const [initial] = useState(() => (account ? formStateFrom(account, all) : newFormState(state.mode === "create" ? state.type : "bank", all)));
   // A fix from the pending list opens with what was queued; otherwise a draft kept from a reload, if any.
   const draftKey = `account.${account?.id ?? "new"}`;
   const [restored] = useState(() => {
     const saved = state.draft ?? readDraft<AccountFormValues>(draftKey);
-    return saved ? toFormState(saved, account) : null;
+    return saved ? toFormState(!account && saved.color === null ? { ...saved, color: autoAccountColor(all) } : saved, account) : null;
   });
   const [values, setValues] = useState<AccountFormState>(restored ?? initial);
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
