@@ -28,8 +28,8 @@ const _signedIn = <(String from, String lands)>[
   ('/plan', '/plan'),
   ('/plan/budgets', '/plan/budgets'),
   ('/plan/recurring', '/plan/recurring'),
-  ('/plan/credit-cards', '/plan/credit-cards'),
-  ('/plan/credit-cards/acc2', '/plan/credit-cards/acc2'),
+  ('/accounts/cards', '/accounts/cards'),
+  ('/accounts/cards/acc2', '/accounts/cards/acc2'),
   ('/settings', '/settings'),
   ('/settings/rationale/sms', '/settings/rationale/sms'),
   ('/settings/rationale/notification', '/settings/rationale/notification'),
@@ -44,6 +44,8 @@ const _signedIn = <(String from, String lands)>[
   ('/design-system', '/design-system'),
   // Old links that now redirect.
   ('/plan/accounts', '/accounts'),
+  ('/plan/credit-cards', '/accounts/cards'),
+  ('/plan/credit-cards/acc2', '/accounts/cards/acc2'),
   ('/welcome', '/home'),
   ('/sign-in', '/home'),
   ('/sign-up', '/home'),
@@ -113,7 +115,7 @@ void main() {
     router.go('/plan');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('tabBar')), findsOneWidget, reason: 'Plan has the tab bar');
-    for (final path in ['/plan/budgets', '/plan/recurring', '/plan/credit-cards']) {
+    for (final path in ['/plan/budgets', '/plan/recurring']) {
       router.push(path);
       await tester.pumpAndSettle();
       expect(find.byType(PlanScreen), findsNothing, reason: '$path opened');
@@ -122,6 +124,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PlanScreen), findsOneWidget, reason: 'back from $path');
     }
+  });
+
+  testWidgets('Accounts is a tab: Credit cards and a card are pushed over it and back returns to it', (tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    final router = _router(tester);
+    router.go('/accounts');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tabBar')), findsOneWidget);
+    for (final path in ['/accounts/cards', '/accounts/cards/acc2']) {
+      router.push(path);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('tabBar')), findsNothing, reason: '$path is over the tabs');
+      router.pop();
+      await tester.pumpAndSettle();
+    }
+    expect(_at(router), '/accounts');
+    expect(find.byKey(const Key('tabBar')), findsOneWidget);
   });
 
   testWidgets('a tool opened from Home (a deep link) closes back to where it came from', (tester) async {
@@ -212,6 +233,6 @@ void main() {
       ),
     };
     expect(declared.difference(known), isEmpty, reason: 'add the new route to the table (and its redirect when renamed)');
-    expect(known.difference(declared).difference({'/plan/accounts'}), isEmpty, reason: 'a path in the table is gone');
+    expect(known.difference(declared).difference({'/plan/accounts', '/plan/credit-cards', '/plan/credit-cards/:id'}), isEmpty, reason: 'a path in the table is gone');
   });
 }

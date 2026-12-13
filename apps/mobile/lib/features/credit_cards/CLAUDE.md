@@ -1,5 +1,5 @@
 # Credit cards
-Purpose: credit card dues and limits. A list of cards with what is owed, when the due day falls and how much of each limit is used; a card detail with the same and the billing and due days. Everything is worked out from the card accounts (ADR 0024: card details are part of an account). Opened from Plan > Credit cards.
+Purpose: credit card dues and limits. A list of cards with what is owed, when the due day falls and how much of each limit is used; a card detail with the same and the billing and due days. Everything is worked out from the card accounts (ADR 0024: card details are part of an account). Opened from the Credit cards row in Accounts (What you owe).
 
 ## Files
 - credit_cards_screen.dart: `CreditCardsScreen` (`DetailScaffold`; the card with something owed and the soonest due day first; empty, error and loading states; pull to refresh), `CardsHero` (what is owed across all cards, counting up, a ring of every limit in use), `CardTile` (a `Slab` per card: drawn mini card, what is owed, a due pill, a glow bar for the limit used), `MiniCard`, `CardsSkeleton`.
@@ -12,11 +12,11 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 ## Talks to
 - `creditSummaryProvider` (`lib/core/credit_cards.dart`): the live `credit_card` accounts from `managedAccountsProvider`, as `CardSummary` and `CreditSummary`. No API of its own; Trace has no statements or rewards endpoints.
 - Realtime: `transactions` and `accounts` refresh the summary if the cards screen was opened (`lib/core/realtime/realtime_dispatcher.dart`).
-- Plan tile: `lib/features/plan/plan_screen.dart` shows what is owed on cards.
-- Routes: `/plan/credit-cards` and `/plan/credit-cards/:id`, pushed on the root navigator.
+- Door: the Credit cards row in `lib/features/accounts/accounts_screen.dart` (owed total). Plan has no cards tile.
+- Routes: `/accounts/cards` and `/accounts/cards/:id`, pushed on the root navigator over the Accounts tab; the old `/plan/credit-cards` and `/plan/credit-cards/:id` redirect (`lib/router.dart`).
 
 ## Rules and gotchas
-- Both screens are `AsyncView`s over `creditSummaryProvider`: invalidating the accounts (an edit anywhere) keeps the cards on screen instead of flashing `CardsSkeleton`. Card detail: a card that is gone is "Card not found" with **Back to cards** (pops, or goes to `/plan/credit-cards` when opened by a link).
+- Both screens are `AsyncView`s over `creditSummaryProvider`: invalidating the accounts (an edit anywhere) keeps the cards on screen instead of flashing `CardsSkeleton`. Card detail: a card that is gone is "Card not found" with **Back to cards** (pops, or goes to `/accounts/cards` when opened by a link).
 - Owed is the balance below zero (`CardSummary.owed`); a card in credit owes nothing. Utilisation is owed over the limit and can pass 100%.
 - The due date is the next time the due day of the month falls (today counts; a day past the month's end lands on its last day). Trace keeps no statements, so there is no "statement due", minimum payment, overdue state or closed-cycle history: do not invent them.
 - A card with no due day says "Due day not set" and points to Edit card; one with no limit shows no bar.

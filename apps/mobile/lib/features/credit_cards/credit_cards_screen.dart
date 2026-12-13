@@ -76,7 +76,7 @@ class _Loaded extends StatelessWidget {
               child: CardTile(
                 card: c,
                 hidden: hidden,
-                onTap: () => context.push('/plan/credit-cards/${c.accountId}'),
+                onTap: () => context.push('/accounts/cards/${c.accountId}'),
               ),
             ),
           ),

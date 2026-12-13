@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/budgets_api.dart';
+import '../../core/api/models.dart';
+import '../../core/api/plan_api.dart';
+import '../../core/categories.dart';
+import '../../core/plan.dart';
+import '../../core/plan_text.dart' show bucketOf;
 import '../../core/budgets.dart';
 import '../../core/category_style.dart';
 import '../../core/money.dart';
@@ -15,6 +20,7 @@ import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/tokens.dart';
+import 'bucket_header.dart';
 import 'budget_look.dart';
 import 'budget_ring.dart';
 import 'budget_sheet.dart';
@@ -72,6 +78,10 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     final async = ref.watch(budgetsProvider(month));
     final budgets = async.value ?? const <Budget>[];
     final hidden = ref.watch(balanceHiddenProvider);
+    // With the split on (ADR 0036) the list groups by bucket; with it off, one worst-first list.
+    final plan = ref.watch(planProvider(month)).value;
+    final splitPlan = plan?.split != null ? plan : null;
+    final cats = ref.watch(categoriesProvider).value ?? const <Category>[];
 
     return DetailScaffold(
       title: 'Budgets',
@@ -117,6 +127,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                     month: month,
                     budgets: value,
                     hidden: hidden,
+                    plan: splitPlan,
+                    categories: cats,
                     onTap: (b) => _edit(month, value, b),
                   ),
           ),
@@ -244,11 +256,17 @@ class _Budgets extends StatelessWidget {
     required this.month,
     required this.budgets,
     required this.hidden,
+    required this.plan,
+    required this.categories,
     required this.onTap,
   });
   final DateTime month;
   final List<Budget> budgets;
   final bool hidden;
+
+  /// The month's plan when the split is on: the list groups by bucket. Null: one list.
+  final MoneyPlan? plan;
+  final List<Category> categories;
   final ValueChanged<Budget> onTap;
 
   @override
@@ -261,8 +279,19 @@ class _Budgets extends StatelessWidget {
         if (a.active != b.active) return a.active ? -1 : 1;
         return b.percent.compareTo(a.percent);
       });
-    final firstOver = sorted.indexWhere((b) => b.level == BudgetLevel.over);
+    // Groups in display order: one unnamed group without the split, else Needs, Wants, Savings, Not sorted.
+    final groups = plan == null
+        ? [(bucket: null as Bucket?, budgets: sorted)]
+        : [
+            for (final b in <Bucket?>[...Bucket.values, null])
+              (
+                bucket: b,
+                budgets: sorted.where((x) => bucketOf(categoryById(categories, x.categoryId)) == b).toList(),
+              ),
+          ].where((g) => g.budgets.isNotEmpty).toList();
+    final firstOver = groups.expand((g) => g.budgets).toList().indexWhere((b) => b.level == BudgetLevel.over);
     var i = 0;
+    var n = 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -273,17 +302,28 @@ class _Budgets extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.m),
         ],
-        for (final (n, b) in sorted.indexed) ...[
-          if (n > 0) const SizedBox(height: AppSpace.m),
-          staggered(
-            i++,
-            _BudgetTile(
-              budget: b,
+        for (final g in groups) ...[
+          if (plan != null) ...[
+            if (n > 0) const SizedBox(height: AppSpace.s),
+            BucketHeader(
+              bucket: g.bucket,
+              limitsInBucket: g.budgets.where((b) => b.active).fold<int>(0, (s, b) => s + b.limit),
+              plan: plan!,
               hidden: hidden,
-              warn: n == firstOver,
-              onTap: () => onTap(b),
             ),
-          ),
+          ],
+          for (final (k, b) in g.budgets.indexed) ...[
+            if (plan == null ? n > 0 : k > 0) const SizedBox(height: AppSpace.m),
+            staggered(
+              i++,
+              _BudgetTile(
+                budget: b,
+                hidden: hidden,
+                warn: n++ == firstOver,
+                onTap: () => onTap(b),
+              ),
+            ),
+          ],
         ],
       ],
     );

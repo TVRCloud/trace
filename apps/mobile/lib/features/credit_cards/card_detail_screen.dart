@@ -61,7 +61,7 @@ class CardDetailScreen extends ConsumerWidget {
               title: 'Card not found',
               message: 'It may have been archived or removed.',
               action: OutlinedButton(
-                onPressed: () => context.canPop() ? context.pop() : context.go('/plan/credit-cards'),
+                onPressed: () => context.canPop() ? context.pop() : context.go('/accounts/cards'),
                 child: const Text('Back to cards'),
               ),
             )

@@ -116,14 +116,14 @@ void main() {
           .first;
       return (
         tester.getTopLeft(onPlan('Budgets')).dy,
-        tester.getTopLeft(onPlan('Bills')).dy,
+        tester.getTopLeft(onPlan('Weekly recap')).dy,
       );
     }
 
     testWidgets('an expanded window shows three tiles in a row, a phone two', (
       tester,
     ) async {
-      // Budgets, Credit cards and Bills are the first three tiles (Weekly recap is the fourth); the first and the third are compared.
+      // Budgets, Bills and Weekly recap are the three tiles; the first and the third are compared.
       final (a, b) = await firstThree(tester, const Size(1376, 1032));
       expect(a, b);
       await tester.pumpWidget(const SizedBox());
@@ -295,6 +295,7 @@ void main() {
       '/plan/budgets',
       '/plan/cash',
       '/plan/credit-cards',
+      '/accounts/cards',
       '/plan/envelopes',
       '/plan/forecast',
       '/plan/funds',

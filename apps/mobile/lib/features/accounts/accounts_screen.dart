@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/account_identity.dart';
@@ -183,6 +184,7 @@ class _WalletState extends ConsumerState<_Wallet> {
     final own = active.where((a) => !accountOwes(a)).toList();
     final owe = active.where(accountOwes).toList();
     final shown = active[_selected.clamp(0, active.length - 1)];
+    final cardsSummary = ref.watch(creditSummaryProvider).value;
 
     final hero = staggered(0, _hero(active));
     final wallet = <Widget>[
@@ -271,6 +273,19 @@ class _WalletState extends ConsumerState<_Wallet> {
                 owed: true,
                 onTap: () => _open(a),
                 onArchive: () => _archive(a),
+              ),
+            if (cardsSummary != null && cardsSummary.cards.isNotEmpty)
+              ListRow(
+                leading: const RowIcon(LucideIcons.creditCard, color: RowColors.indigo),
+                title: 'Credit cards',
+                subtitle: cardsSummary.totalOwed > 0
+                    ? '${hidden ? hiddenMoney() : formatRupees(cardsSummary.totalOwed)} owed, due dates and limits'
+                    : 'Nothing owed',
+                chevron: true,
+                onTap: () {
+                  Haptics.select();
+                  context.push('/accounts/cards');
+                },
               ),
             _AddRow(
               label: 'Add a card',

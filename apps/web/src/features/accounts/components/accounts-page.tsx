@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { type Account, accountOwes } from "@trace/shared/accounts";
 import { netWorthOf } from "@trace/shared/net-worth";
-import { Plus, Wallet } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { CreditCard, Plus, Wallet } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
@@ -86,6 +87,13 @@ export function AccountsPage() {
                 <div className="flex flex-col gap-4 lg:sticky lg:top-6">
                   <NetWorthHero worth={worth} />
                   <AccountStats worth={worth} accounts={all} />
+                  {lines.size ? (
+                    <Button asChild variant="secondary">
+                      <Link to="/accounts/cards">
+                        <CreditCard /> Credit cards: dues and limits
+                      </Link>
+                    </Button>
+                  ) : null}
                 </div>
               )}
               <div className="flex flex-col gap-4">

@@ -102,7 +102,7 @@ only for links and small highlights. Apple's craft in how it moves and reads.
 
 - **Navigation (ADR 0037).** Four tabs in a floating glass capsule (Home, Transactions, Plan, Accounts) and beside it
   one round New entry button in the primary colour, the app's main action. The avatar at the right of every tab's top
-  bar opens Settings. Review, the Weekly recap and Plan's tools (Budgets, Bills, Credit cards) are pages pushed over
+  bar opens Settings. Review, the Weekly recap and Plan's tools (Budgets, Bills) and Accounts' Credit cards are pages pushed over
   the tabs. The tab list is defined once, in `AppShell.tabs`; the router's branch order matches it. Back on a tab
   other than Home goes to Home; on Home it asks once before exit. Each tab is 1/4 of the capsule (about 48 dp at 320
   wide, where "Transactions" shrinks to fit); labels stop growing at 130% text.

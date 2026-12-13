@@ -79,6 +79,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (signedIn && loc.startsWith('/settings/rationale/alerts')) return '/home';
       // Accounts became a tab; an old link to the Plan page lands there.
       if (signedIn && loc == '/plan/accounts') return '/accounts';
+      // Credit cards moved inside Accounts: old links (and old widget or bookmark paths) keep working.
+      if (signedIn && loc == '/plan/credit-cards') return '/accounts/cards';
+      if (signedIn && loc.startsWith('/plan/credit-cards/')) {
+        return '/accounts/cards/${loc.substring('/plan/credit-cards/'.length)}';
+      }
       if (signedIn) {
         if (atWelcome) return '/home';
         // Signed in: the auth screens are not for you, unless asked to sign in again (`?again=1`, from a rejected session).
@@ -124,8 +129,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(path: 'budgets', parentNavigatorKey: _rootKey, builder: (_, _) => const BudgetsScreen()),
                   GoRoute(path: 'recurring', parentNavigatorKey: _rootKey, builder: (_, _) => const RecurringScreen()),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/accounts',
+                builder: (_, _) => const AccountsScreen(asTab: true),
+                routes: [
+                  // Credit cards live inside Accounts (ADR 0037); pushed over the tabs, back returns to Accounts.
                   GoRoute(
-                    path: 'credit-cards',
+                    path: 'cards',
                     parentNavigatorKey: _rootKey,
                     builder: (_, _) => const CreditCardsScreen(),
                     routes: [
@@ -139,9 +155,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ],
               ),
             ],
-          ),
-          StatefulShellBranch(
-            routes: [GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen(asTab: true))],
           ),
         ],
       ),

@@ -18,6 +18,9 @@ import 'package:trace_money/core/offline/save_runner.dart';
 import 'package:trace_money/core/plan.dart';
 import 'package:trace_money/core/plan_text.dart';
 import 'package:trace_money/core/providers.dart';
+import 'package:trace_money/core/budgets.dart';
+import 'package:trace_money/core/api/budgets_api.dart';
+import 'package:trace_money/features/budgets/budgets_screen.dart';
 import 'package:trace_money/features/home/home_screen.dart';
 import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/features/plan/plan_setup_sheet.dart';
@@ -393,8 +396,49 @@ void main() {
     });
   });
 
+  group('Budgets screen', () {
+    Widget budgetsScreen({required bool split}) => harness(
+      screen: const BudgetsScreen(),
+      brightness: Brightness.light,
+      disableAnimations: true,
+      native: FakeNative(),
+      extra: [
+        planProvider.overrideWith((ref, month) async => MoneyPlan.fromJson(planJson(split: split))),
+        categoriesProviderOverride(_bucketed),
+        budgetsProvider.overrideWith(
+          (ref, month) async => [
+            Budget.fromJson(budgetJson('cat-food', 600000, 390000), names: {'cat-food': 'Food'}),
+            Budget.fromJson(budgetJson('cat-groceries', 800000, 610000), names: {'cat-groceries': 'Groceries'}),
+          ],
+        ),
+      ],
+    );
+
+    testWidgets('groups by bucket when the split is on', (tester) async {
+      usePhone(tester, logical: const Size(390, 2400));
+      await tester.pumpWidget(budgetsScreen(split: true));
+      await tester.pumpAndSettle();
+      expect(find.text('Needs'), findsOneWidget);
+      expect(find.text('Wants'), findsOneWidget);
+      expect(find.textContaining('spent'), findsWidgets);
+      // Needs come before wants whatever the percent.
+      expect(
+        tester.getTopLeft(find.text('Needs')).dy < tester.getTopLeft(find.text('Wants')).dy,
+        isTrue,
+      );
+    });
+
+    testWidgets('is one worst-first list when the split is off', (tester) async {
+      usePhone(tester, logical: const Size(390, 2400));
+      await tester.pumpWidget(budgetsScreen(split: false));
+      await tester.pumpAndSettle();
+      expect(find.text('Needs'), findsNothing);
+      expect(find.text('Wants'), findsNothing);
+    });
+  });
+
   group('Plan screen', () {
-    testWidgets('Left to spend leads, then the split, then budgets by bucket', (tester) async {
+    testWidgets('Left to spend leads, then the split, then one Budgets tile', (tester) async {
       usePhone(tester, logical: const Size(390, 2400));
       await tester.pumpWidget(
         _plan(json: planJson(budgets: [budgetJson('cat-groceries', 800000, 610000), budgetJson('cat-food', 600000, 390000)])),
@@ -410,8 +454,9 @@ void main() {
       expect(find.text('Not sorted ₹1,450'), findsOneWidget);
       expect(find.text('Wants are on pace. ₹5,600 still to save.'), findsOneWidget);
       expect(find.text('Budgets in wants add up to ₹28,000, ₹1,600 more than your 30%.'), findsOneWidget);
-      expect(find.text('Needs'), findsWidgets);
-      expect(find.text('₹6,100 of ₹8,000'), findsOneWidget);
+      // One budgets list: Plan shows a summary tile (no per-budget rows) that opens the Budgets screen.
+      expect(find.text('Budgets'), findsOneWidget);
+      expect(find.text('₹6,100 of ₹8,000'), findsNothing);
       // The tools stay under it.
       expect(find.text('Bills'), findsOneWidget);
       expect(find.text('Weekly recap'), findsOneWidget);

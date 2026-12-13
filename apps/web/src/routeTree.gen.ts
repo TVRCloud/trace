@@ -17,7 +17,9 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppBudgetsRouteImport } from './routes/_app/budgets'
 import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
+import { Route as AppCreditCardsRouteImport } from './routes/_app/credit-cards'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppRecurringRouteImport } from './routes/_app/recurring'
@@ -31,11 +33,14 @@ import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppAccountsIndexRouteImport } from './routes/_app/accounts.index'
 import { Route as AppAccountsAccountIdRouteImport } from './routes/_app/accounts.$accountId'
+import { Route as AppAccountsCardsRouteImport } from './routes/_app/accounts.cards'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminActivityRouteImport } from './routes/_app/admin/activity'
 import { Route as AppAdminControlsRouteImport } from './routes/_app/admin/controls'
 import { Route as AppAdminUnmatchedRouteImport } from './routes/_app/admin/unmatched'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
+import { Route as AppPlanBudgetsRouteImport } from './routes/_app/plan_.budgets'
+import { Route as AppPlanCreditCardsRouteImport } from './routes/_app/plan_.credit-cards'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -75,9 +80,19 @@ const AppAdminRoute = AppAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBudgetsRoute = AppBudgetsRouteImport.update({
+  id: '/budgets',
+  path: '/budgets',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCategoriesRoute = AppCategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCreditCardsRoute = AppCreditCardsRouteImport.update({
+  id: '/credit-cards',
+  path: '/credit-cards',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOverviewRoute = AppOverviewRouteImport.update({
@@ -145,6 +160,11 @@ const AppAccountsAccountIdRoute = AppAccountsAccountIdRouteImport.update({
   path: '/accounts/$accountId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAccountsCardsRoute = AppAccountsCardsRouteImport.update({
+  id: '/accounts/cards',
+  path: '/accounts/cards',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -170,6 +190,16 @@ const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppPlanBudgetsRoute = AppPlanBudgetsRouteImport.update({
+  id: '/plan_/budgets',
+  path: '/plan/budgets',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlanCreditCardsRoute = AppPlanCreditCardsRouteImport.update({
+  id: '/plan_/credit-cards',
+  path: '/plan/credit-cards',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -178,7 +208,9 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin': typeof AppAdminRouteWithChildren
+  '/budgets': typeof AppBudgetsRoute
   '/categories': typeof AppCategoriesRoute
+  '/credit-cards': typeof AppCreditCardsRoute
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
   '/recurring': typeof AppRecurringRoute
@@ -191,10 +223,13 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof AuthSignUpRoute
   '/app/': typeof AppIndexRoute
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
+  '/accounts/cards': typeof AppAccountsCardsRoute
   '/admin/activity': typeof AppAdminActivityRoute
   '/admin/controls': typeof AppAdminControlsRoute
   '/admin/unmatched': typeof AppAdminUnmatchedRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/plan/budgets': typeof AppPlanBudgetsRoute
+  '/plan/credit-cards': typeof AppPlanCreditCardsRoute
   '/accounts/': typeof AppAccountsIndexRoute
   '/admin/': typeof AppAdminIndexRoute
 }
@@ -204,7 +239,9 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/budgets': typeof AppBudgetsRoute
   '/categories': typeof AppCategoriesRoute
+  '/credit-cards': typeof AppCreditCardsRoute
   '/overview': typeof AppOverviewRoute
   '/plan': typeof AppPlanRoute
   '/recurring': typeof AppRecurringRoute
@@ -217,10 +254,13 @@ export interface FileRoutesByTo {
   '/sign-up': typeof AuthSignUpRoute
   '/app': typeof AppIndexRoute
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
+  '/accounts/cards': typeof AppAccountsCardsRoute
   '/admin/activity': typeof AppAdminActivityRoute
   '/admin/controls': typeof AppAdminControlsRoute
   '/admin/unmatched': typeof AppAdminUnmatchedRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/plan/budgets': typeof AppPlanBudgetsRoute
+  '/plan/credit-cards': typeof AppPlanCreditCardsRoute
   '/accounts': typeof AppAccountsIndexRoute
   '/admin': typeof AppAdminIndexRoute
 }
@@ -234,7 +274,9 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
+  '/_app/budgets': typeof AppBudgetsRoute
   '/_app/categories': typeof AppCategoriesRoute
+  '/_app/credit-cards': typeof AppCreditCardsRoute
   '/_app/overview': typeof AppOverviewRoute
   '/_app/plan': typeof AppPlanRoute
   '/_app/recurring': typeof AppRecurringRoute
@@ -247,10 +289,13 @@ export interface FileRoutesById {
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/app/': typeof AppIndexRoute
   '/_app/accounts/$accountId': typeof AppAccountsAccountIdRoute
+  '/_app/accounts/cards': typeof AppAccountsCardsRoute
   '/_app/admin/activity': typeof AppAdminActivityRoute
   '/_app/admin/controls': typeof AppAdminControlsRoute
   '/_app/admin/unmatched': typeof AppAdminUnmatchedRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
+  '/_app/plan_/budgets': typeof AppPlanBudgetsRoute
+  '/_app/plan_/credit-cards': typeof AppPlanCreditCardsRoute
   '/_app/accounts/': typeof AppAccountsIndexRoute
   '/_app/admin/': typeof AppAdminIndexRoute
 }
@@ -263,7 +308,9 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/admin'
+    | '/budgets'
     | '/categories'
+    | '/credit-cards'
     | '/overview'
     | '/plan'
     | '/recurring'
@@ -276,10 +323,13 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/app/'
     | '/accounts/$accountId'
+    | '/accounts/cards'
     | '/admin/activity'
     | '/admin/controls'
     | '/admin/unmatched'
     | '/admin/users'
+    | '/plan/budgets'
+    | '/plan/credit-cards'
     | '/accounts/'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -289,7 +339,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/verify-email'
+    | '/budgets'
     | '/categories'
+    | '/credit-cards'
     | '/overview'
     | '/plan'
     | '/recurring'
@@ -302,10 +354,13 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/app'
     | '/accounts/$accountId'
+    | '/accounts/cards'
     | '/admin/activity'
     | '/admin/controls'
     | '/admin/unmatched'
     | '/admin/users'
+    | '/plan/budgets'
+    | '/plan/credit-cards'
     | '/accounts'
     | '/admin'
   id:
@@ -318,7 +373,9 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/_app/admin'
+    | '/_app/budgets'
     | '/_app/categories'
+    | '/_app/credit-cards'
     | '/_app/overview'
     | '/_app/plan'
     | '/_app/recurring'
@@ -331,10 +388,13 @@ export interface FileRouteTypes {
     | '/_auth/sign-up'
     | '/app/'
     | '/_app/accounts/$accountId'
+    | '/_app/accounts/cards'
     | '/_app/admin/activity'
     | '/_app/admin/controls'
     | '/_app/admin/unmatched'
     | '/_app/admin/users'
+    | '/_app/plan_/budgets'
+    | '/_app/plan_/credit-cards'
     | '/_app/accounts/'
     | '/_app/admin/'
   fileRoutesById: FileRoutesById
@@ -408,11 +468,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/budgets': {
+      id: '/_app/budgets'
+      path: '/budgets'
+      fullPath: '/budgets'
+      preLoaderRoute: typeof AppBudgetsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/categories': {
       id: '/_app/categories'
       path: '/categories'
       fullPath: '/categories'
       preLoaderRoute: typeof AppCategoriesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/credit-cards': {
+      id: '/_app/credit-cards'
+      path: '/credit-cards'
+      fullPath: '/credit-cards'
+      preLoaderRoute: typeof AppCreditCardsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/overview': {
@@ -506,6 +580,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountsAccountIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/accounts/cards': {
+      id: '/_app/accounts/cards'
+      path: '/accounts/cards'
+      fullPath: '/accounts/cards'
+      preLoaderRoute: typeof AppAccountsCardsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/admin/': {
       id: '/_app/admin/'
       path: '/'
@@ -541,6 +622,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminUsersRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/plan_/budgets': {
+      id: '/_app/plan_/budgets'
+      path: '/plan/budgets'
+      fullPath: '/plan/budgets'
+      preLoaderRoute: typeof AppPlanBudgetsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/plan_/credit-cards': {
+      id: '/_app/plan_/credit-cards'
+      path: '/plan/credit-cards'
+      fullPath: '/plan/credit-cards'
+      preLoaderRoute: typeof AppPlanCreditCardsRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -566,7 +661,9 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
+  AppBudgetsRoute: typeof AppBudgetsRoute
   AppCategoriesRoute: typeof AppCategoriesRoute
+  AppCreditCardsRoute: typeof AppCreditCardsRoute
   AppOverviewRoute: typeof AppOverviewRoute
   AppPlanRoute: typeof AppPlanRoute
   AppRecurringRoute: typeof AppRecurringRoute
@@ -575,12 +672,17 @@ interface AppRouteChildren {
   AppTransactionsRoute: typeof AppTransactionsRoute
   AppWeeklyReviewRoute: typeof AppWeeklyReviewRoute
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
+  AppAccountsCardsRoute: typeof AppAccountsCardsRoute
+  AppPlanBudgetsRoute: typeof AppPlanBudgetsRoute
+  AppPlanCreditCardsRoute: typeof AppPlanCreditCardsRoute
   AppAccountsIndexRoute: typeof AppAccountsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
+  AppBudgetsRoute: AppBudgetsRoute,
   AppCategoriesRoute: AppCategoriesRoute,
+  AppCreditCardsRoute: AppCreditCardsRoute,
   AppOverviewRoute: AppOverviewRoute,
   AppPlanRoute: AppPlanRoute,
   AppRecurringRoute: AppRecurringRoute,
@@ -589,6 +691,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppTransactionsRoute: AppTransactionsRoute,
   AppWeeklyReviewRoute: AppWeeklyReviewRoute,
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
+  AppAccountsCardsRoute: AppAccountsCardsRoute,
+  AppPlanBudgetsRoute: AppPlanBudgetsRoute,
+  AppPlanCreditCardsRoute: AppPlanCreditCardsRoute,
   AppAccountsIndexRoute: AppAccountsIndexRoute,
 }
 

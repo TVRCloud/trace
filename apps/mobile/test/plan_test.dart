@@ -114,7 +114,7 @@ void main() {
 
   group('Plan tab', () {
     testWidgets(
-      'lists the four tiles, each with its route, and no Soon rows',
+      'lists the three tiles, each with its route, and no Soon rows',
       (tester) async {
         usePhone(tester, logical: const Size(360, 1800));
         await tester.pumpWidget(plan());
@@ -122,7 +122,6 @@ void main() {
         final entries = planGroups.expand((g) => g.entries).toList();
         expect(entries.map((e) => e.title), [
           'Budgets',
-          'Credit cards',
           'Bills',
           'Weekly recap',
         ]);
@@ -133,7 +132,7 @@ void main() {
         expect(find.text('Soon'), findsNothing);
         String? route(String title) =>
             entries.firstWhere((e) => e.title == title).route;
-        expect(route('Credit cards'), '/plan/credit-cards');
+        expect(find.text('Credit cards'), findsNothing, reason: 'cards live in Accounts');
         expect(route('Budgets'), '/plan/budgets');
         expect(route('Bills'), '/plan/recurring');
         expect(route('Weekly recap'), '/weekly-review');
@@ -232,7 +231,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Plan your month'), findsOneWidget);
       expect(
-        find.text('What you owe and when it is due'),
+        find.text('Monthly limits per category'),
         findsOneWidget,
         reason: 'tiles fall back to their subtitle',
       );
@@ -292,28 +291,6 @@ void main() {
         });
       }
     }
-
-    testWidgets('the credit cards tile shows what is owed on the cards', (
-      tester,
-    ) async {
-      usePhone(tester, logical: const Size(360, 1400));
-      final due = CreditSummary([
-        CardSummary(
-          account: const Account(
-            id: 'c1',
-            name: 'Axis Magnus',
-            type: 'credit_card',
-            balance: -5400000,
-            card: CardDetails(creditLimit: 15000000, billDay: 5, dueDay: 25),
-          ),
-          today: DateTime(2026, 11, 20),
-        ),
-      ]);
-      await tester.pumpWidget(plan(cards: Future.value(due)));
-      await tester.pumpAndSettle();
-      expect(find.text('owed on cards'), findsOneWidget);
-      expect(find.text('36%'), findsWidgets);
-    });
 
     testWidgets('with animations removed everything is there at once', (
       tester,
