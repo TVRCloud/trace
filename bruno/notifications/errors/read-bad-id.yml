@@ -1,0 +1,29 @@
+info:
+  name: Read with a bad id
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/notifications/not-an-id/read"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Read with a bad id
+
+  An id that is not a UUID: 400.

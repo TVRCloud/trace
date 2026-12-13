@@ -6,6 +6,7 @@ import 'package:trace_money/core/categories.dart';
 import 'package:trace_money/core/dates.dart';
 import 'package:trace_money/core/home.dart';
 import 'package:trace_money/core/api/recurring_api.dart' show RecurringSeries;
+import 'package:trace_money/core/notifications.dart';
 import 'package:trace_money/core/plan.dart';
 import 'package:trace_money/core/recurring.dart';
 import 'package:trace_money/core/providers.dart';
@@ -19,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'fake_native.dart';
+import 'fake_notifications.dart';
 import 'fixtures.dart';
 
 /// 360x800 dp: a small, common Android phone. Stricter than a Pixel for
@@ -51,6 +53,7 @@ List<Override> defaultOverrides(
   bool defaultPlan = true,
   bool defaultRecurring = true,
   bool defaultClock = true,
+  bool defaultNotifications = true,
   HomeData? home,
 }) => [
   captureNativeProvider.overrideWithValue(native),
@@ -79,6 +82,8 @@ List<Override> defaultOverrides(
     ),
   // Home's Needs you reads the bills: none unless a test supplies some (a test's `extra` comes after and wins).
   if (defaultRecurring) recurringProvider.overrideWith((ref) async => <RecurringSeries>[]),
+  // The inbox is empty and nothing is unread unless a test supplies a scripted one (its `extra` comes after and wins).
+  if (defaultNotifications) notificationsApiProvider.overrideWithValue(FakeNotificationsApi()),
   // No network or platform bridge for updates unless a test supplies one.
   if (defaultUpdate) ...[
     releaseSourceProvider.overrideWithValue(() async => null),
@@ -129,6 +134,7 @@ Widget harness({
         defaultPlan: !extra.any((e) => e.origin == planProvider),
         defaultRecurring: !extra.any((e) => e.origin == recurringProvider),
         defaultClock: !extra.any((e) => e.origin == zonedNowProvider),
+        defaultNotifications: !extra.any((e) => e.origin == notificationsApiProvider),
         home: home,
       ),
       ...extra,

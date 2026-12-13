@@ -51,10 +51,8 @@ class TopBarGlass extends StatelessWidget {
   }
 }
 
-/// One glass capsule holding the trailing controls of a tab root (HIG: one group). Today it holds the avatar; the
-/// bell joins it as a second child.
-// TODO(notifications): add the bell as the first child once the inbox exists (docs/research/notifications.md, D3).
-// No bell until then: a control with nothing behind it is a dead control.
+/// One glass capsule holding the trailing controls of a tab root (HIG: one group): the notification bell, then the
+/// avatar (ADR 0038, D3).
 class TopBarCapsule extends StatelessWidget {
   const TopBarCapsule({super.key, required this.children});
   final List<Widget> children;

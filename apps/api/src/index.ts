@@ -17,6 +17,7 @@ import { configRoutes } from "./modules/config/config.routes";
 import { healthRoutes } from "./modules/health/health.routes";
 import { insightsRoutes } from "./modules/insights/insights.routes";
 import { recurringRoutes } from "./modules/recurring/recurring.routes";
+import { notificationsRoutes } from "./modules/notifications/notifications.routes";
 import { overviewRoutes } from "./modules/overview/overview.routes";
 import { planRoutes } from "./modules/plan/plan.routes";
 import { reviewRoutes } from "./modules/review/review.routes";
@@ -52,7 +53,8 @@ const app = root
   .route("/", insightsRoutes)
   .route("/", recurringRoutes)
   .route("/", capturesRoutes)
-  .route("/", reviewRoutes);
+  .route("/", reviewRoutes)
+  .route("/", notificationsRoutes);
 
 // Better Auth handles /auth/*. Session checks skip it when the signed cookie
 // cache can answer (ADR 0014); responses are hardened on the way out (ADR 0015).

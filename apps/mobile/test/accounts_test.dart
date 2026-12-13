@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -501,19 +502,18 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('What you own'), findsOneWidget);
-      expect(find.text('What you owe'), findsOneWidget);
+      expect(find.text('Money you have'), findsOneWidget);
+      expect(find.text('Cards'), findsOneWidget);
+      expect(find.text('What you own'), findsNothing);
+      expect(find.text('What you owe'), findsNothing);
       expect(
         find.text('₹12,500.00'),
         findsNWidgets(2),
         reason: 'the row and the card in front',
       );
-      expect(
-        find.text('₹4,200.00'),
-        findsOneWidget,
-        reason: 'the card row reads what is owed as a plain amount',
-      );
-      expect(find.text('Credit card ending 4242'), findsOneWidget);
+      expect(find.text('₹4,200'), findsNWidgets(2), reason: 'the card row reads a whole-rupee amount (and the hero legend)');
+      expect(find.text('owed'), findsOneWidget, reason: 'and says what it is');
+      expect(find.text('Credit card · 4242'), findsOneWidget);
       expect(find.text('Net worth'), findsOneWidget);
       expect(
         find.text('₹8,300'),
@@ -570,6 +570,111 @@ void main() {
       expect(find.text('₹8,300'), findsNothing);
       expect(find.text('₹12,500.00'), findsNothing);
       expect(find.textContaining('••••'), findsWidgets);
+      expect(find.text('₹4,200'), findsNothing, reason: 'the card figure is masked too');
+      expect(find.textContaining('₹4,200 owed'), findsNothing, reason: 'and so is the Credit cards row total');
+      expect(find.text('owed'), findsOneWidget, reason: 'the word stays, the figure goes');
+    });
+
+    group('clarity (grouping, figures, subtitles)', () {
+      Account mk(String id, String name, String type, int balance, {String? bank, Map<String, Object?>? card, List<String> digits = const []}) =>
+          Account.fromJson(json(id: id, name: name, type: type, balance: balance, institution: bank, card: card, digits: digits));
+      Account cardOf(String id, String name, int balance, {String? bank, String last = '4609'}) =>
+          mk(id, name, 'credit_card', balance, bank: bank, card: {'network': 'visa', 'lastFour': last});
+
+      test('grouping is by type only: an overdrawn bank account is not "owed"', () {
+        expect(accountOwes(mk('a', 'SBI Savings', 'bank', -91900)), isFalse);
+        expect(accountBelowZero(mk('a', 'SBI Savings', 'bank', -91900)), isTrue);
+        expect(accountOwes(cardOf('c', 'Card', 500)), isTrue, reason: 'a card in credit is still a card');
+        expect(accountBelowZero(cardOf('c', 'Card', -500)), isFalse);
+      });
+
+      test('the Credit cards total is the sum of what the card rows show as owed', () {
+        final list = [cardOf('a', 'A', -26250), cardOf('b', 'B', -26250), cardOf('c', 'C', 1219000), mk('d', 'SBI', 'bank', -91900)];
+        // ₹262.50 shows as ₹263 on each row (half away from zero): 526, not the raw 525.
+        expect(cardsOwedTotal(list), 52600);
+        expect(cardsOwedTotal([cardOf('a', 'A', 0)]), 0);
+      });
+
+      test('the hero split: cards owe, an overdrawn bank lowers cash, a card in credit counts as cash', () {
+        final parts = splitFromAccounts([mk('b', 'Main', 'bank', 100000), mk('o', 'SBI', 'bank', -91900), cardOf('c', 'C', -4000), cardOf('d', 'D', 2500)]);
+        expect(parts.map((p) => (p.kind, p.amount)), [(SplitKind.cash, 100000 - 91900 + 2500), (SplitKind.owed, 4000)]);
+      });
+
+      testWidgets('rows say what each figure is, an overdrawn bank stays under Money you have', (tester) async {
+        usePhone(tester, logical: const Size(360, 2200));
+        final list = [
+          mk('s', 'SBI Savings', 'bank', -91900, bank: 'sbi', digits: ['6390']),
+          cardOf('c1', 'Axis Magnus', -26200, bank: 'axis'),
+          cardOf('c2', 'ICICI Amazon', 1219000, bank: 'icici', last: '1111'),
+          cardOf('c3', 'Paid up', 0, last: '2222'),
+        ];
+        await tester.pumpWidget(screen(FakeAccounts(list)));
+        await tester.pumpAndSettle();
+        final own = tester.getRect(find.text('Money you have')).top;
+        final cards = tester.getRect(find.text('Cards')).top;
+        final sbi = tester.getRect(find.text('SBI Savings').first).top;
+        expect(sbi, greaterThan(own));
+        expect(sbi, lessThan(cards), reason: 'the overdrawn bank is not moved under Cards');
+        expect(find.text('\u2212₹919.00'), findsNWidgets(2), reason: 'the row and the card in front');
+        expect(find.text('Below zero'), findsOneWidget);
+        expect(find.text('Bank account · 6390'), findsOneWidget, reason: 'SBI is in the name: not repeated');
+        expect(find.text('₹262'), findsNWidgets(2), reason: 'the row and the hero legend');
+        expect(find.text('owed'), findsOneWidget);
+        expect(find.text('₹12,190'), findsWidgets);
+        expect(find.text('in credit'), findsOneWidget);
+        expect(find.text('Nothing owed'), findsWidgets);
+        expect(find.text('Credit card · 1111'), findsOneWidget);
+        expect(find.textContaining('₹262 owed, due dates and limits'), findsOneWidget, reason: 'the card in credit counts 0');
+      });
+
+      testWidgets('TalkBack: the row names the figure, an overdraft says to check the opening balance', (tester) async {
+        usePhone(tester, logical: const Size(360, 2200));
+        final handle = tester.ensureSemantics();
+        final list = [
+          mk('s', 'SBI Savings', 'bank', -91900, bank: 'sbi', digits: ['6390']),
+          cardOf('c1', 'Axis Magnus', -26200, bank: 'axis'),
+          cardOf('c2', 'ICICI Amazon', 1219000, bank: 'icici', last: '1111'),
+          cardOf('c3', 'Paid up', 0, last: '2222'),
+        ];
+        await tester.pumpWidget(screen(FakeAccounts(list)));
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel('SBI Savings, Bank account · 6390, minus 919 rupees, below zero, check its opening balance'), findsOneWidget);
+        expect(find.bySemanticsLabel('Axis Magnus, Credit card · 4609, 262 rupees owed'), findsOneWidget);
+        expect(find.bySemanticsLabel('ICICI Amazon, Credit card · 1111, 12,190 rupees in credit'), findsOneWidget);
+        expect(find.bySemanticsLabel('Paid up, Credit card · 2222, nothing owed'), findsOneWidget);
+        handle.dispose();
+      });
+
+      testWidgets('Hide balance masks every figure and the Credit cards total', (tester) async {
+        usePhone(tester, logical: const Size(360, 2200));
+        final list = [mk('s', 'SBI Savings', 'bank', -91900), cardOf('c1', 'Axis Magnus', -26200), cardOf('c3', 'Paid up', 0, last: '2222')];
+        await tester.pumpWidget(screen(FakeAccounts(list)));
+        await tester.pumpAndSettle();
+        ProviderScope.containerOf(tester.element(find.byType(AccountsScreen))).read(balanceHiddenProvider.notifier).toggle();
+        await tester.pumpAndSettle();
+        expect(find.textContaining('919'), findsNothing);
+        expect(find.textContaining('₹262'), findsNothing);
+        expect(find.text('Nothing owed'), findsNothing, reason: 'a settled card shows only the mask when hidden');
+      });
+
+      test('the subtitle: kind and last four, the bank only when the name lacks it (shared golden)', () {
+        final golden = jsonDecode(File('../../packages/shared/src/account-subtitle-golden.json').readAsStringSync()) as Map<String, dynamic>;
+        for (final c in (golden['cases'] as List).cast<Map<String, dynamic>>()) {
+          final a = c['account'] as Map<String, dynamic>;
+          final type = a['type'] as String;
+          final last = a['lastFour'] as String?;
+          final acct = Account.fromJson(
+            json(
+              name: a['name'] as String,
+              type: type,
+              institution: a['institution'] as String?,
+              card: last != null ? {'lastFour': last} : null,
+              digits: [for (final d in (a['matchDigits'] as List? ?? const [])) d as String],
+            ),
+          );
+          expect(accountListSubtitle(acct), c['expected'], reason: c['name'] as String);
+        }
+      });
     });
 
     testWidgets(
@@ -599,7 +704,7 @@ void main() {
       expect(fake.calls.single, 'create:Axis:credit_card');
     });
 
-    testWidgets('a Credit cards row under What you owe shows the owed total once there is a card', (tester) async {
+    testWidgets('a Credit cards row under Cards shows the owed total once there is a card', (tester) async {
       usePhone(tester, logical: const Size(360, 2200));
       await tester.pumpWidget(screen(FakeAccounts([bank])));
       await tester.pumpAndSettle();
@@ -608,7 +713,7 @@ void main() {
       await tester.pumpWidget(screen(FakeAccounts([bank, card])));
       await tester.pumpAndSettle();
       expect(find.text('Credit cards'), findsOneWidget);
-      expect(find.textContaining('₹4,200.00 owed'), findsOneWidget);
+      expect(find.textContaining('₹4,200 owed, due dates and limits'), findsOneWidget);
     });
 
     testWidgets('Change the order saves the new order', (tester) async {
@@ -641,7 +746,7 @@ void main() {
       final fake = FakeAccounts([bank, card]);
       await tester.pumpWidget(screen(fake));
       await tester.pumpAndSettle();
-      await tester.longPress(find.text('Credit card ending 4242'));
+      await tester.longPress(find.text('Credit card · 4242'));
       await tester.pumpAndSettle();
       expect(fake.calls, ['archive:c1']);
     });
@@ -654,7 +759,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final hero = tester.getRect(find.byType(AccountsHero));
-      final own = tester.getRect(find.text('What you own'));
+      final own = tester.getRect(find.text('Money you have'));
       expect(
         own.left,
         greaterThan(hero.right),

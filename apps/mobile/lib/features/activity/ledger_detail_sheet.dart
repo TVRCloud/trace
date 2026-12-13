@@ -20,6 +20,7 @@ import '../../core/providers.dart';
 import '../../core/receipt_text.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
+import '../../shared/menu.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
 import '../../theme/tokens.dart';
@@ -255,46 +256,28 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
           onPressed: _busy ? null : again,
           icon: Icon(LucideIcons.copyPlus, size: 20, color: c.ink2),
         ),
-        PopupMenuButton<String>(
+        AppMenuButton(
           key: const Key('receiptMenu'),
-          tooltip: 'More',
           enabled: !_busy,
-          icon: Icon(LucideIcons.ellipsis, size: 20, color: c.ink2),
-          constraints: const BoxConstraints(minWidth: 220),
-          onSelected: (v) => switch (v) {
-            'edit' => _edit(),
-            'copy' => _copyReference(),
-            _ => _delete(),
-          },
-          itemBuilder: (_) => [
-            const PopupMenuItem(
-              key: Key('receiptEdit'),
-              value: 'edit',
-              child: _MenuLine(LucideIcons.pencil, 'Edit all details'),
-            ),
-            PopupMenuItem(
+          semanticLabel: 'Transaction actions',
+          items: [
+            AppMenuItem(key: const Key('receiptEdit'), icon: LucideIcons.pencil, label: 'Edit all details', onTap: _edit),
+            AppMenuItem(
               key: const Key('receiptCopy'),
-              value: 'copy',
-              child: _MenuLine(LucideIcons.copy, 'Copy reference ${shortReference(txn.id)}'),
+              icon: LucideIcons.copy,
+              label: 'Copy reference ${shortReference(txn.id)}',
+              onTap: _copyReference,
             ),
-            if (changed != null)
-              PopupMenuItem(
-                key: const Key('receiptChanged'),
-                enabled: false,
-                child: Text('Changed $changed', style: t.bodyMedium?.copyWith(color: c.ink2)),
-              ),
-            PopupMenuItem(
+            if (changed != null) AppMenuNote('Changed $changed', key: const Key('receiptChanged')),
+            AppMenuItem(
               key: const Key('receiptDelete'),
-              value: 'delete',
+              icon: LucideIcons.trash2,
+              label: 'Delete',
+              destructive: true,
               enabled: !offline,
-              child: _MenuLine(LucideIcons.trash2, 'Delete', color: offline ? c.ink3 : c.expense),
+              reason: offline ? deleteOfflineText : null,
+              onTap: _delete,
             ),
-            if (offline)
-              PopupMenuItem(
-                key: const Key('receiptDeleteWhy'),
-                enabled: false,
-                child: Text(deleteOfflineText, style: t.bodySmall?.copyWith(color: c.ink2)),
-              ),
           ],
         ),
       ],
@@ -370,25 +353,6 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
             ],
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _MenuLine extends StatelessWidget {
-  const _MenuLine(this.icon, this.label, {this.color});
-  final IconData icon;
-  final String label;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = color ?? context.colors.ink;
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: color ?? context.colors.ink2),
-        const SizedBox(width: AppSpace.m),
-        Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: c))),
       ],
     );
   }

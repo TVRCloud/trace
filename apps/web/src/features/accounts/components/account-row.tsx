@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { type Account, accountOwes, accountSubtitle } from "@trace/shared/accounts";
+import { type Account, accountListSubtitle, accountOwes, belowZero } from "@trace/shared/accounts";
 import { cardFigure, cardNote, signedMoney } from "@trace/shared/money-display";
 import { GripVertical } from "lucide-react";
 import type { DragEvent } from "react";
@@ -10,11 +10,18 @@ import { AccountRowMenu, type RowActions } from "./account-row-menu";
 import type { CreditLine } from "@trace/shared/accounts";
 import { CardUsageBar } from "./card-usage-bar";
 
-/** Balance colour (old _AccountRow): owed and in credit is green; your own money below zero is red. */
+/** Balance colour: a card in credit is income-coloured, money below zero is expense-coloured, the rest plain ink. */
 function balanceTone(account: Account): string {
   if (accountOwes(account) && account.balance > 0) return "text-income";
-  if (!accountOwes(account) && account.balance < 0) return "text-expense";
+  if (belowZero(account)) return "text-expense";
   return "text-ink";
+}
+
+/** The right-hand figure: a card says what it is ("₹262 owed", "₹12,190 in credit", "Nothing owed"); others are signed. */
+function balanceFigure(account: Account): { amount: string | null; note: string | null } {
+  if (account.type !== "credit_card") return { amount: signedMoney(account.balance), note: belowZero(account) ? "Below zero" : null };
+  const figure = cardFigure(account.balance, { whole: true });
+  return figure.state === "settled" ? { amount: null, note: "Nothing owed" } : { amount: figure.amount, note: cardNote(figure.state) };
 }
 
 type DragProps = {
@@ -25,15 +32,12 @@ type DragProps = {
 };
 
 /**
- * One account: tinted icon, name, type (plus last digits), balance. Owed
- * amounts show as a positive figure. Cards show how much of the limit is
+ * One account: tinted icon, name, kind (plus last digits), balance. A card shows what it is ("owed", "in
+ * credit"); a bank account below zero shows its minus and "Below zero". Cards show how much of the limit is
  * used, or a nudge to add it. Opens the account; the menu holds the rest.
  */
 export function AccountRow({ account, actions, drag, line }: { account: Account; actions: RowActions; drag?: DragProps; line?: CreditLine }) {
-  // A card reads "₹22,601" with "owed" or "in credit" under it, never a sign; other accounts in "What you owe" read positive.
-  const figure = account.type === "credit_card" ? cardFigure(account.balance) : null;
-  const note = figure ? cardNote(figure.state) : null;
-  const amount = figure ? figure.amount : signedMoney(accountOwes(account) ? Math.abs(account.balance) : account.balance);
+  const { amount, note } = balanceFigure(account);
   const limit = account.type === "credit_card" ? account.card?.creditLimit : null;
   // Cards on one limit show the limit's total use, not just this card's.
   const others = line?.shared ? line.cards.filter((c) => c.id !== account.id) : [];
@@ -58,7 +62,8 @@ export function AccountRow({ account, actions, drag, line }: { account: Account;
         <AccountIcon account={account} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-medium">{account.name}</span>
-          <span className="block truncate text-footnote text-ink2">{sending ? "Sending…" : accountSubtitle(account)}</span>
+          {belowZero(account) ? <span className="sr-only">Below zero, check its opening balance.</span> : null}
+          <span className="block truncate text-footnote text-ink2">{sending ? "Sending…" : accountListSubtitle(account)}</span>
           {limit ? (
             <span className="mt-2 block max-w-[28rem]">
               <CardUsageBar balance={line ? -line.used : account.balance} limit={limit} compact across={line?.shared ? line.cards.length : 1} />
@@ -69,8 +74,8 @@ export function AccountRow({ account, actions, drag, line }: { account: Account;
           ) : null}
         </span>
         <span className="flex shrink-0 flex-col items-end self-start pt-0.5">
-          <span className={cn("tabular text-headline", balanceTone(account))}>{amount}</span>
-          {note ? <span className="text-caption text-ink2">{note}</span> : null}
+          {amount ? <span className={cn("tabular text-headline", balanceTone(account))}>{amount}</span> : null}
+          {note ? <span className={cn("text-caption", amount ? "text-ink2" : "text-footnote text-ink2")}>{note}</span> : null}
         </span>
       </Link>
       <AccountRowMenu account={account} actions={actions} />

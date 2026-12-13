@@ -1,0 +1,40 @@
+info:
+  name: Change from an old copy
+  type: http
+  seq: 8
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/notifications/settings"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: X-Base-Updated-At
+      value: "1"
+  body:
+    type: json
+    data: |-
+      { "quietEnd": 481 }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("409 conflict with the current settings", function () {
+          expect(res.status).to.equal(409);
+          expect(res.body.code).to.equal("CONFLICT");
+          expect(res.body.current).to.have.all.keys(["enabled", "quietStart", "quietEnd", "showAmounts", "updatedAt"]);
+          expect(res.body.current.quietEnd).to.not.equal(481);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Change from an old copy
+
+  An old `X-Base-Updated-At`: nothing is written; 409 `CONFLICT` with `current`, the settings as they are now (ADR 0032).

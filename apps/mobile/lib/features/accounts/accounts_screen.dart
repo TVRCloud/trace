@@ -12,6 +12,7 @@ import '../../core/api/accounts_api.dart';
 import '../../core/api/models.dart';
 import '../../core/api/api_error.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../core/accounts_trend.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
@@ -248,7 +249,7 @@ class _WalletState extends ConsumerState<_Wallet> {
       staggered(
         1,
         GroupedSection(
-          header: 'What you own',
+          header: 'Money you have',
           children: [
             for (final a in own)
               _AccountRow(
@@ -264,13 +265,12 @@ class _WalletState extends ConsumerState<_Wallet> {
       staggered(
         2,
         GroupedSection(
-          header: 'What you owe',
+          header: 'Cards',
           children: [
             for (final a in owe)
               _AccountRow(
                 account: a,
                 hidden: hidden,
-                owed: true,
                 onTap: () => _open(a),
                 onArchive: () => _archive(a),
               ),
@@ -278,8 +278,9 @@ class _WalletState extends ConsumerState<_Wallet> {
               ListRow(
                 leading: const RowIcon(LucideIcons.creditCard, color: RowColors.indigo),
                 title: 'Credit cards',
-                subtitle: cardsSummary.totalOwed > 0
-                    ? '${hidden ? hiddenMoney() : formatRupees(cardsSummary.totalOwed)} owed, due dates and limits'
+                // The sum of what the card rows above show as owed (a card in credit counts 0), not the summary's raw total.
+                subtitle: cardsOwedTotal(active) > 0
+                    ? '${hidden ? hiddenMoney() : formatRupees(cardsOwedTotal(active))} owed, due dates and limits'
                     : 'Nothing owed',
                 chevron: true,
                 onTap: () {
@@ -456,7 +457,7 @@ class _WalletState extends ConsumerState<_Wallet> {
                           color: RowColors.graphite,
                         ),
                         title: a.name,
-                        subtitle: accountSubtitle(a),
+                        subtitle: accountListSubtitle(a),
                         value: 'Archived',
                         chevron: true,
                         semanticsLabel:
@@ -495,21 +496,19 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// One account in "What you own" or "What you owe": a round token tinted by
-/// its kind, the name, the kind in words, and the balance on the right (what
-/// is owed reads as a plain amount: the group says it is owed). At large text
-/// the balance drops under the kind. Tap edits it, long press archives it.
+/// One account in "Money you have" or "Cards": a round token tinted by its kind, the name, what the name
+/// does not say (kind and last four), and the figure on the right. A card or loan says what its figure is ("₹262 owed",
+/// "₹12,190 in credit", "Nothing owed"); a bank account below zero shows its minus in the expense colour with a small
+/// "Below zero". At large text the figure drops under the subtitle. Tap edits it, long press archives it.
 class _AccountRow extends StatelessWidget {
   const _AccountRow({
     required this.account,
     required this.hidden,
     required this.onTap,
     required this.onArchive,
-    this.owed = false,
   });
   final Account account;
   final bool hidden;
-  final bool owed;
   final VoidCallback onTap;
   final VoidCallback onArchive;
 
@@ -519,22 +518,40 @@ class _AccountRow extends StatelessWidget {
     final c = context.colors;
     final a = account;
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    // A card or loan paid past zero is money the bank owes back: shown as credit, never as owed.
-    final inCredit = owed && a.balance > 0;
-    final amount = owed && !inCredit ? a.balance.abs() : a.balance;
-    final money = Text(
-      hidden ? '••••' : formatPaise(amount),
-      style: moneyStyle(
-        context,
-        size: 16,
-        weight: FontWeight.w600,
-        color: inCredit ? c.income : (!owed && a.balance < 0 ? c.expense : c.ink),
-      ),
+    final card = a.isCredit ? cardFigure(a.balance, whole: true) : null;
+    final settled = card?.state == CardFigureState.settled;
+    final below = accountBelowZero(a);
+    // What the figure is made of: the amount (masked by Hide balance) and the small word under it.
+    final amountText = hidden
+        ? '••••'
+        : card != null
+        ? card.amount
+        : formatPaise(a.balance);
+    final note = card != null ? (settled ? (hidden ? null : 'Nothing owed') : card.note) : (below ? 'Below zero' : null);
+    // A settled card is the words alone ("Nothing owed"), unless the balance is hidden.
+    final showAmount = !(settled && !hidden);
+    final tone = card?.state == CardFigureState.inCredit ? c.income : (below ? c.expense : c.ink);
+    final spoken = hidden
+        ? 'balance hidden'
+        : card != null
+        ? (settled ? 'nothing owed' : spokenCardFigure(a.balance, whole: true))
+        : '${below ? '' : 'balance '}${spokenPaise(a.balance)}${below ? ', below zero, check its opening balance' : ''}';
+    final align = large ? CrossAxisAlignment.start : CrossAxisAlignment.end;
+    final money = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: align,
+      children: [
+        if (showAmount)
+          Text(
+            amountText,
+            style: moneyStyle(context, size: 16, weight: FontWeight.w600, color: tone),
+          ),
+        if (note != null) Text(note, style: t.bodySmall),
+      ],
     );
-    final spoken = hidden ? 'balance hidden' : spokenPaise(amount);
     return Semantics(
       button: true,
-      label: '${a.name}, ${accountSubtitle(a)}, ${owed && !inCredit ? 'owed ' : ''}$spoken${inCredit ? ', in credit' : ''}',
+      label: '${a.name}, ${accountListSubtitle(a)}, $spoken',
       excludeSemantics: true,
       customSemanticsActions: {
         const CustomSemanticsAction(label: 'Archive'): onArchive,
@@ -569,7 +586,7 @@ class _AccountRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        accountSubtitle(a),
+                        accountListSubtitle(a),
                         style: t.bodySmall,
                         maxLines: large ? null : 2,
                         overflow: large ? null : TextOverflow.ellipsis,

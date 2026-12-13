@@ -106,8 +106,8 @@ Decided in [ADR 0037](../adr/0037-navigation-four-tabs.md), the same on web and 
 
 | Window | Navigation |
 |---|---|
-| 1024 px and up | A floating sidebar (fluid width) in the Graphite look: brand, New entry, then a flat list of the four tabs (no groups; the Review count is a badge on Transactions), and the user menu at the foot holding Settings, Admin (admins only), theme and sign out. Collapses to icons (⌘B) |
-| Under 1024 px | **The app's layout, not a squeezed dashboard:** the floating glass bottom tab bar with the four tabs and the round New entry button, large page titles, and the account avatar in a trailing glass capsule in the page header (a bell slot is reserved before it, empty until the inbox exists) |
+| 1024 px and up | A floating sidebar (fluid width) in the Graphite look: brand with the notifications bell beside it, New entry, then a flat list of the four tabs (no groups; the Review count is a badge on Transactions), and the user menu at the foot holding Settings, Admin (admins only), theme and sign out. Collapses to icons (⌘B) |
+| Under 1024 px | **The app's layout, not a squeezed dashboard:** the floating glass bottom tab bar with the four tabs and the round New entry button, large page titles, and, in a trailing glass capsule in the page header, the notifications bell then the account avatar |
 | Every page | `PageHeader` (large title, optional subtitle, actions) inside the fluid `page` container. A pushed page passes `back`: a round 44 px chevron at the leading (left) edge, never in the actions; actions stay trailing |
 
 Rules:
@@ -126,6 +126,7 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Text field | `Field` + `FieldLabel` + `Input` + `FieldError` (shadcn) | `TextField` (label, error, `secure`) |
 | Password | `AuthField` + `PasswordToggle` | `TextField secure` |
 | Choose one from a list | `NativeSelect` (`field`, `inline`, `pill`): the browser's select with our chevron and one height; never a bare `<select>` | `ListRow` + sheet |
+| Row actions (•••) menu | `ActionMenu` (`components/ui/action-menu.tsx`, over the shadcn dropdown): 44 px trigger, 44 px rows, 18 px icons, destructive last under a separator, a disabled item says why; never a bare `DropdownMenu` for actions | `AppMenuButton` / `showAppMenu` (`lib/shared/menu.dart`); never `PopupMenuButton` |
 | Whole-form message | `InlineMessage` (`components/feedback`) | `InlineMessage` (`components/ui`) |
 | Text field | `AuthField` (InputGroup) | `TextField` (label above, optional `icon`, ember focus border) |
 | Segmented switch | shadcn `Tabs`, pill-styled (`AuthModeSwitch`) | `SegmentedControl` |

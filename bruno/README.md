@@ -45,6 +45,7 @@ bruno/
 ├── budgets/                add, list a month, change, delete, undo
 ├── plan/                   the money plan: left to spend, split, breakdown (ADR 0036)
 ├── review/                 send captured messages, confirm, resolve, discard
+├── notifications/          the inbox: list, unread, read, read all, delete, settings (ADR 0038)
 └── captures/               re-read waiting messages with a newer parser
 ```
 

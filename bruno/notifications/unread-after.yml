@@ -1,0 +1,29 @@
+info:
+  name: Nothing unread now
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/notifications/unread"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 and nothing unread", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.hasUnread).to.equal(false);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Nothing unread now
+
+  After "Read everything" the flag is false (unless the cron made a row in between).

@@ -208,6 +208,19 @@ class SettingsScreen extends ConsumerWidget {
               ),
           ],
         ),
+        GroupedSection(
+          header: 'Notifications',
+          children: [
+            ListRow(
+              key: const Key('notificationSettings'),
+              leading: const RowIcon(LucideIcons.bell, color: RowColors.red),
+              title: 'Notifications',
+              subtitle: 'Choose what shows up in the bell',
+              chevron: true,
+              onTap: () => _open(context, ref, '/settings/notifications'),
+            ),
+          ],
+        ),
         if (caps.autoCapture)
           GroupedSection(
             header: 'Bank messages',

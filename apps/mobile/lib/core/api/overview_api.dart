@@ -129,6 +129,7 @@ class Overview {
     this.reviewCount = 0,
     this.limits = const OverviewLimits(),
     this.plan,
+    this.hasUnread = false,
   });
 
   factory Overview.fromJson(Object? json) {
@@ -163,6 +164,7 @@ class Overview {
           ? OverviewLimits(daily: SpendLimit.tryParse(l['daily']), weekly: SpendLimit.tryParse(l['weekly']))
           : const OverviewLimits(),
       plan: PlanSummary.tryParse(m['plan']),
+      hasUnread: m['hasUnread'] == true,
     );
   }
 
@@ -184,6 +186,9 @@ class Overview {
 
   /// Left to spend this month (ADR 0036); null when no figure can be made and on an older server.
   final PlanSummary? plan;
+
+  /// Whether any notification is unread, for the bell's dot (ADR 0038); false on an older server.
+  final bool hasUnread;
 }
 
 /// `GET /api/overview`.

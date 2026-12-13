@@ -1,0 +1,35 @@
+info:
+  name: Get notification settings
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/notifications/settings"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with settings", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.have.all.keys(["enabled", "quietStart", "quietEnd", "showAmounts", "updatedAt"]);
+          expect(res.body.enabled).to.have.all.keys(["bill_due", "budget_near", "budget_over", "review_digest", "weekly_recap"]);
+          bru.setVar("notifSettingsUpdatedAt", res.body.updatedAt);
+          bru.setVar("notifWeeklyRecap", JSON.stringify(res.body.enabled.weekly_recap));
+          bru.setVar("notifQuietStart", res.body.quietStart);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Get notification settings
+
+  `GET /api/notifications/settings`: one switch per kind in `enabled`, quiet hours as minutes after midnight in your time
+  zone (used by push, release 2), `showAmounts` (whether a push may show amounts) and `updatedAt`. The defaults with
+  `updatedAt` 0 until you first change one; a read never writes.

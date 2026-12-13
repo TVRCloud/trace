@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Account, accountOwes, accountSubtitle, cardUsage, creditLines, ordinalDay, parseMatchDigits, shareableCards } from "./accounts";
+import subtitleGolden from "./account-subtitle-golden.json";
+import { type Account, accountListSubtitle, accountOwes, accountSubtitle, belowZero, cardsOwedTotal, cardUsage, creditLines, ordinalDay, parseMatchDigits, shareableCards } from "./accounts";
 import { netWorthOf, netWorthSeries } from "./net-worth";
 import { createAccountSchema, updateAccountSchema } from "./accounts-schemas";
 
@@ -7,9 +8,37 @@ const base = { type: "bank" as const, balance: 0, archivedAt: null, card: null, 
 
 describe("accountOwes", () => {
   it("puts cards and negative balances under what you owe", () => {
-    expect(accountOwes({ type: "credit_card", balance: 500 })).toBe(true);
-    expect(accountOwes({ type: "bank", balance: -1 })).toBe(true);
-    expect(accountOwes({ type: "cash", balance: 0 })).toBe(false);
+    expect(accountOwes({ type: "credit_card" })).toBe(true);
+    expect(accountOwes({ type: "bank" })).toBe(false);
+    expect(accountOwes({ type: "cash" })).toBe(false);
+  });
+
+  it("groups by type only: a bank account below zero stays in Money you have", () => {
+    expect(accountOwes({ type: "bank" })).toBe(false);
+    expect(belowZero({ type: "bank", balance: -91_900 })).toBe(true);
+    expect(belowZero({ type: "bank", balance: 0 })).toBe(false);
+    expect(belowZero({ type: "credit_card", balance: -500 })).toBe(false);
+  });
+});
+
+describe("cardsOwedTotal", () => {
+  it("sums what the card rows show as owed, cards in credit count 0, banks never", () => {
+    const list = [
+      { type: "credit_card" as const, balance: -26_250 },
+      { type: "credit_card" as const, balance: -26_250 },
+      { type: "credit_card" as const, balance: 1_219_000 },
+      { type: "bank" as const, balance: -91_900 },
+    ];
+    // 262.50 shows as ₹263 on each row (half away from zero), so the total is 526, not the raw 525.
+    expect(cardsOwedTotal(list)).toBe(52_600);
+    expect(cardsOwedTotal([{ type: "credit_card", balance: 0 }])).toBe(0);
+  });
+});
+
+describe("accountListSubtitle", () => {
+  it.each(subtitleGolden.cases)("$name", ({ account, expected }) => {
+    const a = { ...base, ...account, type: account.type as Account["type"], matchDigits: account.matchDigits ?? [], card: account.lastFour ? { network: null, nameOnCard: null, lastFour: account.lastFour, creditLimit: null, billDay: null, dueDay: null, creditLineId: "l", billTogether: false } : null };
+    expect(accountListSubtitle(a)).toBe(expected);
   });
 });
 
@@ -38,6 +67,18 @@ describe("netWorthOf", () => {
     const worth = netWorthOf(accounts);
     expect(worth.parts).toEqual({ cash: 10_300, savings: 5_000, investments: 2_000, other: 0, owed: 4_000 });
     expect(worth.total).toBe(13_300);
+  });
+
+  it("keeps an overdrawn bank account out of owed: it lowers cash, the total is unchanged", () => {
+    const worth = netWorthOf([
+      { type: "bank", balance: 10_000, archivedAt: null },
+      { type: "bank", balance: -91_900, archivedAt: null },
+      { type: "credit_card", balance: -4_000, archivedAt: null },
+      { type: "credit_card", balance: 2_500, archivedAt: null },
+    ]);
+    expect(worth.owed).toBe(4_000);
+    expect(worth.parts.cash).toBe(-81_900);
+    expect(worth.total).toBe(10_000 - 91_900 - 4_000 + 2_500);
   });
 
   it("counts a card in credit as money you have", () => {

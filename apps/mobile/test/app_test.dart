@@ -408,6 +408,8 @@ void main() {
         await tester.pumpWidget(app(FakeNative(), connected: true));
         await tester.pumpAndSettle();
         await openProfile(tester);
+        await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -200));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('bankMessages')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Bank apps'));

@@ -1,0 +1,34 @@
+info:
+  name: Read it again
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/notifications/{{notificationId}}/read"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        if (!bru.getVar("notificationId")) bru.runner.skipRequest();
+    - type: tests
+      code: |-
+        if (bru.getVar("notificationId")) {
+          test("200 with the first read time kept", function () {
+            expect(res.status).to.equal(200);
+            expect(res.body.readAt).to.equal(bru.getVar("notificationReadAt"));
+          });
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Read it again
+
+  Reading a read notification returns it as it is: `readAt` keeps the first time.

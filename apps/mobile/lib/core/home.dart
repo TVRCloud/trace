@@ -9,6 +9,7 @@ import 'api/models.dart';
 import 'api/overview_api.dart';
 import 'categories.dart';
 import 'native/capture_native.dart';
+import 'notifications.dart';
 import 'providers.dart';
 import 'review.dart';
 
@@ -292,7 +293,11 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
   FutureOr<HomeData> build() {
     final cached = ref.read(homeCacheProvider).read();
     if (cached != null) {
-      Future.microtask(refresh);
+      // A provider may not change another while it builds: the cached dot is set a beat later.
+      Future.microtask(() {
+        ref.read(hasUnreadProvider.notifier).set(cached.overview.hasUnread);
+        return refresh();
+      });
       return cached;
     }
     return _fetch();
@@ -304,6 +309,7 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
   Future<HomeData> _fetch() => _inFlight ??= () async {
     try {
       final data = await ref.read(homeFetcherProvider)();
+      ref.read(hasUnreadProvider.notifier).set(data.overview.hasUnread);
       ref.read(homeUpdatedProvider.notifier).set(DateTime.now());
       unawaited(ref.read(homeCacheProvider).write(data).catchError((_) {}));
       return data;

@@ -67,7 +67,9 @@ export const userSettings = sqliteTable("user_settings", {
     .notNull()
     .$defaultFn(() => Date.now())
     .$onUpdateFn(() => Date.now()),
-});
+},
+// The notifications cron finds people by time zone (ADR 0038).
+(t) => [index("user_settings_timezone_idx").on(t.timezone)]);
 
 export const accounts = sqliteTable(
   "accounts",

@@ -134,6 +134,13 @@
       "when": 1797168375795,
       "tag": "0018_month_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797179004506,
+      "tag": "0019_notifications",
+      "breakpoints": true
     }
   ]
 }

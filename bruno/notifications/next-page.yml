@@ -1,0 +1,32 @@
+info:
+  name: Next page
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/notifications?cursor={{notificationCursor}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        if (!bru.getVar("notificationCursor")) bru.runner.skipRequest();
+    - type: tests
+      code: |-
+        test("200 with the next page when there was one", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.items).to.be.an("array");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Next page
+
+  `GET /api/notifications?cursor=<nextCursor>`. Skipped when the first page was the last.

@@ -17,6 +17,8 @@ export type ShellContextValue = {
   /** Opens New entry, blank or preset by `intent`. Call it as `() => openNewEntry()` from a click, never pass the event. */
   openNewEntry: (intent?: NewEntryIntent) => void;
   reviewCount: number;
+  /** Whether the bell shows its unread dot. */
+  hasUnread: boolean;
 };
 
 export const ShellContext = createContext<ShellContextValue | null>(null);

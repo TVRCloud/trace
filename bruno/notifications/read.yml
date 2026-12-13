@@ -1,0 +1,36 @@
+info:
+  name: Read one
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/notifications/{{notificationId}}/read"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        if (!bru.getVar("notificationId")) bru.runner.skipRequest();
+    - type: tests
+      code: |-
+        if (bru.getVar("notificationId")) {
+          test("200 with it read", function () {
+            expect(res.status).to.equal(200);
+            expect(res.body.id).to.equal(bru.getVar("notificationId"));
+            expect(res.body.readAt).to.be.a("number");
+            bru.setVar("notificationReadAt", res.body.readAt);
+          });
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Read one
+
+  `POST /api/notifications/{id}/read`: marks it read and returns it. 404 for an id that is not yours or was deleted.

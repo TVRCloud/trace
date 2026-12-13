@@ -27,6 +27,7 @@ const OverviewSchema = z
     accounts: z.array(z.record(z.string(), z.unknown())).openapi({ description: "Every live account with its balance, as GET /api/accounts returns them" }),
     billsDue: z.number().openapi({ description: "Bills due today or earlier, or in the next 3 days (at most 20)" }),
     weekStartsOn: z.number().openapi({ description: "First day of the week from Settings (0 Sunday)" }),
+    hasUnread: z.boolean().openapi({ description: "Whether any notification is unread, for the bell's dot (ADR 0038)" }),
   })
   .openapi("Overview");
 

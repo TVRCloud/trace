@@ -20,17 +20,16 @@ export function netWorthOf(accounts: readonly Pick<Account, "type" | "balance" |
   const parts: Record<NetWorthPart, Paise> = { cash: 0, savings: 0, investments: 0, other: 0, owed: 0 };
   for (const a of accounts) {
     if (a.archivedAt !== null) continue;
-    if (accountOwes(a)) parts.owed += Math.max(0, -a.balance);
-    else if (a.type === "bank" || a.type === "cash" || a.type === "wallet") parts.cash += a.balance;
+    // By type only: a card's debt is owed (a card in credit counts as other money); a bank account below zero just
+    // lowers its own part, so the figure still adds up to the sum of every balance.
+    if (accountOwes(a)) {
+      parts.owed += Math.max(0, -a.balance);
+      parts.other += Math.max(0, a.balance);
+    } else if (a.type === "bank" || a.type === "cash" || a.type === "wallet") parts.cash += a.balance;
     else if (a.type === "savings") parts.savings += a.balance;
     else if (a.type === "investment") parts.investments += a.balance;
     else parts.other += a.balance;
   }
-  // A card in credit (balance above 0) still counts as money you have.
-  const cardCredit = accounts
-    .filter((a) => a.archivedAt === null && a.type === "credit_card" && a.balance > 0)
-    .reduce((sum, a) => sum + a.balance, 0);
-  parts.other += cardCredit;
   const own = parts.cash + parts.savings + parts.investments + parts.other;
   return { total: own - parts.owed, own, owed: parts.owed, parts };
 }

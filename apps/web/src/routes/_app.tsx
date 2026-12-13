@@ -5,6 +5,8 @@ import { type Session, sessionQuery } from "@/features/auth/api/session-query";
 import { SignOutConfirm } from "@/features/auth/components/sign-out-confirm";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { NewEntryPanel } from "@/features/transactions/components/new-entry-panel";
+import { overviewQuery } from "@/features/overview/api/overview-api";
+import { useHasUnread } from "@/features/notifications/hooks/use-has-unread";
 import { reviewCountsQuery } from "@/features/review/api/review-api";
 import { markUnreachable } from "@/lib/connection";
 import { settingsQuery } from "@/lib/settings";
@@ -37,6 +39,9 @@ function SignedInLayout() {
   const live = useQuery(sessionQuery);
   const out = useSignOut();
   const counts = useQuery(reviewCountsQuery).data;
+  // Home's overview carries the bell's flag; this only reads the cache (enabled: false), the page loads it.
+  const overview = useQuery({ ...overviewQuery, enabled: false });
+  const hasUnread = useHasUnread({ fromOverview: overview.data?.hasUnread, overviewFetching: overview.isFetching });
   // Signed out elsewhere and the check now says so: go to sign-in.
   if (live.data === null) return <Navigate to="/sign-in" search={{ redirect: window.location.pathname }} />;
   const session = live.data ?? context.session;
@@ -46,6 +51,7 @@ function SignedInLayout() {
       user={{ name: user?.name ?? "", email: user?.email ?? "", role: (user as { role?: string } | undefined)?.role }}
       signOut={out.signOut}
       signingOut={out.pending}
+      hasUnread={hasUnread}
       reviewCount={counts ? counts.needsReview + counts.couldntMatch : 0}
       newEntry={(close, intent) => <NewEntryPanel onDone={close} intent={intent} />}
     >

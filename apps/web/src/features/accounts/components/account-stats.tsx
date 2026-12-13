@@ -2,14 +2,14 @@ import { type Account, creditLines } from "@trace/shared/accounts";
 import { type NetWorth } from "@trace/shared/net-worth";
 import { formatMoney } from "@trace/shared/money";
 
-/** The old web page's stat tiles: what you own, what you owe, and credit still available on cards. */
+/** The old web page's stat tiles: money you have, owed on cards, and credit still available on cards. */
 export function AccountStats({ worth, accounts }: { worth: NetWorth; accounts: Account[] }) {
   // Per limit, not per card: two cards on one limit have one available amount (ADR 0028).
   const lines = creditLines(accounts).filter((l) => l.limit !== null);
   const available = lines.reduce((sum, l) => sum + l.available, 0);
   const tiles = [
-    { label: "What you own", value: worth.own, tone: "text-ink" },
-    { label: "What you owe", value: worth.owed, tone: worth.owed > 0 ? "text-expense" : "text-ink" },
+    { label: "Money you have", value: worth.own, tone: "text-ink" },
+    { label: "Owed on cards", value: worth.owed, tone: worth.owed > 0 ? "text-expense" : "text-ink" },
     ...(lines.length ? [{ label: "Credit available", value: available, tone: "text-ink" }] : []),
   ];
   return (

@@ -42,6 +42,7 @@ const ROUTES: [string, string][] = [
   ["/weekly-review", "/_app/weekly-review"],
   ["/recurring", "/_app/recurring"],
   ["/review", "/_app/review"],
+  ["/notifications", "/_app/notifications"],
   ["/settings", "/_app/settings"],
   ["/admin", "/_app/admin/"],
   ["/admin/users", "/_app/admin/users"],

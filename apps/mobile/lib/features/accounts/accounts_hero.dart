@@ -37,18 +37,22 @@ List<SplitPart> _parts(Map<SplitKind, int> sums) => [
     if ((sums[k] ?? 0) > 0) SplitPart(k, sums[k]!),
 ];
 
-/// The split from the live accounts: anything below zero is owed.
+/// The split from the live accounts, by type only: a card's debt is owed (a card in credit counts as cash), a bank
+/// account below zero lowers its own part, so the parts still add up to the sum of every balance. The owed part is
+/// the sum of what the card rows owe.
 List<SplitPart> splitFromAccounts(List<Account> active) {
   final sums = <SplitKind, int>{};
+  void add(SplitKind k, int v) => sums[k] = (sums[k] ?? 0) + v;
   for (final a in active) {
-    final k = a.balance < 0
-        ? SplitKind.owed
-        : switch (a.type) {
-            'savings' => SplitKind.savings,
-            'investment' => SplitKind.investments,
-            _ => SplitKind.cash,
-          };
-    sums[k] = (sums[k] ?? 0) + a.balance.abs();
+    if (a.isCredit && a.balance < 0) {
+      add(SplitKind.owed, -a.balance);
+      continue;
+    }
+    add(switch (a.type) {
+      'savings' => SplitKind.savings,
+      'investment' => SplitKind.investments,
+      _ => SplitKind.cash,
+    }, a.balance);
   }
   return _parts(sums);
 }

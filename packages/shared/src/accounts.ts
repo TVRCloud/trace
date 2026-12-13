@@ -1,4 +1,4 @@
-import { type InstitutionId, sameInstitution } from "./institutions";
+import { type InstitutionId, institutionById, sameInstitution } from "./institutions";
 import type { Paise } from "./money";
 
 export type { CardDetails, CreateAccountInput, UpdateAccountInput } from "./accounts-schemas";
@@ -114,9 +114,25 @@ export function accountColor(account: Pick<Account, "type" | "color">): AccountC
   return account.color ?? ACCOUNT_TYPE_COLORS[account.type];
 }
 
-/** Cards and anything below zero are money owed ("What you owe"). */
-export function accountOwes(account: Pick<Account, "type" | "balance">): boolean {
-  return account.type === "credit_card" || account.balance < 0;
+/** Cards (and loans) sit in "Cards and loans", the rest in "Money you have": by type only, never by balance. */
+export function accountOwes(account: Pick<Account, "type">): boolean {
+  return account.type === "credit_card";
+}
+
+/** A non-card account under zero (an overdraft): shown signed in "Money you have", with a "Below zero" line. */
+export function belowZero(account: Pick<Account, "type" | "balance">): boolean {
+  return !accountOwes(account) && account.balance < 0;
+}
+
+/** What a card row shows as owed, in whole rupees (paise, a multiple of 100): 0 for a card in credit or settled. */
+export function cardOwedShown(balance: Paise): number {
+  const owed = Math.max(0, -balance);
+  return Math.floor((owed + 50) / 100) * 100;
+}
+
+/** The "Cards and loans" total: the sum of what the card rows show as owed (cards in credit count 0). */
+export function cardsOwedTotal(accounts: readonly Pick<Account, "type" | "balance">[]): Paise {
+  return accounts.reduce((sum, a) => (a.type === "credit_card" ? sum + cardOwedShown(a.balance) : sum), 0);
 }
 
 /** Subtitle under the name: the type, plus the card's last digits when known. */
@@ -124,6 +140,20 @@ export function accountSubtitle(account: Pick<Account, "type" | "card" | "matchD
   const digits = account.card?.lastFour ?? account.matchDigits[0];
   const label = ACCOUNT_TYPE_LABELS[account.type];
   return digits ? `${label} ending ${digits}` : label;
+}
+
+/** Whether `word` is in `text` as a whole word, ignoring case: neighbours must not be letters or digits ("Axis" is not in "Taxi wallet"). */
+function nameHasWord(text: string, word: string): boolean {
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "i").test(text);
+}
+
+/** The grey line of an Accounts row: kind and last four ("Bank account · 6390"), the bank's short name first only when the name lacks it. Pinned by account-subtitle-golden.json (shared with Android). */
+export function accountListSubtitle(account: Pick<Account, "type" | "name" | "card" | "matchDigits"> & { institution?: string | null }): string {
+  const digits = account.card?.lastFour ?? account.matchDigits[0];
+  const bank = institutionById(account.institution)?.short ?? null;
+  const showBank = bank !== null && !nameHasWord(account.name, bank);
+  return [...(showBank ? [bank] : []), ACCOUNT_TYPE_LABELS[account.type], ...(digits ? [digits] : [])].join(" · ");
 }
 
 export type CardUsage = { used: Paise; available: Paise; ratio: number; level: "low" | "mid" | "high"; over: boolean };

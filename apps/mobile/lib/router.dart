@@ -13,6 +13,8 @@ import 'features/credit_cards/card_detail_screen.dart';
 import 'features/credit_cards/credit_cards_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/budgets/budgets_screen.dart';
+import 'features/notifications/notification_settings_screen.dart';
+import 'features/notifications/notifications_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/plan/plan_screen.dart';
 import 'features/trends/trends_screen.dart';
@@ -160,7 +162,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      // Pushed over the tabs: Review (Home and Transactions), the Weekly recap (Plan) and Settings (the avatar).
+      // Pushed over the tabs: Review (Home and Transactions), the Weekly recap (Plan), Notifications (the bell) and Settings
+      // (the avatar).
       GoRoute(
         path: '/review',
         parentNavigatorKey: _rootKey,
@@ -170,6 +173,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/weekly-review',
         parentNavigatorKey: _rootKey,
         builder: (_, _) => const WeeklyReviewScreen(),
+      ),
+      // The inbox, opened by the bell on every tab root (ADR 0038).
+      GoRoute(
+        path: '/notifications',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/settings',
@@ -189,6 +198,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'bank-messages', parentNavigatorKey: _rootKey, builder: (_, _) => const BankMessagesScreen()),
           GoRoute(path: 'bank-apps', parentNavigatorKey: _rootKey, builder: (_, _) => const BankAppsScreen()),
           GoRoute(path: 'senders', parentNavigatorKey: _rootKey, builder: (_, _) => const SenderAllowlistScreen()),
+          GoRoute(
+            path: 'notifications',
+            parentNavigatorKey: _rootKey,
+            builder: (_, _) => const NotificationSettingsScreen(),
+          ),
           GoRoute(path: 'categories', parentNavigatorKey: _rootKey, builder: (_, _) => const CategoriesScreen()),
           GoRoute(path: 'battery', parentNavigatorKey: _rootKey, builder: (_, _) => const BatteryScreen()),
           GoRoute(path: 'check', parentNavigatorKey: _rootKey, builder: (_, _) => const CheckCaptureScreen()),
