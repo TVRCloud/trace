@@ -29,22 +29,22 @@ describe("runScheduledJobs", () => {
     expect(recurring).not.toHaveBeenCalled();
   });
 
-  it("sends pushes after the create step, told how many queries it used", async () => {
+  it("the create run does not send, so two runs never push the same row", async () => {
     await runScheduledJobs(controller("15,45 * * * *"), env, ctx);
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0]?.[2]).toBe(1);
-  });
-
-  it("still sends when the create step fails, assuming its worst case", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    notify.mockRejectedValueOnce(new Error("boom"));
-    await runScheduledJobs(controller("15,45 * * * *"), env, ctx);
-    expect(send.mock.calls[0]?.[2]).toBe(14);
-  });
-
-  it("does not send on the half-hourly expression", async () => {
-    await runScheduledJobs(controller("*/30 * * * *"), env, ctx);
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("the minute run only sends: no create, no recurring", async () => {
+    await runScheduledJobs(controller("* * * * *"), env, ctx);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(notify).not.toHaveBeenCalled();
+    expect(recurring).not.toHaveBeenCalled();
+  });
+
+  it("a failing send run is caught, not thrown", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    send.mockRejectedValueOnce(new Error("boom"));
+    await expect(runScheduledJobs(controller("* * * * *"), env, ctx)).resolves.toBeUndefined();
   });
 
   it("runs only the recurring job on the half-hourly expression", async () => {
@@ -59,10 +59,11 @@ describe("runScheduledJobs", () => {
     await expect(runScheduledJobs(controller("15,45 * * * *"), env, ctx)).resolves.toBeUndefined();
   });
 
-  it("the wrangler config lists both expressions", async () => {
+  it("the wrangler config lists all three expressions", async () => {
     const { readFileSync } = await import("node:fs");
     const config = readFileSync(new URL("../../wrangler.jsonc", import.meta.url).pathname, "utf8");
     expect(config).toContain('"*/30 * * * *"');
     expect(config).toContain('"15,45 * * * *"');
+    expect(config).toContain('"* * * * *"');
   });
 });

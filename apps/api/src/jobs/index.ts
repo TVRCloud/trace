@@ -2,13 +2,13 @@ import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-
 import type { Bindings } from "../env";
 import { log } from "../lib/telemetry/log";
 import { createReporter } from "../lib/telemetry/reporter";
-import { NOTIFY_CRON, NOTIFY_WORST_QUERIES, createNotifications } from "../modules/notifications/notifications.cron";
-import { sendNotifications } from "../modules/notifications/notifications.push";
+import { NOTIFY_CRON, createNotifications } from "../modules/notifications/notifications.cron";
+import { PUSH_CRON, sendNotifications } from "../modules/notifications/notifications.push";
 import { postDueSeries } from "../modules/recurring/recurring.cron";
 
 /**
- * Entry point for the Cron Triggers: the half-hourly expression runs the recurring jobs, and the one at minutes 15 and 45
- * (NOTIFY_CRON) the notifications, each with its own CPU and subrequest budget (ADR 0038). Each job checks whether it's due for each
+ * Entry point for the Cron Triggers: the half-hourly expression runs the recurring jobs, the one at minutes 15 and 45
+ * (NOTIFY_CRON) makes the notifications, and the one every minute (PUSH_CRON) pushes them, each with its own CPU and subrequest budget (ADR 0038). Each job checks whether it's due for each
  * user's local time, so one cron covers jobs like "21:00 in the user's time zone". Keep each run within the
  * free-plan CPU limit.
  */
@@ -20,16 +20,16 @@ export async function runScheduledJobs(
   // Jobs are added here as features ship. Wrap each in runJob so a failure
   // is logged and reported without stopping the others.
   if (controller.cron === NOTIFY_CRON) {
-    // The send step runs after the create step in the same run and is told how many queries that one used, so the whole
-    // run stays within the subrequest limit. If the create step throws, the send step still runs for what is waiting.
-    let used = NOTIFY_WORST_QUERIES;
     await runJob("notifications.create", env, ctx, async () => {
       const result = await createNotifications(env.DB);
-      used = result.queries;
       if (result.created > 0) log("info", "notifications.created", { ...result });
     });
+    return;
+  }
+  // Pushes go out from their own run every minute, with a whole budget of its own and no overlap with the create run.
+  if (controller.cron === PUSH_CRON) {
     await runJob("notifications.send", env, ctx, async () => {
-      const { configured, ...counts } = await sendNotifications(env.DB, env, used);
+      const { configured, ...counts } = await sendNotifications(env.DB, env);
       if (configured && counts.rows > 0) log("info", "notify.sent", counts);
     });
     return;

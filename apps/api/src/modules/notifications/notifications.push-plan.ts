@@ -25,6 +25,8 @@ export type PendingRow = {
   tz: string;
   qs: number;
   qe: number;
+  /** 1 for an urgent announcement: it ignores quiet hours (the switch and the daily cap still apply). */
+  urgent: number;
   /** One 0/1 flag per kind (the person's switches; 1 when they have saved none). */
   enabled: Record<NotificationKind, number>;
   /** 1 when the person has read or deleted it already: nothing to push. */
@@ -111,7 +113,7 @@ export function planPush(rows: readonly PendingRow[], now: number, fetchBudget: 
     const due = row.kind === "bill_due" ? dueDate(row.data) : null;
     if (row.gone || row.createdAt < now - STALE_MS || (due && due < day.date) || !row.enabled[row.kind] || endpoints.length === 0) {
       plan.skip.push(row.id);
-    } else if (inQuietHours(day.minutes, row.qs, row.qe)) {
+    } else if (!row.urgent && inQuietHours(day.minutes, row.qs, row.qe)) {
       plan.delay.push({ id: row.id, deliverAfter: now - (now % MINUTE) + ((row.qe - day.minutes + 1440) % 1440) * MINUTE });
     } else if (person.sent >= DAILY_CAP) {
       person.over.push(row.id);

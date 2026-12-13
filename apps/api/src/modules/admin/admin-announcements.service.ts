@@ -19,7 +19,7 @@ const FAN_OUT = (only: boolean) => `
     from "user" u left join notification_settings ns on ns.user_id = u.id
    where coalesce(ns.announcement, 1) = 1${only ? " and u.id in (select value from json_each(?7))" : ""}`;
 
-export type NewAnnouncement = { title: string; body: string; link: string | null; audience: "all" | "users"; userIds?: string[] | undefined };
+export type NewAnnouncement = { title: string; body: string; link: string | null; audience: "all" | "users"; urgent?: boolean | undefined; userIds?: string[] | undefined };
 
 /**
  * Sends an announcement: a row in the inbox of every person who has not switched announcements off (all people, or the
@@ -30,7 +30,7 @@ export async function sendAnnouncement(d1: D1Database, input: NewAnnouncement, c
   const id = newId();
   const fan = d1
     .prepare(FAN_OUT(input.audience === "users"))
-    .bind(now, `announcement:${id}`, input.title, input.body, input.link ?? "/notifications", JSON.stringify({ announcementId: id }), ...(input.audience === "users" ? [JSON.stringify(input.userIds ?? [])] : []));
+    .bind(now, `announcement:${id}`, input.title, input.body, input.link ?? "/notifications", JSON.stringify(input.urgent ? { announcementId: id, urgent: true } : { announcementId: id }), ...(input.audience === "users" ? [JSON.stringify(input.userIds ?? [])] : []));
   const record = d1
     .prepare("insert into announcements (id, title, body, link, audience, recipients, created_by, created_at) values (?, ?, ?, ?, ?, changes(), ?, ?)")
     .bind(id, input.title, input.body, input.link, input.audience, createdBy, now);
@@ -39,9 +39,9 @@ export async function sendAnnouncement(d1: D1Database, input: NewAnnouncement, c
   const audit = d1
     .prepare(
       `insert into admin_audit (id, actor_id, action, target, after, request_id, created_at)
-       values (?, ?, 'announcement.send', ?, json_object('title', ?, 'audience', ?, 'recipients', (select recipients from announcements where id = ?)), ?, ?)`,
+       values (?, ?, 'announcement.send', ?, json_object('title', ?, 'audience', ?, 'recipients', (select recipients from announcements where id = ?), 'urgent', json(?)), ?, ?)`,
     )
-    .bind(newId(), createdBy, id, input.title, input.audience, id, requestId, now);
+    .bind(newId(), createdBy, id, input.title, input.audience, id, input.urgent ? "true" : "false", requestId, now);
   const [fanned] = await d1.batch([fan, record, audit]);
   return { id, recipients: fanned?.meta.changes ?? 0 };
 }

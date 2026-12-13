@@ -5,7 +5,7 @@ import { forgetAccessToken } from "../../lib/push/fcm";
 import { meter, startD1 } from "../../test/d1-harness";
 import { type FakeGoogle, fakeGoogle, testPrivateKey } from "../../test/push-key";
 import { createNotifications, ENDPOINT_KEEP_DAYS, NOTIFY_WORST_QUERIES } from "./notifications.cron";
-import { SEND_MAX, SEND_OVERHEAD, SUBREQUEST_LIMIT, sendNotifications } from "./notifications.push";
+import { PUSH_CRON, SEND_MAX, SEND_OVERHEAD, SUBREQUEST_LIMIT, sendNotifications } from "./notifications.push";
 
 // The cron's send step against a real local D1 and a fake Google: quiet hours, the daily cap and its one summary, rows
 // that expire, devices that die or fail, a missing key, and how many subrequests a whole run uses.
@@ -329,6 +329,54 @@ describe("the queue stays drained", () => {
     await createNotifications(DB, new Date(NOW));
     expect(await states("p-mk-yes")).toEqual(["pending"]);
     expect(await states("p-mk-no")).toEqual(["skipped"]);
+  });
+});
+
+describe("the minute run", () => {
+  it("is the cron expression in wrangler.jsonc", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync(new URL("../../../wrangler.jsonc", import.meta.url).pathname, "utf8")).toContain(`"${PUSH_CRON}"`);
+  });
+
+  it("costs one D1 query when nothing is due (no sweep, no token), and two on a sweep minute", async () => {
+    const idle = Date.parse("2026-12-11T04:03:00Z");
+    const m = meter(DB);
+    let fetches = 0;
+    const counted = (async (...a: Parameters<typeof fetch>) => {
+      fetches++;
+      return google.fetch(...a);
+    }) as typeof fetch;
+    expect(await sendNotifications(m.DB, env, 0, idle, counted)).toMatchObject({ rows: 0, queries: 1, fetches: 0 });
+    expect(m.queries).toBe(1);
+    expect(fetches).toBe(0);
+    m.reset();
+    await sendNotifications(m.DB, env, 0, Date.parse("2026-12-11T04:10:00Z"), counted);
+    expect(m.queries).toBe(2);
+  });
+
+  it("sends a due row in the next run, and the run after it sends nothing more", async () => {
+    await person("p-min", "Asia/Kolkata", ["tok-min"]);
+    await note("p-min");
+    expect((await sendNotifications(DB, env, 0, NOW, google.fetch)).sent).toBe(1);
+    const again = await sendNotifications(DB, env, 0, NOW + 60_000, google.fetch);
+    expect(again.sent).toBe(0);
+    expect(await states("p-min")).toEqual(["sent"]);
+  });
+
+  it("an urgent announcement goes out in quiet hours; a normal one waits", async () => {
+    await person("p-urgent", "America/New_York", ["tok-urgent"]); // 23:00 there: quiet
+    await note("p-urgent", { kind: "announcement", data: JSON.stringify({ announcementId: "a", urgent: true }) });
+    await note("p-urgent", { kind: "announcement", data: JSON.stringify({ announcementId: "b" }) });
+    const r = await sendNotifications(DB, env, 0, NOW, google.fetch);
+    expect(r).toMatchObject({ sent: 1, delayed: 1 });
+    expect(await states("p-urgent")).toEqual(["sent", "pending"]);
+  });
+
+  it("still respects an urgent row's daily cap", async () => {
+    await person("p-urgent-cap", "Asia/Kolkata", ["tok-uc"]);
+    for (let i = 0; i < 6; i++) await note("p-urgent-cap", { kind: "announcement", data: JSON.stringify({ announcementId: `a${i}`, urgent: true }) });
+    await sendNotifications(DB, env, 0, NOW, google.fetch);
+    expect(google.sent.filter((m) => m.data.kind === "announcement")).toHaveLength(4);
   });
 });
 

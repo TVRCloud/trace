@@ -8,11 +8,18 @@ import { log } from "../../lib/telemetry/log";
 import { type Sent, deliverTo, endpointStatements } from "./notifications.deliver";
 import { type PendingRow, STALE_MS, planPush } from "./notifications.push-plan";
 
-// The send step of the notifications cron (ADR 0038, release 2): pushes what the create step made, after it, in the same
-// run. D1 queries and fetches both count as subrequests (50 on Workers Free); this step plans to stay within
+// The send step of the notifications pipeline (ADR 0038, release 2): pushes what the create step made. It has its own cron
+// (PUSH_CRON, every minute) with its own subrequest budget, and does not run in the create run, so two runs never overlap on
+// the same rows (minute runs finish in seconds). D1 queries and fetches both count as subrequests (50 on Workers Free); this step plans to stay within
 // SUBREQUEST_LIMIT for the whole run, create step included.
 
 /** Subrequests the whole run may use (Workers Free allows 50; five are kept back). */
+/** The cron expression of the send run (wrangler.jsonc `triggers.crons`): every minute, so a push goes out within about a minute. */
+export const PUSH_CRON = "* * * * *";
+/** The idle sweeps (rows of people whose device is gone) run on minutes that divide by this, so a quiet minute costs one query. */
+export const SWEEP_EVERY_MINUTES = 10;
+const sweepDue = (now: number) => new Date(now).getUTCMinutes() % SWEEP_EVERY_MINUTES === 0;
+
 export const SUBREQUEST_LIMIT = 45;
 /** Rows read per run. */
 export const SEND_ROWS = 20;
@@ -31,7 +38,7 @@ const empty = (configured: boolean): PushResult => ({ configured, rows: 0, sent:
 const FLAGS = NOTIFICATION_KINDS.map((k) => `coalesce(ns.${k}, 1) as ${k}`).join(", ");
 const SELECT = `
   select n.id, n.user_id as userId, n.kind, n.title, n.body, n.link, n.data, n.created_at as createdAt,
-         coalesce(us.timezone, 'UTC') as tz, coalesce(ns.quiet_start, 1320) as qs, coalesce(ns.quiet_end, 480) as qe, ${FLAGS},
+         coalesce(us.timezone, 'UTC') as tz, coalesce(ns.quiet_start, 1320) as qs, coalesce(ns.quiet_end, 480) as qe, coalesce(json_extract(n.data, '$.urgent'), 0) as urgent, ${FLAGS},
          (n.read_at is not null or n.deleted_at is not null) as gone,
          (select json_group_array(json_object('id', e.id, 'token', e.token, 'summaryAt', e.summary_at))
             from push_endpoints e join session ss on ss.id = e.session_id
@@ -84,7 +91,7 @@ async function expireOnly(d1: D1Database, now: number, result: PushResult): Prom
 export async function sendNotifications(d1: D1Database, env: FcmEnv, usedQueries = 0, now = Date.now(), fetcher: typeof fetch = fetch): Promise<PushResult> {
   const config = fcmConfig(env);
   const result = empty(config !== null);
-  if (!config) return expireOnly(d1, now, result);
+  if (!config) return sweepDue(now) ? expireOnly(d1, now, result) : result;
   const budget = Math.min(SEND_MAX, SUBREQUEST_LIMIT - usedQueries - SEND_OVERHEAD);
   if (budget < 1) return result;
 
@@ -92,6 +99,7 @@ export async function sendNotifications(d1: D1Database, env: FcmEnv, usedQueries
   result.queries = 1;
   result.rows = results.length;
   if (results.length === 0) {
+    if (!sweepDue(now)) return result;
     const swept = await d1.prepare(CLEANUP).bind(now, CLEANUP_ROWS).run();
     result.queries++;
     result.skipped += swept.meta.changes ?? 0;

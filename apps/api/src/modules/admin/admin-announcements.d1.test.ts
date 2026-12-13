@@ -90,6 +90,7 @@ describe("validation", () => {
     ["audience all with ids", { ...everyone, userIds: ["u1"] }, "userIds"],
     ["more than 500 ids", { ...everyone, audience: "users", userIds: Array.from({ length: 501 }, (_, i) => `x${i}`) }, "userIds"],
     ["the same id twice", { ...everyone, audience: "users", userIds: ["u1", "u1"] }, "userIds"],
+    ["urgent that is not a boolean", { ...everyone, urgent: "yes" }, "urgent"],
     ["an unknown audience", { ...everyone, audience: "admins" }, "audience"],
   ];
   for (const [name, body, field] of bad) {
@@ -149,11 +150,22 @@ describe("sending", () => {
     expect(page.items.find((i) => i.id === id)).toMatchObject({ recipients: 2, readCount: 1 });
   });
 
+  it("an urgent send marks its rows and the activity log; a normal one does not", async () => {
+    const urgent = (await (await send({ title: "Urgent", body: "Now.", audience: "users", userIds: ["u2"], urgent: true })).json()) as { id: string };
+    const row = await DB.prepare("select data from notifications where dedupe_key = ?").bind(`announcement:${urgent.id}`).first<{ data: string }>();
+    expect(JSON.parse(row?.data ?? "{}")).toEqual({ announcementId: urgent.id, urgent: true });
+    const audit = await DB.prepare("select after from admin_audit where target = ?").bind(urgent.id).first<{ after: string }>();
+    expect(JSON.parse(audit?.after ?? "{}")).toMatchObject({ urgent: true });
+    const plain = (await (await send({ title: "Plain", body: "Later.", audience: "users", userIds: ["u2"] })).json()) as { id: string };
+    const plainRow = await DB.prepare("select data from notifications where dedupe_key = ?").bind(`announcement:${plain.id}`).first<{ data: string }>();
+    expect(JSON.parse(plainRow?.data ?? "{}")).toEqual({ announcementId: plain.id });
+  });
+
   it("writes the activity log row in the same batch, with the recipient count the record holds", async () => {
     const { id, recipients } = (await (await send({ title: "Logged", body: "Audit check.", audience: "users", userIds: ["u1", "u2"] })).json()) as { id: string; recipients: number };
     const audit = await DB.prepare("select actor_id, target, after, request_id from admin_audit where target = ?").bind(id).first<{ actor_id: string; target: string; after: string; request_id: string | null }>();
     expect(audit?.actor_id).toBe("adm");
-    expect(JSON.parse(audit?.after ?? "{}")).toEqual({ title: "Logged", audience: "users", recipients });
+    expect(JSON.parse(audit?.after ?? "{}")).toEqual({ title: "Logged", audience: "users", recipients, urgent: false });
     expect(audit?.request_id).toBeTruthy();
   });
 
@@ -161,7 +173,7 @@ describe("sending", () => {
     const audit = await DB.prepare("select action, actor_id, target, after from admin_audit where action = 'announcement.send' order by created_at, id").all<{ action: string; actor_id: string; target: string; after: string }>();
     expect(audit.results.length).toBeGreaterThanOrEqual(3);
     expect(audit.results[0]).toMatchObject({ actor_id: "adm" });
-    expect(JSON.parse(audit.results[0]?.after ?? "{}")).toEqual({ title: "New in Trace", audience: "all", recipients: 5 });
+    expect(JSON.parse(audit.results[0]?.after ?? "{}")).toEqual({ title: "New in Trace", audience: "all", recipients: 5, urgent: false });
     expect(audit.results.map((a) => a.after).join()).not.toContain("Widgets are here");
   });
 
