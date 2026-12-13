@@ -2,7 +2,7 @@
 
 Where Trace stands and what's next. Written so a new Claude session (or person) can pick up the work without the old chat. Read this after `CLAUDE.md`, then the guidelines in `docs/guidelines/`.
 
-Last updated: 2026-12-13. Latest release **v0.21.0** (APK `trace-0.21.0-24.apk`, 2026-12-13, migrations through 0017 on production; waves 1 to 2.6). Next: wave 2.7 (see Open items, item 1). 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
+Last updated: 2026-12-13. Latest release **v0.22.0** (APK `trace-0.22.0-25.apk`, 2026-12-13, migrations through 0017 on production; waves 1 to 2.7). Next: wave 3 (see Open items, item 1). 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
 
 **Keep this file current:** update it in the same commit as any change that moves the project, and before every ship (`CLAUDE.md` rule).
 
@@ -25,7 +25,7 @@ Last updated: 2026-12-13. Latest release **v0.21.0** (APK `trace-0.21.0-24.apk`,
 
 | Area | State | Where |
 |---|---|---|
-| Monorepo, CI, deploy, releases | Live (latest v0.21.0, APK `trace-0.21.0-24.apk`, 2026-12-13; migrations through 0017 on production; four tabs, calm Home, safety net) | ADR 0001, 0011, 0013; `.github/workflows/` |
+| Monorepo, CI, deploy, releases | Live (latest v0.22.0, APK `trace-0.22.0-25.apk`, 2026-12-13; migrations through 0017 on production; wave 2 complete) | ADR 0001, 0011, 0013; `.github/workflows/` |
 | Auth (email + password), hardened sessions | Live | ADR 0014–0016; Bruno `auth/` |
 | Web landing, sign-in/up, navigation shell | Live | `apps/web` |
 | Mobile (Flutter, ADR 0026): splash, tour, sign-in/up (two looks, admin switch), Overview, Transactions, Accounts, Budgets, credit cards, Review, Settings and categories, in-app update | Shipped in v0.10.0; never run on a phone | `apps/mobile` |
@@ -67,7 +67,7 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 1. **Plan agreed 2026-12-13** (`/Users/ameghts/.claude/plans/synthetic-swinging-kitten.md`; each wave server, web and Android together, code by Sonnet agents):
    - **Wave 1 and 2.6: shipped in v0.20.0.**
    - **Shipped in v0.21.0:** 2.1 safety net (Android CI job, analyzer 0, route table and smoke tests on both, 48 local Android goldens, plan wording in `@trace/shared` with a golden the Dart test reads); compact transaction detail (direction B: hero, one grouped list, ••• menu) on both; 2.2 dead code deleted (Munshi, Spent widget, Alerts, `/api/integrations` callers, recharts) with a one-time clean-up on upgraded phones (`UpgradeCleanup.kt`, `removeRetiredPrefs`); 2.3 Coming soon doors gone, review banner on web Transactions; 2.4 four tabs (ADR 0037: Home, Transactions, Plan, Accounts; no path changed); 2.5 calm Home ("Needs you", latest 5) and six-group Settings (Android Bank messages screen; daily amount in Plan setup, weekly limit on Weekly recap). Reviewed and fixed.
-   - **On `develop`, not shipped (v0.21.1): 2.7** one budgets list (Budgets screen groups by bucket while the split is on; Plan keeps a Budgets tile), credit cards inside Accounts (`/accounts/cards`, old `/plan/credit-cards` paths redirect on both; web gets the cards page), ADR 0029/0036 amended, the seven largest Android files split (shared `widgets.dart` became `lib/shared/widgets/*`), swipeable account cards back on Home under the hero (owner asked). Reviewed and fixed. Web Home has no "Finish setup" or "Sign in again" rows (no API signal); add if wanted. Android files still over 500 lines: accounts_screen, onboarding_screen, budgets_screen, budget_sheet, plan_screen, review_screen, design_system_screen, weekly_review_screen.
+   - **Shipped in v0.22.0: 2.7** one budgets list (Budgets screen groups by bucket while the split is on; Plan keeps a Budgets tile), credit cards inside Accounts (`/accounts/cards`, old `/plan/credit-cards` paths redirect on both; web gets the cards page), ADR 0029/0036 amended, the seven largest Android files split (shared `widgets.dart` became `lib/shared/widgets/*`), swipeable account cards back on Home under the hero (owner asked). Reviewed and fixed. Web Home has no "Finish setup" or "Sign in again" rows (no API signal); add if wanted. Android files still over 500 lines: accounts_screen, onboarding_screen, budgets_screen, budget_sheet, plan_screen, review_screen, design_system_screen, weekly_review_screen.
    - **Wave 3 (ADR 0036 v2):** monthly totals rollup with a recount test, Trends (#49), month start day, cash check, refunds, leftover carry-over.
    - **Wave 4:** #46, #45, #48, #47, #44, #51, #50, one at a time.
 
