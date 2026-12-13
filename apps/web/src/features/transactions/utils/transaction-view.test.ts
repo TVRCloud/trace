@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { DIRECTION, categoryMonthText, dayIn, momentText, duplicatePreset, shortReference, signedFigure, sourceText, timeOfDay, wasEdited, whenText } from "./transaction-view";
+
+// 2026-12-12 09:02 UTC = 2:32 pm in Kolkata (UTC+5:30).
+const AT = Date.UTC(2026, 11, 12, 9, 2);
+
+describe("signedFigure", () => {
+  it("says the direction with a sign, the U+2212 minus for spending", () => {
+    expect(signedFigure({ type: "expense", amount: 265_100 })).toBe("−₹2,651.00");
+    expect(signedFigure({ type: "income", amount: 5_000_000 })).toBe("+₹50,000.00");
+    expect(signedFigure({ type: "transfer", amount: 100 })).toBe("₹1.00");
+  });
+  it("names every direction in words", () => {
+    expect(DIRECTION).toEqual({ expense: "Spent", income: "Received", transfer: "Moved" });
+  });
+});
+
+describe("timeOfDay and whenText", () => {
+  it("reads the time in the person's time zone", () => {
+    expect(timeOfDay(AT, "Asia/Kolkata")).toBe("2:32 pm");
+    expect(timeOfDay(AT, "UTC")).toBe("9:02 am");
+  });
+  it("falls back to the device's zone for an unknown zone instead of failing", () => {
+    expect(timeOfDay(AT, "Not/AZone")).toMatch(/^\d{1,2}:\d{2} (am|pm)$/);
+  });
+  it("puts the day first: Today, Yesterday, or the date", () => {
+    expect(whenText({ localDate: "2026-12-12", occurredAt: AT }, "2026-12-12", "Asia/Kolkata")).toBe("Today, 2:32 pm");
+    expect(whenText({ localDate: "2026-12-12", occurredAt: AT }, "2026-12-13", "Asia/Kolkata")).toBe("Yesterday, 2:32 pm");
+    expect(whenText({ localDate: "2026-11-28", occurredAt: AT }, "2026-12-13", "Asia/Kolkata")).toBe("28 November, 2:32 pm");
+    expect(whenText({ localDate: "2025-11-28", occurredAt: AT }, "2026-12-13", "Asia/Kolkata")).toBe("28 November 2025, 2:32 pm");
+  });
+});
+
+describe("dayIn and momentText", () => {
+  it("finds the day in the person's zone, which can differ from UTC", () => {
+    const lateUtc = Date.UTC(2026, 11, 12, 20, 0); // 1:30 am on the 13th in Kolkata
+    expect(dayIn(lateUtc, "Asia/Kolkata")).toBe("2026-12-13");
+    expect(dayIn(lateUtc, "UTC")).toBe("2026-12-12");
+    expect(dayIn(lateUtc, "Not/AZone")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+  it("reads a moment day first", () => {
+    expect(momentText(AT, "2026-12-12", "Asia/Kolkata")).toBe("Today, 2:32 pm");
+  });
+});
+
+describe("sourceText", () => {
+  it("names the capture channel and the bank", () => {
+    expect(sourceText("sms", "HDFC")).toBe("Captured from SMS · HDFC");
+    expect(sourceText("notification", null)).toBe("Captured from a bank notification");
+  });
+  it("says a manual entry was added by you", () => {
+    expect(sourceText("manual", "HDFC")).toBe("Added by you");
+  });
+});
+
+describe("categoryMonthText", () => {
+  const overview = { today: "2026-12-13", byCategory: [{ categoryId: "food", spent: 421_050 }] };
+  const t = { type: "expense" as const, categoryId: "food", localDate: "2026-12-02" };
+  it("gives the category's month so far from the loaded Overview", () => {
+    expect(categoryMonthText(overview, t, "Food")).toBe("₹4,211 on Food this month");
+  });
+  it("says nothing without the Overview, for another month, income, or no spending", () => {
+    expect(categoryMonthText(undefined, t, "Food")).toBeNull();
+    expect(categoryMonthText(overview, { ...t, localDate: "2026-11-30" }, "Food")).toBeNull();
+    expect(categoryMonthText(overview, { ...t, type: "income" }, "Food")).toBeNull();
+    expect(categoryMonthText(overview, { ...t, categoryId: "fuel" }, "Fuel")).toBeNull();
+  });
+});
+
+describe("shortReference and wasEdited", () => {
+  it("shows the id's last 8 characters", () => {
+    expect(shortReference("019b1f2e-7c4a-7d21-9a3b-5e6f8c9d0a1b")).toBe("8c9d0a1b");
+  });
+  it("counts a change only after the first minute", () => {
+    expect(wasEdited({ createdAt: 0, updatedAt: 30_000 })).toBe(false);
+    expect(wasEdited({ createdAt: 0, updatedAt: 120_000 })).toBe(true);
+  });
+});
+
+describe("duplicatePreset", () => {
+  const live = { accountIds: new Set(["bank", "card"]), categoryIds: new Set(["food"]) };
+  it("copies an expense's amount, account, category and payee", () => {
+    expect(duplicatePreset({ type: "expense", amount: 25_000, accountId: "bank", toAccountId: null, categoryId: "food", payee: "Swiggy" }, live)).toEqual({
+      type: "expense",
+      amount: 25_000,
+      accountId: "bank",
+      toAccountId: undefined,
+      categoryId: "food",
+      payee: "Swiggy",
+    });
+  });
+  it("copies both sides of a transfer and no category", () => {
+    expect(duplicatePreset({ type: "transfer", amount: 100, accountId: "bank", toAccountId: "card", categoryId: null, payee: null }, live)).toMatchObject({
+      accountId: "bank",
+      toAccountId: "card",
+      categoryId: undefined,
+      payee: undefined,
+    });
+  });
+  it("leaves out an archived account or category", () => {
+    expect(duplicatePreset({ type: "expense", amount: 100, accountId: "old", toAccountId: null, categoryId: "gone", payee: null }, live)).toMatchObject({
+      accountId: undefined,
+      categoryId: undefined,
+    });
+  });
+});

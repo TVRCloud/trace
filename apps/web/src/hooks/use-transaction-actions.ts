@@ -19,7 +19,11 @@ export function useTransactionActions() {
   });
   const update = useMutation({
     mutationFn: ({ id, input, base }: { id: string; input: UpdateTransactionInput; base?: number }) => updateTransaction(id, input, base),
-    onSuccess: refresh,
+    // The detail goes back to its receipt view after a save: show the saved row there at once, not the old one.
+    onSuccess: (saved) => {
+      queryClient.setQueryData(["transaction", saved.id], saved);
+      refresh();
+    },
     meta: { inline: true, action: "save the transaction" },
   });
   const restore = useMutation({

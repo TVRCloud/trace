@@ -1,27 +1,43 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TransactionFormValues } from "@trace/shared/transaction-form";
+import { ArrowLeft } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { NotFound } from "@/components/feedback/not-found";
 import { PageError } from "@/components/feedback/page-error";
-import { SkeletonCard } from "@/components/feedback/skeleton-card";
 import { Button } from "@/components/ui/button";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import type { OutboxEntry } from "@/lib/outbox-queue";
 import { cachedTransaction, transactionQuery } from "@/lib/transactions";
+import { ReceiptSkeleton } from "./receipt-skeleton";
 import { TransactionForm } from "./transaction-form";
+import { TransactionReceipt } from "./transaction-receipt";
 
 /**
- * The open transaction (?open=) or a queued save being fixed. The row from the
- * loaded list shows at once and refreshes in the background; a 404 says it was
- * deleted with a way back, any other failure offers Retry.
+ * The open transaction (?open=) or a queued save being fixed. It opens as a receipt; Edit turns it into the form in
+ * place, and saving or "Back to details" returns to the receipt. The row from the loaded list shows at once and
+ * refreshes in the background; a 404 says it was deleted with a way back, any other failure offers Retry.
+ * Focus follows the switch: into the amount when editing starts, back to Edit when it ends.
  */
 export function TransactionDetail({
   openId,
   fix,
+  editing,
+  sending,
+  onEdit,
+  onBack,
+  onSaved,
   onClose,
   onDirtyChange,
 }: {
   openId?: string;
   fix: OutboxEntry | null;
+  editing: boolean;
+  sending: boolean;
+  onEdit: () => void;
+  /** Leave the form for the receipt (asks first when there are unsaved edits). */
+  onBack: () => void;
+  /** The form saved: back to the receipt. */
+  onSaved: () => void;
   onClose: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -35,21 +51,44 @@ export function TransactionDetail({
     initialDataUpdatedAt: 0,
   });
   const showSkeleton = useDelayedLoading(single.isPending && !!id);
+  const root = useRef<HTMLDivElement>(null);
+  const editingBefore = useRef(editing);
+  useEffect(() => {
+    if (editingBefore.current === editing) return;
+    editingBefore.current = editing;
+    const target = editing ? root.current?.querySelector<HTMLElement>("#tx-amount") : root.current?.querySelector<HTMLElement>("[data-receipt-edit]");
+    target?.focus();
+  }, [editing]);
 
   if (fix?.kind === "transaction.create") {
     return <TransactionForm key={fix.key} initialValues={fix.draft as TransactionFormValues} outboxKey={fix.key} createId={fix.entityId ?? undefined} onDone={onClose} onDirtyChange={onDirtyChange} />;
   }
   if (single.data) {
     const fixing = fix?.kind === "transaction.update" ? fix : null;
+    if (!editing && !fixing) {
+      return (
+        <div ref={root}>
+          <TransactionReceipt transaction={single.data} sending={sending} onEdit={onEdit} onDeleted={onClose} />
+        </div>
+      );
+    }
     return (
-      <TransactionForm
-        key={`${single.data.id}${fixing ? `:${fixing.key}` : ""}`}
-        transaction={single.data}
-        initialValues={fixing ? (fixing.draft as TransactionFormValues) : undefined}
-        outboxKey={fixing?.key}
-        onDone={onClose}
-        onDirtyChange={onDirtyChange}
-      />
+      <div ref={root} className="flex flex-col gap-3">
+        {fixing ? null : (
+          <Button type="button" variant="ghost" size="sm" className="-ml-3 self-start" onClick={onBack}>
+            <ArrowLeft /> Back to details
+          </Button>
+        )}
+        <TransactionForm
+          key={`${single.data.id}${fixing ? `:${fixing.key}` : ""}`}
+          transaction={single.data}
+          initialValues={fixing ? (fixing.draft as TransactionFormValues) : undefined}
+          outboxKey={fixing?.key}
+          onDone={fixing ? onClose : onSaved}
+          onDeleted={onClose}
+          onDirtyChange={onDirtyChange}
+        />
+      </div>
     );
   }
   if (single.isError) {
@@ -68,5 +107,5 @@ export function TransactionDetail({
     }
     return <PageError error={single.error} what="load this transaction" onRetry={() => void single.refetch()} retrying={single.isRefetching} />;
   }
-  return showSkeleton ? <SkeletonCard label="Loading the transaction" lines={6} /> : null;
+  return showSkeleton ? <ReceiptSkeleton /> : null;
 }

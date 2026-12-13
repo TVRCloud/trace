@@ -42,7 +42,7 @@ const EMPTY: Record<string, string> = { "": "No transactions yet", expense: "No 
 /**
  * Transactions (old Activity tab): search, Spent / Income / Moved, account,
  * category and date filters, rows by day with each day's net, more as you
- * scroll. Opening a row edits it.
+ * scroll. Opening a row shows it as a receipt; Edit turns that into the form.
  */
 export function TransactionsPage({ accountId: initialAccount, openId }: { accountId?: string; openId?: string }) {
   const navigate = useNavigate({ from: "/transactions" });
@@ -79,8 +79,12 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
   // The open row lives in the URL (?open=), so reload, back and a shared link keep it. It is shown from the loaded
   // list at once and fetched on its own, so a filter that hides it keeps the form open.
   const gate = useUnsavedGate(!!openId || !!fix);
+  // Which open row is in its form; another row (or back and forward) opens as a receipt again.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = !!fix || (!!openId && editingId === openId);
   const open = (id: string | undefined) => {
     setFix(null);
+    setEditingId(null);
     // resetScroll: false, or the router scrolls the page to the top on every open and close (it treats ?open= as a new page).
     void navigate({ search: (prev) => ({ ...prev, open: id }), replace: true, resetScroll: false });
   };
@@ -109,15 +113,29 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
     <>
       <PageHeader title="Transactions" />
       <MasterDetail
-        title="Edit transaction"
-        description="Change anything; balances follow."
+        title={editing ? "Edit transaction" : "Transaction"}
+        description={editing ? "Change anything; balances follow." : undefined}
         detailKey={fix?.key ?? openId}
-        detail={openId || fix ? <TransactionDetail openId={openId} fix={fix} onClose={() => open(undefined)} onDirtyChange={gate.setUnsaved} /> : null}
+        detail={
+          openId || fix ? (
+            <TransactionDetail
+              openId={openId}
+              fix={fix}
+              editing={editing}
+              sending={!!openId && pending.pendingIds.has(openId)}
+              onEdit={() => setEditingId(openId ?? null)}
+              onBack={() => gate.ask(() => setEditingId(null))}
+              onSaved={() => setEditingId(null)}
+              onClose={() => open(undefined)}
+              onDirtyChange={gate.setUnsaved}
+            />
+          ) : null
+        }
         onClose={() => open(undefined)}
         gate={gate}
         emptyIcon={ReceiptText}
         emptyTitle="Pick a transaction"
-        emptyBody="Open one from the list to see it here and change anything."
+        emptyBody="Open one from the list to see where it came from and change anything."
       >
       <div className="flex max-w-4xl flex-col gap-4 xl:max-w-none">
         <div className="relative">

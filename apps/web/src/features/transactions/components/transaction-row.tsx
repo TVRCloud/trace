@@ -1,9 +1,9 @@
 import type { Account } from "@trace/shared/accounts";
 import type { Category } from "@trace/shared/categories";
-import { formatMoney } from "@trace/shared/money";
 import type { Transaction } from "@trace/shared/transactions";
 import { CategoryToken } from "@/components/brand/category-token";
 import { cn } from "@/lib/utils";
+import { signedFigure } from "../utils/transaction-view";
 
 /** Title (old LedgerRow): what it was for, else the category, else "Transfer". */
 export function transactionTitle(t: Transaction, category?: Category): string {
@@ -35,7 +35,7 @@ export function TransactionRow({
   const from = accounts.get(t.accountId)?.name ?? "Account";
   const subtitle =
     t.type === "transfer" ? `${from} to ${accounts.get(t.toAccountId ?? "")?.name ?? "Account"}` : `${t.type === "expense" ? "Paid" : "Received"} · ${from}`;
-  const amount = `${t.type === "expense" ? "−" : t.type === "income" ? "+" : ""}${formatMoney(t.amount)}`;
+  const amount = signedFigure(t);
   return (
     <li>
       <button

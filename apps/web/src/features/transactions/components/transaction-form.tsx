@@ -38,6 +38,7 @@ const ACTION = { expense: "Add expense", income: "Add income", transfer: "Move m
  * after 3 s, and when the save can't land, "Save when connection is back".
  * `initialValues` and `outboxKey` reopen a queued save that failed ("tap to fix"). `preset` opens a new entry
  * for something a screen knows (a transfer out of an account, a card's bill); it starts fresh, not from a draft.
+ * `onDeleted` runs after Delete (the detail closes); without it, `onDone`.
  */
 export function TransactionForm({
   transaction,
@@ -47,6 +48,7 @@ export function TransactionForm({
   outboxKey,
   createId,
   preset,
+  onDeleted,
 }: {
   transaction?: Transaction;
   onDone: () => void;
@@ -55,6 +57,7 @@ export function TransactionForm({
   outboxKey?: string;
   createId?: string;
   preset?: EntryPreset;
+  onDeleted?: () => void;
 }) {
   const accounts = useQuery(accountsQuery);
   const categories = useQuery(categoriesQuery);
@@ -205,7 +208,7 @@ export function TransactionForm({
             title={reason}
             onClick={() => {
               tx.remove.mutate(transaction);
-              onDone();
+              (onDeleted ?? onDone)();
             }}
           >
             <Trash2 /> Delete
