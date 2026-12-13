@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api/budgets_api.dart';
 import 'providers.dart';
+import 'dates.dart';
 
 final budgetsApiProvider = Provider<BudgetsApi>(
   (ref) => BudgetsApi(ref.watch(reviewApiProvider)),
@@ -11,7 +12,7 @@ final budgetsApiProvider = Provider<BudgetsApi>(
 class BudgetsMonth extends Notifier<DateTime> {
   @override
   DateTime build() {
-    final now = DateTime.now();
+    final now = ref.read(zonedNowProvider);
     return DateTime(now.year, now.month);
   }
 

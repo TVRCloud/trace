@@ -17,6 +17,7 @@ import '../../shared/skeleton.dart';
 import '../../shared/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import '../../core/dates.dart';
 
 /// "3 Nov to 9 Nov" for a week's first and last day.
 String weekRangeLabel(String from, String to) {
@@ -77,10 +78,8 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
     _go(weeks > 0 && next.compareTo(_today()) >= 0 ? null : next);
   }
 
-  static String _today() {
-    final n = DateTime.now();
-    return '${n.year.toString().padLeft(4, '0')}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
-  }
+  /// Today in the settings time zone.
+  String _today() => ref.read(todayProvider);
 
   @override
   Widget build(BuildContext context) {

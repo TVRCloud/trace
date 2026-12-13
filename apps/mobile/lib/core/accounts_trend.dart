@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'accounts.dart';
 import 'api/models.dart';
-import 'api/transactions_api.dart' show localDateOf;
+import 'dates.dart';
 
 /// How far back the hero's trend goes (Trace `NET_WORTH_RANGES`): days, or null for all of it.
 enum TrendRange {
@@ -77,7 +77,7 @@ final accountsTrendProvider = FutureProvider.autoDispose<NetWorthTrend>((ref) as
   final range = ref.watch(trendRangeProvider);
   final accounts = await ref.watch(managedAccountsProvider.future);
   final current = accounts.where((a) => !a.isArchived).fold<int>(0, (s, a) => s + a.balance);
-  final today = localDateOf(DateTime.now());
+  final today = ref.watch(todayProvider);
   final days = range.days;
   final fromParam = days == null ? null : addDaysTo(today, -days);
   final res = await ref.watch(accountsApiProvider).netWorth(from: fromParam);

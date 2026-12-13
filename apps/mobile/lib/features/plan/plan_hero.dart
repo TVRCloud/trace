@@ -12,6 +12,7 @@ import '../../theme/tokens.dart';
 import 'breakdown_sheet.dart';
 import 'plan_look.dart';
 import 'plan_setup_sheet.dart';
+import '../../core/dates.dart';
 
 /// Plan's one bold thing (ADR 0036): Left to spend this month, about how much a day, how sure the figure is, and
 /// the way into "How this is worked out". Over plan the figure stays in ink ("₹2,300 more than planned"), never red.
@@ -190,7 +191,7 @@ class PlanMonthBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final now = DateTime.now();
+    final now = zonedNowOf(context);
     final current = month.year == now.year && month.month == now.month;
     final label = '${_names[month.month - 1]} ${month.year}';
     return Padding(

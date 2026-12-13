@@ -12,6 +12,7 @@ import '../../shared/premium.dart';
 import '../../theme/tokens.dart';
 import '../home/account_card.dart';
 import 'account_style.dart';
+import '../../core/dates.dart';
 
 /// The card model the Home card art draws: the account itself (it carries the card details).
 Account cardOf(Account a) => a;
@@ -230,7 +231,7 @@ class WalletDetail extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final a = account;
-    final summary = card ?? (a.isCredit ? CardSummary(account: a, today: DateTime.now()) : null);
+    final summary = card ?? (a.isCredit ? CardSummary(account: a, today: zonedNowOf(context)) : null);
     final limit = summary?.creditLimit;
     final fraction = summary == null ? 0.0 : summary.utilization / 100;
     final barColor = fraction >= 0.7

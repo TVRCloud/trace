@@ -10,7 +10,6 @@ import '../../core/plan.dart';
 import '../../core/credit_cards.dart';
 import '../../core/api/plan_api.dart' show PlanBasis;
 import '../../core/api/recurring_api.dart';
-import '../../core/api/transactions_api.dart' show localDateOf;
 import '../../core/money.dart';
 import '../../core/providers.dart';
 import '../../core/recurring.dart';
@@ -27,6 +26,7 @@ import 'month_end_card.dart';
 import 'plan_figures.dart';
 import 'plan_hero.dart';
 import 'split_card.dart';
+import '../../core/dates.dart';
 
 /// The tools behind the Plan page. [PlanEntry.section] picks the live figure a
 /// ready tile shows.
@@ -100,10 +100,7 @@ const planGroups = [
 
 /// The budgets month Plan summarises: always this month, whatever month the
 /// Budgets screen was left on (same key, so both share one fetch).
-DateTime _thisMonth() {
-  final now = DateTime.now();
-  return DateTime(now.year, now.month);
-}
+DateTime _thisMonth(DateTime now) => DateTime(now.year, now.month);
 
 /// Plan (pushed from Overview): the home of everything beyond the daily view. Leads with what
 /// is left to spend this month, then one tile per tool with a live figure.
@@ -117,7 +114,7 @@ class PlanScreen extends ConsumerWidget {
     ref.invalidate(creditSummaryProvider);
     ref.invalidate(recurringProvider);
     await Future.wait([
-      ref.read(budgetsProvider(_thisMonth()).future).then<void>((_) {}).catchError((_) {}),
+      ref.read(budgetsProvider(_thisMonth(ref.read(zonedNowProvider))).future).then<void>((_) {}).catchError((_) {}),
       ref.read(accountsProvider.future).then<void>((_) {}).catchError((_) {}),
       ref.read(planProvider(ref.read(planMonthProvider)).future).then<void>((_) {}).catchError((_) {}),
     ]);
@@ -139,7 +136,7 @@ class PlanScreen extends ConsumerWidget {
     final p = plan.requireValue;
     if (p == null) return [staggered(0, const _Hero())];
     final hidden = ref.watch(balanceHiddenProvider);
-    final now = DateTime.now();
+    final now = ref.watch(zonedNowProvider);
     final current = month.year == now.year && month.month == now.month;
     final cats = ref.watch(categoriesProvider).value ?? const [];
     final incomeBased = p.basis == PlanBasis.set || p.basis == PlanBasis.average;
@@ -218,7 +215,7 @@ class _Hero extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final month = _thisMonth();
+    final month = _thisMonth(ref.watch(zonedNowProvider));
     final budgets = ref.watch(budgetsProvider(month));
     final accounts = ref.watch(accountsProvider);
     final hidden = ref.watch(balanceHiddenProvider);
@@ -472,7 +469,7 @@ class _Tile extends ConsumerWidget {
           false,
         );
       case PlanSection.budgets:
-        final b = ref.watch(budgetsProvider(_thisMonth()));
+        final b = ref.watch(budgetsProvider(_thisMonth(ref.watch(zonedNowProvider))));
         if (b.isLoading && !b.hasValue) return (null, true);
         if (b.hasError && !b.hasValue) return (_failedOr(b.error), false);
         final tot = b.hasValue ? BudgetTotals.of(b.requireValue) : null;
@@ -516,7 +513,7 @@ class _Tile extends ConsumerWidget {
         if (r.isLoading && !r.hasValue) return (null, true);
         if (r.hasError && !r.hasValue) return (_failedOr(r.error), false);
         if (!r.hasValue || r.requireValue.isEmpty) return (const _Live(), false);
-        final today = localDateOf(DateTime.now());
+        final today = ref.watch(todayProvider);
         final due = dueNowCount(r.requireValue, today);
         final soonest = soonestDue(r.requireValue);
         if (due == 0 && soonest == null) return (const _Live(caption: 'nothing scheduled'), false);

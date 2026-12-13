@@ -9,6 +9,7 @@ import '../../core/categories.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../theme/tokens.dart';
+import '../../core/dates.dart';
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -81,11 +82,11 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
   late DateTime? _to = widget.current.dateTo;
 
   Future<void> _custom() async {
-    final now = DateTime.now();
+    final now = ref.read(zonedNowProvider);
     final r = await showDateRangePicker(
       context: context,
       firstDate: DateTime(now.year - 5),
-      lastDate: now,
+      lastDate: DateTime(now.year, now.month, now.day),
       initialDateRange: _from != null && _to != null ? DateTimeRange(start: _from!, end: _to!) : null,
     );
     if (r == null || !mounted) return;
@@ -101,7 +102,8 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final preset = presetOf(_from, _to);
+    final now = ref.watch(zonedNowProvider);
+    final preset = presetOf(_from, _to, now);
     final custom = _from != null && _to != null && preset == null;
     final dates = widget.section != FilterSection.categories;
     final cats = widget.section != FilterSection.dates;
@@ -164,7 +166,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                       label: Text(p.label),
                       selected: preset == p,
                       onSelected: (_) {
-                        final r = p.range();
+                        final r = p.range(now);
                         setState(() {
                           _from = r.$1;
                           _to = r.$2;

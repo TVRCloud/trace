@@ -14,7 +14,6 @@ import '../../core/native/capture_native.dart';
 import '../../core/prefs.dart';
 import '../../core/recurring.dart';
 import '../../core/api/recurring_api.dart' show dueThisWeek;
-import '../../core/api/transactions_api.dart' show localDateOf;
 import '../../core/providers.dart';
 import '../../core/update.dart';
 import '../../core/update_models.dart';
@@ -43,6 +42,7 @@ import 'left_to_spend_card.dart';
 import 'overview_hero.dart';
 import 'spend_limit_card.dart';
 import 'spending_card.dart';
+import '../../core/dates.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -170,14 +170,14 @@ class HomeScreen extends ConsumerWidget {
         ),
       ],
       if (ref.watch(recurringProvider).value case final series?)
-        if (dueThisWeek(series, localDateOf(DateTime.now())) case final due when due.isNotEmpty) ...[
+        if (dueThisWeek(series, ref.watch(todayProvider)) case final due when due.isNotEmpty) ...[
           const SizedBox(height: AppSpace.m),
           Entrance(
             index: 4,
             child: DueThisWeekCard(
               items: due,
               categories: categories,
-              today: localDateOf(DateTime.now()),
+              today: ref.watch(todayProvider),
               hidden: hidden,
             ),
           ),

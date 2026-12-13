@@ -3,6 +3,7 @@ import 'package:trace_money/core/api/review_models.dart';
 import 'package:trace_money/core/auth/auth_api.dart';
 import 'package:trace_money/core/auth/session.dart';
 import 'package:trace_money/core/categories.dart';
+import 'package:trace_money/core/dates.dart';
 import 'package:trace_money/core/home.dart';
 import 'package:trace_money/core/plan.dart';
 import 'package:trace_money/core/providers.dart';
@@ -46,9 +47,13 @@ List<Override> defaultOverrides(
   bool defaultCategories = true,
   bool defaultAccounts = true,
   bool defaultPlan = true,
+  bool defaultClock = true,
   HomeData? home,
 }) => [
   captureNativeProvider.overrideWithValue(native),
+  // The fixtures' "today" is the device's day, so the app's "today" (the settings zone) is the device clock here.
+  // A test about the zone overrides `zonedNowProvider` itself in `extra` (the default then steps aside).
+  if (defaultClock) zonedNowProvider.overrideWith((ref) => DateTime.now()),
   signedInUserProvider.overrideWith(_TestUser.new),
   homeFetcherProvider.overrideWithValue(
     () async => home ?? HomeData.fromJson(homeJson()),
@@ -117,6 +122,7 @@ Widget harness({
         defaultCategories: !extra.any((e) => e.origin == categoriesProvider),
         defaultAccounts: !extra.any((e) => e.origin == accountsProvider),
         defaultPlan: !extra.any((e) => e.origin == planProvider),
+        defaultClock: !extra.any((e) => e.origin == zonedNowProvider),
         home: home,
       ),
       ...extra,
