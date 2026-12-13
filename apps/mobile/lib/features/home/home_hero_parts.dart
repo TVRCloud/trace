@@ -73,7 +73,7 @@ class MonthTrack extends StatelessWidget {
                         curve: Motion.out,
                         builder: (_, f, _) => Container(
                           width: w * f,
-                          decoration: BoxDecoration(color: c.heroBar, borderRadius: BorderRadius.circular(4)),
+                          decoration: BoxDecoration(color: c.heroHomeBar, borderRadius: BorderRadius.circular(4)),
                         ),
                       ),
                     ),
@@ -87,9 +87,9 @@ class MonthTrack extends StatelessWidget {
                       width: 3,
                       height: 20,
                       decoration: BoxDecoration(
-                        color: c.hero,
+                        color: c.heroHomeToday,
                         borderRadius: BorderRadius.circular(2),
-                        boxShadow: [BoxShadow(color: c.heroSurface2, spreadRadius: 2)],
+                        boxShadow: [BoxShadow(color: c.heroHomeEnd, spreadRadius: 2)],
                       ),
                     ),
                   ),
@@ -135,7 +135,7 @@ class WeekBars extends StatelessWidget {
                       key: ValueKey('week-bar-${d.date}'),
                       height: d.future ? 4 : (d.spent / top * _maxBar).clamp(4.0, _maxBar),
                       decoration: BoxDecoration(
-                        color: d.future ? c.heroInk.withValues(alpha: 0.065) : (d.date == today ? c.hero : c.heroBar),
+                        color: d.future ? c.heroInk.withValues(alpha: 0.065) : (d.date == today ? c.heroHomeToday : c.heroHomeBar),
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(4), bottom: Radius.circular(2)),
                       ),
                     ),
@@ -169,7 +169,8 @@ class PlanRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final inset = c.heroInk.withValues(alpha: context.brightness == Brightness.dark ? 0.05 : 0.07);
+    // A well on the wash: a lighter step in light (white at 50%, so the ember link keeps 4.5:1), ink at 5% in dark.
+    final inset = context.brightness == Brightness.dark ? c.heroInk.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.5);
     return Semantics(
       button: true,
       container: true,

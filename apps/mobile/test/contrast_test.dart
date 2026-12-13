@@ -60,6 +60,33 @@ void main() {
       }
     });
     // The day bars carry data, so they need 3:1 against the surface (WCAG 1.4.11): the neutral step and the accent.
+    // The two tinted heroes: ink2 at 7:1, the tint's link and the inks at 4.5:1, on both stops of each wash.
+    for (final (tint, stops, link) in [
+      ('home', [c.heroHomeStart, c.heroHomeEnd], c.heroHomeLink),
+      ('plan', [c.heroPlanStart, c.heroPlanEnd], c.heroPlanLink),
+    ]) {
+      test('$name: $tint hero keeps ink2 at 7:1 and its link at 4.5:1 on both stops', () {
+        for (final s in stops) {
+          expect(contrast(c.heroInk2, s), greaterThanOrEqualTo(7), reason: 'ink2 on $s');
+          expect(contrast(c.heroInk, s), greaterThanOrEqualTo(7), reason: 'ink on $s');
+          expect(contrast(link, s), greaterThanOrEqualTo(4.5), reason: 'link on $s');
+          expect(contrast(c.ink3, s), greaterThanOrEqualTo(3), reason: 'ink3 (icons only) on $s');
+        }
+      });
+    }
+    // Every bar drawn on a wash needs 3:1 (WCAG 1.4.11) on both of its stops.
+    test('$name: bars on the washes reach 3:1 on both stops', () {
+      for (final (stops, bars) in [
+        ([c.heroHomeStart, c.heroHomeEnd], [c.heroHomeBar, c.heroHomeToday]),
+        ([c.heroPlanStart, c.heroPlanEnd], [c.heroPlanBar]),
+      ]) {
+        for (final s in stops) {
+          for (final b in bars) {
+            expect(contrast(b, s), greaterThanOrEqualTo(3), reason: '$b on $s');
+          }
+        }
+      }
+    });
     test('$name: hero day bars reach 3:1 on both hero stops', () {
       for (final s in [c.heroSurface, c.heroSurface2]) {
         expect(contrast(c.heroBar, s), greaterThanOrEqualTo(3));

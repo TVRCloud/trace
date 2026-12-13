@@ -590,8 +590,8 @@ class _Aurora extends CustomPainter {
 
 /// The hero card: the one bold surface of a screen (the Overview and Accounts heroes, the Profile card). It follows the
 /// theme. Light: a raised white card with a tiny tonal step toward the page, a hairline and a small neutral shadow.
-/// Dark: one lifted step above `card` with a 1px top highlight and no shadow (dark separates by tone). No glow, wash or
-/// grain: the figure, set large in Bricolage, and the day bars carry it. Whatever sits on it reads [AppColors] with
+/// Dark: one lifted step above `card` with a 1px top highlight and no shadow (dark separates by tone). No glow or
+/// grain (a [HeroTint] adds a quiet two-stop wash): the figure, set large in Bricolage, and the day bars carry it. Whatever sits on it reads [AppColors] with
 /// the hero ink ([AppColors.onHeroCard]). Never put a [Slab] or another hero card on it.
 class HeroCard extends StatelessWidget {
   const HeroCard({
@@ -600,11 +600,30 @@ class HeroCard extends StatelessWidget {
     this.padding = const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.l, AppSpace.l, AppSpace.gutter),
     this.onTap,
     this.semanticLabel,
+    this.tint = HeroTint.neutral,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final String? semanticLabel;
+
+  /// The wash: Home's warm ember, Plan's sea green, or none (Accounts, Profile, the tour). A tint runs its two stops
+  /// at 160deg, the first held for 40% of the way in light and 35% in dark; its accent text colour is the tint's own.
+  final HeroTint tint;
+
+  static LinearGradient _gradient(AppColors c, Brightness b, HeroTint tint) {
+    final (start, end) = c.heroStops(tint);
+    if (tint == HeroTint.neutral) {
+      return LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [start, end]);
+    }
+    // CSS 160deg: toward the bottom, a little to the right.
+    return LinearGradient(
+      begin: const Alignment(-0.34, -0.94),
+      end: const Alignment(0.34, 0.94),
+      colors: [start, start, end],
+      stops: [0, b == Brightness.light ? 0.4 : 0.35, 1],
+    );
+  }
 
   /// Wraps a control that sits on a tappable page (a switch, the day bars): a touch that starts on it never presses
   /// the page in. Both tap recognisers report a touch-down before the arena decides, so without this the page sank
@@ -634,11 +653,7 @@ class HeroCard extends StatelessWidget {
     Widget body = DecoratedBox(
       decoration: ShapeDecoration(
         shape: shape,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [c.heroSurface, c.heroSurface2],
-        ),
+        gradient: _gradient(c, context.brightness, tint),
         shadows: AppShadows.hero(context.brightness),
       ),
       child: CustomPaint(
@@ -648,7 +663,7 @@ class HeroCard extends StatelessWidget {
           topOnly: context.brightness == Brightness.dark,
         ),
         child: Theme(
-          data: theme.copyWith(extensions: [c.onHeroCard]),
+          data: theme.copyWith(extensions: [c.onHeroTint(tint)]),
           child: DefaultTextStyle.merge(
             style: TextStyle(color: c.heroInk),
             // The card's own animations (count-up, bars, press) repaint inside this boundary.

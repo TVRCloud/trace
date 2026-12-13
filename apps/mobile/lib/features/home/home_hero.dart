@@ -385,6 +385,7 @@ class HomeHero extends StatelessWidget {
     );
 
     return HeroCard(
+      tint: HeroTint.home,
       onTap: onTap,
       semanticLabel: hasPlan ? 'Shows how this is worked out' : "Opens this month's breakdown",
       padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.m, 6, AppSpace.gutter),
@@ -425,6 +426,7 @@ class HomeHeroSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return HeroCard(
+      tint: HeroTint.home,
       padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.m, 20, AppSpace.gutter),
       child: SkeletonRegion(
         child: Column(

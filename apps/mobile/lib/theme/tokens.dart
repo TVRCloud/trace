@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+/// Which wash a [HeroCard] wears: Home's warm ember, Plan's sea green, or the plain neutral surface (Accounts,
+/// Profile, the tour).
+enum HeroTint { home, plan, neutral }
+
 /// Colour roles, tuned to Apple's system palette: grouped backgrounds
 /// (#F2F2F7 / true black), elevated surfaces (white / #1C1C1E), the system
 /// label ramp, and system blue / green / red. Dark is true black so OLED
@@ -35,6 +39,15 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.heroInk2,
     required this.heroLine,
     required this.heroBar,
+    required this.heroHomeStart,
+    required this.heroHomeEnd,
+    required this.heroHomeLink,
+    required this.heroPlanStart,
+    required this.heroPlanEnd,
+    required this.heroPlanLink,
+    required this.heroHomeBar,
+    required this.heroHomeToday,
+    required this.heroPlanBar,
     required this.brand,
     required this.fieldBorder,
   });
@@ -96,6 +109,23 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Day bars that are not today or the picked day: a neutral step at 3:1 on the surface.
   final Color heroBar;
 
+  /// The two tinted hero cards ([HeroTint]): Home a warm ember wash, Plan a sea-green wash. Each runs from its Start
+  /// (the card's own surface) to its End at 160deg, the Start held to 40% of the way in light and 35% in dark. The
+  /// Link is the accent text on that card (it replaces [link] inside it) and holds 4.5:1 on both stops; [heroInk2]
+  /// holds 7:1 on every stop. No glow, no grain. Mirrors `packages/ui-tokens`.
+  final Color heroHomeStart;
+  final Color heroHomeEnd;
+  final Color heroHomeLink;
+  final Color heroPlanStart;
+  final Color heroPlanEnd;
+  final Color heroPlanLink;
+
+  /// Day bars on the washes: the neutral step ([heroHomeBar], [heroPlanBar]) and Home's today bar and month-track tick
+  /// ([heroHomeToday]), each at 3:1 on both stops of its wash.
+  final Color heroHomeBar;
+  final Color heroHomeToday;
+  final Color heroPlanBar;
+
   /// Brand gradient (violet, blue, cyan): the hero card, onboarding and
   /// the splash mark. The one place saturated colour is spent; never on
   /// buttons, chips or plain icons.
@@ -133,9 +163,18 @@ class AppColors extends ThemeExtension<AppColors> {
     heroSurface: Color(0xFFFFFFFF),
     heroSurface2: Color(0xFFFBFBF9),
     heroInk: Color(0xFF111113),
-    heroInk2: Color(0xFF55555B),
+    heroInk2: Color(0xFF4A4A50),
     heroLine: Color(0x17111113),
     heroBar: Color(0xFF8E8E93),
+    heroHomeStart: Color(0xFFFFFFFF),
+    heroHomeEnd: Color(0xFFFDE6D6),
+    heroHomeLink: Color(0xFFA64F1A),
+    heroPlanStart: Color(0xFFFFFFFF),
+    heroPlanEnd: Color(0xFFD8EFEC),
+    heroPlanLink: Color(0xFF0F6B63),
+    heroHomeBar: Color(0xFF7F7F85),
+    heroHomeToday: Color(0xFFC4631F),
+    heroPlanBar: Color(0xFF7F7F85),
     brand: [Color(0xFF2A2A2E), Color(0xFF4A3426), Color(0xFF7A4322)],
     fieldBorder: Color(0xFF7E7E84),
   );
@@ -166,15 +205,24 @@ class AppColors extends ThemeExtension<AppColors> {
     heroSurface: Color(0xFF202023),
     heroSurface2: Color(0xFF18181A),
     heroInk: Color(0xFFF2F1EE),
-    heroInk2: Color(0xFFB4B4BA),
+    heroInk2: Color(0xFFC0C0C6),
     heroLine: Color(0x14FFFFFF),
     heroBar: Color(0xFF6E6E74),
+    heroHomeStart: Color(0xFF1C1C20),
+    heroHomeEnd: Color(0xFF3A2418),
+    heroHomeLink: Color(0xFFF0A06B),
+    heroPlanStart: Color(0xFF1C1C20),
+    heroPlanEnd: Color(0xFF12322F),
+    heroPlanLink: Color(0xFF6FD1C4),
+    heroHomeBar: Color(0xFF808086),
+    heroHomeToday: Color(0xFFE58A4B),
+    heroPlanBar: Color(0xFF808086),
     brand: [Color(0xFF2A2A2E), Color(0xFF4A3426), Color(0xFF7A4322)],
     fieldBorder: Color(0xFF77777D),
   );
 
   @override
-  AppColors copyWith({Color? ink, Color? ink2}) => AppColors(
+  AppColors copyWith({Color? ink, Color? ink2, Color? link}) => AppColors(
     bg: bg,
     card: card,
     card2: card2,
@@ -185,7 +233,7 @@ class AppColors extends ThemeExtension<AppColors> {
     line2: line2,
     primary: primary,
     onPrimary: onPrimary,
-    link: link,
+    link: link ?? this.link,
     toast: toast,
     onToast: onToast,
     toastAction: toastAction,
@@ -203,12 +251,35 @@ class AppColors extends ThemeExtension<AppColors> {
     heroInk2: heroInk2,
     heroLine: heroLine,
     heroBar: heroBar,
+    heroHomeStart: heroHomeStart,
+    heroHomeEnd: heroHomeEnd,
+    heroHomeLink: heroHomeLink,
+    heroPlanStart: heroPlanStart,
+    heroPlanEnd: heroPlanEnd,
+    heroPlanLink: heroPlanLink,
+    heroHomeBar: heroHomeBar,
+    heroHomeToday: heroHomeToday,
+    heroPlanBar: heroPlanBar,
     brand: brand,
     fieldBorder: fieldBorder,
   );
 
   /// The roles as the hero card draws them: its own ink for text, the rest unchanged.
   AppColors get onHeroCard => copyWith(ink: heroInk, ink2: heroInk2);
+
+  /// The hero card's surface for [tint]: the gradient's two stops.
+  (Color, Color) heroStops(HeroTint tint) => switch (tint) {
+    HeroTint.home => (heroHomeStart, heroHomeEnd),
+    HeroTint.plan => (heroPlanStart, heroPlanEnd),
+    HeroTint.neutral => (heroSurface, heroSurface2),
+  };
+
+  /// [onHeroCard] on a card of [tint]: the accent text colour ([link]) is the tint's own.
+  AppColors onHeroTint(HeroTint tint) => switch (tint) {
+    HeroTint.home => onHeroCard.copyWith(link: heroHomeLink),
+    HeroTint.plan => onHeroCard.copyWith(link: heroPlanLink),
+    HeroTint.neutral => onHeroCard,
+  };
 
   @override
   AppColors lerp(ThemeExtension<AppColors>? other, double t) {
@@ -243,6 +314,15 @@ class AppColors extends ThemeExtension<AppColors> {
       heroInk2: l(heroInk2, other.heroInk2),
       heroLine: l(heroLine, other.heroLine),
       heroBar: l(heroBar, other.heroBar),
+      heroHomeStart: l(heroHomeStart, other.heroHomeStart),
+      heroHomeEnd: l(heroHomeEnd, other.heroHomeEnd),
+      heroHomeLink: l(heroHomeLink, other.heroHomeLink),
+      heroPlanStart: l(heroPlanStart, other.heroPlanStart),
+      heroPlanEnd: l(heroPlanEnd, other.heroPlanEnd),
+      heroPlanLink: l(heroPlanLink, other.heroPlanLink),
+      heroHomeBar: l(heroHomeBar, other.heroHomeBar),
+      heroHomeToday: l(heroHomeToday, other.heroHomeToday),
+      heroPlanBar: l(heroPlanBar, other.heroPlanBar),
       brand: [for (var i = 0; i < brand.length; i++) l(brand[i], other.brand[i])],
       fieldBorder: l(fieldBorder, other.fieldBorder),
     );
