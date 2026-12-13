@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/account_reset.dart';
 import '../api/api_error.dart';
+import '../dates.dart';
 import '../home.dart';
 import '../legal.dart';
 import '../native/capture_native.dart';
@@ -114,6 +115,42 @@ const sessionEndedWithSavesNotice = 'Your session ended. Sign in again to send y
 /// the cookie or any value.
 const _kSavesOwner = 'pref.savesOwner.v1';
 
+/// When the kept saves were left (ms since epoch, stored with the owner id). Kept saves and drafts expire
+/// [keptSavesTtl] after it.
+const _kSavesEndedAt = 'pref.savesEndedAt.v1';
+
+/// How long saves and drafts stay encrypted on the phone after a session ended on its own (ADR 0032). The server answers
+/// "no session" both for a revoked and an expired one, so the limit applies to both.
+const keptSavesTtl = Duration(hours: 72);
+
+/// Wipes the saves, drafts and owner stamps kept for a person who has not signed in again; the encrypted blobs go with
+/// their key. Used by the expiry and by the sign-in screen's "Forget waiting saves".
+Future<void> forgetKeptSaves(ProviderContainer container) async {
+  final prefs = container.read(prefsProvider);
+  await container.read(pendingWritesProvider.notifier).wipe();
+  await container.read(draftStoreProvider).wipe();
+  await prefs?.remove(_kSavesOwner);
+  await prefs?.remove(_kSavesEndedAt);
+  await prefs?.remove(listOwnerKey);
+  if (container.read(sessionNoticeProvider) == sessionEndedWithSavesNotice) {
+    container.read(sessionNoticeProvider.notifier).set(null);
+  }
+}
+
+/// At app start: kept saves older than [keptSavesTtl] are wiped. Kept saves with no stamp (left by an older build) are
+/// stamped now, so they expire too. The clock is [clockProvider] so tests can move it.
+Future<void> expireKeptSaves(ProviderContainer container) async {
+  final prefs = container.read(prefsProvider);
+  if (prefs == null || _nonEmpty(prefs.getString(_kSavesOwner)) == null) return;
+  final now = container.read(clockProvider)();
+  final at = prefs.getInt(_kSavesEndedAt);
+  if (at == null) {
+    await prefs.setInt(_kSavesEndedAt, now.millisecondsSinceEpoch);
+    return;
+  }
+  if (now.millisecondsSinceEpoch - at >= keptSavesTtl.inMilliseconds) await forgetKeptSaves(container);
+}
+
 /// A finished sign-in or sign-up: keep the cookie in native encrypted storage, start over for this account (nothing of
 /// a previous one stays), remember who it is and open the app (the router leaves the auth screens when the session
 /// turns true).
@@ -139,6 +176,7 @@ Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
     await drafts.wipe();
   }
   await prefs?.remove(_kSavesOwner);
+  await prefs?.remove(_kSavesEndedAt);
   if (!sameOwner) await prefs?.remove(listOwnerKey);
   resetAccountData(container);
   container.read(signedInUserProvider.notifier).set(result.user);
@@ -263,8 +301,10 @@ Future<bool> endSession(
   final prefs = container.read(prefsProvider);
   if (keepFor != null) {
     await prefs?.setString(_kSavesOwner, keepFor);
+    await prefs?.setInt(_kSavesEndedAt, container.read(clockProvider)().millisecondsSinceEpoch);
   } else {
     await prefs?.remove(_kSavesOwner);
+    await prefs?.remove(_kSavesEndedAt);
   }
   setTelemetryUser(null);
   if (cookie != null && cookie.isNotEmpty) {

@@ -18,6 +18,7 @@ import 'package:trace_money/core/auth/app_config.dart';
 import 'package:trace_money/core/auth/auth_api.dart';
 import 'package:trace_money/core/auth/reauth.dart';
 import 'package:trace_money/core/auth/session.dart';
+import 'package:trace_money/core/dates.dart';
 import 'package:trace_money/features/auth/reauth_sheet.dart';
 import 'package:trace_money/core/home.dart';
 import 'package:trace_money/core/offline/connectivity.dart';
@@ -538,6 +539,7 @@ void main() {
       SignedInUser? user = me,
       List<Object>? answers,
       AuthApi? auth,
+      DateTime Function()? clock,
     }) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -550,6 +552,7 @@ void main() {
         sessionProvider.overrideWith(() => Session(true)),
         reviewApiProvider.overrideWithValue(apiOver(adapter)),
         authApiProvider.overrideWithValue(auth ?? _DeadSession()),
+        if (clock != null) clockProvider.overrideWithValue(clock),
         privateFilesWiperProvider.overrideWith((ref) => () async => const WipeResult()),
       ]);
       addTearDown(c.dispose);
@@ -574,6 +577,36 @@ void main() {
       expect(r.offline.pending, isNotNull, reason: 'still in the encrypted file');
       expect(r.c.read(draftStoreProvider).has(newTransactionDraft), isTrue);
       expect(r.adapter.requests, isEmpty, reason: 'nothing is sent with no session');
+    });
+
+    test('kept saves and drafts are wiped 72 hours after the session ended, not before', () async {
+      var now = DateTime.utc(2026, 1, 1);
+      final r = await rig(clock: () => now);
+      await validateStoredSession(r.c);
+      expect(r.prefs.getInt('pref.savesEndedAt.v1'), now.millisecondsSinceEpoch);
+      now = now.add(keptSavesTtl - const Duration(minutes: 1));
+      await expireKeptSaves(r.c);
+      expect(r.offline.pending, isNotNull);
+      expect(r.c.read(draftStoreProvider).has(newTransactionDraft), isTrue);
+      now = now.add(const Duration(minutes: 1));
+      await expireKeptSaves(r.c);
+      expect(r.offline.pending, isNull);
+      expect(r.c.read(pendingWritesProvider), isEmpty);
+      expect(r.c.read(draftStoreProvider).has(newTransactionDraft), isFalse);
+      expect(r.prefs.getString('pref.savesOwner.v1'), isNull);
+      expect(r.prefs.getInt('pref.savesEndedAt.v1'), isNull);
+    });
+
+    test('the notice carries no amount or payee, and forgetting wipes at once', () async {
+      final r = await rig();
+      await validateStoredSession(r.c);
+      expect(sessionEndedWithSavesNotice, isNot(contains('Lunch')));
+      expect(sessionEndedWithSavesNotice, isNot(matches(RegExp(r'\d'))));
+      await forgetKeptSaves(r.c);
+      expect(r.offline.pending, isNull);
+      expect(r.c.read(draftStoreProvider).has(newTransactionDraft), isFalse);
+      expect(r.c.read(sessionNoticeProvider), isNull);
+      expect(r.prefs.getString('pref.savesOwner.v1'), isNull);
     });
 
     test('the same person signing in again sends them', () async {

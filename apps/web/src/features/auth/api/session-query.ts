@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { CLIENT_HEADER, formatClient } from "@trace/shared/telemetry";
 import type { authClient } from "@/lib/auth-client";
-import { claimDevice } from "@/lib/device-owner";
+import { claimDevice, endDeviceSession } from "@/lib/device-owner";
 
 // The session lives in TanStack Query so route guards (beforeLoad) and
 // components read the same cached value. The API answers from its signed
@@ -24,9 +24,11 @@ export const sessionQuery = queryOptions({
     if (!res.ok) throw new Error(`Session check failed (${res.status})`);
     const session = (await res.json()) as Session | null;
     // Waiting saves and drafts belong to this person only: someone else signing in wipes them. A session that merely ran out
-    // does not: they stay encrypted for the same owner and go out after the same person signs in again (explicit sign-out
+    // does not, for 72 hours: they stay encrypted for the same owner and go out after the same person signs in again (explicit sign-out
     // and account deletion wipe through claimDevice(null) themselves).
+    // Kept data expires 72 h after the session ended (stamped here, checked on every session check).
     if (session) claimDevice(session.user.id);
+    else endDeviceSession();
     return session;
   },
   staleTime: 60_000,

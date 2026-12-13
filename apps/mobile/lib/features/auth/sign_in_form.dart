@@ -126,6 +126,15 @@ class _SignInFormState extends ConsumerState<SignInForm> {
                   AuthMessage(message: _formError!)
                 else if (notice != null)
                   AuthMessage(message: notice, warn: false),
+                if (notice == sessionEndedWithSavesNotice && _formError == null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      key: const Key('forget-waiting-saves'),
+                      onPressed: () => forgetKeptSaves(ProviderScope.containerOf(context)),
+                      child: const Text('Forget waiting saves'),
+                    ),
+                  ),
                 AuthTextField(
                   label: 'Email',
                   placeholder: 'you@example.com',

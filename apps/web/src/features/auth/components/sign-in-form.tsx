@@ -12,7 +12,7 @@ import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
 import { sessionQuery } from "../api/session-query";
-import { useSessionEndedNotice } from "../hooks/use-session-ended-notice";
+import { forgetWaitingSaves, useSessionEndedNotice } from "../hooks/use-session-ended-notice";
 import { safeRedirect } from "../utils/safe-redirect";
 import { AuthField } from "./auth-field";
 import { PasswordToggle } from "./password-toggle";
@@ -62,6 +62,11 @@ export function SignInForm({ redirect }: { redirect?: string }) {
         <div key={shake} className={shake ? "animate-[shake_380ms_var(--ease-settle)]" : undefined}>
           <FieldGroup className="gap-5">
             <InlineMessage message={formError ?? endedNotice} warn />
+            {endedNotice && !formError ? (
+              <Button type="button" variant="link" className="h-auto justify-start p-0" onClick={forgetWaitingSaves}>
+                Forget waiting saves
+              </Button>
+            ) : null}
             <Controller
               name="email"
               control={form.control}

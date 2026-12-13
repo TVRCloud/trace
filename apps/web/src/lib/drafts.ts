@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { deviceOwner } from "./device-owner";
+import { deviceOwner, sessionEnded } from "./device-owner";
 import { onVaultChange, startVault, vaultDelete, vaultGet, vaultKeys, vaultReady, vaultSet } from "./vault";
 
 // Open forms keep a draft in this browser so a reload or a crash loses
@@ -17,7 +17,8 @@ export function draftKey(owner: string | null, key: string): string | null {
 }
 
 export function readDraft<T>(key: string): T | null {
-  const stored = draftKey(deviceOwner(), key);
+  // A session that ended: kept drafts stay sealed until the same person signs in again.
+  const stored = sessionEnded() ? null : draftKey(deviceOwner(), key);
   return stored ? vaultGet<T>(stored) : null;
 }
 
