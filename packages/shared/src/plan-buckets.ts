@@ -1,7 +1,7 @@
-import type { Account } from "@trace/shared/accounts";
-import type { Budget } from "@trace/shared/budgets";
-import type { Category } from "@trace/shared/categories";
-import type { Bucket } from "@trace/shared/money-plan-schemas";
+import type { Account } from "./accounts";
+import type { Budget } from "./budgets";
+import type { Category } from "./categories";
+import type { Bucket } from "./money-plan-schemas";
 
 // Buckets on categories (ADR 0036): need, want, savings, or null ("not
 // sorted"). The setup sheet, the category form and Plan's budget groups

@@ -515,7 +515,7 @@ void main() {
 
     testWidgets('Add posts the next occurrence and says so', (tester) async {
       final (rec, a) = api((o) {
-        if (o.path.endsWith('/post'))
+        if (o.path.endsWith('/post')) {
           return (
             200,
             {
@@ -523,6 +523,7 @@ void main() {
               'series': seriesJson('due'),
             },
           );
+        }
         return (200, {'items': []});
       });
       await pump(tester, () => mixed, recurringApi: a);

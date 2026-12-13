@@ -53,7 +53,10 @@ SentryEvent? _scrub(SentryEvent event, Hint hint) {
   event.request = null;
   final message = event.message;
   if (message != null) event.message = SentryMessage(redactText(message.formatted));
+  // `extra` is deprecated in the SDK but still sent, so it is still scrubbed.
+  // ignore: deprecated_member_use
   final extra = event.extra;
+  // ignore: deprecated_member_use
   if (extra != null) event.extra = (redact(extra) as Map).cast<String, dynamic>();
   for (final e in event.exceptions ?? const <SentryException>[]) {
     final value = e.value;

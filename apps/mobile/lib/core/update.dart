@@ -216,8 +216,9 @@ class AppUpdate extends Notifier<UpdateState> {
       final path = await native.prepareUpdateFile();
       final cancel = _cancel = CancelToken();
       await ref.read(downloaderProvider)(release.url, path, (p) {
-        if (state.phase == UpdatePhase.downloading)
+        if (state.phase == UpdatePhase.downloading) {
           state = UpdateState(phase: UpdatePhase.downloading, release: release, progress: p);
+        }
       }, cancel);
       final expected = release.sha256;
       // GitHub reports a digest for most assets; when it does not, Android still refuses an APK signed with another key.

@@ -1,5 +1,5 @@
-import { type Paise, formatMoney } from "@trace/shared/money";
-import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
+import { type Paise, formatMoney } from "./money";
+import type { MoneyPlan as PlanMonth } from "./money-plan";
 import { dayMonth } from "./plan-text";
 
 // "How this is worked out" (research 3.4): the figure line by line, so a

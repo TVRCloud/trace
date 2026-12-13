@@ -3,8 +3,8 @@ import { ChevronRight } from "lucide-react";
 import { formatMoney } from "@trace/shared/money";
 import type { PlanSummary } from "@trace/shared/money-plan-schemas";
 import { cn } from "@/lib/utils";
-import { barPercent } from "@/utils/plan-split";
-import { basisText, confidenceLine, nextMonthText, perDayText, wantsLine } from "@/utils/plan-text";
+import { barPercent } from "@trace/shared/plan-split";
+import { basisText, confidenceLine, nextMonthText, perDayText, wantsLine } from "@trace/shared/plan-text";
 
 const money = (p: number) => formatMoney(p, { whole: true });
 

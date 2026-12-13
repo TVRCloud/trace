@@ -1,4 +1,4 @@
-import { addMonths } from "@trace/shared/dates";
+import { addMonths } from "./dates";
 
 // The month-end card (research 3.4): early in a new month, ask once whether
 // last month's money left over went to savings. Trace records money, it

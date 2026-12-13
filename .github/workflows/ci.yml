@@ -41,3 +41,38 @@ jobs:
           java-version: "17"
       - run: ./gradlew test --console=plain
         working-directory: packages/sms-parser-kotlin
+
+  # The Android app (apps/mobile, ADR 0026): analyze, Dart tests, and the Gradle unit tests, which build the Kotlin SMS
+  # parser as a composite build (apps/mobile/android/settings.gradle.kts includes packages/sms-parser-kotlin).
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          # Gradle's wrapper, dependencies and build cache, keyed on the build files of the app and the parser.
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/android/**/*.gradle*
+            apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
+            packages/sms-parser-kotlin/**/*.gradle*
+            packages/sms-parser-kotlin/gradle/wrapper/gradle-wrapper.properties
+      # Same Flutter as the owner's machine; bump it here when the app moves.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test --exclude-tags goldens
+      - run: ./gradlew testDebugUnitTest --console=plain
+        working-directory: apps/mobile/android

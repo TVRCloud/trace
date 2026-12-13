@@ -5,7 +5,7 @@ import type { WeeklyReview } from "@trace/shared/weekly-review";
 import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Button } from "@/components/ui/button";
-import { weeklySplitText } from "@/utils/plan-text";
+import { weeklySplitText } from "@trace/shared/plan-text";
 import { changeText } from "../utils/review-text";
 import { BiggestPayments } from "./biggest-payments";
 import { BudgetsNearLimit } from "./budgets-near-limit";

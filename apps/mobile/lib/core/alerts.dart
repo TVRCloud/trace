@@ -82,8 +82,9 @@ class AlertsLaunchPending extends Notifier<bool> {
     final since = _since;
     if (!state ||
         since == null ||
-        (now ?? DateTime.now()).difference(since) <= maxAge)
+        (now ?? DateTime.now()).difference(since) <= maxAge) {
       return false;
+    }
     consume();
     return true;
   }

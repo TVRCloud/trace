@@ -1,5 +1,5 @@
-import type { Paise } from "@trace/shared/money";
-import type { SplitPercent } from "@trace/shared/money-plan-schemas";
+import type { Paise } from "./money";
+import type { SplitPercent } from "./money-plan-schemas";
 
 // The needs / wants / savings split (ADR 0036): presets, custom percents and
 // the preview of what each part comes to.

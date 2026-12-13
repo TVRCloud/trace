@@ -1,6 +1,6 @@
-import { type Paise, formatMoney } from "@trace/shared/money";
-import { monthName } from "@trace/shared/transactions";
-import type { PlanBasis, PlanCore, WeeklySplit } from "@trace/shared/money-plan-schemas";
+import { type Paise, formatMoney } from "./money";
+import { monthName } from "./transactions";
+import type { PlanBasis, PlanCore, WeeklySplit } from "./money-plan-schemas";
 
 // The money plan's words (ADR 0036, research 3.4): the same on Overview, Plan
 // and the weekly review. Over plan reads "₹X more than planned", never red,

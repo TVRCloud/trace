@@ -54,7 +54,7 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-ReviewApi review(_Adapter a) => ReviewApi(
+ReviewApi _review(_Adapter a) => ReviewApi(
   auth: FixedAuth('https://trace.example.com', 'session=abc'),
   dio: Dio()..httpClientAdapter = a,
 );
@@ -121,7 +121,7 @@ void main() {
   group('categories', () {
     test('list reads {categories}', () async {
       final a = _Adapter((o) => (status: 200, body: categoriesJson()));
-      final all = await CategoriesApi(review(a)).list();
+      final all = await CategoriesApi(_review(a)).list();
       expect(a.seen.single.options.uri.path, '/api/categories');
       expect(all.map((c) => c.name), ['Food', 'Groceries', 'Rent', 'Salary']);
     });
@@ -133,7 +133,7 @@ void main() {
           body: (categoriesJson()['categories'] as List).first as Object,
         ),
       );
-      final api = CategoriesApi(review(a));
+      final api = CategoriesApi(_review(a));
       await api.create(
         kind: 'expense',
         name: ' Pets ',
@@ -193,7 +193,7 @@ void main() {
       final a = _Adapter(
         (o) => (status: 200, body: {..._settings, 'baseCurrency': 'USD'}),
       );
-      final api = SettingsApi(review(a));
+      final api = SettingsApi(_review(a));
       final s = await api.get();
       expect(a.seen.last.options.uri.path, '/api/settings');
       expect(s.baseCurrency, 'USD');
@@ -213,7 +213,7 @@ void main() {
         ),
       );
       await expectLater(
-        SettingsApi(review(a)).update({'baseCurrency': 'USD'}),
+        SettingsApi(_review(a)).update({'baseCurrency': 'USD'}),
         throwsA(isA<ApiException>().having((e) => e.status, 'status', 409)),
       );
       expect(
@@ -232,7 +232,7 @@ void main() {
       final c = ProviderContainer(
         overrides: [
           sessionProvider.overrideWith(() => Session(true)),
-          reviewApiProvider.overrideWithValue(review(a)),
+          reviewApiProvider.overrideWithValue(_review(a)),
         ],
       );
       addTearDown(c.dispose);
@@ -246,7 +246,7 @@ void main() {
     test('signed out nothing is asked', () async {
       final a = _Adapter((o) => (status: 200, body: _settings));
       final c = ProviderContainer(
-        overrides: [reviewApiProvider.overrideWithValue(review(a))],
+        overrides: [reviewApiProvider.overrideWithValue(_review(a))],
       );
       addTearDown(c.dispose);
       expect(await c.read(settingsProvider.future), isNull);
@@ -259,7 +259,7 @@ void main() {
     }) async {
       usePhone(tester, logical: const Size(400, 1200));
       final a = _Adapter((o) {
-        if (o.method == 'PATCH')
+        if (o.method == 'PATCH') {
           return (
             status: 200,
             body: {
@@ -271,6 +271,7 @@ void main() {
               'currencyLocked': locked,
             },
           );
+        }
         return (status: 200, body: {..._settings, 'currencyLocked': locked});
       });
       await tester.pumpWidget(
@@ -280,7 +281,7 @@ void main() {
           native: FakeNative(),
           extra: [
             sessionProvider.overrideWith(() => Session(true)),
-            reviewApiProvider.overrideWithValue(review(a)),
+            reviewApiProvider.overrideWithValue(_review(a)),
           ],
         ),
       );

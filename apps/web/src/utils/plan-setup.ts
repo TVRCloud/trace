@@ -3,8 +3,8 @@ import type { Category } from "@trace/shared/categories";
 import { amountInputValue, parseAmount } from "@trace/shared/money";
 import type { Settings, UpdateSettingsInput } from "@trace/shared/settings";
 import type { Bucket, SetBucketsInput } from "@trace/shared/money-plan-schemas";
-import { bucketChanges, bucketOf, savingsCandidates } from "./plan-buckets";
-import { type CustomSplitText, SPLIT_PRESETS, type SplitChoice, parseCustomSplit, splitChoiceOf } from "./plan-split";
+import { bucketChanges, bucketOf, savingsCandidates } from "@trace/shared/plan-buckets";
+import { type CustomSplitText, SPLIT_PRESETS, type SplitChoice, parseCustomSplit, splitChoiceOf } from "@trace/shared/plan-split";
 
 // The one-sheet setup ("Plan your month", research 3.4): what it edits, and
 // the writes it turns into. Only what changed is sent.

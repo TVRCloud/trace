@@ -76,15 +76,19 @@ class ApiException implements Exception {
     if (errorCode == 'RATE_OUT_OF_BAND') {
       return 'That rate is far from today\'s rate. Check it, or clear it to use the server rate.';
     }
-    if (reason == 'INVALID_STATE')
+    if (reason == 'INVALID_STATE') {
       return 'This item was already handled elsewhere. Refreshing.';
-    if (reason == 'NOT_CORRECTABLE')
+    }
+    if (reason == 'NOT_CORRECTABLE') {
       return "This transaction can't be corrected here. Use the web app.";
+    }
     if (code == 'NOT_FOUND') return 'This item no longer exists.';
-    if (code == 'IDEMPOTENCY_CONFLICT')
+    if (code == 'IDEMPOTENCY_CONFLICT') {
       return 'That change is still being applied. Try again in a moment.';
-    if (code == 'INTERNAL_ERROR' || (status ?? 0) >= 500)
+    }
+    if (code == 'INTERNAL_ERROR' || (status ?? 0) >= 500) {
       return 'The server had a problem. Try again.';
+    }
     return null;
   }
 
@@ -99,12 +103,14 @@ class ApiException implements Exception {
   String get plainMessage {
     final known = _knownMessage;
     if (known != null) return known;
-    if (code == 'VALIDATION_ERROR')
+    if (code == 'VALIDATION_ERROR') {
       return "That didn't go through. Check what you entered and try again.";
-    if (code == 'CONFLICT')
+    }
+    if (code == 'CONFLICT') {
       return current != null
           ? 'Changed on another device. The latest values are shown.'
           : 'That clashes with what is already saved. Refresh and try again.';
+    }
     return 'Something went wrong. Try again.';
   }
 
@@ -207,8 +213,9 @@ int? retryAfterOf(Headers? headers) =>
 /// throws the mapped [ApiException] for any other status. The old backend's
 /// {success:true, data} wrapper is still unwrapped.
 Object? unwrapEnvelope(Object? body, int? status, {int? retryAfter, String? requestId}) {
-  if (body is Map && body['success'] == true && body.containsKey('data'))
+  if (body is Map && body['success'] == true && body.containsKey('data')) {
     return body['data'];
+  }
   if (status != null && status >= 200 && status < 300) return body;
   throw ApiException.fromEnvelope(body, status, retryAfter: retryAfter, requestId: requestId);
 }

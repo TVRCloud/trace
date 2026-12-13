@@ -309,12 +309,9 @@ List<BreakdownLine> breakdownLines(MoneyPlan plan, String Function(String? id) c
       detail: shortList([for (final k in plan.kept) '${categoryName(k.categoryId)} ${_money(k.amount, hidden)}']),
     ));
   }
-  final over = plan.overBy;
-  lines.add(
-    over != null && over > 0
-        ? (key: 'left', label: 'More than planned', amount: over, minus: false, detail: null)
-        : (key: 'left', label: 'Left to spend', amount: (plan.leftToSpend ?? 0).abs(), minus: false, detail: null),
-  );
+  // Same rule as the web's `breakdownLines`: the sign of Left to spend decides, so a plan without `overBy` reads alike.
+  final left = plan.leftToSpend ?? 0;
+  lines.add((key: 'left', label: left < 0 ? 'More than planned' : 'Left to spend', amount: left.abs(), minus: false, detail: null));
   return lines;
 }
 

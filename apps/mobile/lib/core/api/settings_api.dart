@@ -27,8 +27,9 @@ class SettingsApi {
       _one(await _api.request('PATCH', '/api/settings', body: changes));
 
   Settings _one(Object? data) {
-    if (data is! Map)
+    if (data is! Map) {
       throw const ApiException(code: 'BAD_RESPONSE', message: '');
+    }
     return Settings.fromJson(Map<String, dynamic>.from(data));
   }
 }

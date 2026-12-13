@@ -12,7 +12,7 @@ class _FakeWindow implements SecureWindow {
 }
 
 Future<(ProviderContainer, _FakeWindow)> _rig({bool? saved, bool? answer}) async {
-  SharedPreferences.setMockInitialValues({if (saved != null) 'pref.screenshotsAllowed.v1': saved});
+  SharedPreferences.setMockInitialValues({'pref.screenshotsAllowed.v1': ?saved});
   final prefs = await SharedPreferences.getInstance();
   final window = _FakeWindow();
   final container = ProviderContainer(

@@ -93,8 +93,9 @@ class AccountsApi {
   Future<List<Account>> list() async {
     final data = _api.asMap(await _api.request('GET', '/api/accounts'));
     final accounts = data['accounts'];
-    if (accounts is! List)
+    if (accounts is! List) {
       throw const ApiException(code: 'BAD_RESPONSE', message: '');
+    }
     return [
       for (final a in accounts)
         if (a is Map) Account.fromJson(Map<String, dynamic>.from(a)),
@@ -181,8 +182,9 @@ class AccountsApi {
   }
 
   Account _one(Object? data) {
-    if (data is! Map)
+    if (data is! Map) {
       throw const ApiException(code: 'BAD_RESPONSE', message: '');
+    }
     return Account.fromJson(Map<String, dynamic>.from(data));
   }
 }

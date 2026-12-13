@@ -1,4 +1,4 @@
-import type { Budget } from "@trace/shared/budgets";
+import type { Budget } from "./budgets";
 import { describe, expect, it } from "vitest";
 import { bucketChanges, budgetsByBucket, categoriesByBucket, missingPlanDefaults, savingsCandidates } from "./plan-buckets";
 

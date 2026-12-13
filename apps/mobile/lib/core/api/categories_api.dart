@@ -46,8 +46,9 @@ class CategoriesApi {
   Future<List<Category>> list() async {
     final m = _api.asMap(await _api.request('GET', '/api/categories'));
     final list = m['categories'];
-    if (list is! List)
+    if (list is! List) {
       throw const ApiException(code: 'BAD_RESPONSE', message: '');
+    }
     return [
       for (final c in list)
         if (c is Map) Category.fromJson(Map<String, dynamic>.from(c)),
@@ -86,8 +87,9 @@ class CategoriesApi {
   );
 
   Category _one(Object? data) {
-    if (data is! Map)
+    if (data is! Map) {
       throw const ApiException(code: 'BAD_RESPONSE', message: '');
+    }
     return Category.fromJson(Map<String, dynamic>.from(data));
   }
 }

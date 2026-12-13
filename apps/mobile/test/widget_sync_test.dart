@@ -1,5 +1,4 @@
 import 'package:trace_money/app.dart';
-import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/budgets.dart';
 import 'package:trace_money/core/home.dart';
 import 'package:trace_money/core/app_lock.dart';

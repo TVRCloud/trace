@@ -1,0 +1,6 @@
+# `goldens` are local-only pictures of the main screens (test/goldens/); CI and the usual run skip them:
+#   flutter test --exclude-tags goldens
+tags:
+  goldens:
+    # A picture compare is slow on a cold start.
+    timeout: 2x

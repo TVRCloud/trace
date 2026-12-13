@@ -111,8 +111,9 @@ String amountSemantics({
   String? counterparty,
 }) {
   final parts = [isCredit ? 'Credit' : 'Debit', spokenPaise(paise)];
-  if (counterparty != null && counterparty.trim().isNotEmpty)
+  if (counterparty != null && counterparty.trim().isNotEmpty) {
     parts.add(counterparty.trim());
+  }
   return parts.join(', ');
 }
 
@@ -309,8 +310,9 @@ int? convertToPaise({
   required int exponent,
   required num? rate,
 }) {
-  if (rate == null || !rate.isFinite || rate <= 0 || originalMinor <= 0)
+  if (rate == null || !rate.isFinite || rate <= 0 || originalMinor <= 0) {
     return null;
+  }
   final paise = originalMinor / _pow10(exponent) * rate * 100;
   if (!paise.isFinite || paise > 1e13) return null;
   final rounded = paise.round();

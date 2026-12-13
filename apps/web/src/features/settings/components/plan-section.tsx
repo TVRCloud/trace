@@ -5,7 +5,7 @@ import { CardError } from "@/components/feedback/card-error";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";
 import { Button } from "@/components/ui/button";
 import { settingsQuery } from "@/lib/settings";
-import { splitLabel } from "@/utils/plan-split";
+import { splitLabel } from "@trace/shared/plan-split";
 
 // Not visible at first paint: load on first use (design.md 7).
 const PlanSetupDialog = lazy(() => import("@/components/money-plan/plan-setup-dialog").then((m) => ({ default: m.PlanSetupDialog })));

@@ -1,4 +1,4 @@
-import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
+import type { MoneyPlan as PlanMonth } from "./money-plan";
 
 /** The research's worked example (research 3.5): ₹88,000 take-home, 50/30/20, ₹11,530 left on 20 Dec. */
 export function examplePlan(over: Partial<PlanMonth> = {}): PlanMonth {

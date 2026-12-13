@@ -122,8 +122,9 @@ class TransactionsApi {
       s == null || s.trim().isEmpty ? null : s.trim();
 
   LedgerTransaction _one(Object? data) {
-    if (data is! Map)
+    if (data is! Map) {
       throw const ApiException(code: 'BAD_RESPONSE', message: '');
+    }
     return LedgerTransaction.fromJson(Map<String, dynamic>.from(data));
   }
 }

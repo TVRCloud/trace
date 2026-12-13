@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { planQuery } from "@/lib/money-plan";
-import { monthEndToAsk } from "@/utils/month-end";
+import { monthEndToAsk } from "@trace/shared/month-end";
 
 const KEY = "trace.plan.month-end-dismissed";
 

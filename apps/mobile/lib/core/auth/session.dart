@@ -237,12 +237,13 @@ Future<void> validateStoredSession(ProviderContainer container) async {
       setTelemetryUser(user.id);
     }
   } on ApiException catch (e) {
-    if (e.isUnauthorized)
+    if (e.isUnauthorized) {
       await endSession(
         container,
         notice: sessionEndedNotice,
         tellServer: false,
       );
+    }
   } on Object {
     // Offline, slow, or anything else: keep the session.
   }

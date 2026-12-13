@@ -4,8 +4,8 @@ import type { Category } from "@trace/shared/categories";
 import type { Bucket } from "@trace/shared/money-plan-schemas";
 import { CategoryToken } from "@/components/brand/category-token";
 import { cn } from "@/lib/utils";
-import { BUCKET_COLORS, BUCKET_LABELS, PLAN_DEFAULTS, categoriesByBucket } from "@/utils/plan-buckets";
-import { shortList } from "@/utils/plan-breakdown";
+import { BUCKET_COLORS, BUCKET_LABELS, PLAN_DEFAULTS, categoriesByBucket } from "@trace/shared/plan-buckets";
+import { shortList } from "@trace/shared/plan-breakdown";
 import type { PlanDefault } from "@/utils/plan-setup";
 import { BucketChoice } from "./bucket-choice";
 

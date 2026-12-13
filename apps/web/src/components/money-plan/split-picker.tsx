@@ -2,8 +2,8 @@ import { formatMoney } from "@trace/shared/money";
 import { CircleAlert } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { BUCKET_COLORS } from "@/utils/plan-buckets";
-import { type CustomSplitText, SPLIT_PRESETS, type SplitChoice, splitAmounts } from "@/utils/plan-split";
+import { BUCKET_COLORS } from "@trace/shared/plan-buckets";
+import { type CustomSplitText, SPLIT_PRESETS, type SplitChoice, splitAmounts } from "@trace/shared/plan-split";
 import { chosenSplit } from "@/utils/plan-setup";
 
 const CHOICES: { value: SplitChoice; label: string }[] = [...SPLIT_PRESETS.map((p) => ({ value: p.id, label: p.id })), { value: "custom", label: "Custom" }, { value: "off", label: "Don't split" }];

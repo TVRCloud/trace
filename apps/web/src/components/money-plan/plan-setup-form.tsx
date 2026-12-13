@@ -10,7 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { usePlanSetupSave } from "@/hooks/use-plan-setup-save";
 import { useReportDirty } from "@/hooks/use-report-dirty";
-import { missingPlanDefaults, savingsCandidates } from "@/utils/plan-buckets";
+import { missingPlanDefaults, savingsCandidates } from "@trace/shared/plan-buckets";
 import { type SetupErrors, type SetupValues, setupFrom, setupWrites } from "@/utils/plan-setup";
 import { BucketList } from "./bucket-list";
 import { SavingsAccountsList } from "./savings-accounts-list";
