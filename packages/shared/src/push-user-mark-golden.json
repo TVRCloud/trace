@@ -1,0 +1,21 @@
+{
+  "description": "pushUserMark(userId): first 16 lowercase hex chars of SHA-256(utf8 userId)",
+  "cases": [
+    {
+      "userId": "0195f3a0-7c1e-7a3b-8d2f-1b2c3d4e5f60",
+      "mark": "9b8d21a75dcbb396"
+    },
+    {
+      "userId": "u1",
+      "mark": "bb82030dbc2bcaba"
+    },
+    {
+      "userId": "tester@example.com",
+      "mark": "b45081123b1bb04c"
+    },
+    {
+      "userId": "019b2e44-0000-7000-8000-000000000001",
+      "mark": "097cd8cc81e24b5b"
+    }
+  ]
+}

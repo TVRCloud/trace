@@ -6,6 +6,8 @@ import type { Bindings } from "../env";
 
 const recurring = vi.hoisted(() => vi.fn(async () => ({ series: 0, posted: 0, failed: 0, blocked: 0, queries: 2 })));
 const notify = vi.hoisted(() => vi.fn(async () => ({ zones: 1, candidates: 0, queries: 1, created: 0 })));
+const send = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => ({ configured: true, rows: 0 })));
+vi.mock("../modules/notifications/notifications.push", async (original) => ({ ...(await original<typeof import("../modules/notifications/notifications.push")>()), sendNotifications: send }));
 vi.mock("../modules/recurring/recurring.cron", () => ({ postDueSeries: recurring }));
 vi.mock("../modules/notifications/notifications.cron", async (original) => ({ ...(await original<typeof import("../modules/notifications/notifications.cron")>()), createNotifications: notify }));
 
@@ -17,6 +19,7 @@ const controller = (cron: string) => ({ cron, scheduledTime: 0, noRetry: () => {
 beforeEach(() => {
   recurring.mockClear();
   notify.mockClear();
+  send.mockClear();
 });
 
 describe("runScheduledJobs", () => {
@@ -24,6 +27,24 @@ describe("runScheduledJobs", () => {
     await runScheduledJobs(controller("15,45 * * * *"), env, ctx);
     expect(notify).toHaveBeenCalledTimes(1);
     expect(recurring).not.toHaveBeenCalled();
+  });
+
+  it("sends pushes after the create step, told how many queries it used", async () => {
+    await runScheduledJobs(controller("15,45 * * * *"), env, ctx);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]?.[2]).toBe(1);
+  });
+
+  it("still sends when the create step fails, assuming its worst case", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    notify.mockRejectedValueOnce(new Error("boom"));
+    await runScheduledJobs(controller("15,45 * * * *"), env, ctx);
+    expect(send.mock.calls[0]?.[2]).toBe(14);
+  });
+
+  it("does not send on the half-hourly expression", async () => {
+    await runScheduledJobs(controller("*/30 * * * *"), env, ctx);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("runs only the recurring job on the half-hourly expression", async () => {

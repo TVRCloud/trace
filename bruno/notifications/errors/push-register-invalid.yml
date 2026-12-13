@@ -1,0 +1,39 @@
+info:
+  name: Register with a bad token
+  type: http
+  seq: 8
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/notifications/endpoints"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "kind": "webpush", "token": "" }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR per field", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          const paths = res.body.issues.map(function (i) { return i.path; });
+          expect(paths).to.include("kind");
+          expect(paths).to.include("token");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Register with a bad token
+
+  An empty token and a kind that is not `fcm`: 400 with an issue per field.

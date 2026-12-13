@@ -1,0 +1,41 @@
+info:
+  name: Send a test push
+  type: http
+  seq: 16
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/notifications/test"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 devices and sent, or 503 when push is not set up", function () {
+          if (res.status === 503) {
+            expect(["PUSH_NOT_CONFIGURED", "PUSH_UNAVAILABLE"]).to.include(res.body.code);
+          } else {
+            expect(res.status).to.equal(200);
+            expect(res.body.devices).to.be.a("number");
+            expect(res.body.sent).to.be.a("number");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Send a test push
+
+  `POST /api/notifications/test` sends "Notifications work" to your registered devices now and makes no inbox row.
+  200 `{ devices, sent }` (`sent` is how many Google accepted; a device Google calls gone is removed). The made-up
+  device from **Register this device** is refused by Google, so expect `sent: 0` there. 503 `PUSH_NOT_CONFIGURED` when
+  the server has no FCM secrets, 503 `PUSH_UNAVAILABLE` when Google cannot be reached. 3 an hour per person (429).
+  Send `Content-Type: application/json`.

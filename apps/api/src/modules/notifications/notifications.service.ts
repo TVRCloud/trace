@@ -115,6 +115,7 @@ const KIND_COLUMN: Record<NotificationKind, keyof SettingsRow> = {
   budget_over: "budgetOver",
   review_digest: "reviewDigest",
   weekly_recap: "weeklyRecap",
+  announcement: "announcement",
 };
 
 function toSettings(row: SettingsRow): NotificationSettings {

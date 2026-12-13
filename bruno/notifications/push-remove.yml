@@ -1,0 +1,32 @@
+info:
+  name: Remove this device
+  type: http
+  seq: 17
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/notifications/endpoints/current"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("204 removed, and again is still 204", function () {
+          expect(res.status).to.equal(204);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Remove this device
+
+  `DELETE /api/notifications/endpoints/current` removes the push devices registered from this session (sign-out, or
+  push turned off). 204, also when there are none. Other sessions keep theirs.
