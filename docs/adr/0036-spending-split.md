@@ -2,6 +2,7 @@
 
 - Status: Accepted (2026-12-11, v1 picks: Left to spend on once income or budgets exist, split opt-in; needs budgets held back; daily limit card merged into Left to spend, a manual limit wins; month start day and Trends in v2)
 - Date: 2026-12-11
+- v2 decisions (2026-12-13, owner approved the recommendations in docs/research/wave-3-money-plan-v2.md): calendar-month rollup with pay periods built at read time (changing the start day rebuilds nothing); Trends follows the month start day; start days 1–15 label a period by its start month, 16–31 by the next month; no early-pay rule; a refund is income in a spending category (negative spend, no link column yet); carry-over positive only, frozen when tapped, an alternative to Record a transfer; "saved before pay day" moves to wave 4; web chart drawn as SVG, no chart library. Releases: 3a rollup + Trends, 3b month start day, 3c refunds, cash check, carry-over, income basis.
 - Amended 2026-12-13 (ADR 0037, wave 2.7): one budgets list (Plan's budgets grouped by bucket and the Budgets screen are the same list; `/plan/budgets` stays the editing place and other doors redirect to it); credit cards live inside Accounts (`/accounts/cards`, old `/plan/credit-cards` paths redirect); the daily limit card is fully merged into Left to spend.
 
 ## Context
