@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Navigate, Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { type Session, sessionQuery } from "@/features/auth/api/session-query";
+import { SignOutConfirm } from "@/features/auth/components/sign-out-confirm";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { NewEntryPanel } from "@/features/transactions/components/new-entry-panel";
 import { reviewCountsQuery } from "@/features/review/api/review-api";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_app")({
 function SignedInLayout() {
   const context = Route.useRouteContext();
   const live = useQuery(sessionQuery);
-  const { signOut, pending } = useSignOut();
+  const out = useSignOut();
   const counts = useQuery(reviewCountsQuery).data;
   // Signed out elsewhere and the check now says so: go to sign-in.
   if (live.data === null) return <Navigate to="/sign-in" search={{ redirect: window.location.pathname }} />;
@@ -43,12 +44,22 @@ function SignedInLayout() {
   return (
     <AppShell
       user={{ name: user?.name ?? "", email: user?.email ?? "", role: (user as { role?: string } | undefined)?.role }}
-      signOut={signOut}
-      signingOut={pending}
+      signOut={out.signOut}
+      signingOut={out.pending}
       reviewCount={counts ? counts.needsReview + counts.couldntMatch : 0}
       newEntry={(close, intent) => <NewEntryPanel onDone={close} intent={intent} />}
     >
       <Outlet />
+      <SignOutConfirm
+        open={out.confirming}
+        waiting={out.waiting}
+        sending={out.sending}
+        signingOut={out.pending}
+        problem={out.leftOver}
+        onSendNow={() => void out.sendNow()}
+        onSignOutAnyway={() => void out.signOutAnyway()}
+        onCancel={out.cancel}
+      />
     </AppShell>
   );
 }

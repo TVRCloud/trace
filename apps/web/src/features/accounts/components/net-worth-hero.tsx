@@ -35,8 +35,12 @@ export function NetWorthHero({ worth, className }: { worth: NetWorth; className?
   return (
     <HeroSurface as="section" aria-label="Net worth" className={cn("p-6", className)}>
       <p className="text-caption text-hero-ink2">Net worth</p>
-      <p className="tabular mt-1 font-display text-figure" aria-live="polite">
+      {/* The count-up is for the eyes: screen readers hear the final figure once, and again only when it really changes. */}
+      <p className="tabular mt-1 font-display text-figure" aria-hidden="true">
         {formatMoney(shown, { whole: true })}
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {formatMoney(worth.total, { whole: true })}
       </p>
       {trend.failed ? (
         <div role="alert" className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-hero-ink2">

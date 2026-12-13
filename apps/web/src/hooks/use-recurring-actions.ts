@@ -3,7 +3,7 @@ import { formatMoney } from "@trace/shared/money";
 import type { CreateRecurringInput, RecurringSeries, UpdateRecurringInput } from "@trace/shared/recurring";
 import { toast } from "sonner";
 import { useToday } from "@/hooks/use-today";
-import { describeError } from "@/lib/api-error";
+import { describeError, isStaleConflict } from "@/lib/api-error";
 import { createRecurring, deleteRecurring, postRecurring, recurringQuery, skipRecurring, updateRecurring } from "@/lib/recurring";
 import { refreshMoney } from "@/lib/transactions";
 import { shortDay } from "@/lib/recurring-view";
@@ -12,7 +12,11 @@ import { shortDay } from "@/lib/recurring-view";
 export function useRecurringActions() {
   const today = useToday();
   const queryClient = useQueryClient();
-  const refreshList = () => void queryClient.invalidateQueries({ queryKey: recurringQuery.queryKey });
+  // Home's "bills due" comes with the overview, so it follows every change here.
+  const refreshList = () => {
+    void queryClient.invalidateQueries({ queryKey: recurringQuery.queryKey });
+    void queryClient.invalidateQueries({ queryKey: ["overview"] });
+  };
   // Create and update are awaited by the form, which shows their errors itself.
   const create = useMutation({
     mutationFn: (input: CreateRecurringInput) => createRecurring(input),
@@ -46,12 +50,16 @@ export function useRecurringActions() {
     },
   });
   const skip = useMutation({
-    mutationFn: (s: RecurringSeries) => skipRecurring(s.id),
+    mutationFn: (s: RecurringSeries) => skipRecurring(s.id, s.nextDue),
     onSuccess: (_series, s) => {
       refreshList();
       toast(s.nextDue ? `Skipped ${shortDay(s.nextDue, today)}` : "Skipped");
     },
-    onError: (e) => toast.error(describeError(e, "skip this payment")),
+    onError: (e) => {
+      // 409 with the series: it moved on another device; the refreshed list shows where it stands.
+      if (isStaleConflict(e)) refreshList();
+      toast.error(describeError(e, "skip this payment"));
+    },
   });
   return { create, update, remove, post, skip };
 }

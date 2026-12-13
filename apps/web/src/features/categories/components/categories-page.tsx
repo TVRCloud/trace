@@ -8,6 +8,7 @@ import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { MasterDetail } from "@/components/layout/master-detail";
+import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -60,6 +61,7 @@ export function CategoriesPage() {
           </Button>
         }
       />
+      <UnsentDraftPrompt draftKey={`category.new.${kind}`} what="category" open={!!dialog} onRestore={() => setDialog({ mode: "create", kind })} />
       <MasterDetail
         title={dialog ? categoryTitle(dialog) : "Category"}
         description="A name, an icon, a colour and, for spending, its bucket."

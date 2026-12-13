@@ -61,7 +61,7 @@ export function PreferencesSection() {
           <Saving active={saving("baseCurrency")} />
         </legend>
         <p className="text-footnote text-ink2">{s.currencyLocked ? "Fixed once you have money in the app." : "Totals are counted in this currency."}</p>
-        <div role="radiogroup" aria-label="Currency" aria-busy={saving("baseCurrency")} className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
+        <div role="radiogroup" data-radio-focus aria-label="Currency" aria-busy={saving("baseCurrency")} className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
           {CURRENCIES.map((code) => (
             <button
               key={code}
@@ -88,7 +88,7 @@ export function PreferencesSection() {
           Week starts on
           <Saving active={saving("weekStartsOn")} />
         </legend>
-        <div role="radiogroup" aria-label="Week starts on" aria-busy={saving("weekStartsOn")} className="mt-2 flex gap-1 rounded-full bg-card2 p-1">
+        <div role="radiogroup" data-radio-focus aria-label="Week starts on" aria-busy={saving("weekStartsOn")} className="mt-2 flex gap-1 rounded-full bg-card2 p-1">
           {WEEK_STARTS.map((d) => (
             <button
               key={d.value}

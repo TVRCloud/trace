@@ -30,7 +30,8 @@ export async function postRecurring(id: string) {
   return request<{ transaction: Transaction | null; series: RecurringSeries }>(() => api.api.recurring[":id"].post.$post({ param: { id } }), { write: true });
 }
 
-export async function skipRecurring(id: string) {
-  // Not retried by itself: a second skip after a lost answer would skip the next date too.
-  return request<RecurringSeries>(() => api.api.recurring[":id"].skip.$post({ param: { id } }));
+/** `occurrence` is the due date shown (X-Occurrence): a retry after a lost answer finds the series already past it and skips nothing twice, so the skip is retried like a write. */
+export async function skipRecurring(id: string, occurrence: string | null) {
+  const options = occurrence ? { headers: { "X-Occurrence": occurrence } } : undefined;
+  return request<RecurringSeries>(() => api.api.recurring[":id"].skip.$post({ param: { id } }, options), { write: occurrence !== null });
 }

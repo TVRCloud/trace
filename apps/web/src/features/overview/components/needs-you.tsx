@@ -17,12 +17,14 @@ const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
  * reconnect have no web signal (the overview does not carry them), so they live on Android only. While a source
  * loads its row is simply absent; a failed bills read says so with Retry rather than hiding what may be due.
  */
-export function NeedsYou({ today, reviewCount }: { today: string; reviewCount: number }) {
-  const recurring = useQuery(recurringQuery);
-  const settings = useQuery(settingsQuery);
-  const bills = dueThisWeek(recurring.data ?? [], today, 3, 20).length;
-  const recapDay = settings.data ? weekday(today) === settings.data.weekStartsOn : false;
-  const billsFailed = recurring.isError && !recurring.data;
+export function NeedsYou({ today, reviewCount, billsDue, weekStartsOn }: { today: string; reviewCount: number; billsDue?: number; weekStartsOn?: number }) {
+  // The overview carries both figures; the two reads below only run for an answer without them (older API).
+  const recurring = useQuery({ ...recurringQuery, enabled: billsDue === undefined });
+  const settings = useQuery({ ...settingsQuery, enabled: weekStartsOn === undefined });
+  const bills = billsDue ?? dueThisWeek(recurring.data ?? [], today, 3, 20).length;
+  const weekStart = weekStartsOn ?? settings.data?.weekStartsOn;
+  const recapDay = weekStart !== undefined ? weekday(today) === weekStart : false;
+  const billsFailed = billsDue === undefined && recurring.isError && !recurring.data;
 
   if (!reviewCount && !bills && !recapDay && !billsFailed) return null;
   return (

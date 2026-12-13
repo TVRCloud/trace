@@ -5,6 +5,9 @@ import { Link } from "@tanstack/react-router";
 import { CreditCard, Plus, Wallet } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
+import { readDraft } from "@/lib/drafts";
+import type { AccountFormValues } from "@trace/shared/account-form";
 import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
 import { usePendingWrites } from "@/hooks/use-pending-writes";
@@ -63,6 +66,7 @@ export function AccountsPage() {
     <>
       <PageHeader title="Accounts" subtitle="Everything you own and owe, in one place." actions={addButton} />
 
+      <UnsentDraftPrompt draftKey="account.new" what="account" open={!!controls.dialog} onRestore={() => controls.add(readDraft<AccountFormValues>("account.new")?.type ?? "bank")} />
       <QueryState query={query} what="load your accounts" skeleton={<AccountsSkeleton />}>
         {() =>
           live.length === 0 ? (

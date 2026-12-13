@@ -54,12 +54,12 @@ export function AccountFormFields({ values, errors, set, rename, pickBank, editi
           <p className="text-footnote text-ink2">The type is fixed once an account is created.</p>
         </div>
       ) : (
-        <TypePicker value={values.type} onChange={(type) => set("type", type)} />
+        <TypePicker value={values.type} onChange={(type) => set("type", type)} error={errors.type} />
       )}
 
       {hasBank(values.type) ? <BankField bank={bankOf(values, accounts.find((a) => a.id === selfId))} picked={values.institutionPicked} type={values.type} error={errors.institution} onPick={pickBank} /> : null}
 
-      <ColorPicker value={values.color} type={values.type} onChange={(color) => set("color", color)} />
+      <ColorPicker value={values.color} type={values.type} onChange={(color) => set("color", color)} error={errors.color} />
 
       <div data-field="balance">
         {isCard ? (

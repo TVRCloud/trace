@@ -7,6 +7,7 @@ import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { MasterDetail } from "@/components/layout/master-detail";
+import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { useRecurringActions } from "@/hooks/use-recurring-actions";
@@ -78,6 +79,7 @@ export function RecurringPage() {
           </Button>
         }
       />
+      <UnsentDraftPrompt draftKey="recurring.new" what="bill" open={!!dialog || !!fix} onRestore={() => setDialog({ mode: "create" })} />
       <MasterDetail
         title={dialog ? recurringHeading(dialog) : fix ? "Fix and save" : "Bill or repeat"}
         description="What it is, how often, and whether Trace adds it for you."

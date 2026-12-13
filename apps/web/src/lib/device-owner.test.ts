@@ -17,7 +17,12 @@ async function load(initial: Record<string, string>) {
   vi.resetModules();
   const owner = await import("./device-owner");
   const drafts = await import("./drafts");
-  return { storage, ...owner, ...drafts };
+  const vault = await import("./vault");
+  const secure = await import("./secure-store");
+  // Encryption needs a key store; browsers use IndexedDB, tests keep keys in memory.
+  const keys = new Map<string, CryptoKey>();
+  secure.setKeyStore({ get: async (o) => keys.get(o), put: async (o, k) => void keys.set(o, k) });
+  return { storage, ...owner, ...drafts, vaultFlush: vault.vaultFlush, vaultReady: vault.startVault };
 }
 
 const stored = (storage: Storage) => Object.keys(storage).sort();
@@ -59,9 +64,13 @@ describe("device owner", () => {
 describe("drafts", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("keeps each person's drafts under their own id", async () => {
-    const { storage, writeDraft, readDraft, claimDevice } = await load({ "trace.owner": "u1" });
+  it("keeps each person's drafts under their own id, encrypted", async () => {
+    const { storage, writeDraft, readDraft, claimDevice, vaultFlush, vaultReady } = await load({ "trace.owner": "u1" });
+    await vaultReady();
     writeDraft("tx", { amount: 249 });
+    await vaultFlush();
+    expect(storage.getItem("trace.draft.u1.tx")).toMatch(/^enc1:/);
+    expect(storage.getItem("trace.draft.u1.tx")).not.toContain("249");
     expect(stored(storage)).toContain("trace.draft.u1.tx");
     expect(readDraft("tx")).toEqual({ amount: 249 });
     claimDevice("u2");

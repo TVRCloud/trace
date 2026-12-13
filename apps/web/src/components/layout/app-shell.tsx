@@ -7,6 +7,7 @@ import { AppSidebar } from "@/components/navigation/app-sidebar";
 import { BottomTabBar } from "@/components/navigation/bottom-tab-bar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useRadioKeys } from "@/hooks/use-radio-keys";
 import { startOutbox } from "@/lib/outbox";
 import { NewEntryLoading } from "./new-entry-loading";
 import { type NewEntryIntent, ShellContext, type ShellContextValue } from "./shell-context";
@@ -41,6 +42,8 @@ export function AppShell({
   const [entryOpen, setEntryOpen] = useState(false);
   // Saves waiting for the connection go out on reconnect and on return to the tab (issue #56).
   useEffect(() => startOutbox(queryClient), [queryClient]);
+  // Radio groups everywhere: one tab stop, arrow keys, Home and End.
+  useRadioKeys();
   const [entryLoaded, setEntryLoaded] = useState(false);
   // What this opening of New entry is for; each opening gets a fresh form (the key), so a preset always shows.
   const [entry, setEntry] = useState<{ intent: NewEntryIntent | null; n: number }>({ intent: null, n: 0 });

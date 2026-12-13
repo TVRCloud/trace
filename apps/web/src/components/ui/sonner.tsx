@@ -1,13 +1,20 @@
+import { useMediaQuery } from "@/hooks/use-media-query"
 import { useTheme } from "@/hooks/use-theme"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { resolved } = useTheme()
+  // Bottom right (states.md). Below lg the floating tab bar sits at the bottom, so toasts lift above it.
+  const barVisible = !useMediaQuery("(min-width: 64rem)")
+  const bottom = barVisible ? "calc(5.5rem + env(safe-area-inset-bottom))" : "1.5rem"
 
   return (
     <Sonner
       theme={resolved}
+      position="bottom-right"
+      offset={{ bottom, right: "1.5rem" }}
+      mobileOffset={{ bottom, left: "1rem", right: "1rem" }}
       className="toaster group"
       icons={{
         success: (

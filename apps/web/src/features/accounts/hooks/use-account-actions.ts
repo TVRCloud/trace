@@ -21,6 +21,8 @@ export function useAccountActions() {
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["accounts"] });
+    // Home's account strip comes with the overview.
+    void queryClient.invalidateQueries({ queryKey: ["overview"] });
   };
 
   const change = useMutation({

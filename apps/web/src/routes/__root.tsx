@@ -15,7 +15,7 @@ function RootLayout() {
       <HeadContent />
       <Outlet />
       <Suspense>
-        <Toaster position="top-center" />
+        <Toaster />
       </Suspense>
     </>
   );

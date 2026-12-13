@@ -17,7 +17,8 @@ import { updateTransaction } from "@/lib/transactions";
 import { useReviewActions } from "../hooks/use-review-actions";
 import { SourceLine } from "./source-line";
 
-export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; categories: Category[] }) {
+/** One payment to confirm. `bare`: shown inside the side panel, which is the card, so no card of its own. */
+export function NeedsReviewRow({ item: t, categories, bare = false }: { item: ReviewItem; categories: Category[]; bare?: boolean }) {
   const today = useToday();
   const accounts = new Map((useQuery(accountsQuery).data ?? []).map((a) => [a.id, a]));
   const [categoryId, setCategoryId] = useState(t.categoryId ?? "");
@@ -46,8 +47,9 @@ export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; cate
     confirm.mutate({ id: t.id, remember });
   };
 
+  const Root = bare ? "div" : "li";
   return (
-    <li className="flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-line2">
+    <Root className={bare ? "flex flex-col gap-3" : "flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-line2"}>
       <div className="flex items-center gap-3">
         <CategoryToken category={category} transfer={t.type === "transfer"} />
         <div className="min-w-0 flex-1">
@@ -90,6 +92,6 @@ export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; cate
           Mark duplicate
         </Button>
       </div>
-    </li>
+    </Root>
   );
 }

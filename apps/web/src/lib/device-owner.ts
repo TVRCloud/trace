@@ -7,7 +7,9 @@
 
 const OWNER_KEY = "trace.owner";
 /** Every localStorage key that holds one person's data starts with one of these. */
-export const USER_DATA_PREFIXES = ["trace.outbox.", "trace.draft."] as const;
+export const USER_DATA_PREFIXES = ["trace.outbox.", "trace.draft.", "trace.lastAccount"] as const;
+/** The IndexedDB database holding each person's non-extractable encryption key (secure-store.ts). */
+export const SECURE_DB = "trace-secure";
 
 let owner: string | null | undefined;
 const listeners = new Set<() => void>();
@@ -42,12 +44,18 @@ export function userDataKeys(keys: string[]): string[] {
   return keys.filter((key) => USER_DATA_PREFIXES.some((prefix) => key.startsWith(prefix)));
 }
 
-/** Removes every waiting save and draft of every account from this browser. */
+/** Removes every waiting save and draft of every account from this browser, and the keys that encrypted them. */
 export function wipeUserData() {
   try {
     for (const key of userDataKeys(Object.keys(localStorage))) localStorage.removeItem(key);
   } catch {
     // Storage blocked: there is nothing stored to wipe.
+  }
+  try {
+    // Without its key, any ciphertext left behind can't be read.
+    indexedDB.deleteDatabase(SECURE_DB);
+  } catch {
+    // No IndexedDB: no key was ever stored.
   }
 }
 

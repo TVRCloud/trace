@@ -22,4 +22,12 @@ describe("security headers", () => {
     }
     expect(headers).toContain("frame-ancestors 'none'");
   });
+
+  it("isolates the page and caches only the hashed assets for good", () => {
+    expect(headers).toContain("Cross-Origin-Opener-Policy:");
+    expect(headers).toContain("Cross-Origin-Resource-Policy: same-origin");
+    expect(headers).toMatch(/\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/);
+    // Never the whole site: index.html must always be fetched fresh.
+    expect(headers).not.toMatch(/^\/\*\n(?:\s+.+\n)*?\s+Cache-Control:/m);
+  });
 });

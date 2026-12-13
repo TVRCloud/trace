@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Settings, UpdateSettingsInput } from "@trace/shared/settings";
 import { toast } from "sonner";
-import { describeError, isNetworkError } from "@/lib/api-error";
+import { conflictCurrent, describeError, isNetworkError } from "@/lib/api-error";
 import { QUEUED_MESSAGE, enqueue } from "@/lib/outbox";
-import { saveSettings, settingsQuery } from "@/lib/settings";
+import { saveSettingsFrom, settingsBase, settingsQuery } from "@/lib/settings";
+import { settingsConflictText } from "../utils/settings-conflict";
 import { settingsRefreshKeys } from "../utils/settings-refresh";
 
 /**
@@ -16,13 +17,13 @@ export function useSaveSettings({ inline = false }: { inline?: boolean } = {}) {
   const queryClient = useQueryClient();
 
   function queue(input: UpdateSettingsInput) {
-    enqueue({ kind: "settings.update", entityId: null, input, label: "Settings", draft: input });
+    enqueue({ kind: "settings.update", entityId: null, input, base: settingsBase(queryClient), label: "Settings", draft: input });
     queryClient.setQueryData<Settings>(settingsQuery.queryKey, (s) => (s ? { ...s, ...input } : s));
     toast(QUEUED_MESSAGE);
   }
 
   const mutation = useMutation({
-    mutationFn: (input: UpdateSettingsInput) => saveSettings(input),
+    mutationFn: (input: UpdateSettingsInput) => saveSettingsFrom(queryClient, input),
     meta: { action: "save your settings", inline },
     onSuccess: (settings, input) => {
       queryClient.setQueryData(settingsQuery.queryKey, settings);
@@ -34,6 +35,13 @@ export function useSaveSettings({ inline = false }: { inline?: boolean } = {}) {
       : (error, input) => {
           // 401: the sign-in dialog handles it and sends the save again.
           if ((error as { status?: number }).status === 401) return;
+          // Changed on another device: the cached settings are already the latest (saveSettingsFrom); say so, and reload what counts by them.
+          const latest = conflictCurrent<Settings>(error);
+          if (latest) {
+            for (const key of settingsRefreshKeys(latest)) void queryClient.invalidateQueries({ queryKey: key });
+            toast.message(settingsConflictText(input, latest));
+            return;
+          }
           toast.error(
             describeError(error, "save your settings"),
             isNetworkError(error) ? { action: { label: "Save when connection is back", onClick: () => queue(input) }, duration: 10_000 } : undefined,
