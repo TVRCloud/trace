@@ -25,7 +25,7 @@ Last updated: 2026-12-13. Latest release **v0.19.0** (APK `trace-0.19.0-22.apk`,
 
 | Area | State | Where |
 |---|---|---|
-| Monorepo, CI, deploy, releases | Live (latest v0.19.0, APK `trace-0.19.0-22.apk`, 2026-12-11; migrations through 0017 on production) | ADR 0001, 0011, 0013; `.github/workflows/` |
+| Monorepo, CI, deploy, releases | Live (latest v0.20.0, APK `trace-0.20.0-23.apk`, 2026-12-13; migrations through 0017 on production; wave 1 and the server clean-up) | ADR 0001, 0011, 0013; `.github/workflows/` |
 | Auth (email + password), hardened sessions | Live | ADR 0014–0016; Bruno `auth/` |
 | Web landing, sign-in/up, navigation shell | Live | `apps/web` |
 | Mobile (Flutter, ADR 0026): splash, tour, sign-in/up (two looks, admin switch), Overview, Transactions, Accounts, Budgets, credit cards, Review, Settings and categories, in-app update | Shipped in v0.10.0; never run on a phone | `apps/mobile` |
