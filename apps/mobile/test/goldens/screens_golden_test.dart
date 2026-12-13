@@ -42,6 +42,8 @@ import 'package:trace_money/features/trends/trends_provider.dart';
 import 'package:trace_money/features/trends/trends_screen.dart';
 import 'package:trace_money/core/api/trends_api.dart';
 import 'package:trace_money/features/weekly_review/weekly_review_screen.dart';
+import 'package:trace_money/shared/menu.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../budgets_test.dart' as budgets;
 import '../credit_cards_test.dart' as cards;
@@ -222,6 +224,19 @@ void main() {
     'trends': const TrendsScreen(),
     'transaction_sheet': _OpensSheet((c) => showLedgerDetail(c, receipt.txn())),
     'account_sheet': _OpensSheet((c) => showAccountSheet(c, account: accountsFixture.first)),
+    // The ••• menu open, with a note and a disabled destructive item that says why.
+    'receipt_menu': _OpensSheet(
+      (c) => showAppMenu(
+        c,
+        anchor: Rect.fromLTWH(390 - 64, 56, 48, 48),
+        items: [
+          AppMenuItem(icon: LucideIcons.pencil, label: 'Edit all details', onTap: () {}),
+          AppMenuItem(icon: LucideIcons.copy, label: 'Copy reference 0190abcd', onTap: () {}),
+          const AppMenuNote('Changed 2 days ago'),
+          const AppMenuItem(icon: LucideIcons.trash2, label: 'Delete', destructive: true, enabled: false, reason: "You're offline. Delete waits for a connection."),
+        ],
+      ),
+    ),
   };
 
   for (final MapEntry(key: scene, value: screen) in scenes.entries) {

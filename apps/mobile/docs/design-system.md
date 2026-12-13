@@ -90,6 +90,7 @@ After a change: open the Design system screen in light and dark, then run
    - Do not leave a colour for Material to derive. Every `ColorScheme` role is
      pinned in `buildTheme`; a widget without its own colour then lands on a
      token that is tested.
+10a. **Menus:** every ••• / overflow menu is `AppMenuButton` / `showAppMenu` (`lib/shared/menu.dart`), never a stock `PopupMenuButton`. 48dp rows, Lucide 18 icons, destructive last under a hairline in the expense colour, a disabled item says why.
 10. **Sheets, dialogs and confirmations:** destructive and irreversible actions
    use `confirmDestructive`; everything else prefers Undo.
 
