@@ -42,9 +42,12 @@ const apiModules = () => {
   }
 };
 
+/** Escapes every regex metacharacter (backslash included) so a path matches only itself. */
+const escapeRegex = (text) => text.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
+
 const apiModuleRules = [
   ...apiModules().map((name) => {
-    const allowed = (API_MODULE_IMPORTS[name] ?? []).map((path) => path.replace(/[./]/g, "\\$&")).join("|");
+    const allowed = (API_MODULE_IMPORTS[name] ?? []).map(escapeRegex).join("|");
     return {
       files: [`apps/api/src/modules/${name}/**/*.ts`],
       ignores: ["**/*.test.ts"],
