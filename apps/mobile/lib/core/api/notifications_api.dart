@@ -247,9 +247,4 @@ class NotificationsApi {
   Future<void> unregisterCurrent() async {
     await _api.write('DELETE', '/api/notifications/endpoints/current');
   }
-
-  /// `POST /test`: sends a test push to this phone. `PUSH_NOT_CONFIGURED` (503) when the server has no FCM keys.
-  Future<void> sendTest() async {
-    await _api.write('POST', '/api/notifications/test');
-  }
 }

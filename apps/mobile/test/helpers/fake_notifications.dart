@@ -44,10 +44,10 @@ class FakeNotificationsApi implements NotificationsApi {
   int quietEnd;
   bool showAmounts;
 
-  /// Set to make every call of that name throw it: `list`, `markRead`, `markAll`, `delete`, `settings`, `update`, `register`, `unregister`, `test`.
+  /// Set to make every call of that name throw it: `list`, `markRead`, `markAll`, `delete`, `settings`, `update`, `register`, `unregister`.
   final Map<String, Object> failures = {};
 
-  /// What was called, in order: `list:<cursor>`, `read:<id>`, `readAll`, `delete:<id>`, `update:<kind>=<value>@<base>`, `register:<token>|<label>`, `unregister`, `test`.
+  /// What was called, in order: `list:<cursor>`, `read:<id>`, `readAll`, `delete:<id>`, `update:<kind>=<value>@<base>`, `register:<token>|<label>`, `unregister`.
   final List<String> calls = [];
 
   /// Throws once (the first matching call) rather than on every call.
@@ -161,11 +161,6 @@ class FakeNotificationsApi implements NotificationsApi {
     _maybeFail('unregister');
   }
 
-  @override
-  Future<void> sendTest() async {
-    calls.add('test');
-    _maybeFail('test');
-  }
 }
 
 /// A 409 with the settings as another device left them.
