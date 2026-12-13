@@ -161,6 +161,8 @@ Everything below is done and shipped, roughly newest first. Dates are the releas
 
 ## Gotchas learned the hard way
 
+- **Stale web tabs after a deploy:** each deploy removes the old hashed chunks, so an open tab's next lazy import fails. `src/utils/chunk-reload.ts` reloads once (`vite:preloadError` in `main.tsx`, and the router's error and not-found components wrap their own import with `importOrReload`, falling back to the eager `UpdateFallback`). Fixed 2026-12-14 after the owner saw the raw "Failed to fetch dynamically imported module" text.
+
 - **Web layout:** a grid with only breakpoint columns needs `grid-cols-1`, and a CSS variable never goes in an SVG attribute (design.md, section 6).
 - **Updates:** `GET /api/app/update` offers the newest release that has an APK (web-only releases build none); it reads the 20 newest releases, not `releases/latest`.
 
