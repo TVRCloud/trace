@@ -7,6 +7,7 @@ import { type DailyTotal, type Overview, overviewStart, spendLimits, summarize, 
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
 import { listAccounts } from "../accounts/accounts.reads";
+import { unreadQuery } from "../notifications/notifications.service";
 import { loadPlan } from "../plan/plan.service";
 import { listRecurring } from "../recurring/recurring.service";
 import { reviewCounts } from "../review/review.service";
@@ -22,7 +23,7 @@ export async function getOverview(d1: D1Database, userId: string, now = Date.now
   const today = todayIn(settings.timezone, new Date(now));
   const from = overviewStart(today, settings.weekStartsOn);
   const db = createDb(d1);
-  const [daily, recent, loaded, review, accountList, series] = await Promise.all([
+  const [daily, [recent, unread], loaded, review, accountList, series] = await Promise.all([
     db.all<DailyTotal>(sql`
       select local_date as date,
              sum(case when type = 'expense' then amount else 0 end) as spent,
@@ -30,12 +31,16 @@ export async function getOverview(d1: D1Database, userId: string, now = Date.now
         from ${transactions}
        where user_id = ${userId} and deleted_at is null and local_date >= ${from} and local_date <= ${today}
        group by local_date`),
-    db
-      .select()
-      .from(transactions)
-      .where(and(eq(transactions.userId, userId), isNull(transactions.deletedAt)))
-      .orderBy(desc(transactions.localDate), desc(transactions.occurredAt), desc(transactions.id))
-      .limit(3),
+    // The latest rows and the bell's unread flag are both query-builder reads: one D1 batch.
+    db.batch([
+      db
+        .select()
+        .from(transactions)
+        .where(and(eq(transactions.userId, userId), isNull(transactions.deletedAt)))
+        .orderBy(desc(transactions.localDate), desc(transactions.occurredAt), desc(transactions.id))
+        .limit(3),
+      unreadQuery(db, userId),
+    ]),
     // The 3-month average only matters when no take-home pay is set.
     loadPlan(d1, userId, { month: today.slice(0, 7), now, settings, average: settings.monthlyIncome === null ? "always" : "never" }),
     reviewCounts(d1, userId),
@@ -59,5 +64,6 @@ export async function getOverview(d1: D1Database, userId: string, now = Date.now
     accounts: accountList,
     billsDue: billsDueSoon(series, today),
     weekStartsOn: settings.weekStartsOn,
+    hasUnread: unread.length > 0,
   };
 }

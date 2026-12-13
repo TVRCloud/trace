@@ -1,0 +1,29 @@
+info:
+  name: Read a missing one
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/notifications/0195f3a0-0000-7000-8000-00000000dead/read"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("404 NOT_FOUND", function () {
+          expect(res.status).to.equal(404);
+          expect(res.body.code).to.equal("NOT_FOUND");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Read a missing one
+
+  An id that does not exist, or is another person's: 404 (never 403, so ids cannot be probed).

@@ -48,6 +48,8 @@ Sign-up works the same from web and mobile: both call Better Auth's email and pa
 | split_needs, split_wants, split_savings | integer, nullable | The needs / wants / savings split in whole percents adding up to 100 (zod checks it). All three null: split off |
 | updated_at | integer ms | Returned as `updatedAt`; the base of the settings conflict check (`X-Base-Updated-At`, ADR 0032 amendment) |
 
+Index: `(timezone)` (migration 0019), so the notifications cron finds people by time zone.
+
 Created with these defaults at sign-up, together with the default categories (`lib/user-setup.ts`); people who signed up earlier get them on their first read, and only then (a read that finds the row never writes). `base_currency` can't change once an account has a balance or any transaction exists: two `exists` checks, a row or two read, not a count. Overview, weekly review and recurring read only time zone, week start and limits by primary key (`getDaySettings`, one row).
 
 Theme, language and other display choices stay on the device, not in the database.
@@ -222,6 +224,29 @@ Indexes: `(user_id, deleted_at, next_due)`; the cron's queue, a partial index on
 Unique: `(user_id, category_id, month)` for live rows. Checks: `amount > 0`, `month` is `YYYY-MM`.
 
 A budget repeats until it is deleted (ADR 0035): the first read of the person's current month (their time zone; never a past or future month) when it has no row at all (live or deleted) copies the live rows of the latest earlier month that has any row, as new rows (new ids), leaving out budgets whose category is deleted or archived. Deleted rows are how a month says "no budgets": a month whose budgets were all deleted is never filled again. No schema change.
+
+### `notifications` and `notification_settings` (ADR 0038, release 1, migration 0019)
+
+`notifications` is the inbox. Rows are made only by the notifications cron (`modules/notifications/notifications.cron.ts`, cron `15,45 * * * *`), never by a request.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | text PK | UUIDv7 |
+| user_id | text → user, cascade | |
+| kind | text: `bill_due`, `budget_near`, `budget_over`, `review_digest`, `weekly_recap` | No CHECK, so a new kind needs no migration |
+| dedupe_key | text | `bill:{seriesId}:{dueDate}:{t-1\|t0}`, `budget:{budgetId}:{month}:{near\|over}`, `review:{localDate}`, `recap:{weekStart}`. Unique per person |
+| title, body | text | Plain copy, never an amount (it may reach a lock screen with push) |
+| link | text | The app route a tap opens: `/recurring`, `/plan`, `/review`, `/weekly-review` |
+| data | text (JSON), nullable | The facts behind it, amounts in minor units; shapes in `packages/shared/src/notifications.ts` |
+| created_at | integer ms | |
+| read_at | integer ms, nullable | Null while unread; a second read keeps the first time |
+| deleted_at | integer ms, nullable | Soft delete. The row keeps its dedupe key, so a cleared alert is never made again |
+
+Indexes: unique `(user_id, dedupe_key)` (the cron inserts with `INSERT OR IGNORE`, so overlapping runs make one row); `(user_id, created_at, id)` for the inbox (keyset, newest first) and for the cron's prune of a person's rows older than 90 days (done only for people who just got a row); a partial `(user_id)` where `read_at is null and deleted_at is null` for the unread check (an `exists`, never a count).
+
+`notification_settings` is one row per person, made on their first change (no row: the defaults, in code, `updatedAt` 0). `bill_due`, `budget_near`, `budget_over`, `review_digest`, `weekly_recap` (integer bool, default 1), `quiet_start`, `quiet_end` (minutes after midnight in their time zone, default 1320 and 480; used by push in release 2, the inbox ignores them), `show_amounts` (default 0; whether a push may show amounts), `updated_at` (default 0; the base of the conflict check). A switched-off kind is not made. `push_endpoints` and `push_state` come with release 2.
+
+The cron judges "due" in each owner's own day and hour (`user_settings.timezone`): bills at 09:00 local or later (due tomorrow, and due today if still unpaid; auto-post series get none), budgets at any hour for people whose transactions changed in the last 6 hours (near at the budget's own warning percent, over past 100%, the rollover counted, from `category_month_totals`), the review digest from 20:00 when payments wait in Review, the weekly recap from 09:00 on the first day of the person's week when the week just ended had transactions. At most 60 bills, 60 budgets, 40 digests and 40 recaps a run; the rest wait for the next one.
 
 ### `app_config` (app controls, ADR 0020)
 

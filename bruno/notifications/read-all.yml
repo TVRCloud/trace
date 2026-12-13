@@ -1,0 +1,29 @@
+info:
+  name: Read everything
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/notifications/read-all"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with how many changed", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.marked).to.be.a("number");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Read everything
+
+  `POST /api/notifications/read-all`: marks every unread notification read in one statement and returns `{ marked }`.

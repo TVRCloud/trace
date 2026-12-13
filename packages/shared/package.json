@@ -28,6 +28,8 @@
     "./recurring": "./src/recurring.ts",
     "./recurring-schemas": "./src/recurring-schemas.ts",
     "./budgets": "./src/budgets.ts",
+    "./notifications": "./src/notifications.ts",
+    "./notifications-schemas": "./src/notifications-schemas.ts",
     "./budgets-schemas": "./src/budgets-schemas.ts",
     "./captures": "./src/captures.ts",
     "./captures-schemas": "./src/captures-schemas.ts",

@@ -32,6 +32,10 @@ Each value in an env file looks like `KEY=encrypted:...`. The `DOTENV_PUBLIC_KEY
 
 Web and mobile have no secrets. Anything shipped in a client bundle (`VITE_*`, `--dart-define`) is public by design.
 
+## Scheduled runs (Cron Triggers)
+
+No secrets, but two expressions in `apps/api/wrangler.jsonc` (`triggers.crons`), each its own invocation with its own CPU and query budget on the free plan: `*/30 * * * *` runs the recurring jobs (`jobs/index.ts`, `postDueSeries`), and `15,45 * * * *` runs the notifications job (`createNotifications`; `NOTIFY_CRON` in `modules/notifications/notifications.cron.ts` must equal it, because `runScheduledJobs` branches on `controller.cron`). Workers Free allows 5 cron triggers per account; the app uses 2. A changed trigger takes up to 15 minutes to propagate. Try one locally with `curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=15,45+*+*+*+*"` (the owner runs servers).
+
 ## How the API gets its secrets
 
 The Worker never decrypts anything, so there's no runtime cost:

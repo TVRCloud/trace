@@ -1,0 +1,10 @@
+info:
+  name: errors
+  type: folder
+  seq: 20
+
+docs: |-
+  # notifications errors
+
+  Run signed in. A bad page marker, bad ids and settings bodies are 400 `VALIDATION_ERROR`; another person's or an
+  unknown id is 404 `NOT_FOUND`; a stale settings edit is 409 `CONFLICT` with `current`.

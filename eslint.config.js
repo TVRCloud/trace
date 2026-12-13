@@ -26,7 +26,7 @@ const featuresOf = (app) => {
 // captures) never reach up into the modules that compose them. Tests may compose anything.
 const API_MODULE_IMPORTS = {
   insights: ["plan/plan.service", "settings/settings.service"],
-  overview: ["accounts/accounts.reads", "plan/plan.service", "recurring/recurring.service", "review/review.service", "settings/settings.service", "transactions/transactions.service"],
+  overview: ["accounts/accounts.reads", "notifications/notifications.service", "plan/plan.service", "recurring/recurring.service", "review/review.service", "settings/settings.service", "transactions/transactions.service"],
   plan: ["budgets/budgets.service", "settings/settings.service"],
   recurring: ["settings/settings.service", "transactions/transactions.service"],
   review: ["captures/capture-decision", "captures/captures.service", "captures/captures.utils", "transactions/transactions.service"],

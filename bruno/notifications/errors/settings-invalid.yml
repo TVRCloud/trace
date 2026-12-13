@@ -1,0 +1,39 @@
+info:
+  name: Unknown kind and time of day
+  type: http
+  seq: 6
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/notifications/settings"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "enabled": { "nope": true }, "quietStart": 1440 }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR per field", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          const paths = res.body.issues.map(function (i) { return i.path; });
+          expect(paths).to.include("quietStart");
+          expect(paths.some(function (p) { return p.indexOf("enabled") === 0; })).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Unknown kind and time of day
+
+  A kind that does not exist and a quiet start past the end of the day: 400 with an issue per field.

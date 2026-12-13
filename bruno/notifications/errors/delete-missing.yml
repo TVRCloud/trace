@@ -1,0 +1,29 @@
+info:
+  name: Delete a missing one
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/notifications/0195f3a0-0000-7000-8000-00000000dead"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("404 NOT_FOUND", function () {
+          expect(res.status).to.equal(404);
+          expect(res.body.code).to.equal("NOT_FOUND");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Delete a missing one
+
+  404 for an unknown or foreign id.

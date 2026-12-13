@@ -2,20 +2,29 @@ import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-
 import type { Bindings } from "../env";
 import { log } from "../lib/telemetry/log";
 import { createReporter } from "../lib/telemetry/reporter";
+import { NOTIFY_CRON, createNotifications } from "../modules/notifications/notifications.cron";
 import { postDueSeries } from "../modules/recurring/recurring.cron";
 
 /**
- * Entry point for the single Cron Trigger (every 30 minutes). Each job checks
- * whether it's due for each user's local time, so one cron covers jobs like
- * "21:00 in the user's time zone". Keep each run within the free-plan CPU limit.
+ * Entry point for the Cron Triggers: the half-hourly expression runs the recurring jobs, and the one at minutes 15 and 45
+ * (NOTIFY_CRON) the notifications, each with its own CPU and subrequest budget (ADR 0038). Each job checks whether it's due for each
+ * user's local time, so one cron covers jobs like "21:00 in the user's time zone". Keep each run within the
+ * free-plan CPU limit.
  */
 export async function runScheduledJobs(
-  _controller: ScheduledController,
+  controller: ScheduledController,
   env: Bindings,
   ctx: ExecutionContext,
 ): Promise<void> {
   // Jobs are added here as features ship. Wrap each in runJob so a failure
   // is logged and reported without stopping the others.
+  if (controller.cron === NOTIFY_CRON) {
+    await runJob("notifications.create", env, ctx, async () => {
+      const result = await createNotifications(env.DB);
+      if (result.created > 0) log("info", "notifications.created", { ...result });
+    });
+    return;
+  }
   await runJob("recurring.post", env, ctx, async () => {
     const result = await postDueSeries(env.DB);
     if (result.posted > 0) log("info", "recurring.posted", { ...result });

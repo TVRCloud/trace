@@ -1,0 +1,39 @@
+info:
+  name: Bad base header
+  type: http
+  seq: 7
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/notifications/settings"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+    - name: X-Base-Updated-At
+      value: "abc"
+  body:
+    type: json
+    data: |-
+      { "quietEnd": 481 }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR on the header", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          expect(res.body.issues[0].path).to.equal("X-Base-Updated-At");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Bad base header
+
+  `X-Base-Updated-At` that is not a whole number: 400.

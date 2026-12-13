@@ -1,0 +1,30 @@
+info:
+  name: Bad page marker
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/notifications?cursor=garbage"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR on cursor", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          expect(res.body.issues.map(function (i) { return i.path; })).to.include("cursor");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Bad page marker
+
+  A `cursor` that is not one the API gave: 400 with an issue on `cursor`.

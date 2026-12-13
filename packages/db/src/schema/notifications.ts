@@ -1,0 +1,61 @@
+import { NOTIFICATION_KINDS, QUIET_END_DEFAULT, QUIET_START_DEFAULT } from "@trace/shared/notifications";
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { id, userId } from "./app";
+import { user } from "./auth";
+
+// Notifications (ADR 0038, release 1: the inbox), apart from app.ts to keep each file readable.
+
+/**
+ * The inbox: one row per alert, made by the notifications cron (never by a request). `dedupe_key` is unique per
+ * person, so two overlapping runs, or the same bill seen twice, make one row; a deleted row keeps its key (soft
+ * delete), so a cleared alert never comes back. Title and body carry no amounts (they may reach a lock screen later);
+ * `data` holds the numbers in minor units for the app to show. Rows older than 90 days are removed by the cron.
+ */
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    id: id(),
+    userId: userId(),
+    kind: text("kind", { enum: NOTIFICATION_KINDS }).notNull(),
+    dedupeKey: text("dedupe_key").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    /** An app route the tap opens, such as `/review`; clients map it to their own screen. */
+    link: text("link").notNull(),
+    /** JSON text: the facts behind the alert (amounts in paise, ids, dates). Shapes in packages/shared/src/notifications.ts. */
+    data: text("data"),
+    createdAt: integer("created_at")
+      .notNull()
+      .$defaultFn(() => Date.now()),
+    readAt: integer("read_at"),
+    deletedAt: integer("deleted_at"),
+  },
+  (t) => [
+    uniqueIndex("notifications_user_dedupe_uq").on(t.userId, t.dedupeKey),
+    // The inbox (newest first, keyset) and the cron's per-person prune by age.
+    index("notifications_user_created_idx").on(t.userId, t.createdAt, t.id),
+    // "Is anything unread": an exists on this index, never a count.
+    index("notifications_user_unread_idx").on(t.userId).where(sql`read_at is null and deleted_at is null`),
+  ],
+);
+
+/**
+ * One row per person, made on their first change (a person with no row has the defaults, in code). A switch per
+ * kind, quiet hours as minutes after midnight in their time zone (used by push, release 2) and whether push may show
+ * amounts. `updated_at` is 0 until the first save.
+ */
+export const notificationSettings = sqliteTable("notification_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  billDue: integer("bill_due", { mode: "boolean" }).notNull().default(true),
+  budgetNear: integer("budget_near", { mode: "boolean" }).notNull().default(true),
+  budgetOver: integer("budget_over", { mode: "boolean" }).notNull().default(true),
+  reviewDigest: integer("review_digest", { mode: "boolean" }).notNull().default(true),
+  weeklyRecap: integer("weekly_recap", { mode: "boolean" }).notNull().default(true),
+  quietStart: integer("quiet_start").notNull().default(QUIET_START_DEFAULT),
+  quietEnd: integer("quiet_end").notNull().default(QUIET_END_DEFAULT),
+  showAmounts: integer("show_amounts", { mode: "boolean" }).notNull().default(false),
+  updatedAt: integer("updated_at").notNull().default(0),
+});

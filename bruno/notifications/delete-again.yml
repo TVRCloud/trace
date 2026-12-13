@@ -1,0 +1,33 @@
+info:
+  name: Delete it again
+  type: http
+  seq: 12
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/notifications/{{notificationId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        if (!bru.getVar("notificationId")) bru.runner.skipRequest();
+    - type: tests
+      code: |-
+        if (bru.getVar("notificationId")) {
+          test("204 again", function () {
+            expect(res.status).to.equal(204);
+          });
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Delete it again
+
+  A repeat delete (a retry whose first try landed) is a success: 204 (ADR 0032).

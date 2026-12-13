@@ -46,6 +46,8 @@ export type Overview = {
   billsDue: number;
   /** The first day of the person's week (0 Sunday), from Settings, for the weekly recap row. */
   weekStartsOn: number;
+  /** Whether any notification is unread, for the bell's dot (ADR 0038). */
+  hasUnread: boolean;
 };
 
 /** The earliest day the overview needs totals for: the start of last week or last month, whichever is first. */

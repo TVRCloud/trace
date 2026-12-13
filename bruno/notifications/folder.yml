@@ -1,0 +1,11 @@
+info:
+  name: notifications
+  type: folder
+  seq: 17
+
+docs: |-
+  # notifications
+
+  The inbox and its settings (ADR 0038, release 1). Run signed in. Rows are made by the notifications cron
+  (`15,45 * * * *`), never by a request, so a new account has an empty inbox: the requests that need a row
+  skip themselves then. Run in order; "Delete it" at the end removes the first notification read by "List the inbox".
