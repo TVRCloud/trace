@@ -1,5 +1,7 @@
 name: Android build
 
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('Android APK: rebuild {0}', inputs.tag || 'latest release') || format('Android APK: {0}', github.event.workflow_run.display_title) }}"
+
 # Builds a signed release APK only when it's needed (ADR 0022):
 # - automatically after a release whose changes since the previous release
 #   touch the Flutter app (apps/mobile); web- or API-only releases build nothing;

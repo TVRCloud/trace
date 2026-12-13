@@ -21,7 +21,7 @@ export function LeftTodayHero({ overview, plan, onBreakdown }: { overview: Overv
   const week = overview.week;
 
   return (
-    <HeroSurface as="section" aria-label="Left to spend" className="p-6">
+    <HeroSurface as="section" tone="home" aria-label="Left to spend" className="p-6">
       <p className="sr-only">{planHeroSummary(text, pace, week)}</p>
       <div aria-hidden="true">
         <p className="text-subhead text-hero-ink2">{text.label}</p>
@@ -49,7 +49,7 @@ export function LeftTodayHero({ overview, plan, onBreakdown }: { overview: Overv
           </span>
         </div>
       </div>
-      <button type="button" onClick={onBreakdown} className="mt-3 flex items-center gap-1 rounded-sm text-subhead text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
+      <button type="button" onClick={onBreakdown} className="mt-3 flex items-center gap-1 rounded-sm text-subhead text-hero-home-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
         How this is worked out
         <ChevronRight className="size-4" aria-hidden="true" />
       </button>

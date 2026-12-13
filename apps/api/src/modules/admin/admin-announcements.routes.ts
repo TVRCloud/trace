@@ -33,7 +33,7 @@ const create = createRoute({
   path: "/admin/announcements",
   summary: "Send an announcement to everyone, or to the listed people (notifications.send, our origin, 10 an hour)",
   description:
-    "One row in each recipient's inbox (kind `announcement`), pushed to Android like any alert. People who switched announcements off, and ids that do not exist, are left out; `recipients` is how many got it.",
+    "One row in each recipient's inbox (kind `announcement`), pushed to Android like any alert. People who switched announcements off, and ids that do not exist, are left out; `recipients` is how many got it. `urgent: true` (default false) makes the push ignore quiet hours; the switch and the daily cap still apply.",
   request: { body: json(createAnnouncementSchema) },
   responses: { 201: { description: "Sent", ...json(z.object({ id: z.string(), recipients: z.number() })) }, ...errorResponses(400, 401, 403, 429) },
 });

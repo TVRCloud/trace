@@ -29,9 +29,18 @@
   --t-hero-surface: #FFFFFF;
   --t-hero-surface2: #FBFBF9;
   --t-hero-ink: #111113;
-  --t-hero-ink2: #55555B;
+  --t-hero-ink2: #4A4A50;
   --t-hero-line: #11111317;
   --t-hero-bar: #8E8E93;
+  --t-hero-home-start: #FFFFFF;
+  --t-hero-home-end: #FDE6D6;
+  --t-hero-home-link: #A64F1A;
+  --t-hero-plan-start: #FFFFFF;
+  --t-hero-plan-end: #D8EFEC;
+  --t-hero-plan-link: #0F6B63;
+  --t-hero-home-bar: #7F7F85;
+  --t-hero-plan-bar: #7F7F85;
+  --t-hero-home-today: #C4631F;
   color-scheme: light;
   --t-fixed-white: #FFFFFF;
   --t-fixed-near-black: #0A0A0B;
@@ -169,8 +178,17 @@
   --t-hero-surface: #202023;
   --t-hero-surface2: #18181A;
   --t-hero-ink: #F2F1EE;
-  --t-hero-ink2: #B4B4BA;
+  --t-hero-ink2: #C0C0C6;
   --t-hero-line: #FFFFFF14;
   --t-hero-bar: #6E6E74;
+  --t-hero-home-start: #1C1C20;
+  --t-hero-home-end: #3A2418;
+  --t-hero-home-link: #F0A06B;
+  --t-hero-plan-start: #1C1C20;
+  --t-hero-plan-end: #12322F;
+  --t-hero-plan-link: #6FD1C4;
+  --t-hero-home-bar: #808086;
+  --t-hero-plan-bar: #808086;
+  --t-hero-home-today: #E58A4B;
   color-scheme: dark;
 }

@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** The Home hero while loading, in its shape: label, figure with its "of", the track, the month line and the week footer. */
 export function HomeHeroSkeleton({ label }: { label: string }) {
   return (
-    <HeroSurface aria-busy="true" className="p-6">
+    <HeroSurface tone="home" aria-busy="true" className="p-6">
       <span className="sr-only" role="status">
         {label}
       </span>

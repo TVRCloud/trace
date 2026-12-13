@@ -52,6 +52,8 @@ export const createAnnouncementSchema = z
     /** An app route from ANNOUNCEMENT_LINKS; null (or left out) opens the inbox. */
     link: z.string().refine((v) => ANNOUNCEMENT_ROUTES.includes(v as never), "Pick one of the screens in the list.").nullable().default(null),
     audience: z.enum(["all", "users"]),
+    /** Push ignores quiet hours for this one (the person's switch and the daily cap still apply). For things that cannot wait until morning. */
+    urgent: z.boolean().default(false),
     userIds: z
       .array(z.string().min(1).max(100))
       .min(1, "Pick at least one person.")

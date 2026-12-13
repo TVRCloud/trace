@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { describe, expect, it, vi } from "vitest";
+import { ADMIN_LINKS } from "@/features/admin/utils/admin-links";
 
 // The route table: every address the app answers today. The navigation change
 // may rename pages, but each old address must keep resolving (a page or a
@@ -63,6 +64,12 @@ describe("route table", () => {
       .filter((r) => !r.children?.length && r.id !== "__root__")
       .map((r) => r.id);
     expect(leaves.sort()).toEqual(ROUTES.map(([, id]) => id).sort());
+  });
+
+  it("every page in the admin menu is a route under /admin, and every admin route is in the menu", () => {
+    const routes = ROUTES.filter(([path]) => path.startsWith("/admin")).map(([path]) => path);
+    expect(ADMIN_LINKS.map((l) => l.to).sort()).toEqual(routes.sort());
+    for (const link of ADMIN_LINKS) expect(resolve(link.to)).toContain("/_app/admin");
   });
 
   it("an unknown address resolves to no page", () => {

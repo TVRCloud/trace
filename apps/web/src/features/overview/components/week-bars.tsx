@@ -14,7 +14,7 @@ export function WeekBars({ days, today }: { days: Overview["week"]["days"]; toda
           <div key={d.date} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1.5">
             <span className="relative w-full flex-1">
               <span
-                className={cn("absolute inset-x-0 bottom-0 origin-bottom animate-[grow_700ms_var(--ease-settle)_both] rounded-sm", isToday ? "bg-hero" : d.future ? "bg-hero-line" : "bg-hero-bar")}
+                className={cn("absolute inset-x-0 bottom-0 origin-bottom animate-[grow_700ms_var(--ease-settle)_both] rounded-sm", isToday ? "bg-hero-home-today" : d.future ? "bg-hero-line" : "bg-hero-home-bar")}
                 style={{ height: d.future ? "0.25rem" : `${Math.max(4, (d.spent / max) * 100)}%`, animationDelay: `${i * 20}ms` }}
               />
             </span>

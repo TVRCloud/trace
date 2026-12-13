@@ -68,6 +68,15 @@
   --color-hero-ink2: var(--t-hero-ink2);
   --color-hero-line: var(--t-hero-line);
   --color-hero-bar: var(--t-hero-bar);
+  --color-hero-home-start: var(--t-hero-home-start);
+  --color-hero-home-end: var(--t-hero-home-end);
+  --color-hero-home-link: var(--t-hero-home-link);
+  --color-hero-plan-start: var(--t-hero-plan-start);
+  --color-hero-plan-end: var(--t-hero-plan-end);
+  --color-hero-plan-link: var(--t-hero-plan-link);
+  --color-hero-home-bar: var(--t-hero-home-bar);
+  --color-hero-plan-bar: var(--t-hero-plan-bar);
+  --color-hero-home-today: var(--t-hero-home-today);
 
   --radius-sm: var(--t-radius-sm);
   --radius-md: var(--t-radius-md);

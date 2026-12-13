@@ -62,6 +62,20 @@ export type ColorRoles = {
   heroLine: string;
   /** Day bars that are not today: a neutral step at 3:1 on the surface. */
   heroBar: string;
+  /**
+   * Tinted hero washes: Home is a warm ember wash, Plan a sea-green one (160deg,
+   * `Start` to `End`). `Link` is the accent text on that wash (4.5:1 on both stops).
+   */
+  heroHomeStart: string;
+  heroHomeEnd: string;
+  heroHomeLink: string;
+  heroPlanStart: string;
+  heroPlanEnd: string;
+  heroPlanLink: string;
+  /** Bars on the washes, 3:1 on both stops: `Bar` for the neutral step, `heroHomeToday` for today (the ember). */
+  heroHomeBar: string;
+  heroPlanBar: string;
+  heroHomeToday: string;
 };
 
 export const colors: { light: ColorRoles; dark: ColorRoles } = {
@@ -94,9 +108,18 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     heroSurface: "#FFFFFF",
     heroSurface2: "#FBFBF9",
     heroInk: "#111113",
-    heroInk2: "#55555B",
+    heroInk2: "#4A4A50",
     heroLine: "#11111317",
     heroBar: "#8E8E93",
+    heroHomeStart: "#FFFFFF",
+    heroHomeEnd: "#FDE6D6",
+    heroHomeLink: "#A64F1A",
+    heroPlanStart: "#FFFFFF",
+    heroPlanEnd: "#D8EFEC",
+    heroPlanLink: "#0F6B63",
+    heroHomeBar: "#7F7F85",
+    heroPlanBar: "#7F7F85",
+    heroHomeToday: "#C4631F",
   },
   dark: {
     bg: "#101011",
@@ -127,9 +150,18 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     heroSurface: "#202023",
     heroSurface2: "#18181A",
     heroInk: "#F2F1EE",
-    heroInk2: "#B4B4BA",
+    heroInk2: "#C0C0C6",
     heroLine: "#FFFFFF14",
     heroBar: "#6E6E74",
+    heroHomeStart: "#1C1C20",
+    heroHomeEnd: "#3A2418",
+    heroHomeLink: "#F0A06B",
+    heroPlanStart: "#1C1C20",
+    heroPlanEnd: "#12322F",
+    heroPlanLink: "#6FD1C4",
+    heroHomeBar: "#808086",
+    heroPlanBar: "#808086",
+    heroHomeToday: "#E58A4B",
   },
 };
 

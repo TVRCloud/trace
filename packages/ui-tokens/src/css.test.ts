@@ -65,6 +65,30 @@ describe("hero card secondary text reaches 7:1", () => {
   }
 });
 
+// The tinted Home and Plan washes: link text 4.5:1 and secondary text 7:1 on both stops.
+describe("hero washes keep text readable", () => {
+  for (const theme of ["light", "dark"] as const) {
+    const c = colors[theme];
+    const washes = {
+      home: [c.heroHomeStart, c.heroHomeEnd, c.heroHomeLink],
+      plan: [c.heroPlanStart, c.heroPlanEnd, c.heroPlanLink],
+    } as const;
+    for (const [name, [start, end, link]] of Object.entries(washes)) {
+      for (const [stopName, stop] of [["start", start], ["end", end]] as const) {
+        it(`${theme}: ${name} link on ${stopName}`, () => {
+          expect(contrast(link, stop)).toBeGreaterThanOrEqual(4.5);
+        });
+        it(`${theme}: ${name} heroInk2 on ${stopName} (7:1)`, () => {
+          expect(contrast(c.heroInk2, stop)).toBeGreaterThanOrEqual(7);
+        });
+        it(`${theme}: ${name} heroInk on ${stopName} (7:1)`, () => {
+          expect(contrast(c.heroInk, stop)).toBeGreaterThanOrEqual(7);
+        });
+      }
+    }
+  }
+});
+
 // Graphics that carry data (day bars) need 3:1 against the surface (WCAG 1.4.11).
 describe("hero day bars read against the hero surface", () => {
   for (const theme of ["light", "dark"] as const) {
@@ -74,6 +98,20 @@ describe("hero day bars read against the hero surface", () => {
         expect(contrast(c.heroBar, s)).toBeGreaterThanOrEqual(3);
         expect(contrast(c.hero, s)).toBeGreaterThanOrEqual(3);
       }
+    });
+  }
+});
+
+// Bars drawn on the washes need 3:1 on both stops too.
+describe("hero day bars read against the wash stops", () => {
+  for (const theme of ["light", "dark"] as const) {
+    const c = colors[theme];
+    it(theme, () => {
+      for (const s of [c.heroHomeStart, c.heroHomeEnd]) {
+        expect(contrast(c.heroHomeBar, s)).toBeGreaterThanOrEqual(3);
+        expect(contrast(c.heroHomeToday, s)).toBeGreaterThanOrEqual(3);
+      }
+      for (const s of [c.heroPlanStart, c.heroPlanEnd]) expect(contrast(c.heroPlanBar, s)).toBeGreaterThanOrEqual(3);
     });
   }
 });

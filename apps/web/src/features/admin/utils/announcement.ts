@@ -49,9 +49,12 @@ export function validateCompose(values: ComposeValues, everyone: number | null):
 }
 
 /** The confirm dialog's words: always names how many people get it. */
-export function confirmCopy(audience: Audience, count: number): { title: string; message: string; action: string } {
+export function confirmCopy(audience: Audience, count: number, urgent = false): { title: string; message: string; action: string } {
   const title = audience === "all" ? `Send to everyone (${peopleText(count)})?` : `Send to ${peopleText(count)}?`;
-  return { title, message: "They get it in their inbox and as a push notification. You can't take it back.", action: "Send" };
+  const push = urgent
+    ? "It's urgent: the push notification goes out even during quiet hours."
+    : "They get it in their inbox and as a push notification, held until quiet hours end.";
+  return { title, message: `${push} You can't take it back.`, action: urgent ? "Send as urgent" : "Send" };
 }
 
 /** The toast after a send. */
@@ -89,3 +92,17 @@ export function linkLabel(route: string | null): string {
   if (route === null) return "Inbox";
   return ANNOUNCEMENT_LINKS.find((l) => l.route === route)?.label ?? route;
 }
+
+/** How much of an announcement was read, 0 to 1 (0 when it had no recipients), for the bar in the history. */
+export function readShare(readCount: number, recipients: number): number {
+  if (recipients <= 0) return 0;
+  return Math.min(1, Math.max(0, readCount / recipients));
+}
+
+/** "37%" for the same share, whole numbers. */
+export function readPercent(readCount: number, recipients: number): string {
+  return `${Math.round(readShare(readCount, recipients) * 100)}%`;
+}
+
+/** The lock-screen line Android shows when the content is hidden. */
+export const LOCK_SCREEN_LINE = "Trace: New alert";

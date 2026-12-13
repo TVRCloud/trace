@@ -1,0 +1,38 @@
+info:
+  name: Activity log by action
+  type: http
+  seq: 15
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/audit?limit=20&action=config.change"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 newest first", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.entries).to.be.an("array");
+          const times = res.body.entries.map((e) => e.createdAt);
+          expect(times).to.deep.equal([...times].sort((a, b) => b - a));
+        });
+        test("only the asked action", function () {
+          for (const e of res.body.entries) expect(e.action).to.equal("config.change");
+        });
+
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Activity log
+
+  `GET /api/admin/audit?limit=&before=&beforeId=&action=&actor=` (permission `audit.read`):
+  newest first; pass `nextBefore` and `nextBeforeId` as `before` and `beforeId` for the next page.
+  `action` (one of the logged actions, e.g. `config.change`) and `actor` (a person's id, or `none` for the system) filter. Entries hold who, what,
+  before and after, and the request id.

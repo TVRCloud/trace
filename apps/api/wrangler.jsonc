@@ -19,9 +19,10 @@
     }
   ],
   "triggers": {
-    // Two expressions, each its own invocation with its own CPU and query budget (ADR 0038): the recurring run, and the
-    // notifications run (NOTIFY_CRON in modules/notifications/notifications.cron.ts must match the second).
-    "crons": ["*/30 * * * *", "15,45 * * * *"]
+    // Three expressions, each its own invocation with its own CPU and query budget (ADR 0038): the recurring run, the
+    // notifications create run (NOTIFY_CRON in modules/notifications/notifications.cron.ts must match the second), and the
+    // push send run every minute (PUSH_CRON in modules/notifications/notifications.push.ts must match the third).
+    "crons": ["*/30 * * * *", "15,45 * * * *", "* * * * *"]
   },
   // Workers Logs on for console and error output; the automatic one-line-per-request invocation log is off.
   "observability": {

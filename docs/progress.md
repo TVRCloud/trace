@@ -2,7 +2,7 @@
 
 Where Trace stands and what's next. Written so a new Claude session (or person) can pick up the work without the old chat. Read this after `CLAUDE.md`, then the guidelines in `docs/guidelines/`.
 
-Last updated: 2026-12-13. Latest release **v0.26.0** (APK `trace-0.26.0-29.apk`, 2026-12-14, migrations through 0020 on production; Android push, Admin > Messages). Next: the owner sends a test push from the new APK; then web push (notifications release 3). 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
+Last updated: 2026-12-13. Latest release **v0.26.1** (2026-12-14, web only: stale tabs reload after a deploy; migrations through 0020 on production). On `develop`, not shipped (v0.27.0, no migration): pushes every minute (third cron `* * * * *`, send only), Urgent admin messages, Send a test removed, the admin console redesign, Home/Plan top cards tinted (cards A). Next: owner checks a real push after v0.27.0; then web push (notifications release 3). 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
 
 **Keep this file current:** update it in the same commit as any change that moves the project, and before every ship (`CLAUDE.md` rule).
 
@@ -32,7 +32,7 @@ Last updated: 2026-12-13. Latest release **v0.26.0** (APK `trace-0.26.0-29.apk`,
 | Squircle corners (web CSS; mobile has its own Flutter shapes) | Done | `docs/guidelines/design.md` |
 | Logging, audit events, Sentry (api, web) | Live for api and web. Android: `sentry_flutter` built in, awaiting the first phone test (Open items, item 2) | ADR 0019 |
 | App controls (sign-in look, screenshots) | Live | ADR 0020 |
-| Admin area (role in DB, permissions, users list, activity log) | Live | ADR 0021, `docs/admin.md` |
+| Admin area (role in DB, permissions, users list, activity log) | Live; web console redesigned 2026-12-14 on `develop` (side menu, tables, cmdk people picker, urgent switch; needs a browser check, not shipped) | ADR 0021, `docs/admin.md` |
 | Android release APK after each app-changing release, or by hand | Live | ADR 0022, `.github/workflows/android.yml` |
 | In-app updates from GitHub releases | Live in the APK | ADR 0023 |
 | Accounts (#18): six types, card details, match digits, archive, delete when unused, reorder, net worth trend | On `develop`, web and mobile | ADR 0024, Bruno `accounts/` |
@@ -164,6 +164,7 @@ Everything below is done and shipped, roughly newest first. Dates are the releas
 - **Stale web tabs after a deploy:** each deploy removes the old hashed chunks, so an open tab's next lazy import fails. `src/utils/chunk-reload.ts` reloads once (`vite:preloadError` in `main.tsx`, and the router's error and not-found components wrap their own import with `importOrReload`, falling back to the eager `UpdateFallback`). Fixed 2026-12-14 after the owner saw the raw "Failed to fetch dynamically imported module" text.
 
 - **Web layout:** a grid with only breakpoint columns needs `grid-cols-1`, and a CSS variable never goes in an SVG attribute (design.md, section 6).
+- **Release names:** GitHub release title is set by a `gh release edit` step in `release.yml` (semantic-release's `releaseNameTemplate` can't see HEAD's subject reliably); Deploy and Android runs use `run-name`.
 - **Updates:** `GET /api/app/update` offers the newest release that has an APK (web-only releases build none); it reads the 20 newest releases, not `releases/latest`.
 
 - **API tests:** D1 tests start a real local D1 with `startD1` from `apps/api/src/test/d1-harness.ts` (`{ migrate: false }` plus `applyMigrations` for a test that needs data from before a migration); never set up `getPlatformProxy` by hand.

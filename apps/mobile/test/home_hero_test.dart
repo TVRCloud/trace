@@ -396,10 +396,10 @@ void main() {
   // The hero's new pairs: text on the inset "Plan your month" row (ink at 7% light, 5% dark over the hero surface).
   for (final (name, c) in [('light', AppColors.light), ('dark', AppColors.dark)]) {
     test('$name: the Plan your month row keeps 4.5:1 for its title and reason', () {
-      final alpha = name == 'dark' ? 0.05 : 0.07;
-      for (final s in [c.heroSurface, c.heroSurface2]) {
-        final inset = Color.alphaBlend(c.heroInk.withValues(alpha: alpha), s);
-        expect(contrast(c.link, inset), greaterThanOrEqualTo(4.5), reason: 'link on inset');
+      final over = name == 'dark' ? c.heroInk.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.5);
+      for (final s in [c.heroHomeStart, c.heroHomeEnd]) {
+        final inset = Color.alphaBlend(over, s);
+        expect(contrast(c.heroHomeLink, inset), greaterThanOrEqualTo(4.5), reason: 'link on inset');
         expect(contrast(c.heroInk2, inset), greaterThanOrEqualTo(4.5), reason: 'ink2 on inset');
       }
     });

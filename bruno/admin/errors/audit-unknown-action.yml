@@ -1,0 +1,30 @@
+info:
+  name: Activity log with an unknown action
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/audit?action=not.an.action"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Activity log with an unknown action
+
+  `action` must be one of the logged actions; anything else is 400 with the
+  usual `{ code, message, issues }`.

@@ -1,5 +1,7 @@
 name: Deploy
 
+run-name: "Deploy to production: ${{ github.event.workflow_run.display_title }}"
+
 # Runs after CI passes on main (a "ship"). One environment: production.
 # Order: bookmark the database, apply migrations, deploy the api Worker with its
 # secrets in one step, then build and deploy the app Worker (ADR 0011). Migrations must stay backward compatible, because

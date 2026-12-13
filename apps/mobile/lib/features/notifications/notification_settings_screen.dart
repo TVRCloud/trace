@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/api/api_error.dart';
 import '../../core/api/notifications_api.dart';
 import '../../core/native/push_native.dart' show PushPermission;
 import '../../core/notifications.dart';
@@ -13,7 +12,6 @@ import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
 import '../../core/push.dart';
 import '../../shared/async_view.dart';
-import '../../shared/error_text.dart';
 import '../../shared/haptics.dart';
 import '../../shared/premium.dart';
 import '../../shared/skeleton.dart';
@@ -85,7 +83,6 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
   final Map<String, bool> _asked = {};
   bool _busy = false;
   bool _pushBusy = false;
-  bool _testing = false;
 
   @override
   void initState() {
@@ -173,32 +170,10 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
       case PushTurnOn.failed:
         _say(
           ref.read(connectivityProvider)
-              ? "Couldn't turn on phone notifications. Try again."
-              : "You're offline. Connect to turn on phone notifications.",
+              ? "You're offline. Connect to turn on phone notifications."
+              : "Couldn't turn on phone notifications. Try again.",
         );
     }
-  }
-
-  Future<void> _sendTest() async {
-    if (_testing) return;
-    Haptics.select();
-    if (!ref.read(connectivityProvider)) {
-      _say("You're offline. Connect to send a test.");
-      return;
-    }
-    setState(() => _testing = true);
-    String text;
-    try {
-      await ref.read(notificationsApiProvider).sendTest();
-      text = 'Test sent. It should show up in a few seconds.';
-    } on ApiException catch (e) {
-      text = e.code == 'PUSH_NOT_CONFIGURED' ? "Push isn't set up on the server yet" : errorText(e);
-    } on Object {
-      text = "Couldn't send the test. Try again.";
-    }
-    if (!mounted) return;
-    setState(() => _testing = false);
-    _say(text);
   }
 
   Future<void> _pickQuiet(NotificationSettings current, {required bool start}) async {
@@ -389,7 +364,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
   String _timeText(BuildContext context, int minutes) =>
       TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60).format(context);
 
-  /// Phone notifications: the master row (Off, On, Blocked in Android settings), "Send a test" and Android's own
+  /// Phone notifications: the master row (Off, On, Blocked in Android settings) and Android's own
   /// settings. Not set up in this build, or no Google Play services: one plain row that says so.
   Widget _pushSection(PushStatus status) {
     final row = status.row;
@@ -427,16 +402,6 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
           : 'Sound, lock screen and each kind of alert can also be changed in Android settings.',
       children: [
         master,
-        if (row == PushRowState.on)
-          ListRow(
-            key: const Key('push-test'),
-            leading: const RowIcon(LucideIcons.send, color: RowColors.blue),
-            title: 'Send a test',
-            subtitle: 'See how an alert looks on this phone',
-            trailing: _testing ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : null,
-            chevron: !_testing,
-            onTap: _testing ? null : _sendTest,
-          ),
         if (row != PushRowState.unavailable)
           ListRow(
             key: const Key('push-android-settings'),

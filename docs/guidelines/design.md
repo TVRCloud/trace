@@ -37,7 +37,8 @@ How Trace looks, reads and moves, on web and mobile. Every UI change follows thi
 | `primary` / `onPrimary` | The main button fill: black in light, off-white in dark | As a text colour |
 | `link` | The ember accent **as text**: links, text buttons, small highlights | As a button fill |
 | `hero` | The ember **as a fill**: today's day bar, rings, small fills | As body text |
-| `heroSurface`, `heroSurface2`, `heroInk`, `heroInk2`, `heroLine`, `heroBar` | The hero card, per theme (see below) | Coloured glows, washes or grain on it |
+| `heroSurface`, `heroSurface2`, `heroInk`, `heroInk2`, `heroLine`, `heroBar` | The hero card, per theme (see below) | Coloured glows or grain on it |
+| `heroHomeStart/End/Link`, `heroPlanStart/End/Link` | The tinted Home (ember) and Plan (sea-green) hero washes and their accent text | Any other surface |
 | `income` / `expense` | Money direction, always with a sign or icon too | As the only signal |
 | `toast` / `onToast` | Toasts and snackbars | Deriving toasts from `ink` or `bg` |
 | `rowColors` | One solid fill behind a white glyph per category or row icon | Large areas |
@@ -66,8 +67,8 @@ Rules:
   - **Exempt:** circles and pills (`rounded-full`: avatars, dots, pill buttons) keep their exact shape, as on iOS.
   - **Mobile:** React Native's `borderCurve: "continuous"` is iOS-only, so rounded surfaces (cards, fields, tiles, messages) use `<Squircle radius fill stroke>` from `components/ui/squircle.tsx`: Figma corner smoothing 0.6 (`figma-squircle`) drawn as SVG behind the content. It doesn't clip children: SVG-drawn surfaces clip to `squirclePath` with an SVG `ClipPath` (the hero card); only the blurred side rail keeps `borderRadius`. Buttons are `md` squircle rectangles, not pills, so the shape reads at a glance. With a native build, swap the component's internals for `react-native-fast-squircle`.
 - **Elevation:** light mode uses soft, wide shadows; dark mode separates surfaces by tone, with a hairline (`ring-line2`) instead of shadows.
-- **The hero card follows the theme** (ticket #55). Light: a raised white card, `heroSurface` #FFFFFF to `heroSurface2` #FBFBF9 top to bottom, a 1px `heroLine` hairline (ink at 9%) and a soft small neutral shadow. Dark: one lifted step above `card`, #202023 to #18181A, a 1px top highlight (`heroLine`, white at 8%) and no shadow. Its text is `heroInk` / `heroInk2` (7:1 on both stops, Apple's aim for small custom text in dark mode). No glow, wash or grain: the richness is the content, the figure set large in Bricolage and the day bars in `heroBar` (3:1) with the `hero` accent only on today or the picked day. Controls on it use the theme's own roles (`card2` track, `primary` for the selected segment).
-- **Colour lives in content.** Rendered objects (account card faces) carry gradients; charts carry their data hues. The hero card carries no light of its own. Page backgrounds, nav, buttons, avatars and the logo are flat: no colour washes, glows, glowing bars or gradient fills (unslop audit, issue #31).
+- **The hero card follows the theme** (ticket #55). Light: a raised white card, `heroSurface` #FFFFFF to `heroSurface2` #FBFBF9 top to bottom, a 1px `heroLine` hairline (ink at 9%) and a soft small neutral shadow. Dark: one lifted step above `card`, #202023 to #18181A, a 1px top highlight (`heroLine`, white at 8%) and no shadow. Its text is `heroInk` / `heroInk2` (7:1 on both stops, Apple's aim for small custom text in dark mode). **Home and Plan tint it** (`HeroSurface tone="home" | "plan"`): a 160deg wash from `heroHomeStart` to `heroHomeEnd` (light #FFFFFF 40% to #FDE6D6; dark #1C1C20 35% to #3A2418, link #A64F1A / #F0A06B) or `heroPlanStart` to `heroPlanEnd` (light #FFFFFF to #D8EFEC; dark #1C1C20 to #12322F, link #0F6B63 / #6FD1C4). Accent text on a wash uses `heroHomeLink` / `heroPlanLink` (4.5:1 on both stops), `heroInk2` holds 7:1 on both; the tests enforce it. Accounts net worth and the landing band stay neutral. No glow or grain: the richness is the content, the figure set large in Bricolage and the day bars in `heroBar` (3:1) with the `hero` accent only on today or the picked day. Controls on it use the theme's own roles (`card2` track, `primary` for the selected segment).
+- **Colour lives in content.** Rendered objects (account card faces) carry gradients; charts carry their data hues. The hero card carries no light of its own beyond its tint. Page backgrounds, nav, buttons, avatars and the logo are flat: no colour washes, glows, glowing bars or gradient fills (unslop audit, issue #31).
 - **Sizes:**
   - Minimum touch target 44; main buttons 56 tall (mobile) or `size="lg"` (web).
   - Icons: 18–20 inline, 24 in tiles.
@@ -108,6 +109,7 @@ Decided in [ADR 0037](../adr/0037-navigation-four-tabs.md), the same on web and 
 |---|---|
 | 1024 px and up | A floating sidebar (fluid width) in the Graphite look: brand with the notifications bell beside it, New entry, then a flat list of the four tabs (no groups; the Review count is a badge on Transactions), and the user menu at the foot holding Settings, Admin (admins only), theme and sign out. Collapses to icons (⌘B) |
 | Under 1024 px | **The app's layout, not a squeezed dashboard:** the floating glass bottom tab bar with the four tabs and the round New entry button, large page titles, and, in a trailing glass capsule in the page header, the notifications bell then the account avatar |
+| Admin console | `/admin` is a console inside the app: a side menu (a scrolling row under 1024 px) with the current page marked by a raised fill and the ember bar; the header shows the page's title, one line of purpose, and its main action top right (`AdminActions` portals it into the header) | — |
 | Every page | `PageHeader` (large title, optional subtitle, actions) inside the fluid `page` container. A pushed page passes `back`: a round 44 px chevron at the leading (left) edge, never in the actions; actions stay trailing |
 
 Rules:
@@ -127,6 +129,9 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Password | `AuthField` + `PasswordToggle` | `TextField secure` |
 | Choose one from a list | `NativeSelect` (`field`, `inline`, `pill`): the browser's select with our chevron and one height; never a bare `<select>` | `ListRow` + sheet |
 | Row actions (•••) menu | `ActionMenu` (`components/ui/action-menu.tsx`, over the shadcn dropdown): 44 px trigger, 44 px rows, 18 px icons, destructive last under a separator, a disabled item says why; never a bare `DropdownMenu` for actions | `AppMenuButton` / `showAppMenu` (`lib/shared/menu.dart`); never `PopupMenuButton` |
+| Data table | `Table` (`components/ui/table.tsx`, hairline rows, scrolls sideways inside its card), sortable header `SortHead` and `TablePager` in `features/admin`; a card around it, a state for loading, empty, no results and error; hide low-priority columns below `sm`/`md` instead of squeezing | — |
+| Search and pick people (combobox) | `Command` (`components/ui/command.tsx`, shadcn over cmdk, `shouldFilter={false}`): the list is inline (no floating layer, a click never steals focus), results from a term-keyed query that keeps the last answer, chips in the same box, Backspace removes the last chip, Esc closes only the list (`PeopleCombobox`) | `ListRow` + sheet |
+| Small label | `Badge` (`neutral`, `accent`, `outline`): always words, never colour alone | — |
 | Whole-form message | `InlineMessage` (`components/feedback`) | `InlineMessage` (`components/ui`) |
 | Text field | `AuthField` (InputGroup) | `TextField` (label above, optional `icon`, ember focus border) |
 | Segmented switch | shadcn `Tabs`, pill-styled (`AuthModeSwitch`) | `SegmentedControl` |

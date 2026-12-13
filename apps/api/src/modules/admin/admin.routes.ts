@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { CAPTURE_REASONS } from "@trace/shared/captures";
-import { ADMIN_PERMISSIONS, ErrorCode, isAppControlKey, parseAppControlValue, permissionsFor } from "@trace/shared";
+import { ADMIN_PERMISSIONS, AUDIT_ACTIONS, type AuditAction, ErrorCode, isAppControlKey, parseAppControlValue, permissionsFor } from "@trace/shared";
 import { limitAdminWrites, recordAudit, requireAdmin, requirePermission, requireSameOrigin } from "../../lib/admin";
 import { ConfigSchema, readAppConfig, writeAppControl } from "../../lib/app-config";
 import { errorBody, errorResponses } from "../../lib/errors";
@@ -9,7 +9,7 @@ import { log } from "../../lib/telemetry/log";
 import { currentContext } from "../../lib/telemetry/request-context";
 import { listCaptureFormats, toCsv } from "./capture-formats.service";
 import { listUsers } from "./admin-users.service";
-import { listAudit } from "./admin.service";
+import { listAudit, recordUsersView } from "./admin.service";
 
 // The admin area's API (ADR 0021). Every route sits behind requireAdmin
 // (deny by default) and names its permission; changes also need our origin
@@ -76,6 +76,9 @@ const getAudit = createRoute({
     query: z.object({
       limit: z.coerce.number().int().min(1).max(100).default(50),
       before: z.coerce.number().int().positive().optional().openapi({ description: "nextBefore from the previous page" }),
+      beforeId: z.string().max(100).optional().openapi({ description: "nextBeforeId from the previous page (with before)" }),
+      action: z.enum(Object.keys(AUDIT_ACTIONS) as [AuditAction, ...AuditAction[]]).optional().openapi({ description: "Only this action, e.g. config.change" }),
+      actor: z.string().min(1).max(100).optional().openapi({ description: "Only this person's id, or none for the system" }),
     }),
   },
   responses: {
@@ -97,6 +100,7 @@ const getAudit = createRoute({
               }),
             ),
             nextBefore: z.number().nullable(),
+            nextBeforeId: z.string().nullable(),
           }),
         },
       },
@@ -113,6 +117,7 @@ const getUsers = createRoute({
     query: z.object({
       limit: z.coerce.number().int().min(1).max(100).default(50),
       before: z.coerce.number().int().positive().optional().openapi({ description: "nextBefore from the previous page" }),
+      beforeId: z.string().max(100).optional().openapi({ description: "nextBeforeId from the previous page (with before)" }),
       q: z.string().trim().max(100).optional().openapi({ description: "Search name or email" }),
     }),
   },
@@ -134,6 +139,7 @@ const getUsers = createRoute({
               }),
             ),
             nextBefore: z.number().nullable(),
+            nextBeforeId: z.string().nullable(),
             total: z.number(),
           }),
         },
@@ -223,8 +229,9 @@ export const adminRoutes = router
   .openapi(getAudit, async (c) => c.json(await listAudit(c.env.DB, c.req.valid("query")), 200))
   .openapi(getUsers, async (c) => {
     const query = c.req.valid("query");
-    // Recorded permanently (who, when), without the search text.
-    await recordAudit(c.env, { action: "users.view", after: { searched: !!query.q, page: query.before ? "more" : "first" } });
+    // Recorded permanently (who, when), without the search text, at most once per admin per 10 minutes.
+    const actorId = currentContext()?.userId;
+    if (actorId) await recordUsersView(c.env.DB, { actorId, after: { searched: !!query.q, page: query.before ? "more" : "first" }, requestId: currentContext()?.requestId ?? null });
     log("info", "admin.users_list", { searched: !!query.q });
     return c.json(await listUsers(c.env.DB, query), 200);
   })

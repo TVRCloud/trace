@@ -15,7 +15,7 @@ function row(over: Partial<Omit<PendingRow, "endpoints">> & { endpoints?: Endpoi
   const { endpoints = [ep("e1")], ...rest } = over;
   return {
     id: `r${n}`, userId: "u1", kind: "budget_near" as NotificationKind, title: "Food budget at 85%", body: "20 days left.", link: "/plan", data: null,
-    createdAt: NOW - 60_000, tz: "Asia/Kolkata", qs: 1320, qe: 480, enabled: ALL_ON, gone: 0, sentAt: null, ...rest, endpoints: JSON.stringify(endpoints),
+    createdAt: NOW - 60_000, tz: "Asia/Kolkata", qs: 1320, qe: 480, urgent: 0, enabled: ALL_ON, gone: 0, sentAt: null, ...rest, endpoints: JSON.stringify(endpoints),
   };
 }
 
@@ -35,6 +35,20 @@ describe("quiet hours", () => {
     expect(plan.deliveries).toEqual([]);
     expect(plan.skip).toEqual([]);
     expect(plan.delay).toEqual([{ id: `r${n}`, deliverAfter: NOW + 9 * 3_600_000 }]);
+  });
+});
+
+describe("urgent announcements", () => {
+  it("ignore quiet hours, and still count against the daily cap", () => {
+    const urgent = row({ tz: "America/New_York", urgent: 1 });
+    expect(planPush([urgent], NOW, 20).deliveries.map((d) => d.rowId)).toEqual([urgent.id]);
+    const capped = Array.from({ length: 5 }, () => row({ tz: "America/New_York", urgent: 1 }));
+    expect(planPush(capped, NOW, 20).deliveries.filter((d) => d.rowId)).toHaveLength(DAILY_CAP);
+  });
+
+  it("do not ignore a switched-off kind", () => {
+    const off = row({ urgent: 1, kind: "announcement", enabled: { ...ALL_ON, announcement: 0 } });
+    expect(planPush([off], NOW, 20).skip).toEqual([off.id]);
   });
 });
 

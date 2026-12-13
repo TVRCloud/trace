@@ -50,9 +50,8 @@ class PlanLeftHero extends StatelessWidget {
       ?basis,
       ?why?.text,
     ].join('. ');
-    return Slab(
-      tint: c.hero,
-      radius: AppRadii.xl,
+    return HeroCard(
+      tint: HeroTint.plan,
       padding: const EdgeInsets.fromLTRB(AppSpace.l - 4, AppSpace.l - 4, AppSpace.l - 4, AppSpace.s),
       onTap: () => showPlanBreakdown(context, month: month),
       semanticLabel: '$spoken. Shows how this is worked out',
@@ -83,9 +82,9 @@ class PlanLeftHero extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: AppSizes.fieldTarget),
             child: Row(
               children: [
-                Flexible(child: Text('How this is worked out', style: t.labelLarge?.copyWith(color: c.link))),
+                Flexible(child: Text('How this is worked out', style: t.labelLarge?.copyWith(color: c.heroPlanLink))),
                 const SizedBox(width: 2),
-                Icon(LucideIcons.chevronRight, size: 16, color: c.link),
+                Icon(LucideIcons.chevronRight, size: 16, color: c.heroPlanLink),
               ],
             ),
           ),
@@ -152,11 +151,9 @@ class PlanInviteHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final t = Theme.of(context).textTheme;
-    return Slab(
-      tint: c.hero,
-      radius: AppRadii.xl,
+    return HeroCard(
+      tint: HeroTint.plan,
       padding: const EdgeInsets.all(AppSpace.l - 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

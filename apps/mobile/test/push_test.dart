@@ -37,7 +37,7 @@ const _u2 = SignedInUser(id: 'u2', name: 'B', email: 'b@x.com', role: 'user');
 
 class _OnlineFlag extends Connectivity {
   @override
-  bool build() => true;
+  bool build() => false; // connectivityProvider is true while OFFLINE
 }
 
 /// A container with the fakes under push, signed in, and a clock that tests move.
@@ -173,12 +173,11 @@ void main() {
       expect(find.text('8:00 AM'), findsOneWidget);
     });
 
-    testWidgets('on: the switch is on and Send a test shows', (t) async {
+    testWidgets('on: the switch is on', (t) async {
       await _freshPrefs({'pref.push.enabled.v1': true});
       await _open(t, _app(FakeNotificationsApi(), FakePushNative()));
       expect(t.widget<Switch>(_switchIn('push-master')).value, isTrue);
       expect(find.text('On for this phone'), findsOneWidget);
-      expect(find.byKey(const Key('push-test')), findsOneWidget);
     });
 
     testWidgets('blocked: says so, has no switch and opens Android settings', (t) async {
@@ -213,7 +212,6 @@ void main() {
       expect(push.calls, ['requestPermission', 'getToken']);
       expect(api.calls, ['register:tok-1|Pixel 8']);
       expect(t.widget<Switch>(_switchIn('push-master')).value, isTrue);
-      expect(find.byKey(const Key('push-test')), findsOneWidget);
     });
 
     testWidgets('Not now asks for nothing', (t) async {
@@ -246,7 +244,7 @@ void main() {
       await t.tap(_switchIn('push-master'));
       await t.pumpAndSettle();
       expect(find.text('Continue'), findsNothing, reason: 'already allowed: no explanation needed');
-      expect(find.text("Couldn't turn on phone notifications. Try again."), findsOneWidget);
+      expect(find.text("Couldn't turn on phone notifications. Try again."), findsOneWidget, reason: 'online: not "offline"');
       expect(t.widget<Switch>(_switchIn('push-master')).value, isFalse);
     });
 
@@ -263,34 +261,19 @@ void main() {
       expect(_prefs!.getBool('pref.push.enabled.v1'), isFalse);
     });
 
-    testWidgets('Send a test: asks the server and says so', (t) async {
+    testWidgets('there is no Send a test row, in any state', (t) async {
       await _freshPrefs({'pref.push.enabled.v1': true});
-      final api = FakeNotificationsApi();
-      await _open(t, _app(api, FakePushNative()));
-      await t.tap(find.byKey(const Key('push-test')));
-      await t.pumpAndSettle();
-      expect(api.calls, ['test']);
-      expect(find.text('Test sent. It should show up in a few seconds.'), findsOneWidget);
+      await _open(t, _app(FakeNotificationsApi(), FakePushNative()));
+      expect(find.text('Send a test'), findsNothing);
+      expect(find.byKey(const Key('push-test')), findsNothing);
     });
 
-    testWidgets('Send a test with no FCM keys on the server says push is not set up there', (t) async {
-      await _freshPrefs({'pref.push.enabled.v1': true});
-      final api = FakeNotificationsApi()
-        ..failures['test'] = const ApiException(code: 'PUSH_NOT_CONFIGURED', message: 'x', status: 503);
-      await _open(t, _app(api, FakePushNative()));
-      await t.tap(find.byKey(const Key('push-test')));
+    testWidgets('turning on while the app knows it is offline says so; online it says to try again', (t) async {
+      final offline = FakeNotificationsApi()..failures['register'] = const ApiException(code: 'NETWORK', message: '');
+      await _open(t, _app(offline, FakePushNative(permission: PushPermission.granted), online: false));
+      await t.tap(_switchIn('push-master'));
       await t.pumpAndSettle();
-      expect(find.text("Push isn't set up on the server yet"), findsOneWidget);
-    });
-
-    testWidgets('Send a test offline says so and asks nothing', (t) async {
-      await _freshPrefs({'pref.push.enabled.v1': true});
-      final api = FakeNotificationsApi();
-      await _open(t, _app(api, FakePushNative(), online: false));
-      await t.tap(find.byKey(const Key('push-test')));
-      await t.pumpAndSettle();
-      expect(api.calls, isEmpty);
-      expect(find.text("You're offline. Connect to send a test."), findsOneWidget);
+      expect(find.text("You're offline. Connect to turn on phone notifications."), findsOneWidget);
     });
 
     testWidgets('Show amounts saves with the version it was read at and warns about Google', (t) async {
@@ -641,7 +624,7 @@ void main() {
 
 class _OfflineFlag extends Connectivity {
   @override
-  bool build() => false;
+  bool build() => true;
 }
 
 class _LiveUser extends AuthApi {

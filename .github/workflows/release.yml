@@ -36,3 +36,27 @@ jobs:
       - run: pnpm exec semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Title the release "Trace vX.Y.Z: <Headline>" from the ship PR title in
+      # HEAD's subject ("Release vX.Y.Z: <headline> (#NN)"). The subject is
+      # untrusted text: it is read with git, never interpolated into the script.
+      - name: Title the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="$(git tag --points-at HEAD --list 'v[0-9]*' | head -n 1)"
+          if [ -z "$tag" ]; then
+            echo "No tag on HEAD: no release this push."
+            exit 0
+          fi
+          subject="$(git log -1 --format=%s HEAD)"
+          title="Trace ${tag}"
+          prefix="Release ${tag}: "
+          if [[ "$subject" == "$prefix"* ]]; then
+            headline="${subject#"$prefix"}"
+            headline="$(printf '%s' "$headline" | sed -E 's/ \(#[0-9]+\)$//')"
+            if [ -n "$headline" ]; then
+              title="Trace ${tag}: ${headline^}"
+            fi
+          fi
+          gh release edit "$tag" --title "$title"

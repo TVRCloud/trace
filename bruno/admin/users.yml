@@ -32,9 +32,9 @@ settings:
 docs: |-
   # User list
 
-  `GET /api/admin/users?limit=&before=&q=` (permission `users.read`). Every
+  `GET /api/admin/users?limit=&before=&beforeId=&q=` (permission `users.read`). Every
   user's name, email, role, joined and last active, newest first; `q`
-  searches name and email; `nextBefore` continues. Never accounts or money.
+  searches name and email; `nextBefore` and `nextBeforeId` continue. Never accounts or money.
 
-  Every view is recorded in the activity log as `users.view`. 401 signed out,
+  A view is recorded in the activity log as `users.view`, at most once per admin per 10 minutes. 401 signed out,
   403 not an admin.

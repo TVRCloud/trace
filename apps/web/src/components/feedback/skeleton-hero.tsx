@@ -3,9 +3,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /** The hero card while loading: its caption, the big figure, a line under it and the bars area. */
-export function SkeletonHero({ label, className }: { label: string; className?: string }) {
+export function SkeletonHero({ label, className, tone }: { label: string; className?: string; tone?: "neutral" | "home" | "plan" }) {
   return (
-    <HeroSurface aria-busy="true" className={cn("p-6", className)}>
+    <HeroSurface tone={tone} aria-busy="true" className={cn("p-6", className)}>
       <span className="sr-only" role="status">
         {label}
       </span>
