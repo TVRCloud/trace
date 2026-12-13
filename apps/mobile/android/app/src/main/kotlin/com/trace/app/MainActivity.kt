@@ -22,6 +22,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UpgradeCleanup.start(this)
         // Not after the system recreates the activity (process death): the launch intent is then an old one.
         if (savedInstanceState == null) WidgetLaunch.offer(intent)
     }

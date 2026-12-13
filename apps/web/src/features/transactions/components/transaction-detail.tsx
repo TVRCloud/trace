@@ -27,6 +27,7 @@ export function TransactionDetail({
   onBack,
   onSaved,
   onClose,
+  onDeleted,
   onDirtyChange,
 }: {
   openId?: string;
@@ -39,6 +40,8 @@ export function TransactionDetail({
   /** The form saved: back to the receipt. */
   onSaved: () => void;
   onClose: () => void;
+  /** Delete went through: the detail closes and focus goes to the list. */
+  onDeleted: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const queryClient = useQueryClient();
@@ -68,7 +71,7 @@ export function TransactionDetail({
     if (!editing && !fixing) {
       return (
         <div ref={root}>
-          <TransactionReceipt transaction={single.data} sending={sending} onEdit={onEdit} onDeleted={onClose} />
+          <TransactionReceipt transaction={single.data} sending={sending} onEdit={onEdit} onDeleted={onDeleted} />
         </div>
       );
     }
@@ -85,7 +88,7 @@ export function TransactionDetail({
           initialValues={fixing ? (fixing.draft as TransactionFormValues) : undefined}
           outboxKey={fixing?.key}
           onDone={fixing ? onClose : onSaved}
-          onDeleted={onClose}
+          onDeleted={onDeleted}
           onDirtyChange={onDirtyChange}
         />
       </div>

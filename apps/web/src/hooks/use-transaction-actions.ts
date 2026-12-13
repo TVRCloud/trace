@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CreateTransactionInput, Transaction, UpdateTransactionInput } from "@trace/shared/transactions";
 import { toast } from "sonner";
 import { describeError } from "@/lib/api-error";
+import { isReachable } from "@/lib/connection";
 import { createTransaction, deleteTransaction, refreshMoney, restoreTransaction, updateTransaction } from "@/lib/transactions";
 
 /**
@@ -35,7 +36,12 @@ export function useTransactionActions() {
     mutationFn: (t: Transaction) => deleteTransaction(t.id),
     onSuccess: (_data, t) => {
       refresh();
-      toast("Deleted", { action: { label: "Undo", onClick: () => restore.mutate(t.id) } });
+      toast("Deleted", { action: {
+          label: "Undo",
+          // Undo is never queued: offline, say why it waits instead of failing with a network error.
+          onClick: () => (isReachable() ? restore.mutate(t.id) : toast.error("Connect to the internet to undo it.")),
+        },
+      });
     },
     onError: (e) => toast.error(describeError(e, "delete the transaction")),
   });

@@ -6,6 +6,7 @@ import 'package:trace_money/shared/app_shell.dart' show NewEntryButton;
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/api/review_api.dart';
+import 'package:trace_money/core/offline/connectivity.dart';
 import 'package:trace_money/core/offline/pending_writes.dart';
 import 'package:trace_money/core/api/transactions_api.dart';
 import 'package:trace_money/core/api/uuid.dart';
@@ -795,6 +796,58 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(tx.deleted, isEmpty);
+    });
+
+    testWidgets('offline, Delete is disabled with the reason and asks nothing', (tester) async {
+      await openRow(tester, 'Eva Novak');
+      ProviderScope.containerOf(tester.element(find.byType(LedgerDetailSheet)))
+          .read(connectivityProvider.notifier)
+          .failed();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
+      expect(find.text(deleteOfflineText), findsOneWidget);
+      await tester.tap(find.byKey(const Key('receiptDelete')), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this transaction?'), findsNothing);
+      expect(tx.deleted, isEmpty);
+    });
+
+    testWidgets('Undo offline says why instead of a network error', (tester) async {
+      await openRow(tester, 'Eva Novak');
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('receiptDelete')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: findDialog, matching: find.text('Delete')));
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(tester.element(find.byType(ActivityScreen)))
+          .read(connectivityProvider.notifier)
+          .failed();
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(tx.restored, isEmpty);
+      expect(find.text(undoOfflineText), findsOneWidget);
+    });
+
+    testWidgets('a phone sheet always has a Close button that pops it', (tester) async {
+      usePhone(tester, logical: const Size(400, 1000));
+      await tester.pumpWidget(
+        harness(
+          screen: const ActivityScreen(),
+          brightness: Brightness.light,
+          native: FakeNative(),
+          extra: [transactionsApiProvider.overrideWithValue(_FakeTx())],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Eva Novak'));
+      await tester.pumpAndSettle();
+      final close = find.byKey(const Key('receiptClose'));
+      expect(tester.getSize(close).height, greaterThanOrEqualTo(48));
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(find.byType(LedgerDetailSheet), findsNothing);
     });
 
     testWidgets('a transfer shows From and To and can be edited and deleted', (

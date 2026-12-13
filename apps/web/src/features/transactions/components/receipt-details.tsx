@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { AccountIcon } from "@/components/brand/account-icon";
 import { accountDigits, accountInstitution, accountSpokenLabel } from "@/utils/account-picker";
+import { type AccountsLoad, missingAccountText } from "../utils/account-load";
 import { ACCOUNT_LABEL, accountLine, sourceRow } from "../utils/transaction-view";
 
 const ROW = "flex min-h-12 w-full items-center gap-3 py-2 pr-3 pl-4 text-left text-body-sm";
@@ -20,12 +21,15 @@ export function ReceiptDetails({
   transaction: t,
   category,
   accounts,
+  accountsLoad,
   source,
   onEdit,
 }: {
   transaction: Transaction;
   category?: Category;
   accounts: Map<string, Account>;
+  /** Whether the accounts list loaded: a missing account is "deleted" only when it did. */
+  accountsLoad: AccountsLoad;
   /** The bank's short name for "SMS · HDFC", when the account has one. */
   source: string | null;
   onEdit: () => void;
@@ -48,11 +52,11 @@ export function ReceiptDetails({
         </li>
       )}
       <li>
-        <AccountRow label={ACCOUNT_LABEL[t.type]} account={accounts.get(t.accountId)} />
+        <AccountRow label={ACCOUNT_LABEL[t.type]} account={accounts.get(t.accountId)} load={accountsLoad} />
       </li>
       {transfer ? (
         <li>
-          <AccountRow label="To" account={accounts.get(t.toAccountId ?? "")} />
+          <AccountRow label="To" account={accounts.get(t.toAccountId ?? "")} load={accountsLoad} />
         </li>
       ) : null}
       <li>
@@ -80,13 +84,13 @@ function Chevron() {
   return <ChevronRight className="size-4 shrink-0 text-ink3" aria-hidden="true" />;
 }
 
-function AccountRow({ label, account }: { label: string; account?: Account }) {
+function AccountRow({ label, account, load }: { label: string; account?: Account; load: AccountsLoad }) {
   if (!account) {
-    // Deleted since (its transfers stay) or not loaded yet: say so, no link to a page that isn't there.
+    // Deleted since (its transfers stay) only when the list loaded without it; no link to a page that isn't there.
     return (
       <div className={`${ROW} text-ink2`}>
         <Label>{label}</Label>
-        An account that was deleted
+        <span className={load === "loading" ? "animate-pulse" : undefined}>{missingAccountText(load)}</span>
       </div>
     );
   }

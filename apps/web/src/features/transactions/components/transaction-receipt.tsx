@@ -12,6 +12,7 @@ import { categoriesQuery } from "@/lib/categories";
 import { FALLBACK_SETTINGS, settingsQuery } from "@/lib/settings";
 import { accountInstitution } from "@/utils/account-picker";
 import { useConfirmReview } from "../hooks/use-confirm-review";
+import { accountsLoad } from "../utils/account-load";
 import { categoryMonthText, dayIn, duplicatePreset, momentText, wasEdited, whenText } from "../utils/transaction-view";
 import { ReceiptDetails } from "./receipt-details";
 import { ReceiptHero } from "./receipt-hero";
@@ -36,7 +37,8 @@ export function TransactionReceipt({
 }) {
   const { openNewEntry } = useShell();
   const settings = useQuery(settingsQuery).data ?? FALLBACK_SETTINGS;
-  const accounts = useQuery(accountsQuery).data ?? [];
+  const accountsQ = useQuery(accountsQuery);
+  const accounts = accountsQ.data ?? [];
   const categories = useQuery(categoriesQuery).data ?? [];
   // The Overview only if it is already in memory (its month by category): never a request of its own here.
   const overview = useQuery<Overview>({ queryKey: ["overview"], queryFn: skipToken }).data;
@@ -77,7 +79,7 @@ export function TransactionReceipt({
       </div>
       <ReceiptHero transaction={t} category={category} when={whenText(t, today, zone)} waiting={waiting} />
       <div className="flex flex-col gap-2">
-        <ReceiptDetails transaction={t} category={category} accounts={accountMap} source={bank ? (accountInstitution(bank)?.short ?? null) : null} onEdit={onEdit} />
+        <ReceiptDetails transaction={t} category={category} accounts={accountMap} accountsLoad={accountsLoad(accountsQ)} source={bank ? (accountInstitution(bank)?.short ?? null) : null} onEdit={onEdit} />
         {monthSoFar ? <p className="px-4 text-footnote text-ink2">{monthSoFar}</p> : null}
       </div>
       {sending ? <InlineMessage message="Your change is waiting for the connection. It saves when you're back online." /> : null}

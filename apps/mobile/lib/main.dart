@@ -68,6 +68,7 @@ Future<void> main() async {
   }
 
   restoreBaseCurrency(prefs);
+  unawaited(removeRetiredPrefs(prefs));
 
   // After an update: remove the downloaded APK and anything else it left.
   final updateNative = PigeonUpdateNative();

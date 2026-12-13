@@ -14,6 +14,7 @@ import '../../core/dates.dart';
 import '../../core/home.dart';
 import '../../core/institutions.dart';
 import '../../core/money.dart';
+import '../../core/offline/connectivity.dart';
 import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
 import '../../core/receipt_text.dart';
@@ -26,6 +27,10 @@ import '../accounts/account_sheet.dart' show showAccountSheet;
 import 'add_transaction_sheet.dart' show addTransactionFlow, refreshAfterLedgerWrite, refreshLedger, showEditTransaction;
 import 'ledger_receipt_parts.dart';
 import 'ledger_row.dart';
+
+/// Why Delete and Undo wait: neither is ever queued (the same words as the web).
+const deleteOfflineText = 'Connect to the internet to delete it.';
+const undoOfflineText = 'Connect to the internet to undo it.';
 
 Future<void> showLedgerDetail(BuildContext context, LedgerTransaction txn) =>
     showAppSheet<void>(context, detents: false, builder: (_) => LedgerDetailSheet(txn: txn));
@@ -62,7 +67,7 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
     final nav = Navigator.of(context);
     Haptics.select();
     final saved = await showEditTransaction(context, txn);
-    if (saved != true) return;
+    if (saved != true || !mounted) return;
     // The row on screen is now out of date: close, the list already refreshed.
     _close(nav);
     messenger
@@ -81,6 +86,13 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
 
   Future<void> _delete() async {
     final messenger = ScaffoldMessenger.of(context);
+    // A delete is never queued: offline it says why, before asking anything.
+    if (ref.read(connectivityProvider)) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(deleteOfflineText)));
+      return;
+    }
     final nav = Navigator.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final transfer = txn.type == 'transfer';
@@ -111,6 +123,13 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
             action: SnackBarAction(
               label: 'Undo',
               onPressed: () async {
+                // Undo is never queued either: offline, say why instead of showing a network error.
+                if (container.read(connectivityProvider)) {
+                  messenger
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(const SnackBar(content: Text(undoOfflineText)));
+                  return;
+                }
                 try {
                   await container.read(transactionsApiProvider).restore(txn.id);
                   Haptics.success();
@@ -188,6 +207,7 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
     final accounts = accountsAsync.value;
     final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
     final hidden = ref.watch(balanceHiddenProvider);
+    final offline = ref.watch(connectivityProvider);
     final zone = ref.watch(timeZoneProvider);
     final today = ref.watch(todayProvider);
     // The Overview only if it is already in memory (its month by category): never a request of its own here.
@@ -219,14 +239,14 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
     void again() => _addAgain(accounts ?? const [], categories);
     final bar = Row(
       children: [
-        if (widget.onClose != null)
-          IconButton(
-            key: const Key('receiptClose'),
-            tooltip: 'Close',
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            onPressed: () => _close(Navigator.of(context)),
-            icon: const Icon(LucideIcons.x, size: 20),
-          ),
+        // In a sheet and in a pane alike: a pane closes through onClose, a sheet pops.
+        IconButton(
+          key: const Key('receiptClose'),
+          tooltip: 'Close',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          onPressed: () => _close(Navigator.of(context)),
+          icon: const Icon(LucideIcons.x, size: 20),
+        ),
         const Spacer(),
         IconButton(
           key: const Key('receiptAddAgain'),
@@ -266,8 +286,15 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
             PopupMenuItem(
               key: const Key('receiptDelete'),
               value: 'delete',
-              child: _MenuLine(LucideIcons.trash2, 'Delete', color: c.expense),
+              enabled: !offline,
+              child: _MenuLine(LucideIcons.trash2, 'Delete', color: offline ? c.ink3 : c.expense),
             ),
+            if (offline)
+              PopupMenuItem(
+                key: const Key('receiptDeleteWhy'),
+                enabled: false,
+                child: Text(deleteOfflineText, style: t.bodySmall?.copyWith(color: c.ink2)),
+              ),
           ],
         ),
       ],

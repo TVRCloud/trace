@@ -154,7 +154,7 @@ class ReceiptRow extends StatelessWidget {
     return Semantics(
       container: true,
       button: onTap != null,
-      label: '$label, ${spoken ?? text}${hint == null ? '' : '. $hint'}',
+      label: '$label, ${spoken ?? text}${hint == null || onTap == null ? '' : '. $hint'}',
       excludeSemantics: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),

@@ -121,3 +121,24 @@ class SearchHistory extends Notifier<List<String>> {
 final searchHistoryProvider = NotifierProvider<SearchHistory, List<String>>(
   SearchHistory.new,
 );
+
+const _kCleanupV20 = 'cleanup.v20';
+const _retiredPrefs = [
+  'pref.munshiOn.v1',
+  'pref.munshiRationale.v1',
+  'pref.munshiRight.v1',
+  'pref.munshiY.v1',
+];
+
+/// Once after the v0.21 upgrade: drops the saved Munshi settings (the feature is gone). Safe to call on every start.
+Future<void> removeRetiredPrefs(SharedPreferences? prefs) async {
+  if (prefs == null || prefs.getBool(_kCleanupV20) == true) return;
+  try {
+    for (final key in _retiredPrefs) {
+      await prefs.remove(key);
+    }
+    await prefs.setBool(_kCleanupV20, true);
+  } catch (_) {
+    // Storage unavailable: try again next start.
+  }
+}

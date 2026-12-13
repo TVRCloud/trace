@@ -1,5 +1,6 @@
 import type { Transaction } from "@trace/shared/transactions";
 import { Copy, Ellipsis, Pencil, Trash2 } from "lucide-react";
+import { useId } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,6 +13,7 @@ import { shortReference } from "../utils/transaction-view";
  */
 export function ReceiptMenu({ transaction: t, changed, onEdit, onDelete }: { transaction: Transaction; changed: string | null; onEdit: () => void; onDelete: () => void }) {
   const { canWrite, reason } = useCanWrite("delete it");
+  const reasonId = useId();
   async function copyReference() {
     try {
       await navigator.clipboard.writeText(t.id);
@@ -37,10 +39,10 @@ export function ReceiptMenu({ transaction: t, changed, onEdit, onDelete }: { tra
         </DropdownMenuItem>
         {changed ? <DropdownMenuLabel className="font-normal text-ink2">Changed {changed}</DropdownMenuLabel> : null}
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" disabled={!canWrite} onSelect={onDelete}>
+        <DropdownMenuItem variant="destructive" disabled={!canWrite} aria-describedby={reason ? reasonId : undefined} onSelect={onDelete}>
           <Trash2 /> Delete
         </DropdownMenuItem>
-        {reason ? <p className="px-2 pb-1.5 text-caption text-ink2">{reason}</p> : null}
+        {reason ? <p id={reasonId} className="px-2 pb-1.5 text-caption text-ink2">{reason}</p> : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
