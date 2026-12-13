@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./account-colour": "./src/account-colour.ts",
     ".": "./src/index.ts",
     "./telemetry": "./src/telemetry.ts",
     "./admin": "./src/admin.ts",
