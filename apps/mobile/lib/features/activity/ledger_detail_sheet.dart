@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -29,10 +30,10 @@ import 'ledger_row.dart';
 Future<void> showLedgerDetail(BuildContext context, LedgerTransaction txn) =>
     showAppSheet<void>(context, detents: false, builder: (_) => LedgerDetailSheet(txn: txn));
 
-/// Transaction detail, read like a receipt (the web's, in the same order and words): the amount hero, the account(s)
-/// the money touched, the lines (category and its month so far, note, where it came from, review, last change,
-/// reference) and the actions. Confirm leads while a captured payment waits for review, otherwise Edit; Add again
-/// opens New entry filled the same; Delete is quiet and its toast has Undo (restore).
+/// Transaction detail as an Apple-style grouped list (direction B): a small centred hero, then one inset group of
+/// rows (Category, Account or From and To, Note, where it came from). Add again and a ••• menu (Edit all details,
+/// Copy reference, Delete with Undo) sit top right. Confirm shows only while a captured payment waits for review.
+/// A row opens what it shows: the account, or the edit form for category and note.
 class LedgerDetailSheet extends ConsumerStatefulWidget {
   const LedgerDetailSheet({super.key, required this.txn, this.onClose});
   final LedgerTransaction txn;
@@ -67,6 +68,15 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text('Saved')));
+  }
+
+  Future<void> _copyReference() async {
+    final messenger = ScaffoldMessenger.of(context);
+    Haptics.select();
+    await Clipboard.setData(ClipboardData(text: txn.id));
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Reference copied')));
   }
 
   Future<void> _delete() async {
@@ -187,86 +197,92 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
     final transfer = txn.type == 'transfer';
     final bank = accounts?.where((a) => a.id == txn.accountId).firstOrNull;
     final waiting = txn.reviewStatus == 'unreviewed' && !_confirmed;
-    final reviewed = txn.reviewStatus != null;
     final categoryContext = categoryMonthText(overview, txn, category?.name, hidden: hidden);
     final note = txn.note;
+    final hasNote = note != null && note.isNotEmpty;
+    final source = sourceRow(txn.source, bank: bank == null ? null : institutionById(bank.institution)?.short);
     final changed = wasEdited(txn) ? momentText(txn.updatedAt, today, zone) : null;
-    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final loading = accounts == null;
+    Account? find(String? id) => accounts?.where((a) => a.id == id).firstOrNull;
 
-    Widget action(Widget child) => large ? SizedBox(width: double.infinity, child: child) : Expanded(child: child);
-    ButtonStyle big(ButtonStyle? base) => (base ?? const ButtonStyle()).copyWith(
-      minimumSize: const WidgetStatePropertyAll(Size(64, 52)),
-    );
-    final confirmButton = action(
-      FilledButton(
-        key: const Key('receiptConfirm'),
-        style: big(null),
-        onPressed: _busy ? null : _confirm,
-        child: _busy
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
-            : const Text('Confirm'),
-      ),
-    );
-    const editIcon = Icon(LucideIcons.pencil, size: 18);
-    final editButton = action(
-      waiting
-          ? OutlinedButton.icon(
-              key: const Key('receiptEdit'),
-              style: big(null),
-              onPressed: _busy ? null : _edit,
-              icon: editIcon,
-              label: const Text('Edit'),
-            )
-          : FilledButton.icon(
-              key: const Key('receiptEdit'),
-              style: big(null),
-              onPressed: _busy ? null : _edit,
-              icon: editIcon,
-              label: const Text('Edit'),
-            ),
-    );
+    ReceiptRow accountRow(String label, String? id) {
+      final a = find(id);
+      return ReceiptRow(
+        label: label,
+        spoken: spokenAccount(a, loading: loading),
+        hint: a == null ? null : 'Open account',
+        onTap: a == null ? null : () => showAccountSheet(context, account: a),
+        child: ReceiptAccountValue(account: a, loading: loading),
+      );
+    }
+
     void again() => _addAgain(accounts ?? const [], categories);
-    const againIcon = Icon(LucideIcons.copyPlus, size: 18);
-    final againOutlined = action(
-      OutlinedButton.icon(
-        key: const Key('receiptAddAgain'),
-        style: big(null),
-        onPressed: _busy ? null : again,
-        icon: againIcon,
-        label: const Text('Add again'),
-      ),
+    final bar = Row(
+      children: [
+        if (widget.onClose != null)
+          IconButton(
+            key: const Key('receiptClose'),
+            tooltip: 'Close',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            onPressed: () => _close(Navigator.of(context)),
+            icon: const Icon(LucideIcons.x, size: 20),
+          ),
+        const Spacer(),
+        IconButton(
+          key: const Key('receiptAddAgain'),
+          tooltip: 'Add again',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          onPressed: _busy ? null : again,
+          icon: Icon(LucideIcons.copyPlus, size: 20, color: c.ink2),
+        ),
+        PopupMenuButton<String>(
+          key: const Key('receiptMenu'),
+          tooltip: 'More',
+          enabled: !_busy,
+          icon: Icon(LucideIcons.ellipsis, size: 20, color: c.ink2),
+          constraints: const BoxConstraints(minWidth: 220),
+          onSelected: (v) => switch (v) {
+            'edit' => _edit(),
+            'copy' => _copyReference(),
+            _ => _delete(),
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(
+              key: Key('receiptEdit'),
+              value: 'edit',
+              child: _MenuLine(LucideIcons.pencil, 'Edit all details'),
+            ),
+            PopupMenuItem(
+              key: const Key('receiptCopy'),
+              value: 'copy',
+              child: _MenuLine(LucideIcons.copy, 'Copy reference ${shortReference(txn.id)}'),
+            ),
+            if (changed != null)
+              PopupMenuItem(
+                key: const Key('receiptChanged'),
+                enabled: false,
+                child: Text('Changed $changed', style: t.bodyMedium?.copyWith(color: c.ink2)),
+              ),
+            PopupMenuItem(
+              key: const Key('receiptDelete'),
+              value: 'delete',
+              child: _MenuLine(LucideIcons.trash2, 'Delete', color: c.expense),
+            ),
+          ],
+        ),
+      ],
     );
-    final againQuiet = TextButton.icon(
-      key: const Key('receiptAddAgain'),
-      style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: c.ink2),
-      onPressed: _busy ? null : again,
-      icon: againIcon,
-      label: const Text('Add again'),
-    );
-    final deleteButton = TextButton.icon(
-      key: const Key('receiptDelete'),
-      style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: c.expense),
-      onPressed: _busy ? null : _delete,
-      icon: const Icon(LucideIcons.trash2, size: 18),
-      label: const Text('Delete'),
-    );
-    Widget buttons(List<Widget> kids) => large
-        ? Column(children: [for (final (i, k) in kids.indexed) ...[if (i > 0) const SizedBox(height: AppSpace.s), k]])
-        : Row(children: [for (final (i, k) in kids.indexed) ...[if (i > 0) const SizedBox(width: AppSpace.s), k]]);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SheetHeader(
-          title: 'Transaction',
-          trailing: SheetAction('Done', strong: true, onPressed: () => _close(Navigator.of(context))),
-        ),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs), child: bar),
         Flexible(
           child: ListView(
             shrinkWrap: true,
             padding: EdgeInsets.fromLTRB(
               AppSpace.gutter,
-              AppSpace.s,
+              0,
               AppSpace.gutter,
               AppSpace.l + MediaQuery.paddingOf(context).bottom,
             ),
@@ -274,61 +290,78 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
               ReceiptHero(
                 txn: txn,
                 title: title,
-                categoryName: category?.name,
                 category: category,
                 when: whenText(txn.localDate, txn.occurredAt, today, zone),
                 hidden: hidden,
-              ),
-              ReceiptAccounts(
-                txn: txn,
-                accounts: accounts,
-                hidden: hidden,
-                onOpen: (a) => showAccountSheet(context, account: a),
+                waiting: waiting,
               ),
               const SizedBox(height: AppSpace.l),
-              ReceiptLines(
-                lines: [
+              ReceiptGroup(
+                rows: [
                   if (!transfer)
-                    ReceiptLine(label: 'Category', text: category?.name ?? 'Other', detail: categoryContext),
-                  if (note != null && note.isNotEmpty) ReceiptLine(label: 'Note', text: note),
-                  ReceiptLine(label: 'Added', text: sourceText(txn.source, bank: bank == null ? null : institutionById(bank.institution)?.short)),
-                  if (reviewed)
-                    ReceiptLine(
-                      label: 'Review',
-                      text: waiting ? reviewWaitingText : reviewConfirmedText,
-                      child: Row(
-                        children: [
-                          Icon(
-                            waiting ? LucideIcons.circleDashed : LucideIcons.circleCheck,
-                            size: 18,
-                            color: waiting ? c.amber : c.income,
-                          ),
-                          const SizedBox(width: AppSpace.s),
-                          Flexible(child: Text(waiting ? reviewWaitingText : reviewConfirmedText, style: t.bodyLarge)),
-                        ],
-                      ),
+                    ReceiptRow(
+                      label: 'Category',
+                      text: category?.name ?? 'Other',
+                      onTap: _busy ? null : _edit,
+                      hint: 'Edit',
                     ),
-                  if (changed != null) ReceiptLine(label: 'Last changed', text: changed),
-                  ReceiptLine(label: 'Reference', child: ReferenceCopy(id: txn.id)),
+                  accountRow(accountLabel(txn.type), txn.accountId),
+                  if (transfer) accountRow('To', txn.toAccountId),
+                  ReceiptRow(
+                    label: 'Note',
+                    text: hasNote ? note : 'Add',
+                    hint: 'Edit',
+                    onTap: _busy ? null : _edit,
+                    child: Text(
+                      hasNote ? note : 'Add',
+                      style: t.bodyLarge?.copyWith(color: hasNote ? null : c.link),
+                    ),
+                  ),
+                  ReceiptRow(label: source.label, text: source.value),
                 ],
               ),
+              if (categoryContext != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, 0),
+                  child: Text(categoryContext, style: t.bodySmall?.copyWith(color: c.ink2)),
+                ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpace.m),
                 InlineMessage(message: _error!, icon: Icons.error_outline, warn: true),
               ],
-              const SizedBox(height: AppSpace.l),
               if (waiting) ...[
-                buttons([confirmButton, editButton]),
-                const SizedBox(height: AppSpace.xs),
-                Wrap(alignment: WrapAlignment.spaceBetween, children: [againQuiet, deleteButton]),
-              ] else ...[
-                buttons([editButton, againOutlined]),
-                const SizedBox(height: AppSpace.xs),
-                Align(alignment: Alignment.centerRight, child: deleteButton),
+                const SizedBox(height: AppSpace.gutter),
+                FilledButton(
+                  key: const Key('receiptConfirm'),
+                  style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(64, 52))),
+                  onPressed: _busy ? null : _confirm,
+                  child: _busy
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
+                      : const Text('Confirm'),
+                ),
               ],
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+class _MenuLine extends StatelessWidget {
+  const _MenuLine(this.icon, this.label, {this.color});
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? context.colors.ink;
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: color ?? context.colors.ink2),
+        const SizedBox(width: AppSpace.m),
+        Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: c))),
       ],
     );
   }

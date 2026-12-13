@@ -166,7 +166,6 @@ void main() {
         await tester.tap(find.text('Multiplex').first);
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.text('Pick a transaction'), findsNothing);
-        expect(find.text('Transaction'), findsOneWidget);
         expect(
           find.descendant(
             of: find.byKey(const Key('detailPane')),
@@ -179,8 +178,8 @@ void main() {
           find.text('Nike Store With A Very Long Merchant Name'),
           findsWidgets,
         );
-        // Done clears the pane, it does not pop the page.
-        await tester.tap(find.text('Done'));
+        // Close clears the pane, it does not pop the page.
+        await tester.tap(find.byKey(const Key('receiptClose')));
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.text('Pick a transaction'), findsOneWidget);
         expect(find.byKey(const Key('detailPane')), findsOneWidget);
@@ -214,7 +213,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(LedgerDetailSheet), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.byKey(const Key('receiptClose')));
       await tester.pump(const Duration(seconds: 6));
     });
 
@@ -227,7 +226,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byType(LedgerDetailSheet), findsOneWidget);
       expect(find.text('Pick a transaction'), findsNothing);
-      await tester.tap(find.text('Done'));
+      await tester.tapAt(const Offset(5, 5)); // the scrim closes the sheet
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 5));
     });

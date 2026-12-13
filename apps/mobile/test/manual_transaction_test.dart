@@ -660,8 +660,12 @@ void main() {
       'the detail sheet shows the category name and offers Edit and Delete',
       (tester) async {
         await openRow(tester, 'Eva Novak');
+        await tester.tap(find.byKey(const Key('receiptMenu')));
+        await tester.pumpAndSettle();
         expect(find.byKey(const Key('receiptEdit')), findsOneWidget);
         expect(find.byKey(const Key('receiptDelete')), findsOneWidget);
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
         expect(find.text('Category'), findsWidgets);
         expect(
           find.text('Salary'),
@@ -675,7 +679,9 @@ void main() {
       'editing sends only what changed (any field can change) and closes with a toast',
       (tester) async {
         await openRow(tester, 'Eva Novak');
-        await tester.tap(find.byKey(const Key('receiptEdit')));
+        await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('receiptEdit')));
         await tester.pumpAndSettle();
         expect(find.text('Edit transaction'), findsOneWidget);
         expect(
@@ -703,6 +709,8 @@ void main() {
 
     testWidgets('the amount can be changed in an edit', (tester) async {
       await openRow(tester, 'Multiplex');
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('receiptEdit')));
       await tester.pumpAndSettle();
       // The amount was ₹124.55: clear it with Delete, then type 7.
@@ -729,6 +737,8 @@ void main() {
 
     testWidgets('a failed edit keeps the sheet and says why', (tester) async {
       await openRow(tester, 'Eva Novak');
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('receiptEdit')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('entryPayee')), 'Eva N.');
@@ -753,7 +763,9 @@ void main() {
       'delete asks first, deletes, and the toast has Undo that restores',
       (tester) async {
         await openRow(tester, 'Eva Novak');
-        await tester.tap(find.byKey(const Key('receiptDelete')));
+        await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('receiptDelete')));
         await tester.pumpAndSettle();
         expect(find.text('Delete this transaction?'), findsOneWidget);
         expect(
@@ -776,6 +788,8 @@ void main() {
 
     testWidgets('cancelling the confirmation deletes nothing', (tester) async {
       await openRow(tester, 'Eva Novak');
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('receiptDelete')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
@@ -798,6 +812,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('From'), findsOneWidget);
       expect(find.text('To'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('receiptMenu')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('receiptEdit')), findsOneWidget);
       expect(find.byKey(const Key('receiptDelete')), findsOneWidget);
     });

@@ -9,6 +9,17 @@ import type { EntryPreset } from "./entry-preset";
 /** The direction in words, so the amount never relies on colour alone (the list's Spent / Income / Moved). */
 export const DIRECTION: Record<TransactionType, string> = { expense: "Spent", income: "Received", transfer: "Moved" };
 
+/** What a screen reader hears for the amount, direction first: "Spent ₹250.00", "Received ₹250.00", "Moved ₹250.00". */
+export function spokenFigure(t: Pick<Transaction, "type" | "amount">): string {
+  return `${DIRECTION[t.type]} ${formatMoney(t.amount)}`;
+}
+
+/** The account row's label: "Paid with" an expense, "Received in" an income; a transfer's two rows read "From" and "To". */
+export const ACCOUNT_LABEL: Record<TransactionType, string> = { expense: "Paid with", income: "Received in", transfer: "From" };
+
+/** The review state under the amount while a captured payment waits (the Confirm button says what to do). */
+export const WAITING_TEXT = "Waiting for review";
+
 /** The amount with its direction sign: "−₹250.00" spent (U+2212), "+₹250.00" received, a transfer unsigned. */
 export function signedFigure(t: Pick<Transaction, "type" | "amount">): string {
   const sign = t.type === "expense" ? "−" : t.type === "income" ? "+" : "";
@@ -54,6 +65,21 @@ export function sourceText(source: string, bank?: string | null): string {
   const from = source === "sms" ? "SMS" : source === "notification" ? "a bank notification" : null;
   if (!from) return "Added by you";
   return bank ? `Captured from ${from} · ${bank}` : `Captured from ${from}`;
+}
+
+/**
+ * The source row: the label and value in the grouped list. "Captured · SMS · HDFC" is split as label "Captured" and
+ * value "SMS · HDFC"; a manual entry reads "Added" and "Added by you".
+ */
+export function sourceRow(source: string, bank?: string | null): { label: string; value: string } {
+  const from = source === "sms" ? "SMS" : source === "notification" ? "Notification" : null;
+  if (!from) return { label: "Added", value: "Added by you" };
+  return { label: "Captured", value: bank ? `${from} · ${bank}` : from };
+}
+
+/** An account in one short line: "HDFC •• 2499" (bank and last digits), else its name with the digits when it has them. */
+export function accountLine(account: { name: string }, bank?: string | null, digits?: string | null): string {
+  return [bank ?? account.name, digits ? `•• ${digits}` : null].filter(Boolean).join(" ");
 }
 
 /**

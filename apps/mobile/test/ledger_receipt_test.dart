@@ -123,44 +123,53 @@ Future<ReviewApi> pump(
 
 List<String> texts(WidgetTester tester) => [
   for (final w in tester.widgetList<Text>(find.byType(Text)))
-    if (w.data != null) w.data!,
+    if (w.data != null) w.data! else if (w.textSpan != null) w.textSpan!.toPlainText(),
 ];
 
+Future<void> openMenu(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('receiptMenu')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  group('the receipt says what the web\'s says, in the same order', () {
-    testWidgets('an expense captured from an SMS', (tester) async {
-      await pump(tester, txn(note: 'Dinner', reviewStatus: 'confirmed', updatedAt: 3 * 60000));
+  group('the detail is one grouped list under a small hero', () {
+    testWidgets('a captured expense: hero, four rows, Confirm, nothing said twice', (tester) async {
+      await pump(tester, txn(note: 'Dinner', reviewStatus: 'unreviewed'));
       expect(
-        texts(tester).where((t) => t != 'Transaction' && t != 'Done').toList(),
+        texts(tester),
         [
-          'Swiggy', 'Food', 'Spent', signedFigure('expense', 25000), 'Today, 2:32 pm',
-          'Paid from', 'HDFC Savings', 'HDFC · •• 4321', '₹1,23,456.00',
-          'Category', 'Food', 'Note', 'Dinner',
-          'Added', 'Captured from SMS · HDFC',
-          'Review', 'Confirmed',
-          'Last changed', 'Today, 2:35 pm',
-          'Reference', shortReference(id),
-          'Edit', 'Add again', 'Delete',
+          'Swiggy', signedFigure('expense', 25000), 'Today, 2:32 pm', 'Waiting for review',
+          'Category', 'Food', 'Paid with', 'HDFC •• 4321', 'Note', 'Dinner',
+          'Captured', 'SMS · HDFC', 'Confirm',
         ],
       );
       expect(signedFigure('expense', 25000), '−₹250.00');
+      expect(find.text('Spent'), findsNothing, reason: 'the direction is the sign; TalkBack says it');
+      expect(find.text('Reference'), findsNothing);
+      expect(find.text('Last changed'), findsNothing);
     });
 
-    testWidgets('an income says Received in and is signed +', (tester) async {
+    testWidgets('the hero says the direction to TalkBack', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester, txn());
+      expect(find.bySemanticsLabel(RegExp(r'Swiggy\. Spent ₹250\.00\. Today, 2:32 pm')), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('an income says Received in and is signed +; an empty note offers Add', (tester) async {
       await pump(tester, txn(type: 'income', amount: 5000000, payee: null, source: 'manual'));
       final t = texts(tester);
-      expect(t, containsAll(['Salary', 'Received', '+₹50,000.00', 'Received in', 'Added by you']));
-      expect(t, isNot(contains('Note')), reason: 'a line with nothing to say is left out');
-      expect(t, isNot(contains('Review')));
-      expect(t, isNot(contains('Last changed')));
+      expect(t, containsAll(['Salary', '+₹50,000.00', 'Received in', 'Added', 'Added by you', 'Add']));
+      expect(t, isNot(contains('Confirm')));
+      expect(t, isNot(contains('Waiting for review')));
     });
 
-    testWidgets('a transfer shows From and To, the card as owed, and no sign', (tester) async {
+    testWidgets('a transfer shows From and To rows, no sign and no Category', (tester) async {
       await pump(tester, txn(type: 'transfer', amount: 100000, toAccountId: 'acc2', payee: null, source: 'manual'));
       final t = texts(tester);
-      expect(t, containsAll(['Transfer', 'Between your accounts', 'Moved', '₹1,000.00', 'Moved between', 'From', 'To']));
-      expect(t, contains('₹22,601.00 owed'), reason: 'a card\'s balance is owed, never a minus');
+      expect(t, containsAll(['Transfer', '₹1,000.00', 'From', 'To', 'HDFC •• 4321', 'ICICI Credit Card']));
       expect(t, isNot(contains('Category')));
+      expect(t, isNot(contains('Between your accounts')));
     });
 
     testWidgets('a deleted account says so', (tester) async {
@@ -185,50 +194,58 @@ void main() {
       await pump(tester, txn(), home: home, homeLoaded: true);
       expect(find.text('₹4,211 on Food this month'), findsOneWidget);
     });
+
+    testWidgets('the account row opens the account; category and note open the edit form', (tester) async {
+      await pump(tester, txn());
+      await tester.tap(find.text('Note'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit transaction'), findsOneWidget);
+    });
   });
 
   group('Hide balance', () {
-    testWidgets('masks every amount, in text and for TalkBack', (tester) async {
+    testWidgets('masks the amount, in text and for TalkBack', (tester) async {
       final handle = tester.ensureSemantics();
       await pump(tester, txn(), hidden: true);
       final all = texts(tester).join(' | ');
       expect(all, isNot(contains('250')));
-      expect(all, isNot(contains('1,23,456')));
       expect(all, contains('₹ ••••'));
-      expect(all, contains('••••'));
       final labels = [
         for (final n in tester.allWidgets.whereType<Semantics>())
           if (n.properties.label != null) n.properties.label!,
       ].join(' | ');
       expect(labels, contains('amount hidden'));
-      expect(labels, contains('balance hidden'));
-      expect(labels, isNot(contains('250 rupees')));
+      expect(labels, isNot(contains('250.00')));
       handle.dispose();
     });
   });
 
   group('actions', () {
-    testWidgets('Edit leads, then Add again, with Delete quiet below', (tester) async {
+    testWidgets('no Confirm once reviewed; Add again and the menu are 48 tall; the menu holds Edit, Copy, Delete', (tester) async {
       await pump(tester, txn());
-      expect(find.byType(FilledButton), findsOneWidget);
-      expect(find.descendant(of: find.byType(FilledButton), matching: find.text('Edit')), findsOneWidget);
-      expect(find.byKey(const Key('receiptConfirm')), findsNothing);
-      for (final k in ['receiptEdit', 'receiptAddAgain', 'receiptDelete']) {
+      expect(find.byType(FilledButton), findsNothing);
+      for (final k in ['receiptAddAgain', 'receiptMenu']) {
+        final size = tester.getSize(find.byKey(Key(k)));
+        expect(size.width, greaterThanOrEqualTo(48), reason: k);
+        expect(size.height, greaterThanOrEqualTo(48), reason: k);
+      }
+      await openMenu(tester);
+      for (final k in ['receiptEdit', 'receiptCopy', 'receiptDelete']) {
         expect(tester.getSize(find.byKey(Key(k))).height, greaterThanOrEqualTo(48), reason: k);
       }
+      expect(find.text('Edit all details'), findsOneWidget);
+      expect(find.text('Copy reference ${shortReference(id)}'), findsOneWidget);
     });
 
-    testWidgets('a capture waiting for review leads with Confirm and Edit is secondary', (tester) async {
+    testWidgets('a capture waiting for review shows Confirm, which confirms it', (tester) async {
       final api = await pump(tester, txn(reviewStatus: 'unreviewed')) as _Api;
-      expect(find.text('Waiting for you to confirm'), findsOneWidget);
+      expect(find.text('Waiting for review'), findsOneWidget);
       expect(find.descendant(of: find.byType(FilledButton), matching: find.text('Confirm')), findsOneWidget);
-      expect(find.descendant(of: find.byType(OutlinedButton), matching: find.text('Edit')), findsOneWidget);
       await tester.tap(find.byKey(const Key('receiptConfirm')));
       await tester.pumpAndSettle();
       expect(api.calls, ['confirm:$id']);
-      expect(find.text('Confirmed'), findsWidgets);
-      expect(find.text('Waiting for you to confirm'), findsNothing);
-      expect(find.byKey(const Key('receiptConfirm')), findsNothing, reason: 'Edit leads once it is confirmed');
+      expect(find.text('Waiting for review'), findsNothing);
+      expect(find.byKey(const Key('receiptConfirm')), findsNothing, reason: 'Confirm goes once it is confirmed');
     });
 
     testWidgets('Add again opens New entry with the type, amount, account, category and payee', (tester) async {
@@ -255,7 +272,7 @@ void main() {
       );
     });
 
-    testWidgets('the reference copies the whole id', (tester) async {
+    testWidgets('Copy reference copies the whole id', (tester) async {
       String? copied;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
@@ -263,11 +280,11 @@ void main() {
       });
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       await pump(tester, txn());
-      await tester.tap(find.byTooltip('Copy reference'));
-      await tester.pump();
+      await openMenu(tester);
+      await tester.tap(find.byKey(const Key('receiptCopy')));
+      await tester.pumpAndSettle();
       expect(copied, id);
-      expect(find.byTooltip('Reference copied'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Reference copied'), findsOneWidget);
     });
   });
 

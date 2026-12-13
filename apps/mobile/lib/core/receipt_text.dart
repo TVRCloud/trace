@@ -13,15 +13,12 @@ String directionWord(String type) => switch (type) {
   _ => 'Spent',
 };
 
-/// The caption over the account rows ("Paid from", "Received in", "Moved between").
-String accountsCaption(String type) => switch (type) {
+/// The account row's label: "Paid with" an expense, "Received in" an income; a transfer's two rows read "From" and "To".
+String accountLabel(String type) => switch (type) {
   'income' => 'Received in',
-  'transfer' => 'Moved between',
-  _ => 'Paid from',
+  'transfer' => 'From',
+  _ => 'Paid with',
 };
-
-/// The line under a transfer's title.
-const transferSubtitle = 'Between your accounts';
 
 /// The account row of an account that no longer exists.
 const deletedAccountText = 'An account that was deleted';
@@ -32,8 +29,8 @@ String signedFigure(String type, int amount) {
   return '$sign${formatPaise(amount)}';
 }
 
-/// [signedFigure] for TalkBack: "Spent 250 rupees".
-String spokenFigure(String type, int amount) => '${directionWord(type)} ${spokenPaise(amount)}';
+/// What a screen reader hears for the amount, direction first: "Spent ₹250.00" (the web's `spokenFigure`).
+String spokenFigure(String type, int amount) => '${directionWord(type)} ${formatPaise(amount)}';
 
 /// "28 November", "28 November 2025" (the year when it is not this one), "Today", "Yesterday": the shared `dayLabel`.
 String receiptDayLabel(String date, String today) {
@@ -65,6 +62,18 @@ String sourceText(String source, {String? bank}) {
   return bank == null || bank.isEmpty ? 'Captured from $from' : 'Captured from $from · $bank';
 }
 
+/// The source row of the grouped list (label, value): ("Captured", "SMS · HDFC"), ("Captured", "Notification · HDFC"),
+/// ("Added", "Added by you").
+({String label, String value}) sourceRow(String source, {String? bank}) {
+  final from = source == 'sms' ? 'SMS' : (source == 'notification' ? 'Notification' : null);
+  if (from == null) return (label: 'Added', value: 'Added by you');
+  return (label: 'Captured', value: bank != null && bank.isNotEmpty ? '$from · $bank' : from);
+}
+
+/// An account in one short line: "HDFC •• 2499" (bank and last digits), else its name with the digits when it has them.
+String accountLine(String name, {String? bank, String? digits}) =>
+    [if (bank != null && bank.isNotEmpty) bank else name, if (digits != null && digits.isNotEmpty) '•• $digits'].join(' ');
+
 /// "₹4,211 on Food this month", from the Overview already in memory (no request of its own). Only for spending in the
 /// Overview's month; null when there is nothing to say. [hidden] gives the masked figure (Hide balance).
 String? categoryMonthText(
@@ -92,8 +101,8 @@ String shortReference(String id) {
 /// Whether the row was changed after it was added (a minute's grace, so the first save's own write does not count).
 bool wasEdited(LedgerTransaction t) => t.updatedAt - t.createdAt > 60000;
 
-const reviewWaitingText = 'Waiting for you to confirm';
-const reviewConfirmedText = 'Confirmed';
+/// The review state beside the time while a captured payment waits (the Confirm button says what to do).
+const waitingText = 'Waiting for review';
 
 /// What "Add again" fills in the New entry sheet.
 class EntryPreset {
