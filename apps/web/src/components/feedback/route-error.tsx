@@ -6,22 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ApiError, isUnexpected } from "@/lib/api-error";
 import { reporter } from "@/lib/telemetry/reporter";
 import { isChunkLoadError } from "@/utils/chunk-error";
+import { reloadOnce } from "@/utils/chunk-reload";
 import { ErrorReference } from "./error-reference";
-
-const RELOADED_KEY = "trace.chunk-reload";
-
-/** A new deploy removed the old code files: reload once to get the new ones. False when it already did (no loop). */
-function reloadOnce(): boolean {
-  try {
-    if (sessionStorage.getItem(RELOADED_KEY)) return false;
-    sessionStorage.setItem(RELOADED_KEY, "1");
-  } catch {
-    // Without storage there is no loop guard, so don't reload automatically.
-    return false;
-  }
-  window.location.reload();
-  return true;
-}
 
 /**
  * Shown when a page crashes or its data fails to load (router-level error
