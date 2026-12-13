@@ -9,7 +9,8 @@ import '../theme/tokens.dart';
 import 'haptics.dart';
 import 'large_title_scaffold.dart';
 import 'motion.dart';
-import 'widgets.dart';
+import 'widgets/pills.dart';
+import 'widgets/rows.dart';
 
 /// The raised surface of the money screens. A card with a lit top edge (a
 /// one-pixel rim that catches light at the top-left), an optional soft glow

@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/institutions.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
 
 /// What the bank picker answered: [id] null is "Not listed".

@@ -6,7 +6,7 @@ import '../../core/money.dart';
 import '../../core/offline/save_runner.dart';
 import '../../core/recurring.dart';
 import '../../shared/haptics.dart';
-import '../activity/add_transaction_sheet.dart' show refreshLedger;
+import '../activity/add_transaction_flow.dart';
 
 /// Adds the next occurrence of [s] now (`POST /api/recurring/{id}/post`), refreshes what a new transaction changes
 /// (accounts, Home, Activity) and the series list, and says what happened in a snackbar. Safe to call with a

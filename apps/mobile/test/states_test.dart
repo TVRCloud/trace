@@ -22,7 +22,7 @@ import 'package:trace_money/shared/async_view.dart';
 import 'package:trace_money/shared/error_text.dart';
 import 'package:trace_money/shared/screen_error.dart';
 import 'package:trace_money/shared/skeleton.dart';
-import 'package:trace_money/shared/widgets.dart';
+import 'package:trace_money/shared/widgets/states.dart';
 import 'package:trace_money/theme/app_theme.dart';
 
 import 'helpers/fake_native.dart';

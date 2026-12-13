@@ -11,7 +11,7 @@ import '../../core/auth/session.dart';
 import '../../core/offline/connectivity.dart';
 import '../../core/prefs.dart';
 import '../../shared/haptics.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
 
 enum _Resend { idle, sending, sent, rateLimited, failed }

@@ -5,7 +5,8 @@ import '../../core/category_style.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
 import '../../theme/app_theme.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart';
 import '../../theme/tokens.dart';
 
 /// The row's name: the payee, else the note, else the category's name ("Transfer" for a move).

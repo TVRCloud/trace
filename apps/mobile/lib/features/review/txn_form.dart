@@ -9,7 +9,9 @@ import '../../shared/account_picker.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/sheets.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/keypad.dart';
+import '../../shared/widgets/pills.dart';
+import '../../shared/widgets/rows.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 

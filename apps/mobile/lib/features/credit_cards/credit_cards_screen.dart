@@ -12,7 +12,7 @@ import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/pills.dart';
 import '../../theme/tokens.dart';
 import '../accounts/account_sheet.dart';
 import 'due_labels.dart';

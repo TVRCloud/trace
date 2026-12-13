@@ -1,6 +1,7 @@
 import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/providers.dart';
-import 'package:trace_money/shared/widgets.dart';
+import 'package:trace_money/shared/widgets/keypad.dart';
+import 'package:trace_money/shared/widgets/time_labels.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../shared/sheets.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
 
 /// OEM-specific steps. Android's own exemption is not enough on MIUI/HyperOS

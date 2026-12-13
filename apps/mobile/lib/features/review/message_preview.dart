@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/kept_messages.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
 
 /// The bank message behind a Review item, so the person can see what it said before filing it. It is read from this

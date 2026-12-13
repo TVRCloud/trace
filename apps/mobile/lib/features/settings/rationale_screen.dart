@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/native/capture_native.dart';
 import '../../core/providers.dart';
 import '../../shared/sheets.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
 
 enum RationaleChannel { sms, notification }

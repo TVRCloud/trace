@@ -1,0 +1,386 @@
+import 'package:flutter/material.dart';
+import '../../theme/tokens.dart';
+import '../liquid_glass.dart';
+import '../motion.dart';
+import 'time_labels.dart';
+
+/// Circular icon button on a card-coloured disc (nav bar actions).
+class RoundIconButton extends StatelessWidget {
+  const RoundIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.badge = false,
+  });
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  /// Small dot, e.g. "items to review".
+  final bool badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Badge(
+      isLabelVisible: badge,
+      smallSize: 9,
+      backgroundColor: c.expense,
+      offset: const Offset(-6, 6),
+      child: Pressable(
+        scale: 0.9,
+        child: DecoratedBox(
+          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: AppShadows.sm(context.brightness)),
+          child: LiquidGlass(
+            shape: const CircleBorder(),
+            child: IconButton(
+              tooltip: tooltip,
+              onPressed: onPressed,
+              style: IconButton.styleFrom(foregroundColor: c.ink, fixedSize: const Size(44, 44)),
+              icon: Icon(icon, size: 20),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A standalone rounded row tile (the reference lists: one card per row).
+class AppTile extends StatelessWidget {
+  const AppTile({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.onLongPress,
+    this.padding = const EdgeInsets.all(14),
+    this.color,
+  });
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final EdgeInsetsGeometry padding;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final radius = BorderRadius.circular(AppRadii.row);
+    return Pressable(
+      enabled: onTap != null || onLongPress != null,
+      scale: 0.975,
+      child: DecoratedBox(
+        decoration: BoxDecoration(borderRadius: radius, boxShadow: AppShadows.sm(context.brightness)),
+        child: Material(
+          color: color ?? c.card,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: Padding(padding: padding, child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Row content: leading avatar/icon, bold title, grey status line, amount on
+/// the right. The amount drops under the title at large text sizes.
+class TxnRow extends StatelessWidget {
+  const TxnRow({
+    super.key,
+    required this.leading,
+    required this.title,
+    this.subtitle,
+    this.subtitleIcon,
+    this.subtitleIconLabel,
+    this.trailing,
+    this.extra = const [],
+    this.highlight,
+  });
+  final Widget leading;
+  final String title;
+
+  /// Search text to set bold inside the title.
+  final String? highlight;
+  final String? subtitle;
+  final IconData? subtitleIcon;
+
+  /// Spoken for the icon (e.g. "SMS"), since it carries meaning.
+  final String? subtitleIconLabel;
+  final Widget? trailing;
+
+  /// Extra lines under the subtitle (chips, reasons).
+  final List<Widget> extra;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    return Row(
+      crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        leading,
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                highlightMatches(title, highlight ?? '', style: t.titleSmall),
+                maxLines: stacked ? null : 1,
+                overflow: stacked ? null : TextOverflow.ellipsis,
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text.rich(
+                  TextSpan(
+                    text: subtitle,
+                    children: [
+                      if (subtitleIcon != null) ...[
+                        const TextSpan(text: ' '),
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Icon(subtitleIcon, size: 13, color: c.ink3, semanticLabel: subtitleIconLabel),
+                        ),
+                      ],
+                    ],
+                  ),
+                  style: t.bodySmall,
+                  maxLines: stacked ? null : 1,
+                  overflow: stacked ? null : TextOverflow.ellipsis,
+                ),
+              ],
+              if (stacked && trailing != null) ...[const SizedBox(height: 4), trailing!],
+              ...extra,
+            ],
+          ),
+        ),
+        if (!stacked && trailing != null) ...[const SizedBox(width: 10), trailing!],
+      ],
+    );
+  }
+}
+
+/// iOS inset grouped list: small header, one rounded card, hairline
+/// separators inset to where row text starts ([ListRow.textInset] by
+/// default; pass [dividerIndent] for rows with a different leading width).
+class GroupedSection extends StatelessWidget {
+  const GroupedSection({
+    super.key,
+    this.header,
+    required this.children,
+    this.footer,
+    this.dividerIndent = ListRow.textInset,
+  });
+  final String? header;
+  final List<Widget> children;
+  final String? footer;
+  final double dividerIndent;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (header != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.l, AppSpace.gutter, AppSpace.s),
+            child: Semantics(
+              header: true,
+              child: Text(header!, style: t.titleSmall?.copyWith(color: c.ink2)),
+            ),
+          ),
+        Card(
+          child: Column(
+            children: [
+              for (final (i, w) in children.indexed) ...[if (i > 0) Divider(indent: dividerIndent), w],
+            ],
+          ),
+        ),
+        if (footer != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, 0),
+            child: Text(footer!, style: t.bodySmall?.copyWith(color: c.ink3)),
+          ),
+      ],
+    );
+  }
+}
+
+/// A round token tinted with the row's colour and its glyph in that colour (deepened a touch in light so it reads on
+/// white): the leading icon of a [ListRow]. One colour per row, from [RowColors].
+class RowIcon extends StatelessWidget {
+  const RowIcon(this.icon, {super.key, this.color = RowColors.graphite, this.letter});
+  final IconData? icon;
+  final Color color;
+
+  /// Shown instead of [icon] (e.g. an app's initial).
+  final String? letter;
+
+  static const size = 32.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final light = context.brightness == Brightness.light;
+    final glyph = light ? Color.lerp(color, context.colors.ink, 0.28)! : color;
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: color.withValues(alpha: light ? 0.16 : 0.2), shape: BoxShape.circle),
+        child: letter != null
+            ? Text(letter!, style: TextStyle(color: glyph, fontWeight: FontWeight.w700, fontSize: 15, height: 1))
+            : Icon(icon, size: 17, color: glyph),
+      ),
+    );
+  }
+}
+
+/// One row primitive for settings, pickers, forms and facts: optional
+/// leading [RowIcon], a one-line title, and on the right a value, a
+/// control or a chevron. Every row is the same height; at large text
+/// sizes the value drops under the title instead of truncating.
+///
+/// [warn] draws an amber alert glyph before the value (or before the
+/// subtitle when there is no value): status that needs action is never
+/// shown as plain "On". [destructive] is red text; it is centred only on a row
+/// with no icon, chevron or trailing widget (a lone button row in its own group,
+/// like Disconnect). With an icon or chevron it starts where the other rows do.
+class ListRow extends StatelessWidget {
+  const ListRow({
+    super.key,
+    required this.title,
+    this.leading,
+    this.subtitle,
+    this.value,
+    this.trailing,
+    this.chevron = false,
+    this.warn = false,
+    this.destructive = false,
+    this.onTap,
+    this.semanticsLabel,
+    this.tabularValue = false,
+  });
+
+  final String title;
+  final Widget? leading;
+  final String? subtitle;
+  final String? value;
+
+  /// Draw [value] with tabular figures (money in a list, so the digits line up row to row).
+  final bool tabularValue;
+  final Widget? trailing;
+  final bool chevron;
+  final bool warn;
+  final bool destructive;
+  final VoidCallback? onTap;
+  final String? semanticsLabel;
+
+  /// Where title text starts when [leading] is a [RowIcon]: 16 + 30 + 14.
+  static const textInset = AppSpace.gutter + RowIcon.size + 14;
+  static const minHeight = 52.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final titleStyle = t.bodyLarge?.copyWith(fontWeight: FontWeight.w500, color: destructive ? c.expense : c.ink);
+    final centred = destructive && leading == null && !chevron && trailing == null && value == null;
+
+    final valueWidget = value == null
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (warn) ...[
+                Icon(Icons.error_rounded, size: 17, color: RowColors.amber),
+                const SizedBox(width: AppSpace.xs),
+              ],
+              Flexible(
+                child: Text(
+                  value!,
+                  maxLines: large ? null : 1,
+                  overflow: large ? null : TextOverflow.ellipsis,
+                  style: t.bodyLarge?.copyWith(
+                    color: warn ? c.onWarningSurface : c.ink3,
+                    fontFeatures: tabularValue ? const [FontFeature.tabularFigures()] : null,
+                  ),
+                ),
+              ),
+            ],
+          );
+
+    Widget titleBlock = Column(
+      crossAxisAlignment: centred ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: titleStyle,
+          textAlign: centred ? TextAlign.center : null,
+          maxLines: large ? null : 1,
+          overflow: large ? null : TextOverflow.ellipsis,
+        ),
+        if (subtitle != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Row(
+              children: [
+                // With no value, the alert glyph marks the subtitle instead.
+                if (warn && value == null) ...[
+                  Icon(Icons.error_rounded, size: 14, color: RowColors.amber),
+                  const SizedBox(width: AppSpace.xs),
+                ],
+                Flexible(
+                  child: Text(
+                    subtitle!,
+                    style: warn && value == null ? t.bodySmall?.copyWith(color: c.onWarningSurface) : t.bodySmall,
+                    maxLines: large ? null : 1,
+                    overflow: large ? null : TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (large && valueWidget != null) Padding(padding: const EdgeInsets.only(top: 2), child: valueWidget),
+      ],
+    );
+
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: minHeight),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s),
+        child: Row(
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 14)],
+            Expanded(child: titleBlock),
+            if (!large && valueWidget != null) ...[
+              const SizedBox(width: AppSpace.m),
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 180), child: valueWidget),
+            ],
+            if (trailing != null) ...[const SizedBox(width: AppSpace.s), trailing!],
+            if (chevron) ...[
+              const SizedBox(width: AppSpace.xs),
+              Icon(Icons.chevron_right_rounded, color: c.ink3, size: 22),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    return Semantics(
+      button: onTap != null,
+      label: semanticsLabel,
+      child: onTap == null ? row : InkWell(onTap: onTap, child: row),
+    );
+  }
+}

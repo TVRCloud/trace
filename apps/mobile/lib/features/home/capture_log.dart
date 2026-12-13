@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
 import '../../core/native/capture_native.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/pills.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/states.dart';
+import '../../shared/widgets/tiles.dart';
+import '../../shared/widgets/time_labels.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 

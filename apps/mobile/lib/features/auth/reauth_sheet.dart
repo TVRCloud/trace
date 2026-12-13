@@ -7,7 +7,7 @@ import '../../core/auth/session.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheet_kit.dart';
 import '../../shared/sheets.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/messages.dart';
 import '../../theme/tokens.dart';
 import 'auth_errors.dart';
 

@@ -1,4 +1,4 @@
-import 'package:trace_money/shared/widgets.dart' show ListRow;
+import 'package:trace_money/shared/widgets/rows.dart';
 import 'package:trace_money/app.dart';
 import 'package:trace_money/core/app_lock.dart';
 import 'package:trace_money/core/prefs.dart';

@@ -17,7 +17,9 @@ import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/sheet_kit.dart';
 import '../../shared/sheets.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/tiles.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 

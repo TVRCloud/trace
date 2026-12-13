@@ -1,0 +1,97 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
+
+String relativeTime(DateTime t, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final d = n.difference(t);
+  if (d.inSeconds < 45) return 'just now';
+  if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+  if (d.inHours < 24) return '${d.inHours} h ago';
+  if (d.inDays < 7) return '${d.inDays} d ago';
+  return '${t.day}/${t.month}/${t.year}';
+}
+
+/// "Today" / "Yesterday" / "19 November" (year added when not this year).
+String dayLabel(DateTime t, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final local = t.toLocal();
+  final day = DateTime(local.year, local.month, local.day);
+  final today = DateTime(n.year, n.month, n.day);
+  final diff = today.difference(day).inDays;
+  if (diff == 0) return 'Today';
+  if (diff == 1) return 'Yesterday';
+  return DateFormat(local.year == n.year ? 'd MMMM' : 'd MMMM y').format(local);
+}
+
+/// Groups [items] (already newest first) into consecutive day buckets.
+List<({String label, List<T> items})> groupByDay<T>(Iterable<T> items, DateTime Function(T) dateOf, {DateTime? now}) {
+  final out = <({String label, List<T> items})>[];
+  for (final it in items) {
+    final label = dayLabel(dateOf(it), now: now);
+    if (out.isNotEmpty && out.last.label == label) {
+      out.last.items.add(it);
+    } else {
+      out.add((label: label, items: [it]));
+    }
+  }
+  return out;
+}
+
+/// Day header above a group of rows, aligned with the group's text inset.
+class DayHeader extends StatelessWidget {
+  const DayHeader(this.label, {super.key, this.trailing, this.action});
+  final String label;
+
+  /// A text action on the right (e.g. "Confirm all" on the first day).
+  final Widget? action;
+
+  /// Right-aligned note, e.g. the day's net amount.
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final style = t.labelLarge?.copyWith(color: context.colors.ink2, fontWeight: FontWeight.w600);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.l, AppSpace.gutter, AppSpace.s),
+      child: Row(
+        // Both ends may wrap at large text instead of overflowing the row.
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+            child: Semantics(header: true, child: Text(label, style: style)),
+          ),
+          if (trailing != null)
+            Text(
+              trailing!,
+              style: moneyStyle(context, size: 13, weight: FontWeight.w500, color: context.colors.ink3),
+            ),
+          if (action != null) Flexible(child: action!),
+        ],
+      ),
+    );
+  }
+}
+
+/// [text] with every case-insensitive match of [query] set bold.
+TextSpan highlightMatches(String text, String query, {TextStyle? style}) {
+  final q = query.trim();
+  if (q.isEmpty) return TextSpan(text: text, style: style);
+  final lower = text.toLowerCase();
+  final needle = q.toLowerCase();
+  final spans = <TextSpan>[];
+  var i = 0;
+  while (true) {
+    final at = lower.indexOf(needle, i);
+    if (at < 0) {
+      spans.add(TextSpan(text: text.substring(i)));
+      break;
+    }
+    if (at > i) spans.add(TextSpan(text: text.substring(i, at)));
+    spans.add(TextSpan(text: text.substring(at, at + needle.length), style: const TextStyle(fontWeight: FontWeight.w800)));
+    i = at + needle.length;
+  }
+  return TextSpan(style: style, children: spans);
+}

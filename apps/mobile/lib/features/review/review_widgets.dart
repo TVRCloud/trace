@@ -3,7 +3,10 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/review_models.dart';
 import '../../core/labels.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/pills.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart';
+import '../../shared/widgets/tiles.dart';
 import '../../theme/tokens.dart';
 
 /// Where a captured payment was read from: a bank SMS, or a bank-app notification (read less reliably, so asks for a

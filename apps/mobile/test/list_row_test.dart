@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:trace_money/shared/widgets.dart';
+import 'package:trace_money/shared/widgets/rows.dart';
 import 'package:trace_money/theme/app_theme.dart';
 
 Future<void> _pump(WidgetTester tester, Widget row) => tester.pumpWidget(

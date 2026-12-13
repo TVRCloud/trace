@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/offline/connectivity.dart';
 import '../core/offline/pending_writes.dart';
-import '../features/activity/add_transaction_sheet.dart';
+import '../features/activity/add_transaction_flow.dart';
 import '../theme/tokens.dart';
 import 'motion.dart';
 

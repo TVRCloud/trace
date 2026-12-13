@@ -6,7 +6,7 @@ import '../../core/plan_text.dart';
 import '../../core/providers.dart';
 import '../../shared/premium.dart';
 import '../../theme/tokens.dart';
-import '../activity/add_transaction_sheet.dart';
+import '../activity/add_transaction_flow.dart';
 import '../../core/dates.dart';
 
 /// Early in a new month (the first [monthEndDays] days), when last month ended with money left: "November ended

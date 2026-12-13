@@ -12,7 +12,9 @@ import '../../core/share_origin.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
 import '../../shared/premium.dart';
-import '../../shared/widgets.dart';
+import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/states.dart';
 import '../../theme/tokens.dart';
 
 /// Settings > Unmatched messages: bank messages no parser format matched, kept on this phone only (90 days, 200

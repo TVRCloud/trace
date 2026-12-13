@@ -13,7 +13,7 @@ import 'core/currencies.dart';
 import 'core/prefs.dart';
 import 'core/update.dart';
 import 'core/widget_sync.dart';
-import 'features/activity/add_transaction_sheet.dart';
+import 'features/activity/add_transaction_flow.dart';
 import 'features/auth/reauth_sheet.dart';
 import 'core/providers.dart';
 import 'core/screen_events.dart';
