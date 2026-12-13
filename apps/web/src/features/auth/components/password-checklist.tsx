@@ -1,4 +1,4 @@
-import { passwordChecks } from "@trace/shared";
+import { passwordChecks } from "@trace/shared/schemas/auth";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 

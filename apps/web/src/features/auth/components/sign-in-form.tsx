@@ -1,7 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
-import { type SignInInput, authFormErrors, signInSchema } from "@trace/shared";
+import { authFormErrors } from "@trace/shared/auth-errors";
+import { type SignInInput, signInSchema } from "@trace/shared/schemas/auth";
 import { Lock, Mail } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";

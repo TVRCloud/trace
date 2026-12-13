@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { localDate } from "@trace/shared/accounts";
 import type { ReviewItem } from "@trace/shared/captures";
 import { type Category, pickable } from "@trace/shared/categories";
 import { formatMoney } from "@trace/shared/money";
@@ -10,6 +9,7 @@ import { toast } from "sonner";
 import { CategoryToken } from "@/components/brand/category-token";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
+import { useToday } from "@/hooks/use-today";
 import { useTransactionActions } from "@/hooks/use-transaction-actions";
 import { accountsQuery } from "@/lib/accounts";
 import { describeError } from "@/lib/api-error";
@@ -18,6 +18,7 @@ import { useReviewActions } from "../hooks/use-review-actions";
 import { SourceLine } from "./source-line";
 
 export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; categories: Category[] }) {
+  const today = useToday();
   const accounts = new Map((useQuery(accountsQuery).data ?? []).map((a) => [a.id, a]));
   const [categoryId, setCategoryId] = useState(t.categoryId ?? "");
   const [remember, setRemember] = useState(false);
@@ -52,7 +53,7 @@ export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; cate
         <div className="min-w-0 flex-1">
           <p className="truncate text-headline">{t.payee || category?.name || "Payment"}</p>
           <p className="truncate text-footnote text-ink2">
-            {t.type === "income" ? "Received" : "Paid"} · {accounts.get(t.accountId)?.name ?? "Account"} · {dayLabel(t.localDate, localDate())}
+            {t.type === "income" ? "Received" : "Paid"} · {accounts.get(t.accountId)?.name ?? "Account"} · {dayLabel(t.localDate, today)}
           </p>
           <SourceLine capture={t.capture} />
         </div>

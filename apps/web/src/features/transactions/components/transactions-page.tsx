@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { addDays, localDate } from "@trace/shared/accounts";
+import { addDays } from "@trace/shared/accounts";
 import { startOfMonth, startOfWeek } from "@trace/shared/dates";
 import type { TransactionType } from "@trace/shared/transactions";
 import { ReceiptText, Search, X } from "lucide-react";
@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { AccountPicker } from "@/components/pickers/account-picker";
 import { NativeSelect } from "@/components/ui/native-select";
 import { usePendingWrites } from "@/hooks/use-pending-writes";
+import { useToday } from "@/hooks/use-today";
 import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
@@ -56,7 +57,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
   const [categoryId, setCategoryId] = useState("");
   const [range, setRange] = useState<Range>("any");
   const q = useDebounced(search.trim());
-  const today = localDate();
+  const today = useToday();
   const from = range === "week" ? startOfWeek(today, settings.weekStartsOn) : range === "month" ? startOfMonth(today) : range === "30d" ? addDays(today, -29) : undefined;
   // A new search or filter keeps the current rows on screen (dimmed) until the new ones arrive: no flash to a skeleton.
   const list = useInfiniteQuery({

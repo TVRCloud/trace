@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { localDate } from "@trace/shared/accounts";
 import { CardError } from "@/components/feedback/card-error";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
+import { useToday } from "@/hooks/use-today";
 import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
@@ -26,10 +26,11 @@ export function PlanSetupDialog({ open, onClose }: { open: boolean; onClose: () 
 }
 
 function SetupBody({ onClose, onDirtyChange }: { onClose: () => void; onDirtyChange: (dirty: boolean) => void }) {
+  const today = useToday();
   const settings = useQuery(settingsQuery);
   const categories = useQuery(categoriesQuery);
   const accounts = useQuery(accountsQuery);
-  const plan = useQuery({ ...planQuery(localDate().slice(0, 7)), retry: false });
+  const plan = useQuery({ ...planQuery(today.slice(0, 7)), retry: false });
   const pending = settings.isPending || categories.isPending || accounts.isPending;
   const loading = useDelayedLoading(pending);
   const failed = [settings, categories, accounts].find((q) => q.isError && !q.data);

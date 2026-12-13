@@ -34,6 +34,7 @@ import { Route as AppAccountsAccountIdRouteImport } from './routes/_app/accounts
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminActivityRouteImport } from './routes/_app/admin/activity'
 import { Route as AppAdminControlsRouteImport } from './routes/_app/admin/controls'
+import { Route as AppAdminUnmatchedRouteImport } from './routes/_app/admin/unmatched'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
 
 const IndexRoute = IndexRouteImport.update({
@@ -159,6 +160,11 @@ const AppAdminControlsRoute = AppAdminControlsRouteImport.update({
   path: '/controls',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminUnmatchedRoute = AppAdminUnmatchedRouteImport.update({
+  id: '/unmatched',
+  path: '/unmatched',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/admin/activity': typeof AppAdminActivityRoute
   '/admin/controls': typeof AppAdminControlsRoute
+  '/admin/unmatched': typeof AppAdminUnmatchedRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/accounts/': typeof AppAccountsIndexRoute
   '/admin/': typeof AppAdminIndexRoute
@@ -212,6 +219,7 @@ export interface FileRoutesByTo {
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/admin/activity': typeof AppAdminActivityRoute
   '/admin/controls': typeof AppAdminControlsRoute
+  '/admin/unmatched': typeof AppAdminUnmatchedRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/accounts': typeof AppAccountsIndexRoute
   '/admin': typeof AppAdminIndexRoute
@@ -241,6 +249,7 @@ export interface FileRoutesById {
   '/_app/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/_app/admin/activity': typeof AppAdminActivityRoute
   '/_app/admin/controls': typeof AppAdminControlsRoute
+  '/_app/admin/unmatched': typeof AppAdminUnmatchedRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/accounts/': typeof AppAccountsIndexRoute
   '/_app/admin/': typeof AppAdminIndexRoute
@@ -269,6 +278,7 @@ export interface FileRouteTypes {
     | '/accounts/$accountId'
     | '/admin/activity'
     | '/admin/controls'
+    | '/admin/unmatched'
     | '/admin/users'
     | '/accounts/'
     | '/admin/'
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/accounts/$accountId'
     | '/admin/activity'
     | '/admin/controls'
+    | '/admin/unmatched'
     | '/admin/users'
     | '/accounts'
     | '/admin'
@@ -322,6 +333,7 @@ export interface FileRouteTypes {
     | '/_app/accounts/$accountId'
     | '/_app/admin/activity'
     | '/_app/admin/controls'
+    | '/_app/admin/unmatched'
     | '/_app/admin/users'
     | '/_app/accounts/'
     | '/_app/admin/'
@@ -515,6 +527,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminControlsRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/unmatched': {
+      id: '/_app/admin/unmatched'
+      path: '/unmatched'
+      fullPath: '/admin/unmatched'
+      preLoaderRoute: typeof AppAdminUnmatchedRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/users': {
       id: '/_app/admin/users'
       path: '/users'
@@ -528,6 +547,7 @@ declare module '@tanstack/react-router' {
 interface AppAdminRouteChildren {
   AppAdminActivityRoute: typeof AppAdminActivityRoute
   AppAdminControlsRoute: typeof AppAdminControlsRoute
+  AppAdminUnmatchedRoute: typeof AppAdminUnmatchedRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
@@ -535,6 +555,7 @@ interface AppAdminRouteChildren {
 const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminActivityRoute: AppAdminActivityRoute,
   AppAdminControlsRoute: AppAdminControlsRoute,
+  AppAdminUnmatchedRoute: AppAdminUnmatchedRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }

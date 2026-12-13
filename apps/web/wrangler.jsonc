@@ -10,7 +10,9 @@
     "run_worker_first": ["/api/*"]
   },
   "services": [{ "binding": "API", "service": "api" }],
+  // Workers Logs on for console and error output; the automatic one-line-per-request invocation log is off.
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false }
   }
 }

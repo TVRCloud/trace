@@ -14,6 +14,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { useReportDirty } from "@/hooks/use-report-dirty";
+import { useToday } from "@/hooks/use-today";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { readDraft } from "@/lib/drafts";
@@ -56,8 +57,9 @@ export function RecurringForm({
   const categories = useQuery(categoriesQuery);
   const live = (accounts.data ?? []).filter((a) => a.archivedAt === null);
   const fallback = live[0]?.id ?? "";
+  const today = useToday();
   const draftKey = `recurring.${series?.id ?? outboxKey ?? "new"}`;
-  const [baseline, setBaseline] = useState<RecurringFormValues>(() => (series ? recurringFormFrom(series) : emptyRecurringForm(fallback)));
+  const [baseline, setBaseline] = useState<RecurringFormValues>(() => (series ? recurringFormFrom(series) : emptyRecurringForm(fallback, today)));
   const [restored, setRestored] = useState(() => (initialValues ? null : readDraft<RecurringFormValues>(draftKey)));
   const [values, setValues] = useState<RecurringFormValues>(() => initialValues ?? restored ?? baseline);
   const [errors, setErrors] = useState<RecurringFormErrors>({});

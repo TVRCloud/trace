@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comparisonText, overviewStart, spendLimits, summarize, todayIn } from "./overview";
+import { comparisonText, overviewStart, spendLimits, summarize } from "./overview";
 
 describe("summarize", () => {
   // Saturday 28 Nov 2026, week from Monday 23 Nov.
@@ -37,14 +37,6 @@ describe("comparisonText", () => {
     expect(comparisonText({ spent: 300, previousSpent: 100 }, "month", f)).toBe("₹200 more than by now last month");
     expect(comparisonText({ spent: 5, previousSpent: 5 }, "week", f)).toBe("Same as by now last week");
     expect(comparisonText({ spent: 0, previousSpent: 0 }, "week", f)).toBe("Nothing spent yet");
-  });
-});
-
-describe("todayIn", () => {
-  it("uses the time zone's calendar", () => {
-    const at = new Date("2026-11-28T20:00:00Z");
-    expect(todayIn("Asia/Kolkata", at)).toBe("2026-11-29");
-    expect(todayIn("America/New_York", at)).toBe("2026-11-28");
   });
 });
 

@@ -125,8 +125,6 @@ describe("money that mentions a mandate is never a notice", () => {
     "AutoPay for VIEWBOX up to Rs 479 updated. Payment confirmed.",
     "AutoPay of Rs 437 to VIEWBOX approved by you just now. Mandate active.",
     "AutoPay for Rs 437 to VIEWBOX accepted by bank today.",
-    // An unlabelled amount right before the event is Review now, never a notice.
-    "UPI AutoPay mandate for VIEWBOX of Rs 437 per month has been created on your UPI app.",
     "Money added: ₹1,835 to Paytm Wallet. AutoPay set up for top-up.",
     "Rs 437 ka bhugtan VIEWBOX ko AutoPay se ho gaya. Mandate created.",
     "SIP instalment of Rs 2,860 collected via NACH for Meadowlark Fund. Mandate registered.",

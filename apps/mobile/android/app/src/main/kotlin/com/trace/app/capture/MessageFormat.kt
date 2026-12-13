@@ -40,6 +40,8 @@ object MessageFormat {
         spend spent statement status successful successfully sum team thank thanks the this to total towards transaction
         transactions transfer transferred txn upi usd use used using vpa via wallet was we will with withdrawal withdrawn you your
         about c click email help mail ok visit x xx xxx xxxx
+        emandate registration created modified revoked cancelled canceled paused resumed standing instruction
+        si nach ecs renewal subscription scheduled executed
         hdfc icici axis kotak idfc indusind yes pnb canara union federal rbl au paytm phonepe gpay amazon payzapp citi hsbc sc
     """.trim().split(Regex("""\s+""")).toSet()
 

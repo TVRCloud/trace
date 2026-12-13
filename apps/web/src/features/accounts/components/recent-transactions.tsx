@@ -1,12 +1,12 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { localDate } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
 import { dayLabel } from "@trace/shared/transactions";
 import { CategoryToken } from "@/components/brand/category-token";
 import { CardError } from "@/components/feedback/card-error";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
+import { useToday } from "@/hooks/use-today";
 import { categoriesQuery } from "@/lib/categories";
 import { transactionsQuery } from "@/lib/transactions";
 
@@ -15,7 +15,7 @@ export function RecentTransactions({ accountId }: { accountId: string }) {
   const list = useInfiniteQuery(transactionsQuery({ accountId }, 10));
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
   const items = list.data?.pages[0]?.items ?? [];
-  const today = localDate();
+  const today = useToday();
   const showSkeleton = useDelayedLoading(list.isPending);
   return (
     <section className="rounded-xl bg-card p-5 ring-1 ring-line2">

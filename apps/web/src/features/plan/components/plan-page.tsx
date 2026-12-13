@@ -1,5 +1,4 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { localDate } from "@trace/shared/accounts";
 import { sortBudgets } from "@trace/shared/budgets";
 import { addMonths } from "@trace/shared/dates";
 import { monthName } from "@trace/shared/transactions";
@@ -11,6 +10,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { usePendingWrites } from "@/hooks/use-pending-writes";
+import { useToday } from "@/hooks/use-today";
 import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
 import { useWide } from "@/hooks/use-wide";
 import { categoriesQuery } from "@/lib/categories";
@@ -30,7 +30,7 @@ const PlanSetupDialog = lazy(() => import("@/components/money-plan/plan-setup-di
  * Switching months keeps the last month on screen, dimmed, until the next arrives.
  */
 export function PlanPage() {
-  const today = localDate();
+  const today = useToday();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [dialog, setDialog] = useState<BudgetDialogState>(null);
   const [sheet, setSheet] = useState<"breakdown" | "setup" | null>(null);

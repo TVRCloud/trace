@@ -24,8 +24,8 @@ export function defaultFromAccount(live: readonly Live[], lastId: string | null,
 }
 
 /** A blank entry with the preset applied. The from-account stays "" unless preset, so the default fills it once accounts load. */
-export function presetEntry(preset: EntryPreset, fallback: string): TransactionFormValues {
-  const blank = emptyTransactionForm(preset.accountId ?? (preset.toAccountId ? "" : fallback));
+export function presetEntry(preset: EntryPreset, fallback: string, today?: string): TransactionFormValues {
+  const blank = emptyTransactionForm(preset.accountId ?? (preset.toAccountId ? "" : fallback), today);
   const amount = preset.amount !== undefined && preset.amount > 0 ? amountInputValue(preset.amount) : blank.amount;
   return {
     ...blank,

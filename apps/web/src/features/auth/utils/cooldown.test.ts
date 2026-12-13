@@ -1,4 +1,4 @@
-import { RESEND_COOLDOWN_SECONDS } from "@trace/shared";
+import { RESEND_COOLDOWN_SECONDS } from "@trace/shared/schemas/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cooldownAnnouncement,

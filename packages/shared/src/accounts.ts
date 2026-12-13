@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { INSTITUTION_IDS, type InstitutionId, sameInstitution } from "./institutions";
+import { addDays } from "./dates";
 import type { Paise } from "./money";
 
 // Account rules shared by the API, web and mobile, so every side agrees on
@@ -279,20 +280,8 @@ export function netWorthSeries(
   return out.reverse();
 }
 
-/** Adds days to a YYYY-MM-DD date, in UTC so it never shifts by a time zone. */
-export function addDays(date: string, days: number): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-/** Today (or `date`) as YYYY-MM-DD in this device's time zone. */
-export function localDate(date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+// Kept so existing imports work; the date helpers live in dates.ts.
+export { addDays, localDate } from "./dates";
 
 /** One credit limit and the cards drawing on it. */
 export type CreditLine = {

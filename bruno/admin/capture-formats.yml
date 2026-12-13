@@ -1,0 +1,44 @@
+info:
+  name: Unmatched message outlines
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/capture-formats?limit=50"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with outlines, most seen first", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.formats).to.be.an("array");
+          const counts = res.body.formats.map((f) => f.count);
+          expect(counts).to.deep.equal([...counts].sort((a, b) => b - a));
+        });
+        test("each outline has the documented fields and no message text", function () {
+          const f = res.body.formats[0];
+          if (!f) return;
+          expect(Object.keys(f).sort()).to.deep.equal(["channel", "count", "firstSeenAt", "format", "id", "lastSeenAt", "parserId", "parserVersion", "reason", "sender"]);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Unmatched message outlines
+
+  `GET /api/admin/capture-formats?reason=&sender=&limit=` (admin only,
+  permission `audit.read`). The masked outlines of bank messages the parsers
+  could not use (ADR 0030): `{ formats: [{ id, reason, sender, channel,
+  parserId, parserVersion, format, count, firstSeenAt, lastSeenAt }] }`, most
+  seen first, then most recent. `reason` is one of `low_confidence`,
+  `no_matching_account`, `card_payment`, `foreign_currency`, `not_money`;
+  `sender` matches anywhere in the sender, any case; `limit` is 1 to 500
+  (default 200). 400 for a bad `reason` or `limit`, 401 signed out, 403 not
+  an admin.

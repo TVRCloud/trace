@@ -1,4 +1,4 @@
-import { AuthErrorCode } from "@trace/shared";
+import { AuthErrorCode } from "@trace/shared/errors";
 
 // What the email links lead to (ADR 0034). Pure, so the pages only render.
 

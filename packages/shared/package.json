@@ -24,7 +24,11 @@
     "./captures": "./src/captures.ts",
     "./institutions": "./src/institutions.ts",
     "./money-plan": "./src/money-plan.ts",
-    "./money-plan-schemas": "./src/money-plan-schemas.ts"
+    "./money-plan-schemas": "./src/money-plan-schemas.ts",
+    "./errors": "./src/errors.ts",
+    "./auth-errors": "./src/auth-errors.ts",
+    "./app-config": "./src/app-config.ts",
+    "./schemas/auth": "./src/schemas/auth.ts"
   },
   "scripts": {
     "typecheck": "tsc"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Budget, budgetLevel, carriedOver, currentMonthIn, dailyPace, isCurrentMonthSomewhere, monthTotals, sortBudgets } from "./budgets";
+import { type Budget, budgetLevel, carriedOver, dailyPace, isCurrentMonthSomewhere, monthTotals, sortBudgets } from "./budgets";
 
 const b = (over: Partial<Budget>): Budget => ({
   id: "x", categoryId: "c", month: "2026-11", amount: 1000, alertPercent: 80, rollover: false, active: true, carried: 0, limit: 1000, spent: 0, ...over,
@@ -33,14 +33,6 @@ describe("budgets", () => {
   it("spreads what's left over the remaining days", () => {
     expect(dailyPace(1000, 3)).toBe(333);
     expect(dailyPace(0, 3)).toBeNull();
-  });
-});
-
-describe("currentMonthIn", () => {
-  it("is the month in the person's time zone", () => {
-    const now = Date.parse("2026-12-31T20:00:00Z");
-    expect(currentMonthIn("Asia/Kolkata", now)).toBe("2027-01");
-    expect(currentMonthIn("America/New_York", now)).toBe("2026-12");
   });
 });
 

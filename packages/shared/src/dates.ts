@@ -1,5 +1,3 @@
-import { addDays } from "./accounts";
-
 // Calendar maths on local dates (YYYY-MM-DD). Done in UTC so a date never
 // shifts with the device's time zone; the date itself is already local.
 
@@ -48,4 +46,29 @@ export function addMonths(month: string, months: number): string {
   const [y, m] = month.split("-").map(Number);
   const d = new Date(Date.UTC(y ?? 2000, (m ?? 1) - 1 + months, 1));
   return d.toISOString().slice(0, 7);
+}
+
+/** Adds days to a YYYY-MM-DD date, in UTC so it never shifts by a time zone. */
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Today (or `date`) as YYYY-MM-DD in this device's time zone. */
+export function localDate(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** Today's date in a time zone, as YYYY-MM-DD. */
+export function todayIn(timeZone: string, now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+/** The month it is now in a time zone, as YYYY-MM. */
+export function currentMonthIn(timeZone: string, nowMs: number): string {
+  return todayIn(timeZone, new Date(nowMs)).slice(0, 7);
 }

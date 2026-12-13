@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { localDate } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
 import type { CreateRecurringInput, RecurringSeries, UpdateRecurringInput } from "@trace/shared/recurring";
 import { toast } from "sonner";
+import { useToday } from "@/hooks/use-today";
 import { describeError } from "@/lib/api-error";
 import { createRecurring, deleteRecurring, postRecurring, recurringQuery, skipRecurring, updateRecurring } from "@/lib/recurring";
 import { refreshMoney } from "@/lib/transactions";
@@ -10,6 +10,7 @@ import { shortDay } from "@/lib/recurring-view";
 
 /** Add, change, delete, post and skip recurring series, then refresh what each one moves. */
 export function useRecurringActions() {
+  const today = useToday();
   const queryClient = useQueryClient();
   const refreshList = () => void queryClient.invalidateQueries({ queryKey: recurringQuery.queryKey });
   // Create and update are awaited by the form, which shows their errors itself.
@@ -48,7 +49,7 @@ export function useRecurringActions() {
     mutationFn: (s: RecurringSeries) => skipRecurring(s.id),
     onSuccess: (_series, s) => {
       refreshList();
-      toast(s.nextDue ? `Skipped ${shortDay(s.nextDue, localDate())}` : "Skipped");
+      toast(s.nextDue ? `Skipped ${shortDay(s.nextDue, today)}` : "Skipped");
     },
     onError: (e) => toast.error(describeError(e, "skip this payment")),
   });

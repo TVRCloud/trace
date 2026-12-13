@@ -1,5 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { AdminPermission, AppConfig, AppControlKey } from "@trace/shared";
+import type { AdminPermission } from "@trace/shared/admin";
+import type { AppConfig, AppControlKey } from "@trace/shared/app-config";
+import type { CaptureReason } from "@trace/shared/captures";
 import { ok } from "@/lib/api-error";
 import { api } from "@/lib/api-client";
 import { request } from "@/lib/request";
@@ -76,4 +78,43 @@ export async function saveAppControl(key: AppControlKey, value: unknown, expecte
     // Not retried by itself: the version check would turn a landed retry into a false conflict.
     () => api.api.admin.config[":key"].$put({ param: { key }, json: { value, expectedUpdatedAt } }),
   );
+}
+
+/** One outline of a bank message the parsers could not use (ADR 0030): anonymised, never the message itself. */
+export type CaptureFormat = {
+  id: string;
+  reason: string;
+  sender: string;
+  channel: string;
+  parserId: string;
+  parserVersion: number;
+  format: string;
+  count: number;
+  firstSeenAt: number;
+  lastSeenAt: number;
+};
+
+export type CaptureFormatFilters = { reason: CaptureReason | ""; sender: string };
+
+export const captureFormatsQuery = ({ reason, sender }: CaptureFormatFilters) =>
+  queryOptions({
+    queryKey: ["admin", "capture-formats", reason, sender],
+    queryFn: async () =>
+      request<{ formats: CaptureFormat[] }>(() =>
+        api.api.admin["capture-formats"].$get({ query: { limit: "200", ...(reason ? { reason } : {}), ...(sender ? { sender } : {}) } }),
+      ),
+    staleTime: 15_000,
+    retry: false,
+  });
+
+/** The same list as a CSV file: the same URL with download=csv (cookies go with it). */
+export async function downloadCaptureFormatsCsv({ reason, sender }: CaptureFormatFilters): Promise<void> {
+  const res = await api.api.admin["capture-formats"].$get({ query: { limit: "500", download: "csv", ...(reason ? { reason } : {}), ...(sender ? { sender } : {}) } });
+  if (!res.ok) await ok(res);
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "unmatched-messages.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }

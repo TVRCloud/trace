@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { AMOUNT_MAX } from "./accounts";
 import type { Paise } from "./money";
-import { todayIn } from "./overview";
+export { currentMonthIn } from "./dates";
 
 // Budgets (issue #22): a monthly limit per spending category, a warning
 // level, rollover of what's left, and a pause switch (old Active toggle).
@@ -52,11 +52,6 @@ export type Budget = {
 export type BudgetMonth = { month: string; budgets: Budget[] };
 
 const HOUR_MS = 60 * 60 * 1000;
-
-/** The month it is now in a time zone, as YYYY-MM. */
-export function currentMonthIn(timeZone: string, nowMs: number): string {
-  return todayIn(timeZone, new Date(nowMs)).slice(0, 7);
-}
 
 /**
  * Whether `month` is the current month somewhere on Earth (UTC-12 to UTC+14): a cheap check before reading the

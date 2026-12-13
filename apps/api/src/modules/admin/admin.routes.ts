@@ -1,4 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { CAPTURE_REASONS } from "@trace/shared/captures";
 import { ADMIN_PERMISSIONS, ErrorCode, isAppControlKey, parseAppControlValue, permissionsFor } from "@trace/shared";
 import { limitAdminWrites, recordAudit, requireAdmin, requirePermission, requireSameOrigin } from "../../lib/admin";
 import { ConfigSchema, readAppConfig, writeAppControl } from "../../lib/app-config";
@@ -6,6 +7,7 @@ import { errorBody, errorResponses } from "../../lib/errors";
 import { createRouter } from "../../lib/router";
 import { log } from "../../lib/telemetry/log";
 import { currentContext } from "../../lib/telemetry/request-context";
+import { listCaptureFormats, toCsv } from "./capture-formats.service";
 import { listUsers } from "./admin-users.service";
 import { listAudit } from "./admin.service";
 
@@ -141,11 +143,50 @@ const getUsers = createRoute({
   },
 });
 
+const FormatSchema = z.object({
+  id: z.string(),
+  reason: z.string(),
+  sender: z.string(),
+  channel: z.string(),
+  parserId: z.string(),
+  parserVersion: z.number(),
+  format: z.string(),
+  count: z.number(),
+  firstSeenAt: z.number(),
+  lastSeenAt: z.number(),
+});
+
+const getCaptureFormats = createRoute({
+  method: "get",
+  path: "/admin/capture-formats",
+  summary: "Outlines of bank messages the parsers could not use, most seen first (audit.read). Anonymised; never message text.",
+  request: {
+    query: z.object({
+      reason: z.enum(CAPTURE_REASONS).optional(),
+      sender: z.string().trim().max(100).optional().openapi({ description: "Sender contains this text (any case)" }),
+      limit: z.coerce.number().int().min(1).max(500).default(200),
+      download: z.enum(["csv"]).optional().openapi({ description: "csv returns a spreadsheet file instead of JSON" }),
+    }),
+  },
+  responses: {
+    200: {
+      description: "The outlines (JSON), or a CSV file with download=csv",
+      content: {
+        "application/json": { schema: z.object({ formats: z.array(FormatSchema) }) },
+        "text/csv": { schema: z.string() },
+      },
+    },
+    ...errorResponses(400, 401, 403),
+  },
+});
+
 const router = createRouter();
 router.use("/admin/*", requireAdmin);
 router.on("GET", "/admin/config", requirePermission("config.read"));
 router.on("PUT", "/admin/config/*", requirePermission("config.write"), requireSameOrigin, limitAdminWrites);
 router.on("GET", "/admin/audit", requirePermission("audit.read"));
+// Anonymised outlines only (ADR 0030), so the audit-log permission covers them.
+router.on("GET", "/admin/capture-formats", requirePermission("audit.read"));
 // Everyone's email: the permission, and a permanent activity-log row for every view.
 router.on("GET", "/admin/users", requirePermission("users.read"));
 
@@ -186,4 +227,14 @@ export const adminRoutes = router
     await recordAudit(c.env, { action: "users.view", after: { searched: !!query.q, page: query.before ? "more" : "first" } });
     log("info", "admin.users_list", { searched: !!query.q });
     return c.json(await listUsers(c.env.DB, query), 200);
+  })
+  .openapi(getCaptureFormats, async (c) => {
+    const { download, ...query } = c.req.valid("query");
+    const formats = await listCaptureFormats(c.env.DB, query);
+    if (download !== "csv") return c.json({ formats }, 200);
+    const day = new Date().toISOString().slice(0, 10);
+    return c.body(toCsv(formats), 200, {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `attachment; filename="trace-unmatched-${day}.csv"`,
+    });
   });

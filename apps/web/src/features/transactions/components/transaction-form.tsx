@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { localDate } from "@trace/shared/accounts";
 import { pickable } from "@trace/shared/categories";
 import { formatMoney, parseAmount } from "@trace/shared/money";
 import { type TransactionFormErrors, type TransactionFormValues, emptyTransactionForm, transactionFormFrom } from "@trace/shared/transaction-form";
@@ -17,6 +16,7 @@ import { useCanWrite } from "@/hooks/use-can-write";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { useReportDirty } from "@/hooks/use-report-dirty";
+import { useToday } from "@/hooks/use-today";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { readDraft } from "@/lib/drafts";
@@ -64,9 +64,10 @@ export function TransactionForm({
   const last = useLastAccount();
   const live = (accounts.data ?? []).filter((a) => a.archivedAt === null);
   const fallback = defaultFromAccount(live, last.read(), preset?.toAccountId);
+  const today = useToday();
   const draftKey = `transaction.${transaction?.id ?? outboxKey ?? "new"}`;
   // What the form shows untouched: the row, or a blank entry (its defaults do not count as edits).
-  const [baseline, setBaseline] = useState<TransactionFormValues>(() => (transaction ? transactionFormFrom(transaction) : preset ? presetEntry(preset, fallback) : emptyTransactionForm(fallback)));
+  const [baseline, setBaseline] = useState<TransactionFormValues>(() => (transaction ? transactionFormFrom(transaction) : preset ? presetEntry(preset, fallback, today) : emptyTransactionForm(fallback, today)));
   const [restored, setRestored] = useState(() => (initialValues || preset ? null : readDraft<TransactionFormValues>(draftKey)));
   const [values, setValues] = useState<TransactionFormValues>(() => initialValues ?? restored ?? baseline);
   const [errors, setErrors] = useState<TransactionFormErrors>({});
@@ -132,7 +133,7 @@ export function TransactionForm({
             <Input
               id="tx-date"
               type="date"
-              max={localDate()}
+              max={today}
               value={values.date}
               onChange={(e) => set("date", e.target.value)}
               aria-invalid={!!errors.date}

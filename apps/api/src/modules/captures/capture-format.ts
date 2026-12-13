@@ -21,7 +21,7 @@ const DIGITS = /\p{Nd}+/gu;
 // Words a bank message is built from. Any other word (a person's or shop's name,
 // a note someone typed) becomes {w}, so names never reach the table or the logs.
 // Keep it to the vocabulary of the messages, never names of people.
-const VOCAB = new Set(
+export const VOCAB = new Set(
   `a ac acct account accounts active added again alert amount amt an and any app apply at atm auto autopay available avbl avl
   bal balance bank be been beneficiary bill blocked by call can cancel card cash cc charge charges check clear cleared closing
   collect contact cr credit credited current customer cvv date day days dear debit debited deducted deposit deposited details
@@ -32,6 +32,8 @@ const VOCAB = new Set(
   spend spent statement status successful successfully sum team thank thanks the this to total towards transaction
   transactions transfer transferred txn upi usd use used using vpa via wallet was we will with withdrawal withdrawn you your
   about c click email help mail ok visit x xx xxx xxxx
+  emandate registration created modified revoked cancelled canceled paused resumed standing instruction
+  si nach ecs renewal subscription scheduled executed
   hdfc icici axis kotak idfc indusind yes pnb canara union federal rbl au paytm phonepe gpay amazon payzapp citi hsbc sc`
     .split(/\s+/)
     .filter(Boolean),

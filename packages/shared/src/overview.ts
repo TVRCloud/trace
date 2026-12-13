@@ -1,8 +1,10 @@
-import { addDays } from "./accounts";
-import { daysBetween, eachDay, sameDayLastMonth, startOfMonth, startOfWeek } from "./dates";
+import { addDays, daysBetween, eachDay, sameDayLastMonth, startOfMonth, startOfWeek } from "./dates";
 import type { Paise } from "./money";
 import type { PlanSummary } from "./money-plan-schemas";
 import type { Transaction } from "./transactions";
+
+// Kept so existing imports work; the date helpers live in dates.ts.
+export { todayIn } from "./dates";
 
 // Overview (issue #21): what the hero and cards show, worked out from daily
 // totals. "This week" starts on your week start (the old app always used
@@ -100,9 +102,4 @@ export function comparisonText(period: Pick<Period, "spent" | "previousSpent">, 
   const diff = period.spent - period.previousSpent;
   if (diff === 0) return `Same as by now last ${unit}`;
   return `${format(Math.abs(diff))} ${diff < 0 ? "less" : "more"} than by now last ${unit}`;
-}
-
-/** Today's date in a time zone, as YYYY-MM-DD. */
-export function todayIn(timeZone: string, now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }

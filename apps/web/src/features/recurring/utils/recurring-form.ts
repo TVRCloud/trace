@@ -1,4 +1,3 @@
-import { localDate } from "@trace/shared/accounts";
 import { amountInputValue, parseAmount } from "@trace/shared/money";
 import {
   type CreateRecurringInput,
@@ -30,7 +29,7 @@ export type RecurringFormValues = {
 
 export type RecurringFormErrors = Partial<Record<keyof RecurringFormValues | "form", string>>;
 
-export function emptyRecurringForm(accountId = "", today = localDate()): RecurringFormValues {
+export function emptyRecurringForm(accountId = "", today = ""): RecurringFormValues {
   return { type: "expense", amount: "", accountId, toAccountId: "", categoryId: "", payee: "", note: "", every: "1", unit: "month", startDate: today, endDate: "", autoPost: false };
 }
 

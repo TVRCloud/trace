@@ -1,8 +1,8 @@
 import type { Account } from "@trace/shared/accounts";
-import { localDate } from "@trace/shared/accounts";
 import type { Category } from "@trace/shared/categories";
 import { formatMoney } from "@trace/shared/money";
 import { type Transaction, dayLabel, groupByDay } from "@trace/shared/transactions";
+import { useToday } from "@/hooks/use-today";
 import { TransactionRow } from "./transaction-row";
 
 /** Transactions grouped by day (old DayHeader with the day's net on the right, hidden when zero). */
@@ -22,7 +22,7 @@ export function TransactionList({
   sendingIds?: Set<string>;
   onOpen: (t: Transaction) => void;
 }) {
-  const today = localDate();
+  const today = useToday();
   return (
     <div className="flex flex-col gap-3">
       {groupByDay(items).map((day) => (
