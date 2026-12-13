@@ -61,6 +61,7 @@ final _routes = <_Route>[
   _Route('/settings', () => _text('Settings'), pushed: true),
   _Route('/settings/rationale/sms', () => _text('Bank SMS capture'), pushed: true),
   _Route('/settings/rationale/notification', () => _text('Notification capture'), pushed: true),
+  _Route('/settings/bank-messages', () => _text('Bank messages'), pushed: true),
   _Route('/settings/bank-apps', () => _text('Bank apps'), pushed: true),
   _Route('/settings/senders', () => _text('Extra SMS senders'), pushed: true),
   _Route('/settings/categories', () => _text('Categories'), pushed: true),

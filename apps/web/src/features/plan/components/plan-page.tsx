@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { sortBudgets } from "@trace/shared/budgets";
 import { addMonths } from "@trace/shared/dates";
 import { monthName } from "@trace/shared/transactions";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
 import { Suspense, lazy, useState } from "react";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { DetailPanel } from "@/components/layout/detail-panel";
@@ -29,13 +29,13 @@ const PlanSetupDialog = lazy(() => import("@/components/money-plan/plan-setup-di
  * and the month's budgets (grouped by bucket with the split on). One request: GET /api/plan carries the budgets.
  * Switching months keeps the last month on screen, dimmed, until the next arrives.
  */
-export function PlanPage() {
+export function PlanPage({ openSetup = false }: { openSetup?: boolean }) {
   const today = useToday();
   // The month the person moved to; until then it follows today, so a late-arriving settings zone moves it too.
   const [picked, setMonth] = useState<string | null>(null);
   const month = picked ?? today.slice(0, 7);
   const [dialog, setDialog] = useState<BudgetDialogState>(null);
-  const [sheet, setSheet] = useState<"breakdown" | "setup" | null>(null);
+  const [sheet, setSheet] = useState<"breakdown" | "setup" | null>(openSetup ? "setup" : null);
   const query = useQuery({ ...planQuery(month), placeholderData: keepPreviousData });
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
   const list = sortBudgets(query.data?.budgets.budgets ?? []);
@@ -54,7 +54,20 @@ export function PlanPage() {
 
   return (
     <>
-      <PageHeader title="Plan" subtitle="What's left to spend, and your budgets." actions={<Button onClick={add}><Plus /> <span className="max-sm:sr-only">Add budget</span></Button>} />
+      <PageHeader
+        title="Plan"
+        subtitle="What's left to spend, and your budgets."
+        actions={
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setSheet("setup")}>
+              <SlidersHorizontal /> <span className="max-sm:sr-only">Plan setup</span>
+            </Button>
+            <Button onClick={add}>
+              <Plus /> <span className="max-sm:sr-only">Add budget</span>
+            </Button>
+          </div>
+        }
+      />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {/* The panel is a direct grid child: inside a wrapper as tall as itself it would never stick. */}
         {wide && dialog && heading ? (

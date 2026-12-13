@@ -34,6 +34,7 @@ const _signedIn = <(String from, String lands)>[
   ('/settings/rationale/sms', '/settings/rationale/sms'),
   ('/settings/rationale/notification', '/settings/rationale/notification'),
   ('/settings/rationale/alerts', '/home'), // the phone alerts page is gone: an old link lands on Home
+  ('/settings/bank-messages', '/settings/bank-messages'),
   ('/settings/bank-apps', '/settings/bank-apps'),
   ('/settings/senders', '/settings/senders'),
   ('/settings/categories', '/settings/categories'),
@@ -134,6 +135,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byType(NotFoundScreen), findsNothing);
+  });
+
+  testWidgets('Bank messages needs a phone that can capture: otherwise it lands on Home', (tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...defaultOverrides(FakeNative()),
+          sessionProvider.overrideWith(() => Session(true)),
+          onboardingDoneProvider.overrideWith(() => OnboardingDone(true)),
+          managedAccountsProvider.overrideWith((ref) async => accountsFixture),
+          platformCapabilitiesProvider.overrideWithValue(const PlatformCapabilities.basic()),
+        ],
+        retry: (_, _) => null,
+        child: const TraceApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final router = _router(tester);
+    router.go('/settings/bank-messages');
+    await tester.pumpAndSettle();
+    expect(_at(router), '/home');
   });
 
   testWidgets('a path the app does not have shows the not-found page, not go_router\'s own', (tester) async {

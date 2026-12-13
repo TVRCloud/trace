@@ -66,8 +66,11 @@ void main() {
   test('with no native side at all (a preview or test), Flutter haptics play', () async {
     final r = record(null, nativeMissing: true);
     Haptics.threshold();
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+    // The fallback runs after the native call fails, which can take more than
+    // a couple of event-loop turns when the whole suite runs in parallel.
+    for (var i = 0; i < 200 && r.flutter.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
     expect(r.flutter, ['HapticFeedbackType.mediumImpact']);
   });
 

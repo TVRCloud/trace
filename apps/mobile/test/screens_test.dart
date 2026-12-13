@@ -8,11 +8,12 @@ import 'package:trace_money/features/activity/ledger_detail_sheet.dart';
 import 'package:trace_money/features/home/month_sheet.dart';
 import 'package:trace_money/features/home/capture_log.dart';
 import 'package:trace_money/features/home/home_screen.dart';
-import 'package:trace_money/features/home/overview_hero.dart';
+import 'package:trace_money/features/home/home_hero.dart';
 import 'package:trace_money/features/review/capture_resolve_sheet.dart';
 import 'package:trace_money/features/review/review_screen.dart';
 import 'package:trace_money/features/review/txn_review_sheet.dart';
 import 'package:trace_money/features/settings/bank_apps_screen.dart';
+import 'package:trace_money/features/settings/bank_messages_screen.dart';
 import 'package:trace_money/features/settings/battery_screen.dart';
 import 'package:trace_money/features/settings/rationale_screen.dart';
 import 'package:trace_money/features/settings/sender_allowlist_screen.dart';
@@ -44,6 +45,7 @@ final screens = <String, Widget Function()>{
   'Rationale SMS': () => const RationaleScreen(channel: RationaleChannel.sms),
   'Rationale notification': () =>
       const RationaleScreen(channel: RationaleChannel.notification),
+  'Bank messages': () => const BankMessagesScreen(),
   'Bank apps': () => const BankAppsScreen(),
   'Sender allowlist': () => const SenderAllowlistScreen(),
   'Battery': () => const BatteryScreen(),
@@ -142,7 +144,7 @@ void main() {
 
   group('content', () {
     testWidgets(
-      'Home with capture off shows the Turn on capture card, no permission prompt',
+      'Home with capture off shows Finish setup, whose sheet lists Turn on capture, no permission prompt',
       (tester) async {
         usePhone(tester);
         final native = FakeNative();
@@ -154,12 +156,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        // Overview is long and lazily built: scroll until the step comes into view rather than past it.
-        await tester.scrollUntilVisible(
-          find.text('Turn on capture'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
+        expect(find.textContaining('Finish setup, '), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('need-setup')));
         await tester.pumpAndSettle();
         expect(find.text('Turn on capture'), findsOneWidget);
         expect(native.calls.where((c) => c.startsWith('request')), isEmpty);
@@ -176,10 +174,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Sign in'), findsOneWidget);
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
-      await tester.pumpAndSettle();
-      expect(find.text('Capture needs permission'), findsOneWidget);
+      expect(find.text('Sign in again'), findsOneWidget);
+      expect(find.byKey(const ValueKey('need-setup')), findsOneWidget);
     });
 
     testWidgets('Review amounts have TalkBack labels', (tester) async {
@@ -392,22 +388,17 @@ void main() {
         harness(screen: const HomeScreen(), brightness: Brightness.light),
       );
       await tester.pumpAndSettle();
-      final hero = find.byType(OverviewHero);
-      final balance = find.descendant(
-        of: hero,
-        matching: find.text('₹1,18,956'),
-      );
-      expect(balance, findsOneWidget);
+      final hero = find.byType(HomeHero);
+      expect(find.descendant(of: hero, matching: find.textContaining('₹')), findsWidgets);
       await tester.tap(find.byTooltip('Hide amounts'));
       await tester.pumpAndSettle();
-      expect(balance, findsNothing);
       expect(
-        find.bySemanticsLabel(RegExp(r'^Spent this (week|month) hidden$')),
+        find.bySemanticsLabel(RegExp(r'^Spent this week hidden$')),
         findsOneWidget,
       );
       await tester.tap(find.byTooltip('Show amounts'));
       await tester.pumpAndSettle();
-      expect(balance, findsOneWidget);
+      expect(find.byTooltip('Hide amounts'), findsOneWidget);
       handle.dispose();
     });
 

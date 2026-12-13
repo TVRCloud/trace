@@ -19,6 +19,7 @@ import 'features/recurring/recurring_screen.dart';
 import 'features/review/review_screen.dart';
 import 'features/weekly_review/weekly_review_screen.dart';
 import 'features/settings/bank_apps_screen.dart';
+import 'features/settings/bank_messages_screen.dart';
 import 'features/settings/battery_screen.dart';
 import 'features/settings/categories_screen.dart';
 import 'features/settings/check_capture_screen.dart';
@@ -44,6 +45,7 @@ class _SessionListenable extends ChangeNotifier {
 /// a deep link or a future entry lands on Settings instead of running native calls that are not there.
 bool _phoneCanOpen(String loc, PlatformCapabilities caps) {
   if (loc.startsWith('/settings/rationale/')) return caps.autoCapture;
+  if (loc.startsWith('/settings/bank-messages')) return caps.autoCapture;
   if (loc.startsWith('/settings/bank-apps')) return caps.notificationCapture;
   if (loc.startsWith('/settings/senders')) return caps.smsCapture;
   if (loc.startsWith('/settings/battery')) return caps.batteryHelp;
@@ -169,6 +171,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               },
             ),
           ),
+          GoRoute(path: 'bank-messages', parentNavigatorKey: _rootKey, builder: (_, _) => const BankMessagesScreen()),
           GoRoute(path: 'bank-apps', parentNavigatorKey: _rootKey, builder: (_, _) => const BankAppsScreen()),
           GoRoute(path: 'senders', parentNavigatorKey: _rootKey, builder: (_, _) => const SenderAllowlistScreen()),
           GoRoute(path: 'categories', parentNavigatorKey: _rootKey, builder: (_, _) => const CategoriesScreen()),

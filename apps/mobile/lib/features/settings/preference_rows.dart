@@ -45,7 +45,7 @@ String timeZoneLabel(String zone) {
   return parts.length > 1 ? '$city (${parts.first})' : city;
 }
 
-/// The preference rows backed by Trace settings: currency, time zone, week start, the daily and weekly limits.
+/// The preference rows backed by Trace settings: currency, time zone, week start.
 /// Skeleton rows while they first load, a line with Retry when they could not load, nothing when the server has no
 /// settings.
 List<Widget> preferenceRows(BuildContext context, WidgetRef ref) {
@@ -158,31 +158,11 @@ List<Widget> preferenceRows(BuildContext context, WidgetRef ref) {
         }
       },
     ),
-    _limitRow(
-      context,
-      ref,
-      icon: Icons.today_rounded,
-      title: 'Daily limit',
-      hint: 'What you aim to spend in a day',
-      key: 'dailyLimit',
-      current: s.dailyLimit,
-      done: 'Daily limit',
-    ),
-    _limitRow(
-      context,
-      ref,
-      icon: Icons.date_range_rounded,
-      title: 'Weekly limit',
-      hint: 'What you aim to spend in a week',
-      key: 'weeklyLimit',
-      current: s.weeklyLimit,
-      done: 'Weekly limit',
-    ),
   ];
 }
 
-/// A spend limit row: the amount (or "Not set") that opens the amount sheet; an empty save clears the limit.
-Widget _limitRow(
+/// A spend limit row (the daily one lives in Plan settings, the weekly one on the Weekly recap): the amount (or "Not set") that opens the amount sheet; an empty save clears the limit.
+Widget spendLimitRow(
   BuildContext context,
   WidgetRef ref, {
   required IconData icon,
@@ -191,8 +171,10 @@ Widget _limitRow(
   required String key,
   required int? current,
   required String done,
+  Key? rowKey,
 }) {
   return ListRow(
+    key: rowKey,
     leading: RowIcon(icon, color: RowColors.amber),
     title: title,
     value: current == null ? 'Not set' : formatLimit(current),

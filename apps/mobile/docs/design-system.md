@@ -110,7 +110,7 @@ only for links and small highlights. Apple's craft in how it moves and reads.
   (`heroSurface` #FFFFFF to `heroSurface2` #FBFBF9 top to bottom), a 1px hairline (`heroLine`, ink at 9%) and a small
   neutral shadow (`AppShadows.hero`). Dark: one lifted step above `card` (#202023 to #18181A) with a 1px top highlight
   (white at 8%) and no shadow. No glow, wash or grain (ticket #55): the richness is the content. It holds the one hero
-  figure (spent this week, net worth, the Profile card), set large in Bricolage; the day bars are a neutral step
+  figure (Left to spend today or spent this week on Home, net worth, the Settings card), set large in Bricolage; the day bars are a neutral step
   (`heroBar`, 3:1 on the surface) with the ember accent (`hero`) only on today or the picked day. Its text uses
   `heroInk` and `heroInk2` (7:1 on both stops), handed to its contents as `ink` / `ink2` (`AppColors.onHeroCard`).
   Everything else is quiet: `Card`, `GroupedSection`, `Slab`.
@@ -214,7 +214,7 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `confirmDestructive` | `dialogs.dart` | Irreversible confirmations |
 | `LiquidGlass` | `liquid_glass.dart` | Translucent material |
 | `Pressable`, `Entrance`, `BlurSwitcher`, `Pop`, `Spinning` | `motion.dart` | Touch feedback and entrance/transition motion |
-| `HeroCard` | `premium.dart` | The one bold surface per screen (Overview hero, Accounts net worth, Profile card): follows the theme (raised white card with a hairline and small shadow in light; a lifted step with a top highlight in dark), no glow or grain; its contents read the hero ink through `AppColors.onHeroCard`; `HeroCard.decoration` gives a small drawn piece the same surface |
+| `HeroCard` | `premium.dart` | The one bold surface per screen (Home hero, Accounts net worth, Settings card): follows the theme (raised white card with a hairline and small shadow in light; a lifted step with a top highlight in dark), no glow or grain; its contents read the hero ink through `AppColors.onHeroCard`; `HeroCard.decoration` gives a small drawn piece the same surface |
 | `Slab`, `ProgressRing`, `GlowBar`, `DetailScaffold`, `ConfettiBurst`, `HeroFigure`, `AuroraBackdrop` | `premium.dart` | Money screens (Plan, Accounts, Budgets, Goals): raised surface with a lit rim and optional glow, animated ring and bar with a glow, the pushed-screen header, one-shot confetti, hero figure that counts up, slow colour backdrop. Slab never sits on another slab. |
 | `ProgressButton`, `HeroAmountField`, `LiveRing`, `EasedRing`, `ScrollFade` | `sheet_kit.dart` | Form sheets: save button that shows a spinner then a check, the amount typed as a big figure, a ring that follows a slider 1:1 or eases to a tapped value, a scroll body that fades into the pinned button. |
 | `Haptics` | `haptics.dart` | Select (tick), success and tab (click), warn and threshold (heavy click). Played by the vibrator through `HapticsChannel.kt`, because Flutter's view-based haptics are silent on many phones; falls back to them if the native call fails |
@@ -223,11 +223,12 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 Feature-level sheets and cards: `ActivityFilterSheet`
 (`features/activity/filter_sheet.dart`: date presets, custom range, category
 chips), `MonthSheet` (`features/home/month_sheet.dart`: income, spent, net,
-categories, accounts; opened from the Overview hero).
+categories, accounts; opened from Home's hero when there is no plan).
 
-Feature-level cards that are also in the style guide: `OverviewHero`
-(`features/home/overview_hero.dart`: spent this week or month on the hero card, day bars you can scrub, came in,
-a usual day, balance), `AccountCard`
+Feature-level cards that are also in the style guide: `HomeHero`
+(`features/home/home_hero.dart`: Left to spend today with the month's figure and spent this week on the hero card, or
+spent this week with a "Plan your month" link when there is no plan; wording in `HomeHeroText`), the "Needs you" group
+(`features/home/needs_you.dart`: one `GroupedSection` of `ListRow`s, hidden when empty), `AccountCard`
 (`features/home/account_card.dart`), `SpendingCard`
 (`features/home/spending_card.dart`).
 

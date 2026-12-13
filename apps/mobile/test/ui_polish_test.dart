@@ -5,6 +5,7 @@ import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/features/review/review_screen.dart';
 import 'package:trace_money/features/review/txn_review_sheet.dart';
 import 'package:trace_money/features/settings/sender_allowlist_screen.dart';
+import 'package:trace_money/features/settings/bank_messages_screen.dart';
 import 'package:trace_money/features/settings/settings_screen.dart';
 import 'package:trace_money/shared/sheets.dart';
 import 'package:trace_money/shared/widgets.dart';
@@ -55,7 +56,7 @@ void main() {
         usePhone(tester, logical: const Size(400, 1600));
         await tester.pumpWidget(
           harness(
-            screen: const SettingsScreen(),
+            screen: const BankMessagesScreen(),
             brightness: Brightness.light,
             native: FakeNative(smsEnabled: true, smsGranted: false),
           ),
@@ -77,7 +78,7 @@ void main() {
       usePhone(tester, logical: const Size(400, 1600));
       await tester.pumpWidget(
         harness(
-          screen: const SettingsScreen(),
+          screen: const BankMessagesScreen(),
           brightness: Brightness.light,
           native: FakeNative(smsEnabled: true, smsGranted: true),
         ),
@@ -153,7 +154,7 @@ void main() {
     testWidgets('source rows show counts as values', (tester) async {
       usePhone(tester, logical: const Size(400, 1600));
       await tester.pumpWidget(
-        harness(screen: const SettingsScreen(), brightness: Brightness.light),
+        harness(screen: const BankMessagesScreen(), brightness: Brightness.light),
       );
       await tester.pumpAndSettle();
       expect(

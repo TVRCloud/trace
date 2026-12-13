@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:trace_money/features/home/home_screen.dart';
-import 'package:trace_money/features/home/overview_hero.dart';
+import 'package:trace_money/features/home/home_hero.dart';
 import 'package:trace_money/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,11 +66,15 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          final hero = find.byType(OverviewHero);
+          final hero = find.byType(HomeHero);
           expect(find.descendant(of: hero, matching: find.text('Spent this week')), findsOneWidget);
-          expect(find.descendant(of: hero, matching: find.text('Came in')), findsOneWidget);
-          expect(find.descendant(of: hero, matching: find.text('Balance')), findsOneWidget);
+          expect(find.descendant(of: hero, matching: find.text('Plan your month')), findsOneWidget);
+          expect(find.text('Needs you'), findsOneWidget);
           expect(find.text('5 payments to review'), findsOneWidget);
+          // Calm Home: the strip, the spending card and the capture row are gone.
+          expect(find.text('Accounts'), findsNothing);
+          expect(find.text('Spending'), findsNothing);
+          expect(find.text('Capture'), findsNothing);
           // The Plan tiles and the weekly review door moved to the Plan tab (ADR 0037).
           expect(find.text('All of Plan'), findsNothing);
           expect(find.text('Weekly review'), findsNothing);
@@ -85,21 +89,19 @@ void main() {
       }
     }
 
-    testWidgets('payments to review show as a card with a count that opens Review', (tester) async {
-      final handle = tester.ensureSemantics();
+    testWidgets('payments to review are a Needs you row', (tester) async {
       usePhone(tester, logical: const Size(400, 1400));
       await tester.pumpWidget(harness(screen: const HomeScreen(), brightness: Brightness.light, native: FakeNative()));
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('need-review')), findsOneWidget);
       expect(find.text('5 payments to review'), findsOneWidget);
-      expect(find.bySemanticsLabel('5 payments to review. Opens Review'), findsOneWidget);
-      handle.dispose();
     });
 
     testWidgets('the hero fits above the tab bar on a small phone at 1x text', (tester) async {
       usePhone(tester);
       await tester.pumpWidget(harness(screen: const HomeScreen(), brightness: Brightness.light, native: FakeNative()));
       await tester.pumpAndSettle();
-      final hero = tester.getRect(find.byType(OverviewHero));
+      final hero = tester.getRect(find.byType(HomeHero));
       expect(hero.bottom, lessThanOrEqualTo(800 - AppSpace.tabBarClearance));
     });
 

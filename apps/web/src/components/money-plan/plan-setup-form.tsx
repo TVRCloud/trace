@@ -13,6 +13,7 @@ import { useReportDirty } from "@/hooks/use-report-dirty";
 import { missingPlanDefaults, savingsCandidates } from "@trace/shared/plan-buckets";
 import { type SetupErrors, type SetupValues, setupFrom, setupWrites } from "@/utils/plan-setup";
 import { BucketList } from "./bucket-list";
+import { OwnAmountsFields } from "./own-amounts-fields";
 import { SavingsAccountsList } from "./savings-accounts-list";
 import { SplitPicker } from "./split-picker";
 import { TakeHomeField } from "./take-home-field";
@@ -89,6 +90,19 @@ export function PlanSetupForm({ saved, average, onDone, onDirtyChange }: { saved
         onAddDefaults={(addDefaults) => set({ addDefaults })}
       />
       <SavingsAccountsList accounts={savingsCandidates(saved.accounts)} values={values.savings} onChange={(id, on) => set({ savings: new Map(values.savings).set(id, on) })} />
+      <OwnAmountsFields
+        daily={values.daily}
+        weekly={values.weekly}
+        errors={errors}
+        onDaily={(daily) => {
+          set({ daily });
+          if (errors.daily) setErrors((e) => ({ ...e, daily: undefined }));
+        }}
+        onWeekly={(weekly) => {
+          set({ weekly });
+          if (errors.weekly) setErrors((e) => ({ ...e, weekly: undefined }));
+        }}
+      />
       <SaveProblem error={save.error} action="save your plan" onRetry={() => submit()} />
       <div className="flex flex-col gap-2">
         <Button type="submit" size="lg" className="w-full">

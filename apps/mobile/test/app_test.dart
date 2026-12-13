@@ -280,6 +280,8 @@ void main() {
       await tester.pumpWidget(app(native, connected: true));
       await tester.pumpAndSettle();
       await openProfile(tester);
+      await tester.tap(find.byKey(const Key('bankMessages')));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
           of: find.widgetWithText(ListRow, 'Bank SMS'),
@@ -404,7 +406,7 @@ void main() {
         await tester.pumpWidget(app(FakeNative(), connected: true));
         await tester.pumpAndSettle();
         await openProfile(tester);
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+        await tester.tap(find.byKey(const Key('bankMessages')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Bank apps'));
         await tester.pumpAndSettle();
@@ -417,7 +419,10 @@ void main() {
         );
         expect(find.text('Press back again to exit'), findsNothing);
         expect(exits, isEmpty);
-        // Settings is pushed over the tabs: back closes it and lands on Home, with no exit prompt yet.
+        // Bank messages, then Settings, are pushed over the tabs: back closes each, ending on Home.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Bank messages'), findsWidgets, reason: 'back at Settings');
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.text('Bank apps'), findsNothing);

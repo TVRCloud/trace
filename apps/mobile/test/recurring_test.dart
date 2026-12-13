@@ -14,14 +14,12 @@ import 'package:trace_money/core/api/transactions_api.dart' show localDateOf;
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/core/realtime/realtime_dispatcher.dart';
 import 'package:trace_money/core/recurring.dart';
-import 'package:trace_money/features/home/due_this_week_card.dart';
 import 'package:trace_money/features/home/home_screen.dart';
 import 'package:trace_money/features/recurring/recurring_screen.dart';
 import 'package:trace_money/features/recurring/recurring_sheet.dart';
 import 'package:trace_money/shared/skeleton.dart' show SkeletonRegion;
 
 import 'helpers/fake_native.dart';
-import 'helpers/fixtures.dart';
 import 'helpers/harness.dart';
 
 String day(int add) {
@@ -577,60 +575,7 @@ void main() {
     }
   });
 
-  group('Home card', () {
-    Future<void> pumpCard(
-      WidgetTester tester,
-      List<RecurringSeries> items, {
-      bool hidden = false,
-      double scale = 1,
-    }) async {
-      usePhone(tester);
-      await tester.pumpWidget(
-        harness(
-          screen: Scaffold(
-            body: SingleChildScrollView(
-              child: DueThisWeekCard(
-                items: items,
-                categories: categoriesFixture,
-                today: day(0),
-                hidden: hidden,
-              ),
-            ),
-          ),
-          brightness: Brightness.light,
-          textScale: scale,
-          native: FakeNative(),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('Add and Skip only on due rows; See all is there', (
-      tester,
-    ) async {
-      await pumpCard(tester, [
-        series('due', nextDue: day(0)),
-        series('soon', nextDue: day(4)),
-      ]);
-      expect(find.text('Due this week'), findsOneWidget);
-      expect(find.text('See all'), findsOneWidget);
-      expect(find.byKey(const ValueKey('add-due')), findsOneWidget);
-      expect(find.byKey(const ValueKey('add-soon')), findsNothing);
-    });
-
-    testWidgets('masks amounts when hidden and fits at 200% text', (
-      tester,
-    ) async {
-      await pumpCard(
-        tester,
-        [series('due', nextDue: day(0))],
-        hidden: true,
-        scale: 2,
-      );
-      expect(find.textContaining('999'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-
+  group('Home Needs you', () {
     Future<void> pumpHome(
       WidgetTester tester,
       List<RecurringSeries> items,
@@ -649,24 +594,23 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Overview shows Due this week when something is due', (
+    testWidgets('shows a bill due within 3 days as a row to Bills', (
       tester,
     ) async {
       await pumpHome(tester, [
-        series('due', nextDue: day(0), payee: 'Rent bill'),
+        series('due', nextDue: day(1), payee: 'Rent bill'),
       ]);
-      expect(find.text('Due this week'), findsOneWidget);
-      expect(find.text('Rent bill'), findsOneWidget);
+      expect(find.byKey(const ValueKey('need-bills')), findsOneWidget);
+      expect(find.text('Rent bill is due tomorrow'), findsOneWidget);
+      expect(find.text('Due this week'), findsNothing);
     });
 
-    testWidgets('Overview hides it when nothing is due or coming', (
-      tester,
-    ) async {
+    testWidgets('a bill 4 days away, or none, adds no row', (tester) async {
       await pumpHome(tester, [
-        series('far', nextDue: day(40)),
+        series('far', nextDue: day(4)),
         series('end', nextDue: null),
       ]);
-      expect(find.text('Due this week'), findsNothing);
+      expect(find.byKey(const ValueKey('need-bills')), findsNothing);
     });
   });
 

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, LogOut, Monitor, Moon, ShieldCheck, Sun, Tags } from "lucide-react";
+import { ChevronRight, LogOut, MessageSquareText, Monitor, Moon, ShieldCheck, SlidersHorizontal, Sun, Tags } from "lucide-react";
 import type { ReactNode } from "react";
 import { isAdminRole } from "@trace/shared/admin";
 import { UserAvatar } from "@/components/brand/user-avatar";
@@ -10,9 +10,7 @@ import { useTheme } from "@/hooks/use-theme";
 import type { ThemeChoice } from "@/lib/theme-store";
 import { cn } from "@/lib/utils";
 import { DeleteAccountSection } from "./delete-account-section";
-import { PlanSection } from "./plan-section";
 import { PreferencesSection } from "./preferences-section";
-import { SpendLimitsSection } from "./spend-limits-section";
 
 const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "system", label: "System", icon: Monitor },
@@ -20,7 +18,13 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "dark", label: "Dark", icon: Moon },
 ];
 
-/** Settings (the mobile app's Profile): who's signed in, currency and region, appearance, a link to the admin area (admins only), sign out, delete account. `notice` is an account card the route adds under the profile (verify your email). */
+const ROW = "flex items-center gap-3 rounded-xl bg-card p-5 outline-none ring-1 ring-line2 transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40";
+
+/**
+ * Settings in six blocks (ADR 0037): You (with `notice`, the verify-your-email card the route adds); Money and plan
+ * (Plan setup lives on Plan, linked here; currency and region); Categories; Bank messages (what the Android app does,
+ * nothing to set on the web); Appearance; About and account (legal, Admin for admins, sign out, delete account).
+ */
 export function SettingsPage({ notice }: { notice?: ReactNode }) {
   const { user, signOut, signingOut } = useShell();
   const { choice, setTheme } = useTheme();
@@ -36,13 +40,18 @@ export function SettingsPage({ notice }: { notice?: ReactNode }) {
           </div>
         </section>
         {notice}
-        <PreferencesSection />
-        <PlanSection />
-        <SpendLimitsSection />
-        <Link
-          to="/categories"
-          className="flex items-center gap-3 rounded-xl bg-card p-5 outline-none ring-1 ring-line2 transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40"
-        >
+        <div className="grid gap-4">
+          <Link to="/plan" search={{ setup: 1 }} className={ROW}>
+            <SlidersHorizontal className="size-5 text-link" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-headline">Plan setup</span>
+              <span className="block text-footnote text-ink2">Take-home pay, the split, savings accounts and your own daily amount. Opens on Plan.</span>
+            </span>
+            <ChevronRight className="size-5 text-ink3" aria-hidden="true" />
+          </Link>
+          <PreferencesSection />
+        </div>
+        <Link to="/categories" className={ROW}>
           <Tags className="size-5 text-link" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="block text-headline">Categories</span>
@@ -50,6 +59,15 @@ export function SettingsPage({ notice }: { notice?: ReactNode }) {
           </span>
           <ChevronRight className="size-5 text-ink3" aria-hidden="true" />
         </Link>
+        <section className="flex items-start gap-3 rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="bank-messages">
+          <MessageSquareText className="mt-0.5 size-5 shrink-0 text-link" aria-hidden="true" />
+          <div>
+            <h2 id="bank-messages" className="text-headline">
+              Bank messages
+            </h2>
+            <p className="text-footnote text-ink2">The Android app reads your bank texts and puts new payments in Review. Turn it on in the app under Settings, Bank messages. Nothing is read on the web.</p>
+          </div>
+        </section>
         <section className="rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="appearance">
           <h2 id="appearance" className="text-headline">Appearance</h2>
           <div role="radiogroup" aria-labelledby="appearance" className="mt-3 grid grid-cols-3 gap-2">
@@ -71,26 +89,36 @@ export function SettingsPage({ notice }: { notice?: ReactNode }) {
             ))}
           </div>
         </section>
-        {/* Admins only (role from the database, ADR 0021); the admin area and API check again. */}
-        {isAdminRole(user.role) ? (
-          <Link
-            to="/admin"
-            className="flex items-center gap-3 rounded-xl bg-card p-5 outline-none ring-1 ring-line2 transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40"
-          >
-            <ShieldCheck className="size-5 text-link" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-headline">Admin</span>
-              <span className="block text-footnote text-ink2">App controls and the record of every change</span>
-            </span>
-            <ChevronRight className="size-5 text-ink3" aria-hidden="true" />
-          </Link>
-        ) : null}
-        <div>
-          <Button variant="secondary" onClick={signOut} disabled={signingOut}>
-            <LogOut /> Sign out
-          </Button>
-        </div>
-        <DeleteAccountSection />
+        <section className="flex flex-col gap-2" aria-labelledby="about">
+          <h2 id="about" className="px-1 text-headline">
+            About and account
+          </h2>
+          {/* Admins only (role from the database, ADR 0021); the admin area and API check again. */}
+          {isAdminRole(user.role) ? (
+            <Link to="/admin" className={ROW}>
+              <ShieldCheck className="size-5 text-link" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-headline">Admin</span>
+                <span className="block text-footnote text-ink2">App controls, unmatched messages and the record of every change</span>
+              </span>
+              <ChevronRight className="size-5 text-ink3" aria-hidden="true" />
+            </Link>
+          ) : null}
+          <p className="flex gap-4 px-1 text-subhead">
+            <Link to="/privacy" className="text-link hover:underline">
+              Privacy policy
+            </Link>
+            <Link to="/terms" className="text-link hover:underline">
+              Terms
+            </Link>
+          </p>
+          <div className="mt-1">
+            <Button variant="secondary" onClick={signOut} disabled={signingOut}>
+              <LogOut /> Sign out
+            </Button>
+          </div>
+          <DeleteAccountSection />
+        </section>
       </div>
     </>
   );

@@ -5,6 +5,7 @@ import type { Settings, UpdateSettingsInput } from "@trace/shared/settings";
 import type { Bucket, SetBucketsInput } from "@trace/shared/money-plan-schemas";
 import { bucketChanges, bucketOf, savingsCandidates } from "@trace/shared/plan-buckets";
 import { type CustomSplitText, SPLIT_PRESETS, type SplitChoice, parseCustomSplit, splitChoiceOf } from "@trace/shared/plan-split";
+import { limitFromText } from "./spend-limits";
 
 // The one-sheet setup ("Plan your month", research 3.4): what it edits, and
 // the writes it turns into. Only what changed is sent.
@@ -21,9 +22,15 @@ export type SetupValues = {
   /** Savings candidate account id → counts as savings. */
   savings: Map<string, boolean>;
   addDefaults: PlanDefault[];
+  /** "My own daily amount" as typed, in rupees (the old daily limit); empty means none. */
+  daily: string;
+  /** The weekly limit as typed; shown on the Weekly recap. Empty means none. */
+  weekly: string;
 };
 
-export type SetupErrors = { income?: string; split?: string };
+export type SetupErrors = { income?: string; split?: string; daily?: string; weekly?: string };
+
+const LIMIT_MESSAGE = "Enter an amount above zero, or leave it empty for none.";
 
 /** Rupees with Indian grouping ("88,000"), for the field once it loses focus; text that isn't an amount stays as typed. */
 export function groupedRupees(text: string): string {
@@ -33,7 +40,7 @@ export function groupedRupees(text: string): string {
 }
 
 /** The setup's starting values from what is saved. */
-export function setupFrom(settings: Pick<Settings, "monthlyIncome" | "split">, categories: readonly Category[], accounts: readonly Account[]): SetupValues {
+export function setupFrom(settings: Pick<Settings, "monthlyIncome" | "split" | "dailyLimit" | "weeklyLimit">, categories: readonly Category[], accounts: readonly Account[]): SetupValues {
   const split = settings.split;
   // A first setup starts on the classic split; "Don't split" is one tap away.
   const choice = settings.monthlyIncome === null && split === null ? "50/30/20" : splitChoiceOf(split);
@@ -44,6 +51,8 @@ export function setupFrom(settings: Pick<Settings, "monthlyIncome" | "split">, c
     buckets: new Map(categories.filter((c) => c.kind === "expense" && c.archivedAt === null).map((c) => [c.id, bucketOf(c)])),
     savings: new Map(savingsCandidates(accounts).map((a) => [a.id, a.countsAsSavings === true])),
     addDefaults: [],
+    daily: settings.dailyLimit === null ? "" : amountInputValue(settings.dailyLimit),
+    weekly: settings.weeklyLimit === null ? "" : amountInputValue(settings.weeklyLimit),
   };
 }
 
@@ -64,7 +73,7 @@ export function chosenSplit(values: Pick<SetupValues, "choice" | "custom">): { o
 /** The writes for the setup, or the field errors to show. */
 export function setupWrites(
   values: SetupValues,
-  saved: { settings: Pick<Settings, "monthlyIncome" | "split">; categories: readonly Category[]; accounts: readonly Account[] },
+  saved: { settings: Pick<Settings, "monthlyIncome" | "split" | "dailyLimit" | "weeklyLimit">; categories: readonly Category[]; accounts: readonly Account[] },
 ): { ok: true; writes: SetupWrites } | { ok: false; errors: SetupErrors } {
   const errors: SetupErrors = {};
   const text = values.income.trim();
@@ -72,11 +81,18 @@ export function setupWrites(
   if (text !== "" && (income === null || income <= 0)) errors.income = "Enter your take-home pay, like 88000.";
   const split = chosenSplit(values);
   if (!split.ok) errors.split = split.error;
-  if (errors.income || errors.split || !split.ok) return { ok: false, errors };
+  const daily = limitFromText(values.daily);
+  const weekly = limitFromText(values.weekly);
+  if (daily === undefined) errors.daily = LIMIT_MESSAGE;
+  if (weekly === undefined) errors.weekly = LIMIT_MESSAGE;
+  if (errors.income || errors.split || errors.daily || errors.weekly || !split.ok || daily === undefined || weekly === undefined) return { ok: false, errors };
 
   const settings: UpdateSettingsInput = {};
   if (income !== saved.settings.monthlyIncome) settings.monthlyIncome = income;
   if (JSON.stringify(split.split) !== JSON.stringify(saved.settings.split)) settings.split = split.split;
+
+  if (daily !== saved.settings.dailyLimit) settings.dailyLimit = daily;
+  if (weekly !== saved.settings.weeklyLimit) settings.weeklyLimit = weekly;
 
   const before = new Map(saved.categories.filter((c) => c.kind === "expense").map((c) => [c.id, bucketOf(c)]));
   const items = bucketChanges(before, values.buckets);

@@ -6,7 +6,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:trace_money/core/accounts.dart' show managedAccountsProvider;
 import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/api/overview_api.dart';
 import 'package:trace_money/core/api/plan_api.dart';
@@ -20,11 +19,8 @@ import 'package:trace_money/core/plan.dart';
 import 'package:trace_money/core/plan_text.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/features/home/home_screen.dart';
-import 'package:trace_money/features/home/left_to_spend_card.dart';
 import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/features/plan/plan_setup_sheet.dart';
-import 'package:trace_money/features/settings/plan_rows.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show Consumer;
 import 'package:flutter/rendering.dart' show SemanticsNode;
 
 import 'helpers/fake_native.dart';
@@ -489,75 +485,8 @@ void main() {
     }
   });
 
-  group('Overview card', () {
-    const plan = PlanSummary(
-      leftToSpend: 1153000,
-      perDay: 99000,
-      leftToday: 61000,
-      daysLeft: 12,
-      basis: PlanBasis.set,
-      confidence: PlanConfidence(rough: true, reasons: ['waiting'], waitingCount: 4, waitingAmount: 345000),
-      wants: (target: 2640000, spent: 920000),
-    );
-
-    Widget card({PlanSummary p = plan, bool hidden = false, Brightness b = Brightness.light, double s = 1}) =>
-        harness(
-          brightness: b,
-          textScale: s,
-          disableAnimations: true,
-          screen: Scaffold(
-            body: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [LeftToSpendCard(plan: p, hidden: hidden, onTap: () {})],
-            ),
-          ),
-        );
-
-    testWidgets('left today and this month, per day, wants and why it is rough', (tester) async {
-      usePhone(tester);
-      await tester.pumpWidget(card());
-      await tester.pumpAndSettle();
-      expect(find.text('₹610 left today'), findsOneWidget);
-      expect(find.text('₹11,530 this month'), findsOneWidget);
-      expect(find.text('₹380 spent today'), findsOneWidget);
-      expect(find.text('About ₹990 a day for 12 days'), findsOneWidget);
-      expect(find.text('Wants: ₹17,200 left of ₹26,400'), findsOneWidget);
-      expect(find.textContaining('Rough: 4 payments'), findsOneWidget);
-    });
-
-    testWidgets("past today's figure reads the web's words", (tester) async {
-      usePhone(tester);
-      const past = PlanSummary(leftToSpend: 1153000, perDay: 99000, leftToday: -20000, daysLeft: 12, basis: PlanBasis.set);
-      await tester.pumpWidget(card(p: past));
-      await tester.pumpAndSettle();
-      expect(find.text("₹200 past today's ₹990"), findsOneWidget);
-      expect(find.text('₹1,190 spent today'), findsOneWidget);
-    });
-
-    testWidgets('over plan: one sentence, no per-day line, hidden masks', (tester) async {
-      usePhone(tester);
-      const over = PlanSummary(leftToSpend: -230000, overBy: 230000, daysLeft: 6, basis: PlanBasis.set);
-      await tester.pumpWidget(card(p: over));
-      await tester.pumpAndSettle();
-      expect(find.text('₹2,300 more than planned'), findsOneWidget);
-      expect(find.text('This month. Next month starts in 6 days.'), findsOneWidget);
-      expect(find.textContaining('a day'), findsNothing);
-      await tester.pumpWidget(card(hidden: true));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('11,530'), findsNothing);
-      expect(find.textContaining('610'), findsNothing);
-    });
-
-    for (final (b, s) in variants) {
-      testWidgets('lays out in ${b.name} at ${s}x text', (tester) async {
-        usePhone(tester);
-        await tester.pumpWidget(card(b: b, s: s));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      });
-    }
-
-    testWidgets('Overview shows it in place of the Spend limit card once a plan exists', (tester) async {
+  group('Home hero', () {
+    testWidgets('Home leads with Left to spend today once a plan exists', (tester) async {
       usePhone(tester, logical: const Size(390, 3000));
       final home = homeJson();
       (home['overview'] as Map)['plan'] = {
@@ -572,36 +501,11 @@ void main() {
       };
       await tester.pumpWidget(harnessHome(HomeData.fromJson(home)));
       await tester.pumpAndSettle();
-      expect(find.text('Left to spend'), findsOneWidget);
-      expect(find.text('₹610 left today'), findsOneWidget);
+      expect(find.text('Left to spend today'), findsOneWidget);
+      expect(find.text('₹11,530 left this month'), findsOneWidget);
+      expect(find.text('Spent this week'), findsOneWidget);
+      expect(find.text('Plan your month'), findsNothing);
       expect(find.text('Spend limit'), findsNothing);
-    });
-
-    testWidgets('when the server says a daily limit wins, the limit card stays and says so', (tester) async {
-      usePhone(tester, logical: const Size(390, 3000));
-      final home = homeJson();
-      final overview = home['overview'] as Map;
-      overview['limits'] = {
-        'daily': {'limit': 100000, 'spent': 30000, 'left': 70000},
-        'weekly': null,
-      };
-      overview['plan'] = {
-        'leftToSpend': 1153000,
-        'overBy': null,
-        'perDay': 99000,
-        'leftToday': 61000,
-        'daysLeft': 12,
-        'basis': 'set',
-        'confidence': {'level': 'good', 'reasons': [], 'waitingCount': 0, 'waitingAmount': 0, 'unsorted': 0},
-        'wants': null,
-        'usesDailyLimit': true,
-      };
-      await tester.pumpWidget(harnessHome(HomeData.fromJson(home)));
-      await tester.pumpAndSettle();
-      expect(find.text('Spend limit'), findsOneWidget);
-      expect(find.text('₹700 left'), findsOneWidget);
-      expect(find.text('Your daily limit is used here instead of your plan. ₹11,530 left to spend this month.'), findsOneWidget);
-      expect(find.text('₹610 left today'), findsNothing);
     });
   });
 
@@ -624,67 +528,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Card bills due'), findsOneWidget);
       expect(find.textContaining('Saved'), findsWidgets);
-      expectNoFigures(tester);
-      semantics.dispose();
-    });
-
-    testWidgets('Overview card, rough and over', (tester) async {
-      usePhone(tester);
-      final semantics = tester.ensureSemantics();
-      const p = PlanSummary(
-        leftToSpend: 1153000,
-        perDay: 99000,
-        leftToday: 61000,
-        daysLeft: 12,
-        basis: PlanBasis.set,
-        confidence: PlanConfidence(rough: true, reasons: ['unsorted'], unsorted: 145000),
-        wants: (target: 2640000, spent: 920000),
-      );
-      await tester.pumpWidget(
-        harness(
-          brightness: Brightness.light,
-          disableAnimations: true,
-          screen: Scaffold(
-            body: ListView(
-              children: [
-                LeftToSpendCard(plan: p, hidden: true, onTap: () {}),
-                LeftToSpendCard(
-                  plan: const PlanSummary(leftToSpend: -230000, overBy: 230000, daysLeft: 6, basis: PlanBasis.set),
-                  hidden: true,
-                  onTap: () {},
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.textContaining("isn't sorted"), findsOneWidget);
-      expect(find.textContaining('more than planned'), findsOneWidget);
-      expectNoFigures(tester);
-      semantics.dispose();
-    });
-
-    testWidgets('Profile plan rows', (tester) async {
-      usePhone(tester);
-      final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(
-        harness(
-          brightness: Brightness.light,
-          disableAnimations: true,
-          screen: Scaffold(body: Consumer(builder: (context, ref, _) => ListView(children: planRows(context, ref)))),
-          extra: [
-            settingsProvider.overrideWith(
-              () => _Settings(const Settings(monthlyIncome: 8800000, split: SplitPercent(needs: 50, wants: 30, savings: 20))),
-            ),
-            balanceHiddenProvider.overrideWith(_Hidden.new),
-            managedAccountsProvider.overrideWith((ref) async => const [Account(id: 'ppf', name: 'PPF', type: 'investment', countsAsSavings: true)]),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Take-home pay'), findsOneWidget);
-      expect(find.text('50/30/20'), findsOneWidget);
       expectNoFigures(tester);
       semantics.dispose();
     });
@@ -850,6 +693,15 @@ void main() {
       await tester.tap(find.byKey(const Key('startPlanning')));
       await tester.pumpAndSettle();
       expect(a.seen, isEmpty);
+    });
+
+    testWidgets('My own daily amount lives here, as a row that shows the saved amount', (tester) async {
+      usePhone(tester, logical: const Size(390, 1400));
+      await open(tester, settings: const Settings(monthlyIncome: 8800000, dailyLimit: 125000));
+      await tester.scrollUntilVisible(find.text('My own daily amount'), 200, scrollable: find.byType(Scrollable).last);
+      expect(find.text('My own daily amount'), findsOneWidget);
+      expect(find.byKey(const Key('dailyLimit')), findsOneWidget);
+      expect(find.text('₹1,250'), findsOneWidget);
     });
 
     for (final (b, s) in variants) {

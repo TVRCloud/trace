@@ -113,8 +113,35 @@ class _FakeCategories extends CategoriesApi {
 class _Rows extends ConsumerWidget {
   const _Rows();
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      Scaffold(body: ListView(children: preferenceRows(context, ref)));
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    body: ListView(
+      children: [
+        ...preferenceRows(context, ref),
+        if (ref.watch(settingsProvider).value case final s?) ...[
+          spendLimitRow(
+            context,
+            ref,
+            icon: Icons.today_rounded,
+            title: 'Daily limit',
+            hint: 'What you aim to spend in a day',
+            key: 'dailyLimit',
+            current: s.dailyLimit,
+            done: 'Daily limit',
+          ),
+          spendLimitRow(
+            context,
+            ref,
+            icon: Icons.date_range_rounded,
+            title: 'Weekly limit',
+            hint: 'What you aim to spend in a week',
+            key: 'weeklyLimit',
+            current: s.weeklyLimit,
+            done: 'Weekly limit',
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 void main() {

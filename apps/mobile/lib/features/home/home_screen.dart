@@ -1,46 +1,31 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/models.dart';
 import '../../core/auth/session.dart';
-import '../../core/api/overview_api.dart' show OverviewLimits;
 import '../../core/home.dart';
 import '../../core/offline/connectivity.dart';
 import '../../core/platform_capabilities.dart';
-import '../../core/native/capture_native.dart';
-import '../../core/prefs.dart';
-import '../../core/recurring.dart';
-import '../../core/api/recurring_api.dart' show dueThisWeek;
 import '../../core/providers.dart';
-import '../../core/update.dart';
-import '../../core/update_models.dart';
+import '../../shared/error_text.dart';
 import '../../shared/haptics.dart';
 import '../../shared/large_title_scaffold.dart';
 import '../../shared/motion.dart';
-import '../../shared/error_text.dart';
 import '../../shared/widgets.dart';
 import '../../shared/window_class.dart';
 import '../../theme/tokens.dart';
-import '../../theme/app_theme.dart';
 import '../activity/ledger_detail_sheet.dart';
 import '../activity/ledger_row.dart';
-import '../settings/settings_screen.dart' show bankAppsCountProvider;
-import '../update/update_sheet.dart';
-import '../update/updated_toast.dart';
-import '../../core/spend_trend.dart';
-import '../../shared/premium.dart';
 import '../plan/breakdown_sheet.dart';
+import '../update/updated_toast.dart';
+import 'home_hero.dart';
 import 'month_sheet.dart';
-import 'account_card.dart';
-import 'due_this_week_card.dart';
-import 'left_to_spend_card.dart';
-import 'overview_hero.dart';
-import 'spend_limit_card.dart';
-import 'spending_card.dart';
-import '../../core/dates.dart';
+import 'needs_you.dart';
+
+/// Latest transactions Home lists. The home data carries 8 (what the Recent activity widget wants), 3 only when that
+/// extra read failed.
+const _latestShown = 5;
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -50,45 +35,14 @@ class HomeScreen extends ConsumerWidget {
     await ref.read(homeProvider.notifier).refresh();
   }
 
-  Future<void> _sync(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final syncing = ref.read(syncingProvider.notifier);
-    if (ref.read(syncingProvider)) return;
-    final native = ref.read(captureNativeProvider);
-    Haptics.select();
-    syncing.set(true);
-    String message;
-    try {
-      // Hold the spinner a beat so the action reads as done, not skipped.
-      await Future.wait([native.syncNow(), Future<void>.delayed(const Duration(milliseconds: 700))]);
-      final left = (await native.captureStatus()).pendingCount;
-      Haptics.success();
-      message = left == 0 ? 'Everything is sent' : '$left still waiting to send';
-    } catch (_) {
-      Haptics.warn();
-      message = "Couldn't sync. Captures are kept and sent later.";
-    } finally {
-      syncing.set(false);
-    }
-    ref.read(outboxTickProvider.notifier).bump();
-    unawaited(ref.read(homeProvider.notifier).refresh());
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(captureStatusProvider);
     // One request (or the cached copy) feeds the whole screen.
     final home = ref.watch(homeProvider);
-    final summary = home.whenData((d) => d.summary);
-    final latest = home.whenData((d) => d.latest.take(homeRecentShown).toList());
     final hidden = ref.watch(balanceHiddenProvider);
-    final syncing = ref.watch(syncingProvider);
     final caps = ref.watch(platformCapabilitiesProvider);
-    final toReview = home.value?.toReview ?? 0;
-    final accountNames = {for (final a in summary.value?.accounts ?? const <Account>[]) a.id: a.name};
+    final latest = home.whenData((d) => d.latest.take(_latestShown).toList());
+    final accountNames = {for (final a in home.value?.summary.accounts ?? const <Account>[]) a.id: a.name};
     final categories = home.value?.categories ?? const <Category>[];
     final first = ref.watch(signedInUserProvider)?.name.trim().split(RegExp(r'\s+')).first;
 
@@ -97,113 +51,34 @@ class HomeScreen extends ConsumerWidget {
     final offline = ref.watch(connectivityProvider);
     final updated = ref.watch(homeUpdatedProvider);
 
-    final twoColumns = windowClassOf(context) == WindowClass.expanded;
-    // What a phone reads top to bottom; an expanded window splits it: the money on the left, the lists on the right.
-    final left = <Widget>[
-      switch (summary) {
-        AsyncData(:final value) => Entrance(
-          child: OverviewHero(
-            summary: value,
-            trend: ref.watch(spendTrendProvider).value,
-            month: ref.watch(overviewMonthProvider),
-            hidden: hidden,
-            onMonthChanged: (m) => ref.read(overviewMonthProvider.notifier).set(m),
-            onToggleHidden: () {
-              Haptics.select();
-              ref.read(balanceHiddenProvider.notifier).toggle();
-            },
-            onTap: () =>
-                showMonthSheet(context, summary: value, byCategory: home.value?.byCategory ?? const [], hidden: hidden),
-          ),
+    Widget retry(String message, {bool warn = false}) => InlineMessage(
+      message: message,
+      icon: Icons.cloud_off_outlined,
+      warn: warn,
+      action: TextButton(onPressed: () => ref.read(homeProvider.notifier).refresh(), child: const Text('Retry')),
+    );
+
+    final hero = switch (home) {
+      AsyncData(:final value) => Entrance(
+        child: HomeHero(
+          overview: value.overview,
+          hidden: hidden,
+          onToggleHidden: () {
+            Haptics.select();
+            ref.read(balanceHiddenProvider.notifier).toggle();
+          },
+          onTap: value.overview.plan != null
+              ? () => showPlanBreakdown(context)
+              : () => showMonthSheet(context, summary: value.summary, byCategory: value.byCategory, hidden: hidden),
         ),
-        AsyncError(:final error) => InlineMessage(
-          message: errorText(error, fallback: "Couldn't load your balance."),
-          icon: Icons.cloud_off_outlined,
-          warn: true,
-          action: TextButton(
-            onPressed: () => ref.read(homeProvider.notifier).refresh(),
-            child: const Text('Retry'),
-          ),
-        ),
-        _ => const Skeleton(height: 340, radius: AppRadii.xl),
-      },
-      // Payments a message brought in that wait for a check. Adding is the round button beside the tabs.
-      if (toReview > 0) ...[
-        const SizedBox(height: AppSpace.m),
-        Entrance(
-          index: 2,
-          child: _ReviewCard(count: toReview, onTap: () => context.push('/review')),
-        ),
-      ],
-      // ADR 0036: once a plan exists, Left to spend takes the Spend limit card's place; when the server says a daily
-      // limit wins (`usesDailyLimit`), the limit card stays and says so (as on the web). A weekly limit keeps its own
-      // card either way.
-      if (home.value?.overview.plan case final plan?) ...[
-        const SizedBox(height: AppSpace.m),
-        if (plan.usesDailyLimit && home.value?.overview.limits.daily != null)
-          Entrance(
-            index: 3,
-            child: SpendLimitCard(
-              limits: home.value!.overview.limits,
-              hidden: hidden,
-              note: planLimitNote(plan, hidden: hidden),
-              onNoteTap: () => showPlanBreakdown(context),
-            ),
-          )
-        else ...[
-          Entrance(
-            index: 3,
-            child: LeftToSpendCard(plan: plan, hidden: hidden, onTap: () => showPlanBreakdown(context)),
-          ),
-          if (home.value?.overview.limits.weekly case final w?) ...[
-            const SizedBox(height: AppSpace.m),
-            SpendLimitCard(limits: OverviewLimits(weekly: w), hidden: hidden),
-          ],
-        ],
-      ] else if (home.value?.overview.limits case final l? when l.any) ...[
-        const SizedBox(height: AppSpace.m),
-        Entrance(
-          index: 3,
-          child: SpendLimitCard(limits: l, hidden: hidden),
-        ),
-      ],
-      if (ref.watch(recurringProvider).value case final series?)
-        if (dueThisWeek(series, ref.watch(todayProvider)) case final due when due.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.m),
-          Entrance(
-            index: 4,
-            child: DueThisWeekCard(
-              items: due,
-              categories: categories,
-              today: ref.watch(todayProvider),
-              hidden: hidden,
-            ),
-          ),
-        ],
-      // Setup steps are about capture; with no capture on this phone, connecting was the only one.
-      if (caps.autoCapture)
-        if (status.value case final st?) _SetupChecklist(status: st),
-      // The checklist carries this step until it is hidden; after that the
-      // warning stays, because Android pausing the app means missed captures.
-      if (status.value case final st?
-          when caps.batteryHelp &&
-              ref.watch(checklistDoneProvider) &&
-              (st.sms.enabled || st.notification.enabled) &&
-              !st.batteryOptimizationIgnored) ...[
-        const SizedBox(height: AppSpace.m),
-        InlineMessage(
-          warn: true,
-          icon: Icons.battery_alert_rounded,
-          message: 'Android may pause capture to save battery, so some messages could arrive late.',
-          action: FilledButton(onPressed: () => context.push('/settings/battery'), child: const Text('Fix')),
-        ),
-      ],
-      if (summary.value case final s? when s.accounts.isNotEmpty) ...[
-        SectionHeader('Accounts', actionLabel: 'See all', onAction: () => context.go('/accounts')),
-        _AccountTiles(accounts: s.accounts, hidden: hidden),
-      ],
-    ];
-    final right = <Widget>[
+      ),
+      AsyncError(:final error) => retry(errorText(error, fallback: "Couldn't load your numbers."), warn: true),
+      _ => const Skeleton(height: 200, radius: AppRadii.xl),
+    };
+
+    final needs = home.hasValue ? const Entrance(index: 1, child: NeedsYou()) : null;
+
+    final recent = <Widget>[
       SectionHeader(
         'Latest transactions',
         actionLabel: 'See all',
@@ -221,7 +96,7 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
         AsyncData(:final value) => Entrance(
-          index: 1,
+          index: 2,
           child: GroupedSection(
             dividerIndent: LedgerRow.dividerIndent,
             children: [
@@ -237,54 +112,12 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
         ),
-        AsyncError(:final error) => InlineMessage(
-          message: errorText(error, fallback: "Couldn't load recent transactions."),
-          icon: Icons.cloud_off_outlined,
-          action: TextButton(
-            onPressed: () => ref.read(homeProvider.notifier).refresh(),
-            child: const Text('Retry'),
-          ),
-        ),
+        AsyncError(:final error) => retry(errorText(error, fallback: "Couldn't load recent transactions.")),
         _ => const SkeletonRows(count: 3),
       },
-      if (home.value case final d? when d.byCategory.isNotEmpty) ...[
-        const SectionHeader('Spending'),
-        Entrance(
-          index: 2,
-          child: SpendingCard(byCategory: d.byCategory, hidden: hidden),
-        ),
-      ],
-      if (!caps.autoCapture) ...[
-        // Nothing to show: this phone has no automatic capture.
-      ] else if (status.value case final s?
-          when !s.sms.enabled && !s.notification.enabled && ref.watch(checklistDoneProvider)) ...[
-        const SizedBox(height: AppSpace.l),
-        const _TurnOnCard(),
-      ] else ...[
-        SectionHeader(
-          'Capture',
-          actionLabel: 'Capture log',
-          onAction: () {
-            ref.read(activityTabProvider.notifier).set(ActivityTab.captures);
-            context.go('/activity');
-          },
-        ),
-        switch (status) {
-          AsyncData(:final value) => _CaptureStatusRow(
-            status: value,
-            syncing: syncing,
-            onSync: () => _sync(context, ref),
-          ),
-          AsyncError() => InlineMessage(
-            message: "Couldn't read capture status on this phone.",
-            warn: true,
-            action: TextButton(onPressed: () => ref.invalidate(captureStatusProvider), child: const Text('Retry')),
-          ),
-          _ => const Skeleton(height: 64),
-        },
-      ],
     ];
 
+    final twoColumns = windowClassOf(context) == WindowClass.expanded;
     return LargeTitleScaffold(
       showProfile: true,
       eager: true,
@@ -292,26 +125,8 @@ class HomeScreen extends ConsumerWidget {
       onRefresh: () => _refresh(ref),
       maxContentWidth: twoColumns ? AppLayout.contentTwoColumn : null,
       children: [
-        if (status.value?.reconnectNeeded ?? false) ...[const _ReconnectCard(), const SizedBox(height: AppSpace.m)],
         const UpdatedToast(),
-        if (ref.watch(updateBannerProvider)) ...[
-          GroupedSection(
-            children: [
-              ListRow(
-                leading: const RowIcon(Icons.system_update_rounded, color: RowColors.blue),
-                title: 'Update available',
-                subtitle: [
-                  'Version ${ref.watch(appUpdateProvider).release!.version}',
-                  if (ref.watch(appUpdateProvider).release!.sizeBytes case final b?) formatBytes(b),
-                ].join(' · '),
-                chevron: true,
-                onTap: () => showUpdateSheet(context),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.m),
-        ],
-        if (stale && summary.hasValue) ...[
+        if (stale && home.hasValue) ...[
           InlineMessage(
             message: homeStaleText(offline: offline, updated: updated),
             icon: offline ? Icons.cloud_off_outlined : Icons.sync_problem_rounded,
@@ -322,7 +137,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpace.m),
         ],
-        if (summary.hasValue && updated != null)
+        if (home.hasValue && updated != null)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpace.s),
             child: Text(
@@ -335,259 +150,15 @@ class HomeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: left),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [hero, ?needs]),
               ),
               const SizedBox(width: AppSpace.l),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: right),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: recent),
               ),
             ],
           )
-        else ...[
-          ...left,
-          ...right,
-        ],
-      ],
-    );
-  }
-}
-
-/// Payments brought in from bank messages that wait for a yes, an edit or a no. A plain slab (no corner glow: in
-/// dark it read as a brown smudge under the hero), the count popping when it changes.
-class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.count, required this.onTap});
-  final int count;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    final what = count == 1 ? '1 payment to review' : '$count payments to review';
-    return Slab(
-      onTap: onTap,
-      semanticLabel: '$what. Opens Review',
-      child: Row(
-        children: [
-          Container(
-            width: AppSizes.tile,
-            height: AppSizes.tile,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: c.hero.withValues(alpha: 0.18)),
-            alignment: Alignment.center,
-            child: Pop(
-              value: count,
-              child: Text(count > 99 ? '99+' : '$count', style: moneyStyle(context, size: 17, color: c.link)),
-            ),
-          ),
-          const SizedBox(width: AppSpace.m),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(what, style: t.titleSmall),
-                const SizedBox(height: 2),
-                Text('Check what came in from your bank', style: t.bodySmall?.copyWith(color: c.ink2)),
-              ],
-            ),
-          ),
-          Icon(Icons.chevron_right_rounded, color: c.ink3),
-        ],
-      ),
-    );
-  }
-}
-
-/// First-run checklist: connect, turn capture on, pick bank apps, keep it
-/// running. Ticks off by itself, disappears when complete, and can be
-/// hidden.
-class _SetupChecklist extends ConsumerWidget {
-  const _SetupChecklist({required this.status});
-  final CaptureStatus status;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(checklistDoneProvider)) return const SizedBox.shrink();
-    final apps = ref.watch(bankAppsCountProvider).value ?? 0;
-    final capture =
-        (status.sms.enabled && status.sms.permissionGranted) ||
-        (status.notification.enabled && status.notification.permissionGranted);
-    final steps = <({String title, String hint, bool done, String? route})>[
-      (title: 'Connect this phone', hint: 'Done', done: true, route: null),
-      (title: 'Turn on capture', hint: 'Bank SMS or app notifications', done: capture, route: '/settings'),
-      (
-        title: 'Pick your bank apps',
-        hint: 'Notifications are read only from apps you pick',
-        done: apps > 0 || (status.sms.enabled && !status.notification.enabled),
-        route: '/settings/bank-apps',
-      ),
-      (
-        title: 'Keep capture running',
-        hint: 'Stops Android from pausing the app',
-        done: status.batteryOptimizationIgnored,
-        route: '/settings/battery',
-      ),
-      (
-        title: 'Check that capture works',
-        hint: 'A quick self-test of the phone and server',
-        done: ref.watch(captureCheckedProvider),
-        route: '/settings/check',
-      ),
-    ];
-    final doneCount = steps.where((s) => s.done).length;
-    if (doneCount == steps.length) {
-      // Finished: remember it so the card never comes back.
-      WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(checklistDoneProvider.notifier).set(true));
-      return const SizedBox.shrink();
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(
-          'Finish setup · $doneCount of ${steps.length}',
-          actionLabel: 'Hide',
-          onAction: () => ref.read(checklistDoneProvider.notifier).set(true),
-        ),
-        GroupedSection(
-          children: [
-            for (final s in steps)
-              ListRow(
-                leading: RowIcon(
-                  s.done ? Icons.check_rounded : Icons.circle_outlined,
-                  color: s.done ? RowColors.green : RowColors.graphite,
-                ),
-                title: s.title,
-                subtitle: s.done ? null : s.hint,
-                chevron: !s.done,
-                semanticsLabel: '${s.title}, ${s.done ? 'done' : 'to do'}',
-                onTap: s.done || s.route == null ? null : () => context.push(s.route!),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _ReconnectCard extends StatelessWidget {
-  const _ReconnectCard();
-  @override
-  Widget build(BuildContext context) {
-    return InlineMessage(
-      warn: true,
-      icon: Icons.link_off,
-      message: 'Uploads are paused: your session ended. Captures are kept safely until you sign in again.',
-      action: FilledButton(onPressed: () => context.push('/sign-in?again=1'), child: const Text('Sign in')),
-    );
-  }
-}
-
-class _TurnOnCard extends StatelessWidget {
-  const _TurnOnCard();
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final c = context.colors;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.gutter),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const TileIcon(Icons.bolt_rounded, size: 44, square: true, brand: true),
-                const SizedBox(width: AppSpace.m),
-                Expanded(child: Text('Turn on capture', style: t.titleLarge)),
-              ],
-            ),
-            const SizedBox(height: AppSpace.m),
-            Text(
-              'Add bank payments from SMS and bank-app notifications automatically.',
-              style: t.bodyMedium?.copyWith(color: c.ink2),
-            ),
-            const SizedBox(height: AppSpace.gutter),
-            FilledButton(onPressed: () => context.push('/settings'), child: const Text('Set up capture')),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Horizontal strip of wallet-style account cards.
-class _AccountTiles extends ConsumerWidget {
-  const _AccountTiles({required this.accounts, required this.hidden});
-  final List<Account> accounts;
-  final bool hidden;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return SizedBox(
-      height: AccountCard.heightOf(context) + 12,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        padding: const EdgeInsets.only(bottom: 12),
-        itemCount: accounts.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpace.m),
-        itemBuilder: (_, i) => Entrance(
-          index: i + 3,
-          child: AccountCard(
-            account: accounts[i],
-            hidden: hidden,
-            onTap: () {
-              Haptics.select();
-              ref.read(activityTabProvider.notifier).set(ActivityTab.all);
-              ref.read(activityFeedProvider.notifier).setFilter(ActivityFilter(accountId: accounts[i].id));
-              context.go('/activity');
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Capture health in one row: honest state first (permission problems
-/// say so and open Settings), otherwise the send status; tapping sends now.
-class _CaptureStatusRow extends StatelessWidget {
-  const _CaptureStatusRow({required this.status, required this.syncing, required this.onSync});
-  final CaptureStatus status;
-  final bool syncing;
-  final VoidCallback onSync;
-
-  @override
-  Widget build(BuildContext context) {
-    final needsFix =
-        (status.sms.enabled && !status.sms.permissionGranted) ||
-        (status.notification.enabled && !status.notification.permissionGranted);
-    if (needsFix) {
-      return GroupedSection(
-        children: [
-          ListRow(
-            leading: const RowIcon(Icons.error_rounded, color: RowColors.amber),
-            title: 'Capture needs permission',
-            subtitle: 'Tap to fix in Settings',
-            warn: true,
-            chevron: true,
-            onTap: () => context.push('/settings'),
-          ),
-        ],
-      );
-    }
-    final last = status.lastSyncMillis;
-    final n = status.pendingCount;
-    return GroupedSection(
-      children: [
-        ListRow(
-          leading: RowIcon(n == 0 ? Icons.cloud_done_rounded : Icons.cloud_upload_rounded, color: RowColors.blue),
-          title: syncing ? 'Sending…' : (n == 0 ? 'All sent' : '$n waiting to send'),
-          subtitle: last == null
-              ? 'Not synced yet · tap to send now'
-              : 'Last sync ${relativeTime(DateTime.fromMillisecondsSinceEpoch(last))} · tap to send now',
-          trailing: Spinning(active: syncing, child: const Icon(Icons.sync_rounded, size: 20)),
-          onTap: syncing ? null : onSync,
-        ),
+        else ...[hero, ?needs, ...recent],
       ],
     );
   }

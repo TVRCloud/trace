@@ -1,8 +1,7 @@
 import 'package:trace_money/core/api/api_error.dart';
-import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/api/overview_api.dart';
 import 'package:trace_money/core/spend_trend.dart';
-import 'package:trace_money/features/home/overview_hero.dart';
+import 'package:trace_money/features/home/home_hero.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -131,160 +130,84 @@ void main() {
     });
   });
 
-  group('OverviewHero', () {
-    final trend = _trend(_overview(monthSpent: 123400));
-    const summary = Summary(
-      stats: MonthlyStats(income: 8000000, expense: 123400),
-    );
+  group('HomeHero', () {
+    Overview ov({Map<String, dynamic>? plan, int weekPrev = 10000}) {
+      return Overview.fromJson({..._overview(weekPrev: weekPrev), 'plan': ?plan});
+    }
 
-    Widget hero({
-      required bool month,
-      bool hidden = false,
-      SpendTrend? t,
-      ValueChanged<bool>? onMonth,
-    }) => Center(
+    Map<String, dynamic> plan({int left = 940000, int? today = 61000, int? over}) => {
+      'leftToSpend': left,
+      'perDay': 99000,
+      'leftToday': today,
+      'daysLeft': 11,
+      'overBy': ?over,
+    };
+
+    Widget hero(Overview o, {bool hidden = false}) => Center(
       child: SingleChildScrollView(
-        child: OverviewHero(
-          summary: summary,
-          trend: t,
-          month: month,
-          hidden: hidden,
-          onMonthChanged: onMonth ?? (_) {},
-          onToggleHidden: () {},
-        ),
+        child: HomeHero(overview: o, hidden: hidden, onToggleHidden: () {}),
       ),
     );
 
-    for (final (b, scale) in variants) {
-      testWidgets('fits without overflow (${b.name}, ${scale}x)', (
-        tester,
-      ) async {
-        usePhone(tester);
-        await tester.pumpWidget(
-          harness(
-            screen: Scaffold(body: hero(month: false, t: trend)),
-            brightness: b,
-            textScale: scale,
-          ),
-        );
-        await tester.pump(const Duration(seconds: 2));
-        expect(tester.takeException(), isNull);
-        expect(find.text('Spent this week'), findsOneWidget);
-      });
-    }
-
-    testWidgets('switching to Month calls back and the label follows', (
-      tester,
-    ) async {
-      usePhone(tester);
-      bool? asked;
-      await tester.pumpWidget(
-        harness(
-          screen: Scaffold(
-            body: hero(month: false, t: trend, onMonth: (m) => asked = m),
-          ),
-          brightness: Brightness.dark,
-        ),
-      );
-      await tester.pump(const Duration(seconds: 2));
-      await tester.tap(find.text('Month'));
-      expect(asked, isTrue);
-      await tester.pumpWidget(
-        harness(
-          screen: Scaffold(body: hero(month: true, t: trend)),
-          brightness: Brightness.dark,
-        ),
-      );
-      await tester.pump(const Duration(seconds: 2));
-      expect(find.text('Spent this month'), findsOneWidget);
+    test('with a plan the hero is what is left today, then the month', () {
+      final t = HomeHeroText.of(ov(plan: plan()), hidden: false);
+      expect(t.label, 'Left to spend today');
+      expect(t.figure, 61000);
+      expect(t.line, '₹9,400 left this month');
     });
+
+    test('past today\'s amount, over plan and no per-day figure', () {
+      final past = HomeHeroText.of(ov(plan: plan(today: -20000)), hidden: false);
+      expect(past.label, "Past today's amount");
+      expect(past.figure, 20000);
+      final over = HomeHeroText.of(ov(plan: plan(left: -230000, today: null, over: 230000)), hidden: false);
+      expect(over.label, 'More than planned this month');
+      expect(over.figure, 230000);
+      final none = HomeHeroText.of(ov(plan: plan(today: null)), hidden: false);
+      expect(none.label, 'Left to spend this month');
+      expect(none.figure, 940000);
+    });
+
+    test('without a plan it is the week against last week', () {
+      final t = HomeHeroText.of(ov(), hidden: false);
+      expect(t.label, 'Spent this week');
+      expect(t.figure, 3500);
+      expect(t.line, '₹65 less than by now last week');
+      expect(t.note?.less, isTrue);
+      expect(HomeHeroText.of(ov(), hidden: true).line, 'Less than by now last week');
+    });
+
+    for (final (b, scale) in variants) {
+      for (final withPlan in [true, false]) {
+        testWidgets('fits without overflow (${b.name}, ${scale}x, plan: $withPlan)', (tester) async {
+          usePhone(tester);
+          await tester.pumpWidget(
+            harness(
+              screen: Scaffold(body: hero(ov(plan: withPlan ? plan() : null))),
+              brightness: b,
+              textScale: scale,
+            ),
+          );
+          await tester.pump(const Duration(seconds: 2));
+          expect(tester.takeException(), isNull);
+          expect(find.text(withPlan ? 'Left to spend today' : 'Spent this week'), findsWidgets);
+          expect(find.text('Plan your month'), withPlan ? findsNothing : findsOneWidget);
+        });
+      }
+    }
 
     testWidgets('hidden amounts never show a figure', (tester) async {
       usePhone(tester);
       await tester.pumpWidget(
         harness(
-          screen: Scaffold(body: hero(month: true, hidden: true, t: trend)),
+          screen: Scaffold(body: hero(ov(plan: plan()), hidden: true)),
           brightness: Brightness.light,
         ),
       );
       await tester.pump(const Duration(seconds: 2));
-      expect(find.textContaining('1,234'), findsNothing);
-      expect(find.textContaining('80,000'), findsNothing);
+      expect(find.textContaining('610'), findsNothing);
+      expect(find.textContaining('9,400'), findsNothing);
       expect(find.textContaining('••••'), findsWidgets);
     });
-
-    testWidgets(
-      'without day figures the month still shows from the summary and the week waits',
-      (tester) async {
-        usePhone(tester);
-        await tester.pumpWidget(
-          harness(
-            screen: Scaffold(body: hero(month: true)),
-            brightness: Brightness.dark,
-          ),
-        );
-        await tester.pump(const Duration(seconds: 2));
-        expect(find.textContaining('1,234'), findsOneWidget);
-        await tester.pumpWidget(
-          harness(
-            screen: Scaffold(body: hero(month: false)),
-            brightness: Brightness.dark,
-          ),
-        );
-        await tester.pump(const Duration(seconds: 2));
-        expect(find.text('—'), findsWidgets);
-      },
-    );
-
-    testWidgets(
-      'holding a day bar reads that day and does not press the whole page in',
-      (tester) async {
-        usePhone(tester);
-        await tester.pumpWidget(
-          harness(
-            screen: Scaffold(
-              body: Center(
-                child: SingleChildScrollView(
-                  child: OverviewHero(
-                    summary: summary,
-                    trend: trend,
-                    month: false,
-                    hidden: false,
-                    onMonthChanged: (_) {},
-                    onToggleHidden: () {},
-                    onTap: () {},
-                  ),
-                ),
-              ),
-            ),
-            brightness: Brightness.dark,
-          ),
-        );
-        await tester.pump(const Duration(seconds: 2));
-        final bars = tester.getRect(find.text('M'));
-        final g = await tester.startGesture(bars.center.translate(0, -30));
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(
-          find.textContaining(RegExp(r': .+ spent$')),
-          findsOneWidget,
-          reason: 'the held day is written under the figure',
-        );
-        final scale = tester.widget<AnimatedScale>(
-          find
-              .ancestor(
-                of: find.text('Spent this week'),
-                matching: find.byType(AnimatedScale),
-              )
-              .first,
-        );
-        expect(
-          scale.scale,
-          1,
-          reason: 'the page stays put while a bar is held',
-        );
-        await g.up();
-        await tester.pump(const Duration(seconds: 1));
-      },
-    );
   });
 }

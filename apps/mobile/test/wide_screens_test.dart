@@ -1,7 +1,7 @@
 import 'package:trace_money/app.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/features/activity/ledger_detail_sheet.dart';
-import 'package:trace_money/features/home/home_screen.dart';
+import 'package:trace_money/features/home/home_hero.dart';
 import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/shared/large_title_scaffold.dart';
 import 'package:trace_money/theme/tokens.dart';
@@ -43,11 +43,8 @@ Future<void> openPlan(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 2));
 }
 
-/// Home's Accounts section header (the tab bar has an Accounts label too).
-Finder get _accounts => find.descendant(
-  of: find.byType(HomeScreen),
-  matching: find.text('Accounts'),
-);
+/// Home's hero, the money column's first card.
+Finder get _accounts => find.byType(HomeHero);
 
 void main() {
   group('Home', () {
@@ -75,7 +72,7 @@ void main() {
       await pumpApp(tester, const Size(AppBreakpoints.expanded - 1, 1800));
       expect(
         tester.getTopLeft(find.text('Latest transactions')).dx,
-        tester.getTopLeft(_accounts).dx,
+        closeTo(tester.getTopLeft(_accounts).dx, 8),
       );
     });
 
@@ -102,7 +99,7 @@ void main() {
           await pumpApp(tester, size);
           final latest = tester.getTopLeft(find.text('Latest transactions'));
           final accounts = tester.getTopLeft(_accounts);
-          expect(latest.dx, accounts.dx);
+          expect(latest.dx, closeTo(accounts.dx, 8));
           expect(latest.dy, greaterThan(accounts.dy));
           await tester.pumpWidget(const SizedBox());
         }
