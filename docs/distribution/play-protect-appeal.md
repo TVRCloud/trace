@@ -27,7 +27,7 @@ Data read, sent and stored:
 
 - On the phone, before anything is stored, the app drops one-time passwords, messages from personal numbers, messages with no payment amount and notifications from apps the user did not pick.
 - Only the parsed result is sent: amount, direction, merchant, last four digits of the account or card, time and sender name. The original message text is not uploaded; it stays on the phone, encrypted with a key in the Android Keystore.
-- The privacy policy is public: https://app.trace-money.workers.dev/privacy `<REPLACE WITH THE LIVE URL>`.
+- The privacy policy is public: https://app.trace-money.workers.dev/privacy.
 
 Security:
 
