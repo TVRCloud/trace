@@ -2,7 +2,7 @@
 
 Where Trace stands and what's next. Written so a new Claude session (or person) can pick up the work without the old chat. Read this after `CLAUDE.md`, then the guidelines in `docs/guidelines/`.
 
-Last updated: 2026-12-13. Latest release **v0.27.0** (APK `trace-0.27.0-31.apk`, 2026-12-14, PR #68, no migration; migrations through 0020 on production): pushes every minute (crons `*/30`, `15,45`, `* * * * *` registered), Urgent admin messages, admin console redesign, tinted Home and Plan top cards. First real push confirmed server side: the weekly recap was sent to FCM at 2026-12-14 03:45 UTC (access token cached in `push_state`). Next: owner confirms the push arrived on the phone and checks the admin pages in a browser; then web push (notifications release 3). On `develop`, not shipped (v0.28.0, migration 0021 tested on a production copy): recap opens its own week, admin sends push straight away (waitUntil, ≤20 devices), Messages from Trace as a heads-up channel (`messages_v2`), short release notes in the update sheet (`headline`, `highlights`, `moreCount`), admin dashboards on every page, Messages rebuilt (Sent with per-message delivery, New message panel with a preview of what will happen, Delivery queue), `notifications.push_note`, `announcements.urgent`. 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
+Last updated: 2026-12-13. Latest release **v0.28.0** (APK `trace-0.28.0-32.apk`, 2026-12-14, PR #69; migrations through 0021 on production, rollup check all 0 with 9 triggers): admin dashboards, Messages rebuilt with a delivery queue, instant admin pushes, Messages from Trace as a heads-up channel, recap opens its own week, short release notes in the update sheet. Real phone push confirmed by the owner. Next: Google Play distribution (Play Protect blocks the sideloaded APK in India because it asks for SMS and notification access; plan: a Play build without the self-updater, the GitHub APK kept, same signing key; owner to pick a personal or organisation Play Console account), then web push (notifications release 3). 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
 
 **Keep this file current:** update it in the same commit as any change that moves the project, and before every ship (`CLAUDE.md` rule).
 
@@ -25,7 +25,7 @@ Last updated: 2026-12-13. Latest release **v0.27.0** (APK `trace-0.27.0-31.apk`,
 
 | Area | State | Where |
 |---|---|---|
-| Monorepo, CI, deploy, releases | Live (latest v0.27.0, APK `trace-0.27.0-31.apk`, 2026-12-14; migrations through 0020 on production; admin console, pushes every minute) | ADR 0001, 0011, 0013; `.github/workflows/` |
+| Monorepo, CI, deploy, releases | Live (latest v0.28.0, APK `trace-0.28.0-32.apk`, 2026-12-14; migrations through 0021 on production; admin dashboards, instant admin pushes) | ADR 0001, 0011, 0013; `.github/workflows/` |
 | Auth (email + password), hardened sessions | Live | ADR 0014–0016; Bruno `auth/` |
 | Web landing, sign-in/up, navigation shell | Live | `apps/web` |
 | Mobile (Flutter, ADR 0026): splash, tour, sign-in/up (two looks, admin switch), Overview, Transactions, Accounts, Budgets, credit cards, Review, Settings and categories, in-app update | Shipped in v0.10.0; never run on a phone | `apps/mobile` |
