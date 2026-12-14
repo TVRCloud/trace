@@ -159,7 +159,7 @@ describe("the notifications run", () => {
     const mine = new Map((await rows(IN)).map((r) => [r.dedupe_key, r]));
     expect(mine.get("bill:s-in-tomorrow:2026-12-12:t-1")).toMatchObject({ kind: "bill_due", title: "Rent is due tomorrow", link: "/recurring" });
     expect(mine.get("bill:s-in-today:2026-12-11:t0")?.title).toBe("Bills is due today"); // no payee or note: the category's name
-    expect(mine.get("recap:2026-12-04")).toMatchObject({ kind: "weekly_recap", body: "Spending was 21% higher than the week before.", link: "/weekly-review" });
+    expect(mine.get("recap:2026-12-04")).toMatchObject({ kind: "weekly_recap", body: "Spending was 21% higher than the week before.", link: "/weekly-review?week=2026-12-04" });
     expect(JSON.parse(mine.get("recap:2026-12-04")?.data ?? "{}")).toEqual({ from: "2026-12-04", to: "2026-12-10", spent: 60_500, previousSpent: 50_000 });
     // 20:00 in Los Angeles: three payments wait (two transactions and one capture); its bills and recap already exist.
     expect(await keys(LA)).toEqual(["bill:s-la-today:2026-12-10:t0", "bill:s-la-tomorrow:2026-12-11:t-1", "recap:2026-12-03", "review:2026-12-10"]);

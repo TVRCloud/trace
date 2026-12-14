@@ -1,6 +1,9 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { decodeNotificationCursor, encodeNotificationCursor } from "@trace/shared/notifications";
 import { newId } from "@trace/shared/id";
+import type { FcmEnv } from "../../lib/push/fcm";
+import { log } from "../../lib/telemetry/log";
+import { sendNotifications } from "../notifications/notifications.push";
 
 // Admin announcements (ADR 0038, release 2). Sending is three statements in one D1 batch: an INSERT ... SELECT that makes
 // one inbox row per recipient (SQL does the fan-out, no loop over people in the Worker), the record of what was
@@ -93,4 +96,28 @@ export async function announcementAudience(d1: D1Database): Promise<number> {
     .prepare(`select count(*) as n from "user" u left join notification_settings ns on ns.user_id = u.id where coalesce(ns.announcement, 1) = 1`)
     .first<{ n: number }>();
   return row?.n ?? 0;
+}
+
+/**
+ * D1 queries the send request itself may have used by the time it pushes: the admin guard's session read (Better Auth does
+ * a few), the hourly limit, the send batch, and a margin. Counted pessimistically.
+ */
+export const REQUEST_QUERIES = 8;
+/** Subrequests the whole send request may use (Workers Free allows 50). With REQUEST_QUERIES that leaves 20 device sends. */
+export const REQUEST_SUBREQUEST_LIMIT = 40;
+
+/**
+ * Pushes the announcement just sent, in the same request but after its answer (`waitUntil`), so it arrives in seconds
+ * instead of waiting for the minute run. The same send step as the cron, scoped to this announcement's rows: quiet hours
+ * (unless urgent), the daily cap and live devices all apply, at most 20 device sends, and what it does not handle stays
+ * pending for the minute run (rows it marks are never sent twice). A failure is logged with counts only and never reaches
+ * the caller.
+ */
+export async function pushAnnouncementNow(d1: D1Database, env: FcmEnv, id: string): Promise<void> {
+  try {
+    const { configured, ...counts } = await sendNotifications(d1, env, REQUEST_QUERIES, Date.now(), fetch, { dedupeKey: `announcement:${id}`, limit: REQUEST_SUBREQUEST_LIMIT });
+    if (configured && counts.rows > 0) log("info", "notify.sent", { ...counts, scope: "announcement" });
+  } catch (error) {
+    log("error", "notify.announcement_push_failed", { error: error instanceof Error ? error.message : String(error) });
+  }
 }

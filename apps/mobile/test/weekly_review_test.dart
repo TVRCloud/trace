@@ -147,11 +147,12 @@ void main() {
       Future<WeeklyReview> Function(String? week) load, {
       bool hidden = false,
       double scale = 1,
+      String? initialWeek,
     }) async {
       usePhone(tester);
       await tester.pumpWidget(
         harness(
-          screen: const WeeklyReviewScreen(),
+          screen: WeeklyReviewScreen(initialWeek: initialWeek),
           brightness: Brightness.light,
           textScale: scale,
           native: FakeNative(),
@@ -175,6 +176,21 @@ void main() {
       expect(find.text('Days over your daily limit'), findsOneWidget);
       expect(find.text('Budgets close to the limit'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('opens at the week it was given, and the running week without one', (tester) async {
+      final asked = <String?>[];
+      await pump(tester, (w) async {
+        asked.add(w);
+        return WeeklyReview.fromJson(weeklyJson());
+      }, initialWeek: '2026-12-07');
+      expect(asked.first, '2026-12-07');
+      asked.clear();
+      await pump(tester, (w) async {
+        asked.add(w);
+        return WeeklyReview.fromJson(weeklyJson());
+      });
+      expect(asked.first, isNull);
     });
 
     testWidgets('the split line shows with the split on, masked by Hide balance (ADR 0036)', (tester) async {

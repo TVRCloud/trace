@@ -140,21 +140,53 @@ class NotificationSettings {
   bool on(String kind) => enabled[kind] ?? true;
 }
 
+final _realDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+/// [d] when it is a strict YYYY-MM-DD real date, else null.
+String? validWeek(String? d) {
+  if (d == null || !_realDate.hasMatch(d)) return null;
+  final t = DateTime.utc(int.parse(d.substring(0, 4)), int.parse(d.substring(5, 7)), int.parse(d.substring(8, 10)));
+  final back = '${t.year.toString().padLeft(4, '0')}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+  return back == d ? d : null;
+}
+
+/// An app link as (path, week), the same as `parseAppLink` in `packages/shared/src/notifications.ts` (pinned by
+/// `notifications-golden.json`): the only query kept is `?week=YYYY-MM-DD` (a real date) on `/weekly-review`.
+(String path, String? week) parseAppLink(String link) {
+  final q = link.indexOf('?');
+  if (q < 0) return (link, null);
+  final path = link.substring(0, q);
+  final query = link.substring(q + 1);
+  if (path == '/weekly-review' && query.startsWith('week=')) {
+    final week = validWeek(query.substring(5));
+    if (week != null) return (path, week);
+  }
+  return (path, null);
+}
+
 /// Where a tap on a notification goes: the server sends a web route, the app maps it to its own screen. Unknown goes
-/// to Home.
-String notificationRoute(String link) => switch (link) {
-  '/recurring' => '/plan/recurring',
-  '/plan' => '/plan',
-  '/review' => '/review',
-  '/weekly-review' => '/weekly-review',
-  '/notifications' => '/notifications',
-  // Messages from Trace (announcements) name any screen the web has.
-  '/' => '/home',
-  '/transactions' => '/activity',
-  '/accounts' => '/accounts',
-  '/settings' => '/settings',
-  _ => '/home',
-};
+/// to Home. A recap keeps its `?week=` (the week it is about); an older recap row has the plain link, so pass its
+/// [kind] and [data] and `data['from']` stands in.
+String notificationRoute(String link, {String? kind, Map<String, dynamic>? data}) {
+  final (path, linkWeek) = parseAppLink(link);
+  return switch (path) {
+    '/recurring' => '/plan/recurring',
+    '/plan' => '/plan',
+    '/review' => '/review',
+    '/weekly-review' => () {
+      final from = data?['from'];
+      final week = linkWeek ?? (kind == 'weekly_recap' && from is String ? validWeek(from) : null);
+      return week == null ? '/weekly-review' : '/weekly-review?week=$week';
+    }(),
+    '/notifications' => '/notifications',
+    // Messages from Trace (announcements) name any screen the web has.
+    '/' => '/home',
+    '/transactions' => '/activity',
+    '/accounts' => '/accounts',
+    '/settings' => '/settings',
+    _ => '/home',
+  };
+}
 
 /// The routes that are tabs (opened with `go`); every other route is pushed over them.
 const notificationTabRoutes = {'/home', '/plan', '/activity', '/accounts'};

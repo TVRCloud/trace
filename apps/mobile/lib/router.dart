@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/api/notifications_api.dart' show validWeek;
 import 'core/platform_capabilities.dart';
 import 'core/providers.dart';
 import 'features/activity/activity_screen.dart';
@@ -172,7 +173,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/weekly-review',
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const WeeklyReviewScreen(),
+        builder: (_, state) => WeeklyReviewScreen(initialWeek: validWeek(state.uri.queryParameters['week'])),
       ),
       // The inbox, opened by the bell on every tab root (ADR 0038).
       GoRoute(

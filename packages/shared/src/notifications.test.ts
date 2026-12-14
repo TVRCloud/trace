@@ -16,6 +16,7 @@ import {
   reviewCopy,
   reviewKey,
   safeBillName,
+  weeklyRecapLink,
 } from "./notifications";
 import { updateNotificationSettingsSchema } from "./notifications-schemas";
 
@@ -49,6 +50,7 @@ describe("dedupe keys", () => {
     expect(budgetKey("b1", "2026-12", "near")).toBe("budget:b1:2026-12:near");
     expect(reviewKey("2026-12-10")).toBe("review:2026-12-10");
     expect(recapKey("2026-12-07")).toBe("recap:2026-12-07");
+    expect(weeklyRecapLink("2026-12-07")).toBe("/weekly-review?week=2026-12-07");
   });
 });
 

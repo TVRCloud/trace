@@ -25,6 +25,8 @@ const featuresOf = (app) => {
 // the explicit allow-list below (the file, not the folder), so base modules (settings, transactions, budgets,
 // captures) never reach up into the modules that compose them. Tests may compose anything.
 const API_MODULE_IMPORTS = {
+  // An admin send pushes its own announcement at once (notifications.push, scoped to that announcement).
+  admin: ["notifications/notifications.push"],
   insights: ["plan/plan.service", "settings/settings.service"],
   overview: ["accounts/accounts.reads", "notifications/notifications.service", "plan/plan.service", "recurring/recurring.service", "review/review.service", "settings/settings.service", "transactions/transactions.service"],
   plan: ["budgets/budgets.service", "settings/settings.service"],

@@ -32,6 +32,12 @@ export const SEND_MAX = 20;
 export const SEND_OVERHEAD = 5;
 const SINCE_MS = 36 * 3_600_000;
 
+/**
+ * Limits a run to the rows of one announcement (its dedupe key), inside a request that has already used `usedQueries`
+ * subrequests: the plan then keeps the whole invocation within `limit`. No sweeps run in a scoped run.
+ */
+export type PushScope = { dedupeKey: string; limit: number };
+
 export type PushResult = { configured: boolean; rows: number; sent: number; skipped: number; delayed: number; failed: number; held: number; fetches: number; queries: number; deadEndpoints: number };
 const empty = (configured: boolean): PushResult => ({ configured, rows: 0, sent: 0, skipped: 0, delayed: 0, failed: 0, held: 0, fetches: 0, queries: 0, deadEndpoints: 0 });
 
@@ -49,6 +55,7 @@ const SELECT = `
     left join user_settings us on us.user_id = n.user_id
     left join notification_settings ns on ns.user_id = n.user_id
    where n.push_state = 'pending' and n.deliver_after <= ?1
+     and (?5 is null or n.dedupe_key = ?5)
      and exists (select 1 from push_endpoints e join session ss on ss.id = e.session_id where e.user_id = n.user_id and e.kind = 'fcm' and ss.expires_at > ?1)
    order by (n.kind = 'announcement'), n.deliver_after, n.id
    limit ?2`;
@@ -88,18 +95,25 @@ async function expireOnly(d1: D1Database, now: number, result: PushResult): Prom
  * Then one fetch per device and one batch that marks the rows and tidies the devices. Quiet hours move a row's
  * `deliver_after`; the daily cap sends one summary, after which the rows it covers are skipped; a person with no device has their rows skipped.
  */
-export async function sendNotifications(d1: D1Database, env: FcmEnv, usedQueries = 0, now = Date.now(), fetcher: typeof fetch = fetch): Promise<PushResult> {
+export async function sendNotifications(
+  d1: D1Database,
+  env: FcmEnv,
+  usedQueries = 0,
+  now = Date.now(),
+  fetcher: typeof fetch = fetch,
+  scope?: PushScope,
+): Promise<PushResult> {
   const config = fcmConfig(env);
   const result = empty(config !== null);
-  if (!config) return sweepDue(now) ? expireOnly(d1, now, result) : result;
-  const budget = Math.min(SEND_MAX, SUBREQUEST_LIMIT - usedQueries - SEND_OVERHEAD);
+  if (!config) return !scope && sweepDue(now) ? expireOnly(d1, now, result) : result;
+  const budget = Math.min(SEND_MAX, (scope?.limit ?? SUBREQUEST_LIMIT) - usedQueries - SEND_OVERHEAD);
   if (budget < 1) return result;
 
-  const { results } = await d1.prepare(SELECT).bind(now, SEND_ROWS, now - SINCE_MS, now - STALE_MS - SINCE_MS).all<Record<string, unknown>>();
+  const { results } = await d1.prepare(SELECT).bind(now, SEND_ROWS, now - SINCE_MS, now - STALE_MS - SINCE_MS, scope?.dedupeKey ?? null).all<Record<string, unknown>>();
   result.queries = 1;
   result.rows = results.length;
   if (results.length === 0) {
-    if (!sweepDue(now)) return result;
+    if (scope || !sweepDue(now)) return result;
     const swept = await d1.prepare(CLEANUP).bind(now, CLEANUP_ROWS).run();
     result.queries++;
     result.skipped += swept.meta.changes ?? 0;
@@ -133,7 +147,8 @@ export async function sendNotifications(d1: D1Database, env: FcmEnv, usedQueries
     }
   }
 
-  const writes: D1PreparedStatement[] = [d1.prepare(CLEANUP).bind(now, CLEANUP_ROWS)];
+  // The sweep is for the cron's whole queue; a scoped run (one announcement, inside a request) leaves it out.
+  const writes: D1PreparedStatement[] = scope ? [] : [d1.prepare(CLEANUP).bind(now, CLEANUP_ROWS)];
   for (const id of plan.skip) writes.push(mark(d1, id, "skipped", null));
   for (const d of plan.delay) writes.push(d1.prepare("update notifications set deliver_after = ?2 where id = ?1 and push_state = 'pending'").bind(d.id, d.deliverAfter));
   for (const id of summarised) writes.push(mark(d1, id, "skipped", null));
@@ -153,8 +168,9 @@ export async function sendNotifications(d1: D1Database, env: FcmEnv, usedQueries
   result.skipped += plan.skip.length + summarised.length;
   result.delayed = plan.delay.length;
   result.held = Math.max(0, result.rows - plan.skip.length - plan.delay.length - outcomes.size);
+  if (writes.length === 0) return result;
   const done = await d1.batch(writes);
   result.queries++;
-  result.skipped += done[0]?.meta.changes ?? 0;
+  if (!scope) result.skipped += done[0]?.meta.changes ?? 0;
   return result;
 }

@@ -6,7 +6,7 @@ import { errorBody, errorResponses } from "../../lib/errors";
 import { createRouter } from "../../lib/router";
 import { log } from "../../lib/telemetry/log";
 import { currentContext } from "../../lib/telemetry/request-context";
-import { announcementAudience, listAnnouncements, sendAnnouncement } from "./admin-announcements.service";
+import { announcementAudience, listAnnouncements, pushAnnouncementNow, sendAnnouncement } from "./admin-announcements.service";
 
 // Admin announcements (ADR 0038, release 2): a message from the Trace team into people's inboxes (and their phones,
 // through the same push step as every alert). All routes need the `notifications.send` permission; sending also needs
@@ -66,6 +66,13 @@ export const adminAnnouncementsRoutes = router
     const actor = currentContext()?.userId ?? null;
     const { id, recipients } = await sendAnnouncement(c.env.DB, input, actor, currentContext()?.requestId ?? null);
     log("info", "admin.announcement_sent", { audience: input.audience, recipients });
+    // Push it now, after the answer: the response never waits for Google. What this does not handle waits for the minute run.
+    const pushed = pushAnnouncementNow(c.env.DB, c.env, id);
+    try {
+      c.executionCtx.waitUntil(pushed);
+    } catch {
+      // No execution context (not a Worker request): the push has already started.
+    }
     return c.json({ id, recipients }, 201);
   })
   .openapi(list, async (c) => {

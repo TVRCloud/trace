@@ -147,7 +147,7 @@ class _List extends ConsumerWidget {
 
   Future<void> _open(BuildContext context, WidgetRef ref, AppNotification n) async {
     Haptics.select();
-    final route = notificationRoute(n.link);
+    final route = notificationRoute(n.link, kind: n.kind, data: n.data);
     // Reading it is best effort: the row goes back to unread and a short line says so when the server refuses; the tap
     // still opens it. Offline there is nothing to ask, so it only opens.
     if (!ref.read(connectivityProvider)) {

@@ -25,6 +25,8 @@ const _signedIn = <(String from, String lands)>[
   ('/accounts', '/accounts'),
   ('/review', '/review'),
   ('/weekly-review', '/weekly-review'),
+  ('/weekly-review?week=2026-12-07', '/weekly-review?week=2026-12-07'),
+  ('/weekly-review?week=junk', '/weekly-review?week=junk'), // a bad week opens the running week
   ('/plan', '/plan'),
   ('/plan/budgets', '/plan/budgets'),
   ('/plan/recurring', '/plan/recurring'),
