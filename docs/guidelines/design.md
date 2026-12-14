@@ -68,7 +68,7 @@ Rules:
   - **Mobile:** React Native's `borderCurve: "continuous"` is iOS-only, so rounded surfaces (cards, fields, tiles, messages) use `<Squircle radius fill stroke>` from `components/ui/squircle.tsx`: Figma corner smoothing 0.6 (`figma-squircle`) drawn as SVG behind the content. It doesn't clip children: SVG-drawn surfaces clip to `squirclePath` with an SVG `ClipPath` (the hero card); only the blurred side rail keeps `borderRadius`. Buttons are `md` squircle rectangles, not pills, so the shape reads at a glance. With a native build, swap the component's internals for `react-native-fast-squircle`.
 - **Elevation:** light mode uses soft, wide shadows; dark mode separates surfaces by tone, with a hairline (`ring-line2`) instead of shadows.
 - **The hero card follows the theme** (ticket #55). Light: a raised white card, `heroSurface` #FFFFFF to `heroSurface2` #FBFBF9 top to bottom, a 1px `heroLine` hairline (ink at 9%) and a soft small neutral shadow. Dark: one lifted step above `card`, #202023 to #18181A, a 1px top highlight (`heroLine`, white at 8%) and no shadow. Its text is `heroInk` / `heroInk2` (7:1 on both stops, Apple's aim for small custom text in dark mode). **Home and Plan tint it** (`HeroSurface tone="home" | "plan"`): a 160deg wash from `heroHomeStart` to `heroHomeEnd` (light #FFFFFF 40% to #FDE6D6; dark #1C1C20 35% to #3A2418, link #A64F1A / #F0A06B) or `heroPlanStart` to `heroPlanEnd` (light #FFFFFF to #D8EFEC; dark #1C1C20 to #12322F, link #0F6B63 / #6FD1C4). Accent text on a wash uses `heroHomeLink` / `heroPlanLink` (4.5:1 on both stops), `heroInk2` holds 7:1 on both; the tests enforce it. Accounts net worth and the landing band stay neutral. No glow or grain: the richness is the content, the figure set large in Bricolage and the day bars in `heroBar` (3:1) with the `hero` accent only on today or the picked day. Controls on it use the theme's own roles (`card2` track, `primary` for the selected segment).
-- **Colour lives in content.** Rendered objects (account card faces) carry gradients; charts carry their data hues. The hero card carries no light of its own beyond its tint. Page backgrounds, nav, buttons, avatars and the logo are flat: no colour washes, glows, glowing bars or gradient fills (unslop audit, issue #31).
+- **Colour lives in content, with one exception: the app shell (direction B).** Rendered objects (account card faces) carry gradients; charts carry their data hues. The signed-in page backdrop is the base `bg` with one warm radial glow near the top (`pageGlow`, drawn by the `app-backdrop` utility; a pale peach in light, a dark ember brown in dark) and the sidebar is a translucent panel with a soft shadow (`panelShadow`). Everything else stays flat: buttons, avatars and the logo carry no washes, glows or gradient fills (unslop audit, issue #31).
 - **Landing exception: the framed hero.** The public landing (only) draws a large rounded frame on the token washes (`hero-home-end` and `hero-plan-end`) with a dark `brand-1` band at its foot, and Trace's own screens floating over it (`features/landing/components/mock-*.tsx`, `hero-scene.tsx`). The mocks are sized in `em`, so one `font-size` on their holder scales a whole scene (`calc(100cqw / 52)` in the hero); they are `aria-hidden` with an `sr-only` text equivalent, say "sample data" once, and load in once with `card-in` (reduced motion collapses it). The mocks and orbit lines live in `components/marketing/` (shared); the auth pages reuse them in a smaller panel. Reuse the mocks for any marketing page; don't use the wash in the signed-in app.
 - **Sizes:**
   - Minimum touch target 44; main buttons 56 tall (mobile) or `size="lg"` (web).
@@ -78,7 +78,7 @@ Rules:
 
 **Web: fully fluid, no fixed pixel widths.**
 - Public pages (landing) use the `page` container: side margins grow with the window (`clamp(1rem, 6vw, 8rem)`) and content fills the rest, capped only at 120rem.
-- Signed-in pages use `app-page` (in `AppShell`): the sidebar already frames them, so gutters are tighter (`clamp(1rem, 2.5vw, 2.5rem)`). Don't put `page` inside the app.
+- Signed-in pages use `app-page` (in `AppShell`): the sidebar already frames them, so the content starts right after the sidebar and runs to the right edge with a fluid gutter (`clamp(1rem, 2vw, 1.5rem)`, no centring, so a collapsed rail hands its space to the content); only past 110rem is it capped, and then it stays at the start. Don't put `page` inside the app.
 - Inside pages, use grids with `fr`, %, `ch` and `clamp()`. Rem widths are fine for forms (`max-w-md`) and readable text measures.
 - Breakpoints are Tailwind's (`sm` 40rem, `md` 48rem, `lg` 64rem), used to change layout (one column to two), not to resize everything.
 - Check at 360, 768, 1024, 1440 and 1920–2560 px: no horizontal scroll, nothing clipped.
@@ -92,7 +92,7 @@ Rules:
 
 ## 7. Navigation
 
-Decided in [ADR 0037](../adr/0037-navigation-four-tabs.md), the same on web and Android: **four tabs** (Home, Transactions, Plan, Accounts) and a **New entry** button. One home per concept: Transactions owns every payment and the Review inbox (banner plus `/review`); Plan owns the month (Left to spend in full, split, budgets, Bills, Weekly recap); Accounts owns what you have and owe. Other screens link to a concept's home, never copy it. Settings opens from the avatar (phone, narrow web) or the user menu (desktop); Admin sits in the user menu for admins. Names are plain and shared: Home (was Overview), Settings (was Profile), Weekly recap (was Weekly review), Bills (was Bills and recurring), Accounts (was Wallet).
+Decided in [ADR 0037](../adr/0037-navigation-four-tabs.md), the same on web and Android: **four tabs** (Home, Transactions, Plan, Accounts) and a **New entry** button. One home per concept: Transactions owns every payment and the Review inbox (banner plus `/review`); Plan owns the month (Left to spend in full, split, budgets, Bills, Weekly recap); Accounts owns what you have and owe. Other screens link to a concept's home, never copy it. Settings opens from the account pill at the foot of the sidebar (or its sheet on phones); on web the sidebar also carries Review, Bills, Trends, Weekly recap and Credit cards in groups, and an Admin group for admins only (ADR 0037 amendment). Names are plain and shared: Home (was Overview), Settings (was Profile), Weekly recap (was Weekly review), Bills (was Bills and recurring), Accounts (was Wallet).
 
 **Android:**
 
@@ -104,20 +104,26 @@ Decided in [ADR 0037](../adr/0037-navigation-four-tabs.md), the same on web and 
 | Pushed pages | Review, Weekly recap, Bills, Settings: the same screen with `back`; New entry opens as a sheet |
 | Android back | On a tab, back goes to Home; on Home, "Press back again to exit" |
 
-**Web:**
+**Web: the app shell (direction B).**
 
 | Window | Navigation |
 |---|---|
-| 1024 px and up | A floating sidebar (fluid width) in the Graphite look: brand with the notifications bell beside it, New entry, then a flat list of the four tabs (no groups; the Review count is a badge on Transactions), and the user menu at the foot holding Settings, Admin (admins only), theme and sign out. Collapses to icons (⌘B) |
-| Under 1024 px | **The app's layout, not a squeezed dashboard:** the floating glass bottom tab bar with the four tabs and the round New entry button, large page titles, and, in a trailing glass capsule in the page header, the notifications bell then the account avatar |
-| Admin console | `/admin` is a console inside the app: a side menu (a scrolling row under 1024 px) with the current page marked by a raised fill and the ember bar; the header shows the page's title, one line of purpose, and its main action top right (`AdminActions` portals it into the header) | — |
-| Every page | `PageHeader` (large title, optional subtitle, actions) inside the fluid `page` container. A pushed page passes `back`: a round 44 px chevron at the leading (left) edge, never in the actions; actions stay trailing |
+| 64rem and up | A **floating sidebar** inset 0.6rem from the window edges: radius 1rem, a translucent `sidebar` fill (80%) with backdrop blur, a 1px `sidebar-border` edge and a soft `panelShadow`. Top: the Trace mark and name, a full-width **New entry** pill (`primary`), and a **Search ⌘K** pill that opens the command palette. Then groups with small `ink3` labels: **Money** (Home, Transactions, Review with its unread count, Bills), **Planning** (Plan, Trends, Weekly recap), **Accounts** (Accounts, Credit cards) and, only for an admin (the session's role is admin, or `/api/admin/me` answers: the session's cached role can lag a role change), **Admin** (Dashboard, Users, Messages, Activity, App controls, Unmatched; Messages only with `notifications.send`). Foot: Collapse (⌘B) and the account pill (avatar, name; opens Settings, theme, sign out) |
+| Rows | 2.75rem tall, fully rounded pills with a 2.75rem icon slot (icons 1.375rem). The current page is a filled pill (`card2`), semibold, with an ember icon. Counts are small `hero` pills |
+| Rail (collapsed) | A slim pill 4rem wide of 2.75rem round icon buttons with tooltips; labels and group names are gone (a hairline separates groups). The width animates (300 ms, `ease-settle`; none under reduced motion). The choice is kept in the `sidebar_state` cookie; ⌘B and the Collapse button toggle it; windows under 64rem start on the rail |
+| 48rem to 64rem | The rail (the sidebar may be opened wide, ⌘B) |
+| Under 48rem | **The app's layout, not a squeezed dashboard:** the floating glass bottom tab bar with the four tabs and the round New entry button; the sidebar is a **sheet** opened from the menu button in the page header (everything the four tabs don't carry) |
+| Command palette | ⌘K (Ctrl+K) or the Search pill: pages (from the same list as the sidebar) and actions (New entry, Toggle theme, Sign out), `Command` (cmdk), loaded on first use |
+| Admin console | `/admin` pages live in the main shell like any page: no menu of their own. The header shows an "Admin" line, the page's title, one line of purpose, and its main action (`AdminActions` portals it into the header's actions slot) |
+| Grids | Every row of cards stretches to equal height and no card ends in a large empty block: empty states carry real content and a button (`PlanCard` invite, `BillsCard` "Add a bill") |
+| Every page | `PageHeader`: an optional eyebrow line (Home: the date), the title in Bricolage (`text-large-title`), an optional subtitle, and at the trailing edge the page's actions (a period picker, a main button), then the notifications bell (`HEADER_BUTTON`, 2.75rem), then on phones the menu button. A pushed page passes `back`: a round chevron at the leading edge, never in the actions |
+| Page frame | `app-backdrop` (base `bg` plus the warm top glow), `app-page` content from the sidebar to the right edge, capped at 110rem and start-aligned |
 
 Rules:
-- Destinations are defined once: `components/navigation/nav-items.ts` (web) and the tab list in `lib/shared/app_shell.dart` (Android). Add a section there, not in a component.
+- Destinations are defined once: `components/navigation/nav-items.ts` (web: `NAV_GROUPS`, `ADMIN_GROUP`, `navGroups()`, and the four phone tabs `TAB_ITEMS`; the sidebar, the palette and the bottom bar all read it) and the tab list in `lib/shared/app_shell.dart` (Android). Add a section there, not in a component.
 - Keep existing paths when a screen is renamed (web `/overview` is Home, `/weekly-review` is Weekly recap, `/recurring` is Bills); a moved path stays as a redirect.
 - The New entry content and sign-out come from features through the `_app` route (web) or the routes (Android); the shell stays feature-free.
-- Menus and dialogs that aren't visible at first paint load on first use (the user menu, the New entry dialog).
+- Menus and dialogs that aren't visible at first paint load on first use (the user menu, the New entry dialog, the command palette).
 
 ## 8. Components
 
@@ -150,7 +156,8 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Account card (drawn) | `CardFace` (`features/accounts`), colours from `cardFaces` tokens | `CardFace`, `WalletPager` |
 | Money | `formatMoney` from `@trace/shared/money` | `formatMoney` |
 | Theme switch | `ThemeToggle` (landing, auth); account menu and Settings in the app | Follows the system |
-| Page frame | `AppShell` + `PageHeader` | `TabShell` + `LargeTitleScreen` |
+| Page frame | `AppShell` (sidebar, palette, bottom bar) + `PageHeader` | `TabShell` + `LargeTitleScreen` |
+| Home cards | Direction B (HomeB): hero (`HeroSurface tone="home"`, `text-figure-lg`, status pill, month track, ember spend curve), "Needs you" (`NeedsRow`: toned icon tiles) stacked over "Bills, next 7 days" (`BillsCard`, never an empty block), four `StatTile`s, "Your cards and accounts" (`MiniAccountCard`), the month's plan on `HeroSurface tone="plan"`, latest transactions. Hide balance (`useHideBalance`, `maskMoney`) swaps every amount for "₹ ••••" | — |
 | Empty state | `EmptyState` (`components/feedback`) | `EmptyState` (`components/ui`) |
 | Tappable row | link card (Overview) | `ListRow` |
 | Avatar | `UserAvatar` (flat disc, hairline, initial in `ink2`) | `ProfileAvatar` |

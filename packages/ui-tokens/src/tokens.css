@@ -41,6 +41,9 @@
   --t-hero-home-bar: #7F7F85;
   --t-hero-plan-bar: #7F7F85;
   --t-hero-home-today: #C4631F;
+  --t-page-glow: #FBE3D1;
+  --t-panel-shadow: #11111329;
+  --t-panel-edge: #1111131A;
   color-scheme: light;
   --t-fixed-white: #FFFFFF;
   --t-fixed-near-black: #0A0A0B;
@@ -139,6 +142,10 @@
   --t-text-figure-leading: 1.05;
   --t-text-figure-tracking: -0.03em;
   --t-text-figure-weight: 600;
+  --t-text-figure-lg: clamp(3rem, 2.413rem + 2.6087vw, 4.5rem);
+  --t-text-figure-lg-leading: 1;
+  --t-text-figure-lg-tracking: -0.04em;
+  --t-text-figure-lg-weight: 700;
   --t-font-text: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --t-font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Inter Variable", ui-sans-serif, sans-serif;
   --t-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
@@ -190,5 +197,8 @@
   --t-hero-home-bar: #808086;
   --t-hero-plan-bar: #808086;
   --t-hero-home-today: #E58A4B;
+  --t-page-glow: #2A1C14;
+  --t-panel-shadow: #00000073;
+  --t-panel-edge: #FFFFFF24;
   color-scheme: dark;
 }

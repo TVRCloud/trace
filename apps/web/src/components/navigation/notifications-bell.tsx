@@ -14,10 +14,10 @@ export function NotificationsBell({ className }: { className?: string }) {
     <Link
       to="/notifications"
       aria-label={hasUnread ? "Notifications, unread" : "Notifications"}
-      className={cn("relative grid shrink-0 place-items-center rounded-full text-ink outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40", className)}
+      className={cn("relative grid shrink-0 place-items-center text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/40", className)}
     >
       <Bell className="size-5" strokeWidth={1.9} aria-hidden="true" />
-      {hasUnread ? <span data-testid="unread-dot" className="absolute top-[28%] right-[28%] size-2.5 rounded-full bg-hero ring-2 ring-card" aria-hidden="true" /> : null}
+      {hasUnread ? <span data-testid="unread-dot" className="absolute top-[0.6rem] right-[0.65rem] size-2 rounded-full bg-hero" aria-hidden="true" /> : null}
     </Link>
   );
 }

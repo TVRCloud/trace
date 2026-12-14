@@ -2,24 +2,24 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useShell } from "@/components/layout/shell-context";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS } from "./nav-items";
+import { TAB_ITEMS, tabIndexFor } from "./nav-items";
 
 /**
- * Phone- and tablet-sized windows (under 1024 px): the mobile app's floating
+ * Phone-sized windows (under 48rem): the mobile app's floating
  * glass tab bar with the round New entry button beside it, so the web app on
  * a phone feels like the app, not a squeezed dashboard. The pill slides to
- * the active tab; four tabs (ADR 0037).
+ * the active tab; four tabs (ADR 0037); the rest of the app is in the sidebar sheet, opened from the page header.
  */
 export function BottomTabBar() {
   const { openNewEntry, reviewCount } = useShell();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const active = NAV_ITEMS.findIndex((t) => pathname === t.to || pathname.startsWith(`${t.to}/`) || (t.to === "/transactions" && pathname === "/review"));
-  const n = NAV_ITEMS.length;
+  const active = tabIndexFor(pathname);
+  const n = TAB_ITEMS.length;
 
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),0.625rem)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),0.625rem)] md:hidden"
     >
       <div className="flex w-full max-w-md items-center gap-3">
         <div className="relative flex-1 rounded-full bg-card/62 p-[0.3125rem] shadow-[0_0.875rem_2.25rem_-0.75rem_rgb(0_0_0/0.25)] ring-1 ring-white/60 backdrop-blur-xl backdrop-saturate-150 dark:bg-card/50 dark:shadow-none dark:ring-white/10">
@@ -31,7 +31,7 @@ export function BottomTabBar() {
             />
           )}
           <ul className="relative grid h-[3.375rem]" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
-            {NAV_ITEMS.map((tab, i) => {
+            {TAB_ITEMS.map((tab, i) => {
               const selected = i === active;
               const badge = tab.to === "/transactions" && reviewCount > 0 ? Math.min(reviewCount, 99) : 0;
               return (

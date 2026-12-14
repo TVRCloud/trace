@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Wallet } from "lucide-react";
-import { Suspense, lazy, useState } from "react";
+import { type ReactNode, Suspense, lazy, useState } from "react";
 import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
@@ -12,21 +12,30 @@ import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { useToday } from "@/hooks/use-today";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
+import { planQuery } from "@/lib/money-plan";
 import { overviewQuery } from "../api/overview-api";
-import { AccountsStrip, AccountsStripSkeleton } from "./accounts-strip";
+import { dateEyebrow, greeting } from "../utils/home-header";
+import { BillsCard } from "./bills-card";
+import { AccountsCard, AccountsCardSkeleton } from "./accounts-card";
+import { HideBalanceButton } from "./hide-balance-button";
 import { HomeHeroSkeleton } from "./home-hero-skeleton";
 import { LatestTransactions } from "./latest-transactions";
 import { LeftTodayHero } from "./left-today-hero";
 import { NeedsYou } from "./needs-you";
+import { NeedsYouSkeleton } from "./needs-you-skeleton";
 import { OverviewHero } from "./overview-hero";
+import { PlanCard, PlanCardSkeleton } from "./plan-card";
+import { StatTiles, StatTilesSkeleton } from "./stat-tiles";
 
 // Not visible at first paint: load on first use (design.md 7).
 const PlanBreakdownDialog = lazy(() => import("@/components/money-plan/plan-breakdown-dialog").then((m) => ({ default: m.PlanBreakdownDialog })));
 const PlanSetupDialog = lazy(() => import("@/components/money-plan/plan-setup-dialog").then((m) => ({ default: m.PlanSetupDialog })));
 
 /**
- * Home (route /overview, ADR 0037): one hero ("Month pace": Left to spend today with the month's track, or this week with a "Plan your month" row when there is no plan), the swipeable accounts strip, "Needs you" (hidden when empty) and the latest 5 transactions. Two columns on wide
- * windows. A failed request takes only its own part, with Retry (states.md section 3).
+ * Home (route /overview, ADR 0037, direction B): the hero ("Left to spend today" with the month's track, or this week's
+ * spending with a "Plan your month" link when there is no plan) beside "Needs you"; four figures of the month; your
+ * cards and accounts beside the month's plan; and the latest payments. Wide windows lay the cards out in columns, narrow
+ * ones stack them. A failed request takes only its own part, with Retry (states.md section 3); Hide balance masks every figure.
  */
 export function OverviewPage() {
   const { user } = useShell();
@@ -38,15 +47,22 @@ export function OverviewPage() {
   const accountList = inline ?? accounts.data;
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
   const live = (accountList ?? []).filter((a) => a.archivedAt === null);
+  const accountMap = new Map((accountList ?? []).map((a) => [a.id, a]));
   const [open, setOpen] = useState<"breakdown" | "setup" | null>(null);
+  const o = overview.data;
+  const today = o?.today ?? deviceToday;
+  const month = today.slice(0, 7);
+  // Home's Saved tile and plan card come from the month's plan, read once for both; they wait for the overview so the first paint isn't two requests deep.
+  const plan = useQuery({ ...planQuery(month), enabled: Boolean(o) });
   const firstName = user.name.split(" ")[0];
-  const header = <PageHeader title={firstName ? `Hi, ${firstName}` : "Hi there"} subtitle="Here's where your money stands." />;
+  const hello = greeting(new Date().getHours());
+  const header = (actions?: ReactNode) => <PageHeader eyebrow={dateEyebrow(today)} title={firstName ? `${hello}, ${firstName}` : hello} actions={actions} />;
   const loading = useDelayedLoading(overview.isPending);
 
   if (accountList && live.length === 0) {
     return (
       <>
-        {header}
+        {header()}
         <EmptyState
           icon={Wallet}
           title="Start with an account"
@@ -61,15 +77,18 @@ export function OverviewPage() {
     );
   }
 
-  const o = overview.data;
-  const today = o?.today ?? deviceToday;
   const failed = !o && overview.isError;
   const retry = () => void overview.refetch();
   return (
     <>
-      {header}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
+      {header(<HideBalanceButton />)}
+      <div className="flex flex-col gap-4.5">
+        {o && overview.isRefetchError ? (
+          <p role="status" className="rounded-md bg-card2 px-3.5 py-2.5 text-body-sm text-ink">
+            Couldn't refresh. Showing what was saved a moment ago.
+          </p>
+        ) : null}
+        <div className="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           {o ? (
             o.plan ? (
               <LeftTodayHero overview={o} plan={o.plan} onBreakdown={() => setOpen("breakdown")} />
@@ -77,31 +96,51 @@ export function OverviewPage() {
               <OverviewHero overview={o} />
             )
           ) : failed ? (
-            <CardError error={overview.error} what="load your spending" onRetry={retry} retrying={overview.isFetching} />
+            <CardError error={overview.error} what="load your spending" onRetry={retry} retrying={overview.isFetching} className="self-start lg:col-span-2" />
           ) : loading ? (
             <HomeHeroSkeleton label="Loading your spending" />
+          ) : (
+            <div />
+          )}
+          {o ? (
+            <div className="flex min-w-0 flex-col gap-4.5">
+              <NeedsYou today={today} reviewCount={o.reviewCount} billsDue={o.billsDue} weekStartsOn={o.weekStartsOn} />
+              <BillsCard today={today} accounts={accountMap} />
+            </div>
+          ) : loading ? (
+            <NeedsYouSkeleton />
           ) : null}
+        </div>
+
+        {o && accountList ? <StatTiles overview={o} accounts={live} plan={plan} /> : loading ? <StatTilesSkeleton /> : null}
+
+        <div className="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           {accounts.isError && !accountList ? (
             <CardError error={accounts.error} what="load your accounts" onRetry={() => void accounts.refetch()} retrying={accounts.isFetching} />
           ) : live.length ? (
-            <AccountsStrip accounts={live} />
+            <AccountsCard accounts={live} />
           ) : !accountList ? (
-            <AccountsStripSkeleton />
+            <AccountsCardSkeleton />
           ) : null}
-          {o ? <NeedsYou today={today} reviewCount={o.reviewCount} billsDue={o.billsDue} weekStartsOn={o.weekStartsOn} /> : null}
+          {plan.data ? (
+            <PlanCard plan={plan.data} month={month} />
+          ) : plan.isError ? (
+            <CardError error={plan.error} what="load your plan" onRetry={() => void plan.refetch()} retrying={plan.isFetching} />
+          ) : o ? (
+            <PlanCardSkeleton />
+          ) : null}
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <LatestTransactions overview={o} categories={categories}>
-            {o ? undefined : failed ? (
-              <CardError error={overview.error} what="load your latest transactions" onRetry={retry} retrying={overview.isFetching} className="mt-3" />
-            ) : loading ? (
-              <SkeletonRows count={5} label="Loading your latest transactions" className="-mx-3 mt-2" />
-            ) : (
-              // Under 300 ms: an empty body, never "No transactions yet" before the answer.
-              <span />
-            )}
-          </LatestTransactions>
-        </div>
+
+        <LatestTransactions overview={o} categories={categories} accounts={accountMap}>
+          {o ? undefined : failed ? (
+            <CardError error={overview.error} what="load your latest transactions" onRetry={retry} retrying={overview.isFetching} className="mt-3" />
+          ) : loading ? (
+            <SkeletonRows count={5} label="Loading your latest transactions" className="-mx-3 mt-2" />
+          ) : (
+            // Under 300 ms: an empty body, never "No transactions yet" before the answer.
+            <span />
+          )}
+        </LatestTransactions>
       </div>
       {open ? (
         <Suspense fallback={null}>

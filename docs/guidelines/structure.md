@@ -115,7 +115,7 @@ Only create a folder when something goes in it.
 - `app/router.ts` and `app/provider.tsx` wire the app. `main.tsx` mounts it, and `worker.ts` is the `app` Worker.
 - `lib/utils.ts` (`cn`) keeps its shadcn name so the shadcn CLI still works.
 - Routes: `/` (landing), `/sign-in`, `/sign-up`, `/forgot-password` (`_auth`), `/reset-password` and `/verify-email` (email links, open signed in or out), and, signed in (`_app`): `/overview`, `/transactions`, `/accounts`, `/review`, `/plan`, `/settings`. `/app` redirects to `/overview`.
-- Shell: `components/layout/app-shell.tsx` (sidebar from 1024 px, bottom tab bar under it), `page-header.tsx`, `components/navigation/` (nav items, sidebar, bottom tab bar, account menu).
+- Shell: `components/layout/app-shell.tsx` (floating sidebar from 48rem, a sheet and the bottom tab bar under it), `page-header.tsx`, `components/navigation/` (nav items and groups, sidebar and its rows, command palette, bottom tab bar, account menu, bell).
 - Features today: `auth`, `landing`, `overview`, `transactions`, `accounts`, `review`, `plan`, `settings`, `entry` (most are placeholders until Phase 1).
 
 ### apps/mobile specifics

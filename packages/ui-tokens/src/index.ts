@@ -76,6 +76,11 @@ export type ColorRoles = {
   heroHomeBar: string;
   heroPlanBar: string;
   heroHomeToday: string;
+  /** App shell (direction B): the warm glow at the top of the page, drawn over `bg`, and the colour of the floating panels' soft shadow. */
+  pageGlow: string;
+  panelShadow: string;
+  /** The 1px light edge of the floating panels (white about 14% in dark, ink about 10% in light). */
+  panelEdge: string;
 };
 
 export const colors: { light: ColorRoles; dark: ColorRoles } = {
@@ -120,6 +125,9 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     heroHomeBar: "#7F7F85",
     heroPlanBar: "#7F7F85",
     heroHomeToday: "#C4631F",
+    pageGlow: "#FBE3D1",
+    panelShadow: "#11111329",
+    panelEdge: "#1111131A",
   },
   dark: {
     bg: "#101011",
@@ -162,6 +170,9 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     heroHomeBar: "#808086",
     heroPlanBar: "#808086",
     heroHomeToday: "#E58A4B",
+    pageGlow: "#2A1C14",
+    panelShadow: "#00000073",
+    panelEdge: "#FFFFFF24",
   },
 };
 
@@ -314,6 +325,8 @@ export const fluidType = {
   lead: { min: 17, max: 20, weight: 400, tracking: -0.015, leading: 1.5 },
   /** The hero card's figure. */
   figure: { min: 36, max: 44, weight: 600, tracking: -0.03, leading: 1.05 },
+  /** Home's "Left to spend today": the one big figure on the page. */
+  figureLg: { min: 48, max: 72, weight: 700, tracking: -0.04, leading: 1 },
 } as const;
 
 /** Money: Inter under 24, Bricolage from 24; tighter as it grows; tabular figures always. */

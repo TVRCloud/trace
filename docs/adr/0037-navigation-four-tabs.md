@@ -25,3 +25,13 @@ Trace grew one feature at a time and every feature found a door somewhere: Plan 
 - Old app builds and bookmarks keep working through redirects; API paths do not change.
 - design.md section 7, `apps/mobile/docs/design-system.md`, `feature-map.md`, `docs/features.md` and `docs/progress.md` change with the navigation commit.
 - Settings consolidation (6 groups, a Bank messages screen) and the concept merges (one budgets list, cards inside Accounts, daily limit inside Left to spend) follow in waves 2.5 and 2.7 under this ADR.
+
+## Amendment (2026-12-14): sidebar groups, Admin group, command palette
+
+The owner approved the "direction B" shell. On web only (Android and the phone bottom bar are unchanged: still four tabs plus New entry):
+
+- The sidebar is no longer a flat list of four. It has groups: **Money** (Home, Transactions, Review with its count, Bills at `/recurring`), **Planning** (Plan, Trends, Weekly recap) and **Accounts** (Accounts, Credit cards). The "one home per concept" rule stands; the sidebar is a second door to pages that already exist, not a copy of them.
+- **Admin group for admins only** (Dashboard, Users, Messages, Activity, App controls, Unmatched), shown when the user's role is an admin role and, once `/api/admin/me` answers, only for pages their permissions allow. The admin console's own side menu is removed; admin pages sit in the main shell with their header and actions. Permissions and the "no access" page are unchanged, and the API still checks every request.
+- A **command palette** (⌘K, or the Search pill) lists every page (the same list as the sidebar) and actions: New entry, Toggle theme, Sign out. It loads on first use.
+- The sidebar is a sheet under 48rem (opened from a menu button in the page header, where the bell now lives) and a rail under 64rem; the bottom bar remains on phones. The user menu still holds Settings, theme and sign out; its Admin entry stays as a second door.
+- Destinations stay defined once in `components/navigation/nav-items.ts`; every existing path is kept.

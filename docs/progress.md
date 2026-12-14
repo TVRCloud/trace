@@ -27,12 +27,12 @@ Last updated: 2026-12-13. Latest release **v0.29.0** (2026-12-14, PR #70, web an
 |---|---|---|
 | Monorepo, CI, deploy, releases | Live (latest v0.28.0, APK `trace-0.28.0-32.apk`, 2026-12-14; migrations through 0021 on production; admin dashboards, instant admin pushes) | ADR 0001, 0011, 0013; `.github/workflows/` |
 | Auth (email + password), hardened sessions | Live | ADR 0014–0016; Bruno `auth/` |
-| Web landing, sign-in/up, navigation shell | Live | `apps/web` |
+| Web landing, sign-in/up, navigation shell | Live; the signed-in shell and Home were rebuilt to the owner-approved "direction B" on `develop` 2026-12-14 (floating sidebar with groups, command palette, Admin group, page header with the bell, new Home; needs a browser check, not shipped) | `apps/web`, design.md section 7 |
 | Mobile (Flutter, ADR 0026): splash, tour, sign-in/up (two looks, admin switch), Overview, Transactions, Accounts, Budgets, credit cards, Review, Settings and categories, in-app update | Shipped in v0.10.0; never run on a phone | `apps/mobile` |
 | Squircle corners (web CSS; mobile has its own Flutter shapes) | Done | `docs/guidelines/design.md` |
 | Logging, audit events, Sentry (api, web) | Live for api and web. Android: `sentry_flutter` built in, awaiting the first phone test (Open items, item 2) | ADR 0019 |
 | App controls (sign-in look, screenshots) | Live | ADR 0020 |
-| Admin area (role in DB, permissions, users list, activity log) | Live; web console redesigned 2026-12-14 on `develop` (side menu, tables, cmdk people picker, urgent switch; needs a browser check, not shipped) | ADR 0021, `docs/admin.md` |
+| Admin area (role in DB, permissions, users list, activity log) | Live; web console redesigned 2026-12-14 on `develop` (its own side menu was removed again by direction B: admin pages are in the main sidebar's Admin group; tables, cmdk people picker, urgent switch; needs a browser check, not shipped) | ADR 0021, `docs/admin.md` |
 | Android release APK after each app-changing release, or by hand | Live | ADR 0022, `.github/workflows/android.yml` |
 | In-app updates from GitHub releases | Live in the APK | ADR 0023 |
 | Accounts (#18): six types, card details, match digits, archive, delete when unused, reorder, net worth trend | On `develop`, web and mobile | ADR 0024, Bruno `accounts/` |
@@ -63,6 +63,8 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 - **Env files:** encrypted with dotenvx (`docs/environment.md`). Never commit `.env.keys`.
 
 ## Open items
+
+- **Direction B follow-ups (2026-12-14, web, needs the owner's browser check):** Home has no period picker (its data is always the current month); "Needs you" bills row says how many bills are due, not which (the overview carries a count only); Hide balance is a per-device switch on Home (no Settings "hide on open" yet); the net worth tile reads one extra request (net worth changes), and the Saved tile and plan card one more (`GET /api/plan`), both after the overview; the sidebar's Admin group shows every admin page until `/api/admin/me` answers.
 
 1. **Plan agreed 2026-12-13** (`/Users/ameghts/.claude/plans/synthetic-swinging-kitten.md`; each wave server, web and Android together, code by Sonnet agents):
    - **Wave 1 and 2.6: shipped in v0.20.0.**

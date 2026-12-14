@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { ADMIN_GROUP, NAV_GROUPS, type NavItem, TAB_ITEMS, isNavActive, navGroups, showAdmin, tabIndexFor } from "./nav-items";
+
+const all = (isAdmin: boolean, permissions?: readonly string[]) => navGroups(isAdmin, permissions).flatMap((g) => g.items);
+
+describe("navGroups", () => {
+  it("shows Money, Planning and Accounts to everyone, and no Admin group to a non-admin", () => {
+    expect(navGroups(false).map((g) => g.label)).toEqual(["Money", "Planning", "Accounts"]);
+  });
+
+  it("adds the Admin group last for an admin, with every admin page while permissions load", () => {
+    const groups = navGroups(true);
+    expect(groups.map((g) => g.label)).toEqual(["Money", "Planning", "Accounts", "Admin"]);
+    expect(groups[3]?.items.map((i) => i.label)).toEqual(["Dashboard", "Users", "Messages", "Activity", "App controls", "Unmatched"]);
+  });
+
+  it("hides Messages from an admin who may not send messages", () => {
+    expect(all(true, []).map((i) => i.label)).not.toContain("Messages");
+    expect(all(true, ["notifications.send"]).map((i) => i.label)).toContain("Messages");
+  });
+
+  it("never lists a path twice, and keeps the four phone tabs in the sidebar", () => {
+    const paths = all(true).map((i) => i.to);
+    expect(new Set(paths).size).toBe(paths.length);
+    for (const tab of TAB_ITEMS) expect(paths).toContain(tab.to);
+    expect(TAB_ITEMS.map((t) => t.label)).toEqual(["Home", "Transactions", "Plan", "Accounts"]);
+  });
+
+  it("points Bills at /recurring", () => {
+    expect(NAV_GROUPS[0]?.items.find((i) => i.label === "Bills")?.to).toBe("/recurring");
+  });
+});
+
+describe("isNavActive", () => {
+  const items: readonly NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items), ...ADMIN_GROUP.items];
+  const active = (path: string) => items.filter((i) => isNavActive(path, i, items)).map((i) => i.label);
+
+  it("marks the page itself", () => {
+    expect(active("/overview")).toEqual(["Home"]);
+    expect(active("/review")).toEqual(["Review"]);
+  });
+
+  it("gives a child path to the longest item", () => {
+    expect(active("/plan/trends")).toEqual(["Trends"]);
+    expect(active("/plan")).toEqual(["Plan"]);
+    expect(active("/accounts/cards")).toEqual(["Credit cards"]);
+    expect(active("/accounts/some-id")).toEqual(["Accounts"]);
+    expect(active("/admin/users")).toEqual(["Users"]);
+    expect(active("/admin")).toEqual(["Dashboard"]);
+  });
+
+  it("marks nothing on a page the sidebar does not list", () => {
+    expect(active("/settings")).toEqual([]);
+  });
+});
+
+describe("tabIndexFor", () => {
+  it("maps pages to the phone tabs", () => {
+    expect(tabIndexFor("/overview")).toBe(0);
+    expect(tabIndexFor("/transactions")).toBe(1);
+    expect(tabIndexFor("/review")).toBe(1);
+    expect(tabIndexFor("/plan/trends")).toBe(2);
+    expect(tabIndexFor("/accounts/cards")).toBe(3);
+    expect(tabIndexFor("/settings")).toBe(-1);
+  });
+});
+
+describe("showAdmin", () => {
+  it("shows for an admin session, and for a stale session when /api/admin/me answers", () => {
+    expect(showAdmin(true, undefined)).toBe(true);
+    expect(showAdmin(false, { permissions: [] })).toBe(true);
+  });
+  it("hides when the session is not admin and /api/admin/me refused (null) or has not answered", () => {
+    expect(showAdmin(false, null)).toBe(false);
+    expect(showAdmin(false, undefined)).toBe(false);
+  });
+});

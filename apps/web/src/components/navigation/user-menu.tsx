@@ -1,4 +1,3 @@
-import { isAdminRole } from "@trace/shared/admin";
 import { Link } from "@tanstack/react-router";
 import { LogOut, Monitor, Moon, Settings, Sun, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
@@ -29,7 +28,7 @@ export function UserMenu({
   align?: "start" | "end";
   defaultOpen?: boolean;
 }) {
-  const { user, signOut, signingOut } = useShell();
+  const { user, signOut, signingOut, isAdmin } = useShell();
   const { choice, setTheme } = useTheme();
   return (
     <DropdownMenu defaultOpen={defaultOpen}>
@@ -48,7 +47,7 @@ export function UserMenu({
             <Settings /> Settings
           </Link>
         </DropdownMenuItem>
-        {isAdminRole(user.role) ? (
+        {isAdmin ? (
           <DropdownMenuItem asChild>
             <Link to="/admin">
               <ShieldCheck /> Admin
