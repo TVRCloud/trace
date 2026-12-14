@@ -26,8 +26,11 @@ object PushChannels {
     fun ensure(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannelGroup(NotificationChannelGroup(GROUP, "Trace"))
+        // The old silent channel: replaced by a heads-up one (importance cannot be raised once created).
+        nm.deleteNotificationChannel(PushPayload.CHANNEL_MESSAGES_OLD)
         for ((id, name, description) in all) {
-            val channel = NotificationChannel(id, name, NotificationManager.IMPORTANCE_DEFAULT).apply {
+            val importance = if (id == PushPayload.CHANNEL_MESSAGES) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT
+            val channel = NotificationChannel(id, name, importance).apply {
                 this.description = description
                 group = GROUP
                 // On Android 8+ the channel decides what the lock screen shows.
@@ -64,7 +67,8 @@ object PushNotifier {
             .setContentTitle("Trace")
             .setContentText("New alert")
             .build()
-        val notification = Notification.Builder(context, channel)
+        val headsUp = channel == PushPayload.CHANNEL_MESSAGES
+        val builder = Notification.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_trace)
             .setContentTitle(title)
             .setContentText(body)
@@ -73,7 +77,10 @@ object PushNotifier {
             .setContentIntent(tap)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
-            .build()
+        // Pre-O priority; on O+ the channel decides. Kept in step with the channel importance.
+        @Suppress("DEPRECATION")
+        if (headsUp) builder.setPriority(Notification.PRIORITY_HIGH)
+        val notification = builder.build()
         nm.notify(notificationId, notification)
         return true
     }

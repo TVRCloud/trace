@@ -20,7 +20,9 @@ object PushPayload {
     const val CHANNEL_BUDGETS = "budgets"
     const val CHANNEL_REVIEW = "review"
     const val CHANNEL_RECAP = "recap"
-    const val CHANNEL_MESSAGES = "messages"
+    /** Heads-up channel. The first one, "messages", was IMPORTANCE_DEFAULT and Android never raises importance, so it was replaced. */
+    const val CHANNEL_MESSAGES = "messages_v2"
+    const val CHANNEL_MESSAGES_OLD = "messages"
     const val CHANNEL_GENERAL = "general"
 
     const val DEFAULT_LINK = "/notifications"

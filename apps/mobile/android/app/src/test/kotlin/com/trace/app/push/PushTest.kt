@@ -54,7 +54,7 @@ class PushPayloadTest {
         assertEquals("budgets", PushPayload.channelFor("budget_over"))
         assertEquals("review", PushPayload.channelFor("review_digest"))
         assertEquals("recap", PushPayload.channelFor("weekly_recap"))
-        assertEquals("messages", PushPayload.channelFor("announcement"))
+        assertEquals("messages_v2", PushPayload.channelFor("announcement"))
         assertEquals("general", PushPayload.channelFor("test"))
         assertEquals("general", PushPayload.channelFor("summary"))
         assertEquals("general", PushPayload.channelFor("something_new"))
