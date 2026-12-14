@@ -4,6 +4,9 @@ import { cardFigure, cardNote, signedMoney } from "@trace/shared/money-display";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { accountFace } from "../utils/account-face";
 
+/** The drawn card's box, shared with its skeleton so both hold the same height: a 1.6 card face. */
+export const MINI_CARD_FRAME = "flex aspect-[1.6] min-w-0 flex-col justify-between rounded-md p-3.5";
+
 /** A small drawn card for one account: its name and balance (a card shows what is owed, with "owed"); it opens that account's transactions. */
 export function MiniAccountCard({ account: a }: { account: Account }) {
   const { mask } = useHideBalance();
@@ -17,7 +20,7 @@ export function MiniAccountCard({ account: a }: { account: Account }) {
       to="/transactions"
       search={{ accountId: a.id }}
       aria-label={`${a.name}, ${accountSubtitle(a)}: ${amount}${note ? ` ${note}` : ""}`}
-      className="tabular flex aspect-[1.6] min-w-0 flex-col justify-between rounded-md p-3.5 text-white outline-none ring-1 ring-white/10 focus-visible:ring-3 focus-visible:ring-ring/40"
+      className={`tabular ${MINI_CARD_FRAME} text-white outline-none ring-1 ring-white/10 focus-visible:ring-3 focus-visible:ring-ring/40`}
       style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
     >
       <span className="truncate text-caption text-white/85">{a.name}</span>

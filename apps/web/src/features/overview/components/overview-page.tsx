@@ -4,6 +4,7 @@ import { Wallet } from "lucide-react";
 import { type ReactNode, Suspense, lazy, useState } from "react";
 import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { Reserved } from "@/components/feedback/reserved";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
@@ -14,8 +15,9 @@ import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { planQuery } from "@/lib/money-plan";
 import { overviewQuery } from "@/lib/overview";
+import { HERO_ROW, HERO_SIDE } from "../utils/hero-layout";
 import { dateEyebrow, greeting } from "../utils/home-header";
-import { BillsCard } from "./bills-card";
+import { BillsCard, BillsCardSkeleton } from "./bills-card";
 import { AccountsCard, AccountsCardSkeleton } from "./accounts-card";
 import { HideBalanceButton } from "./hide-balance-button";
 import { HomeHeroSkeleton } from "./home-hero-skeleton";
@@ -57,7 +59,10 @@ export function OverviewPage() {
   const firstName = user.name.split(" ")[0];
   const hello = greeting(new Date().getHours());
   const header = (actions?: ReactNode) => <PageHeader eyebrow={dateEyebrow(today)} title={firstName ? `${hello}, ${firstName}` : hello} actions={actions} />;
-  const loading = useDelayedLoading(overview.isPending);
+  // Every region holds its final shape from the first paint; its skeleton is invisible for the first 300 ms (states.md section 2).
+  // Once the overview has answered, a skeleton still waiting (the plan, the accounts) shows at once.
+  const delayed = useDelayedLoading(overview.isPending);
+  const showSkeleton = delayed || !overview.isPending;
 
   if (accountList && live.length === 0) {
     return (
@@ -88,7 +93,7 @@ export function OverviewPage() {
             Couldn't refresh. Showing what was saved a moment ago.
           </p>
         ) : null}
-        <div className="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className={HERO_ROW}>
           {o ? (
             o.plan ? (
               <LeftTodayHero overview={o} plan={o.plan} onBreakdown={() => setOpen("breakdown")} />
@@ -97,22 +102,33 @@ export function OverviewPage() {
             )
           ) : failed ? (
             <CardError error={overview.error} what="load your spending" onRetry={retry} retrying={overview.isFetching} className="self-start lg:col-span-2" />
-          ) : loading ? (
-            <HomeHeroSkeleton label="Loading your spending" />
           ) : (
-            <div />
+            <Reserved visible={showSkeleton}>
+              <HomeHeroSkeleton label="Loading your spending" />
+            </Reserved>
           )}
           {o ? (
-            <div className="flex min-w-0 flex-col gap-4.5">
+            <div className={HERO_SIDE}>
               <NeedsYou today={today} reviewCount={o.reviewCount} billsDue={o.billsDue} weekStartsOn={o.weekStartsOn} />
               <BillsCard today={today} accounts={accountMap} />
             </div>
-          ) : loading ? (
-            <NeedsYouSkeleton />
-          ) : null}
+          ) : failed ? null : (
+            <Reserved visible={showSkeleton}>
+              <div className={HERO_SIDE}>
+                <NeedsYouSkeleton />
+                <BillsCardSkeleton />
+              </div>
+            </Reserved>
+          )}
         </div>
 
-        {o && accountList ? <StatTiles overview={o} accounts={live} plan={plan} /> : loading ? <StatTilesSkeleton /> : null}
+        {o && accountList ? (
+          <StatTiles overview={o} accounts={live} plan={plan} />
+        ) : failed ? null : (
+          <Reserved visible={showSkeleton}>
+            <StatTilesSkeleton />
+          </Reserved>
+        )}
 
         <div className="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           {accounts.isError && !accountList ? (
@@ -120,25 +136,29 @@ export function OverviewPage() {
           ) : live.length ? (
             <AccountsCard accounts={live} />
           ) : !accountList ? (
-            <AccountsCardSkeleton />
+            <Reserved visible={showSkeleton}>
+              <AccountsCardSkeleton />
+            </Reserved>
           ) : null}
           {plan.data ? (
             <PlanCard plan={plan.data} month={month} />
           ) : plan.isError ? (
             <CardError error={plan.error} what="load your plan" onRetry={() => void plan.refetch()} retrying={plan.isFetching} />
-          ) : o ? (
-            <PlanCardSkeleton />
-          ) : null}
+          ) : failed ? null : (
+            <Reserved visible={showSkeleton}>
+              <PlanCardSkeleton />
+            </Reserved>
+          )}
         </div>
 
         <LatestTransactions overview={o} categories={categories} accounts={accountMap}>
           {o ? undefined : failed ? (
-            <CardError error={overview.error} what="load your latest transactions" onRetry={retry} retrying={overview.isFetching} className="mt-3" />
-          ) : loading ? (
-            <SkeletonRows count={5} label="Loading your latest transactions" className="-mx-3 mt-2" />
+            <CardError error={overview.error} what="load your latest transactions" onRetry={retry} retrying={overview.isFetching} />
           ) : (
-            // Under 300 ms: an empty body, never "No transactions yet" before the answer.
-            <span />
+            // Never "No transactions yet" before the answer: the rows hold their space, invisible for the first 300 ms.
+            <Reserved visible={showSkeleton}>
+              <SkeletonRows count={5} label="Loading your latest transactions" className="-mx-3" />
+            </Reserved>
           )}
         </LatestTransactions>
       </div>

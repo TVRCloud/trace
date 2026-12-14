@@ -9,6 +9,8 @@ import { InlineMessage } from "@/components/feedback/inline-message";
 import { PendingHint } from "@/components/feedback/pending-hint";
 import { SaveProblem } from "@/components/feedback/save-problem";
 import { Button } from "@/components/ui/button";
+import { SwitchRow } from "@/components/ui/switch-row";
+import { KindSwitch } from "@/components/pickers/kind-switch";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
@@ -22,9 +24,7 @@ import { cn } from "@/lib/utils";
 import { useRecurringSave } from "../hooks/use-recurring-save";
 import { type RecurringFormErrors, type RecurringFormValues, emptyRecurringForm, recurringFormFrom } from "../utils/recurring-form";
 import { RecurringAccountSelect } from "./recurring-account-select";
-import { RecurringAutoSwitch } from "./recurring-auto-switch";
 import { RecurringCategoryPicker } from "./recurring-category-picker";
-import { RecurringKindSwitch } from "./recurring-kind-switch";
 import { RecurringManage } from "./recurring-manage";
 import { RecurringScheduleFields } from "./recurring-schedule-fields";
 
@@ -109,7 +109,7 @@ export function RecurringForm({
           }}
         />
       ) : null}
-      <RecurringKindSwitch value={values.type} onChange={(t) => set("type", t)} />
+      <KindSwitch value={values.type} onChange={(t) => set("type", t)} />
 
       <div className="rounded-lg bg-card2 p-4">
         <label htmlFor="rc-amount" className="sr-only">
@@ -173,7 +173,14 @@ export function RecurringForm({
       )}
 
       <RecurringScheduleFields values={values} errors={errors} set={set} />
-      <RecurringAutoSwitch checked={values.autoPost} onChange={(on) => set("autoPost", on)} />
+      <div className="rounded-lg bg-card2 p-4">
+        <SwitchRow
+          label="Add it by itself when due"
+          hint={values.autoPost ? "Trace adds it on the due date. You can still skip one." : "Off: it shows as due and waits for you to tap Add."}
+          checked={values.autoPost}
+          onChange={(on) => set("autoPost", on)}
+        />
+      </div>
 
       <InlineMessage warn message={errors.form} />
       <SaveProblem

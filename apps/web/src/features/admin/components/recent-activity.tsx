@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { History } from "lucide-react";
 import { CardError } from "@/components/feedback/card-error";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { adminAuditQuery } from "../api/admin-api";
 import { auditSummary, auditTitle } from "../utils/audit-entries";
 import { relativeTime } from "../utils/relative-time";
-import { AdminCard } from "./admin-card";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
+import { TextLink } from "@/components/ui/text-link";
 
 const RECENT = 8;
 
@@ -15,14 +16,9 @@ export function RecentActivity() {
   const { data, isPending, isError, error, refetch, isRefetching } = useQuery(adminAuditQuery());
   const now = Date.now();
   return (
-    <AdminCard aria-labelledby="recent-activity" className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-        <h2 id="recent-activity" className="text-headline">
-          Recent activity
-        </h2>
-        <Link to="/admin/activity" className="rounded-sm text-footnote font-semibold text-link underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
-          See all
-        </Link>
+    <Card padding="none" aria-labelledby="recent-activity" className="flex h-full flex-col">
+      <div className="px-5 pt-5 pb-3">
+        <CardHeader id="recent-activity" title="Recent activity" action={<TextLink to="/admin/activity">See all</TextLink>} />
       </div>
       {isPending ? (
         <SkeletonRows count={6} label="Loading recent activity" />
@@ -50,6 +46,6 @@ export function RecentActivity() {
           ))}
         </ul>
       )}
-    </AdminCard>
+    </Card>
   );
 }

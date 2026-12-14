@@ -1,4 +1,6 @@
 import { formatMoney } from "@trace/shared/money";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import type { Trends } from "../api/trends-api";
 
@@ -6,15 +8,12 @@ import type { Trends } from "../api/trends-api";
 export function TopPayees({ payees, heading }: { payees: Trends["payees"]; heading: string }) {
   const { mask } = useHideBalance();
   return (
-    <section aria-labelledby="trends-payees" className="flex flex-1 flex-col rounded-lg bg-card p-5 ring-1 ring-line2">
-      <h2 id="trends-payees" className="text-headline">
-        Top payees
-      </h2>
-      <p className="mt-0.5 text-footnote text-ink2">{heading}</p>
+    <Card aria-labelledby="trends-payees" className="flex-1">
+      <CardHeader id="trends-payees" title="Top payees" meta={heading} />
       {payees.length === 0 ? (
         <p className="my-auto py-6 text-center text-body-sm text-ink2">No payees in this month yet.</p>
       ) : (
-        <ol className="mt-2 flex flex-1 flex-col">
+        <ol className="flex flex-1 flex-col">
           {payees.map((p, i) => (
             <li key={p.name} className="flex min-h-14 flex-1 items-center gap-3 border-t border-line2 first:border-t-0">
               <span aria-hidden="true" className="tabular grid size-7 shrink-0 place-items-center rounded-full bg-card2 text-caption text-ink2">
@@ -29,6 +28,6 @@ export function TopPayees({ payees, heading }: { payees: Trends["payees"]; headi
           ))}
         </ol>
       )}
-    </section>
+    </Card>
   );
 }

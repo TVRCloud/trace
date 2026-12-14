@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { CardError } from "@/components/feedback/card-error";
+import { Reserved } from "@/components/feedback/reserved";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
@@ -39,7 +40,11 @@ function SetupBody({ onClose, onDirtyChange }: { onClose: () => void; onDirtyCha
     return <CardError error={failed.error} what="load your plan's setup" onRetry={() => void failed.refetch()} retrying={failed.isFetching} />;
   }
   if (!settings.data || !categories.data || !accounts.data) {
-    return loading ? <SkeletonRows count={4} label="Loading your plan's setup" /> : <div className="min-h-40" />;
+    return (
+      <Reserved visible={loading}>
+        <SkeletonRows count={4} label="Loading your plan's setup" />
+      </Reserved>
+    );
   }
   return (
     <PlanSetupForm

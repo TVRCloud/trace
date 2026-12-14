@@ -21,7 +21,7 @@ export function AdminLayout() {
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
   if (isPending) {
     return (
-      <div className="grid gap-4 pt-8" aria-busy="true" aria-label="Loading admin">
+      <div className="grid gap-4.5 pt-8" aria-busy="true" aria-label="Loading admin">
         <Skeleton className="h-10 w-1/3 rounded-lg" />
         <Skeleton className="h-64 rounded-lg" />
       </div>
@@ -39,7 +39,7 @@ export function AdminLayout() {
   const page = adminLinkFor(pathname);
   return (
     <AdminActionsContext value={actionsSlot}>
-      <PageHeader eyebrow="Admin" title={page.title} subtitle={page.description} actions={<div ref={setActionsSlot} className="flex items-center gap-2" />} />
+      <PageHeader eyebrow="Admin" title={page.title} subtitle={page.description} actions={<div ref={setActionsSlot} className="flex flex-wrap items-center gap-2" />} />
       <div className="min-w-0 pb-10">
         <Outlet />
       </div>

@@ -20,12 +20,6 @@ export const ACCOUNT_LABEL: Record<TransactionType, string> = { expense: "Paid w
 /** The review state under the amount while a captured payment waits (the Confirm button says what to do). */
 export const WAITING_TEXT = "Waiting for review";
 
-/** The amount with its direction sign: "−₹250.00" spent (U+2212), "+₹250.00" received, a transfer unsigned. */
-export function signedFigure(t: Pick<Transaction, "type" | "amount">): string {
-  const sign = t.type === "expense" ? "−" : t.type === "income" ? "+" : "";
-  return `${sign}${formatMoney(t.amount)}`;
-}
-
 /** The time of day in the person's time zone, "2:32 pm"; the device's zone when the saved one is unknown. */
 export function timeOfDay(atMs: number, timeZone?: string): string {
   const options: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit", hour12: true };

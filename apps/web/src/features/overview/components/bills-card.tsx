@@ -1,73 +1,84 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import type { Account } from "@trace/shared/accounts";
-import { formatMoney } from "@trace/shared/money";
+import { signedAmount } from "@trace/shared/money-display";
 import { CalendarClock, Plus } from "lucide-react";
 import { CardError } from "@/components/feedback/card-error";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useHideBalance } from "@/hooks/use-hide-balance";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
+import { SkeletonRows } from "@/components/feedback/skeleton-rows";
+import { ListRow } from "@/components/layout/list-row";
+import { RowIcon } from "@/components/layout/row-icon";
+import { TextLink } from "@/components/ui/text-link";
 import { recurringQuery } from "@/lib/recurring";
 import { dueDayText, dueThisWeek } from "@/lib/recurring-view";
 
-const SHOWN = 3;
+/** Rows drawn on wide windows (the card clips to what fits); a phone, where the card stacks, shows the first three. */
+const SHOWN = 5;
+const PHONE_SHOWN = 3;
+
+/** Bill rows in their shape; the card clips what doesn't fit. */
+function BillRowsSkeleton() {
+  return <SkeletonRows count={PHONE_SHOWN} label="Loading your bills" className="-mx-3 gap-2.5" />;
+}
+
+/** A soft fade over the bottom edge, so a clipped row reads as "more below" and not as cut off. */
+function BottomFade() {
+  return <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-card to-transparent" />;
+}
+
+/** The whole Bills card while Home's first answer is still on its way, so the right column holds its height. */
+export function BillsCardSkeleton() {
+  return (
+    <Card className="relative min-h-0 flex-1 overflow-hidden">
+      <CardHeader title="Bills, next 7 days" />
+      <BillRowsSkeleton />
+      <BottomFade />
+    </Card>
+  );
+}
 
 /**
- * "Bills, next 7 days": what is due today or this week, soonest first (up to three), each with its day, account and
+ * "Bills, next 7 days": what is due today or this week, soonest first (clipped to what fits beside the hero), each with its day, account and
  * amount; "See all bills" opens Bills. With nothing due it says so and offers "Add a bill", so the card is never an empty block.
  */
 export function BillsCard({ today, accounts }: { today: string; accounts: Map<string, Account> }) {
-  const { mask } = useHideBalance();
   const query = useQuery(recurringQuery);
   const due = dueThisWeek(query.data ?? [], today, 7, 20);
   return (
-    <section aria-labelledby="home-bills" className="flex flex-1 flex-col gap-3 rounded-lg bg-card p-5 ring-1 ring-line2">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="home-bills" className="text-headline">
-          Bills, next 7 days
-        </h2>
-        {due.length ? <span className="tabular text-caption text-ink2">{due.length}</span> : null}
-      </div>
+    <Card aria-labelledby="home-bills" className="relative min-h-0 flex-1 overflow-hidden">
+      <CardHeader
+        id="home-bills"
+        title="Bills, next 7 days"
+        count={due.length || undefined}
+        action={due.length ? <TextLink to="/recurring">See all</TextLink> : undefined}
+      />
       {query.isPending ? (
-        <div aria-busy="true" className="flex flex-col gap-2.5">
-          <span className="sr-only" role="status">
-            Loading your bills
-          </span>
-          <Skeleton aria-hidden="true" className="h-12 rounded-md" />
-          <Skeleton aria-hidden="true" className="h-12 rounded-md" />
-        </div>
+        <BillRowsSkeleton />
       ) : query.isError && !query.data ? (
         <CardError error={query.error} what="load your bills" onRetry={() => void query.refetch()} retrying={query.isFetching} />
       ) : due.length ? (
-        <>
-          <ul className="flex flex-col gap-2.5">
-            {due.slice(0, SHOWN).map((s) => (
-              <li key={s.id}>
-                <Link to="/recurring" className="flex items-center gap-3 rounded-md bg-card2/70 p-3 outline-none transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40">
-                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-sm bg-hero-plan-end text-hero-plan-link">
-                    <CalendarClock className="size-[1.125rem]" strokeWidth={2} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-subhead">{s.payee || "Bill"}</span>
-                    <span className="block truncate text-footnote text-ink2">{[s.nextDue ? dueDayText(s.nextDue, today) : null, accounts.get(s.accountId)?.name].filter(Boolean).join(" · ")}</span>
-                  </span>
-                  <span className="tabular text-subhead">{mask(formatMoney(s.amount, { whole: true }))}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link to="/recurring" className="mt-auto w-fit rounded-sm text-subhead text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
-            {due.length > SHOWN ? `See all ${due.length} bills` : "See all bills"}
-          </Link>
-        </>
+        <ul className="-mx-3 flex flex-col gap-2.5">
+          {due.slice(0, SHOWN).map((s, i) => (
+            <li key={s.id} className={i >= PHONE_SHOWN ? "hidden lg:list-item" : undefined}>
+              <ListRow
+                to="/recurring"
+                leading={<RowIcon icon={CalendarClock} tone="sea" />}
+                title={s.payee || "Bill"}
+                subtitle={[s.nextDue ? dueDayText(s.nextDue, today) : null, accounts.get(s.accountId)?.name].filter(Boolean).join(" · ")}
+                amount={{ text: signedAmount(s.type, s.amount), tone: s.type === "income" ? "income" : "ink" }}
+              />
+            </li>
+          ))}
+        </ul>
       ) : (
         <div className="flex flex-1 flex-col items-start justify-center gap-2">
           <p className="text-body-sm text-ink2">{query.data?.length ? "Nothing is due in the next 7 days." : "Add what repeats, like rent or a subscription, and Trace reminds you before it is due."}</p>
-          <Link to="/recurring" className="flex items-center gap-1.5 rounded-sm text-subhead text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
-            <Plus className="size-4" aria-hidden="true" />
+          <TextLink to="/recurring" icon={<Plus aria-hidden="true" />}>
             Add a bill
-          </Link>
+          </TextLink>
         </div>
       )}
-    </section>
+      <BottomFade />
+    </Card>
   );
 }

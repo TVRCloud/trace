@@ -1,8 +1,8 @@
 import type { Overview } from "@trace/shared/overview";
 import { formatMoney } from "@trace/shared/money";
-import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { HeroSurface } from "@/components/brand/hero-surface";
+import { TextLink } from "@/components/ui/text-link";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { todayLimitLine } from "../utils/left-today-text";
 import { weekCompareText, weekDirection, weekHeroSummary } from "../utils/hero-text";
@@ -35,12 +35,12 @@ export function OverviewHero({ overview }: { overview: Overview }) {
         </div>
         <WeekBars days={week.days} today={overview.today} className="h-28 gap-2.5 md:h-40" />
       </div>
-      <Link to="/plan" className="relative mt-auto flex w-fit items-center gap-1.5 rounded-sm text-subhead text-hero-home-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
+      <TextLink to="/plan" tone="home" className="relative mt-auto">
         <span>
           Plan your month<span className="font-normal text-hero-ink2"> and see what you can spend each day</span>
         </span>
-        <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-      </Link>
+        <ArrowRight aria-hidden="true" />
+      </TextLink>
     </HeroSurface>
   );
 }

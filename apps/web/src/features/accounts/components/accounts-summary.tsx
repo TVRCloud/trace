@@ -1,16 +1,14 @@
 import { type Account, creditLines } from "@trace/shared/accounts";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import { type NetWorth } from "@trace/shared/net-worth";
+import { StatStrip } from "@/components/layout/stat-strip";
+import { StatTile } from "@/components/layout/stat-tile";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { useToday } from "@/hooks/use-today";
 import { accountsFacts } from "../utils/accounts-summary";
 import { dueIn } from "../utils/card-dates";
-import { summaryColumns } from "../utils/summary-styles";
 import { NetWorthHero } from "./net-worth-hero";
-import { SummaryTile } from "./summary-tile";
-import { cn } from "@/lib/utils";
 
-const money = (p: number) => formatMoney(p, { whole: true });
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The top: net worth as the wide card (range switch, trend, what it is made of), beside compact tiles for money you have, owed on cards and credit still available (per limit, ADR 0028). On a phone the tiles sit in one row under it. */
@@ -24,11 +22,11 @@ export function AccountsSummary({ worth, accounts }: { worth: NetWorth; accounts
   return (
     <div className="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <NetWorthHero worth={worth} />
-      <div className={cn("grid gap-2 sm:gap-4.5 lg:auto-rows-fr lg:grid-cols-1", summaryColumns(lines.length ? 3 : 2))}>
-        <SummaryTile label="Money you have" value={mask(money(worth.own))} note={`Across ${plural(facts.moneyAccounts, "account", "accounts")}`} />
-        <SummaryTile label="Owed on cards" value={mask(money(worth.owed))} tone={worth.owed > 0 ? "text-expense" : "text-ink"} note={owedNote} />
-        {lines.length ? <SummaryTile label="Credit available" value={mask(money(available))} note={facts.limitUsedPercent !== null ? `${facts.limitUsedPercent}% of limit used` : undefined} /> : null}
-      </div>
+      <StatStrip phoneCols={lines.length ? 3 : 2} className="lg:auto-rows-fr lg:grid-cols-1">
+        <StatTile density="compact" label="Money you have" value={mask(formatWhole(worth.own))} note={`Across ${plural(facts.moneyAccounts, "account", "accounts")}`} />
+        <StatTile density="compact" label="Owed on cards" value={mask(formatWhole(worth.owed))} tone={worth.owed > 0 ? "expense" : "ink"} note={owedNote} />
+        {lines.length ? <StatTile density="compact" label="Credit available" value={mask(formatWhole(available))} note={facts.limitUsedPercent !== null ? `${facts.limitUsedPercent}% of limit used` : "Of your card limits"} /> : null}
+      </StatStrip>
     </div>
   );
 }

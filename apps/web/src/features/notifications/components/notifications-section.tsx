@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { CardError } from "@/components/feedback/card-error";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";
-import { Switch } from "@/components/ui/switch";
+import { SettingsGroup } from "@/components/layout/settings-group";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { Spinner } from "@/components/ui/spinner";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { notificationSettingsQuery } from "../api/notifications-api";
@@ -20,38 +21,29 @@ export function NotificationsSection() {
 
   if (query.isPending) return <SkeletonCard label="Loading notification settings" lines={4} />;
   return (
-    <section className="flex flex-col gap-4 rounded-lg bg-card p-5 ring-1 ring-line2" aria-labelledby="notifications">
-      <div>
-        <h2 id="notifications" tabIndex={-1} className="scroll-mt-6 text-headline outline-none">
-          Notifications
-          {saving ? <Spinner className="ml-2 inline size-3.5 align-middle text-ink2" aria-label="Saving" /> : null}
-        </h2>
-        <p className="text-footnote text-ink2">What Trace puts in your inbox. Alerts never show amounts in their title.</p>
+    <SettingsGroup id="notifications" title="Notifications" count={saving ? <Spinner className="size-3.5 text-ink2" aria-label="Saving" /> : undefined}>
+      <p className="px-5 pb-3 text-footnote text-ink2">What Trace puts in your inbox. Alerts never show amounts in their title.</p>
+      <div className="px-5 pb-5">
+        {query.isError ? (
+          <CardError error={query.error} what="load your notification settings" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+        ) : (
+          <ul className="flex flex-col divide-y divide-line2">
+            {NOTIFICATION_SWITCHES.map(({ kind, label, hint }) => (
+              <li key={kind} className="py-3 first:pt-0 last:pb-0">
+                <SwitchRow
+                  label={label}
+                  hint={hint}
+                  checked={query.data.enabled[kind]}
+                  // One save at a time: a tap while one runs is ignored (disabling would drop focus).
+                  onChange={(on) => {
+                    if (!save.isPending) save.mutate({ enabled: { [kind]: on } });
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      {query.isError ? (
-        <CardError error={query.error} what="load your notification settings" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
-      ) : (
-        <ul className="flex flex-col divide-y divide-line2">
-          {NOTIFICATION_SWITCHES.map(({ kind, label, hint }) => (
-            <li key={kind} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-              <span className="min-w-0 flex-1">
-                <span id={`notify-${kind}`} className="block text-subhead">
-                  {label}
-                </span>
-                <span className="block text-footnote text-ink2">{hint}</span>
-              </span>
-              <Switch
-                checked={query.data.enabled[kind]}
-                aria-labelledby={`notify-${kind}`}
-                // One save at a time: a tap while one runs is ignored (disabling would drop focus).
-                onCheckedChange={(on) => {
-                  if (!save.isPending) save.mutate({ enabled: { [kind]: on } });
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    </SettingsGroup>
   );
 }

@@ -1,10 +1,11 @@
 import type { Category } from "@trace/shared/categories";
+import { signedAmount } from "@trace/shared/money-display";
 import type { Transaction } from "@trace/shared/transactions";
 import { CircleDashed } from "lucide-react";
 import { CategoryToken } from "@/components/brand/category-token";
 import { cn } from "@/lib/utils";
-import { WAITING_TEXT, signedFigure, spokenFigure } from "../utils/transaction-view";
-import { transactionTitle } from "./transaction-row";
+import { transactionTitle } from "@/utils/transaction-title";
+import { WAITING_TEXT, spokenFigure } from "../utils/transaction-view";
 
 /**
  * The top of the receipt: a small centred hero. The category token, what it was for, the amount set large (its
@@ -17,7 +18,7 @@ export function ReceiptHero({ transaction: t, category, when, waiting }: { trans
       <CategoryToken category={category} transfer={t.type === "transfer"} className="mb-2 size-12" />
       <h3 className="max-w-full truncate font-sans text-headline text-ink">{transactionTitle(t, category)}</h3>
       <p className={cn("tabular my-1 font-display text-figure leading-none", t.type === "income" ? "text-income" : "text-ink")}>
-        <span aria-hidden="true">{signedFigure(t)}</span>
+        <span aria-hidden="true">{signedAmount(t.type, t.amount)}</span>
         <span className="sr-only">{spokenFigure(t)}</span>
       </p>
       <p className="flex flex-wrap items-center justify-center gap-x-2 text-footnote text-ink2">

@@ -1,3 +1,4 @@
+import { Card } from "@/components/layout/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const HEIGHTS = ["h-[40%]", "h-[65%]", "h-[55%]", "h-[80%]", "h-[60%]", "h-[70%]"];
@@ -7,7 +8,7 @@ export function TrendsSkeleton() {
   return (
     <div className="flex flex-col gap-4.5">
       <div className="grid grid-cols-1 gap-4.5 lg:grid-cols-12">
-        <section aria-busy="true" className="flex flex-col gap-4 rounded-lg bg-card p-5 ring-1 ring-line2 lg:col-span-8">
+        <Card aria-busy="true" className="lg:col-span-8">
           <span className="sr-only" role="status">
             Loading your trends
           </span>
@@ -20,20 +21,20 @@ export function TrendsSkeleton() {
             </div>
             <Skeleton className="h-3.5 w-[60%]" />
           </div>
-        </section>
-        <section aria-hidden="true" className="flex flex-col gap-3 rounded-lg bg-card p-5 ring-1 ring-line2 lg:col-span-4">
+        </Card>
+        <Card aria-hidden="true" className="lg:col-span-4">
           <Skeleton className="h-4 w-[40%]" />
           {[0, 1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="h-10 w-full" />
           ))}
-        </section>
+        </Card>
       </div>
-      <section aria-hidden="true" className="flex flex-col gap-3 rounded-lg bg-card p-5 ring-1 ring-line2">
+      <Card aria-hidden="true">
         <Skeleton className="h-4 w-[20%]" />
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-9 w-full" />
         ))}
-      </section>
+      </Card>
     </div>
   );
 }

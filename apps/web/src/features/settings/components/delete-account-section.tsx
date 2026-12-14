@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Card } from "@/components/layout/card";
 import { Button } from "@/components/ui/button";
 import { DeleteAccountDialog } from "./delete-account-dialog";
 
@@ -6,7 +7,7 @@ import { DeleteAccountDialog } from "./delete-account-dialog";
 export function DeleteAccountSection() {
   const [open, setOpen] = useState(false);
   return (
-    <section className="flex flex-col items-start gap-3 rounded-lg bg-card p-5 ring-1 ring-destructive/30" aria-labelledby="delete-account">
+    <Card className="items-start ring-destructive/30" aria-labelledby="delete-account">
       <div>
         <h2 id="delete-account" className="text-headline text-destructive">
           Delete account
@@ -19,6 +20,6 @@ export function DeleteAccountSection() {
         Delete account…
       </Button>
       <DeleteAccountDialog open={open} onOpenChange={setOpen} />
-    </section>
+    </Card>
   );
 }

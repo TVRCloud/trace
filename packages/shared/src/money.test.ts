@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountInputValue, formatMoney, paiseToRupees, parseAmount, rupeesToPaise } from "./money";
+import { amountInputValue, formatMoney, paiseToRupees, parseAmount, rupeesToPaise, formatWhole } from "./money";
 
 describe("money", () => {
   it("converts rupees to paise", () => {
@@ -58,5 +58,13 @@ describe("amountInputValue", () => {
     expect(amountInputValue(150_000)).toBe("1500");
     expect(amountInputValue(150_050)).toBe("1500.50");
     expect(amountInputValue(0)).toBe("");
+  });
+});
+
+describe("formatWhole", () => {
+  it("rounds to rupees, half away from zero", () => {
+    expect(formatWhole(12_345_050)).toBe("₹1,23,451");
+    expect(formatWhole(-50)).toBe("−₹1");
+    expect(formatWhole(20)).toBe("₹0");
   });
 });

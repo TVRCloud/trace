@@ -16,15 +16,19 @@ export function AmountField({ type, value, onChange, error, autoFocus }: { type:
         Amount
       </label>
       <div className={cn("flex items-baseline justify-center gap-1 font-display", tone)}>
-        <span className="text-title1" aria-hidden="true">
+        <span className="text-figure" aria-hidden="true">
           {sign}
+        </span>
+        <span className="text-figure" aria-hidden="true">
+          ₹
         </span>
         <Input
           id="tx-amount"
+          aria-label="Amount"
           inputMode="decimal"
           autoComplete="off"
           autoFocus={autoFocus}
-          placeholder={formatMoney(0, { whole: true })}
+          placeholder="0"
           value={value}
           aria-invalid={!!error}
           aria-describedby={error ? "tx-amount-error" : undefined}
@@ -32,7 +36,9 @@ export function AmountField({ type, value, onChange, error, autoFocus }: { type:
             const text = e.target.value.replace(/[^\d.]/g, "");
             if (AMOUNT_TEXT.test(text)) onChange(text);
           }}
-          className={cn("tabular h-auto w-full max-w-[14ch] border-0 bg-transparent p-0 text-center font-display text-figure focus-visible:ring-0", tone)}
+          // The box is as wide as what is typed (in ch), so sign, rupee and digits stay one centred group.
+          style={{ width: `${Math.max(value.length, 1) + 1}ch` }}
+          className={cn("tabular h-auto min-w-0 max-w-full border-0 bg-transparent p-0 text-left font-display text-figure focus-visible:ring-0", tone)}
         />
       </div>
       <p className="text-center text-footnote text-ink2" aria-live="polite">

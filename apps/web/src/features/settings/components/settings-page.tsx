@@ -1,19 +1,19 @@
-import { Link } from "@tanstack/react-router";
 import { LogOut, MessageSquareText, Monitor, Moon, ShieldCheck, SlidersHorizontal, Sun, Tags } from "lucide-react";
 import type { ReactNode } from "react";
 import { isAdminRole } from "@trace/shared/admin";
 import { UserAvatar } from "@/components/brand/user-avatar";
+import { Card } from "@/components/layout/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { useTheme } from "@/hooks/use-theme";
 import type { ThemeChoice } from "@/lib/theme-store";
 import { cn } from "@/lib/utils";
-import { PANEL, TEXT_LINK } from "../utils/settings-styles";
 import { DeleteAccountSection } from "./delete-account-section";
 import { LinkRow } from "./link-row";
 import { PreferencesSection } from "./preferences-section";
-import { SettingsGroup } from "./settings-group";
+import { SettingsGroup } from "@/components/layout/settings-group";
 import { SettingsNav } from "./settings-nav";
 
 const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
@@ -40,7 +40,7 @@ export function SettingsPage({ notice, notifications }: { notice?: ReactNode; no
         <SettingsNav />
         <div className="flex min-w-0 max-w-3xl flex-col gap-4.5">
           <div className="flex flex-col gap-4.5">
-            <section aria-labelledby="you" className={cn(PANEL, "flex items-center gap-4 p-5")}>
+            <Card aria-labelledby="you" className="flex-row items-center gap-4">
               <UserAvatar name={user.name} className="size-14 text-title3" />
               <div className="min-w-0">
                 <h2 id="you" tabIndex={-1} className="scroll-mt-6 truncate text-title3 outline-none">
@@ -48,7 +48,7 @@ export function SettingsPage({ notice, notifications }: { notice?: ReactNode; no
                 </h2>
                 <p className="truncate text-body-sm text-ink2">{user.email}</p>
               </div>
-            </section>
+            </Card>
             {notice}
           </div>
 
@@ -96,15 +96,9 @@ export function SettingsPage({ notice, notifications }: { notice?: ReactNode; no
                 {/* Admins only (role from the database, ADR 0021); the admin area and API check again. */}
                 {isAdminRole(user.role) ? <LinkRow icon={ShieldCheck} to="/admin" title="Admin" body="App controls, unmatched messages and the record of every change" /> : null}
                 <p className="flex flex-wrap gap-x-5 gap-y-1 px-5 py-4 text-subhead">
-                  <Link to="/get-app" className={TEXT_LINK}>
-                    Get the Android app
-                  </Link>
-                  <Link to="/privacy" className={TEXT_LINK}>
-                    Privacy policy
-                  </Link>
-                  <Link to="/terms" className={TEXT_LINK}>
-                    Terms
-                  </Link>
+                  <TextLink to="/get-app">Get the Android app</TextLink>
+                  <TextLink to="/privacy">Privacy policy</TextLink>
+                  <TextLink to="/terms">Terms</TextLink>
                 </p>
                 <div className="px-5 py-4">
                   <Button variant="secondary" onClick={signOut} disabled={signingOut}>

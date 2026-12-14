@@ -20,7 +20,8 @@ function MenuButton() {
 /**
  * Top of every signed-in page: an optional eyebrow line (the date, say), the page title in Bricolage, an optional
  * one-line subtitle, and at the trailing edge the page's actions (a period picker, a main button), then the
- * notifications bell, then, on phones, the menu button. A pushed page passes `back`: a round chevron at the leading
+ * notifications bell, then, on phones, the menu button. Below 48rem the bell and menu button stay at the top trailing
+ * edge and the actions drop to their own full-width row under the title (wrapping, never overflowing). A pushed page passes `back`: a round chevron at the leading
  * edge that goes to the page it was opened from.
  */
 export function PageHeader({
@@ -48,8 +49,10 @@ export function PageHeader({
         <h1 className="text-large-title">{title}</h1>
         {subtitle ? <p className="mt-1 text-body-sm text-ink2">{subtitle}</p> : null}
       </div>
-      <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
-        {actions}
+      {actions ? (
+        <div className="order-4 hidden basis-full flex-wrap items-center gap-2 has-[:not(:empty)]:flex md:order-none md:basis-auto md:shrink-0 md:flex-nowrap">{actions}</div>
+      ) : null}
+      <div className="order-2 ml-auto flex shrink-0 items-center gap-2 md:order-none md:ml-0">
         <NotificationsBell className={ROUND} />
         <MenuButton />
       </div>

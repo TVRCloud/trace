@@ -1,3 +1,4 @@
+import { Card } from "@/components/layout/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -5,7 +6,7 @@ import { cn } from "@/lib/utils";
 /** `label` is announced once; leave it out for the second card of a group so the status isn't repeated. */
 export function SkeletonCard({ label, lines = 3, className }: { label?: string; lines?: number; className?: string }) {
   return (
-    <section aria-busy="true" className={cn("rounded-xl bg-card p-5 ring-1 ring-line2", className)}>
+    <Card aria-busy="true" className={className}>
       {label ? (
         <span className="sr-only" role="status">
           {label}
@@ -17,6 +18,6 @@ export function SkeletonCard({ label, lines = 3, className }: { label?: string; 
           <Skeleton key={i} className={cn("h-3.5", i % 2 ? "w-[60%]" : "w-[85%]")} />
         ))}
       </div>
-    </section>
+    </Card>
   );
 }

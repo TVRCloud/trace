@@ -1,11 +1,11 @@
 import type { Category } from "@trace/shared/categories";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { CategoryToken } from "@/components/brand/category-token";
 import type { TrendsCategory } from "../api/trends-api";
 import { categorySpentText, changeText, usualHeading } from "../utils/trends-text";
-
-const money = (paise: number) => formatMoney(paise, { whole: true });
 
 /**
  * Each spending category this period against its usual (the average of the full months before it), biggest first. The
@@ -15,15 +15,12 @@ export function CategoryTable({ rows, categories, usual, heading }: { rows: Tren
   const { mask } = useHideBalance();
   const sorted = [...rows].sort((a, b) => b.spent - a.spent);
   return (
-    <section aria-labelledby="trends-categories" className="rounded-lg bg-card p-5 ring-1 ring-line2">
-      <h2 id="trends-categories" className="text-headline">
-        By category
-      </h2>
-      <p className="mt-0.5 text-footnote text-ink2">{heading}</p>
+    <Card aria-labelledby="trends-categories">
+      <CardHeader id="trends-categories" title="By category" meta={heading} />
       {sorted.length === 0 ? (
-        <p className="mt-4 text-body-sm text-ink2">Nothing spent in this month yet.</p>
+        <p className="text-body-sm text-ink2">Nothing spent in this month yet.</p>
       ) : (
-        <div className="mt-2 overflow-x-auto">
+        <div className="overflow-x-auto">
         <table className="w-full text-body-sm">
           <thead className="text-footnote text-ink2">
             <tr className="text-left">
@@ -62,7 +59,7 @@ export function CategoryTable({ rows, categories, usual, heading }: { rows: Tren
                   <td className="tabular py-3 text-right">{mask(categorySpentText(r.spent))}</td>
                   {usual > 0 ? (
                     <>
-                      <td className="tabular hidden py-3 pl-3 text-right text-ink2 sm:table-cell">{r.average === null ? "–" : mask(money(r.average))}</td>
+                      <td className="tabular hidden py-3 pl-3 text-right text-ink2 sm:table-cell">{r.average === null ? "–" : mask(formatWhole(r.average))}</td>
                       <td className="hidden py-3 pl-3 text-right text-ink2 sm:table-cell">{r.change === null ? "" : mask(changeText(r.change))}</td>
                     </>
                   ) : null}
@@ -73,6 +70,6 @@ export function CategoryTable({ rows, categories, usual, heading }: { rows: Tren
         </table>
         </div>
       )}
-    </section>
+    </Card>
   );
 }

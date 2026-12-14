@@ -17,10 +17,10 @@ export function AdminOverview() {
   const { data: me } = useQuery(adminMeQuery);
   const queue = me ? canSendMessages(me.permissions) : false;
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4.5">
       <AdminOverviewStats />
       <OverviewCharts />
-      <div className={cn("grid grid-cols-1 gap-4", queue && "xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]")}>
+      <div className={cn("grid grid-cols-1 gap-4.5", queue && "xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]")}>
         <RecentActivity />
         {queue ? <QueueSummary /> : null}
       </div>

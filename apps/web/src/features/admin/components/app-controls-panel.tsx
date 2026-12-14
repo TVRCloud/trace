@@ -9,8 +9,8 @@ import { dashboardQuery } from "../api/admin-dashboard-api";
 import { useSaveAppControl } from "../hooks/use-save-app-control";
 import { lastChanger } from "../utils/audit-entries";
 import { relativeTime } from "../utils/relative-time";
-import { AdminCard } from "./admin-card";
-import { AdminStatTile } from "./admin-stat-tile";
+import { Card } from "@/components/layout/card";
+import { StatTile } from "@/components/layout/stat-tile";
 import { ConfirmChangeDialog } from "./confirm-change-dialog";
 import { ControlRow } from "./control-row";
 
@@ -32,9 +32,9 @@ export function AppControlsPanel() {
   if (isPending) return <SkeletonCard label="Loading app controls" lines={4} />;
   if (isError || !data) {
     return (
-      <AdminCard aria-label="App controls" className="p-5">
+      <Card aria-label="App controls">
         <CardError error={error} what="load app controls" onRetry={() => void refetch()} retrying={isRefetching} />
-      </AdminCard>
+      </Card>
     );
   }
 
@@ -50,19 +50,18 @@ export function AppControlsPanel() {
   }
 
   return (
-    <div className="grid gap-4">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),20rem))] gap-3">
-        <AdminStatTile
+    <div className="grid gap-4.5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),20rem))] gap-4.5">
+        <StatTile
           icon={Clock}
           label="Last changed"
           value={last ? relativeTime(last.at, Date.now()) : dash.isPending ? "" : "Never"}
           note={last ? (last.by ? `By ${last.by.name}` : "By a removed account") : "No control has been changed"}
-          loading={dash.isPending}
-          failed={dash.isError}
+          state={dash.isPending ? "loading" : dash.isError ? "error" : "ready"}
           onRetry={() => void dash.refetch()}
         />
       </div>
-      <AdminCard aria-label="App controls" className="divide-y divide-line2">
+      <Card padding="none" aria-label="App controls" className="divide-y divide-line2">
         {APP_CONTROL_KEYS.map((key) => {
           const changed = data.meta[key];
           const by = audit.data ? lastChanger(audit.data.entries, key) : null;
@@ -76,7 +75,7 @@ export function AppControlsPanel() {
             setConfirming(null);
           }}
         />
-      </AdminCard>
+      </Card>
     </div>
   );
 }

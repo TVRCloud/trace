@@ -13,10 +13,10 @@ import { useUsersPage } from "../hooks/use-users-page";
 import { canSendMessages } from "../utils/admin-links";
 import { rangeText } from "../utils/table";
 import { AdminActions } from "./admin-actions";
-import { AdminCard } from "./admin-card";
+import { Card } from "@/components/layout/card";
 import { AdminSearchInput } from "./admin-search-input";
 import { AdminTableScroll } from "./admin-table-scroll";
-import { AdminToolbar } from "./admin-toolbar";
+import { Toolbar } from "@/components/layout/toolbar";
 import { SortHead } from "./sort-head";
 import { TablePager } from "./table-pager";
 import { UserRow } from "./user-row";
@@ -35,7 +35,7 @@ export function UsersList() {
   const now = Date.now();
 
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-4.5">
       <UsersStrip />
       {canMessage ? (
         <AdminActions>
@@ -44,10 +44,10 @@ export function UsersList() {
           </Link>
         </AdminActions>
       ) : null}
-      <AdminToolbar aria-label="Filter users">
+      <Toolbar aria-label="Filter users">
         <AdminSearchInput id={searchId} label="Search users" value={page.text} onChange={(e) => page.setText(e.target.value)} placeholder="Search by name or email" className="flex-1 sm:max-w-md" />
-      </AdminToolbar>
-      <AdminCard aria-label="Users" aria-busy={isPlaceholderData}>
+      </Toolbar>
+      <Card padding="none" aria-label="Users" aria-busy={isPlaceholderData}>
         {isPending ? (
           <SkeletonRows count={6} label="Loading users" className="p-1" />
         ) : isError || !data ? (
@@ -109,7 +109,7 @@ export function UsersList() {
             />
           </>
         )}
-      </AdminCard>
+      </Card>
     </div>
   );
 }

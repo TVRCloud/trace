@@ -1,8 +1,6 @@
+import { Meter } from "@/components/ui/meter";
 import { useHideBalance } from "@/hooks/use-hide-balance";
-import { formatMoney } from "@trace/shared/money";
-import { barPercent } from "@trace/shared/plan-split";
-
-const money = (p: number) => formatMoney(p, { whole: true });
+import { formatWhole } from "@trace/shared/money";
 
 /**
  * One part of the split, drawn on the Plan hero's wash: its name, "₹38,900 of ₹44,000", and a bar in the bucket's colour.
@@ -11,9 +9,7 @@ const money = (p: number) => formatMoney(p, { whole: true });
  */
 export function SplitBarRow({ label, value, target, color, pace }: { label: string; value: number; target: number; color: string; pace?: number }) {
   const { mask } = useHideBalance();
-  const fill = barPercent(value, target);
-  const pacePercent = pace !== undefined ? barPercent(pace, target) : null;
-  const words = `${money(value)} of ${money(target)}`;
+  const words = `${formatWhole(value)} of ${formatWhole(target)}`;
   return (
     <div className="flex flex-col gap-1.5">
       <span className="flex items-baseline justify-between gap-3">
@@ -22,18 +18,15 @@ export function SplitBarRow({ label, value, target, color, pace }: { label: stri
           {mask(words)}
         </span>
       </span>
-      <span
-        role="meter"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={target}
-        aria-valuenow={Math.min(value, target)}
-        aria-valuetext={mask(`${words}${pace !== undefined ? `; by today an even month would be ${money(pace)}` : ""}`)}
-        className="relative block h-2.5 rounded-full bg-hero-line"
-      >
-        <span className="block h-full rounded-full transition-[width] duration-700 ease-settle motion-reduce:transition-none" style={{ width: `${fill}%`, backgroundColor: color }} />
-        {pacePercent !== null ? <span className="absolute top-[-0.25rem] h-[1.125rem] w-0.5 -translate-x-1/2 rounded-full bg-hero-ink" style={{ left: `${pacePercent}%` }} aria-hidden="true" /> : null}
-      </span>
+      <Meter
+        label={label}
+        value={value}
+        max={target}
+        color={color}
+        marker={pace}
+        onHero
+        valueText={mask(`${words}${pace !== undefined ? `; by today an even month would be ${formatWhole(pace)}` : ""}`)}
+      />
     </div>
   );
 }

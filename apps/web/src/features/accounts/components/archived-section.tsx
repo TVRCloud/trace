@@ -1,6 +1,7 @@
 import type { Account } from "@trace/shared/accounts";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { Card } from "@/components/layout/card";
 import { cn } from "@/lib/utils";
 import { AccountRow } from "./account-row";
 import type { RowActions } from "./account-row-menu";
@@ -10,7 +11,7 @@ export function ArchivedSection({ accounts, actions, startOpen = false }: { acco
   const [open, setOpen] = useState(startOpen);
   if (!accounts.length) return null;
   return (
-    <section className="rounded-lg bg-card p-3 ring-1 ring-line2">
+    <Card padding="list">
       <button
         type="button"
         aria-expanded={open}
@@ -34,6 +35,6 @@ export function ArchivedSection({ accounts, actions, startOpen = false }: { acco
           </p>
         </>
       ) : null}
-    </section>
+    </Card>
   );
 }

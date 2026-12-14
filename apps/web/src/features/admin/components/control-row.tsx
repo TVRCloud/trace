@@ -1,6 +1,6 @@
 import { APP_CONTROLS, type AppControlKey } from "@trace/shared/app-config";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/ui/segmented";
 import { labelForValue } from "../utils/describe-audit";
 
 const when = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
@@ -41,27 +41,18 @@ export function ControlRow({
           {changedAt ? `Changed ${when.format(changedAt)}${changedBy ? ` by ${changedBy}` : ""}` : `Never changed. Using the default, ${labelForValue(controlKey, control.default)}.`}
         </p>
       </div>
-      <div role="radiogroup" data-radio-focus aria-labelledby={`control-${controlKey}`} className="grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-card2 p-1">
-        {control.options.map((option) => {
-          const selected = current === option.value;
-          return (
-            <button
-              key={String(option.value)}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={disabled}
-              onClick={() => !selected && onChoose(option.value)}
-              className={cn(
-                "min-h-11 rounded-full px-3 text-subhead outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-60",
-                selected ? "bg-card font-semibold text-ink shadow-sm ring-1 ring-line2" : "text-ink2 hover:text-ink",
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
+      <Segmented
+        instant
+        label={control.label}
+        value={String(current)}
+        options={control.options.map((o) => ({ value: String(o.value), label: o.label }))}
+        disabled={disabled}
+        fill
+        onChange={(v) => {
+          const option = control.options.find((o) => String(o.value) === v);
+          if (option && current !== option.value) onChoose(option.value);
+        }}
+      />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import type { Category } from "@trace/shared/categories";
 import { CircleAlert } from "lucide-react";
 import { CategoryToken } from "@/components/brand/category-token";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TextLink } from "@/components/ui/text-link";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,15 +33,13 @@ export function BudgetCategoryPicker({
             Loading categories
           </span>
           {Array.from({ length: 8 }, (_, i) => (
-            <span key={i} aria-hidden="true" className="mx-auto size-11 rounded-full bg-muted motion-safe:animate-[pulse_1.5s_ease-in-out_infinite]" />
+            <Skeleton key={i} aria-hidden="true" className="mx-auto size-11 rounded-full" />
           ))}
         </div>
       ) : status === "error" ? (
         <p role="alert" className="flex flex-wrap items-center gap-2 text-body-sm text-ink2">
           Your categories didn't load.
-          <button type="button" onClick={onRetry} className="text-link underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
-            Retry
-          </button>
+          <TextLink onClick={onRetry}>Retry</TextLink>
         </p>
       ) : options.length === 0 ? (
         <p className="text-body-sm text-ink2">Every spending category already has a budget this month.</p>

@@ -3,15 +3,17 @@ import { Link } from "@tanstack/react-router";
 import { type Capture, REASON_TEXT } from "@trace/shared/captures";
 import { type Category, pickable } from "@trace/shared/categories";
 import { newId } from "@trace/shared/id";
-import { formatMoney, parseAmount } from "@trace/shared/money";
-import { Check, Trash2 } from "lucide-react";
+import { parseAmount } from "@trace/shared/money";
+import { signedAmount } from "@trace/shared/money-display";
+import { Check, MessageSquareText, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { InlineMessage } from "@/components/feedback/inline-message";
 import { AccountPicker } from "@/components/pickers/account-picker";
+import { ListRow } from "@/components/layout/list-row";
+import { RowIcon } from "@/components/layout/row-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { useHideBalance } from "@/hooks/use-hide-balance";
 import { accountsQuery } from "@/lib/accounts";
 import { ApiError, describeError } from "@/lib/api-error";
 import { useReviewActions } from "../hooks/use-review-actions";
@@ -29,7 +31,6 @@ const KIND_LABELS: Record<Kind, string> = { bill: "Paid my card bill", expense: 
  * transfer from a bank account to the card, the card preselected from the message's digits.
  */
 export function CaptureRow({ capture: c, categories }: { capture: Capture; categories: Category[] }) {
-  const { mask } = useHideBalance();
   const accountsQ = useQuery(accountsQuery);
   const live = (accountsQ.data ?? []).filter((a) => a.archivedAt === null);
   const cards = live.filter((a) => a.type === "credit_card");
@@ -82,25 +83,24 @@ export function CaptureRow({ capture: c, categories }: { capture: Capture; categ
   };
 
   return (
-    <li className="flex flex-col gap-4 py-5">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-subhead">{c.merchant || c.bankName || c.sender || "Bank message"}</p>
-          <p className="text-footnote text-ink2">{c.reason ? REASON_TEXT[c.reason] : "Waiting"}</p>
+    <li className="flex flex-col gap-4 py-2">
+      <ListRow
+        as="static"
+        leading={<RowIcon icon={MessageSquareText} />}
+        title={c.merchant || c.bankName || c.sender || "Bank message"}
+        subtitle={c.reason ? REASON_TEXT[c.reason] : "Waiting"}
+        amount={known ? { text: signedAmount(c.type!, c.amount!, { currency: c.currency ?? undefined }), tone: c.type === "income" ? "income" : "ink" } : { text: "No amount read", tone: "muted" }}
+      >
+        <span className="block">
           <SourceLine capture={c} />
-        </div>
-        {known ? (
-          <p className={`tabular text-subhead ${c.type === "income" ? "text-income" : ""}`}>
-            {mask(`${c.type === "income" ? "+" : "−"}${formatMoney(c.amount!, { currency: c.currency ?? undefined })}`)}
-          </p>
-        ) : (
-          <p className="text-footnote text-ink3">No amount read</p>
-        )}
-      </div>
+        </span>
+      </ListRow>
       {live.length === 0 && !accountsQ.isPending ? (
-        <InlineMessage warn message="You have no accounts yet, so this payment has nowhere to go." />
+        <div className="px-3">
+          <InlineMessage warn message="You have no accounts yet, so this payment has nowhere to go." />
+        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 px-3 sm:grid-cols-2">
           {isBill || !known ? (
             <div className="flex flex-col gap-1.5">
               <label htmlFor={id("kind")} className="text-footnote text-ink2">
@@ -205,8 +205,10 @@ export function CaptureRow({ capture: c, categories }: { capture: Capture; categ
           )}
         </div>
       )}
-      <InlineMessage warn message={errors.form} />
-      <div className="flex flex-wrap gap-2">
+      <div className="px-3">
+        <InlineMessage warn message={errors.form} />
+      </div>
+      <div className="flex flex-wrap gap-2 px-3">
         {live.length === 0 && !accountsQ.isPending ? (
           <Button asChild>
             <Link to="/accounts">Add an account</Link>

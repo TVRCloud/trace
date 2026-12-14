@@ -8,11 +8,14 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
+import { SkeletonRows } from "@/components/feedback/skeleton-rows";
+import { Card } from "@/components/layout/card";
 import { DetailDialog } from "@/components/layout/detail-dialog";
-import { DetailPanel } from "@/components/layout/detail-panel";
 import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
+import { Toolbar } from "@/components/layout/toolbar";
 import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
 import { Input } from "@/components/ui/input";
 import { AccountPicker } from "@/components/pickers/account-picker";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -30,10 +33,8 @@ import { transactionsQuery } from "@/lib/transactions";
 import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { cn } from "@/lib/utils";
 import { useDebounced } from "../hooks/use-debounced";
-import { usePanelRoom } from "../hooks/use-panel-room";
 import { monthSubtitle } from "../utils/month-subtitle";
 import { ListEnd } from "./list-end";
-import { ListSkeleton } from "./list-skeleton";
 import { ReviewBanner } from "./review-banner";
 import { TransactionDetail } from "./transaction-detail";
 import { TransactionList } from "./transaction-list";
@@ -50,8 +51,8 @@ const EMPTY: Record<string, string> = { "": "No transactions yet", expense: "No 
 /**
  * Transactions (direction B): the month's totals in the header, a filter toolbar (search, All / Spent / Income /
  * Moved, account, category, dates), then one continuous list by day with sticky day headers and each day's net,
- * more as you scroll. Opening a row shows it as a receipt (Edit turns that into the form) in a panel beside the list
- * from 64rem, or in a dialog (a bottom sheet on a phone) on a narrower window. Nothing open: the list has the width.
+ * more as you scroll. Opening a row shows it as a receipt (Edit turns that into the form) in the detail sheet (a right
+ * sheet from 64rem, a dialog, a bottom sheet on a phone); the list always keeps its full width.
  */
 export function TransactionsPage({ accountId: initialAccount, openId }: { accountId?: string; openId?: string }) {
   const navigate = useNavigate({ from: "/transactions" });
@@ -61,7 +62,6 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
   const categories = useQuery(categoriesQuery);
   const { mask } = useHideBalance();
   const totals = useQuery(overviewQuery).data;
-  const room = usePanelRoom();
   const [search, setSearch] = useState("");
   const [type, setType] = useState<TransactionType | "">("");
   const [accountId, setAccountId] = useState(initialAccount ?? "");
@@ -146,87 +146,68 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
     ) : null;
   const detailTitle = editing ? "Edit transaction" : "Transaction";
   const detailText = editing ? "Change anything; balances follow." : undefined;
-  const sideBySide = room && detail !== null;
 
   return (
     <>
-      <PageHeader title="Transactions" subtitle={totals ? mask(monthSubtitle(totals.today, totals.month)) : undefined} />
+      <PageHeader title="Transactions" subtitle={totals ? mask(monthSubtitle(totals.today, totals.month)) : "Your payments, newest first."} />
       <UnsentDraftPrompt draftKey="transaction.new" what="entry" onRestore={() => openNewEntry()} />
-      <div className={cn("grid items-start gap-6", sideBySide ? "grid-cols-[minmax(0,1fr)_clamp(22rem,30vw,32rem)]" : "grid-cols-1")}>
-        <div className="flex min-w-0 flex-col gap-4.5">
-          <ReviewBanner />
-          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-card p-3 ring-1 ring-line2">
-            <div className="relative min-w-0 flex-[1_1_14rem]">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-ink3" aria-hidden="true" />
-              <Input type="search" aria-label="Search transactions" placeholder="Search payee, note or amount" value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 bg-card2 pl-10" />
-            </div>
-            <div role="radiogroup" aria-label="Type" className="flex gap-1 rounded-full bg-card2 p-1">
-              {TYPES.map((t) => (
-                <button
-                  key={t.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={type === t.value}
-                  onClick={() => setType(t.value)}
-                  className={cn("h-8 rounded-full px-3.5 text-footnote font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/40", type === t.value ? "bg-primary text-primary-foreground" : "text-ink2 hover:text-ink")}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-            <AccountPicker label="Account" variant="pill" anyLabel="All accounts" accounts={accounts.data ?? []} value={accountId} onChange={setAccountId} />
-            <NativeSelect aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} variant="pill" className="bg-card2">
-              <option value="">Category</option>
-              {(categories.data ?? []).filter((c) => c.archivedAt === null).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </NativeSelect>
-            <NativeSelect aria-label="Dates" value={range} onChange={(e) => setRange(e.target.value as Range)} variant="pill" className="bg-card2">
-              <option value="any">Any time</option>
-              <option value="week">This week</option>
-              <option value="month">This month</option>
-              <option value="30d">Last 30 days</option>
-            </NativeSelect>
-            {filtered ? (
-              <Button variant="ghost" size="sm" onClick={clear}>
-                <X /> Clear
-              </Button>
-            ) : null}
+      <div className="flex min-w-0 flex-col gap-4.5">
+        <ReviewBanner />
+        <Toolbar aria-label="Filter transactions">
+          <div className="relative min-w-0 flex-[1_1_14rem]">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-ink3" aria-hidden="true" />
+            <Input type="search" aria-label="Search transactions" placeholder="Search payee, note or amount" value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 bg-card2 pl-10" />
           </div>
+          <Segmented size="sm" label="Type" value={type} options={TYPES} onChange={setType} />
+          <AccountPicker label="Account" variant="pill" anyLabel="All accounts" accounts={accounts.data ?? []} value={accountId} onChange={setAccountId} />
+          <NativeSelect aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} variant="pill" className="bg-card2">
+            <option value="">Category</option>
+            {(categories.data ?? []).filter((c) => c.archivedAt === null).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </NativeSelect>
+          <NativeSelect aria-label="Dates" value={range} onChange={(e) => setRange(e.target.value as Range)} variant="pill" className="bg-card2">
+            <option value="any">Any time</option>
+            <option value="week">This week</option>
+            <option value="month">This month</option>
+            <option value="30d">Last 30 days</option>
+          </NativeSelect>
+          {filtered ? (
+            <Button variant="ghost" onClick={clear}>
+              <X /> Clear
+            </Button>
+          ) : null}
+        </Toolbar>
 
-          <PendingWrites entries={waiting} onFix={(entry) => gate.ask(() => setFix(entry))} />
-          <QueryState query={list} what="load your transactions" skeleton={<ListSkeleton label="Loading transactions" />}>
-            {() =>
-              items.length === 0 ? (
-                filtered ? (
-                  <EmptyState icon={Search} title="No matches" body="Nothing fits this search and these filters." action={<Button variant="secondary" onClick={clear}>Clear filters</Button>} />
-                ) : (
-                  <EmptyState icon={ReceiptText} title={EMPTY[type] ?? EMPTY[""]!} body="Add what you spend and receive, and it shows here by day." action={<Button onClick={() => openNewEntry()}>New entry</Button>} />
-                )
+        <PendingWrites entries={waiting} onFix={(entry) => gate.ask(() => setFix(entry))} />
+        <QueryState query={list} what="load your transactions" skeleton={
+            <Card as="div" padding="list">
+              <SkeletonRows groups={[4, 3]} label="Loading transactions" />
+            </Card>
+          }>
+          {() =>
+            items.length === 0 ? (
+              filtered ? (
+                <EmptyState icon={Search} title="No matches" body="Nothing fits this search and these filters." action={<Button variant="secondary" onClick={clear}>Clear filters</Button>} />
               ) : (
-                <div ref={listRef} tabIndex={-1} role="region" aria-label="Transactions list" className={cn("rounded-lg bg-card ring-1 ring-line2 outline-none transition-opacity", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData || undefined}>
-                  <TransactionList items={items} categories={categoryMap} accounts={accountMap} selectedId={fix ? undefined : openId} sendingIds={pending.pendingIds} onOpen={(t) => gate.ask(() => open(t.id))} />
-                  <div ref={end} className="px-5 py-4 text-center text-footnote text-ink2">
-                    <ListEnd loading={list.isFetchingNextPage} more={list.hasNextPage} failed={list.isFetchNextPageError} retry={() => void list.fetchNextPage()} />
-                  </div>
-                </div>
+                <EmptyState icon={ReceiptText} title={EMPTY[type] ?? EMPTY[""]!} body="Add what you spend and receive, and it shows here by day." action={<Button onClick={() => openNewEntry()}>New entry</Button>} />
               )
-            }
-          </QueryState>
-        </div>
-        {sideBySide ? (
-          <DetailPanel title={detailTitle} description={detailText} onClose={() => open(undefined)} gate={gate} itemKey={fix?.key ?? openId}>
-            {detail}
-          </DetailPanel>
-        ) : null}
+            ) : (
+              <Card as="div" padding="list" ref={listRef} tabIndex={-1} role="region" aria-label="Transactions list" className={cn("outline-none transition-opacity", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData || undefined}>
+                <TransactionList items={items} categories={categoryMap} accounts={accountMap} selectedId={fix ? undefined : openId} sendingIds={pending.pendingIds} onOpen={(t) => gate.ask(() => open(t.id))} />
+                <div ref={end} className="px-5 py-4 text-center text-footnote text-ink2">
+                  <ListEnd loading={list.isFetchingNextPage} more={list.hasNextPage} failed={list.isFetchNextPageError} retry={() => void list.fetchNextPage()} />
+                </div>
+              </Card>
+            )
+          }
+        </QueryState>
       </div>
-      {room ? null : (
-        <DetailDialog open={detail !== null} title={detailTitle} description={detailText} onClose={() => open(undefined)} gate={gate}>
-          {detail}
-        </DetailDialog>
-      )}
+      <DetailDialog open={detail !== null} title={detailTitle} description={detailText} onClose={() => open(undefined)} gate={gate} itemKey={fix?.key ?? openId}>
+        {detail}
+      </DetailDialog>
     </>
   );
 }

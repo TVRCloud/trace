@@ -2,12 +2,14 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { Plus, Target } from "lucide-react";
 import { type Budget, monthTotals, sortBudgets } from "@trace/shared/budgets";
 import type { Category } from "@trace/shared/categories";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
 import { monthName } from "@trace/shared/transactions";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
 import { Button } from "@/components/ui/button";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import type { OutboxEntry } from "@/lib/outbox-queue";
@@ -24,36 +26,27 @@ type Props = {
   categories: ReadonlyMap<string, Category>;
   waiting: OutboxEntry[];
   pendingIds: ReadonlySet<string>;
+  /** The budget whose sheet is open. */
+  selectedId?: string;
   onOpen: (budget: Budget) => void;
   onFix: (entry: OutboxEntry) => void;
   onAdd: () => void;
 };
-
-const money = (p: number) => formatMoney(p, { whole: true });
 
 /**
  * Plan's budgets: one panel across the page. A header with the month's total used, then the budgets as rows with a
  * progress bar each, near or over the limit first; with the split on they sit inside their bucket (each bucket in the
  * same order). Loading, error and empty come from QueryState; empty is one row with the main action, not a tall box.
  */
-export function PlanBudgets({ query, month, list, categories, waiting, pendingIds, onOpen, onFix, onAdd }: Props) {
+export function PlanBudgets({ query, month, list, categories, waiting, pendingIds, selectedId, onOpen, onFix, onAdd }: Props) {
   const { mask } = useHideBalance();
   const m = Number(month.slice(5, 7)) || 1;
   const ordered = sortBudgets(list);
   const totals = monthTotals(list);
   const used = totals.limit ? Math.round((totals.spent / totals.limit) * 100) : 0;
   return (
-    <section aria-labelledby="plan-budgets" aria-busy={query.isPlaceholderData} className="flex min-w-0 flex-col gap-4 rounded-lg bg-card p-5 ring-1 ring-line2">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="plan-budgets" className="text-headline">
-          Budgets
-        </h2>
-        {list.length ? (
-          <p className="tabular text-footnote text-ink2">
-            {mask(`${money(totals.spent)} of ${money(totals.limit)}`)} · {used}% used
-          </p>
-        ) : null}
-      </div>
+    <Card aria-labelledby="plan-budgets" aria-busy={query.isPlaceholderData}>
+      <CardHeader id="plan-budgets" title="Budgets" meta={list.length ? <span className="tabular">{mask(`${formatWhole(totals.spent)} of ${formatWhole(totals.limit)}`)} · {used}% used</span> : undefined} />
       <PendingWrites entries={waiting} onFix={onFix} />
       <QueryState
         query={query}
@@ -83,10 +76,10 @@ export function PlanBudgets({ query, month, list, categories, waiting, pendingId
       >
         {(data) => (
           <div className={cn("transition-opacity", query.isPlaceholderData && "opacity-60")}>
-            {data.split ? <BudgetGroups budgets={ordered} plan={data} categories={categories} pendingIds={pendingIds} onOpen={onOpen} /> : <BudgetList budgets={ordered} categories={categories} pendingIds={pendingIds} onOpen={onOpen} />}
+            {data.split ? <BudgetGroups budgets={ordered} plan={data} categories={categories} pendingIds={pendingIds} selectedId={selectedId} onOpen={onOpen} /> : <BudgetList budgets={ordered} categories={categories} pendingIds={pendingIds} selectedId={selectedId} onOpen={onOpen} />}
           </div>
         )}
       </QueryState>
-    </section>
+    </Card>
   );
 }

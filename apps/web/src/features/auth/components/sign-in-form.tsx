@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { authFormErrors } from "@trace/shared/auth-errors";
 import { type SignInInput, signInSchema } from "@trace/shared/schemas/auth";
 import { Lock, Mail } from "lucide-react";
@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { InlineMessage } from "@/components/feedback/inline-message";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
@@ -101,9 +102,9 @@ export function SignInForm({ redirect }: { redirect?: string }) {
                 />
               )}
             />
-            <Link to="/forgot-password" className="-mt-2 self-end rounded-sm text-body-sm text-link underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
+            <TextLink to="/forgot-password" className="-mt-2 self-end">
               Forgot password?
-            </Link>
+            </TextLink>
           </FieldGroup>
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>

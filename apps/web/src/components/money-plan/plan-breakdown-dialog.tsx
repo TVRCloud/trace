@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { CardError } from "@/components/feedback/card-error";
+import { Reserved } from "@/components/feedback/reserved";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,7 +17,7 @@ export function PlanBreakdownDialog({ open, month, onClose, onEdit }: { open: bo
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? null : onClose())}>
       {open ? (
-        <DialogContent className="max-h-[92dvh] w-[min(100%-2rem,34rem)] overflow-y-auto overscroll-contain sm:max-w-[34rem] max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
+        <DialogContent className="max-h-[92dvh] w-[min(100%-2rem,34rem)] overflow-y-auto overscroll-contain sm:max-w-[34rem] max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
           <DialogHeader>
             <DialogTitle className="text-title2">How this is worked out</DialogTitle>
             <DialogDescription className="text-body-sm text-ink2">What came in, less what's set aside, spent and still due.</DialogDescription>
@@ -39,5 +40,9 @@ function Body({ month }: { month: string }) {
   const loading = useDelayedLoading(plan.isPending);
   if (plan.data) return <PlanBreakdown plan={plan.data} categories={categories} />;
   if (plan.isError) return <CardError error={plan.error} what="load how this is worked out" onRetry={() => void plan.refetch()} retrying={plan.isFetching} />;
-  return loading ? <SkeletonRows count={5} label="Loading the breakdown" /> : <div className="min-h-40" />;
+  return (
+    <Reserved visible={loading}>
+      <SkeletonRows count={5} label="Loading the breakdown" />
+    </Reserved>
+  );
 }

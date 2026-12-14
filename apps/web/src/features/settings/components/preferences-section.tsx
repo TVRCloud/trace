@@ -4,11 +4,16 @@ import { useMemo } from "react";
 import { CardError } from "@/components/feedback/card-error";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Segmented } from "@/components/ui/segmented";
+import { TextLink } from "@/components/ui/text-link";
 import { Spinner } from "@/components/ui/spinner";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { cn } from "@/lib/utils";
 import { settingsQuery } from "@/lib/settings";
 import { useSaveSettings } from "../hooks/use-save-settings";
+import { SettingsGroup } from "@/components/layout/settings-group";
+
+const WEEK_OPTIONS = WEEK_STARTS.map((d) => ({ value: String(d.value), label: d.label }));
 
 const symbol = (code: string) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" }).formatToParts(0).find((p) => p.type === "currency")?.value ?? code;
@@ -36,103 +41,95 @@ export function PreferencesSection() {
   };
   const saving = (key: "baseCurrency" | "weekStartsOn" | "timezone") => save.isPending && save.variables?.[key] !== undefined;
 
-  if (query.isPending) return <SkeletonCard label="Loading currency and region" lines={5} className="rounded-lg" />;
+  if (query.isPending) return <SkeletonCard label="Loading currency and region" lines={5} />;
   if (query.isError) {
     return (
-      <section className="flex flex-col gap-3 rounded-lg bg-card p-5 ring-1 ring-line2" aria-labelledby="region">
-        <h2 id="region" tabIndex={-1} className="scroll-mt-6 text-headline outline-none">
-          Currency and region
-        </h2>
-        <CardError error={query.error} what="load your currency and region" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
-      </section>
+      <SettingsGroup id="region" title="Currency and region">
+        <div className="px-5 pb-5">
+          <CardError error={query.error} what="load your currency and region" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+        </div>
+      </SettingsGroup>
     );
   }
   const s = query.data;
 
   return (
-    <section className="flex flex-col gap-5 rounded-lg bg-card p-5 ring-1 ring-line2" aria-labelledby="region">
-      <h2 id="region" tabIndex={-1} className="scroll-mt-6 text-headline outline-none">
-        Currency and region
-      </h2>
+    <SettingsGroup id="region" title="Currency and region">
+      <div className="flex flex-col gap-5 px-5 pb-5">
 
-      <fieldset>
-        <legend className="text-subhead">
-          Currency
-          <Saving active={saving("baseCurrency")} />
-        </legend>
-        <p className="text-footnote text-ink2">{s.currencyLocked ? "Fixed once you have money in the app." : "Totals are counted in this currency."}</p>
-        <div role="radiogroup" data-radio-focus aria-label="Currency" aria-busy={saving("baseCurrency")} className="mt-2 grid grid-cols-4 xl:grid-cols-7 gap-2">
-          {CURRENCIES.map((code) => (
-            <button
-              key={code}
-              type="button"
-              role="radio"
-              aria-checked={s.baseCurrency === code}
-              aria-label={CURRENCY_NAMES[code]}
-              disabled={s.currencyLocked && s.baseCurrency !== code}
-              onClick={() => change({ baseCurrency: code })}
-              className={cn(
-                "flex flex-col items-start rounded-md p-3 text-left ring-1 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50",
-                s.baseCurrency === code ? "bg-card2 ring-link/60" : "ring-line2 hover:bg-card2",
-              )}
-            >
-              <span className="font-display text-title3">{symbol(code)}</span>
-              <span className="text-footnote text-ink2">{code}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend className="text-subhead">
-          Week starts on
-          <Saving active={saving("weekStartsOn")} />
-        </legend>
-        <div role="radiogroup" data-radio-focus aria-label="Week starts on" aria-busy={saving("weekStartsOn")} className="mt-2 flex gap-1 rounded-full bg-card2 p-1">
-          {WEEK_STARTS.map((d) => (
-            <button
-              key={d.value}
-              type="button"
-              role="radio"
-              aria-checked={s.weekStartsOn === d.value}
-              onClick={() => change({ weekStartsOn: d.value })}
-              className={cn(
-                "h-9 flex-1 rounded-full text-footnote font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-                s.weekStartsOn === d.value ? "bg-primary text-primary-foreground" : "text-ink2 hover:text-ink",
-              )}
-            >
-              {d.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <div>
-        <label htmlFor="timezone" className="text-subhead">
-          Time zone
-        </label>
-        <Saving active={saving("timezone")} />
-        <p className="text-footnote text-ink2">Where your day starts, for today's and this week's totals.</p>
-        <div className="mt-2">
-          <NativeSelect
-            id="timezone"
-            value={s.timezone}
-            aria-busy={saving("timezone")}
-            onChange={(e) => change({ timezone: e.target.value })}
-          >
-            {zones.map((z) => (
-              <option key={z} value={z}>
-                {timeZoneLabel(z)}
-              </option>
+        <fieldset>
+          <legend className="text-subhead">
+            Currency
+            <Saving active={saving("baseCurrency")} />
+          </legend>
+          <p className="text-footnote text-ink2">{s.currencyLocked ? "Fixed once you have money in the app." : "Totals are counted in this currency."}</p>
+          <div role="radiogroup" data-radio-focus aria-label="Currency" aria-busy={saving("baseCurrency")} className="mt-2 grid grid-cols-4 xl:grid-cols-7 gap-2">
+            {CURRENCIES.map((code) => (
+              <button
+                key={code}
+                type="button"
+                role="radio"
+                aria-checked={s.baseCurrency === code}
+                aria-label={CURRENCY_NAMES[code]}
+                disabled={s.currencyLocked && s.baseCurrency !== code}
+                onClick={() => change({ baseCurrency: code })}
+                className={cn(
+                  "flex flex-col items-start rounded-md p-3 text-left ring-1 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50",
+                  s.baseCurrency === code ? "bg-card2 ring-link/60" : "ring-line2 hover:bg-card2",
+                )}
+              >
+                <span className="font-display text-title3">{symbol(code)}</span>
+                <span className="text-footnote text-ink2">{code}</span>
+              </button>
             ))}
-          </NativeSelect>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className="text-subhead">
+            Week starts on
+            <Saving active={saving("weekStartsOn")} />
+          </legend>
+          <Segmented
+            instant
+            fill
+            size="sm"
+            label="Week starts on"
+            busy={saving("weekStartsOn")}
+            value={String(s.weekStartsOn)}
+            options={WEEK_OPTIONS}
+            onChange={(v) => change({ weekStartsOn: Number(v) })}
+            className="mt-2"
+          />
+        </fieldset>
+
+        <div>
+          <label htmlFor="timezone" className="text-subhead">
+            Time zone
+          </label>
+          <Saving active={saving("timezone")} />
+          <p className="text-footnote text-ink2">Where your day starts, for today's and this week's totals.</p>
+          <div className="mt-2">
+            <NativeSelect
+              id="timezone"
+              value={s.timezone}
+              aria-busy={saving("timezone")}
+              onChange={(e) => change({ timezone: e.target.value })}
+            >
+              {zones.map((z) => (
+                <option key={z} value={z}>
+                  {timeZoneLabel(z)}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          {device && device !== s.timezone ? (
+            <TextLink onClick={() => change({ timezone: device })} size="footnote" className="mt-2">
+              Use this device's: {timeZoneLabel(device)}
+            </TextLink>
+          ) : null}
         </div>
-        {device && device !== s.timezone ? (
-          <button type="button" onClick={() => change({ timezone: device })} className="mt-2 text-footnote text-link hover:underline">
-            Use this device's: {timeZoneLabel(device)}
-          </button>
-        ) : null}
       </div>
-    </section>
+    </SettingsGroup>
   );
 }

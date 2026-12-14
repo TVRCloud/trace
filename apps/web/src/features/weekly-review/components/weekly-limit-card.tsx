@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import { TriangleAlert } from "lucide-react";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
+import { Meter } from "@/components/ui/meter";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { settingsQuery } from "@/lib/settings";
 import { cn } from "@/lib/utils";
-
-const money = (p: number) => formatMoney(p, { whole: true });
 
 /**
  * The weekly amount the person set in Plan setup, against what this week came to. The only place it shows (ADR 0037).
@@ -19,21 +20,17 @@ export function WeeklyLimitCard({ spent, current = true, className }: { spent: n
   const over = left < 0;
   const used = Math.min(100, Math.round((spent / limit) * 100));
   return (
-    <section className={cn("flex flex-col gap-2 rounded-lg bg-card p-5 ring-1 ring-line2", className)} aria-labelledby="week-limit">
-      <h2 id="week-limit" className="text-headline">
-        Your weekly amount
-      </h2>
+    <Card className={className} aria-labelledby="week-limit">
+      <CardHeader id="week-limit" title="Your weekly amount" />
       <p className={cn("tabular flex items-center gap-1.5 font-display text-title2", over && "text-expense")}>
         {over ? <TriangleAlert className="size-5" aria-hidden="true" /> : null}
-        {mask(over ? `${money(-left)} over` : `${money(left)} left`)}
+        {mask(over ? `${formatWhole(-left)} over` : `${formatWhole(left)} left`)}
       </p>
-      <div role="progressbar" aria-label="Weekly amount used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={used} className="h-1.5 overflow-hidden rounded-full bg-card2">
-        <div className={cn("h-full rounded-full", over ? "bg-expense" : "bg-link")} style={{ width: `${used}%` }} />
-      </div>
+      <Meter label="Weekly amount used" value={used} max={100} tone={over ? "over" : "ok"} size="sm" valueText={mask(`${formatWhole(spent)} of ${formatWhole(limit)}`)} />
       <p className="tabular text-caption text-ink2">
-        {mask(`${money(spent)} of ${money(limit)}.`)}
+        {mask(`${formatWhole(spent)} of ${formatWhole(limit)}.`)}
         {current ? " Change it in Plan setup." : ""}
       </p>
-    </section>
+    </Card>
   );
 }

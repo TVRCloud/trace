@@ -1,8 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarClock, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarClock } from "lucide-react";
+import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryState } from "@/components/feedback/query-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { PeriodStepper } from "@/components/layout/period-stepper";
 import { Button } from "@/components/ui/button";
 import { useToday } from "@/hooks/use-today";
 import { ApiError } from "@/lib/api-error";
@@ -33,33 +35,22 @@ export function WeeklyReviewPage({ week }: { week?: string }) {
 
   const label = r ? weekRangeText(r.from, r.to, today || r.to) : atLatest ? "This week" : "Another week";
   // The switcher stays usable in every state; its label is the week on screen.
-  const switcher = (
-    <div className="flex items-center rounded-full bg-card p-1 ring-1 ring-line2">
-      <Button variant="ghost" size="icon-sm" aria-label="Week before" onClick={() => go(shiftWeek(base, -1))}>
-        <ChevronLeft />
-      </Button>
-      <span className="min-w-[8.5rem] text-center text-subhead" aria-live="polite">
-        {label}
-      </span>
-      <Button variant="ghost" size="icon-sm" aria-label="Next week" disabled={atLatest} onClick={() => go(shiftWeek(base, 1))}>
-        <ChevronRight />
-      </Button>
-    </div>
-  );
+  const switcher = <PeriodStepper label={label} prevLabel="Week before" nextLabel="Next week" onPrev={() => go(shiftWeek(base, -1))} onNext={() => go(shiftWeek(base, 1))} nextDisabled={atLatest} />;
 
   return (
     <>
       <PageHeader title="Weekly recap" back={{ to: "/plan", label: "Back to Plan" }} subtitle="Where the week's money went." actions={switcher} />
       {future ? (
-        <section role="alert" className="flex flex-col items-center gap-2 rounded-lg bg-card px-6 py-[clamp(2rem,6vw,3.5rem)] text-center ring-1 ring-line2">
-          <span className="mb-1 grid size-14 place-items-center rounded-full bg-card2 text-ink2" aria-hidden="true">
-            <CalendarClock className="size-6" />
-          </span>
-          <p className="text-body text-ink">That week hasn't happened yet.</p>
-          <Button className="mt-2" variant="secondary" onClick={() => go()}>
-            Go to this week
-          </Button>
-        </section>
+        <EmptyState
+          icon={CalendarClock}
+          title="That week hasn't happened yet"
+          body="A week shows up once it has started."
+          action={
+            <Button variant="secondary" onClick={() => go()}>
+              Go to this week
+            </Button>
+          }
+        />
       ) : (
         <QueryState
           query={review}

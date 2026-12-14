@@ -4,6 +4,9 @@ import { weeklySplitText } from "@trace/shared/plan-text";
 import type { WeeklyReview } from "@trace/shared/weekly-review";
 import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
+import { StatTile } from "@/components/layout/stat-tile";
 import { Button } from "@/components/ui/button";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
@@ -49,21 +52,18 @@ export function WeeklyReviewBody({ data, categories, today }: { data: WeeklyRevi
       <div className="flex flex-wrap gap-4.5">
         <WeeklyLimitCard spent={data.spent} current={data.running} className={TILE} />
         {data.split ? (
-          <section className={cn("flex flex-col gap-2 rounded-lg bg-card p-5 ring-1 ring-line2", TILE)} aria-labelledby="week-split">
-            <h2 id="week-split" className="text-headline">
-              Needs and wants
-            </h2>
+          <Card className={TILE} aria-labelledby="week-split">
+            <CardHeader id="week-split" title="Needs and wants" />
             <p className="tabular text-body-sm text-ink">{mask(weeklySplitText(data.split))}</p>
-          </section>
+          </Card>
         ) : null}
         {data.daysOverLimit !== null ? (
-          <section className={cn("flex flex-col gap-1 rounded-lg bg-card p-5 ring-1 ring-line2", TILE)} aria-labelledby="days-over">
-            <h2 id="days-over" className="text-headline">
-              Days over your daily limit
-            </h2>
-            <p className="tabular font-display text-title1">{data.daysOverLimit}</p>
-            <p className="text-footnote text-ink2">{data.daysOverLimit === 0 ? "You stayed within it every day." : "Days you spent more than the limit."}</p>
-          </section>
+          <StatTile
+            className={TILE}
+            label="Days over your daily limit"
+            value={String(data.daysOverLimit)}
+            note={data.daysOverLimit === 0 ? "You stayed within it every day." : "Days you spent more than the limit."}
+          />
         ) : null}
       </div>
     </div>

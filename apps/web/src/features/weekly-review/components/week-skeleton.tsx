@@ -1,4 +1,5 @@
 import { HeroSurface } from "@/components/brand/hero-surface";
+import { Card } from "@/components/layout/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** The recap while it loads, in its shape: the hero (figure and category bars), then a row of detail cards. */
@@ -22,11 +23,11 @@ export function WeekSkeleton() {
       </HeroSurface>
       <div aria-hidden="true" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-4.5">
         {[0, 1].map((i) => (
-          <section key={i} className="flex flex-col gap-3 rounded-lg bg-card p-5 ring-1 ring-line2">
+          <Card key={i}>
             <Skeleton className="h-4 w-[40%]" />
             <Skeleton className="h-3.5 w-[85%]" />
             <Skeleton className="h-3.5 w-[60%]" />
-          </section>
+          </Card>
         ))}
       </div>
     </div>

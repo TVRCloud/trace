@@ -2,6 +2,7 @@ import type { PlanSummary } from "@trace/shared/money-plan-schemas";
 import type { Overview } from "@trace/shared/overview";
 import { ArrowRight } from "lucide-react";
 import { HeroSurface } from "@/components/brand/hero-surface";
+import { TextLink } from "@/components/ui/text-link";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
 import { planHeroSummary } from "../utils/hero-text";
@@ -57,14 +58,10 @@ export function LeftTodayHero({ overview, plan, onBreakdown }: { overview: Overv
           {text.daysToGo ? <span>{text.daysToGo}</span> : null}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={onBreakdown}
-        className="relative mt-auto flex w-fit items-center gap-1.5 rounded-sm text-subhead text-hero-home-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
-      >
+      <TextLink onClick={onBreakdown} tone="home" className="relative mt-auto">
         How this is worked out
-        <ArrowRight className="size-4" aria-hidden="true" />
-      </button>
+        <ArrowRight aria-hidden="true" />
+      </TextLink>
     </HeroSurface>
   );
 }

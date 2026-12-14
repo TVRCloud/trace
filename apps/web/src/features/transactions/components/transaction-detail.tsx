@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { NotFound } from "@/components/feedback/not-found";
 import { PageError } from "@/components/feedback/page-error";
+import { Reserved } from "@/components/feedback/reserved";
 import { Button } from "@/components/ui/button";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import type { OutboxEntry } from "@/lib/outbox-queue";
@@ -110,5 +111,9 @@ export function TransactionDetail({
     }
     return <PageError error={single.error} what="load this transaction" onRetry={() => void single.refetch()} retrying={single.isRefetching} />;
   }
-  return showSkeleton ? <ReceiptSkeleton /> : null;
+  return (
+    <Reserved visible={showSkeleton}>
+      <ReceiptSkeleton />
+    </Reserved>
+  );
 }

@@ -9,7 +9,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type AuditFilters, adminAuditInfiniteQuery } from "../api/admin-api";
 import { auditActors } from "../utils/audit-entries";
-import { AdminCard } from "./admin-card";
+import { Card } from "@/components/layout/card";
 import { AdminTableScroll } from "./admin-table-scroll";
 import { AuditFilterBar } from "./audit-filter-bar";
 import { ActivityStrip } from "./activity-strip";
@@ -30,10 +30,10 @@ export function ActivityList() {
   const now = Date.now();
 
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-4.5">
       <ActivityStrip entries={entries} more={!!query.hasNextPage} />
       <AuditFilterBar value={filters} onChange={setFilters} actors={actors} />
-      <AdminCard aria-label="Admin activity" aria-busy={query.isPlaceholderData}>
+      <Card padding="none" aria-label="Admin activity" aria-busy={query.isPlaceholderData}>
         {query.isPending ? (
           <SkeletonRows count={6} label="Loading activity" className="p-1" />
         ) : query.isError && !query.data ? (
@@ -87,7 +87,7 @@ export function ActivityList() {
             </div>
           </>
         )}
-      </AdminCard>
+      </Card>
     </div>
   );
 }

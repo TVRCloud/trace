@@ -1,9 +1,7 @@
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import type { PlanSummary } from "@trace/shared/money-plan-schemas";
 import type { LimitStatus, Overview } from "@trace/shared/overview";
 import { nextMonthText } from "@trace/shared/plan-text";
-
-const money = (p: number) => formatMoney(p, { whole: true });
 
 export type LeftTodayText = {
   label: string;
@@ -37,17 +35,17 @@ export function leftTodayText(overview: Overview, plan: PlanSummary): LeftTodayT
   const perDay = own ? own.limit : plan.perDay;
   const overBy = plan.overBy !== null && plan.overBy > 0 ? plan.overBy : null;
   const daysToGo = daysToGoText(plan.daysLeft);
-  const month = overBy !== null ? { amount: money(overBy), rest: "more than planned this month" } : { amount: money(plan.leftToSpend), rest: "left this month" };
+  const month = overBy !== null ? { amount: formatWhole(overBy), rest: "more than planned this month" } : { amount: formatWhole(plan.leftToSpend), rest: "left this month" };
   if (leftToday !== null) {
     const over = leftToday < 0;
-    return { label: over ? "Past today's amount" : "Left to spend today", figure: money(Math.abs(leftToday)), over, of: !over && perDay !== null ? `of ${money(perDay)}` : null, month, daysToGo, today: true };
+    return { label: over ? "Past today's amount" : "Left to spend today", figure: formatWhole(Math.abs(leftToday)), over, of: !over && perDay !== null ? `of ${formatWhole(perDay)}` : null, month, daysToGo, today: true };
   }
-  if (overBy !== null) return { label: "More than planned this month", figure: money(overBy), over: false, of: null, month: null, daysToGo: nextMonthText(plan.daysLeft), today: false };
-  return { label: "Left to spend this month", figure: money(plan.leftToSpend), over: false, of: null, month: null, daysToGo, today: false };
+  if (overBy !== null) return { label: "More than planned this month", figure: formatWhole(overBy), over: false, of: null, month: null, daysToGo: nextMonthText(plan.daysLeft), today: false };
+  return { label: "Left to spend this month", figure: formatWhole(plan.leftToSpend), over: false, of: null, month: null, daysToGo, today: false };
 }
 
 /** Home's no-plan hero, under the week comparison: "Today: ₹610 left of ₹1,000" (or "Today: ₹200 over ₹1,000"). Null without a daily amount. */
 export function todayLimitLine(daily: LimitStatus | null): string | null {
   if (!daily) return null;
-  return daily.left < 0 ? `Today: ${money(-daily.left)} over ${money(daily.limit)}` : `Today: ${money(daily.left)} left of ${money(daily.limit)}`;
+  return daily.left < 0 ? `Today: ${formatWhole(-daily.left)} over ${formatWhole(daily.limit)}` : `Today: ${formatWhole(daily.left)} left of ${formatWhole(daily.limit)}`;
 }

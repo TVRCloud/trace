@@ -1,4 +1,5 @@
 import { PiggyBank } from "lucide-react";
+import { Card } from "@/components/layout/card";
 import { Button } from "@/components/ui/button";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { monthEndText } from "@trace/shared/plan-text";
@@ -11,7 +12,7 @@ import { monthEndText } from "@trace/shared/plan-text";
 export function MonthEndCard({ month, left, onRecord, onDismiss }: { month: string; left: number; onRecord: () => void; onDismiss: () => void }) {
   const { mask } = useHideBalance();
   return (
-    <section className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg bg-card p-4 ring-1 ring-line2" aria-labelledby="plan-month-end">
+    <Card className="flex-row flex-wrap items-center gap-x-4 gap-y-3" aria-labelledby="plan-month-end">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-card2 text-link" aria-hidden="true">
         <PiggyBank className="size-5" />
       </span>
@@ -24,6 +25,6 @@ export function MonthEndCard({ month, left, onRecord, onDismiss }: { month: stri
           Not now
         </Button>
       </div>
-    </section>
+    </Card>
   );
 }
