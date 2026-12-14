@@ -328,10 +328,11 @@
 }
 
 /* Signed-in pages start right after the sidebar (whose own margin is part of the gap) and run to the right edge with
-   the same fluid gutter. Only on very wide windows the content is capped, and then it stays at the start, never centred. */
+   the same fluid gutter. Past 80rem the content is capped (a list read across 1400px is a stretched list), and then it stays
+   at the start, never centred. */
 @utility app-page {
   width: 100%;
-  max-width: 110rem;
+  max-width: 80rem;
   margin-inline-end: auto;
   padding-inline: clamp(1rem, 2vw, 1.5rem);
 }

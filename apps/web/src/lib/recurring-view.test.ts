@@ -1,6 +1,6 @@
 import type { RecurringSeries } from "@trace/shared/recurring";
 import { describe, expect, it } from "vitest";
-import { autoPostText, dueDayText, dueThisWeek, scheduleText } from "./recurring-view";
+import { autoPostText, dueDayText, dueThisWeek, scheduleParts, scheduleText } from "./recurring-view";
 
 const base: RecurringSeries = {
   id: "a",
@@ -42,5 +42,13 @@ describe("recurring view", () => {
     const items = [s("far", { nextDue: "2026-12-30" }), s("in7", { nextDue: "2026-12-16" }), s("in8", { nextDue: "2026-12-17" }), s("late", { nextDue: "2026-12-01" }), s("p", { paused: true, nextDue: TODAY })];
     expect(dueThisWeek(items, TODAY).map((x) => x.id)).toEqual(["late", "in7"]);
     expect(dueThisWeek(items, TODAY, 7, 1)).toHaveLength(1);
+  });
+});
+
+describe("scheduleParts", () => {
+  it("splits how often from when", () => {
+    expect(scheduleParts(base, TODAY)).toEqual(["Every month", "next 20 Dec"]);
+    expect(scheduleParts(s("b", { every: 2, unit: "week", nextDue: TODAY }), TODAY)).toEqual(["Every 2 weeks", "due today"]);
+    expect(scheduleParts(s("c", { nextDue: null }), TODAY)[1]).toBe("ended");
   });
 });

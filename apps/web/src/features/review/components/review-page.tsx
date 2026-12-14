@@ -55,7 +55,7 @@ export function ReviewPage() {
   );
 
   const matchList = match.length ? (
-    <Card padding="list">
+    <Card padding="list" className="max-w-[56rem]">
       <ul className="flex flex-col">
         {match.map((c) => (
           <CaptureRow key={c.id} capture={c} categories={categories} />
@@ -92,7 +92,7 @@ export function ReviewPage() {
         </Toolbar>
         <QueryState query={query} what="load Review" skeleton={
             <Card padding="list">
-              <SkeletonRows count={4} label="Loading Review" />
+              <SkeletonRows count={4} cells={tab === "needs" ? 3 : 0} label="Loading Review" />
             </Card>
           }>
           {() => (tab === "needs" ? needsList : matchList)}

@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 
 const PADDING = {
   none: "",
-  /** Row-list cards: the rows bring their own `px-3`. */
-  list: "p-2",
+  /** Row-list cards: the rows bring their own `px-3`. The card is the rows' `@container`, so a wide list shows `ListRow` ledger columns. */
+  list: "@container p-2",
   /** Content cards: a stack of children with a gap. */
   content: "flex flex-col gap-3 p-5",
 } as const;

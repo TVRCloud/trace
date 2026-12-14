@@ -24,7 +24,7 @@ export function AccountsSkeleton() {
         </StatStrip>
       </div>
       <Card padding="list">
-        <SkeletonRows count={5} label="Loading accounts" />
+        <SkeletonRows count={5} cells={1} label="Loading accounts" />
       </Card>
     </div>
   );

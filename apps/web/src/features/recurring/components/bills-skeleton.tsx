@@ -13,7 +13,7 @@ export function BillsSkeleton() {
         ))}
       </StatStrip>
       <Card as="div" padding="list">
-        <SkeletonRows count={5} label="Loading your bills" />
+        <SkeletonRows count={5} cells={3} label="Loading your bills" />
       </Card>
     </div>
   );

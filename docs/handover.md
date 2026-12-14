@@ -6,7 +6,9 @@ Last updated: 2026-12-14
 
 ## Current task
 
-Web UI fix round after v0.30.0 (owner: "a lot of bugs, huge layout shifts, too bad to work with; make sure UI is consistent"). Done and committed on develop (4 commits: layout shifts, then three consistency phases); checked in the in-app browser at 1440, 1280, 390 and 360 px and with a delayed API in Playwright at 1024/1440/1920. Shipped on request: PR #72 ("Release v0.30.1: No layout shifts, consistent web UI") is open; the owner merges it (merge commit). After merge: check the deploy and Sentry, then record the release.
+v0.30.1 (PR #72) is merged; its deploy/Sentry check and release record are still to do.
+
+Done (2026-12-14, on develop, not shipped): admin console redesign (figure band, filters in table headers, set column widths, shorter charts, App controls 48rem column) and wide lists (`app-page` 80rem cap, `ListRow` ledger `cells` from 48rem list width). Checked in Chrome at 1512px. Known gap: Bills group totals don't line up with amounts on rows that show Add and Skip. Phone width not re-checked in the browser (the window would not resize); below 48rem of list width the row is unchanged.
 
 ## Local testing
 

@@ -41,6 +41,7 @@ export function AccountRow({ account, actions, drag, line }: { account: Account;
   const others = line?.shared ? line.cards.filter((c) => c.id !== account.id) : [];
   // An edit saved on this device, waiting for the connection (issue #56).
   const sending = usePendingWrites("account").pendingIds.has(account.id);
+  const kind = sending ? "Sending…" : accountListSubtitle(account);
   return (
     <li
       draggable={!!drag}
@@ -56,7 +57,8 @@ export function AccountRow({ account, actions, drag, line }: { account: Account;
         params={{ accountId: account.id }}
         leading={<AccountIcon account={account} />}
         title={account.name}
-        subtitle={sending ? "Sending…" : accountListSubtitle(account)}
+        subtitle={kind}
+        cells={[kind]}
         meta={note}
         amount={amount}
         trailing={<AccountRowMenu account={account} actions={actions} />}

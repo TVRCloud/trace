@@ -184,7 +184,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
         <PendingWrites entries={waiting} onFix={(entry) => gate.ask(() => setFix(entry))} />
         <QueryState query={list} what="load your transactions" skeleton={
             <Card as="div" padding="list">
-              <SkeletonRows groups={[4, 3]} label="Loading transactions" />
+              <SkeletonRows groups={[4, 3]} cells={3} label="Loading transactions" />
             </Card>
           }>
           {() =>

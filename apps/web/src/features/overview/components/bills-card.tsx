@@ -71,14 +71,14 @@ export function BillsCard({ today, accounts }: { today: string; accounts: Map<st
           ))}
         </ul>
       ) : (
-        <div className="flex flex-1 flex-col items-start justify-center gap-2">
+        <div className="flex flex-col items-start gap-2">
           <p className="text-body-sm text-ink2">{query.data?.length ? "Nothing is due in the next 7 days." : "Add what repeats, like rent or a subscription, and Trace reminds you before it is due."}</p>
           <TextLink to="/recurring" icon={<Plus aria-hidden="true" />}>
             Add a bill
           </TextLink>
         </div>
       )}
-      <BottomFade />
+      {due.length ? <BottomFade /> : null}
     </Card>
   );
 }
