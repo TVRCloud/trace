@@ -106,7 +106,7 @@ Decided in [ADR 0037](../adr/0037-navigation-four-tabs.md), the same on web and 
 
 | Window | Navigation |
 |---|---|
-| Under 600 | A floating glass tab bar (64 tall, maximum 420 wide) with four tabs and the round 64 New entry button beside it. The tinted pill springs to the active tab and stretches while it travels. Press and drag along the bar to scrub: a tick per tab, and the tab changes on release. Bar and button slide away while scrolling down and return on scroll up or at the top |
+| Under 600 | A floating glass dock (frosted capsule 62 tall, 16 from the sides, 26 above the safe area, maximum 420 wide) with the four tabs as icons only (home, swap, pie chart, wallet; filled when selected) and the round 62 New entry button beside it. A soft lens springs to the active tab and stretches while it travels. Press and drag along the bar to scrub: a tick per tab, and the tab changes on release. Scrolling down collapses the capsule to a small pill (the selected icon and its name) and the button to 52; scroll up, the top or end of the page, 1.2 s of stillness, a tab change or a tap on the pill expands it; with remove animations it never collapses. Names show only in the pill, the tooltip and the screen reader label |
 | 600 and up | A glass side rail at the left edge, vertically centred, with the four tabs and the New entry button under it |
 | Every tab root | `LargeTitleScreen`: a large title that hands over to a blurred compact bar within 44 of scroll; the profile avatar on the right opens Settings |
 | Pushed pages | Review, Weekly recap, Bills, Settings: the same screen with `back`; New entry opens as a sheet |

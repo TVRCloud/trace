@@ -464,8 +464,9 @@ abstract final class AppSpace {
   /// Gap between standalone row tiles.
   static const double rowGap = 8;
 
-  /// Room under content so the floating tab bar never covers it.
-  static const double tabBarClearance = 112;
+  /// Room under content (on top of the bottom safe area) so the floating dock never covers it: its height, the gap
+  /// under it and a little air.
+  static const double tabBarClearance = AppLayout.dockHeight + AppLayout.dockBottom + 16;
 }
 
 /// Window width classes (Material 3 window size classes). Layout follows the width of the window, never the kind of
@@ -501,6 +502,15 @@ abstract final class AppLayout {
   static const double railWidth = 76;
   static const double railInset = 12;
   static const double railTab = 64;
+
+  /// The phone dock (`lib/shared/dock/`): height of the glass capsule and of the New entry button beside it, the gap
+  /// between them, the gap above the bottom safe area, the capsule's inner padding, and the size of both while
+  /// the dock is collapsed to its pill.
+  static const double dockHeight = 62;
+  static const double dockGap = 10;
+  static const double dockBottom = 26;
+  static const double dockPad = 5;
+  static const double dockCollapsed = 52;
 
   /// Room kept under content when there is no floating bar (medium and expanded).
   static const double bottomRoom = 32;

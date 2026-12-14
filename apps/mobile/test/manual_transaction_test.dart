@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:trace_money/shared/app_shell.dart' show NewEntryButton;
+import 'package:trace_money/shared/dock/new_entry_button.dart';
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/api/review_api.dart';

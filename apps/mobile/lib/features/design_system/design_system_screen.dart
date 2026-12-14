@@ -6,7 +6,7 @@ import '../../core/api/models.dart';
 import '../../shared/large_title_scaffold.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
-import '../../shared/app_shell.dart' show NewEntryButton;
+import '../../shared/dock/new_entry_button.dart';
 import '../../shared/profile_button.dart';
 import '../../shared/async_view.dart' show StaleNotice;
 import '../../shared/skeleton.dart';

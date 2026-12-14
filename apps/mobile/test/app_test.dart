@@ -137,24 +137,6 @@ void main() {
     },
   );
 
-  testWidgets(
-    'the tab bar slides away scrolling down and returns scrolling up',
-    (tester) async {
-      usePhone(tester, logical: const Size(360, 560));
-      await tester.pumpWidget(app(FakeNative(), connected: true));
-      await tester.pumpAndSettle();
-      Offset slide() =>
-          tester.widget<AnimatedSlide>(find.byType(AnimatedSlide)).offset;
-      expect(slide(), Offset.zero);
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
-      await tester.pumpAndSettle();
-      expect(slide(), isNot(Offset.zero));
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 120));
-      await tester.pumpAndSettle();
-      expect(slide(), Offset.zero);
-    },
-  );
-
   testWidgets('a plain tap on a tab still switches', (tester) async {
     usePhone(tester);
     await tester.pumpWidget(app(FakeNative(), connected: true));
