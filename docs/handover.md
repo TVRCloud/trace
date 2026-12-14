@@ -6,7 +6,7 @@ Last updated: 2026-12-14
 
 ## Current task
 
-None in flight. The web redesign (direction B) shipped in v0.30.0 on 2026-12-14 (PR #71). Leftovers are in `progress.md` Open items ("Web redesign leftovers", "Dependency majors").
+Web UI fix round after v0.30.0 (owner: "a lot of bugs, huge layout shifts, too bad to work with; make sure UI is consistent"). Done and committed on develop (4 commits: layout shifts, then three consistency phases); checked in the in-app browser at 1440, 1280, 390 and 360 px and with a delayed API in Playwright at 1024/1440/1920. Next: the owner looks at it; ship when they say "ship" (it will be v0.30.1 or v0.31.0 depending on commit types: refactor and fix only means a patch).
 
 ## Local testing
 

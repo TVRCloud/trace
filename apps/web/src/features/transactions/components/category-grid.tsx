@@ -1,16 +1,14 @@
 import type { Category } from "@trace/shared/categories";
 import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { CategoryToken } from "@/components/brand/category-token";
 import { CardError } from "@/components/feedback/card-error";
 import { Reserved } from "@/components/feedback/reserved";
+import { CATEGORY_GRID, CATEGORY_TILE, CategoryRadioTile } from "@/components/pickers/category-radio-tile";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { cn } from "@/lib/utils";
 
 type QueryStatus = { isPending: boolean; isError: boolean; error: unknown; isRefetching?: boolean; refetch: () => unknown };
-
-const TILE = "flex flex-col items-center gap-1.5 rounded-md p-1.5 text-caption outline-none focus-visible:ring-3 focus-visible:ring-ring/40";
 
 /**
  * Category tiles (old CategoryGrid): round tokens, the chosen one ringed. Ends with a door to add your own.
@@ -37,7 +35,7 @@ export function CategoryGrid({
       <legend className="mb-2 text-subhead">Category</legend>
       {loading ? (
         <Reserved visible={showSkeleton}>
-          <div aria-busy="true" className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
+          <div aria-busy="true" className={CATEGORY_GRID}>
             <span className="sr-only" role="status">
               Loading categories
             </span>
@@ -54,26 +52,12 @@ export function CategoryGrid({
       ) : (
         <>
           {categories.length === 0 ? <p className="mb-2 text-body-sm text-ink2">No categories yet. Add one to sort your spending.</p> : null}
-          <div role="radiogroup" aria-label="Category" aria-invalid={!!error} aria-describedby={error ? "tx-category-error" : undefined} className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
-            {categories.map((c, i) => {
-              const on = c.id === value;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  // The first tile takes focus when the category is missing (useFocusFirstError looks for aria-invalid).
-                  aria-invalid={error && i === 0 ? true : undefined}
-                  onClick={() => onChange(c.id)}
-                  className={TILE}
-                >
-                  <CategoryToken category={c} className={cn("size-12 transition-transform", on && "scale-105 ring-2 ring-ink ring-offset-2 ring-offset-popover")} />
-                  <span className={cn("line-clamp-2 w-full break-words text-center leading-tight", on ? "font-semibold text-ink" : "text-ink2")}>{c.name}</span>
-                </button>
-              );
-            })}
-            <Link to="/categories" className={cn(TILE, "text-ink2")}>
+          <div role="radiogroup" aria-label="Category" aria-invalid={!!error} aria-describedby={error ? "tx-category-error" : undefined} className={CATEGORY_GRID}>
+            {categories.map((c, i) => (
+              // The first tile takes focus when the category is missing (useFocusFirstError looks for aria-invalid).
+              <CategoryRadioTile key={c.id} category={c} on={c.id === value} invalid={!!error && i === 0} onSelect={() => onChange(c.id)} tokenClassName="size-12" />
+            ))}
+            <Link to="/categories" className={cn(CATEGORY_TILE, "text-ink2")}>
               <span className="grid size-12 place-items-center rounded-full bg-card2" aria-hidden="true">
                 <Plus className="size-5" />
               </span>

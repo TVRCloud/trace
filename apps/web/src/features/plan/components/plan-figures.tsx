@@ -1,5 +1,6 @@
 import { formatWhole } from "@trace/shared/money";
 import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
+import { FigureList } from "@/components/layout/figure-list";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 
 /** The four figures under the hero: take-home, came in, spent so far (needs, wants, not sorted) and bills still due. */
@@ -12,13 +13,6 @@ export function PlanFigures({ plan }: { plan: PlanMonth }) {
     { label: "Bills still due", value: plan.bills.total },
   ];
   return (
-    <dl className="tabular grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-5 gap-y-3 border-t border-hero-line pt-4">
-      {items.map((i) => (
-        <div key={i.label} className="min-w-0">
-          <dt className="text-footnote text-hero-ink2">{i.label}</dt>
-          <dd className="font-display text-title3">{mask(formatWhole(i.value))}</dd>
-        </div>
-      ))}
-    </dl>
+    <FigureList items={items.map((i) => ({ label: i.label, value: mask(formatWhole(i.value)) }))} onHero className="border-t border-hero-line pt-4" />
   );
 }

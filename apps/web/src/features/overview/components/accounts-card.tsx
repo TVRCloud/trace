@@ -2,6 +2,7 @@ import { type Account } from "@trace/shared/accounts";
 import { formatWhole } from "@trace/shared/money";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
 import { TextLink } from "@/components/ui/text-link";
 import { useHideBalance } from "@/hooks/use-hide-balance";
@@ -61,7 +62,7 @@ export function AccountsCardSkeleton() {
       <ul aria-hidden="true" className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] content-center gap-3">
         {[0, 1, 2].map((i) => (
           <li key={i} className="min-w-0">
-            <div className={`${MINI_CARD_FRAME} bg-muted motion-safe:animate-[pulse_1.5s_ease-in-out_infinite]`} />
+            <Skeleton className={MINI_CARD_FRAME} />
           </li>
         ))}
       </ul>

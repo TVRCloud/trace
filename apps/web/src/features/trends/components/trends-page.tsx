@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryState } from "@/components/feedback/query-state";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
+import { FigureList } from "@/components/layout/figure-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { Segmented } from "@/components/ui/segmented";
 import { useHideBalance } from "@/hooks/use-hide-balance";
@@ -47,14 +48,7 @@ function TrendsBody({ data, dimmed, onSelect, categories }: { data: Trends; dimm
       <div className="grid grid-cols-1 items-stretch gap-4.5 lg:grid-cols-12">
         <Card aria-label="Months at a glance" className="lg:col-span-8">
           <CardHeader title="Spending by month" meta={periodRange(selected)} />
-          <dl aria-hidden="true" className="tabular flex flex-wrap gap-x-6 gap-y-1">
-            {stats.map((s) => (
-              <div key={s.label}>
-                <dt className="text-footnote text-ink2">{s.label}</dt>
-                <dd className="font-display text-title3">{mask(s.value)}</dd>
-              </div>
-            ))}
-          </dl>
+          <FigureList aria-hidden="true" items={stats.map((s) => ({ label: s.label, value: mask(s.value) }))} />
           <p className="sr-only">{mask(summaryLine(selected))}</p>
           <TrendBars periods={data.periods} plain={plain} selected={selected.key} onSelect={onSelect} />
           {selected.current ? <p className="text-footnote text-ink2">This month is still running, so its figures are partial.</p> : null}

@@ -10,7 +10,7 @@ import { useSaveAppControl } from "../hooks/use-save-app-control";
 import { lastChanger } from "../utils/audit-entries";
 import { relativeTime } from "../utils/relative-time";
 import { Card } from "@/components/layout/card";
-import { AdminStatTile } from "./admin-stat-tile";
+import { StatTile } from "@/components/layout/stat-tile";
 import { ConfirmChangeDialog } from "./confirm-change-dialog";
 import { ControlRow } from "./control-row";
 
@@ -52,13 +52,12 @@ export function AppControlsPanel() {
   return (
     <div className="grid gap-4.5">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),20rem))] gap-4.5">
-        <AdminStatTile
+        <StatTile
           icon={Clock}
           label="Last changed"
           value={last ? relativeTime(last.at, Date.now()) : dash.isPending ? "" : "Never"}
           note={last ? (last.by ? `By ${last.by.name}` : "By a removed account") : "No control has been changed"}
-          loading={dash.isPending}
-          failed={dash.isError}
+          state={dash.isPending ? "loading" : dash.isError ? "error" : "ready"}
           onRetry={() => void dash.refetch()}
         />
       </div>

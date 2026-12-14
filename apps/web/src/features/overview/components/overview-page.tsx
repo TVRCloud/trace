@@ -15,6 +15,7 @@ import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { planQuery } from "@/lib/money-plan";
 import { overviewQuery } from "@/lib/overview";
+import { HERO_ROW, HERO_SIDE } from "../utils/hero-layout";
 import { dateEyebrow, greeting } from "../utils/home-header";
 import { BillsCard, BillsCardSkeleton } from "./bills-card";
 import { AccountsCard, AccountsCardSkeleton } from "./accounts-card";
@@ -92,7 +93,7 @@ export function OverviewPage() {
             Couldn't refresh. Showing what was saved a moment ago.
           </p>
         ) : null}
-        <div className="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className={HERO_ROW}>
           {o ? (
             o.plan ? (
               <LeftTodayHero overview={o} plan={o.plan} onBreakdown={() => setOpen("breakdown")} />
@@ -107,18 +108,15 @@ export function OverviewPage() {
             </Reserved>
           )}
           {o ? (
-            <div className="flex min-w-0 flex-col gap-4.5">
+            <div className={HERO_SIDE}>
               <NeedsYou today={today} reviewCount={o.reviewCount} billsDue={o.billsDue} weekStartsOn={o.weekStartsOn} />
               <BillsCard today={today} accounts={accountMap} />
             </div>
           ) : failed ? null : (
             <Reserved visible={showSkeleton}>
-              {/* From 64rem the column fills the hero's row and clips, so it is never taller than the hero skeleton and the row does not shrink when the answer arrives. */}
-              <div className="relative min-w-0">
-                <div className="flex min-w-0 flex-col gap-4.5 overflow-hidden lg:absolute lg:inset-0">
-                  <NeedsYouSkeleton />
-                  <BillsCardSkeleton />
-                </div>
+              <div className={HERO_SIDE}>
+                <NeedsYouSkeleton />
+                <BillsCardSkeleton />
               </div>
             </Reserved>
           )}

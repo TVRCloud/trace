@@ -1,7 +1,7 @@
 import { Activity } from "lucide-react";
 import { countByAction } from "../utils/activity-counts";
-import { AdminStatTile } from "./admin-stat-tile";
-import { StatStrip } from "./stat-strip";
+import { StatTile } from "@/components/layout/stat-tile";
+import { StatStrip } from "@/components/layout/stat-strip";
 
 /** Counts by kind of entry for the window loaded, so the log reads at a glance before the rows. */
 export function ActivityStrip({ entries, more }: { entries: readonly { action: string }[]; more: boolean }) {
@@ -10,7 +10,7 @@ export function ActivityStrip({ entries, more }: { entries: readonly { action: s
   return (
     <StatStrip>
       {rows.map((r) => (
-        <AdminStatTile key={r.action} icon={Activity} label={r.label} value={r.count.toLocaleString("en-IN")} note={more ? "In the entries loaded" : "In the whole log"} loading={false} failed={false} onRetry={() => {}} />
+        <StatTile key={r.action} icon={Activity} label={r.label} value={r.count.toLocaleString("en-IN")} note={more ? "In the entries loaded" : "In the whole log"} />
       ))}
     </StatStrip>
   );

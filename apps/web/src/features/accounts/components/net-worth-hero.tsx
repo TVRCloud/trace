@@ -4,6 +4,7 @@ import { TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { Card } from "@/components/layout/card";
 import { Segmented } from "@/components/ui/segmented";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TextLink } from "@/components/ui/text-link";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { describeError } from "@/lib/api-error";
@@ -60,7 +61,7 @@ export function NetWorthHero({ worth, className }: { worth: NetWorth; className?
       ) : trend.loading ? (
         <p className="mt-1 text-footnote text-ink2" aria-busy="true">
           <span className="sr-only">Loading how it moved</span>
-          <span aria-hidden="true" className="inline-block h-3.5 w-[45%] rounded-md bg-card2 motion-safe:animate-[pulse_1.5s_ease-in-out_infinite]" />
+          <Skeleton aria-hidden="true" className="inline-block h-3.5 w-[45%] align-middle" />
         </p>
       ) : (
         <p className="mt-1 flex items-center gap-1.5 text-footnote text-ink2">

@@ -20,7 +20,7 @@ import { AdminActions } from "./admin-actions";
 import { Card } from "@/components/layout/card";
 import { AdminSearchInput } from "./admin-search-input";
 import { AdminTableScroll } from "./admin-table-scroll";
-import { AdminToolbar } from "./admin-toolbar";
+import { Toolbar } from "@/components/layout/toolbar";
 import { UnmatchedRow } from "./unmatched-row";
 import { UnmatchedStrip } from "./unmatched-strip";
 
@@ -64,7 +64,7 @@ export function UnmatchedMessages() {
           {saving ? "Preparing" : "Download CSV"}
         </Button>
       </AdminActions>
-      <AdminToolbar aria-label="Filter unmatched messages">
+      <Toolbar aria-label="Filter unmatched messages">
         <label htmlFor={reasonId} className="sr-only">
           Reason
         </label>
@@ -77,7 +77,7 @@ export function UnmatchedMessages() {
           ))}
         </NativeSelect>
         <AdminSearchInput id={searchId} label="Search by sender" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by sender" className="min-w-48 flex-1 sm:max-w-sm" />
-      </AdminToolbar>
+      </Toolbar>
       <Card padding="none" aria-label="Unmatched messages" aria-busy={isPlaceholderData}>
         {isPending ? (
           <SkeletonRows count={5} label="Loading unmatched messages" className="p-1" />

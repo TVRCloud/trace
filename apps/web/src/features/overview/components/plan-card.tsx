@@ -5,6 +5,7 @@ import { savingsText, wantsPaceText } from "@trace/shared/plan-text";
 import { CardHeader } from "@/components/layout/card-header";
 import { Button } from "@/components/ui/button";
 import { Meter } from "@/components/ui/meter";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
 import { TextLink } from "@/components/ui/text-link";
 import { HeroSurface } from "@/components/brand/hero-surface";
@@ -86,7 +87,7 @@ export function PlanCardSkeleton() {
             <SkeletonText className={BONE}>{label}</SkeletonText>
             <SkeletonText className={BONE}>₹00,000 / ₹00,000</SkeletonText>
           </div>
-          <div className={`h-2 rounded-full ${BONE} motion-safe:animate-[pulse_1.5s_ease-in-out_infinite]`} />
+          <Skeleton tone="hero" className="h-2 rounded-full" />
         </div>
       ))}
       <p aria-hidden="true" className="tabular mt-auto text-footnote">

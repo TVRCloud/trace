@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { SearchX } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { IconTile } from "./icon-tile";
 
 /**
  * A 404 (states.md section 3): an unknown address, or an item deleted on
@@ -22,9 +23,7 @@ export function NotFound({
   useEffect(() => heading.current?.focus(), []);
   return (
     <section className="mx-auto flex max-w-[44ch] flex-col items-center gap-2 px-6 py-[clamp(3rem,10vh,6rem)] text-center">
-      <span className="mb-1 grid size-14 place-items-center rounded-full bg-card2 text-ink2" aria-hidden="true">
-        <SearchX className="size-6" />
-      </span>
+      <IconTile icon={SearchX} />
       <h1 ref={heading} tabIndex={-1} className="text-title2 outline-none">
         {title}
       </h1>

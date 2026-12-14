@@ -8,6 +8,7 @@ import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Card } from "@/components/layout/card";
 import { ListGroupHeader } from "@/components/layout/list-group-header";
 import { PageHeader } from "@/components/layout/page-header";
+import { Toolbar } from "@/components/layout/toolbar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCanWrite } from "@/hooks/use-can-write";
@@ -69,6 +70,7 @@ export function ReviewPage() {
     <>
       <PageHeader
         title="Review"
+        back={{ to: "/transactions", label: "Back to Transactions" }}
         subtitle="Payments read from your bank messages."
         actions={
           tab === "needs" && needs.length > 1 ? (
@@ -80,12 +82,14 @@ export function ReviewPage() {
       />
       <div className="flex flex-col gap-4.5">
         {reason && tab === "needs" && needs.length > 1 ? <p className="text-footnote text-ink2">{reason}</p> : null}
-        <Tabs value={tab} onValueChange={(v) => setTab(v as "needs" | "match")}>
-          <TabsList>
-            <TabsTrigger value="needs">Needs review{needs.length ? ` (${needs.length})` : ""}</TabsTrigger>
-            <TabsTrigger value="match">Couldn't match{match.length ? ` (${match.length})` : ""}</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <Toolbar aria-label="Filter Review">
+          <Tabs value={tab} onValueChange={(v) => setTab(v as "needs" | "match")}>
+            <TabsList>
+              <TabsTrigger value="needs">Needs review{needs.length ? ` (${needs.length})` : ""}</TabsTrigger>
+              <TabsTrigger value="match">Couldn't match{match.length ? ` (${match.length})` : ""}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </Toolbar>
         <QueryState query={query} what="load Review" skeleton={
             <Card padding="list">
               <SkeletonRows count={4} label="Loading Review" />

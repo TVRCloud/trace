@@ -5,6 +5,7 @@ import type { Transaction } from "@trace/shared/transactions";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { AccountIcon } from "@/components/brand/account-icon";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { accountDigits, accountInstitution, accountSpokenLabel } from "@/utils/account-picker";
 import { type AccountsLoad, missingAccountText } from "../utils/account-load";
 import { ACCOUNT_LABEL, accountLine, sourceRow } from "../utils/transaction-view";
@@ -90,7 +91,7 @@ function AccountRow({ label, account, load }: { label: string; account?: Account
     return (
       <div className={`${ROW} text-ink2`}>
         <Label>{label}</Label>
-        <span className={load === "loading" ? "animate-pulse" : undefined}>{missingAccountText(load)}</span>
+        {load === "loading" ? <SkeletonText>{missingAccountText(load)}</SkeletonText> : <span>{missingAccountText(load)}</span>}
       </div>
     );
   }

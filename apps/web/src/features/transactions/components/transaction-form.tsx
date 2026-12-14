@@ -122,11 +122,11 @@ export function TransactionForm({
 
       <div className="rounded-lg bg-card2 p-4">
         <AmountField type={values.type} value={values.amount} onChange={(v) => set("amount", v)} error={errors.amount} autoFocus={!transaction} />
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
           {values.type === "transfer" ? null : (
             <TransactionAccountSelect label="Account" className="bg-card" accounts={accounts.data ?? []} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
           )}
-          <div className={values.type === "transfer" ? "sm:col-span-2" : undefined}>
+          <div>
             <label htmlFor="tx-date" className="text-footnote text-ink2">
               Date
             </label>

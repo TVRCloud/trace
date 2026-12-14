@@ -7,12 +7,12 @@ const BONE = "bg-hero-line";
 /**
  * The Home hero while loading: the same surface, padding and inner structure as `LeftTodayHero` (label and pill, the
  * figure, the track with its month line, the link), each piece cut from text of the real size (`SkeletonText`), so the
- * height is the hero's own at every width. From 64rem it holds at least the height of the Needs you and Bills column
- * beside it (22.5rem, measured at 1440 wide), so the row doesn't grow when that column arrives.
+ * height is the hero's own at every width. On wide windows the hero row has one fixed height
+ * (`HERO_ROW`) shared with the real hero, so nothing moves when the answer arrives.
  */
 export function HomeHeroSkeleton({ label }: { label: string }) {
   return (
-    <HeroSurface tone="home" aria-busy="true" className={`${HERO_CLASS} lg:min-h-[22.5rem]`}>
+    <HeroSurface tone="home" aria-busy="true" className={HERO_CLASS}>
       <span className="sr-only" role="status">
         {label}
       </span>

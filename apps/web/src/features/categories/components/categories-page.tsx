@@ -13,6 +13,7 @@ import { DetailDialog } from "@/components/layout/detail-dialog";
 import { ListRow } from "@/components/layout/list-row";
 import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { PageHeader } from "@/components/layout/page-header";
+import { Toolbar } from "@/components/layout/toolbar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCanWrite } from "@/hooks/use-can-write";
@@ -73,12 +74,14 @@ export function CategoriesPage() {
       <UnsentDraftPrompt draftKey={`category.new.${kind}`} what="category" open={!!dialog} onRestore={() => setDialog({ mode: "create", kind })} />
       {/* The list always takes the full width; the opened category shows in the detail sheet. */}
       <div className="flex min-w-0 flex-col gap-4.5">
-        <Tabs value={kind} onValueChange={(v) => setKind(v as CategoryKind)}>
-          <TabsList aria-label="Kind">
-            <TabsTrigger value="expense">Spending</TabsTrigger>
-            <TabsTrigger value="income">Income</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <Toolbar aria-label="Filter categories">
+          <Tabs value={kind} onValueChange={(v) => setKind(v as CategoryKind)}>
+            <TabsList aria-label="Kind">
+              <TabsTrigger value="expense">Spending</TabsTrigger>
+              <TabsTrigger value="income">Income</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </Toolbar>
         <PendingWrites entries={waiting} onFix={fix} />
         <QueryState query={query} what="load your categories" skeleton={
             <Card padding="list">

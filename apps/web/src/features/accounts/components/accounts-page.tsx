@@ -14,6 +14,7 @@ import { QueryState } from "@/components/feedback/query-state";
 import { usePendingWrites } from "@/hooks/use-pending-writes";
 import { Card } from "@/components/layout/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { Toolbar } from "@/components/layout/toolbar";
 import { Button } from "@/components/ui/button";
 import { TextLink } from "@/components/ui/text-link";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -86,7 +87,7 @@ export function AccountsPage() {
           ) : (
             <div className="flex flex-col gap-4.5">
               <AccountsSummary worth={worth} accounts={all} />
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <Toolbar aria-label="Filter accounts" className="justify-between">
                 <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
                   <TabsList aria-label="Show">
                     <TabsTrigger value="all">All</TabsTrigger>
@@ -101,7 +102,7 @@ export function AccountsPage() {
                     </Link>
                   </Button>
                 ) : null}
-              </div>
+              </Toolbar>
               {pending}
               <Card padding="list">
                 {groups.map((g) => (

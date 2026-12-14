@@ -1,7 +1,9 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { ReceiptText } from "lucide-react";
 import { signedAmount } from "@trace/shared/money-display";
 import { dayLabel } from "@trace/shared/transactions";
 import { CategoryToken } from "@/components/brand/category-token";
+import { EmptyState } from "@/components/feedback/empty-state";
 import { CardError } from "@/components/feedback/card-error";
 import { Reserved } from "@/components/feedback/reserved";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
@@ -32,7 +34,7 @@ export function RecentTransactions({ accountId }: { accountId: string }) {
       ) : list.isError && !list.data ? (
         <CardError error={list.error} what="load the recent transactions" onRetry={() => void list.refetch()} retrying={list.isFetching} />
       ) : items.length === 0 ? (
-        <p className="text-body-sm text-ink2">No transactions yet.</p>
+        <EmptyState layout="inline" icon={ReceiptText} title="No transactions yet" body="Payments on this account show here." />
       ) : (
         <ul className="-mx-3">
           {items.map((t) => {

@@ -3,7 +3,9 @@ import type { Category } from "@trace/shared/categories";
 import { signedAmount } from "@trace/shared/money-display";
 import type { Overview } from "@trace/shared/overview";
 import { dayLabel } from "@trace/shared/transactions";
+import { ReceiptText } from "lucide-react";
 import type { ReactNode } from "react";
+import { EmptyState } from "@/components/feedback/empty-state";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
 import { ListRow } from "@/components/layout/list-row";
@@ -37,7 +39,7 @@ export function LatestTransactions({ overview, categories, accounts, children }:
             })}
           </ul>
         ) : (
-          <p className="text-body-sm text-ink2">No transactions yet. Your latest payments show here.</p>
+          <EmptyState layout="inline" icon={ReceiptText} title="No transactions yet" body="Your latest payments show here." />
         ))}
     </Card>
   );

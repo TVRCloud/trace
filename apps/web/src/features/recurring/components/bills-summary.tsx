@@ -1,7 +1,7 @@
 import { formatWhole } from "@trace/shared/money";
-import { Card } from "@/components/layout/card";
+import { StatStrip } from "@/components/layout/stat-strip";
+import { StatTile } from "@/components/layout/stat-tile";
 import { useHideBalance } from "@/hooks/use-hide-balance";
-import { cn } from "@/lib/utils";
 import { type BillGroup, monthlyTotals } from "../utils/bill-groups";
 
 const bills = (n: number) => (n === 1 ? "1 bill" : `${n} bills`);
@@ -27,14 +27,10 @@ export function BillsSummary({ groups }: { groups: BillGroup[] }) {
     ...(monthly.income > 0 ? [{ id: "income", label: "Repeating income a month", value: formatWhole(monthly.income), note: "Added up over a month", income: true }] : []),
   ];
   return (
-    <section aria-label="Bills at a glance" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] sm:gap-4.5">
+    <StatStrip phoneCols={2} aria-label="Bills at a glance">
       {tiles.map((t) => (
-        <Card as="div" padding="none" key={t.id} className="flex flex-col gap-0.5 p-3.5 sm:p-5">
-          <p className="text-footnote text-ink2">{t.label}</p>
-          <p className={cn("tabular font-display text-title3 sm:text-title2", t.alert && "text-expense", t.income && "text-income")}>{mask(t.value)}</p>
-          <p className="text-footnote text-ink2">{t.note}</p>
-        </Card>
+        <StatTile key={t.id} density="compact" label={t.label} value={mask(t.value)} note={t.note} tone={t.alert ? "expense" : t.income ? "income" : "ink"} />
       ))}
-    </section>
+    </StatStrip>
   );
 }

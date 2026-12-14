@@ -4,16 +4,16 @@ import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, be
 import { netWorthOf } from "@trace/shared/net-worth";
 import { formatMoney } from "@trace/shared/money";
 import { cardFigure, cardFigureText } from "@trace/shared/money-display";
-import { ArrowLeftRight, ChevronLeft, CreditCard, Pencil, RotateCcw } from "lucide-react";
+import { ArrowLeftRight, CreditCard, Pencil, RotateCcw } from "lucide-react";
 import { NotFound } from "@/components/feedback/not-found";
 import { QueryState } from "@/components/feedback/query-state";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
+import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
-import { TextLink } from "@/components/ui/text-link";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { accountsQuery } from "@/lib/accounts";
 import { useAccountControls } from "../hooks/use-account-controls";
@@ -36,11 +36,18 @@ export function AccountDetailPage({ accountId }: { accountId: string }) {
 
   return (
     <>
-      <div className="pt-[max(env(safe-area-inset-top),1rem)] pb-4 lg:pt-8">
-        <TextLink to="/accounts" icon={<ChevronLeft aria-hidden="true" />}>
-          Accounts
-        </TextLink>
-      </div>
+      <PageHeader
+        title={account?.name ?? "Account"}
+        subtitle={account ? (account.archivedAt !== null ? "Archived" : ACCOUNT_TYPE_LABELS[account.type]) : "One account and its payments."}
+        back={{ to: "/accounts", label: "Back to Accounts" }}
+        actions={
+          account && account.archivedAt === null ? (
+            <Button variant="secondary" onClick={() => controls.edit(account)}>
+              <Pencil /> Edit
+            </Button>
+          ) : null
+        }
+      />
 
       <QueryState query={query} what="load this account" skeleton={<DetailSkeleton />}>
         {() =>
@@ -108,10 +115,6 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
           <CardFace account={account} />
         </div>
         <div>
-          <h1 className="text-title2">{account.name}</h1>
-          <p className="text-footnote text-ink2">{archived ? "Archived" : ACCOUNT_TYPE_LABELS[account.type]}</p>
-        </div>
-        <div>
           <p className="text-footnote text-ink2">{headline.label}</p>
           <p className="tabular font-display text-title1">{mask(headline.amount)}</p>
         </div>
@@ -143,9 +146,6 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
                   )}
                 </Button>
               ) : null}
-              <Button variant="secondary" onClick={() => controls.edit(account)}>
-                <Pencil /> Edit
-              </Button>
               <Button variant="ghost" onClick={() => controls.askArchive(account)}>
                 Archive
               </Button>

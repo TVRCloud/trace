@@ -1,6 +1,7 @@
 import type { Category } from "@trace/shared/categories";
 import { CircleAlert } from "lucide-react";
 import { CategoryToken } from "@/components/brand/category-token";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TextLink } from "@/components/ui/text-link";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,7 @@ export function BudgetCategoryPicker({
             Loading categories
           </span>
           {Array.from({ length: 8 }, (_, i) => (
-            <span key={i} aria-hidden="true" className="mx-auto size-11 rounded-full bg-muted motion-safe:animate-[pulse_1.5s_ease-in-out_infinite]" />
+            <Skeleton key={i} aria-hidden="true" className="mx-auto size-11 rounded-full" />
           ))}
         </div>
       ) : status === "error" ? (

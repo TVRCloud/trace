@@ -13,6 +13,7 @@ import { Card } from "@/components/layout/card";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
+import { Toolbar } from "@/components/layout/toolbar";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { Input } from "@/components/ui/input";
@@ -148,11 +149,11 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
 
   return (
     <>
-      <PageHeader title="Transactions" subtitle={totals ? mask(monthSubtitle(totals.today, totals.month)) : undefined} />
+      <PageHeader title="Transactions" subtitle={totals ? mask(monthSubtitle(totals.today, totals.month)) : "Your payments, newest first."} />
       <UnsentDraftPrompt draftKey="transaction.new" what="entry" onRestore={() => openNewEntry()} />
       <div className="flex min-w-0 flex-col gap-4.5">
         <ReviewBanner />
-        <Card as="div" padding="list" className="flex flex-wrap items-center gap-2">
+        <Toolbar aria-label="Filter transactions">
           <div className="relative min-w-0 flex-[1_1_14rem]">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-ink3" aria-hidden="true" />
             <Input type="search" aria-label="Search transactions" placeholder="Search payee, note or amount" value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 bg-card2 pl-10" />
@@ -178,7 +179,7 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
               <X /> Clear
             </Button>
           ) : null}
-        </Card>
+        </Toolbar>
 
         <PendingWrites entries={waiting} onFix={(entry) => gate.ask(() => setFix(entry))} />
         <QueryState query={list} what="load your transactions" skeleton={

@@ -6,6 +6,7 @@ import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
+import { StatTile } from "@/components/layout/stat-tile";
 import { Button } from "@/components/ui/button";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
@@ -57,11 +58,12 @@ export function WeeklyReviewBody({ data, categories, today }: { data: WeeklyRevi
           </Card>
         ) : null}
         {data.daysOverLimit !== null ? (
-          <Card className={TILE} aria-labelledby="days-over">
-            <CardHeader id="days-over" title="Days over your daily limit" />
-            <p className="tabular font-display text-title1">{data.daysOverLimit}</p>
-            <p className="text-footnote text-ink2">{data.daysOverLimit === 0 ? "You stayed within it every day." : "Days you spent more than the limit."}</p>
-          </Card>
+          <StatTile
+            className={TILE}
+            label="Days over your daily limit"
+            value={String(data.daysOverLimit)}
+            note={data.daysOverLimit === 0 ? "You stayed within it every day." : "Days you spent more than the limit."}
+          />
         ) : null}
       </div>
     </div>

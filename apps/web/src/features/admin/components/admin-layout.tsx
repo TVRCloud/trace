@@ -39,7 +39,7 @@ export function AdminLayout() {
   const page = adminLinkFor(pathname);
   return (
     <AdminActionsContext value={actionsSlot}>
-      <PageHeader eyebrow="Admin" title={page.title} subtitle={page.description} actions={<div ref={setActionsSlot} className="flex items-center gap-2" />} />
+      <PageHeader eyebrow="Admin" title={page.title} subtitle={page.description} actions={<div ref={setActionsSlot} className="flex flex-wrap items-center gap-2" />} />
       <div className="min-w-0 pb-10">
         <Outlet />
       </div>

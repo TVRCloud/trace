@@ -6,17 +6,16 @@ import { CreditCard } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryState } from "@/components/feedback/query-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { StatStrip } from "@/components/layout/stat-strip";
+import { StatTile } from "@/components/layout/stat-tile";
 import { Button } from "@/components/ui/button";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { useToday } from "@/hooks/use-today";
 import { accountsQuery } from "@/lib/accounts";
-import { cn } from "@/lib/utils";
 import { accountsFacts } from "../utils/accounts-summary";
 import { dueIn } from "../utils/card-dates";
-import { summaryColumns } from "../utils/summary-styles";
 import { CardsSkeleton } from "./cards-skeleton";
 import { CreditLineCard } from "./credit-line-card";
-import { SummaryTile } from "./summary-tile";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -44,11 +43,11 @@ export function CardsPage() {
             <EmptyState icon={CreditCard} title="No credit cards yet" body="Add a card on the Accounts page to see what you owe and when it's due." action={<Button asChild><Link to="/accounts">Go to Accounts</Link></Button>} />
           ) : (
             <div className="flex flex-col gap-4.5">
-              <div className={cn("grid gap-2 sm:gap-4.5", summaryColumns(limited.length ? 3 : 1))}>
-                <SummaryTile label="Owed on cards" value={mask(formatWhole(owed))} tone={owed > 0 ? "text-expense" : "text-ink"} note={owed <= 0 ? "Nothing owed" : facts.nextDueInDays !== null ? dueIn(facts.nextDueInDays) : `On ${plural(facts.cards, "card", "cards")}`} />
-                {limited.length ? <SummaryTile label="Credit available" value={mask(formatWhole(available))} note={facts.limitUsedPercent !== null ? `${facts.limitUsedPercent}% of limit used` : undefined} /> : null}
-                {limited.length ? <SummaryTile label="Total limit" value={mask(formatWhole(limit))} note={`Across ${plural(limited.length, "limit", "limits")}`} /> : null}
-              </div>
+              <StatStrip phoneCols={limited.length ? 3 : undefined}>
+                <StatTile density="compact" label="Owed on cards" value={mask(formatWhole(owed))} tone={owed > 0 ? "expense" : "ink"} note={owed <= 0 ? "Nothing owed" : facts.nextDueInDays !== null ? dueIn(facts.nextDueInDays) : `On ${plural(facts.cards, "card", "cards")}`} />
+                {limited.length ? <StatTile density="compact" label="Credit available" value={mask(formatWhole(available))} note={facts.limitUsedPercent !== null ? `${facts.limitUsedPercent}% of limit used` : "Of your card limits"} /> : null}
+                {limited.length ? <StatTile density="compact" label="Total limit" value={mask(formatWhole(limit))} note={`Across ${plural(limited.length, "limit", "limits")}`} /> : null}
+              </StatStrip>
               {lines.map((l) => (
                 <CreditLineCard key={l.id} line={l} today={today} />
               ))}
