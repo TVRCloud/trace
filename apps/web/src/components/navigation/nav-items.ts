@@ -19,7 +19,7 @@ import {
 
 // Every navigation destination, defined once: the sidebar (desktop and tablet, a sheet on phones), the command
 // palette, the bottom tab bar (phones) and page titles all read from here. ADR 0037 and its amendment: the sidebar
-// has groups (Money, Planning, Accounts) and, for admins only, an Admin group; the bottom bar keeps the four tabs.
+// has groups (an unlabelled first group, Planning, Accounts) and, for admins only, one collapsible Admin section; the bottom bar keeps the four tabs.
 
 export type NavPath =
   | "/overview"
@@ -49,12 +49,19 @@ export type NavItem = {
   permission?: string;
 };
 
-export type NavGroup = { id: "money" | "planning" | "accounts" | "admin"; label: string; items: readonly NavItem[] };
+export type NavGroup = {
+  id: "money" | "planning" | "accounts" | "admin";
+  label: string;
+  /** The sidebar shows no heading for this group (the first one); the label still names it for the palette and screen readers. */
+  hideLabel?: true;
+  items: readonly NavItem[];
+};
 
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
     id: "money",
     label: "Money",
+    hideLabel: true,
     items: [
       { to: "/overview", label: "Home", icon: ChartPie, description: "Today at a glance" },
       { to: "/transactions", label: "Transactions", icon: ReceiptText, description: "Every payment, by day" },

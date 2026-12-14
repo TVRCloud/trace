@@ -8,6 +8,11 @@ describe("navGroups", () => {
     expect(navGroups(false).map((g) => g.label)).toEqual(["Money", "Planning", "Accounts"]);
   });
 
+  it("leaves the first group without a sidebar heading and labels the rest", () => {
+    expect(navGroups(false).map((g) => g.hideLabel === true)).toEqual([true, false, false]);
+    expect(navGroups(true).at(-1)?.hideLabel).toBeUndefined();
+  });
+
   it("adds the Admin group last for an admin, with every admin page while permissions load", () => {
     const groups = navGroups(true);
     expect(groups.map((g) => g.label)).toEqual(["Money", "Planning", "Accounts", "Admin"]);
