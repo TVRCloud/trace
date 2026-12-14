@@ -5,9 +5,9 @@ import { MockSpendCard } from "@/components/marketing/mock-spend-card";
 import { OrbitLines } from "@/components/marketing/orbit-lines";
 
 // Trace's real screens, floating at slight angles over thin orbit lines. The
-// scene is 52em wide (34em on a phone, so the outer cards peek in from the
-// edge) and 1em is a fraction of the container width, so everything scales
-// with the window. Positions, sizes and angles are in em. One load-in, staggered.
+// canvas is 52 by 48em (34em wide on a phone, so the outer cards peek in
+// from the edge); index.css (.scene) scales 1em from the stage's width and,
+// on a tall enough wide window, its height too. Positions, sizes and angles are in em. One load-in, staggered.
 
 type Float = { left: number; top: number; width: number; rotate: number; delay: number; z: number };
 
@@ -36,32 +36,29 @@ function Floating({ f, children }: { f: Float; children: React.ReactNode }) {
 
 export function HeroScene() {
   return (
-    <div>
-      <div className="@container relative" aria-hidden="true">
-        <div className="relative h-[48em] [font-size:calc(100cqw/34)] sm:[font-size:calc(100cqw/52)]">
-          <OrbitLines className="w-[52em] max-w-none" />
-          <Floating f={bank}>
-            <MockBankCard tone="graphite" bank="HDFC Bank" kind="Savings account" last4="4821" figure="₹48,230" figureNote="Balance" />
-          </Floating>
-          <Floating f={spend}>
-            <MockSpendCard />
-          </Floating>
-          <Floating f={credit}>
-            <MockBankCard tone="ember" bank="ICICI Bank" kind="Credit card" last4="2207" figure="₹4,500 owed" figureNote="Due on 5 Jan" />
-          </Floating>
-          <Floating f={review}>
-            <MockReviewCard />
-          </Floating>
-          <Floating f={plan}>
-            <MockPlanCard />
-          </Floating>
-        </div>
+    <div className="scene-stage min-w-0" style={{ "--sw": 52, "--sh": 48, "--sp": 34 } as React.CSSProperties}>
+      <div className="scene" aria-hidden="true">
+        <OrbitLines className="max-w-none" />
+        <Floating f={bank}>
+          <MockBankCard tone="graphite" bank="HDFC Bank" kind="Savings account" last4="4821" figure="₹48,230" figureNote="Balance" />
+        </Floating>
+        <Floating f={spend}>
+          <MockSpendCard />
+        </Floating>
+        <Floating f={credit}>
+          <MockBankCard tone="ember" bank="ICICI Bank" kind="Credit card" last4="2207" figure="₹4,500 owed" figureNote="Due on 5 Jan" />
+        </Floating>
+        <Floating f={review}>
+          <MockReviewCard />
+        </Floating>
+        <Floating f={plan}>
+          <MockPlanCard />
+        </Floating>
       </div>
       <p className="sr-only">
         Examples of Trace screens: ₹840 left to spend today out of ₹993 a day, an HDFC account, an ICICI credit card with ₹4,500 owed, a Swiggy payment
         of ₹349 waiting for review, and a needs, wants and savings plan.
       </p>
-      <p className="mt-2 text-end text-caption text-ink2">Sample data, shown for illustration.</p>
     </div>
   );
 }

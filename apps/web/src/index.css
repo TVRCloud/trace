@@ -267,6 +267,50 @@
   }
 }
 
+/* Marketing scenes (landing hero, auth panel): Trace's screens drawn in em on a
+   --sw by --sh em canvas. 1em is a fraction of the stage, so the canvas scales
+   with the window. Phones show a --sp em wide window of it (outer cards peek in).
+   When the window is tall enough on a wide screen the stage has a fixed height
+   (a size container) and the canvas is also scaled by height and centred, so it
+   never pushes the frame past the first screen; on short windows it grows in flow. */
+.scene-stage {
+  position: relative;
+  container-type: inline-size;
+}
+.scene {
+  --sp: var(--sw);
+  position: relative;
+  width: calc(var(--sw) * 1em);
+  height: calc(var(--sh) * 1em);
+  font-size: calc(100cqw / var(--sp));
+}
+@media (min-width: 40rem) {
+  .scene {
+    font-size: calc(100cqw / var(--sw));
+  }
+}
+@media (min-width: 64rem) and (min-height: 40rem) {
+  .scene-stage {
+    container-type: size;
+  }
+  .scene {
+    position: absolute;
+    inset-inline-start: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    font-size: min(calc(100cqw / var(--sw)), calc(100cqh / var(--sh)));
+  }
+  /* One screen tall: the landing frame and the auth shell. */
+  .fit-hero {
+    height: min(calc(100vh - 2 * var(--frame-gap)), 60rem);
+    height: min(calc(100svh - 2 * var(--frame-gap)), 60rem);
+  }
+  .fit-auth {
+    height: 100vh;
+    height: 100svh;
+  }
+}
+
 /* Fluid page container: side margins grow with the window, content fills the
    rest (capped only on very wide monitors). No fixed widths (design rule 6). */
 @utility page {
