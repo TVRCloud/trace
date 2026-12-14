@@ -54,7 +54,38 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+          fetch-depth: 0
+      # The job always runs (so a required `mobile` check is never left pending) but its heavy steps run only when a
+      # path the Android app or its tests read changed. A failed diff or an unknown base counts as "changed".
+      - name: Detect Android-related changes
+        id: changes
+        working-directory: .
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$BASE_SHA"; head="$HEAD_SHA"
+          else
+            base="$BEFORE_SHA"; head="$AFTER_SHA"
+          fi
+          run=true
+          if [ -n "$base" ] && [ -n "${base//0/}" ] && files=$(git diff --name-only "$base" "$head" 2>/dev/null); then
+            if printf '%s\n' "$files" | grep -qE '^(apps/mobile/|packages/(sms-parser|sms-parser-kotlin|shared|ui-tokens)/|\.github/workflows/ci\.yml$)'; then
+              run=true
+            else
+              run=false
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - name: Skip
+        if: steps.changes.outputs.run != 'true'
+        run: 'echo "No Android-related changes: skipped"'
+      - if: steps.changes.outputs.run == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
@@ -66,15 +97,21 @@ jobs:
             packages/sms-parser-kotlin/**/*.gradle*
             packages/sms-parser-kotlin/gradle/wrapper/gradle-wrapper.properties
       # Same Flutter as the owner's machine; bump it here when the app moves.
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - if: steps.changes.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: 3.47.0
           cache: true
-      - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test --exclude-tags goldens
+      - if: steps.changes.outputs.run == 'true'
+        run: flutter pub get
+      - if: steps.changes.outputs.run == 'true'
+        run: flutter analyze
+      - if: steps.changes.outputs.run == 'true'
+        run: flutter test --exclude-tags goldens
       # gradlew and its jar are gitignored (Flutter writes them); --config-only writes them without building.
-      - run: flutter build apk --debug --config-only
-      - run: ./gradlew testDebugUnitTest --console=plain
+      - if: steps.changes.outputs.run == 'true'
+        run: flutter build apk --debug --config-only
+      - if: steps.changes.outputs.run == 'true'
+        run: ./gradlew testDebugUnitTest --console=plain
         working-directory: apps/mobile/android
