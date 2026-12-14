@@ -172,7 +172,7 @@ Everything below is done and shipped, roughly newest first. Dates are the releas
 
 - **CI `mobile` job skips when nothing Android-related changed:** it always runs (required check stays green) but its steps are gated on a `git diff` over `apps/mobile`, `packages/{sms-parser,sms-parser-kotlin,shared,ui-tokens}` and `ci.yml`; a new path the mobile tests read must be added to that regex in `.github/workflows/ci.yml`.
 
-- **Android release pause (from 2026-12-14, owner's call):** no ship may carry `apps/mobile` changes (no new APK) until the owner lifts it, because the Play Protect appeal was filed against the v0.28.0 APK. Check `git diff --stat origin/main..develop -- apps/mobile` before every ship.
+- **Android release pause: lifted (2026-12-14, owner):** paused earlier the same day for the Play Protect appeal on v0.28.0; `apps/mobile` changes may ship again. The deferred Android items (owed per credit line, cards without details) are workable now.
 
 - **Stale web tabs after a deploy:** each deploy removes the old hashed chunks, so an open tab's next lazy import fails. `src/utils/chunk-reload.ts` reloads once (`vite:preloadError` in `main.tsx`, and the router's error and not-found components wrap their own import with `importOrReload`, falling back to the eager `UpdateFallback`). Fixed 2026-12-14 after the owner saw the raw "Failed to fetch dynamically imported module" text.
 
