@@ -32,6 +32,7 @@ Sources: NN/g, GOV.UK Design System, IBM Carbon, Android permission guidance, SA
 | 300 ms to about 10 s, one action (save, sign in) | Spinner inside the button or row |
 | Over 10 s, or measurable (import, statement parse) | Determinate progress bar with text: "Importing 120 of 450" |
 
+- **Reserve the space from the first paint:** every region renders its skeleton from the start; before 300 ms it is invisible and `aria-hidden` (`Reserved`, `components/feedback`), never null or an empty div, so content arriving never pushes the page down (Home moved 0.18 CLS before this). `QueryState` does it for every page; skeleton heights must match the content.
 - **No flicker:** wait about 300 ms before showing any indicator. Once shown, keep it at least 500 ms (design-system practice; sources range from 200 to 500 ms). One shared `useDelayedLoading` hook per app.
 - **Skeletons mirror the real layout:** same row heights, a circle for the category tile, two text bars, and an amount block on the right. Never a frame-only skeleton (header with an empty body), which reads as broken (NN/g).
 - **Motion:** a slow opacity pulse (about 1.5 s per cycle), not a shimmer. With reduce motion on, the skeleton holds still.

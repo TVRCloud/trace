@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { CardError } from "@/components/feedback/card-error";
+import { Reserved } from "@/components/feedback/reserved";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -39,5 +40,9 @@ function Body({ month }: { month: string }) {
   const loading = useDelayedLoading(plan.isPending);
   if (plan.data) return <PlanBreakdown plan={plan.data} categories={categories} />;
   if (plan.isError) return <CardError error={plan.error} what="load how this is worked out" onRetry={() => void plan.refetch()} retrying={plan.isFetching} />;
-  return loading ? <SkeletonRows count={5} label="Loading the breakdown" /> : <div className="min-h-40" />;
+  return (
+    <Reserved visible={loading}>
+      <SkeletonRows count={5} label="Loading the breakdown" />
+    </Reserved>
+  );
 }

@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { CategoryToken } from "@/components/brand/category-token";
 import { CardError } from "@/components/feedback/card-error";
+import { Reserved } from "@/components/feedback/reserved";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { cn } from "@/lib/utils";
@@ -35,7 +36,7 @@ export function CategoryGrid({
     <fieldset>
       <legend className="mb-2 text-subhead">Category</legend>
       {loading ? (
-        showSkeleton ? (
+        <Reserved visible={showSkeleton}>
           <div aria-busy="true" className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
             <span className="sr-only" role="status">
               Loading categories
@@ -47,7 +48,7 @@ export function CategoryGrid({
               </div>
             ))}
           </div>
-        ) : null
+        </Reserved>
       ) : status?.isError && categories.length === 0 ? (
         <CardError error={status.error} what="load your categories" onRetry={() => void status.refetch()} retrying={status.isRefetching} />
       ) : (

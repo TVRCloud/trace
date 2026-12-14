@@ -45,8 +45,9 @@ function SignedInLayout() {
   // Home's overview carries the bell's flag; this only reads the cache (enabled: false), the page loads it.
   const overview = useQuery({ ...overviewQuery, enabled: false });
   const hasUnread = useHasUnread({ fromOverview: overview.data?.hasUnread, overviewFetching: overview.isFetching });
-  // /api/admin/me (cached 30 s; null on a 403) shows the Admin group even when the session's cached role is stale, and says which admin pages they may open.
-  const admin = useQuery(adminMeQuery);
+  // /api/admin/me (cached 30 s) says which admin pages an admin may open. Only asked for an admin session: anyone else gets a 403 (a console error on every page, and a wasted request). The admin pages ask for it themselves.
+  const sessionIsAdmin = isAdminRole((((live.data ?? context.session)?.user) as { role?: string } | undefined)?.role);
+  const admin = useQuery({ ...adminMeQuery, enabled: sessionIsAdmin });
   // Signed out elsewhere and the check now says so: go to sign-in.
   if (live.data === null) return <Navigate to="/sign-in" search={{ redirect: window.location.pathname }} />;
   const session = live.data ?? context.session;
@@ -58,7 +59,7 @@ function SignedInLayout() {
       signingOut={out.pending}
       hasUnread={hasUnread}
       adminPermissions={admin.data?.permissions}
-      isAdmin={showAdmin(isAdminRole((user as { role?: string } | undefined)?.role), admin.data)}
+      isAdmin={showAdmin(sessionIsAdmin, admin.data)}
       reviewCount={counts ? counts.needsReview + counts.couldntMatch : 0}
       newEntry={(close, intent) => <NewEntryPanel onDone={close} intent={intent} />}
     >

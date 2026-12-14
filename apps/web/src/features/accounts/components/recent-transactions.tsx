@@ -4,6 +4,7 @@ import { formatMoney } from "@trace/shared/money";
 import { dayLabel } from "@trace/shared/transactions";
 import { CategoryToken } from "@/components/brand/category-token";
 import { CardError } from "@/components/feedback/card-error";
+import { Reserved } from "@/components/feedback/reserved";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { useToday } from "@/hooks/use-today";
@@ -28,7 +29,9 @@ export function RecentTransactions({ accountId }: { accountId: string }) {
         ) : null}
       </header>
       {list.isPending ? (
-        showSkeleton ? <SkeletonRows count={4} label="Loading recent transactions" className="mt-2 -mx-3" /> : null
+        <Reserved visible={showSkeleton}>
+          <SkeletonRows count={4} label="Loading recent transactions" className="mt-2 -mx-3" />
+        </Reserved>
       ) : list.isError && !list.data ? (
         <CardError error={list.error} what="load the recent transactions" onRetry={() => void list.refetch()} retrying={list.isFetching} className="mt-3" />
       ) : items.length === 0 ? (

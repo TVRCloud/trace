@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { Category } from "@trace/shared/categories";
 import { CategoryToken } from "@/components/brand/category-token";
 import { CardError } from "@/components/feedback/card-error";
+import { Reserved } from "@/components/feedback/reserved";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { cn } from "@/lib/utils";
@@ -28,19 +29,21 @@ export function RecurringCategoryPicker({
   const showSkeleton = useDelayedLoading(!!status?.isPending);
   let body;
   if (status?.isPending) {
-    body = showSkeleton ? (
-      <div aria-busy="true" className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
-        <span className="sr-only" role="status">
-          Loading categories
-        </span>
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="flex flex-col items-center gap-1.5 p-1.5" aria-hidden="true">
-            <Skeleton className="size-11 rounded-full" />
-            <Skeleton className="h-3 w-[70%]" />
-          </div>
-        ))}
-      </div>
-    ) : null;
+    body = (
+      <Reserved visible={showSkeleton}>
+        <div aria-busy="true" className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
+          <span className="sr-only" role="status">
+            Loading categories
+          </span>
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="flex flex-col items-center gap-1.5 p-1.5" aria-hidden="true">
+              <Skeleton className="size-11 rounded-full" />
+              <Skeleton className="h-3 w-[70%]" />
+            </div>
+          ))}
+        </div>
+      </Reserved>
+    );
   } else if (status?.isError && categories.length === 0) {
     body = <CardError error={status.error} what="load your categories" onRetry={() => void status.refetch()} retrying={status.isRefetching} />;
   } else if (categories.length === 0) {

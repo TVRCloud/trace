@@ -11,6 +11,31 @@ import { dueDayText, dueThisWeek } from "@/lib/recurring-view";
 
 const SHOWN = 3;
 
+/** Three bill rows and the link under them, in their shape (a row is 3.75rem: its 2.25rem tile and 0.75rem of padding each side). */
+function BillRowsSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-1 flex-col gap-2.5">
+      <span className="sr-only" role="status">
+        Loading your bills
+      </span>
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} aria-hidden="true" className="h-15 rounded-md" />
+      ))}
+      <Skeleton aria-hidden="true" className="mt-auto h-5 w-24" />
+    </div>
+  );
+}
+
+/** The whole Bills card while Home's first answer is still on its way, so the right column holds its height. */
+export function BillsCardSkeleton() {
+  return (
+    <section className="flex flex-1 flex-col gap-3 rounded-lg bg-card p-5 ring-1 ring-line2">
+      <h2 className="text-headline">Bills, next 7 days</h2>
+      <BillRowsSkeleton />
+    </section>
+  );
+}
+
 /**
  * "Bills, next 7 days": what is due today or this week, soonest first (up to three), each with its day, account and
  * amount; "See all bills" opens Bills. With nothing due it says so and offers "Add a bill", so the card is never an empty block.
@@ -28,13 +53,7 @@ export function BillsCard({ today, accounts }: { today: string; accounts: Map<st
         {due.length ? <span className="tabular text-caption text-ink2">{due.length}</span> : null}
       </div>
       {query.isPending ? (
-        <div aria-busy="true" className="flex flex-col gap-2.5">
-          <span className="sr-only" role="status">
-            Loading your bills
-          </span>
-          <Skeleton aria-hidden="true" className="h-12 rounded-md" />
-          <Skeleton aria-hidden="true" className="h-12 rounded-md" />
-        </div>
+        <BillRowsSkeleton />
       ) : query.isError && !query.data ? (
         <CardError error={query.error} what="load your bills" onRetry={() => void query.refetch()} retrying={query.isFetching} />
       ) : due.length ? (
