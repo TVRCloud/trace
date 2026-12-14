@@ -1,73 +1,26 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Clock, Megaphone, MessageSquareOff, Users } from "lucide-react";
-import { adminAuditQuery, adminMeQuery, announcementAudienceQuery, announcementsQuery, captureFormatsQuery } from "../api/admin-api";
-import { canSendMessages } from "../utils/admin-links";
-import { relativeTime } from "../utils/relative-time";
-import { sentThisMonth, unmatchedTotals } from "../utils/stats";
+import { useQuery } from "@tanstack/react-query";
+import { Hourglass, MessageSquareOff, Send, Smartphone, Users } from "lucide-react";
+import { dashboardQuery } from "../api/admin-dashboard-api";
+import { sumDays } from "../utils/chart";
 import { AdminStatTile } from "./admin-stat-tile";
+import { StatStrip } from "./stat-strip";
 
-const NO_FILTERS = { reason: "", sender: "" } as const;
-const SHAPES_LIMIT = 200;
+const n = (v: number) => v.toLocaleString("en-IN");
 
-/** People who get messages, this month's messages, unmatched shapes and the last change: each from its own endpoint, so one failing leaves the others. */
+/** The five figures that matter, from one request: each tile says what it counts and links to where to act. */
 export function AdminOverviewStats() {
-  const { data: me } = useQuery(adminMeQuery);
-  const messaging = me ? canSendMessages(me.permissions) : false;
-  const audience = useQuery({ ...announcementAudienceQuery, enabled: messaging });
-  const sent = useInfiniteQuery({ ...announcementsQuery, enabled: messaging });
-  const unmatched = useQuery(captureFormatsQuery(NO_FILTERS));
-  const audit = useQuery(adminAuditQuery({ action: "config.change", actor: "" }, 1));
-
-  const month = sent.data ? sentThisMonth(sent.data.pages[0]?.items ?? [], Date.now(), !!sent.data.pages[0]?.nextCursor) : null;
-  const totals = unmatched.data ? unmatchedTotals(unmatched.data.formats) : null;
-  const lastChange = audit.data?.entries[0];
-
+  const q = useQuery(dashboardQuery);
+  const d = q.data;
+  const common = { loading: q.isPending, failed: q.isError, onRetry: () => void q.refetch() };
+  const sent14 = d ? sumDays(d.notifications.sentLast14.map((x) => ({ date: x.date, values: [x.sent, x.inboxOnly] }))) : 0;
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
-      {messaging ? (
-        <>
-          <AdminStatTile
-            icon={Users}
-            label="People who get messages"
-            value={audience.data ? audience.data.all.toLocaleString("en-IN") : ""}
-            note="See everyone"
-            to="/admin/users"
-            loading={audience.isPending}
-            failed={audience.isError}
-            onRetry={() => void audience.refetch()}
-          />
-          <AdminStatTile
-            icon={Megaphone}
-            label="Messages sent this month"
-            value={month ? `${month.count.toLocaleString("en-IN")}${month.atLeast ? "+" : ""}` : ""}
-            note="Write a message"
-            to="/admin/messages"
-            loading={sent.isPending}
-            failed={sent.isError}
-            onRetry={() => void sent.refetch()}
-          />
-        </>
-      ) : null}
-      <AdminStatTile
-        icon={MessageSquareOff}
-        label="Unmatched message shapes"
-        value={totals ? `${totals.shapes.toLocaleString("en-IN")}${totals.shapes >= SHAPES_LIMIT ? "+" : ""}` : ""}
-        note={totals ? `${totals.messages.toLocaleString("en-IN")} ${totals.messages === 1 ? "message" : "messages"} the parsers couldn't read` : "See them"}
-        to="/admin/unmatched"
-        loading={unmatched.isPending}
-        failed={unmatched.isError}
-        onRetry={() => void unmatched.refetch()}
-      />
-      <AdminStatTile
-        icon={Clock}
-        label="Last control change"
-        value={audit.data ? (lastChange ? relativeTime(lastChange.createdAt, Date.now()) : "None yet") : ""}
-        note="Open activity"
-        to="/admin/activity"
-        loading={audit.isPending}
-        failed={audit.isError}
-        onRetry={() => void audit.refetch()}
-      />
-    </div>
+    <StatStrip>
+      <AdminStatTile icon={Users} label="People" value={d ? n(d.people.total) : ""} note={d ? `${n(d.people.newLast7)} new this week` : "See everyone"} to="/admin/users" {...common} />
+      <AdminStatTile icon={Smartphone} label="Phones with push" value={d ? n(d.push.peopleWithPush) : ""} note={d ? `${n(d.push.devices)} ${d.push.devices === 1 ? "device" : "devices"}, of ${n(d.people.total)} people` : "People with a phone"} to="/admin/users" {...common} />
+      <AdminStatTile icon={Send} label="Sent, last 14 days" value={d ? n(sent14) : ""} note="Notifications, phone or inbox" to="/admin/messages" {...common} />
+      <AdminStatTile icon={Hourglass} label="Waiting now" value={d ? n(d.notifications.pending) : ""} note="See the delivery queue" to="/admin/messages" search={{ tab: "queue" }} {...common} />
+      <AdminStatTile icon={MessageSquareOff} label="Unmatched shapes" value={d ? n(d.unmatched.shapes) : ""} note="Bank messages the parsers missed" to="/admin/unmatched" {...common} />
+    </StatStrip>
   );
 }
+

@@ -18,6 +18,7 @@ import { AdminSearchInput } from "./admin-search-input";
 import { SortHead } from "./sort-head";
 import { TablePager } from "./table-pager";
 import { UserRow } from "./user-row";
+import { UsersStrip } from "./users-strip";
 
 /**
  * Every user (ADR 0021): name, email, role, joined, last seen. Never their accounts or money. Needs users.read; every
@@ -33,6 +34,7 @@ export function UsersList() {
 
   return (
     <div className="grid gap-3">
+      <UsersStrip />
       {canMessage ? (
         <AdminActions>
           <Link to="/admin/messages" className={buttonVariants({ variant: "secondary" })}>

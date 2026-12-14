@@ -9,6 +9,6 @@ export const Route = createFileRoute("/_app/admin/messages")({
 });
 
 function Messages() {
-  const { to } = Route.useSearch();
-  return <MessagesPage preselect={to} />;
+  const { to, tab, id } = Route.useSearch();
+  return <MessagesPage to={to} tab={tab} id={id} />;
 }
