@@ -1,22 +1,20 @@
 import type { Budget } from "@trace/shared/budgets";
 import type { Category } from "@trace/shared/categories";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
 import type { Bucket } from "@trace/shared/money-plan-schemas";
 import { BUCKET_COLORS, BUCKET_GROUP_LABELS, budgetsByBucket } from "@trace/shared/plan-buckets";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { BudgetList } from "./budget-list";
 
-const money = (p: number) => formatMoney(p, { whole: true });
-
 /** A group's subtitle: what the bucket spent, and how its budgets sit against its target. */
 function groupLine(bucket: Bucket | null, plan: PlanMonth): string | null {
   const split = plan.split;
   if (!split || bucket === null) return null;
-  if (bucket === "savings") return `${money(split.savings.saved)} saved`;
+  if (bucket === "savings") return `${formatWhole(split.savings.saved)} saved`;
   const line = bucket === "need" ? split.needs : split.wants;
   const free = line.target - line.inBudgets;
-  return `${money(line.spent)} spent · ${free >= 0 ? `${money(free)} not in a budget` : `budgets ${money(line.inBudgets)}`}`;
+  return `${formatWhole(line.spent)} spent · ${free >= 0 ? `${formatWhole(free)} not in a budget` : `budgets ${formatWhole(line.inBudgets)}`}`;
 }
 
 /**
@@ -28,12 +26,14 @@ export function BudgetGroups({
   plan,
   categories,
   pendingIds,
+  selectedId,
   onOpen,
 }: {
   budgets: readonly Budget[];
   plan: PlanMonth;
   categories: ReadonlyMap<string, Category>;
   pendingIds: ReadonlySet<string>;
+  selectedId?: string;
   onOpen: (budget: Budget) => void;
 }) {
   const { mask } = useHideBalance();
@@ -51,7 +51,7 @@ export function BudgetGroups({
               </h3>
               {line ? <p className="tabular text-footnote text-ink2">{mask(line)}</p> : null}
             </div>
-            <BudgetList budgets={g.budgets} categories={categories} pendingIds={pendingIds} onOpen={onOpen} />
+            <BudgetList budgets={g.budgets} categories={categories} pendingIds={pendingIds} selectedId={selectedId} onOpen={onOpen} />
           </section>
         );
       })}

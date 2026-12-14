@@ -10,6 +10,7 @@ import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
 import { DetailDialog } from "@/components/layout/detail-dialog";
+import { ListRow } from "@/components/layout/list-row";
 import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -101,7 +102,7 @@ export function CategoriesPage() {
                 <Card padding="list">
                   <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-1">
                     {live.map((c) => (
-                      <CategoryRow key={c.id} category={c} sending={pending.pendingIds.has(c.id)} onEdit={() => gate.ask(() => setDialog({ mode: "edit", category: c }))} onArchive={() => actions.archive(c)} />
+                      <CategoryRow key={c.id} category={c} sending={pending.pendingIds.has(c.id)} selected={dialog?.mode === "edit" && dialog.category.id === c.id} onEdit={() => gate.ask(() => setDialog({ mode: "edit", category: c }))} onArchive={() => actions.archive(c)} />
                     ))}
                   </ul>
                 </Card>
@@ -113,12 +114,18 @@ export function CategoriesPage() {
                   </div>
                   <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-1">
                     {archived.map((c) => (
-                      <li key={c.id} className="flex items-center gap-3 rounded-lg px-3 py-2 opacity-80">
-                        <CategoryToken category={c} className="size-9" />
-                        <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                        <Button variant="ghost" size="sm" disabled={!canWrite} title={reason} onClick={() => actions.restore(c)}>
-                          <RotateCcw /> Restore
-                        </Button>
+                      <li key={c.id}>
+                        <ListRow
+                          as="static"
+                          className="opacity-80"
+                          leading={<CategoryToken category={c} className="size-10" />}
+                          title={c.name}
+                          trailing={
+                            <Button variant="ghost" size="sm" disabled={!canWrite} title={reason} onClick={() => actions.restore(c)}>
+                              <RotateCcw /> Restore
+                            </Button>
+                          }
+                        />
                       </li>
                     ))}
                   </ul>

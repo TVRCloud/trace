@@ -99,6 +99,7 @@ export function PlanPage({ openSetup = false }: { openSetup?: boolean }) {
           categories={categories}
           waiting={waiting}
           pendingIds={pendingIds}
+          selectedId={dialog?.mode === "edit" ? dialog.budget.id : undefined}
           onOpen={(budget) => gate.ask(() => setDialog({ mode: "edit", budget }))}
           onFix={(entry) =>
             gate.ask(() => setDialog({ mode: "create", month, taken: list.map((b) => b.categoryId), retry: { key: entry.key, id: entry.entityId ?? "", values: entry.draft as BudgetFormValues } }))

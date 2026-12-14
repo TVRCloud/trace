@@ -1,21 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_LABEL, DIRECTION, WAITING_TEXT, accountLine, rowMeta, sourceRow, spokenFigure, categoryMonthText, dayIn, momentText, duplicatePreset, shortReference, signedFigure, sourceText, timeOfDay, wasEdited, whenText } from "./transaction-view";
+import { ACCOUNT_LABEL, DIRECTION, WAITING_TEXT, accountLine, rowMeta, sourceRow, spokenFigure, categoryMonthText, dayIn, momentText, duplicatePreset, shortReference, sourceText, timeOfDay, wasEdited, whenText } from "./transaction-view";
 
 // 2026-12-12 09:02 UTC = 2:32 pm in Kolkata (UTC+5:30).
 const AT = Date.UTC(2026, 11, 12, 9, 2);
 
-describe("signedFigure", () => {
-  it("says the direction with a sign, the U+2212 minus for spending", () => {
-    expect(signedFigure({ type: "expense", amount: 265_100 })).toBe("−₹2,651.00");
-    expect(signedFigure({ type: "income", amount: 5_000_000 })).toBe("+₹50,000.00");
-    expect(signedFigure({ type: "transfer", amount: 100 })).toBe("₹1.00");
-  });
+describe("spokenFigure and labels", () => {
   it("names every direction in words", () => {
     expect(DIRECTION).toEqual({ expense: "Spent", income: "Received", transfer: "Moved" });
   });
-});
 
-describe("spokenFigure and labels", () => {
   it("says the direction before the amount, without relying on the sign", () => {
     expect(spokenFigure({ type: "expense", amount: 34_900 })).toBe("Spent ₹349.00");
     expect(spokenFigure({ type: "income", amount: 5_000_000 })).toBe("Received ₹50,000.00");

@@ -1,8 +1,6 @@
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
 import { useHideBalance } from "@/hooks/use-hide-balance";
-
-const money = (p: number) => formatMoney(p, { whole: true });
 
 /** The four figures under the hero: take-home, came in, spent so far (needs, wants, not sorted) and bills still due. */
 export function PlanFigures({ plan }: { plan: PlanMonth }) {
@@ -18,7 +16,7 @@ export function PlanFigures({ plan }: { plan: PlanMonth }) {
       {items.map((i) => (
         <div key={i.label} className="min-w-0">
           <dt className="text-footnote text-hero-ink2">{i.label}</dt>
-          <dd className="font-display text-title3">{mask(money(i.value))}</dd>
+          <dd className="font-display text-title3">{mask(formatWhole(i.value))}</dd>
         </div>
       ))}
     </dl>

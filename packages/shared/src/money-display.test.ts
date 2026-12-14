@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balanceText, cardFigure, cardFigureText, signedMoney } from "./money-display";
+import { balanceText, cardFigure, cardFigureText, signedAmount, signedMoney } from "./money-display";
 
 describe("cardFigure", () => {
   it("shows a card's debt as a plain figure marked owed", () => {
@@ -27,5 +27,22 @@ describe("signedMoney and balanceText", () => {
   it("reads a card by what it owes and anything else signed", () => {
     expect(balanceText({ type: "credit_card", balance: -20_000 }, { whole: true })).toBe("₹200 owed");
     expect(balanceText({ type: "bank", balance: -20_000 }, { whole: true })).toBe("−₹200");
+  });
+});
+
+describe("signedAmount", () => {
+  it("signs spending with the U+2212 minus and income with a plus", () => {
+    expect(signedAmount("expense", 265_100)).toBe("−₹2,651.00");
+    expect(signedAmount("income", 5_000_000)).toBe("+₹50,000.00");
+  });
+
+  it("leaves a transfer unsigned", () => {
+    expect(signedAmount("transfer", 100)).toBe("₹1.00");
+  });
+
+  it("takes whole rupees and never signs a zero", () => {
+    expect(signedAmount("expense", 25_000, { whole: true })).toBe("−₹250");
+    expect(signedAmount("expense", 0)).toBe("₹0.00");
+    expect(signedAmount("income", 20, { whole: true })).toBe("₹0");
   });
 });

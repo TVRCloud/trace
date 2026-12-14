@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import { BUCKET_COLORS } from "@trace/shared/plan-buckets";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,6 @@ const KIND_COLOR: Record<SegmentKind, string> = {
   saved: BUCKET_COLORS.savings,
   spent: BUCKET_COLORS.unsorted,
 };
-const money = (paise: number) => formatMoney(paise, { whole: true });
 
 /** What each colour stands for; words beside the swatch, so colour is never the only cue. */
 function Legend({ plain }: { plain: boolean }) {
@@ -127,9 +126,9 @@ export function TrendBars({ periods, plain, selected, onSelect }: { periods: Tre
                 {shortMonth(p.key)} {p.key.slice(0, 4)}
                 {p.current ? " (so far)" : ""}
               </th>
-              {plain ? <td>{money(spentTotal(p))}</td> : [p.spent.needs, p.spent.wants, p.spent.unsorted].map((v, i) => <td key={i}>{money(v)}</td>)}
-              <td>{money(p.saved)}</td>
-              <td>{money(p.income)}</td>
+              {plain ? <td>{formatWhole(spentTotal(p))}</td> : [p.spent.needs, p.spent.wants, p.spent.unsorted].map((v, i) => <td key={i}>{formatWhole(v)}</td>)}
+              <td>{formatWhole(p.saved)}</td>
+              <td>{formatWhole(p.income)}</td>
             </tr>
           ))}
         </tbody>

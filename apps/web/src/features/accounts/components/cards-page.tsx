@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { creditLines } from "@trace/shared/accounts";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import { CreditCard } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryState } from "@/components/feedback/query-state";
@@ -18,7 +18,6 @@ import { CardsSkeleton } from "./cards-skeleton";
 import { CreditLineCard } from "./credit-line-card";
 import { SummaryTile } from "./summary-tile";
 
-const money = (p: number) => formatMoney(p, { whole: true });
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
@@ -46,9 +45,9 @@ export function CardsPage() {
           ) : (
             <div className="flex flex-col gap-4.5">
               <div className={cn("grid gap-2 sm:gap-4.5", summaryColumns(limited.length ? 3 : 1))}>
-                <SummaryTile label="Owed on cards" value={mask(money(owed))} tone={owed > 0 ? "text-expense" : "text-ink"} note={owed <= 0 ? "Nothing owed" : facts.nextDueInDays !== null ? dueIn(facts.nextDueInDays) : `On ${plural(facts.cards, "card", "cards")}`} />
-                {limited.length ? <SummaryTile label="Credit available" value={mask(money(available))} note={facts.limitUsedPercent !== null ? `${facts.limitUsedPercent}% of limit used` : undefined} /> : null}
-                {limited.length ? <SummaryTile label="Total limit" value={mask(money(limit))} note={`Across ${plural(limited.length, "limit", "limits")}`} /> : null}
+                <SummaryTile label="Owed on cards" value={mask(formatWhole(owed))} tone={owed > 0 ? "text-expense" : "text-ink"} note={owed <= 0 ? "Nothing owed" : facts.nextDueInDays !== null ? dueIn(facts.nextDueInDays) : `On ${plural(facts.cards, "card", "cards")}`} />
+                {limited.length ? <SummaryTile label="Credit available" value={mask(formatWhole(available))} note={facts.limitUsedPercent !== null ? `${facts.limitUsedPercent}% of limit used` : undefined} /> : null}
+                {limited.length ? <SummaryTile label="Total limit" value={mask(formatWhole(limit))} note={`Across ${plural(limited.length, "limit", "limits")}`} /> : null}
               </div>
               {lines.map((l) => (
                 <CreditLineCard key={l.id} line={l} today={today} />

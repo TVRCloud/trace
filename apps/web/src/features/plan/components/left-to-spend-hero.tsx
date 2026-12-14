@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Info, Split } from "lucide-react";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
 import { BUCKET_COLORS } from "@trace/shared/plan-buckets";
 import { splitLabel } from "@trace/shared/plan-split";
@@ -12,8 +12,6 @@ import { useHideBalance } from "@/hooks/use-hide-balance";
 import { PLAN_HERO_CLASS } from "../utils/plan-hero";
 import { PlanFigures } from "./plan-figures";
 import { SplitBarRow } from "./split-bar-row";
-
-const money = (p: number) => formatMoney(p, { whole: true });
 
 /**
  * Plan's one bold thing (ADR 0036, direction B): the month's Left to spend set large with its per-day line, why it's
@@ -84,7 +82,7 @@ export function LeftToSpendHero({ plan, thisMonth, label, onBreakdown, onSetUp }
             {plan.spent.unsorted > 0 ? (
               <p className="flex flex-wrap items-center gap-x-2 text-footnote text-hero-ink2">
                 <span className="size-2 rounded-full" style={{ backgroundColor: BUCKET_COLORS.unsorted }} aria-hidden="true" />
-                <span className="tabular">Not sorted {mask(money(plan.spent.unsorted))}</span>
+                <span className="tabular">Not sorted {mask(formatWhole(plan.spent.unsorted))}</span>
                 <TextLink to="/categories" tone="plan" size="footnote">
                   Sort these
                   <ChevronRight aria-hidden="true" />

@@ -103,10 +103,11 @@ export function AccountsPage() {
                 ) : null}
               </div>
               {pending}
-              <Card padding="list" className="flex flex-col gap-5">
+              <Card padding="list">
                 {groups.map((g) => (
                   <AccountSection
                     key={g.type}
+                    id={g.type}
                     title={GROUP_TITLES[g.type]}
                     totalText={mask(g.type === "credit_card" ? `${formatMoney(cardsOwedTotal(g.accounts), { whole: true })} owed` : formatMoney(ownTotal(g.accounts), { whole: true }))}
                     accounts={g.accounts}
@@ -116,7 +117,7 @@ export function AccountsPage() {
                   />
                 ))}
                 {groups.length === 0 && filter !== "all" ? <FilteredEmpty filter={filter} onAddCard={() => controls.add("credit_card")} onAddAccount={() => controls.add("bank")} onShowAll={() => setFilter("all")} /> : null}
-                <div className="flex flex-wrap gap-x-5 border-t border-line2 px-3 pt-3">
+                <div className="mt-2 flex flex-wrap gap-x-5 border-t border-line2 px-3 pt-3">
                   <TextLink onClick={() => controls.add("bank")} icon={<Plus aria-hidden="true" />} className="min-h-11">
                     Add an account
                   </TextLink>

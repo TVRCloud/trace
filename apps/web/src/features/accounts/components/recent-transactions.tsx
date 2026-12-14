@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { formatMoney } from "@trace/shared/money";
+import { signedAmount } from "@trace/shared/money-display";
 import { dayLabel } from "@trace/shared/transactions";
 import { CategoryToken } from "@/components/brand/category-token";
 import { CardError } from "@/components/feedback/card-error";
@@ -7,16 +7,16 @@ import { Reserved } from "@/components/feedback/reserved";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
+import { ListRow } from "@/components/layout/list-row";
 import { TextLink } from "@/components/ui/text-link";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
-import { useHideBalance } from "@/hooks/use-hide-balance";
 import { useToday } from "@/hooks/use-today";
 import { categoriesQuery } from "@/lib/categories";
 import { transactionsQuery } from "@/lib/transactions";
+import { transactionTitle } from "@/utils/transaction-title";
 
 /** An account's latest transactions (old web detail page: 10, with "View all"), money moved in included. */
 export function RecentTransactions({ accountId }: { accountId: string }) {
-  const { mask } = useHideBalance();
   const list = useInfiniteQuery(transactionsQuery({ accountId }, 10));
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
   const items = list.data?.pages[0]?.items ?? [];
@@ -34,18 +34,18 @@ export function RecentTransactions({ accountId }: { accountId: string }) {
       ) : items.length === 0 ? (
         <p className="text-body-sm text-ink2">No transactions yet.</p>
       ) : (
-        <ul className="divide-y divide-line2">
+        <ul className="-mx-3">
           {items.map((t) => {
             const incoming = t.type === "income" || (t.type === "transfer" && t.toAccountId === accountId);
             const category = categories.get(t.categoryId ?? "");
             return (
-              <li key={t.id} className="flex items-center gap-3 py-2.5">
-                <CategoryToken category={category} transfer={t.type === "transfer"} className="size-9" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body-sm">{t.payee || (t.type === "transfer" ? "Transfer" : (category?.name ?? "Other"))}</span>
-                  <span className="block text-caption text-ink2">{dayLabel(t.localDate, today)}</span>
-                </span>
-                <span className={`tabular text-subhead ${incoming ? "text-income" : "text-ink"}`}>{mask(`${incoming ? "+" : "−"}${formatMoney(t.amount)}`)}</span>
+              <li key={t.id}>
+                <ListRow
+                  leading={<CategoryToken category={category} transfer={t.type === "transfer"} className="size-10" />}
+                  title={transactionTitle(t, category)}
+                  subtitle={dayLabel(t.localDate, today)}
+                  amount={{ text: signedAmount(incoming ? "income" : "expense", t.amount), tone: incoming ? "income" : "ink" }}
+                />
               </li>
             );
           })}

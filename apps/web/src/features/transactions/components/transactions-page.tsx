@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
+import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Card } from "@/components/layout/card";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { PageHeader } from "@/components/layout/page-header";
@@ -33,7 +34,6 @@ import { cn } from "@/lib/utils";
 import { useDebounced } from "../hooks/use-debounced";
 import { monthSubtitle } from "../utils/month-subtitle";
 import { ListEnd } from "./list-end";
-import { ListSkeleton } from "./list-skeleton";
 import { ReviewBanner } from "./review-banner";
 import { TransactionDetail } from "./transaction-detail";
 import { TransactionList } from "./transaction-list";
@@ -181,7 +181,11 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
         </Card>
 
         <PendingWrites entries={waiting} onFix={(entry) => gate.ask(() => setFix(entry))} />
-        <QueryState query={list} what="load your transactions" skeleton={<ListSkeleton label="Loading transactions" />}>
+        <QueryState query={list} what="load your transactions" skeleton={
+            <Card as="div" padding="list">
+              <SkeletonRows groups={[4, 3]} label="Loading transactions" />
+            </Card>
+          }>
           {() =>
             items.length === 0 ? (
               filtered ? (

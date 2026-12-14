@@ -1,4 +1,4 @@
-import { type Paise, formatMoney } from "./money";
+import { MINUS, type Paise, formatMoney } from "./money";
 
 // How an account's balance reads, the same on every screen and on Android (money-golden.json pins it).
 // A credit card's balance is stored below zero when owed (ADR 0024); people never see that sign.
@@ -44,4 +44,15 @@ export function signedMoney(balance: Paise, options: MoneyOptions = {}): string 
 /** Any account's balance as one phrase: a card reads "₹22,601 owed", anything else signed. */
 export function balanceText(account: { type: string; balance: Paise }, options: MoneyOptions = {}): string {
   return account.type === "credit_card" ? cardFigureText(account.balance, options) : signedMoney(account.balance, options);
+}
+
+/**
+ * One payment with its direction sign (design.md section 14, never add a sign by hand): "−₹250.00" for an expense
+ * (U+2212), "+₹250.00" for income, a transfer unsigned because it only moves money between your own accounts.
+ * Anything that shows as zero carries no sign.
+ */
+export function signedAmount(type: "expense" | "income" | "transfer", amount: Paise, options: MoneyOptions = {}): string {
+  const text = formatMoney(Math.abs(amount), options);
+  if (type === "transfer" || text === formatMoney(0, options)) return text;
+  return `${type === "expense" ? MINUS : "+"}${text}`;
 }

@@ -1,5 +1,6 @@
 import type { Account, CreditLine } from "@trace/shared/accounts";
 import { useState } from "react";
+import { ListGroupHeader } from "@/components/layout/list-group-header";
 import { AccountRow } from "./account-row";
 import type { RowActions } from "./account-row-menu";
 
@@ -8,6 +9,7 @@ import type { RowActions } from "./account-row-menu";
  * as full-width rows. Rows can be dragged into a new order; `onReorder` gets this group's ids in their new order.
  */
 export function AccountSection({
+  id,
   title,
   totalText,
   accounts,
@@ -15,6 +17,8 @@ export function AccountSection({
   onReorder,
   lines,
 }: {
+  /** The account type, for the heading's id. */
+  id: string;
   title: string;
   /** The group total in words ("₹1,200", "₹526 owed"); masked by the caller when balances are hidden. */
   totalText: string;
@@ -45,11 +49,8 @@ export function AccountSection({
   }
 
   return (
-    <section aria-label={title}>
-      <header className="flex items-baseline justify-between gap-3 px-3 pb-1">
-        <h2 className="text-subhead text-ink2">{title}</h2>
-        <span className="tabular text-footnote text-ink2">{totalText}</span>
-      </header>
+    <section aria-labelledby={`accounts-${id}`}>
+      <ListGroupHeader id={`accounts-${id}`} title={title} total={totalText} />
       <ul className="flex flex-col">
         {rows.map((account) => (
           <AccountRow

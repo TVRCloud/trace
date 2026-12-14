@@ -1,9 +1,7 @@
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import { type Overview, type Period, comparisonText } from "@trace/shared/overview";
 import type { LeftTodayText } from "./left-today-text";
 import type { MonthPace } from "./month-pace";
-
-const money = (p: number) => formatMoney(p, { whole: true });
 
 type WeekPeriod = Pick<Period, "spent" | "previousSpent">;
 
@@ -12,12 +10,12 @@ export function weekFooterText(week: WeekPeriod): string {
   if (week.spent === 0 && week.previousSpent === 0) return "Nothing spent yet";
   const diff = week.spent - week.previousSpent;
   if (diff === 0) return "Same as last week";
-  return `${money(Math.abs(diff))} ${diff < 0 ? "less" : "more"} than last week`;
+  return `${formatWhole(Math.abs(diff))} ${diff < 0 ? "less" : "more"} than last week`;
 }
 
 /** The no-plan hero's line under the figure: "₹260 less than by now last week". */
 export function weekCompareText(week: WeekPeriod): string {
-  return comparisonText(week, "week", money);
+  return comparisonText(week, "week", formatWhole);
 }
 
 /** Which way the week moved, for the small arrow; null when flat or empty. */
@@ -31,7 +29,7 @@ export function paceWords(pace: MonthPace): string | null {
   if (pace.state === "none") return null;
   if (pace.state === "on") return "on pace";
   const dir = `${pace.state} pace`;
-  return pace.rupees == null ? dir : `${money(pace.rupees * 100)} ${dir}`;
+  return pace.rupees == null ? dir : `${formatWhole(pace.rupees * 100)} ${dir}`;
 }
 
 /** One sentence for screen readers; the drawing (track, bars) is hidden, so this carries what it shows. */
@@ -41,10 +39,10 @@ export function planHeroSummary(text: LeftTodayText, pace: MonthPace, week: Over
   const days = text.daysToGo ? ` ${text.daysToGo}.` : "";
   const words = paceWords(pace);
   const track = ` Day ${pace.day} of ${pace.days}${words ? `: ${words}` : ""}.`;
-  return `${first}${month}${days}${track} This week ${money(week.spent)}, ${weekFooterText(week).toLowerCase()}.`;
+  return `${first}${month}${days}${track} This week ${formatWhole(week.spent)}, ${weekFooterText(week).toLowerCase()}.`;
 }
 
 /** The no-plan summary: the week's spending and how it compares. */
 export function weekHeroSummary(week: WeekPeriod, todayLine: string | null = null): string {
-  return `Spent this week ${money(week.spent)}. ${weekCompareText(week)}. ${todayLine ? `${todayLine}. ` : ""}No plan yet: Plan your month shows what you can spend each day.`;
+  return `Spent this week ${formatWhole(week.spent)}. ${weekCompareText(week)}. ${todayLine ? `${todayLine}. ` : ""}No plan yet: Plan your month shows what you can spend each day.`;
 }

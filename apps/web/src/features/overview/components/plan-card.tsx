@@ -1,21 +1,23 @@
 import { Link } from "@tanstack/react-router";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import type { MoneyPlan } from "@trace/shared/money-plan";
 import { savingsText, wantsPaceText } from "@trace/shared/plan-text";
 import { CardHeader } from "@/components/layout/card-header";
 import { Button } from "@/components/ui/button";
 import { Meter } from "@/components/ui/meter";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { TextLink } from "@/components/ui/text-link";
 import { HeroSurface } from "@/components/brand/hero-surface";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
 import { monthName } from "../utils/home-header";
 
-const money = (p: number) => formatMoney(p, { whole: true });
+/** The bone colour on the plan wash. */
+const BONE = "bg-hero-line";
 
 function Bar({ label, value, target, color, over }: { label: string; value: number; target: number; color: string; over?: boolean }) {
   const { mask } = useHideBalance();
-  const words = `${money(value)} / ${money(target)}`;
+  const words = `${formatWhole(value)} / ${formatWhole(target)}`;
   return (
     <div className="tabular flex flex-col gap-1.5">
       <div className="flex justify-between gap-3 text-body-sm">
@@ -24,7 +26,7 @@ function Bar({ label, value, target, color, over }: { label: string; value: numb
           {mask(words)}
         </span>
       </div>
-      <Meter label={label} value={value} max={target} color={color} onHero valueText={mask(`${money(value)} of ${money(target)}`)} />
+      <Meter label={label} value={value} max={target} color={color} onHero valueText={mask(`${formatWhole(value)} of ${formatWhole(target)}`)} />
     </div>
   );
 }
@@ -60,22 +62,36 @@ export function PlanCard({ plan, month }: { plan: MoneyPlan; month: string }) {
   );
 }
 
-/** The plan card while it loads: its title and three bars. */
+/**
+ * The plan card while it loads, in the loaded card's shape (the split case): the same surface, header, three bars (a
+ * label line and a track each) and the closing sentence, cut from text of the real size, so the row holds its height.
+ */
 export function PlanCardSkeleton() {
   return (
     <HeroSurface tone="plan" aria-busy="true" className="flex h-full flex-col gap-3 rounded-lg p-5">
-      <CardHeader title="Plan" />
+      <CardHeader
+        title="Plan"
+        action={
+          <span className="text-subhead font-medium">
+            <SkeletonText className={BONE}>Open plan</SkeletonText>
+          </span>
+        }
+      />
       <span className="sr-only" role="status">
         Loading your plan
       </span>
-      <div aria-hidden="true" className="flex flex-col gap-4">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="flex flex-col gap-2">
-            <div className="h-3.5 w-[40%] animate-[pulse_1.5s_ease-in-out_infinite] rounded-md bg-hero-line motion-reduce:animate-none" />
-            <div className="h-2 w-full animate-[pulse_1.5s_ease-in-out_infinite] rounded-full bg-hero-line motion-reduce:animate-none" />
+      {["Needs", "Wants", "Saved"].map((label) => (
+        <div key={label} aria-hidden="true" className="tabular flex flex-col gap-1.5">
+          <div className="flex justify-between gap-3 text-body-sm">
+            <SkeletonText className={BONE}>{label}</SkeletonText>
+            <SkeletonText className={BONE}>₹00,000 / ₹00,000</SkeletonText>
           </div>
-        ))}
-      </div>
+          <div className={`h-2 rounded-full ${BONE} motion-safe:animate-[pulse_1.5s_ease-in-out_infinite]`} />
+        </div>
+      ))}
+      <p aria-hidden="true" className="tabular mt-auto text-footnote">
+        <SkeletonText className={BONE}>Wants are on pace. ₹00,000 still to save.</SkeletonText>
+      </p>
     </HeroSurface>
   );
 }

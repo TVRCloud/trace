@@ -1,8 +1,7 @@
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import type { Trends, TrendsPeriod } from "../api/trends-api";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const money = (paise: number) => formatMoney(paise, { whole: true });
 
 /** "Dec" for "2026-12". */
 export const shortMonth = (key: string): string => MONTHS[Number(key.slice(5, 7)) - 1] ?? key;
@@ -28,9 +27,9 @@ export const startDayNote = (monthStartsOn: number): string | null => (monthStar
 /** The selected period in one line: "25 Nov – 24 Dec · Came in ₹95,000 · Spent ₹41,900 · Saved ₹5,000 (5%)". */
 export function summaryLine(p: TrendsPeriod): string {
   const parts = [periodRange(p)];
-  if (p.income > 0) parts.push(`Came in ${money(p.income)}`);
-  parts.push(`Spent ${money(spentTotal(p))}`);
-  parts.push(p.saved < 0 ? `Took out ${money(-p.saved)} from savings` : `Saved ${money(p.saved)}${p.savingsRate === null ? "" : ` (${p.savingsRate}%)`}`);
+  if (p.income > 0) parts.push(`Came in ${formatWhole(p.income)}`);
+  parts.push(`Spent ${formatWhole(spentTotal(p))}`);
+  parts.push(p.saved < 0 ? `Took out ${formatWhole(-p.saved)} from savings` : `Saved ${formatWhole(p.saved)}${p.savingsRate === null ? "" : ` (${p.savingsRate}%)`}`);
   return parts.join(" · ");
 }
 
@@ -39,32 +38,32 @@ export function chartSummary(periods: readonly TrendsPeriod[]): string {
   const first = periods[0];
   const last = periods.at(-1);
   if (!first || !last) return "No months to show yet.";
-  if (first === last) return `Spent ${money(spentTotal(last))} in ${shortMonth(last.key)}${last.current ? " so far" : ""}.`;
+  if (first === last) return `Spent ${formatWhole(spentTotal(last))} in ${shortMonth(last.key)}${last.current ? " so far" : ""}.`;
   const a = spentTotal(first);
   const b = spentTotal(last);
   const tail = last.current ? " (so far)" : "";
-  if (a === b) return `Spent stayed at ${money(b)} from ${shortMonth(first.key)} to ${shortMonth(last.key)}${tail}.`;
-  return `Spent ${b > a ? "rose" : "fell"} from ${money(a)} in ${shortMonth(first.key)} to ${money(b)} in ${shortMonth(last.key)}${tail}.`;
+  if (a === b) return `Spent stayed at ${formatWhole(b)} from ${shortMonth(first.key)} to ${shortMonth(last.key)}${tail}.`;
+  return `Spent ${b > a ? "rose" : "fell"} from ${formatWhole(a)} in ${shortMonth(first.key)} to ${formatWhole(b)} in ${shortMonth(last.key)}${tail}.`;
 }
 
 /** One bar's label for screen readers and the focus readout. */
 export function barLabel(p: TrendsPeriod, plain: boolean): string {
   const parts = [`${shortMonth(p.key)}${p.current ? ", so far" : ""}`];
-  if (plain) parts.push(`spent ${money(spentTotal(p))}`);
-  else parts.push(`needs ${money(p.spent.needs)}`, `wants ${money(p.spent.wants)}`, `not sorted ${money(p.spent.unsorted)}`);
-  parts.push(p.saved < 0 ? `took out ${money(-p.saved)} from savings` : `saved ${money(p.saved)}`);
-  if (p.income > 0) parts.push(`came in ${money(p.income)}`);
+  if (plain) parts.push(`spent ${formatWhole(spentTotal(p))}`);
+  else parts.push(`needs ${formatWhole(p.spent.needs)}`, `wants ${formatWhole(p.spent.wants)}`, `not sorted ${formatWhole(p.spent.unsorted)}`);
+  parts.push(p.saved < 0 ? `took out ${formatWhole(-p.saved)} from savings` : `saved ${formatWhole(p.saved)}`);
+  if (p.income > 0) parts.push(`came in ${formatWhole(p.income)}`);
   return parts.join(", ");
 }
 
 /** "₹1,800 more than usual", "₹600 less than usual", "Same as usual". No red, no alarm (ADR 0036). */
 export function changeText(change: number): string {
   if (change === 0) return "Same as usual";
-  return `${money(Math.abs(change))} ${change > 0 ? "more" : "less"} than usual`;
+  return `${formatWhole(Math.abs(change))} ${change > 0 ? "more" : "less"} than usual`;
 }
 
 /** A category's spend for the period; below zero (refunds larger than spend) it says so. */
-export const categorySpentText = (spent: number): string => (spent < 0 ? `${money(spent)} (refunds)` : money(spent));
+export const categorySpentText = (spent: number): string => (spent < 0 ? `${formatWhole(spent)} (refunds)` : formatWhole(spent));
 
 /** How many full periods the usual (average) covers: the ones before the selected, from the first transaction on. */
 export function usualPeriods(data: Pick<Trends, "periods" | "selected" | "firstDate">): number {

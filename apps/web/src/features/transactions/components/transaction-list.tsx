@@ -1,7 +1,8 @@
 import type { Account } from "@trace/shared/accounts";
 import type { Category } from "@trace/shared/categories";
-import { formatMoney } from "@trace/shared/money";
+import { signedAmount } from "@trace/shared/money-display";
 import { type Transaction, dayLabel, groupByDay } from "@trace/shared/transactions";
+import { ListGroupHeader } from "@/components/layout/list-group-header";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { useToday } from "@/hooks/use-today";
 import { TransactionRow } from "./transaction-row";
@@ -29,16 +30,15 @@ export function TransactionList({
   const today = useToday();
   const { mask } = useHideBalance();
   return (
-    <div className="px-3">
+    <div>
       {groupByDay(items).map((day) => (
         <section key={day.date} aria-label={dayLabel(day.date, today)}>
-          <header className="sticky top-0 z-10 flex items-baseline justify-between border-b border-line2 bg-card pt-4 pb-2">
-            <h2 className="text-footnote font-semibold text-ink2">{dayLabel(day.date, today)}</h2>
-            {day.net !== 0 ? (
-              <span className={`tabular text-footnote ${day.net > 0 ? "text-income" : "text-ink2"}`}>{mask(`${day.net > 0 ? "+" : "−"}${formatMoney(Math.abs(day.net))}`)}</span>
-            ) : null}
-          </header>
-          <ul className="pt-1">
+          <ListGroupHeader
+            title={dayLabel(day.date, today)}
+            sticky
+            total={day.net !== 0 ? <span className={day.net > 0 ? "text-income" : undefined}>{mask(signedAmount(day.net > 0 ? "income" : "expense", Math.abs(day.net)))}</span> : undefined}
+          />
+          <ul>
             {day.items.map((t) => (
               <TransactionRow key={t.id} transaction={t} category={categories.get(t.categoryId ?? "")} accounts={accounts} selected={t.id === selectedId} sending={sendingIds?.has(t.id)} onOpen={() => onOpen(t)} />
             ))}

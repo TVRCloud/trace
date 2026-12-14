@@ -52,6 +52,11 @@ export function formatMoney(paise: Paise, options: { currency?: string; whole?: 
   return paise < 0 && !zero ? `${MINUS}${text}` : text;
 }
 
+/** Paise as whole rupees for totals, tiles and heroes ("₹1,23,451"); a single payment in a row shows paise instead. */
+export function formatWhole(paise: Paise, options: { currency?: string } = {}): string {
+  return formatMoney(paise, { ...options, whole: true });
+}
+
 /**
  * What someone typed ("1,23,450.5", "₹ 250", "-40", "−40") as paise, or null when it
  * isn't an amount. At most two decimals.

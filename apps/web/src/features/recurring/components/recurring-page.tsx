@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import { CalendarClock, Plus } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -8,7 +8,7 @@ import { QueryState } from "@/components/feedback/query-state";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { Card } from "@/components/layout/card";
-import { CardHeader } from "@/components/layout/card-header";
+import { ListGroupHeader } from "@/components/layout/list-group-header";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { useRecurringActions } from "@/hooks/use-recurring-actions";
@@ -53,15 +53,13 @@ export function RecurringPage() {
   const busy = post.isPending || skip.isPending;
 
   const section = (g: BillGroup) => (
-    <Card key={g.id} padding="list" aria-labelledby={`bills-${g.id}`}>
-      <div className="px-3 pt-2 pb-1">
-        <CardHeader
-          id={`bills-${g.id}`}
-          title={g.title}
-          count={g.items.length}
-          meta={g.total > 0 && g.id !== "paused" && g.id !== "ended" ? <span className="tabular">{mask(`${formatMoney(g.total, { whole: true })} to pay`)}</span> : undefined}
-        />
-      </div>
+    <section key={g.id} aria-labelledby={`bills-${g.id}`}>
+      <ListGroupHeader
+        id={`bills-${g.id}`}
+        title={g.title}
+        count={g.items.length}
+        total={g.total > 0 && g.id !== "paused" && g.id !== "ended" ? mask(`${formatWhole(g.total)} to pay`) : undefined}
+      />
       <ul>
         {g.items.map((s) => {
           const due = g.id === "overdue" || (g.id === "week" && (s.nextDue ?? "") <= today);
@@ -82,7 +80,7 @@ export function RecurringPage() {
           );
         })}
       </ul>
-    </Card>
+    </section>
   );
   const open = (state: NonNullable<RecurringDialogState>) =>
     gate.ask(() => {
@@ -143,7 +141,7 @@ export function RecurringPage() {
           {() => (
             <>
               <BillsSummary groups={groups} />
-              {groups.map(section)}
+              <Card padding="list">{groups.map(section)}</Card>
             </>
           )}
         </QueryState>

@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryState } from "@/components/feedback/query-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Card } from "@/components/layout/card";
+import { ListGroupHeader } from "@/components/layout/list-group-header";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -65,16 +66,18 @@ export function NotificationsPage() {
           {() => (
             <>
               {!canWrite ? <p className="px-1 text-footnote text-ink2">{reason}</p> : null}
-              {groupByDay(items, now.current, timeZone).map((g) => (
-                <Card key={g.label} padding="list" aria-label={g.label}>
-                  <h2 className="px-3 pt-2 pb-1 text-subhead text-ink2">{g.label}</h2>
-                  <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,30rem),1fr))] gap-x-2">
-                    {g.items.map((n) => (
-                      <NotificationRow key={n.id} item={n} now={now.current} onOpen={() => open(n)} onDelete={() => remove.mutate(n.id)} canWrite={canWrite} reason={reason} />
-                    ))}
-                  </ul>
-                </Card>
-              ))}
+              <Card padding="list">
+                {groupByDay(items, now.current, timeZone).map((g) => (
+                  <section key={g.label} aria-label={g.label}>
+                    <ListGroupHeader title={g.label} sticky />
+                    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,30rem),1fr))] gap-x-2">
+                      {g.items.map((n) => (
+                        <NotificationRow key={n.id} item={n} now={now.current} onOpen={() => open(n)} onDelete={() => remove.mutate(n.id)} canWrite={canWrite} reason={reason} />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </Card>
               {query.isFetchNextPageError ? <CardError error={query.error} what="load more notifications" onRetry={() => void query.fetchNextPage()} retrying={query.isFetchingNextPage} /> : null}
               {query.hasNextPage && !query.isFetchNextPageError ? (
                 <div className="flex justify-center">

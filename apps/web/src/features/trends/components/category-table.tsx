@@ -1,13 +1,11 @@
 import type { Category } from "@trace/shared/categories";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { CategoryToken } from "@/components/brand/category-token";
 import type { TrendsCategory } from "../api/trends-api";
 import { categorySpentText, changeText, usualHeading } from "../utils/trends-text";
-
-const money = (paise: number) => formatMoney(paise, { whole: true });
 
 /**
  * Each spending category this period against its usual (the average of the full months before it), biggest first. The
@@ -61,7 +59,7 @@ export function CategoryTable({ rows, categories, usual, heading }: { rows: Tren
                   <td className="tabular py-3 text-right">{mask(categorySpentText(r.spent))}</td>
                   {usual > 0 ? (
                     <>
-                      <td className="tabular hidden py-3 pl-3 text-right text-ink2 sm:table-cell">{r.average === null ? "–" : mask(money(r.average))}</td>
+                      <td className="tabular hidden py-3 pl-3 text-right text-ink2 sm:table-cell">{r.average === null ? "–" : mask(formatWhole(r.average))}</td>
                       <td className="hidden py-3 pl-3 text-right text-ink2 sm:table-cell">{r.change === null ? "" : mask(changeText(r.change))}</td>
                     </>
                   ) : null}

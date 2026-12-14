@@ -1,14 +1,12 @@
 import { type Account } from "@trace/shared/accounts";
-import { formatMoney } from "@trace/shared/money";
+import { formatWhole } from "@trace/shared/money";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { TextLink } from "@/components/ui/text-link";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { accountsSummary } from "../utils/accounts-summary";
-import { MiniAccountCard } from "./mini-account-card";
-
-const money = (p: number) => formatMoney(p, { whole: true });
+import { MINI_CARD_FRAME, MiniAccountCard } from "./mini-account-card";
 
 /** Home's "Your cards and accounts": the first three accounts as small drawn cards, and a line of what you have, owe on cards and can still use. */
 export function AccountsCard({ accounts }: { accounts: Account[] }) {
@@ -33,7 +31,7 @@ export function AccountsCard({ accounts }: { accounts: Account[] }) {
         {figures.map((f) => (
           <div key={f.label} className="flex gap-1.5">
             <dt>{f.label}</dt>
-            <dd className="font-semibold text-ink">{mask(money(f.value))}</dd>
+            <dd className="font-semibold text-ink">{mask(formatWhole(f.value))}</dd>
           </div>
         ))}
       </dl>
@@ -42,30 +40,38 @@ export function AccountsCard({ accounts }: { accounts: Account[] }) {
 }
 
 /**
- * The card while accounts load, in its real shape: the title, three card faces and the totals line (about 14rem tall,
- * like the loaded card), so the row below doesn't jump when the answer arrives.
+ * The card while accounts load, in its real shape: the same header, the three card faces (the same box, `MINI_CARD_FRAME`)
+ * and the totals line cut from text of the real size, so it is as tall as the loaded card and the row below doesn't jump.
  */
 export function AccountsCardSkeleton() {
   return (
     <Card aria-busy="true" aria-labelledby="home-accounts">
-      <CardHeader id="home-accounts" title="Your cards and accounts" />
+      <CardHeader
+        id="home-accounts"
+        title="Your cards and accounts"
+        action={
+          <span className="text-subhead font-medium">
+            <SkeletonText>See all</SkeletonText>
+          </span>
+        }
+      />
       <span className="sr-only" role="status">
         Loading your accounts
       </span>
       <ul aria-hidden="true" className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] content-center gap-3">
         {[0, 1, 2].map((i) => (
           <li key={i} className="min-w-0">
-            <div className="flex aspect-[1.6] min-w-0 flex-col justify-between rounded-md bg-muted p-3.5 animate-[pulse_1.5s_ease-in-out_infinite] motion-reduce:animate-none">
-              <Skeleton className="h-3 w-[45%] bg-card2" />
-              <Skeleton className="h-5 w-[65%] bg-card2" />
-            </div>
+            <div className={`${MINI_CARD_FRAME} bg-muted motion-safe:animate-[pulse_1.5s_ease-in-out_infinite]`} />
           </li>
         ))}
       </ul>
-      <div aria-hidden="true" className="flex flex-wrap justify-between gap-x-5 gap-y-1.5 border-t border-line2 pt-3">
-        <Skeleton className="h-4 w-[30%]" />
-        <Skeleton className="h-4 w-[26%]" />
-        <Skeleton className="h-4 w-[28%]" />
+      <div aria-hidden="true" className="tabular flex flex-wrap justify-between gap-x-5 gap-y-1.5 border-t border-line2 pt-3 text-footnote">
+        {["Money you have", "Owed on cards", "Credit available"].map((label) => (
+          <div key={label} className="flex gap-1.5">
+            <SkeletonText>{label}</SkeletonText>
+            <SkeletonText>₹0,000</SkeletonText>
+          </div>
+        ))}
       </div>
     </Card>
   );

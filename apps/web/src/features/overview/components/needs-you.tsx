@@ -3,6 +3,8 @@ import { addDays } from "@trace/shared/dates";
 import { CalendarClock, CalendarDays, CircleCheck, ListChecks, TriangleAlert } from "lucide-react";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
+import { ListRow } from "@/components/layout/list-row";
+import { RowIcon } from "@/components/layout/row-icon";
 import { TextLink } from "@/components/ui/text-link";
 import { dueThisWeek } from "@/lib/recurring-view";
 import { recurringQuery } from "@/lib/recurring";
@@ -33,26 +35,30 @@ export function NeedsYou({ today, reviewCount, billsDue, weekStartsOn }: { today
   return (
     <Card aria-labelledby="home-needs">
       <CardHeader id="home-needs" title="Needs you" count={count || undefined} />
-      <div className="flex flex-col gap-2.5">
-        {reviewCount ? <NeedsRow to="/review" icon={ListChecks} tone="ember" title={`${plural(reviewCount, "payment", "payments")} to review`} detail="Check what came in from your bank" /> : null}
-        {bills ? <NeedsRow to="/recurring" icon={CalendarClock} tone="sea" title={`${plural(bills, "bill", "bills")} due soon`} detail="Today or in the next 3 days" /> : null}
+      <ul className="-mx-3 flex flex-col gap-2.5">
+        {reviewCount ? <li><NeedsRow to="/review" icon={ListChecks} tone="ember" title={`${plural(reviewCount, "payment", "payments")} to review`} detail="Check what came in from your bank" /></li> : null}
+        {bills ? <li><NeedsRow to="/recurring" icon={CalendarClock} tone="sea" title={`${plural(bills, "bill", "bills")} due soon`} detail="Today or in the next 3 days" /></li> : null}
         {billsFailed ? (
-          <div role="alert" className="flex items-center gap-3 rounded-md bg-card2/70 p-3">
-            <TriangleAlert className="size-5 shrink-0 text-ink2" aria-hidden="true" />
-            <span className="min-w-0 flex-1 text-footnote text-ink2">Couldn't check your bills.</span>
-            <TextLink onClick={() => void recurring.refetch()} disabled={recurring.isFetching}>
-              Retry
-            </TextLink>
-          </div>
+          <li role="alert">
+            <ListRow
+              as="static"
+              leading={<RowIcon icon={TriangleAlert} />}
+              title="Couldn't check your bills."
+              trailing={
+                <TextLink onClick={() => void recurring.refetch()} disabled={recurring.isFetching}>
+                  Retry
+                </TextLink>
+              }
+            />
+          </li>
         ) : null}
-        {recapDay ? <NeedsRow to="/weekly-review" search={{ week: addDays(today, -7) }} icon={CalendarDays} tone="neutral" title="Your week is ready" detail="See how last week went" /> : null}
+        {recapDay ? <li><NeedsRow to="/weekly-review" search={{ week: addDays(today, -7) }} icon={CalendarDays} tone="neutral" title="Your week is ready" detail="See how last week went" /></li> : null}
         {!count && !billsFailed ? (
-          <p className="flex items-center gap-3 rounded-md bg-card2/70 p-3 text-body-sm text-ink2">
-            <CircleCheck className="size-5 shrink-0 text-income" aria-hidden="true" />
-            You're all caught up. Nothing needs you right now.
-          </p>
+          <li>
+            <ListRow as="static" leading={<RowIcon icon={CircleCheck} />} title="You're all caught up" subtitle="Nothing needs you right now." />
+          </li>
         ) : null}
-      </div>
+      </ul>
     </Card>
   );
 }

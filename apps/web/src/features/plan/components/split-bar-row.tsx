@@ -1,8 +1,6 @@
 import { Meter } from "@/components/ui/meter";
 import { useHideBalance } from "@/hooks/use-hide-balance";
-import { formatMoney } from "@trace/shared/money";
-
-const money = (p: number) => formatMoney(p, { whole: true });
+import { formatWhole } from "@trace/shared/money";
 
 /**
  * One part of the split, drawn on the Plan hero's wash: its name, "₹38,900 of ₹44,000", and a bar in the bucket's colour.
@@ -11,7 +9,7 @@ const money = (p: number) => formatMoney(p, { whole: true });
  */
 export function SplitBarRow({ label, value, target, color, pace }: { label: string; value: number; target: number; color: string; pace?: number }) {
   const { mask } = useHideBalance();
-  const words = `${money(value)} of ${money(target)}`;
+  const words = `${formatWhole(value)} of ${formatWhole(target)}`;
   return (
     <div className="flex flex-col gap-1.5">
       <span className="flex items-baseline justify-between gap-3">
@@ -27,7 +25,7 @@ export function SplitBarRow({ label, value, target, color, pace }: { label: stri
         color={color}
         marker={pace}
         onHero
-        valueText={mask(`${words}${pace !== undefined ? `; by today an even month would be ${money(pace)}` : ""}`)}
+        valueText={mask(`${words}${pace !== undefined ? `; by today an even month would be ${formatWhole(pace)}` : ""}`)}
       />
     </div>
   );

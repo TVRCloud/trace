@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryState } from "@/components/feedback/query-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Card } from "@/components/layout/card";
+import { ListGroupHeader } from "@/components/layout/list-group-header";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -37,18 +38,16 @@ export function ReviewPage() {
 
   const needsList = needs.length ? (
     <Card as="div" padding="list">
-      <div className="px-3">
-        {groupByDay(needs).map((day) => (
-          <section key={day.date} aria-label={dayLabel(day.date, today)}>
-            <h2 className="sticky top-0 z-10 border-b border-line2 bg-card pt-4 pb-2 text-footnote font-semibold text-ink2">{dayLabel(day.date, today)}</h2>
-            <ul className="divide-y divide-line2">
-              {day.items.map((t) => (
-                <NeedsReviewRow key={t.id} item={t} categories={categories} />
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+      {groupByDay(needs).map((day) => (
+        <section key={day.date} aria-label={dayLabel(day.date, today)}>
+          <ListGroupHeader title={dayLabel(day.date, today)} sticky />
+          <ul className="flex flex-col">
+            {day.items.map((t) => (
+              <NeedsReviewRow key={t.id} item={t} categories={categories} />
+            ))}
+          </ul>
+        </section>
+      ))}
     </Card>
   ) : (
     <EmptyState icon={Check} title="All caught up" body="Payments read from your bank messages show here until you confirm them." />
@@ -56,7 +55,7 @@ export function ReviewPage() {
 
   const matchList = match.length ? (
     <Card padding="list">
-      <ul className="divide-y divide-line2 px-3">
+      <ul className="flex flex-col">
         {match.map((c) => (
           <CaptureRow key={c.id} capture={c} categories={categories} />
         ))}
