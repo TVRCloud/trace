@@ -1,9 +1,11 @@
 name: Label PR
 
-# pull_request_target is safe here: the labeler only reads changed paths and
-# never checks out or runs the PR's code.
+# pull_request, not pull_request_target: GitHub now blocks pull_request_target
+# on public repositories by default (every run failed at startup from
+# 2026-12-09). Every PR here is develop to main inside this repository, so the
+# token can still write labels; a PR from a fork just gets no labels.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
