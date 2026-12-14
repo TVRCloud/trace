@@ -25,6 +25,7 @@ const ROUTES: [string, string][] = [
   ["/forgot-password", "/_auth/forgot-password"],
   ["/reset-password", "/reset-password"],
   ["/verify-email", "/verify-email"],
+  ["/get-app", "/get-app"],
   ["/privacy", "/privacy"],
   ["/terms", "/terms"],
   ["/overview", "/_app/overview"],

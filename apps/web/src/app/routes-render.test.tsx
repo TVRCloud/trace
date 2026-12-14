@@ -33,6 +33,7 @@ async function render(path: string): Promise<string> {
 
 // path, the page title (every route sets one), and whether the first render has an h1.
 const PAGES: [string, string, boolean][] = [
+  ["/get-app", "Get the Android app · Trace", false],
   ["/overview", "Home · Trace", true],
   ["/transactions", "Transactions · Trace", true],
   ["/accounts", "Accounts · Trace", true],

@@ -105,7 +105,10 @@ export function SettingsPage({ notice, notifications }: { notice?: ReactNode; no
               <ChevronRight className="size-5 text-ink3" aria-hidden="true" />
             </Link>
           ) : null}
-          <p className="flex gap-4 px-1 text-subhead">
+          <p className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-subhead">
+            <Link to="/get-app" className="text-link hover:underline">
+              Get the Android app
+            </Link>
             <Link to="/privacy" className="text-link hover:underline">
               Privacy policy
             </Link>
