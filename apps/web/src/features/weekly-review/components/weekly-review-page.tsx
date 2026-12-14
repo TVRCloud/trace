@@ -2,7 +2,6 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CalendarClock, ChevronLeft, ChevronRight } from "lucide-react";
 import { QueryState } from "@/components/feedback/query-state";
-import { SkeletonCard } from "@/components/feedback/skeleton-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { useToday } from "@/hooks/use-today";
@@ -11,6 +10,7 @@ import { categoriesQuery } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 import { weeklyReviewQuery } from "../api/weekly-review-api";
 import { shiftWeek, weekRangeText } from "../utils/review-text";
+import { WeekSkeleton } from "./week-skeleton";
 import { WeeklyReviewBody } from "./weekly-review-body";
 
 /**
@@ -31,12 +31,17 @@ export function WeeklyReviewPage({ week }: { week?: string }) {
   const atLatest = r ? r.running : shiftWeek(base, 1) > today;
   const future = review.error instanceof ApiError && review.error.status === 400;
 
-  const arrows = (
-    <div className="flex gap-1">
-      <Button variant="secondary" size="icon" aria-label="Week before" onClick={() => go(shiftWeek(base, -1))}>
+  const label = r ? weekRangeText(r.from, r.to, today || r.to) : atLatest ? "This week" : "Another week";
+  // The switcher stays usable in every state; its label is the week on screen.
+  const switcher = (
+    <div className="flex items-center rounded-full bg-card p-1 ring-1 ring-line2">
+      <Button variant="ghost" size="icon-sm" aria-label="Week before" onClick={() => go(shiftWeek(base, -1))}>
         <ChevronLeft />
       </Button>
-      <Button variant="secondary" size="icon" aria-label="Next week" disabled={atLatest} onClick={() => go(shiftWeek(base, 1))}>
+      <span className="min-w-[8.5rem] text-center text-subhead" aria-live="polite">
+        {label}
+      </span>
+      <Button variant="ghost" size="icon-sm" aria-label="Next week" disabled={atLatest} onClick={() => go(shiftWeek(base, 1))}>
         <ChevronRight />
       </Button>
     </div>
@@ -44,9 +49,9 @@ export function WeeklyReviewPage({ week }: { week?: string }) {
 
   return (
     <>
-      <PageHeader title="Weekly recap" back={{ to: "/plan", label: "Back to Plan" }} subtitle={r ? weekRangeText(r.from, r.to, today || r.to) : undefined} actions={arrows} />
+      <PageHeader title="Weekly recap" back={{ to: "/plan", label: "Back to Plan" }} subtitle="Where the week's money went." actions={switcher} />
       {future ? (
-        <section role="alert" className="flex max-w-2xl flex-col items-center gap-2 rounded-xl bg-card px-6 py-[clamp(2rem,6vw,3.5rem)] text-center ring-1 ring-line2">
+        <section role="alert" className="flex flex-col items-center gap-2 rounded-lg bg-card px-6 py-[clamp(2rem,6vw,3.5rem)] text-center ring-1 ring-line2">
           <span className="mb-1 grid size-14 place-items-center rounded-full bg-card2 text-ink2" aria-hidden="true">
             <CalendarClock className="size-6" />
           </span>
@@ -60,10 +65,7 @@ export function WeeklyReviewPage({ week }: { week?: string }) {
           query={review}
           what="load your weekly recap"
           skeleton={
-            <div className="grid max-w-2xl gap-4">
-              <SkeletonCard label="Loading your weekly recap" lines={3} />
-              <SkeletonCard lines={5} />
-            </div>
+            <WeekSkeleton />
           }
         >
           {(data) => (

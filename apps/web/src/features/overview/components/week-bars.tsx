@@ -4,10 +4,10 @@ import { cn } from "@/lib/utils";
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
 /** The week's seven day bars: today in the ember accent, later days a short stub. Drawn only; the hero's text carries the meaning. */
-export function WeekBars({ days, today }: { days: Overview["week"]["days"]; today: string }) {
+export function WeekBars({ days, today, className }: { days: Overview["week"]["days"]; today: string; className?: string }) {
   const max = Math.max(1, ...days.map((d) => d.spent));
   return (
-    <div aria-hidden="true" className="mt-5 flex h-20 gap-1.5">
+    <div aria-hidden="true" className={cn("flex h-20 gap-1.5", className)}>
       {days.map((d, i) => {
         const isToday = d.date === today;
         return (

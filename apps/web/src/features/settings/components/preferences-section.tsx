@@ -36,11 +36,11 @@ export function PreferencesSection() {
   };
   const saving = (key: "baseCurrency" | "weekStartsOn" | "timezone") => save.isPending && save.variables?.[key] !== undefined;
 
-  if (query.isPending) return <SkeletonCard label="Loading currency and region" lines={5} />;
+  if (query.isPending) return <SkeletonCard label="Loading currency and region" lines={5} className="rounded-lg" />;
   if (query.isError) {
     return (
-      <section className="flex flex-col gap-3 rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="region">
-        <h2 id="region" className="text-headline">
+      <section className="flex flex-col gap-3 rounded-lg bg-card p-5 ring-1 ring-line2" aria-labelledby="region">
+        <h2 id="region" tabIndex={-1} className="scroll-mt-6 text-headline outline-none">
           Currency and region
         </h2>
         <CardError error={query.error} what="load your currency and region" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
@@ -50,8 +50,8 @@ export function PreferencesSection() {
   const s = query.data;
 
   return (
-    <section className="flex flex-col gap-5 rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="region">
-      <h2 id="region" className="text-headline">
+    <section className="flex flex-col gap-5 rounded-lg bg-card p-5 ring-1 ring-line2" aria-labelledby="region">
+      <h2 id="region" tabIndex={-1} className="scroll-mt-6 text-headline outline-none">
         Currency and region
       </h2>
 
@@ -61,7 +61,7 @@ export function PreferencesSection() {
           <Saving active={saving("baseCurrency")} />
         </legend>
         <p className="text-footnote text-ink2">{s.currencyLocked ? "Fixed once you have money in the app." : "Totals are counted in this currency."}</p>
-        <div role="radiogroup" data-radio-focus aria-label="Currency" aria-busy={saving("baseCurrency")} className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
+        <div role="radiogroup" data-radio-focus aria-label="Currency" aria-busy={saving("baseCurrency")} className="mt-2 grid grid-cols-4 xl:grid-cols-7 gap-2">
           {CURRENCIES.map((code) => (
             <button
               key={code}

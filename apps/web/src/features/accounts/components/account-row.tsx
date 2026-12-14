@@ -3,6 +3,7 @@ import { type Account, accountListSubtitle, accountOwes, belowZero } from "@trac
 import { cardFigure, cardNote, signedMoney } from "@trace/shared/money-display";
 import { GripVertical } from "lucide-react";
 import type { DragEvent } from "react";
+import { useHideBalance } from "@/hooks/use-hide-balance";
 import { usePendingWrites } from "@/hooks/use-pending-writes";
 import { cn } from "@/lib/utils";
 import { AccountIcon } from "@/components/brand/account-icon";
@@ -37,7 +38,9 @@ type DragProps = {
  * used, or a nudge to add it. Opens the account; the menu holds the rest.
  */
 export function AccountRow({ account, actions, drag, line }: { account: Account; actions: RowActions; drag?: DragProps; line?: CreditLine }) {
-  const { amount, note } = balanceFigure(account);
+  const { mask } = useHideBalance();
+  const { amount: shown, note } = balanceFigure(account);
+  const amount = shown ? mask(shown) : null;
   const limit = account.type === "credit_card" ? account.card?.creditLimit : null;
   // Cards on one limit show the limit's total use, not just this card's.
   const others = line?.shared ? line.cards.filter((c) => c.id !== account.id) : [];
@@ -65,7 +68,7 @@ export function AccountRow({ account, actions, drag, line }: { account: Account;
           {belowZero(account) ? <span className="sr-only">Below zero, check its opening balance.</span> : null}
           <span className="block truncate text-footnote text-ink2">{sending ? "Sending…" : accountListSubtitle(account)}</span>
           {limit ? (
-            <span className="mt-2 block max-w-[28rem]">
+            <span className="mt-2 block max-w-xl">
               <CardUsageBar balance={line ? -line.used : account.balance} limit={limit} compact across={line?.shared ? line.cards.length : 1} />
               {others.length ? <span className="mt-1 block truncate text-caption text-ink2">Shares its limit with {others.map((c) => c.name).join(", ")}</span> : null}
             </span>

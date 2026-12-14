@@ -2,7 +2,7 @@
 
 Where Trace stands and what's next. Written so a new Claude session (or person) can pick up the work without the old chat. Read this after `CLAUDE.md`, then the guidelines in `docs/guidelines/`.
 
-Last updated: 2026-12-13. Latest release **v0.28.0** (APK `trace-0.28.0-32.apk`, 2026-12-14, PR #69; migrations through 0021 on production, rollup check all 0 with 9 triggers): admin dashboards, Messages rebuilt with a delivery queue, instant admin pushes, Messages from Trace as a heads-up channel, recap opens its own week, short release notes in the update sheet. Real phone push confirmed by the owner. Next: Google Play distribution (Play Protect blocks the sideloaded APK in India because it asks for SMS and notification access; plan: a Play build without the self-updater, the GitHub APK kept, same signing key; owner to pick a personal or organisation Play Console account), then web push (notifications release 3). 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
+Last updated: 2026-12-14. **Ship PR open for v0.30.0** (web redesign direction B: landing, auth, shell, Home and every signed-in page; minor dependency updates; web and docs only, no `apps/mobile`, API or database change, so no new APK and no migration). After merge: check the deploy and Sentry (`trace-web`, `trace-api`). Latest release **v0.29.0** (2026-12-14, PR #70, web and docs only, no new APK: Android releases are paused, see Gotchas; the newest APK is still v0.28.0 `trace-0.28.0-32.apk`): the `/get-app` page with the install guide, Android tests skip on PRs that don't touch the app. Earlier the same day, v0.28.0 (APK `trace-0.28.0-32.apk`, 2026-12-14, PR #69; migrations through 0021 on production, rollup check all 0 with 9 triggers): admin dashboards, Messages rebuilt with a delivery queue, instant admin pushes, Messages from Trace as a heads-up channel, recap opens its own week, short release notes in the update sheet. Real phone push confirmed by the owner. Next: Google Play distribution (Play Protect blocks the sideloaded APK in India because it asks for SMS and notification access; plan: a Play build without the self-updater, the GitHub APK kept, same signing key; owner to pick a personal or organisation Play Console account), then web push (notifications release 3). 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
 
 **Keep this file current:** update it in the same commit as any change that moves the project, and before every ship (`CLAUDE.md` rule).
 
@@ -27,12 +27,12 @@ Last updated: 2026-12-13. Latest release **v0.28.0** (APK `trace-0.28.0-32.apk`,
 |---|---|---|
 | Monorepo, CI, deploy, releases | Live (latest v0.28.0, APK `trace-0.28.0-32.apk`, 2026-12-14; migrations through 0021 on production; admin dashboards, instant admin pushes) | ADR 0001, 0011, 0013; `.github/workflows/` |
 | Auth (email + password), hardened sessions | Live | ADR 0014–0016; Bruno `auth/` |
-| Web landing, sign-in/up, navigation shell | Live | `apps/web` |
+| Web landing, sign-in/up, navigation shell | Live; every signed-in web page was rebuilt to the owner-approved "direction B" on `develop` 2026-12-14: shell and Home (floating sidebar with groups, collapse toggle in its header, command palette, Admin group, page header with the bell), then Transactions, Review, Accounts, Credit cards, Categories, Settings, Notifications, Plan, Trends, Weekly recap, Bills and the admin pages. Checked by Claude in the in-app browser on a local test account (1440, 1280×800, 390 px; dark and light) and against the guidelines; not shipped (next release v0.30.0) | `apps/web`, design.md section 7 |
 | Mobile (Flutter, ADR 0026): splash, tour, sign-in/up (two looks, admin switch), Overview, Transactions, Accounts, Budgets, credit cards, Review, Settings and categories, in-app update | Shipped in v0.10.0; never run on a phone | `apps/mobile` |
 | Squircle corners (web CSS; mobile has its own Flutter shapes) | Done | `docs/guidelines/design.md` |
 | Logging, audit events, Sentry (api, web) | Live for api and web. Android: `sentry_flutter` built in, awaiting the first phone test (Open items, item 2) | ADR 0019 |
 | App controls (sign-in look, screenshots) | Live | ADR 0020 |
-| Admin area (role in DB, permissions, users list, activity log) | Live; web console redesigned 2026-12-14 on `develop` (side menu, tables, cmdk people picker, urgent switch; needs a browser check, not shipped) | ADR 0021, `docs/admin.md` |
+| Admin area (role in DB, permissions, users list, activity log) | Live; web console redesigned 2026-12-14 on `develop` (its own side menu was removed again by direction B: admin pages are in the main sidebar's Admin group; tables, cmdk people picker, urgent switch; needs a browser check, not shipped) | ADR 0021, `docs/admin.md` |
 | Android release APK after each app-changing release, or by hand | Live | ADR 0022, `.github/workflows/android.yml` |
 | In-app updates from GitHub releases | Live in the APK | ADR 0023 |
 | Accounts (#18): six types, card details, match digits, archive, delete when unused, reorder, net worth trend | On `develop`, web and mobile | ADR 0024, Bruno `accounts/` |
@@ -63,6 +63,10 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 - **Env files:** encrypted with dotenvx (`docs/environment.md`). Never commit `.env.keys`.
 
 ## Open items
+
+- **Dependency majors left for their own change (2026-12-14):** hono 5, TypeScript 7, semantic-release 26, conventional-changelog-conventionalcommits 10. Exact-pinned packages (better-auth and @better-auth/expo, react and react-dom, TanStack router and its plugin, turbo, pnpm) were not bumped.
+- **Web redesign leftovers (2026-12-14):** the owner has not yet looked at step 2 in their own browser; the hide-balance eye lives only on Home (other pages follow the setting but can't toggle it: move it into `PageHeader`); `SummaryTile` (accounts) and `StatTile` (overview) are two copies of one tile, make one shared component; `components/layout/detail-panel.tsx` still uses `rounded-xl` while cards use `rounded-lg`; admin pages were not rechecked after the fix round (the local test account isn't admin). `overviewQuery` now lives in `apps/web/src/lib/overview.ts` (Home and Transactions share it).
+- **Direction B follow-ups (2026-12-14, web, needs the owner's browser check):** Home has no period picker (its data is always the current month); "Needs you" bills row says how many bills are due, not which (the overview carries a count only); Hide balance is a per-device switch on Home (no Settings "hide on open" yet); the net worth tile reads one extra request (net worth changes), and the Saved tile and plan card one more (`GET /api/plan`), both after the overview; the sidebar's Admin group shows every admin page until `/api/admin/me` answers.
 
 1. **Plan agreed 2026-12-13** (`/Users/ameghts/.claude/plans/synthetic-swinging-kitten.md`; each wave server, web and Android together, code by Sonnet agents):
    - **Wave 1 and 2.6: shipped in v0.20.0.**
@@ -160,6 +164,8 @@ Everything below is done and shipped, roughly newest first. Dates are the releas
    - optional GitHub tag protection for `v*`.
 
 ## Gotchas learned the hard way
+
+- **Ship PR titles must name the version semantic-release will cut:** any `feat` commit since the last tag makes a minor release, even for web-only work. PR #70 was titled v0.28.1 but released v0.29.0, so the release title step fell back to "Trace v0.29.0" (retitled by hand). Work the version out from the commit types before naming the PR.
 
 - **CI `mobile` job skips when nothing Android-related changed:** it always runs (required check stays green) but its steps are gated on a `git diff` over `apps/mobile`, `packages/{sms-parser,sms-parser-kotlin,shared,ui-tokens}` and `ci.yml`; a new path the mobile tests read must be added to that regex in `.github/workflows/ci.yml`.
 

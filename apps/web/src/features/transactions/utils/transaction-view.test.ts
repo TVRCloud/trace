@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_LABEL, DIRECTION, WAITING_TEXT, accountLine, sourceRow, spokenFigure, categoryMonthText, dayIn, momentText, duplicatePreset, shortReference, signedFigure, sourceText, timeOfDay, wasEdited, whenText } from "./transaction-view";
+import { ACCOUNT_LABEL, DIRECTION, WAITING_TEXT, accountLine, rowMeta, sourceRow, spokenFigure, categoryMonthText, dayIn, momentText, duplicatePreset, shortReference, signedFigure, sourceText, timeOfDay, wasEdited, whenText } from "./transaction-view";
 
 // 2026-12-12 09:02 UTC = 2:32 pm in Kolkata (UTC+5:30).
 const AT = Date.UTC(2026, 11, 12, 9, 2);
@@ -134,5 +134,18 @@ describe("duplicatePreset", () => {
       accountId: undefined,
       categoryId: undefined,
     });
+  });
+});
+
+describe("rowMeta", () => {
+  it("joins category, account and a captured source", () => {
+    expect(rowMeta({ type: "expense", source: "sms", reviewStatus: "confirmed" }, { category: "Food", account: "HDFC" })).toBe("Food · HDFC · SMS");
+  });
+  it("says a captured payment waits for review", () => {
+    expect(rowMeta({ type: "expense", source: "sms", reviewStatus: "unreviewed" }, { category: "Food", account: "HDFC" })).toBe("Food · HDFC · Waiting for review");
+  });
+  it("reads a transfer as from to to, and a manual entry has no source", () => {
+    expect(rowMeta({ type: "transfer", source: "manual", reviewStatus: null }, { account: "A", toAccount: "B" })).toBe("Transfer · A to B");
+    expect(rowMeta({ type: "income", source: "manual", reviewStatus: null }, { category: "Salary", account: "A" })).toBe("Salary · A");
   });
 });

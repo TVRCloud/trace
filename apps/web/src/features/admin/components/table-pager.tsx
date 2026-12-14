@@ -18,7 +18,7 @@ export function TablePager({
   busy: boolean;
 }) {
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-3 border-t border-line2 px-4 py-2.5">
+    <nav aria-label="Pages" className="flex items-center justify-between gap-3 border-t border-line2 px-5 py-3">
       <p className="tabular text-footnote text-ink2" aria-live="polite">
         {range}
       </p>

@@ -99,11 +99,26 @@ describe("page header", () => {
     expect(html.indexOf(`aria-label="${label}"`)).toBeGreaterThan(-1);
     expect(html.indexOf(`aria-label="${label}"`)).toBeLessThan(html.indexOf("<h1"));
   });
-  it("has the account button and the bell, without a dot until something is unread", async () => {
+  it("has the bell in the header, without a dot until something is unread, and a menu button for phones", async () => {
     const html = await render("/overview");
-    expect(html).toContain('aria-label="Account"');
     expect(html).toContain('aria-label="Notifications"');
+    expect(html).toContain('aria-label="Open menu"');
     expect(html).not.toContain("Notifications, unread");
     expect(html).not.toContain('data-testid="unread-dot"');
+  });
+});
+
+describe("app shell", () => {
+  it("lists the sidebar groups and every page, and the Admin group for an admin", async () => {
+    const html = await render("/overview");
+    for (const label of ["Money", "Planning", "Accounts", "Admin"]) expect(html).toContain(`aria-label="${label}"`);
+    for (const page of ["Home", "Transactions", "Review", "Bills", "Plan", "Trends", "Weekly recap", "Credit cards", "Dashboard", "Users", "Activity", "App controls", "Unmatched"]) expect(html).toContain(page);
+    expect(html).toContain("New entry");
+    expect(html).toContain("Search");
+  });
+  it("has the admin pages in the main sidebar and no menu of its own inside the console", async () => {
+    const html = await render("/admin/users");
+    expect(html).not.toContain('aria-label="Admin"><ul');
+    expect(html).toContain('href="/admin/users"');
   });
 });

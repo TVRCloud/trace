@@ -59,10 +59,12 @@ export function isNearLimit(b: Pick<Budget, "spent" | "limit" | "alertPercent" |
   return level === "near" || level === "over";
 }
 
-/** Active budgets first, then by share used, highest first (old budgets list). */
+const LEVEL_RANK: Record<BudgetLevel, number> = { over: 0, near: 1, ok: 2, paused: 3 };
+
+/** The budgets list's order: over the limit first, then close to it, then on track, then paused; within a level, the most used first. */
 export function sortBudgets(budgets: readonly Budget[]): Budget[] {
   const used = (b: Budget) => (b.limit > 0 ? b.spent / b.limit : 0);
-  return [...budgets].sort((a, b) => Number(b.active) - Number(a.active) || used(b) - used(a));
+  return [...budgets].sort((a, b) => LEVEL_RANK[budgetLevel(a)] - LEVEL_RANK[budgetLevel(b)] || used(b) - used(a));
 }
 
 /** The month as a whole (active budgets only), for the ring hero. Near from 80%. */

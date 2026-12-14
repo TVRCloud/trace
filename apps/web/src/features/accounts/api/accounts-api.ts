@@ -1,19 +1,9 @@
-import { queryOptions } from "@tanstack/react-query";
 import type { Account, CreateAccountInput, UpdateAccountInput } from "@trace/shared/accounts";
 import { api } from "@/lib/api-client";
 import { baseOptions, request } from "@/lib/request";
 
 // Accounts API calls (ADR 0024). Balances come from the server; the client
 // never adds them up itself, except net worth across the list.
-
-export type NetWorthDeltas = { deltas: { date: string; delta: number }[]; firstDate: string | null };
-
-/** Daily net worth changes after `from` (all when null), for the hero trend. */
-export const netWorthQuery = (from: string | null) =>
-  queryOptions({
-    queryKey: ["accounts", "net-worth", from ?? "all"],
-    queryFn: async () => request<NetWorthDeltas>(() => api.api.accounts["net-worth"].$get({ query: from ? { from } : {} })),
-  });
 
 export async function createAccount(input: CreateAccountInput) {
   return request<Account>(() => api.api.accounts.$post({ json: input }), { write: true });

@@ -1,7 +1,7 @@
 import * as React from "react"
 
-// Below 1024 (Tailwind lg) the web app uses the app-style bottom tab bar instead of the sidebar (design.md, Navigation).
-const MOBILE_BREAKPOINT = 1024
+// Below 768 (Tailwind md, 48rem) the web app uses the app-style bottom tab bar, and the sidebar becomes a sheet (design.md, Navigation).
+const MOBILE_BREAKPOINT = 768
 
 export function useIsMobile() {
   const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined)

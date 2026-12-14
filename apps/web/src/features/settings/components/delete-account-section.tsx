@@ -6,7 +6,7 @@ import { DeleteAccountDialog } from "./delete-account-dialog";
 export function DeleteAccountSection() {
   const [open, setOpen] = useState(false);
   return (
-    <section className="flex flex-col items-start gap-3 rounded-xl bg-card p-5 ring-1 ring-destructive/30" aria-labelledby="delete-account">
+    <section className="flex flex-col items-start gap-3 rounded-lg bg-card p-5 ring-1 ring-destructive/30" aria-labelledby="delete-account">
       <div>
         <h2 id="delete-account" className="text-headline text-destructive">
           Delete account

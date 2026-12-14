@@ -38,12 +38,12 @@ export function AnnouncementDetailView({ id }: { id: string }) {
         <DetailMeta announcement={data.announcement} />
       </AdminCard>
       <FunnelTiles funnel={data.funnel} />
-      <AdminCard aria-label="Delivery" className="grid gap-3 p-4">
+      <AdminCard aria-label="Delivery" className="grid gap-3 p-5">
         <h3 className="text-headline">Where everyone stands</h3>
         <FunnelBar funnel={data.funnel} />
       </AdminCard>
       <AdminCard aria-labelledby="people-heading">
-        <h3 id="people-heading" className="px-4 pt-4 pb-2 text-headline">
+        <h3 id="people-heading" className="px-5 pt-5 pb-2 text-headline">
           People
         </h3>
         <RecipientsTable id={id} total={data.funnel.recipients} />

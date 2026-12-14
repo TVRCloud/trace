@@ -26,14 +26,14 @@ export function ChartCard({
 }) {
   const id = `chart-${title.replace(/\W+/g, "-").toLowerCase()}`;
   return (
-    <AdminCard aria-labelledby={id} className={cn("grid content-start gap-3 p-4", className)}>
+    <AdminCard aria-labelledby={id} className={cn("grid content-start gap-4 p-5", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 id={id} className="text-headline">
           {title}
         </h2>
         {figure ? (
           <p className="text-footnote text-ink2">
-            <span className="tabular text-title3 text-ink">{figure}</span> {note}
+            <span className="tabular font-display text-title3 text-ink">{figure}</span> {note}
           </p>
         ) : null}
       </div>
@@ -42,7 +42,7 @@ export function ChartCard({
           <span className="sr-only" role="status">
             Loading {title}
           </span>
-          <Skeleton className="h-[clamp(8rem,18vw,11rem)] w-full" aria-hidden="true" />
+          <Skeleton className="h-[clamp(11rem,24vw,17rem)] w-full" aria-hidden="true" />
         </div>
       ) : error ? (
         <CardError error={error} what={`load ${title.toLowerCase()}`} onRetry={onRetry} />

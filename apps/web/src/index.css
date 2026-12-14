@@ -56,6 +56,8 @@
   --color-field-error: var(--t-field-error);
   --color-link: var(--t-link);
   --color-hero: var(--t-hero);
+  --color-on-hero: var(--t-on-hero);
+  --color-brand-1: var(--t-brand-1);
   --color-income: var(--t-income);
   --color-expense: var(--t-expense);
   --color-amber: var(--t-amber);
@@ -77,6 +79,9 @@
   --color-hero-home-bar: var(--t-hero-home-bar);
   --color-hero-plan-bar: var(--t-hero-plan-bar);
   --color-hero-home-today: var(--t-hero-home-today);
+  --color-page-glow: var(--t-page-glow);
+  --color-panel-shadow: var(--t-panel-shadow);
+  --color-panel-edge: var(--t-panel-edge);
 
   --radius-sm: var(--t-radius-sm);
   --radius-md: var(--t-radius-md);
@@ -156,6 +161,10 @@
   --text-figure--line-height: var(--t-text-figure-leading);
   --text-figure--letter-spacing: var(--t-text-figure-tracking);
   --text-figure--font-weight: var(--t-text-figure-weight);
+  --text-figure-lg: var(--t-text-figure-lg);
+  --text-figure-lg--line-height: var(--t-text-figure-lg-leading);
+  --text-figure-lg--letter-spacing: var(--t-text-figure-lg-tracking);
+  --text-figure-lg--font-weight: var(--t-text-figure-lg-weight);
 }
 
 :root,
@@ -185,7 +194,7 @@
   --sidebar-primary-foreground: var(--t-on-primary);
   --sidebar-accent: var(--t-card2);
   --sidebar-accent-foreground: var(--t-ink);
-  --sidebar-border: var(--t-line2);
+  --sidebar-border: var(--t-panel-edge);
   --sidebar-ring: var(--t-link);
 }
 
@@ -255,6 +264,60 @@
   }
 }
 
+/* Landing hero: each floating card rises into place once on load (translate and
+   scale are separate properties, so the card's resting rotation is untouched). */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    translate: 0 2.5em;
+    scale: 0.94;
+  }
+}
+
+/* Marketing scenes (landing hero, auth panel): Trace's screens drawn in em on a
+   --sw by --sh em canvas. 1em is a fraction of the stage, so the canvas scales
+   with the window. Phones show a --sp em wide window of it (outer cards peek in).
+   When the window is tall enough on a wide screen the stage has a fixed height
+   (a size container) and the canvas is also scaled by height and centred, so it
+   never pushes the frame past the first screen; on short windows it grows in flow. */
+.scene-stage {
+  position: relative;
+  container-type: inline-size;
+}
+.scene {
+  --sp: var(--sw);
+  position: relative;
+  width: calc(var(--sw) * 1em);
+  height: calc(var(--sh) * 1em);
+  font-size: calc(100cqw / var(--sp));
+}
+@media (min-width: 40rem) {
+  .scene {
+    font-size: calc(100cqw / var(--sw));
+  }
+}
+@media (min-width: 64rem) and (min-height: 40rem) {
+  .scene-stage {
+    container-type: size;
+  }
+  .scene {
+    position: absolute;
+    inset-inline-start: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    font-size: min(calc(100cqw / var(--sw)), calc(100cqh / var(--sh)));
+  }
+  /* One screen tall: the landing frame and the auth shell. */
+  .fit-hero {
+    height: min(calc(100vh - 2 * var(--frame-gap)), 60rem);
+    height: min(calc(100svh - 2 * var(--frame-gap)), 60rem);
+  }
+  .fit-auth {
+    height: 100vh;
+    height: 100svh;
+  }
+}
+
 /* Fluid page container: side margins grow with the window, content fills the
    rest (capped only on very wide monitors). No fixed widths (design rule 6). */
 @utility page {
@@ -264,13 +327,13 @@
   padding-inline: clamp(1rem, 6vw, 8rem);
 }
 
-/* Signed-in pages sit beside the sidebar, which already frames them: tighter
-   gutters that still grow with the window. */
+/* Signed-in pages start right after the sidebar (whose own margin is part of the gap) and run to the right edge with
+   the same fluid gutter. Only on very wide windows the content is capped, and then it stays at the start, never centred. */
 @utility app-page {
   width: 100%;
-  max-width: 120rem;
-  margin-inline: auto;
-  padding-inline: clamp(1rem, 2.5vw, 2.5rem);
+  max-width: 110rem;
+  margin-inline-end: auto;
+  padding-inline: clamp(1rem, 2vw, 1.5rem);
 }
 
 /* A failed attempt shakes the form (the mobile app's Shake, ~380 ms). */
@@ -287,4 +350,21 @@
 @keyframes refetch-slide {
   from { transform: translateX(-100%); }
   to { transform: translateX(250%); }
+}
+
+/* The signed-in page backdrop (direction B): a warm glow near the top over the base background, both themes. */
+@utility app-backdrop {
+  background-color: var(--background);
+  background-image: radial-gradient(75rem 37.5rem at 70% -10%, var(--t-page-glow), transparent 62%);
+  background-repeat: no-repeat;
+}
+
+/* The floating sidebar (design.md, App shell): a visible 0.6rem margin on every side, a clear 1px edge, a soft shadow,
+   a fill a step lighter than the page. A narrow, fully rounded pill when collapsed. */
+[data-slot="sidebar"][data-variant="floating"] > [data-slot="sidebar-container"] {
+  padding: 0.6rem;
+}
+[data-slot="sidebar"][data-variant="floating"] [data-slot="sidebar-inner"] {
+  background-color: color-mix(in oklab, var(--t-card) 88%, transparent);
+  box-shadow: 0 0 0 1px var(--t-panel-edge), 0 1.25rem 2.5rem -0.5rem var(--t-panel-shadow);
 }

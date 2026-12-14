@@ -50,7 +50,7 @@ export function AppControlsPanel() {
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-4">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),20rem))] gap-3">
         <AdminStatTile
           icon={Clock}
@@ -62,21 +62,21 @@ export function AppControlsPanel() {
           onRetry={() => void dash.refetch()}
         />
       </div>
-    <AdminCard aria-label="App controls" className="divide-y divide-line2">
-      {APP_CONTROL_KEYS.map((key) => {
-        const changed = data.meta[key];
-        const by = audit.data ? lastChanger(audit.data.entries, key) : null;
-        return <ControlRow key={key} controlKey={key} current={data.config[key]} changedAt={changed?.updatedAt ?? null} changedBy={by?.name ?? null} disabled={save.isPending} onChoose={(value) => choose(key, value)} />;
-      })}
-      <ConfirmChangeDialog
-        change={confirming ? { title: `Change “${confirming.label}”?`, message: confirming.message, action: confirming.action } : null}
-        onCancel={() => setConfirming(null)}
-        onConfirm={() => {
-          if (confirming) save.mutate(confirming);
-          setConfirming(null);
-        }}
-      />
-    </AdminCard>
+      <AdminCard aria-label="App controls" className="divide-y divide-line2">
+        {APP_CONTROL_KEYS.map((key) => {
+          const changed = data.meta[key];
+          const by = audit.data ? lastChanger(audit.data.entries, key) : null;
+          return <ControlRow key={key} controlKey={key} current={data.config[key]} changedAt={changed?.updatedAt ?? null} changedBy={by?.name ?? null} disabled={save.isPending} onChoose={(value) => choose(key, value)} />;
+        })}
+        <ConfirmChangeDialog
+          change={confirming ? { title: `Change “${confirming.label}”?`, message: confirming.message, action: confirming.action } : null}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            if (confirming) save.mutate(confirming);
+            setConfirming(null);
+          }}
+        />
+      </AdminCard>
     </div>
   );
 }

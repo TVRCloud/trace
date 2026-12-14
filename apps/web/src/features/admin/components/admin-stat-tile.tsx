@@ -31,14 +31,14 @@ export function AdminStatTile({
   onRetry: () => void;
 }) {
   return (
-    <div className={cn("relative grid min-w-0 content-start gap-1 rounded-xl bg-card p-4 ring-1 ring-line2", to && "transition-colors focus-within:ring-3 focus-within:ring-ring/40 hover:bg-card2/60")}>
+    <div className={cn("relative grid min-w-0 content-start gap-1.5 rounded-lg bg-card p-5 ring-1 ring-line2", to && "transition-colors focus-within:ring-3 focus-within:ring-ring/40 hover:bg-card2/60")}>
       <p className="flex items-center gap-2 text-footnote text-ink2">
         <Icon className="size-4" aria-hidden="true" />
         {label}
       </p>
       {loading ? (
         <>
-          <Skeleton className="my-1 h-8 w-1/3" aria-hidden="true" />
+          <Skeleton className="my-1 h-9 w-1/3" aria-hidden="true" />
           <span className="sr-only" role="status">
             Loading {label}
           </span>
@@ -48,10 +48,10 @@ export function AdminStatTile({
           <RotateCw className="size-3.5" aria-hidden="true" /> Couldn't load. Retry
         </button>
       ) : (
-        <p className="tabular text-title1">{value}</p>
+        <p className="tabular font-display text-title1">{value}</p>
       )}
       {to ? (
-        <Link to={to} {...(search ? { search } : {})} className="text-footnote text-ink2 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:underline">
+        <Link to={to} {...(search ? { search } : {})} className="text-footnote text-ink2 outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:underline">
           {note}
         </Link>
       ) : (

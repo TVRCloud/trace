@@ -1,11 +1,12 @@
 import { AUDIT_ACTIONS } from "@trace/shared/admin";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { AuditFilters } from "../api/admin-api";
+import { AdminToolbar } from "./admin-toolbar";
 
 /** Filter the loaded entries by what happened and who did it. */
 export function AuditFilterBar({ value, onChange, actors }: { value: AuditFilters; onChange: (next: AuditFilters) => void; actors: { id: string; name: string }[] }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <AdminToolbar aria-label="Filter activity">
       <label htmlFor="audit-action" className="sr-only">
         What happened
       </label>
@@ -29,6 +30,6 @@ export function AuditFilterBar({ value, onChange, actors }: { value: AuditFilter
           </option>
         ))}
       </NativeSelect>
-    </div>
+    </AdminToolbar>
   );
 }

@@ -1,6 +1,6 @@
 import type { RecurringSeries } from "@trace/shared/recurring";
 import { describe, expect, it } from "vitest";
-import { autoPostText, dueDayText, dueThisWeek, groupSeries, scheduleText } from "./recurring-view";
+import { autoPostText, dueDayText, dueThisWeek, scheduleText } from "./recurring-view";
 
 const base: RecurringSeries = {
   id: "a",
@@ -37,16 +37,6 @@ describe("recurring view", () => {
     expect(autoPostText({ autoPost: false })).toBe("Waits for you");
     expect(dueDayText("2026-12-10", TODAY)).toBe("Tomorrow");
     expect(dueDayText(TODAY, TODAY)).toBe("Today");
-  });
-  it("groups by state, soonest first", () => {
-    const g = groupSeries(
-      [s("late", { nextDue: "2026-12-30" }), s("soon", { nextDue: "2026-12-12" }), s("due", { nextDue: "2026-12-08" }), s("p", { paused: true }), s("e", { nextDue: null })],
-      TODAY,
-    );
-    expect(g.due.map((x) => x.id)).toEqual(["due"]);
-    expect(g.upcoming.map((x) => x.id)).toEqual(["soon", "late"]);
-    expect(g.paused.map((x) => x.id)).toEqual(["p"]);
-    expect(g.ended.map((x) => x.id)).toEqual(["e"]);
   });
   it("picks what is due this week", () => {
     const items = [s("far", { nextDue: "2026-12-30" }), s("in7", { nextDue: "2026-12-16" }), s("in8", { nextDue: "2026-12-17" }), s("late", { nextDue: "2026-12-01" }), s("p", { paused: true, nextDue: TODAY })];

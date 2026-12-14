@@ -15,6 +15,8 @@ import { rangeText } from "../utils/table";
 import { AdminActions } from "./admin-actions";
 import { AdminCard } from "./admin-card";
 import { AdminSearchInput } from "./admin-search-input";
+import { AdminTableScroll } from "./admin-table-scroll";
+import { AdminToolbar } from "./admin-toolbar";
 import { SortHead } from "./sort-head";
 import { TablePager } from "./table-pager";
 import { UserRow } from "./user-row";
@@ -42,7 +44,9 @@ export function UsersList() {
           </Link>
         </AdminActions>
       ) : null}
-      <AdminSearchInput id={searchId} label="Search users" value={page.text} onChange={(e) => page.setText(e.target.value)} placeholder="Search by name or email" className="sm:max-w-md" />
+      <AdminToolbar aria-label="Filter users">
+        <AdminSearchInput id={searchId} label="Search users" value={page.text} onChange={(e) => page.setText(e.target.value)} placeholder="Search by name or email" className="flex-1 sm:max-w-md" />
+      </AdminToolbar>
       <AdminCard aria-label="Users" aria-busy={isPlaceholderData}>
         {isPending ? (
           <SkeletonRows count={6} label="Loading users" className="p-1" />
@@ -63,11 +67,11 @@ export function UsersList() {
           )
         ) : (
           <>
-            <p className="px-4 pt-3 pb-1 text-footnote text-ink2" aria-live="polite">
+            <p className="px-5 pt-4 pb-2 text-footnote text-ink2" aria-live="polite">
               {data.total.toLocaleString("en-IN")} {data.total === 1 ? "person" : "people"}
               {page.q ? ` matching “${page.q}”` : ""}
             </p>
-            <div className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
+            <AdminTableScroll label="Users table" className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
@@ -94,7 +98,7 @@ export function UsersList() {
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </AdminTableScroll>
             <TablePager
               range={`${rangeText(page.pageIndex, page.pageSize, data.users.length, data.total)}${page.sort ? ". Sorted within this page" : ""}`}
               hasPrevious={page.hasPrevious}

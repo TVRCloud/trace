@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { overviewQuery } from "@/features/overview/api/overview-api";
+import { overviewQuery } from "@/lib/overview";
 import { OverviewPage } from "@/features/overview/components/overview-page";
 import { accountsQuery } from "@/lib/accounts";
 

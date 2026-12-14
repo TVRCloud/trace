@@ -1,5 +1,4 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { sortBudgets } from "@trace/shared/budgets";
 import { addMonths } from "@trace/shared/dates";
 import { monthName } from "@trace/shared/transactions";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
@@ -15,11 +14,13 @@ import { usePendingWrites } from "@/hooks/use-pending-writes";
 import { useToday } from "@/hooks/use-today";
 import { useUnsavedGate } from "@/hooks/use-unsaved-gate";
 import { useWide } from "@/hooks/use-wide";
+import { cn } from "@/lib/utils";
 import { categoriesQuery } from "@/lib/categories";
 import { planQuery } from "@/lib/money-plan";
 import type { BudgetFormValues } from "../utils/budget-form";
 import { BudgetForm, type BudgetDialogState, budgetHeading } from "./budget-form";
 import { PlanBudgets } from "./plan-budgets";
+import { PlanLinks } from "./plan-links";
 import { PlanSummary } from "./plan-summary";
 
 // Not visible at first paint: load on first use (design.md 7).
@@ -50,7 +51,7 @@ export function PlanPage({ openSetup = false }: { openSetup?: boolean }) {
   };
   const query = useQuery({ ...planQuery(month), placeholderData: keepPreviousData });
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
-  const list = sortBudgets(query.data?.budgets.budgets ?? []);
+  const list = query.data?.budgets.budgets ?? [];
   const { creates, pendingIds } = usePendingWrites("budget");
   const waiting = creates.filter((e) => (e.input as { month?: string }).month === month);
   const [y, m] = month.split("-").map(Number);
@@ -81,52 +82,52 @@ export function PlanPage({ openSetup = false }: { openSetup?: boolean }) {
         }
       />
       <UnsentDraftPrompt draftKey={`budget.new.${month}`} what="budget" open={!!dialog} onRestore={add} />
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        {/* The panel is a direct grid child: inside a wrapper as tall as itself it would never stick. */}
-        {wide && dialog && heading ? (
-          <DetailPanel title={heading.title} description={heading.description} onClose={close} gate={gate} itemKey={dialog.mode === "edit" ? dialog.budget.id : (dialog.retry?.key ?? "new")}>
-            <BudgetForm state={dialog} onClose={close} onDirtyChange={gate.setUnsaved} />
-          </DetailPanel>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between rounded-full bg-card p-1 ring-1 ring-line2">
-              <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => setMonth(addMonths(month, -1))}>
-                <ChevronLeft />
-              </Button>
-              <span className="text-headline" aria-live="polite">
-                {label}
-              </span>
-              <Button variant="ghost" size="icon-sm" aria-label="Next month" onClick={() => setMonth(addMonths(month, 1))}>
-                <ChevronRight />
-              </Button>
-            </div>
-            <PlanSummary
-              plan={query.data}
-              dimmed={query.isPlaceholderData}
-              loading={heroLoading}
-              today={today}
-              thisMonth={thisMonth}
-              onSetUp={() => setSheet("setup")}
-              onBreakdown={() => setSheet("breakdown")}
-            />
+      <div className="flex flex-col gap-4.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="flex items-center rounded-full bg-card p-1 ring-1 ring-line2">
+            <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => setMonth(addMonths(month, -1))}>
+              <ChevronLeft />
+            </Button>
+            <span className="min-w-[8.5rem] text-center text-headline" aria-live="polite">
+              {label}
+            </span>
+            <Button variant="ghost" size="icon-sm" aria-label="Next month" onClick={() => setMonth(addMonths(month, 1))}>
+              <ChevronRight />
+            </Button>
           </div>
-        )}
-
-        <PlanBudgets
-          query={query}
-          month={month}
-          list={list}
-          categories={categories}
-          waiting={waiting}
-          pendingIds={pendingIds}
-          running={thisMonth}
-          onOpen={(budget) => gate.ask(() => setDialog({ mode: "edit", budget }))}
-          onFix={(entry) =>
-            gate.ask(() => setDialog({ mode: "create", month, taken: list.map((b) => b.categoryId), retry: { key: entry.key, id: entry.entityId ?? "", values: entry.draft as BudgetFormValues } }))
-          }
-          onAdd={add}
+          <PlanLinks />
+        </div>
+        <PlanSummary
+          plan={query.data}
+          label={label}
+          dimmed={query.isPlaceholderData}
+          loading={heroLoading}
+          today={today}
+          thisMonth={thisMonth}
           onSetUp={() => setSheet("setup")}
+          onBreakdown={() => setSheet("breakdown")}
         />
+        {/* With a budget open on a wide window its form sits beside the list, as a direct grid child so it can stick. */}
+        <div className={cn("grid grid-cols-1 items-start gap-4.5", wide && dialog && "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]")}>
+          <PlanBudgets
+            query={query}
+            month={month}
+            list={list}
+            categories={categories}
+            waiting={waiting}
+            pendingIds={pendingIds}
+            onOpen={(budget) => gate.ask(() => setDialog({ mode: "edit", budget }))}
+            onFix={(entry) =>
+              gate.ask(() => setDialog({ mode: "create", month, taken: list.map((b) => b.categoryId), retry: { key: entry.key, id: entry.entityId ?? "", values: entry.draft as BudgetFormValues } }))
+            }
+            onAdd={add}
+          />
+          {wide && dialog && heading ? (
+            <DetailPanel title={heading.title} description={heading.description} onClose={close} gate={gate} itemKey={dialog.mode === "edit" ? dialog.budget.id : (dialog.retry?.key ?? "new")}>
+              <BudgetForm state={dialog} onClose={close} onDirtyChange={gate.setUnsaved} />
+            </DetailPanel>
+          ) : null}
+        </div>
       </div>
       <DetailDialog open={!wide && !!dialog} title={heading?.title ?? ""} description={heading?.description} onClose={close} gate={gate}>
         {dialog ? <BudgetForm state={dialog} onClose={close} onDirtyChange={gate.setUnsaved} /> : null}

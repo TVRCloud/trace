@@ -10,6 +10,7 @@ import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components
 import { type AuditFilters, adminAuditInfiniteQuery } from "../api/admin-api";
 import { auditActors } from "../utils/audit-entries";
 import { AdminCard } from "./admin-card";
+import { AdminTableScroll } from "./admin-table-scroll";
 import { AuditFilterBar } from "./audit-filter-bar";
 import { ActivityStrip } from "./activity-strip";
 import { AuditRow } from "./audit-row";
@@ -51,6 +52,7 @@ export function ActivityList() {
           )
         ) : (
           <>
+            <AdminTableScroll label="Activity table">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -68,7 +70,8 @@ export function ActivityList() {
                 ))}
               </TableBody>
             </Table>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line2 px-4 py-2.5">
+            </AdminTableScroll>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line2 px-5 py-3">
               <p className="text-footnote text-ink2" aria-live="polite">
                 {entries.length} {entries.length === 1 ? "entry" : "entries"}
                 {query.hasNextPage ? ", older ones available" : ""}

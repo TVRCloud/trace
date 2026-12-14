@@ -1,18 +1,22 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { Category } from "@trace/shared/categories";
+import { formatMoney } from "@trace/shared/money";
 import { LineChart } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryState } from "@/components/feedback/query-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { useHideBalance } from "@/hooks/use-hide-balance";
 import { categoriesQuery } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 import { type Trends, type TrendsMonths, trendsQuery } from "../api/trends-api";
-import { historyState, shortMonth, startDayNote, summaryLine, usualPeriods } from "../utils/trends-text";
+import { historyState, periodRange, shortMonth, spentTotal, startDayNote, summaryLine, usualPeriods } from "../utils/trends-text";
 import { CategoryTable } from "./category-table";
 import { TopPayees } from "./top-payees";
 import { TrendBars } from "./trend-bars";
 import { TrendsSkeleton } from "./trends-skeleton";
+
+const money = (paise: number) => formatMoney(paise, { whole: true });
 
 const RANGES: TrendsMonths[] = [6, 12];
 
@@ -36,6 +40,7 @@ function RangeToggle({ value, onChange }: { value: TrendsMonths; onChange: (mont
 }
 
 function TrendsBody({ data, dimmed, onSelect, categories }: { data: Trends; dimmed: boolean; onSelect: (key: string) => void; categories: ReadonlyMap<string, Category> }) {
+  const { mask } = useHideBalance();
   const plain = data.basis === "plain";
   const selected = data.periods.find((p) => p.key === data.selected) ?? data.periods.at(-1);
   const history = historyState(data);
@@ -43,18 +48,41 @@ function TrendsBody({ data, dimmed, onSelect, categories }: { data: Trends; dimm
   if (!selected) return null;
   const monthLabel = `${shortMonth(selected.key)} ${selected.key.slice(0, 4)}${selected.current ? `, so far${selected.daysLeft === undefined ? "" : ` (${selected.daysLeft} ${selected.daysLeft === 1 ? "day" : "days"} left)`}` : ""}`;
   const note = startDayNote(data.monthStartsOn);
+  const stats = [
+    ...(selected.income > 0 ? [{ label: "Came in", value: money(selected.income) }] : []),
+    { label: "Spent", value: money(spentTotal(selected)) },
+    { label: selected.saved < 0 ? "Taken from savings" : selected.savingsRate === null ? "Saved" : `Saved (${selected.savingsRate}%)`, value: money(Math.abs(selected.saved)) },
+  ];
   return (
-    <div className="flex flex-col gap-4">
-      <section aria-label="Months at a glance" className="flex flex-col gap-3 rounded-xl bg-card p-5 ring-1 ring-line2">
-        <TrendBars periods={data.periods} plain={plain} selected={selected.key} onSelect={onSelect} />
-        <p className="tabular text-body-sm text-ink">{summaryLine(selected)}</p>
-        {selected.current ? <p className="text-footnote text-ink2">This month is still running, so its figures are partial.</p> : null}
-        {history === "one" ? <p className="text-footnote text-ink2">Next month you'll see how it compares.</p> : null}
-        {note ? <p className="text-footnote text-ink2">{note}</p> : null}
-      </section>
-      <div aria-busy={dimmed} className={cn("grid grid-cols-1 items-start gap-4 transition-opacity lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]", dimmed && "opacity-60")}>
+    <div className="flex flex-col gap-4.5">
+      <div className="grid grid-cols-1 items-stretch gap-4.5 lg:grid-cols-12">
+        <section aria-label="Months at a glance" className="flex min-w-0 flex-col gap-4 rounded-lg bg-card p-5 ring-1 ring-line2 lg:col-span-8">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div>
+              <h2 className="text-headline">Spending by month</h2>
+              <p className="text-footnote text-ink2">{periodRange(selected)}</p>
+            </div>
+            <dl aria-hidden="true" className="tabular flex flex-wrap gap-x-6 gap-y-1">
+              {stats.map((s) => (
+                <div key={s.label}>
+                  <dt className="text-footnote text-ink2">{s.label}</dt>
+                  <dd className="font-display text-title3">{mask(s.value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <p className="sr-only">{mask(summaryLine(selected))}</p>
+          <TrendBars periods={data.periods} plain={plain} selected={selected.key} onSelect={onSelect} />
+          {selected.current ? <p className="text-footnote text-ink2">This month is still running, so its figures are partial.</p> : null}
+          {history === "one" ? <p className="text-footnote text-ink2">Next month you'll see how it compares.</p> : null}
+          {note ? <p className="text-footnote text-ink2">{note}</p> : null}
+        </section>
+        <div aria-busy={dimmed} className={cn("flex min-w-0 flex-col transition-opacity lg:col-span-4", dimmed && "opacity-60")}>
+          <TopPayees payees={data.payees} heading={monthLabel} />
+        </div>
+      </div>
+      <div aria-busy={dimmed} className={cn("transition-opacity", dimmed && "opacity-60")}>
         <CategoryTable rows={data.categories} categories={categories} usual={usual} heading={monthLabel} />
-        <TopPayees payees={data.payees} heading={monthLabel} />
       </div>
     </div>
   );

@@ -19,6 +19,8 @@ import { unmatchedTotals } from "../utils/stats";
 import { AdminActions } from "./admin-actions";
 import { AdminCard } from "./admin-card";
 import { AdminSearchInput } from "./admin-search-input";
+import { AdminTableScroll } from "./admin-table-scroll";
+import { AdminToolbar } from "./admin-toolbar";
 import { UnmatchedRow } from "./unmatched-row";
 import { UnmatchedStrip } from "./unmatched-strip";
 
@@ -62,7 +64,7 @@ export function UnmatchedMessages() {
           {saving ? "Preparing" : "Download CSV"}
         </Button>
       </AdminActions>
-      <div className="flex flex-wrap items-center gap-2">
+      <AdminToolbar aria-label="Filter unmatched messages">
         <label htmlFor={reasonId} className="sr-only">
           Reason
         </label>
@@ -75,7 +77,7 @@ export function UnmatchedMessages() {
           ))}
         </NativeSelect>
         <AdminSearchInput id={searchId} label="Search by sender" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by sender" className="min-w-48 flex-1 sm:max-w-sm" />
-      </div>
+      </AdminToolbar>
       <AdminCard aria-label="Unmatched messages" aria-busy={isPlaceholderData}>
         {isPending ? (
           <SkeletonRows count={5} label="Loading unmatched messages" className="p-1" />
@@ -95,10 +97,10 @@ export function UnmatchedMessages() {
           )
         ) : (
           <>
-            <p className="px-4 pt-3 pb-1 text-footnote text-ink2" aria-live="polite">
+            <p className="px-5 pt-4 pb-2 text-footnote text-ink2" aria-live="polite">
               {totals?.shapes.toLocaleString("en-IN")} {totals?.shapes === 1 ? "shape" : "shapes"}, {totals?.messages.toLocaleString("en-IN")} {totals?.messages === 1 ? "message" : "messages"} in all
             </p>
-            <div className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
+            <AdminTableScroll label="Unmatched messages table" className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
@@ -114,7 +116,7 @@ export function UnmatchedMessages() {
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </AdminTableScroll>
           </>
         )}
       </AdminCard>

@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
+import { isAdminRole } from "@trace/shared/admin";
 import { Navigate, Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { showAdmin } from "@/components/navigation/nav-items";
 import { AppShell } from "@/components/layout/app-shell";
 import { type Session, sessionQuery } from "@/features/auth/api/session-query";
 import { SignOutConfirm } from "@/features/auth/components/sign-out-confirm";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { NewEntryPanel } from "@/features/transactions/components/new-entry-panel";
-import { overviewQuery } from "@/features/overview/api/overview-api";
+import { adminMeQuery } from "@/features/admin/api/admin-api";
+import { overviewQuery } from "@/lib/overview";
 import { useHasUnread } from "@/features/notifications/hooks/use-has-unread";
 import { reviewCountsQuery } from "@/features/review/api/review-api";
 import { markUnreachable } from "@/lib/connection";
@@ -42,6 +45,8 @@ function SignedInLayout() {
   // Home's overview carries the bell's flag; this only reads the cache (enabled: false), the page loads it.
   const overview = useQuery({ ...overviewQuery, enabled: false });
   const hasUnread = useHasUnread({ fromOverview: overview.data?.hasUnread, overviewFetching: overview.isFetching });
+  // /api/admin/me (cached 30 s; null on a 403) shows the Admin group even when the session's cached role is stale, and says which admin pages they may open.
+  const admin = useQuery(adminMeQuery);
   // Signed out elsewhere and the check now says so: go to sign-in.
   if (live.data === null) return <Navigate to="/sign-in" search={{ redirect: window.location.pathname }} />;
   const session = live.data ?? context.session;
@@ -52,6 +57,8 @@ function SignedInLayout() {
       signOut={out.signOut}
       signingOut={out.pending}
       hasUnread={hasUnread}
+      adminPermissions={admin.data?.permissions}
+      isAdmin={showAdmin(isAdminRole((user as { role?: string } | undefined)?.role), admin.data)}
       reviewCount={counts ? counts.needsReview + counts.couldntMatch : 0}
       newEntry={(close, intent) => <NewEntryPanel onDone={close} intent={intent} />}
     >

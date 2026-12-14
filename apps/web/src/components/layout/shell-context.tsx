@@ -17,6 +17,12 @@ export type ShellContextValue = {
   /** Opens New entry, blank or preset by `intent`. Call it as `() => openNewEntry()` from a click, never pass the event. */
   openNewEntry: (intent?: NewEntryIntent) => void;
   reviewCount: number;
+  /** Opens the command palette (⌘K): pages and actions. */
+  openSearch: () => void;
+  /** Whether to show the Admin group: the session says admin, or /api/admin/me answered (the session's role can be stale for a few minutes after a role change). */
+  isAdmin: boolean;
+  /** The pages an admin may open (/api/admin/me); undefined while unknown or for a non-admin. */
+  adminPermissions?: readonly string[];
   /** Whether the bell shows its unread dot. */
   hasUnread: boolean;
 };
