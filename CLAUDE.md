@@ -1,6 +1,6 @@
 # Trace
 
-Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better Auth), React web app, Flutter Android app (`apps/mobile`, ADR 0026). Start with [README.md](README.md) and [docs/](docs/). **Continuing the work? Read [docs/progress.md](docs/progress.md) first:** current state, open items, how the owner works.
+Personal finance monorepo: Hono API on Cloudflare Workers (D1, Drizzle, Better Auth), React web app, Flutter Android app (`apps/mobile`, ADR 0026). Start with [README.md](README.md) and [docs/](docs/). **Continuing the work? Read [docs/progress.md](docs/progress.md) first:** current state, open items, how the owner works. Then [docs/handover.md](docs/handover.md): the task in flight, what's done, what's next. Keep it updated after every step.
 
 ## Guidelines (read before every change)
 
