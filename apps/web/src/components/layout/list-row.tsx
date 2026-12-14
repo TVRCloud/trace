@@ -32,6 +32,12 @@ type RowProps = {
   trailing?: ReactNode;
   /** `trailing` may drop under the row on a phone (Skip and Add). */
   trailingWraps?: boolean;
+  /**
+   * A full Tailwind width class that starts at `@3xl` (`@3xl:w-36`): on a wide list every row of the list gets a
+   * slot this wide after it (empty and hidden from everyone when it has no `trailing`), so amounts and the group
+   * header's total end on one edge. Pair the header with `@3xl:pr-*` of this width plus 1rem. A phone keeps no slot.
+   */
+  trailingWidth?: string;
   /** The row whose sheet or panel is open. */
   selected?: boolean;
   /** Forced kind; by default `to` makes a link, `onClick` a button, neither a static row. */
@@ -50,7 +56,7 @@ type RowProps = {
  * tint and the focus ring, and the open one (`selected`) the tint with the ember bar on its edge. Callers wrap it in an
  * `li`. Lists use no dividers: rows are told apart by their hover and their spacing.
  */
-export function ListRow({ leading, title, subtitle, cells, meta, amount, children, footer, trailing, trailingWraps = false, selected = false, as, onClick, to, search, params, className, "aria-label": label }: RowProps) {
+export function ListRow({ leading, title, subtitle, cells, meta, amount, children, footer, trailing, trailingWraps = false, trailingWidth, selected = false, as, onClick, to, search, params, className, "aria-label": label }: RowProps) {
   const { mask } = useHideBalance();
   const kind = as ?? (to ? "link" : onClick ? "button" : "static");
   const hasEnd = !!amount || !!meta;
@@ -61,7 +67,7 @@ export function ListRow({ leading, title, subtitle, cells, meta, amount, childre
     ledger && WIDE_COLUMNS[ledger.length as 1 | 2 | 3],
     kind !== "static" && "outline-none transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40",
     selected && "bg-card2 shadow-[inset_0.1875rem_0_0_var(--t-link)]",
-    trailing ? "min-w-0 flex-1" : className,
+    trailing || trailingWidth ? "min-w-0 flex-1" : className,
     trailing && trailingWraps && "basis-[min(100%,14rem)]",
   );
   const content = (
@@ -95,11 +101,17 @@ export function ListRow({ leading, title, subtitle, cells, meta, amount, childre
     ) : (
       <div className={classes}>{content}</div>
     );
-  if (!trailing) return row;
+  if (!trailing && !trailingWidth) return row;
   return (
     <div className={cn("flex items-center gap-1", trailingWraps && "flex-wrap gap-y-2", className)}>
       {row}
-      {trailing}
+      {trailingWidth ? (
+        <div aria-hidden={trailing ? undefined : true} className={cn("flex shrink-0 justify-end", trailingWidth, !trailing && "hidden @3xl:block")}>
+          {trailing}
+        </div>
+      ) : (
+        trailing
+      )}
     </div>
   );
 }

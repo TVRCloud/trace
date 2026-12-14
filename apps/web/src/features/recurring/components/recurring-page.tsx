@@ -8,6 +8,7 @@ import { QueryState } from "@/components/feedback/query-state";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { Card } from "@/components/layout/card";
+import { BILLS_END_GUTTER } from "../utils/bills-gutter";
 import { ListGroupHeader } from "@/components/layout/list-group-header";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,7 @@ export function RecurringPage() {
         id={`bills-${g.id}`}
         title={g.title}
         count={g.items.length}
+        className={BILLS_END_GUTTER}
         total={g.total > 0 && g.id !== "paused" && g.id !== "ended" ? mask(`${formatWhole(g.total)} to pay`) : undefined}
       />
       <ul>

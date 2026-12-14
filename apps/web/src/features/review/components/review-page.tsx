@@ -55,7 +55,7 @@ export function ReviewPage() {
   );
 
   const matchList = match.length ? (
-    <Card padding="list" className="max-w-[56rem]">
+    <Card padding="list">
       <ul className="flex flex-col">
         {match.map((c) => (
           <CaptureRow key={c.id} capture={c} categories={categories} />

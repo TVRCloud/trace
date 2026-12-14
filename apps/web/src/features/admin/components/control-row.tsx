@@ -26,7 +26,7 @@ export function ControlRow({
   const control = APP_CONTROLS[controlKey];
   const risky = "confirm" in control ? control.confirm : undefined;
   return (
-    <div className="grid gap-4 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-8">
+    <div className="flex min-w-0 flex-col gap-3 px-5 py-4">
       <div className="min-w-0">
         <h2 id={`control-${controlKey}`} className="text-headline">
           {control.label}

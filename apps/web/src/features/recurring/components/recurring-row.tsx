@@ -7,6 +7,7 @@ import { ListRow } from "@/components/layout/list-row";
 import { Button } from "@/components/ui/button";
 import { autoPostText, scheduleParts, scheduleText } from "@/lib/recurring-view";
 import { transactionTitle } from "@/utils/transaction-title";
+import { BILLS_TRAILING_WIDTH } from "../utils/bills-gutter";
 import { blockedText } from "../utils/blocked-text";
 
 /**
@@ -50,6 +51,7 @@ export function RecurringRow({
         selected={selected}
         onClick={onOpen}
         trailingWraps
+        trailingWidth={BILLS_TRAILING_WIDTH}
         trailing={
           onPost && onSkip ? (
             <div className="flex shrink-0 gap-2">

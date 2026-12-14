@@ -29,10 +29,10 @@ export function AppControlsPanel() {
   const last = dash.data?.lastConfigChange;
   const [confirming, setConfirming] = useState<Pending | null>(null);
 
-  if (isPending) return <SkeletonCard label="Loading app controls" lines={4} className="max-w-3xl" />;
+  if (isPending) return <SkeletonCard label="Loading app controls" lines={4} />;
   if (isError || !data) {
     return (
-      <Card aria-label="App controls" className="max-w-3xl">
+      <Card aria-label="App controls">
         <CardError error={error} what="load app controls" onRetry={() => void refetch()} retrying={isRefetching} />
       </Card>
     );
@@ -52,9 +52,9 @@ export function AppControlsPanel() {
   const lastChange = last ? `Last changed ${relativeTime(last.at, Date.now())}${last.by ? ` by ${last.by.name}` : ""}` : dash.isPending ? <SkeletonText>Last changed 3 days ago by Asha</SkeletonText> : dash.isError ? "" : "No control has been changed yet";
 
   return (
-    <Card padding="none" aria-label="App controls" className="max-w-3xl">
+    <Card padding="none" aria-label="App controls">
       <ListCardHeader caption={lastChange} />
-      <div className="divide-y divide-line2">
+      <div className="grid grid-cols-1 lg:grid-cols-2 [&>*]:border-t [&>*]:border-line2 lg:[&>*:nth-child(even)]:border-l">
         {APP_CONTROL_KEYS.map((key) => {
           const changed = data.meta[key];
           const by = audit.data ? lastChanger(audit.data.entries, key) : null;
