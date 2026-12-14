@@ -19,13 +19,19 @@ Owner's design feedback so far (keep to it):
 - Landing and auth redesign: commits `059f7c0`, `659d968`, `bce71a0` (on develop, not shipped).
 - Step 1, shell and Home: commit `2896bd3` (on develop, not shipped). Floating collapsible sidebar with groups Money, Planning, Accounts and an admin-only Admin group; admin inner menu removed; ⌘K command palette; shared page header with the bell; Home dashboard (hero, Needs you, bills next 7 days, stat tiles, mini account cards, plan card, latest transactions); hide balance on Home.
 
-## In flight (step 2: every other page), not committed yet
+## In flight (step 2: every other page): PAUSED by the owner, nothing committed
 
-Agents (Sonnet) restyle in parallel, split by folder. Working-tree changes, all uncommitted:
-- Transactions + Review: done, checked in the browser (list grouped by day, detail in a side panel, no "Pick a transaction" box).
+All step-2 work is uncommitted in the working tree of develop (don't stash or discard it). State per area:
+- Transactions + Review: done, checked in the owner's browser (list grouped by day, detail in a side panel, no "Pick a transaction" box).
 - Admin pages: done, checked (dashboard rows, sticky-header tables, filter bar, "Jump to" removed). `design.md` scroll rule got an exception for long admin tables.
-- Accounts, Credit cards, Settings, Notifications, Categories: done but sent back with fixes: net worth card wider with a real chart and the 1M/3M/1Y/All switch and breakdown restored; accounts as a mini bank-card grid; Settings as one column of sections next to a sticky section list.
-- Plan, Trends, Weekly recap, Bills: still running.
+- Accounts, Credit cards, Settings, Notifications, Categories: done including the fix round (net worth card with the 1M/3M/1Y/All switch and breakdown restored, Money/Owed/Credit tiles stacked beside it; account groups as full-width rows; Settings as one column up to 48rem next to a sticky section list). The fix round is NOT yet checked in the browser.
+- Plan, Trends, Weekly recap, Bills (`features/plan`, `trends`, `weekly-review`, `recurring`): the agent was STOPPED midway (it had just started on the plan files). These folders are half-done and may not typecheck. Earlier, typecheck failed on `plan-budgets.tsx` importing missing `./budget-tile` and `./split-card`, and `plan-page.tsx` missing a `label` prop. Resume by reading `git diff -- apps/web/src/features/{plan,trends,weekly-review,recurring}`, then finish the brief below with a Sonnet agent.
+
+Brief for the stopped part (same rules as the other pages: only those folders and their routes/tests, no shared files, keep all behaviour, states, hide balance, light+dark, fluid):
+- Plan: strong top hero (month, take-home, needs/wants/savings split with bars vs actual, left to spend today) on the sea-green wash like Home's plan card; then a 12-col grid with equal-height cards; budgets as a list with progress bars (near-limit first); designed empty state with a primary action; setup/edit flows unchanged.
+- Trends: one main chart clearly largest; category table vs 6-month average and top payees beside/below.
+- Weekly recap: week summary hero (spent, vs previous week, top categories), then details; week switcher; keep `?week=` links working.
+- Bills (/recurring): grouped by due (overdue, next 7 days, later this month, later) with amount, account, next date; add/edit unchanged.
 
 ## Next
 
