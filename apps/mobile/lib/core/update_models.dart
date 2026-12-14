@@ -5,6 +5,9 @@ class AppRelease {
     required this.build,
     this.url = '',
     this.notes = '',
+    this.headline = '',
+    this.highlights = const [],
+    this.moreCount = 0,
     this.publishedAt,
     this.sizeBytes,
     this.sha256,
@@ -14,6 +17,12 @@ class AppRelease {
     version: '${j['version']}',
     build: (j['build'] as num).toInt(),
     notes: (j['notes'] as String?)?.trim() ?? '',
+    headline: (j['headline'] as String?)?.trim() ?? '',
+    highlights: [
+      for (final h in (j['highlights'] as List?) ?? const [])
+        if (h is String && h.trim().isNotEmpty) h.trim(),
+    ],
+    moreCount: (j['moreCount'] as num?)?.toInt() ?? 0,
     publishedAt: DateTime.tryParse('${j['publishedAt']}'),
     url: (j['url'] as String?) ?? '',
     sizeBytes: switch (j['size']) {
@@ -32,6 +41,15 @@ class AppRelease {
   /// Direct public download address of the APK (a github.com release asset).
   final String url;
   final String notes;
+
+  /// The ship's headline ("" from an older server or a release without one).
+  final String headline;
+
+  /// Up to 5 plain bullets for the sheet (empty from an older server: the sheet falls back to [notes]).
+  final List<String> highlights;
+
+  /// Bullets in the notes beyond [highlights].
+  final int moreCount;
   final DateTime? publishedAt;
   final int? sizeBytes;
 

@@ -15,7 +15,10 @@ const LatestSchema = z
   .object({
     version: z.string(),
     build: z.number(),
-    notes: z.string(),
+    notes: z.string().openapi({ description: "The whole release body (markdown), cut at 4000 characters" }),
+    headline: z.string().openapi({ description: 'The ship headline, or "" when the release has none' }),
+    highlights: z.array(z.string()).openapi({ description: "Up to 5 plain Features and Bug fixes bullets" }),
+    moreCount: z.number().int().openapi({ description: "Bullets in the notes beyond the highlights" }),
     size: z.number(),
     sha256: z.string().nullable(),
     url: z.string(),

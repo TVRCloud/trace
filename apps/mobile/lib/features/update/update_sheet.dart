@@ -9,6 +9,7 @@ import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/states.dart';
 import '../../shared/widgets/tiles.dart';
 import '../../theme/tokens.dart';
+import 'update_notes.dart';
 
 Future<void> showUpdateSheet(BuildContext context) =>
     showAppSheet<void>(context, detents: false, builder: (_) => const UpdateSheet());
@@ -119,9 +120,9 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> with WidgetsBindingOb
             ),
           ],
         ),
-        if (r.notes.isNotEmpty) ...[
+        if (r.highlights.isNotEmpty || r.headline.isNotEmpty || r.notes.isNotEmpty) ...[
           const SizedBox(height: AppSpace.l),
-          RawTextBlock(text: r.notes, label: "What's new"),
+          UpdateNotes(release: r),
         ],
         const SizedBox(height: AppSpace.l),
         if (s.phase == UpdatePhase.failed && s.message != null) ...[

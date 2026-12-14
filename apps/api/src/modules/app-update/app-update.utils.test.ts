@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newestInstallableRelease, parseLatestRelease } from "./app-update.utils";
+import { newestInstallableRelease, parseLatestRelease, releaseHeadline, releaseHighlights } from "./app-update.utils";
 
 const sha = "a".repeat(64);
 const release = (assets: unknown[], extra: Record<string, unknown> = {}) => ({
@@ -17,6 +17,9 @@ describe("parseLatestRelease", () => {
       version: "0.7.0",
       build: 12,
       notes: "What's new",
+      headline: "",
+      highlights: [],
+      moreCount: 0,
       size: 1000,
       sha256: sha,
       url: apk.browser_download_url,
@@ -54,5 +57,72 @@ describe("newestInstallableRelease", () => {
 
   it("ignores drafts and prereleases in the list", () => {
     expect(newestInstallableRelease([release([apk], { draft: true }), release([apk], { prerelease: true })])).toBeNull();
+  });
+});
+
+const body = [
+  "## [0.27.0](https://github.com/TVRCloud/trace/compare/v0.26.1...v0.27.0) (2026-12-13)",
+  "",
+  "### Features",
+  "",
+  "* **api:** admin audit filters, throttled user-list audit, stable paging ([4e3d58f](https://github.com/TVRCloud/trace/commit/4e3d58ff7f82004bcf994bbc2d19d09c6fd9ef93))",
+  "* **mobile:** tinted Home and Plan top cards ([0db00f3](https://github.com/TVRCloud/trace/commit/0db00f30da4d656bbdbe6cee1701ce9775a3beaa))",
+  "* add [export](https://example.com/x) to CSV (#12) ([97df8da](https://github.com/TVRCloud/trace/commit/97df8da83a58c3ebd3ccaca333808e3f9fffd865))",
+  "",
+  "### Bug fixes",
+  "",
+  "* **mobile:** remove Send a test, and fix the inverted offline check ([662cedb](https://github.com/TVRCloud/trace/commit/662cedbbafa2434c51bea4e21d24231dc1942f55))",
+  "* **ci:** pin the runner ([1111111](https://github.com/TVRCloud/trace/commit/1111111))",
+  "",
+  "### Chores",
+  "",
+  "* **web:** lockfile for cmdk ([d1a848b](https://github.com/TVRCloud/trace/commit/d1a848b3ebe12a3909f6ce4454180c501b2cfd0f))",
+  "",
+  "### CI",
+  "",
+  "* name releases after the ship ([68e4da9](https://github.com/TVRCloud/trace/commit/68e4da976e8a5b6a3191c15378fca26ff4bd7922))",
+  "",
+].join("\n");
+
+describe("releaseHighlights", () => {
+  it("keeps cleaned Features and Bug fixes, skips internal work, and counts the rest", () => {
+    expect(releaseHighlights(body)).toEqual({
+      highlights: [
+        "Admin audit filters, throttled user-list audit, stable paging",
+        "Tinted Home and Plan top cards",
+        "Add export to CSV",
+        "Remove Send a test, and fix the inverted offline check",
+      ],
+      moreCount: 3,
+    });
+  });
+
+  it("shows at most 5 and counts the others", () => {
+    const many = `### Features\n\n${Array.from({ length: 8 }, (_, i) => `* thing ${i}`).join("\n")}\n`;
+    const out = releaseHighlights(many);
+    expect(out.highlights).toHaveLength(5);
+    expect(out.moreCount).toBe(3);
+  });
+
+  it("is empty for no body or no bullets", () => {
+    expect(releaseHighlights(undefined)).toEqual({ highlights: [], moreCount: 0 });
+    expect(releaseHighlights("Faster Home.")).toEqual({ highlights: [], moreCount: 0 });
+  });
+});
+
+describe("releaseHeadline", () => {
+  it("takes the text after the version", () => {
+    expect(releaseHeadline("Trace v0.27.0: Admin console redesign, pushes every minute")).toBe("Admin console redesign, pushes every minute");
+  });
+  it("is empty for a plain or missing name", () => {
+    expect(releaseHeadline("v0.27.0")).toBe("");
+    expect(releaseHeadline("Trace v0.27.0")).toBe("");
+    expect(releaseHeadline(null)).toBe("");
+  });
+  it("flows into the parsed release", () => {
+    const parsed = parseLatestRelease(release([apk], { name: "Trace v0.7.0: Faster Home", body }));
+    expect(parsed?.headline).toBe("Faster Home");
+    expect(parsed?.highlights).toHaveLength(4);
+    expect(parsed?.moreCount).toBe(3);
   });
 });
