@@ -17,7 +17,7 @@ export function PlanBreakdownDialog({ open, month, onClose, onEdit }: { open: bo
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? null : onClose())}>
       {open ? (
-        <DialogContent className="max-h-[92dvh] w-[min(100%-2rem,34rem)] overflow-y-auto overscroll-contain sm:max-w-[34rem] max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
+        <DialogContent className="max-h-[92dvh] w-[min(100%-2rem,34rem)] overflow-y-auto overscroll-contain sm:max-w-[34rem] max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
           <DialogHeader>
             <DialogTitle className="text-title2">How this is worked out</DialogTitle>
             <DialogDescription className="text-body-sm text-ink2">What came in, less what's set aside, spent and still due.</DialogDescription>

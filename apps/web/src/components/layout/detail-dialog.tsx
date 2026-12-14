@@ -64,7 +64,7 @@ export function DetailDialog({
               <X />
             </Button>
           </DialogClose>
-          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 max-sm:px-4">
+          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 max-sm:px-4 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             {children}
           </div>
         </DialogContent>
