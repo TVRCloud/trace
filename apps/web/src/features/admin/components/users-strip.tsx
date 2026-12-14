@@ -1,19 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
-import { Smartphone, UserPlus, Users } from "lucide-react";
 import { dashboardQuery } from "../api/admin-dashboard-api";
-import { StatTile } from "@/components/layout/stat-tile";
-import { StatStrip } from "@/components/layout/stat-strip";
+import { FigureBand } from "./figure-band";
 
-/** Above the Users table: everyone, who joined this week, and who has a phone set up for push. */
+const n = (v: number) => v.toLocaleString("en-IN");
+const PLACEHOLDER = ["People", "New this week", "With push"].map((label) => ({ label, value: "" }));
+
+/** Above the Users table, in one band: everyone, who joined this week, and who has a phone set up for push. */
 export function UsersStrip() {
   const q = useQuery(dashboardQuery);
   const d = q.data;
-  const common = { state: q.isPending ? ("loading" as const) : q.isError ? ("error" as const) : ("ready" as const), onRetry: () => void q.refetch() };
   return (
-    <StatStrip>
-      <StatTile icon={Users} label="People" value={d ? d.people.total.toLocaleString("en-IN") : ""} note="Everyone with an account" {...common} />
-      <StatTile icon={UserPlus} label="New this week" value={d ? d.people.newLast7.toLocaleString("en-IN") : ""} note="Joined in the last 7 days" {...common} />
-      <StatTile icon={Smartphone} label="With push" value={d ? d.push.peopleWithPush.toLocaleString("en-IN") : ""} note="Have a phone set up for alerts" {...common} />
-    </StatStrip>
+    <FigureBand
+      label="People figures"
+      state={q.isPending ? "loading" : q.isError ? "error" : "ready"}
+      error={q.error}
+      onRetry={() => void q.refetch()}
+      retrying={q.isRefetching}
+      figures={
+        d
+          ? [
+              { label: "People", value: n(d.people.total) },
+              { label: "New this week", value: n(d.people.newLast7) },
+              { label: "With push", value: n(d.push.peopleWithPush), note: `of ${n(d.people.total)} people` },
+            ]
+          : PLACEHOLDER
+      }
+    />
   );
 }

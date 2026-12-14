@@ -44,7 +44,7 @@ export function ChartCard({
           <span className="sr-only" role="status">
             Loading {title}
           </span>
-          <Skeleton className="h-[clamp(11rem,24vw,17rem)] w-full" aria-hidden="true" />
+          <Skeleton className="h-[calc(clamp(9rem,16vw,11rem)+1.75rem)] w-full" aria-hidden="true" />
         </div>
       ) : error ? (
         <CardError error={error} what={`load ${title.toLowerCase()}`} onRetry={onRetry} />

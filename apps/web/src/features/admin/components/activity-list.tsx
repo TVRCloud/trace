@@ -5,6 +5,7 @@ import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Button } from "@/components/ui/button";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type AuditFilters, adminAuditInfiniteQuery } from "../api/admin-api";
@@ -12,7 +13,7 @@ import { auditActors } from "../utils/audit-entries";
 import { Card } from "@/components/layout/card";
 import { AdminTableScroll } from "./admin-table-scroll";
 import { AuditFilterBar } from "./audit-filter-bar";
-import { ActivityStrip } from "./activity-strip";
+import { ListCardHeader } from "./list-card-header";
 import { AuditRow } from "./audit-row";
 
 const NONE: AuditFilters = { action: "", actor: "" };
@@ -28,12 +29,20 @@ export function ActivityList() {
   const actors = [...seen.current].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
   const filtering = filters.action !== "" || filters.actor !== "";
   const now = Date.now();
+  const caption = query.isPending ? (
+    <SkeletonText>00 entries</SkeletonText>
+  ) : query.data ? (
+    `${entries.length === 0 ? "No" : entries.length} ${entries.length === 1 ? "entry" : "entries"}${query.hasNextPage ? ", older ones available" : ""}`
+  ) : (
+    ""
+  );
 
   return (
     <div className="grid gap-4.5">
-      <ActivityStrip entries={entries} more={!!query.hasNextPage} />
-      <AuditFilterBar value={filters} onChange={setFilters} actors={actors} />
       <Card padding="none" aria-label="Admin activity" aria-busy={query.isPlaceholderData}>
+        <ListCardHeader caption={caption}>
+          <AuditFilterBar value={filters} onChange={setFilters} actors={actors} />
+        </ListCardHeader>
         {query.isPending ? (
           <SkeletonRows count={6} label="Loading activity" className="p-1" />
         ) : query.isError && !query.data ? (
@@ -53,38 +62,42 @@ export function ActivityList() {
         ) : (
           <>
             <AdminTableScroll label="Activity table">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-px">
-                    <span className="sr-only">Details</span>
-                  </TableHead>
-                  <TableHead>What happened</TableHead>
-                  <TableHead className="hidden md:table-cell">Who</TableHead>
-                  <TableHead>When</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {entries.map((entry) => (
-                  <AuditRow key={entry.id} entry={entry} now={now} />
-                ))}
-              </TableBody>
-            </Table>
+              <Table>
+                <colgroup>
+                  <col className="w-12" />
+                  <col />
+                  <col className="hidden w-40 md:table-column" />
+                  <col className="w-32" />
+                </colgroup>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>
+                      <span className="sr-only">Details</span>
+                    </TableHead>
+                    <TableHead>What happened</TableHead>
+                    <TableHead className="hidden md:table-cell">Who</TableHead>
+                    <TableHead>When</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {entries.map((entry) => (
+                    <AuditRow key={entry.id} entry={entry} now={now} />
+                  ))}
+                </TableBody>
+              </Table>
             </AdminTableScroll>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line2 px-5 py-3">
-              <p className="text-footnote text-ink2" aria-live="polite">
-                {entries.length} {entries.length === 1 ? "entry" : "entries"}
-                {query.hasNextPage ? ", older ones available" : ""}
-              </p>
-              {query.isFetchNextPageError ? (
-                <CardError error={query.error} what="load older entries" onRetry={() => void query.fetchNextPage()} retrying={query.isFetchingNextPage} />
-              ) : query.hasNextPage ? (
-                <Button variant="secondary" size="sm" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                  {query.isFetchingNextPage ? <Spinner className="size-4" aria-label="Loading" /> : null}
-                  Load older
-                </Button>
-              ) : null}
-            </div>
+            {query.isFetchNextPageError || query.hasNextPage ? (
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line2 px-5 py-3">
+                {query.isFetchNextPageError ? (
+                  <CardError error={query.error} what="load older entries" onRetry={() => void query.fetchNextPage()} retrying={query.isFetchingNextPage} />
+                ) : (
+                  <Button variant="secondary" size="sm" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage}>
+                    {query.isFetchingNextPage ? <Spinner className="size-4" aria-label="Loading" /> : null}
+                    Load older
+                  </Button>
+                )}
+              </div>
+            ) : null}
           </>
         )}
       </Card>

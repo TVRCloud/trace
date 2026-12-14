@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { describeError } from "@/lib/api-error";
@@ -20,9 +21,9 @@ import { AdminActions } from "./admin-actions";
 import { Card } from "@/components/layout/card";
 import { AdminSearchInput } from "./admin-search-input";
 import { AdminTableScroll } from "./admin-table-scroll";
-import { Toolbar } from "@/components/layout/toolbar";
+import { ListCardHeader } from "./list-card-header";
 import { UnmatchedRow } from "./unmatched-row";
-import { UnmatchedStrip } from "./unmatched-strip";
+import { UnmatchedTrend } from "./unmatched-trend";
 
 /**
  * Unmatched messages (ADR 0030): the masked outlines of bank messages the parsers could not use, most seen first.
@@ -39,6 +40,16 @@ export function UnmatchedMessages() {
   const filters = { reason, sender };
   const { data, isPending, isError, error, refetch, isRefetching, isPlaceholderData } = useQuery({ ...captureFormatsQuery(filters), placeholderData: keepPreviousData });
   const totals = data ? unmatchedTotals(data.formats) : null;
+  const n = (v: number) => v.toLocaleString("en-IN");
+  const caption = isPending ? (
+    <SkeletonText>00 shapes, 000 messages in all</SkeletonText>
+  ) : totals && totals.shapes > 0 ? (
+    `${n(totals.shapes)} ${totals.shapes === 1 ? "shape" : "shapes"}, ${n(totals.messages)} ${totals.messages === 1 ? "message" : "messages"} in all`
+  ) : data ? (
+    reason || sender ? "No shapes match" : "0 shapes"
+  ) : (
+    ""
+  );
 
   const download = async () => {
     setSaving(true);
@@ -57,28 +68,28 @@ export function UnmatchedMessages() {
 
   return (
     <div className="grid gap-4.5">
-      <UnmatchedStrip />
+      <UnmatchedTrend />
       <AdminActions>
         <Button variant="secondary" onClick={() => void download()} disabled={saving}>
           {saving ? <Spinner className="size-4" aria-label="Preparing" /> : <Download aria-hidden="true" />}
           {saving ? "Preparing" : "Download CSV"}
         </Button>
       </AdminActions>
-      <Toolbar aria-label="Filter unmatched messages">
-        <label htmlFor={reasonId} className="sr-only">
-          Reason
-        </label>
-        <NativeSelect id={reasonId} variant="pill" value={reason} onChange={(e) => setReason(e.target.value as CaptureReason | "")}>
-          <option value="">Any reason</option>
-          {CAPTURE_REASONS.map((r) => (
-            <option key={r} value={r}>
-              {REASON_TEXT[r]}
-            </option>
-          ))}
-        </NativeSelect>
-        <AdminSearchInput id={searchId} label="Search by sender" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by sender" className="min-w-48 flex-1 sm:max-w-sm" />
-      </Toolbar>
       <Card padding="none" aria-label="Unmatched messages" aria-busy={isPlaceholderData}>
+        <ListCardHeader caption={caption}>
+          <label htmlFor={reasonId} className="sr-only">
+            Reason
+          </label>
+          <NativeSelect id={reasonId} variant="pill" value={reason} onChange={(e) => setReason(e.target.value as CaptureReason | "")}>
+            <option value="">Any reason</option>
+            {CAPTURE_REASONS.map((r) => (
+              <option key={r} value={r}>
+                {REASON_TEXT[r]}
+              </option>
+            ))}
+          </NativeSelect>
+          <AdminSearchInput id={searchId} label="Search by sender" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by sender" className="w-full sm:w-64" />
+        </ListCardHeader>
         {isPending ? (
           <SkeletonRows count={5} label="Loading unmatched messages" className="p-1" />
         ) : isError || !data ? (
@@ -97,11 +108,14 @@ export function UnmatchedMessages() {
           )
         ) : (
           <>
-            <p className="px-5 pt-4 pb-2 text-footnote text-ink2" aria-live="polite">
-              {totals?.shapes.toLocaleString("en-IN")} {totals?.shapes === 1 ? "shape" : "shapes"}, {totals?.messages.toLocaleString("en-IN")} {totals?.messages === 1 ? "message" : "messages"} in all
-            </p>
             <AdminTableScroll label="Unmatched messages table" className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
               <Table>
+                <colgroup>
+                  <col />
+                  <col className="hidden w-48 md:table-column" />
+                  <col className="w-24" />
+                  <col className="hidden w-40 lg:table-column" />
+                </colgroup>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead>Outline</TableHead>

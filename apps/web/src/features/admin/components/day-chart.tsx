@@ -1,18 +1,20 @@
 import { cn } from "@/lib/utils";
-import { type DayPoint, HEIGHT, SLOT, chartSummary, dayLabel, layoutDays } from "../utils/chart";
+import { type DayPoint, chartSummary, dayLabel, layoutDays } from "../utils/chart";
 
 /**
- * Bars per day, stacked when there is more than one series. Hand-drawn SVG in a fluid viewBox, like the Trends chart:
- * no chart library, tokens only (`fills` are Tailwind fill classes). It has a one-sentence summary for screen readers
- * and a text table behind it, labels under the first and last day, and the top of the scale. The last day, usually
- * today and still filling, takes the ember in the first series.
+ * Bars per day, stacked when there is more than one series. Plain boxes in a fluid grid, no chart library, tokens only
+ * (`fills` are Tailwind background classes). Each bar is thin and centred in its slot, so thirty bars read as a chart
+ * even when few days have data. It has a one-sentence summary for screen readers and a text table behind it, labels
+ * under the first and last day, and the top of the scale. With `accent`, the last day (usually today, still filling)
+ * takes the ember in the first series; without it every bar stays neutral. A series with nothing in it is one plain
+ * sentence, not an empty grid.
  */
 export function DayChart({
   points,
   seriesLabels,
   fills,
   noun,
-  tall,
+  accent = false,
   className,
 }: {
   points: readonly DayPoint[];
@@ -20,27 +22,27 @@ export function DayChart({
   fills: readonly string[];
   /** What is counted, for the summary: "sign-ups". */
   noun: string;
-  /** A taller plot. The overview row sets it on both charts so the pair reads as one band; leave it off for a small side chart. */
-  tall?: boolean;
+  accent?: boolean;
   className?: string;
 }) {
   const { bars, ceiling } = layoutDays(points);
   const summary = chartSummary(points, noun);
-  const width = Math.max(1, points.length) * SLOT;
+  if (bars.every((b) => b.total === 0)) {
+    return <p className={cn("grid h-[calc(clamp(9rem,16vw,11rem)+1.75rem)] place-items-center text-center text-body-sm text-ink2", className)}>{points.length > 0 ? `No ${noun} in the last ${points.length} days` : `No ${noun} in this period`}</p>;
+  }
   return (
     <figure className={cn("grid gap-2", className)}>
-      <div className="relative">
-        <svg viewBox={`0 0 ${width} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={summary} className={cn("block w-full overflow-visible", tall ? "h-[clamp(11rem,24vw,17rem)]" : "h-[clamp(8rem,18vw,11rem)]")}>
-          <line x1={0} x2={width} y1={HEIGHT} y2={HEIGHT} className="stroke-line" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-          <line x1={0} x2={width} y1={0} y2={0} className="stroke-line2" strokeWidth={1} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
-          {bars.map((bar, i) =>
-            bar.segments.map((s) =>
-              s.height > 0 ? (
-                <rect key={`${bar.date}-${s.series}`} x={bar.x} y={s.y} width={bar.width} height={s.height} className={i === bars.length - 1 && s.series === 0 ? "fill-hero" : fills[s.series]} />
-              ) : null,
-            ),
-          )}
-        </svg>
+      <div className="relative h-[clamp(9rem,16vw,11rem)] border-b border-line">
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 border-t border-dashed border-line2" />
+        <div role="img" aria-label={summary} className="absolute inset-0 grid items-end" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}>
+          {bars.map((bar, i) => (
+            <div key={bar.date} className="flex h-full flex-col-reverse items-center">
+              {bar.segments.map((s) =>
+                s.height > 0 ? <div key={s.series} className={cn("w-full max-w-2.5 last:rounded-t-xs", accent && i === bars.length - 1 && s.series === 0 ? "bg-hero" : fills[s.series])} style={{ height: `${s.height}%` }} /> : null,
+              )}
+            </div>
+          ))}
+        </div>
         <span className="tabular pointer-events-none absolute top-0 left-0 -translate-y-1/2 bg-card pr-1.5 text-caption text-ink2" aria-hidden="true">
           {ceiling.toLocaleString("en-IN")}
         </span>
@@ -51,9 +53,7 @@ export function DayChart({
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {seriesLabels.map((label, i) => (
               <li key={label} className="flex items-center gap-1.5">
-                <svg viewBox="0 0 10 10" className="size-2.5" aria-hidden="true">
-                  <rect width="10" height="10" rx="2" className={fills[i]} />
-                </svg>
+                <span className={cn("size-2.5 rounded-xs", fills[i])} aria-hidden="true" />
                 {label}
               </li>
             ))}

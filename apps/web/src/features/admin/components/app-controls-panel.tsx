@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { APP_CONTROL_KEYS, APP_CONTROLS, type AppControlKey } from "@trace/shared/app-config";
-import { Clock } from "lucide-react";
 import { useState } from "react";
 import { CardError } from "@/components/feedback/card-error";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";
@@ -10,9 +9,10 @@ import { useSaveAppControl } from "../hooks/use-save-app-control";
 import { lastChanger } from "../utils/audit-entries";
 import { relativeTime } from "../utils/relative-time";
 import { Card } from "@/components/layout/card";
-import { StatTile } from "@/components/layout/stat-tile";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { ConfirmChangeDialog } from "./confirm-change-dialog";
 import { ControlRow } from "./control-row";
+import { ListCardHeader } from "./list-card-header";
 
 type Pending = { key: AppControlKey; value: unknown; expectedUpdatedAt: number | null; label: string; message: string; action: string };
 
@@ -29,10 +29,10 @@ export function AppControlsPanel() {
   const last = dash.data?.lastConfigChange;
   const [confirming, setConfirming] = useState<Pending | null>(null);
 
-  if (isPending) return <SkeletonCard label="Loading app controls" lines={4} />;
+  if (isPending) return <SkeletonCard label="Loading app controls" lines={4} className="max-w-3xl" />;
   if (isError || !data) {
     return (
-      <Card aria-label="App controls">
+      <Card aria-label="App controls" className="max-w-3xl">
         <CardError error={error} what="load app controls" onRetry={() => void refetch()} retrying={isRefetching} />
       </Card>
     );
@@ -49,33 +49,26 @@ export function AppControlsPanel() {
     save.mutate({ key, value, expectedUpdatedAt, label: control.label });
   }
 
+  const lastChange = last ? `Last changed ${relativeTime(last.at, Date.now())}${last.by ? ` by ${last.by.name}` : ""}` : dash.isPending ? <SkeletonText>Last changed 3 days ago by Asha</SkeletonText> : dash.isError ? "" : "No control has been changed yet";
+
   return (
-    <div className="grid gap-4.5">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),20rem))] gap-4.5">
-        <StatTile
-          icon={Clock}
-          label="Last changed"
-          value={last ? relativeTime(last.at, Date.now()) : dash.isPending ? "" : "Never"}
-          note={last ? (last.by ? `By ${last.by.name}` : "By a removed account") : "No control has been changed"}
-          state={dash.isPending ? "loading" : dash.isError ? "error" : "ready"}
-          onRetry={() => void dash.refetch()}
-        />
-      </div>
-      <Card padding="none" aria-label="App controls" className="divide-y divide-line2">
+    <Card padding="none" aria-label="App controls" className="max-w-3xl">
+      <ListCardHeader caption={lastChange} />
+      <div className="divide-y divide-line2">
         {APP_CONTROL_KEYS.map((key) => {
           const changed = data.meta[key];
           const by = audit.data ? lastChanger(audit.data.entries, key) : null;
           return <ControlRow key={key} controlKey={key} current={data.config[key]} changedAt={changed?.updatedAt ?? null} changedBy={by?.name ?? null} disabled={save.isPending} onChoose={(value) => choose(key, value)} />;
         })}
-        <ConfirmChangeDialog
-          change={confirming ? { title: `Change “${confirming.label}”?`, message: confirming.message, action: confirming.action } : null}
-          onCancel={() => setConfirming(null)}
-          onConfirm={() => {
-            if (confirming) save.mutate(confirming);
-            setConfirming(null);
-          }}
-        />
-      </Card>
-    </div>
+      </div>
+      <ConfirmChangeDialog
+        change={confirming ? { title: `Change “${confirming.label}”?`, message: confirming.message, action: confirming.action } : null}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          if (confirming) save.mutate(confirming);
+          setConfirming(null);
+        }}
+      />
+    </Card>
   );
 }
