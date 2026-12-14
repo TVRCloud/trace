@@ -85,7 +85,7 @@ export function BucketList({
             type="checkbox"
             checked={allAdded}
             onChange={(e) => onAddDefaults(e.target.checked ? missing.map((m) => m.id) : [])}
-            className="mt-0.5 size-5 shrink-0 accent-[var(--t-link)]"
+            className="mt-0.5 size-5 shrink-0 accent-primary"
           />
           <span>
             <span className="block text-body-sm">Add {missing.map((m) => m.name).join(" and ")} categories</span>

@@ -18,7 +18,7 @@ export function AuthModeSwitch({ mode, redirect }: { mode: AuthMode; redirect?: 
         void navigate({ to: value === "sign-in" ? "/sign-in" : "/sign-up", search: redirect ? { redirect } : {}, replace: true });
       }}
     >
-      <TabsList className="h-12 w-full gap-1 rounded-full bg-card2 p-1 shadow-[inset_0_0.0625rem_0.125rem_rgb(0_0_0/0.06)] ring-1 ring-line2 dark:bg-background dark:shadow-[inset_0_0.0625rem_0.1875rem_rgb(0_0_0/0.5)]">
+      <TabsList className="w-full group-data-horizontal/tabs:h-12 gap-1 rounded-full bg-card2 p-1 shadow-[inset_0_0.0625rem_0.125rem_rgb(0_0_0/0.06)] ring-1 ring-line2 dark:bg-background dark:shadow-[inset_0_0.0625rem_0.1875rem_rgb(0_0_0/0.5)]">
         {(
           [
             ["sign-in", "Sign in"],

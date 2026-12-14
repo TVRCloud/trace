@@ -15,6 +15,7 @@ import { SaveProblem } from "@/components/feedback/save-problem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useCanWrite } from "@/hooks/use-can-write";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { useFormDraft } from "@/hooks/use-form-draft";
@@ -26,7 +27,6 @@ import { QUEUED_MESSAGE, enqueue, removeEntry } from "@/lib/outbox";
 import { useBudgetActions } from "../hooks/use-budget-actions";
 import { type BudgetFieldErrors, type BudgetFormValues, EMPTY_BUDGET_FORM, budgetFieldErrors, budgetFormFrom, toCreateBudget, toUpdateBudget } from "../utils/budget-form";
 import { BudgetCategoryPicker } from "./budget-category-picker";
-import { BudgetToggle } from "./budget-toggle";
 
 export type BudgetDialogState =
   | {
@@ -200,9 +200,9 @@ function Body({ state, onClose, onDirtyChange }: { state: NonNullable<BudgetDial
         <label htmlFor="budget-alert" className="text-subhead">
           Warn me at {values.alert}% of the limit
         </label>
-        <input id="budget-alert" type="range" min={ALERT_MIN} max={ALERT_MAX} step={5} value={values.alert} onChange={(e) => set("alert", Number(e.target.value))} className="accent-[var(--t-link)]" />
-        <BudgetToggle label="Carry over what is left" hint="Last month's leftover adds to this month's limit" checked={values.rollover} onChange={(v) => set("rollover", v)} />
-        <BudgetToggle label="Active" hint="Off pauses alerts for this budget" checked={values.active} onChange={(v) => set("active", v)} />
+        <input id="budget-alert" type="range" min={ALERT_MIN} max={ALERT_MAX} step={5} value={values.alert} onChange={(e) => set("alert", Number(e.target.value))} className="accent-primary" />
+        <SwitchRow label="Carry over what is left" hint="Last month's leftover adds to this month's limit" checked={values.rollover} onChange={(v) => set("rollover", v)} />
+        <SwitchRow label="Active" hint="Off pauses alerts for this budget" checked={values.active} onChange={(v) => set("active", v)} />
       </div>
       <InlineMessage warn message={formMessage} />
       <SaveProblem

@@ -2,15 +2,9 @@ import { type Budget, budgetLevel } from "@trace/shared/budgets";
 import type { Category } from "@trace/shared/categories";
 import { formatMoney } from "@trace/shared/money";
 import { CategoryToken } from "@/components/brand/category-token";
+import { Meter } from "@/components/ui/meter";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
-
-const LEVEL_COLOR: Record<ReturnType<typeof budgetLevel>, string> = {
-  ok: "var(--t-row-green)",
-  near: "var(--t-row-amber)",
-  over: "var(--t-row-red)",
-  paused: "var(--t-row-graphite)",
-};
 
 const STATUS: Record<ReturnType<typeof budgetLevel>, string> = { ok: "On track", near: "Close to the limit", over: "Over", paused: "Paused" };
 
@@ -39,10 +33,7 @@ export function BudgetRow({ budget: b, name, category, sending, onOpen }: { budg
         </span>
         <span className={cn("tabular shrink-0 text-right text-subhead", over && "text-expense")}>{mask(over ? `Over by ${money(b.spent - b.limit)}` : `${money(b.limit - b.spent)} left`)}</span>
       </span>
-      <span className="relative block h-2 rounded-full bg-card2" role="meter" aria-label={`${name} used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, used)}>
-        <span className="block h-full rounded-full" style={{ width: `${Math.min(100, used)}%`, backgroundColor: LEVEL_COLOR[level] }} />
-        <span className="absolute top-[-0.2rem] h-[0.9rem] w-0.5 rounded-full bg-ink3" style={{ left: `${b.alertPercent}%` }} aria-hidden="true" />
-      </span>
+      <Meter label={`${name} used`} value={Math.min(100, used)} max={100} tone={level === "paused" ? "ok" : level} color={level === "paused" ? "var(--t-row-graphite)" : undefined} marker={b.alertPercent} />
       <span className={cn("text-footnote", level === "over" ? "text-expense" : "text-ink2")}>{level === "paused" ? "Paused" : `${used}% used · ${STATUS[level]}`}</span>
     </button>
   );

@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { BellRing } from "lucide-react";
 import { CardError } from "@/components/feedback/card-error";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { queueQuery } from "../api/admin-dashboard-api";
 import { queueKindLabel, reasonLabel } from "../utils/delivery";
-import { AdminCard } from "./admin-card";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
+import { TextLink } from "@/components/ui/text-link";
 import { StatusPill } from "./status-pill";
 
 const SHOWN = 4;
@@ -22,14 +23,9 @@ export function QueueSummary() {
     { label: "Retrying", value: counts?.retrying },
   ];
   return (
-    <AdminCard aria-labelledby="queue-summary" className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-        <h2 id="queue-summary" className="text-headline">
-          Delivery queue
-        </h2>
-        <Link to="/admin/messages" search={{ tab: "queue" }} className="rounded-sm text-subhead text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
-          Open queue
-        </Link>
+    <Card padding="none" aria-labelledby="queue-summary" className="flex h-full flex-col">
+      <div className="px-5 pt-5 pb-3">
+        <CardHeader id="queue-summary" title="Delivery queue" action={<TextLink to="/admin/messages" search={{ tab: "queue" }}>See all</TextLink>} />
       </div>
       {q.isPending ? (
         <SkeletonRows count={4} label="Loading the delivery queue" className="px-2" />
@@ -66,6 +62,6 @@ export function QueueSummary() {
           )}
         </>
       )}
-    </AdminCard>
+    </Card>
   );
 }

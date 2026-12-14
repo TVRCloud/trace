@@ -16,7 +16,7 @@ export function UnmatchedStrip() {
   // The server keeps a running count per outline, not per day: with no daily series there is nothing to plot.
   const trend = points.length > 0;
   return (
-    <div className={trend ? "grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : undefined}>
+    <div className={trend ? "grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : undefined}>
       <StatStrip>
         <AdminStatTile icon={Shapes} label="Shapes" value={d ? d.unmatched.shapes.toLocaleString("en-IN") : ""} note="Different message outlines" {...common} />
         {trend ? <AdminStatTile icon={MessageSquareOff} label="Last 14 days" value={sumDays(points).toLocaleString("en-IN")} note="Messages the parsers missed" {...common} /> : null}

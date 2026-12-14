@@ -1,13 +1,15 @@
-import { NET_WORTH_PART_LABELS, type NetWorth, type NetWorthPart, type NetWorthRange } from "@trace/shared/net-worth";
+import { NET_WORTH_PART_LABELS, NET_WORTH_RANGES, type NetWorth, type NetWorthPart, type NetWorthRange } from "@trace/shared/net-worth";
 import { formatMoney } from "@trace/shared/money";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
+import { Card } from "@/components/layout/card";
+import { Segmented } from "@/components/ui/segmented";
+import { TextLink } from "@/components/ui/text-link";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { describeError } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { useCountUp } from "../hooks/use-count-up";
 import { useNetWorthTrend } from "../hooks/use-net-worth-trend";
-import { RangeSwitch } from "./range-switch";
 import { Sparkline } from "./sparkline";
 
 const PART_COLORS: Record<NetWorthPart, string> = {
@@ -18,6 +20,7 @@ const PART_COLORS: Record<NetWorthPart, string> = {
   owed: "var(--t-row-red)",
 };
 
+const RANGE_OPTIONS = (Object.keys(NET_WORTH_RANGES) as NetWorthRange[]).map((r) => ({ value: r, label: r }));
 const RANGE_WORDS: Record<NetWorthRange, string> = { "1M": "a month ago", "3M": "3 months ago", "1Y": "a year ago", All: "the start" };
 
 /**
@@ -35,10 +38,10 @@ export function NetWorthHero({ worth, className }: { worth: NetWorth; className?
   const up = trend.change > 0;
 
   return (
-    <section aria-label="Net worth" className={cn("flex flex-col rounded-lg bg-card p-5 ring-1 ring-line2", className)}>
+    <Card aria-label="Net worth" className={cn("gap-0", className)}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-caption text-ink2">Net worth</p>
-        <RangeSwitch value={range} onChange={setRange} />
+        <Segmented size="sm" label="Range" value={range} options={RANGE_OPTIONS} onChange={setRange} className="shrink-0" />
       </div>
       {/* The count-up is for the eyes: screen readers hear the final figure once, and again only when it really changes. */}
       <p className="tabular font-display text-figure" aria-hidden="true">
@@ -50,14 +53,9 @@ export function NetWorthHero({ worth, className }: { worth: NetWorth; className?
       {trend.failed ? (
         <div role="alert" className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-ink2">
           <span>{describeError(trend.error, "load how it moved")}</span>
-          <button
-            type="button"
-            onClick={trend.retry}
-            disabled={trend.retrying}
-            className="rounded-sm font-semibold text-link underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50"
-          >
+          <TextLink onClick={trend.retry} disabled={trend.retrying} size="footnote">
             Retry
-          </button>
+          </TextLink>
         </div>
       ) : trend.loading ? (
         <p className="mt-1 text-footnote text-ink2" aria-busy="true">
@@ -100,6 +98,6 @@ export function NetWorthHero({ worth, className }: { worth: NetWorth; className?
           </ul>
         </>
       ) : null}
-    </section>
+    </Card>
   );
 }

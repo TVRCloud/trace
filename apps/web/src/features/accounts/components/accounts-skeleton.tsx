@@ -1,3 +1,4 @@
+import { Card } from "@/components/layout/card";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { AccountsSummarySkeleton } from "./accounts-summary-skeleton";
 
@@ -6,9 +7,9 @@ export function AccountsSkeleton() {
   return (
     <div className="flex flex-col gap-4.5">
       <AccountsSummarySkeleton />
-      <section className="rounded-lg bg-card p-3 ring-1 ring-line2">
+      <Card padding="list">
         <SkeletonRows count={5} label="Loading accounts" />
-      </section>
+      </Card>
     </div>
   );
 }

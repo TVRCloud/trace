@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { CardError } from "@/components/feedback/card-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { announcementDetailQuery } from "../api/admin-dashboard-api";
-import { AdminCard } from "./admin-card";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
 import { DetailMeta } from "./detail-meta";
 import { FunnelBar } from "./funnel-bar";
 import { FunnelTiles } from "./funnel-tiles";
@@ -18,36 +19,36 @@ export function AnnouncementDetailView({ id }: { id: string }) {
   });
   if (isPending) {
     return (
-      <AdminCard aria-busy="true" aria-label="Loading message" className="grid gap-4 p-5">
+      <Card aria-busy="true" aria-label="Loading message">
         <Skeleton className="h-6 w-1/2" />
         <Skeleton className="h-4 w-4/5" />
         <Skeleton className="h-24 w-full" />
-      </AdminCard>
+      </Card>
     );
   }
   if (isError || !data) {
     return (
-      <AdminCard aria-label="Message" className="p-4">
+      <Card aria-label="Message">
         <CardError error={error} what="load this message" onRetry={() => void refetch()} retrying={isRefetching} />
-      </AdminCard>
+      </Card>
     );
   }
   return (
-    <div className="grid min-w-0 gap-3">
-      <AdminCard aria-label="Message" className="p-5">
+    <div className="grid min-w-0 gap-4.5">
+      <Card aria-label="Message">
         <DetailMeta announcement={data.announcement} />
-      </AdminCard>
+      </Card>
       <FunnelTiles funnel={data.funnel} />
-      <AdminCard aria-label="Delivery" className="grid gap-3 p-5">
-        <h3 className="text-headline">Where everyone stands</h3>
+      <Card aria-label="Delivery">
+        <CardHeader title="Where everyone stands" />
         <FunnelBar funnel={data.funnel} />
-      </AdminCard>
-      <AdminCard aria-labelledby="people-heading">
-        <h3 id="people-heading" className="px-5 pt-5 pb-2 text-headline">
-          People
-        </h3>
+      </Card>
+      <Card padding="none" aria-labelledby="people-heading">
+        <div className="px-5 pt-5 pb-2">
+          <CardHeader id="people-heading" title="People" />
+        </div>
         <RecipientsTable id={id} total={data.funnel.recipients} />
-      </AdminCard>
+      </Card>
     </div>
   );
 }

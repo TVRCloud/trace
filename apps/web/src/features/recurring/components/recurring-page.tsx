@@ -7,6 +7,8 @@ import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { useRecurringActions } from "@/hooks/use-recurring-actions";
@@ -51,12 +53,14 @@ export function RecurringPage() {
   const busy = post.isPending || skip.isPending;
 
   const section = (g: BillGroup) => (
-    <section key={g.id} aria-labelledby={`bills-${g.id}`} className="rounded-lg bg-card p-3 ring-1 ring-line2">
-      <div className="flex items-baseline justify-between gap-3 px-3 pt-2 pb-1">
-        <h2 id={`bills-${g.id}`} className="text-headline">
-          {g.title} <span className="tabular text-footnote font-normal text-ink2">{g.items.length}</span>
-        </h2>
-        {g.total > 0 && g.id !== "paused" && g.id !== "ended" ? <p className="tabular text-footnote text-ink2">{mask(`${formatMoney(g.total, { whole: true })} to pay`)}</p> : null}
+    <Card key={g.id} padding="list" aria-labelledby={`bills-${g.id}`}>
+      <div className="px-3 pt-2 pb-1">
+        <CardHeader
+          id={`bills-${g.id}`}
+          title={g.title}
+          count={g.items.length}
+          meta={g.total > 0 && g.id !== "paused" && g.id !== "ended" ? <span className="tabular">{mask(`${formatMoney(g.total, { whole: true })} to pay`)}</span> : undefined}
+        />
       </div>
       <ul>
         {g.items.map((s) => {
@@ -78,7 +82,7 @@ export function RecurringPage() {
           );
         })}
       </ul>
-    </section>
+    </Card>
   );
   const open = (state: NonNullable<RecurringDialogState>) =>
     gate.ask(() => {

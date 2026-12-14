@@ -1,6 +1,8 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { type LucideIcon, RotateCw } from "lucide-react";
+import { Card } from "@/components/layout/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TextLink } from "@/components/ui/text-link";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,7 +33,7 @@ export function AdminStatTile({
   onRetry: () => void;
 }) {
   return (
-    <div className={cn("relative grid min-w-0 content-start gap-1.5 rounded-lg bg-card p-5 ring-1 ring-line2", to && "transition-colors focus-within:ring-3 focus-within:ring-ring/40 hover:bg-card2/60")}>
+    <Card as="div" className={cn("relative grid content-start gap-1.5", to && "transition-colors focus-within:ring-3 focus-within:ring-ring/40 hover:bg-card2/60")}>
       <p className="flex items-center gap-2 text-footnote text-ink2">
         <Icon className="size-4" aria-hidden="true" />
         {label}
@@ -44,9 +46,9 @@ export function AdminStatTile({
           </span>
         </>
       ) : failed ? (
-        <button type="button" onClick={onRetry} className="relative z-10 flex w-fit items-center gap-1.5 rounded-sm py-1 text-footnote font-semibold text-link outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
-          <RotateCw className="size-3.5" aria-hidden="true" /> Couldn't load. Retry
-        </button>
+        <TextLink onClick={onRetry} size="footnote" icon={<RotateCw aria-hidden="true" />} className="relative z-10 w-fit py-1">
+          Couldn't load. Retry
+        </TextLink>
       ) : (
         <p className="tabular font-display text-title1">{value}</p>
       )}
@@ -57,6 +59,6 @@ export function AdminStatTile({
       ) : (
         <p className="text-footnote text-ink2">{note}</p>
       )}
-    </div>
+    </Card>
   );
 }

@@ -8,10 +8,12 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
+import { Card } from "@/components/layout/card";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { PageHeader } from "@/components/layout/page-header";
 import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
 import { Input } from "@/components/ui/input";
 import { AccountPicker } from "@/components/pickers/account-picker";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -150,25 +152,12 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
       <UnsentDraftPrompt draftKey="transaction.new" what="entry" onRestore={() => openNewEntry()} />
       <div className="flex min-w-0 flex-col gap-4.5">
         <ReviewBanner />
-        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-card p-3 ring-1 ring-line2">
+        <Card as="div" padding="list" className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-[1_1_14rem]">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-ink3" aria-hidden="true" />
             <Input type="search" aria-label="Search transactions" placeholder="Search payee, note or amount" value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 bg-card2 pl-10" />
           </div>
-          <div role="radiogroup" aria-label="Type" className="flex gap-1 rounded-full bg-card2 p-1">
-            {TYPES.map((t) => (
-              <button
-                key={t.value}
-                type="button"
-                role="radio"
-                aria-checked={type === t.value}
-                onClick={() => setType(t.value)}
-                className={cn("h-8 rounded-full px-3.5 text-footnote font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/40", type === t.value ? "bg-primary text-primary-foreground" : "text-ink2 hover:text-ink")}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <Segmented size="sm" label="Type" value={type} options={TYPES} onChange={setType} />
           <AccountPicker label="Account" variant="pill" anyLabel="All accounts" accounts={accounts.data ?? []} value={accountId} onChange={setAccountId} />
           <NativeSelect aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} variant="pill" className="bg-card2">
             <option value="">Category</option>
@@ -185,11 +174,11 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
             <option value="30d">Last 30 days</option>
           </NativeSelect>
           {filtered ? (
-            <Button variant="ghost" size="sm" onClick={clear}>
+            <Button variant="ghost" onClick={clear}>
               <X /> Clear
             </Button>
           ) : null}
-        </div>
+        </Card>
 
         <PendingWrites entries={waiting} onFix={(entry) => gate.ask(() => setFix(entry))} />
         <QueryState query={list} what="load your transactions" skeleton={<ListSkeleton label="Loading transactions" />}>
@@ -201,12 +190,12 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
                 <EmptyState icon={ReceiptText} title={EMPTY[type] ?? EMPTY[""]!} body="Add what you spend and receive, and it shows here by day." action={<Button onClick={() => openNewEntry()}>New entry</Button>} />
               )
             ) : (
-              <div ref={listRef} tabIndex={-1} role="region" aria-label="Transactions list" className={cn("rounded-lg bg-card ring-1 ring-line2 outline-none transition-opacity", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData || undefined}>
+              <Card as="div" padding="list" ref={listRef} tabIndex={-1} role="region" aria-label="Transactions list" className={cn("outline-none transition-opacity", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData || undefined}>
                 <TransactionList items={items} categories={categoryMap} accounts={accountMap} selectedId={fix ? undefined : openId} sendingIds={pending.pendingIds} onOpen={(t) => gate.ask(() => open(t.id))} />
                 <div ref={end} className="px-5 py-4 text-center text-footnote text-ink2">
                   <ListEnd loading={list.isFetchingNextPage} more={list.hasNextPage} failed={list.isFetchNextPageError} retry={() => void list.fetchNextPage()} />
                 </div>
-              </div>
+              </Card>
             )
           }
         </QueryState>

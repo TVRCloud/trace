@@ -7,6 +7,8 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { PageHeader } from "@/components/layout/page-header";
@@ -77,7 +79,11 @@ export function CategoriesPage() {
           </TabsList>
         </Tabs>
         <PendingWrites entries={waiting} onFix={fix} />
-        <QueryState query={query} what="load your categories" skeleton={<SkeletonRows count={8} label="Loading categories" className="rounded-lg bg-card p-2 ring-1 ring-line2" />}>
+        <QueryState query={query} what="load your categories" skeleton={
+            <Card padding="list">
+              <SkeletonRows count={8} label="Loading categories" />
+            </Card>
+          }>
           {() => (
             <>
               {live.length === 0 ? (
@@ -92,15 +98,19 @@ export function CategoriesPage() {
                   }
                 />
               ) : (
-                <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-1 rounded-lg bg-card p-2 ring-1 ring-line2">
-                  {live.map((c) => (
-                    <CategoryRow key={c.id} category={c} sending={pending.pendingIds.has(c.id)} onEdit={() => gate.ask(() => setDialog({ mode: "edit", category: c }))} onArchive={() => actions.archive(c)} />
-                  ))}
-                </ul>
+                <Card padding="list">
+                  <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-1">
+                    {live.map((c) => (
+                      <CategoryRow key={c.id} category={c} sending={pending.pendingIds.has(c.id)} onEdit={() => gate.ask(() => setDialog({ mode: "edit", category: c }))} onArchive={() => actions.archive(c)} />
+                    ))}
+                  </ul>
+                </Card>
               )}
               {archived.length ? (
-                <section className="rounded-lg bg-card p-2 ring-1 ring-line2">
-                  <h2 className="px-3 pt-2 pb-1 text-headline">Archived</h2>
+                <Card padding="list" aria-labelledby="categories-archived">
+                  <div className="px-3 pt-2 pb-1">
+                    <CardHeader id="categories-archived" title="Archived" count={archived.length} />
+                  </div>
                   <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-1">
                     {archived.map((c) => (
                       <li key={c.id} className="flex items-center gap-3 rounded-lg px-3 py-2 opacity-80">
@@ -112,7 +122,7 @@ export function CategoriesPage() {
                       </li>
                     ))}
                   </ul>
-                </section>
+                </Card>
               ) : null}
             </>
           )}

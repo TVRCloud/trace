@@ -9,8 +9,12 @@ import { NotFound } from "@/components/feedback/not-found";
 import { QueryState } from "@/components/feedback/query-state";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
 import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
+import { useHideBalance } from "@/hooks/use-hide-balance";
 import { accountsQuery } from "@/lib/accounts";
 import { useAccountControls } from "../hooks/use-account-controls";
 import { AccountDialog } from "./account-dialog";
@@ -33,9 +37,9 @@ export function AccountDetailPage({ accountId }: { accountId: string }) {
   return (
     <>
       <div className="pt-[max(env(safe-area-inset-top),1rem)] pb-4 lg:pt-8">
-        <Link to="/accounts" className="inline-flex items-center gap-1 rounded-sm text-subhead text-link outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
-          <ChevronLeft className="size-4" aria-hidden="true" /> Accounts
-        </Link>
+        <TextLink to="/accounts" icon={<ChevronLeft aria-hidden="true" />}>
+          Accounts
+        </TextLink>
       </div>
 
       <QueryState query={query} what="load this account" skeleton={<DetailSkeleton />}>
@@ -65,17 +69,18 @@ export function AccountDetailPage({ accountId }: { accountId: string }) {
 /** The detail page's shape while loading: the card panel, then recent rows. */
 function DetailSkeleton() {
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div className="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <SkeletonCard label="Loading the account" lines={6} />
-      <section className="rounded-xl bg-card p-2 ring-1 ring-line2">
+      <Card padding="list">
         <SkeletonRows count={4} label="Loading recent transactions" />
-      </section>
+      </Card>
     </div>
   );
 }
 
 function AccountDetail({ account, all, controls }: { account: Account; all: Account[]; controls: ReturnType<typeof useAccountControls> }) {
   const { openNewEntry } = useShell();
+  const { mask } = useHideBalance();
   const owes = accountOwes(account);
   const isCard = account.type === "credit_card";
   const headline = balanceHeadline(account);
@@ -97,8 +102,8 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
   ];
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <section className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-line2">
+    <div className="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <Card className="gap-4">
         <div className="mx-auto w-[min(100%,24rem)]">
           <CardFace account={account} />
         </div>
@@ -108,7 +113,7 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
         </div>
         <div>
           <p className="text-footnote text-ink2">{headline.label}</p>
-          <p className="tabular font-display text-title1">{headline.amount}</p>
+          <p className="tabular font-display text-title1">{mask(headline.amount)}</p>
         </div>
         {limit ? <CardUsageBar balance={line ? -line.used : account.balance} limit={limit} across={line?.shared ? line.cards.length : 1} /> : null}
         {others.length ? <p className="text-footnote text-ink2">Shares its limit with {others.map((c) => c.name).join(", ")}</p> : null}
@@ -147,21 +152,21 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
             </>
           )}
         </div>
-      </section>
+      </Card>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4.5">
         <RecentTransactions accountId={account.id} />
-        <section className="rounded-xl bg-card p-5 ring-1 ring-line2">
-          <h2 className="text-headline">Details</h2>
-          <dl className="mt-3 divide-y divide-line2">
+        <Card>
+          <CardHeader title="Details" />
+          <dl className="divide-y divide-line2">
             {details.map(([label, value]) => (
               <div key={label} className="flex justify-between gap-4 py-2.5 text-body-sm">
                 <dt className="text-ink2">{label}</dt>
-                <dd className="tabular text-right text-ink">{value}</dd>
+                <dd className="tabular text-right text-ink">{label === "Starting balance" ? mask(value) : value}</dd>
               </div>
             ))}
           </dl>
-        </section>
+        </Card>
       </div>
     </div>
   );

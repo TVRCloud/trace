@@ -1,9 +1,10 @@
+import { Card } from "@/components/layout/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** The list while it loads, shaped like the real one: a day header, then rows with a token, two bars and an amount. */
 export function ListSkeleton({ label }: { label: string }) {
   return (
-    <div aria-busy="true" className="rounded-lg bg-card px-5 pb-3 ring-1 ring-line2">
+    <Card as="div" padding="list" aria-busy="true" className="px-5 pb-3">
       <span className="sr-only" role="status">
         {label}
       </span>
@@ -27,6 +28,6 @@ export function ListSkeleton({ label }: { label: string }) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

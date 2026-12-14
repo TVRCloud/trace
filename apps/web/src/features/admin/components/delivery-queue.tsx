@@ -4,7 +4,7 @@ import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { queueQuery } from "../api/admin-dashboard-api";
-import { AdminCard } from "./admin-card";
+import { Card } from "@/components/layout/card";
 import { AdminTableScroll } from "./admin-table-scroll";
 import { QueueLiveLine } from "./queue-live-line";
 import { QueueStrip } from "./queue-strip";
@@ -17,10 +17,10 @@ import { QueueTable } from "./queue-table";
 export function DeliveryQueue() {
   const q = useQuery(queueQuery);
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-4.5">
       <QueueStrip counts={q.data?.counts} loading={q.isPending} failed={q.isError && !q.data} onRetry={() => void q.refetch()} />
       {q.data ? <QueueLiveLine lastPushAt={q.data.lastPushAt} nextAt={q.data.nextAt} fetching={q.isFetching} /> : null}
-      <AdminCard aria-label="Waiting to go out">
+      <Card padding="none" aria-label="Waiting to go out">
         {q.isPending ? (
           <SkeletonRows count={4} label="Loading the delivery queue" className="p-1" />
         ) : q.isError && !q.data ? (
@@ -32,7 +32,7 @@ export function DeliveryQueue() {
             <QueueTable groups={q.data!.groups} now={Date.now()} />
           </AdminTableScroll>
         )}
-      </AdminCard>
+      </Card>
     </div>
   );
 }

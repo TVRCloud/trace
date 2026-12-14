@@ -1,4 +1,5 @@
 import { CloudOff, TriangleAlert } from "lucide-react";
+import { Card } from "@/components/layout/card";
 import { Button } from "@/components/ui/button";
 import { ApiError, canRetry, describeError } from "@/lib/api-error";
 import { ErrorReference } from "./error-reference";
@@ -13,7 +14,7 @@ export function PageError({ error, what, onRetry, retrying = false }: { error: u
   const reference = error instanceof ApiError ? error.requestId : null;
   const Icon = offline ? CloudOff : TriangleAlert;
   return (
-    <section role="alert" className="flex flex-col items-center gap-2 rounded-xl bg-card px-6 py-[clamp(2rem,6vw,3.5rem)] text-center ring-1 ring-line2">
+    <Card role="alert" padding="none" className="flex flex-col items-center gap-2 px-6 py-[clamp(2rem,6vw,3.5rem)] text-center">
       <span className="mb-1 grid size-14 place-items-center rounded-full bg-card2 text-ink2" aria-hidden="true">
         <Icon className="size-6" />
       </span>
@@ -24,6 +25,6 @@ export function PageError({ error, what, onRetry, retrying = false }: { error: u
         </Button>
       ) : null}
       {reference ? <ErrorReference reference={reference} className="mt-1" /> : null}
-    </section>
+    </Card>
   );
 }

@@ -5,7 +5,10 @@ import { formatMoney } from "@trace/shared/money";
 import type { Overview } from "@trace/shared/overview";
 import { dayLabel } from "@trace/shared/transactions";
 import type { ReactNode } from "react";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
 import { CategoryToken } from "@/components/brand/category-token";
+import { TextLink } from "@/components/ui/text-link";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
 
@@ -13,18 +16,11 @@ import { cn } from "@/lib/utils";
 export function LatestTransactions({ overview, categories, accounts, children }: { overview?: Overview; categories: Map<string, Category>; accounts: Map<string, Account>; children?: ReactNode }) {
   const { mask } = useHideBalance();
   return (
-    <section aria-labelledby="home-latest" className="rounded-lg bg-card p-5 ring-1 ring-line2">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="home-latest" className="text-headline">
-          Latest transactions
-        </h2>
-        <Link to="/transactions" className="rounded-sm text-subhead text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
-          See all
-        </Link>
-      </div>
+    <Card aria-labelledby="home-latest">
+      <CardHeader id="home-latest" title="Latest transactions" action={<TextLink to="/transactions">See all</TextLink>} />
       {children ??
         (overview?.recent.length ? (
-          <ul className="mt-2 divide-y divide-line2">
+          <ul className="divide-y divide-line2">
             {overview.recent.slice(0, 5).map((t) => {
               const category = categories.get(t.categoryId ?? "");
               const title = t.payee || (t.type === "transfer" ? "Transfer" : (category?.name ?? "Other"));
@@ -54,8 +50,8 @@ export function LatestTransactions({ overview, categories, accounts, children }:
             })}
           </ul>
         ) : (
-          <p className="mt-2 text-body-sm text-ink2">No transactions yet. Your latest payments show here.</p>
+          <p className="text-body-sm text-ink2">No transactions yet. Your latest payments show here.</p>
         ))}
-    </section>
+    </Card>
   );
 }

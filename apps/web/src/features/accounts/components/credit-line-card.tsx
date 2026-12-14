@@ -1,4 +1,5 @@
 import { type CreditLine } from "@trace/shared/accounts";
+import { Card } from "@/components/layout/card";
 import { CardTile } from "./card-tile";
 import { CardUsageBar } from "./card-usage-bar";
 
@@ -11,10 +12,10 @@ export function CreditLineCard({ line, today }: { line: CreditLine; today: strin
   const usage = line.limit ? (
     <CardUsageBar balance={-line.used} limit={line.limit} across={line.shared ? line.cards.length : 1} />
   ) : (
-    <p className="text-footnote text-link">Add the limit on the account to see how much is used.</p>
+    <p className="text-footnote text-ink2">Add the limit on the account to see how much is used.</p>
   );
   return (
-    <section aria-label={line.shared ? `Cards sharing a limit: ${line.cards.map((c) => c.name).join(", ")}` : line.cards[0]?.name} className="flex flex-col gap-4 rounded-lg bg-card p-5 ring-1 ring-line2">
+    <Card aria-label={line.shared ? `Cards sharing a limit: ${line.cards.map((c) => c.name).join(", ")}` : line.cards[0]?.name} className="gap-4">
       {line.shared ? <p className="text-subhead text-ink2">Shared limit across {line.cards.length} cards</p> : null}
       <ul className="flex flex-col gap-5">
         {line.cards.map((c) => (
@@ -24,6 +25,6 @@ export function CreditLineCard({ line, today }: { line: CreditLine; today: strin
         ))}
       </ul>
       {line.shared ? <div className="border-t border-line2 pt-4">{usage}</div> : null}
-    </section>
+    </Card>
   );
 }

@@ -9,6 +9,7 @@ import { DraftNotice } from "@/components/feedback/draft-notice";
 import { InlineMessage } from "@/components/feedback/inline-message";
 import { PendingHint } from "@/components/feedback/pending-hint";
 import { SaveProblem } from "@/components/feedback/save-problem";
+import { KindSwitch } from "@/components/pickers/kind-switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -25,7 +26,6 @@ import { useTransactionSave } from "../hooks/use-transaction-save";
 import { type EntryPreset, defaultFromAccount, presetEntry } from "../utils/entry-preset";
 import { AmountField } from "./amount-field";
 import { CategoryGrid } from "./category-grid";
-import { KindSwitch } from "./kind-switch";
 import { TransactionAccountSelect } from "./transaction-account-select";
 
 const ACTION = { expense: "Add expense", income: "Add income", transfer: "Move money" } as const;

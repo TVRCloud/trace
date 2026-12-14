@@ -18,7 +18,7 @@ export function MessagesConsole({ preselect, tab, id }: { preselect?: string | u
   const navigate = useNavigate({ from: "/admin/messages" });
   const [composing, setComposing] = useState(!!preselect);
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4.5">
       <AdminActions>
         <Button onClick={() => setComposing(true)}>
           <Megaphone aria-hidden="true" /> New message

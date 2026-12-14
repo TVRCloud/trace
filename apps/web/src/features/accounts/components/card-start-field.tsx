@@ -1,4 +1,5 @@
 import { type FormErrors, cardStartOwed, switchBalanceMode, typesAvailable } from "@trace/shared/account-form";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { type AccountFormState, toFormValues } from "../utils/bank-fields";
 import { cardStartPreview } from "../utils/card-start-preview";
 import { FormField } from "./form-field";
@@ -55,20 +56,13 @@ export function CardStartField({ values, errors, set, hasTransactions }: Props) 
         </p>
       ) : null}
       {canSwitch ? (
-        <label className="flex cursor-pointer items-center justify-between gap-3 has-disabled:cursor-not-allowed">
-          <span>
-            <span className="block text-body-sm">I know my available credit instead</span>
-            {sharing ? <span className="block text-caption text-ink2">Not on a shared limit: the other cards use it too, so enter what you owe on this card.</span> : null}
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={available}
-            disabled={sharing && !available}
-            onChange={(e) => switchTo(e.target.checked)}
-            className="size-5 shrink-0 accent-[var(--t-link)] disabled:opacity-50"
-          />
-        </label>
+        <SwitchRow
+          label="I know my available credit instead"
+          hint={sharing ? "Not on a shared limit: the other cards use it too, so enter what you owe on this card." : undefined}
+          checked={available}
+          disabled={sharing && !available}
+          onChange={switchTo}
+        />
       ) : null}
     </div>
   );

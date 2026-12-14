@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link } from "@tanstack/react-router";
 import { authFormErrors } from "@trace/shared/auth-errors";
 import { type ForgotPasswordInput, RESEND_COOLDOWN_SECONDS, forgotPasswordSchema } from "@trace/shared/schemas/auth";
 import { Mail } from "lucide-react";
@@ -7,6 +6,7 @@ import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { InlineMessage } from "@/components/feedback/inline-message";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { parseRetryAfter, waitText } from "@/lib/api-error";
@@ -109,9 +109,9 @@ export function ForgotPasswordForm() {
       </p>
       <p className="text-center text-body-sm text-ink2">
         Remembered it?{" "}
-        <Link to="/sign-in" className="text-link underline-offset-4 hover:underline">
+        <TextLink to="/sign-in" className="font-normal">
           Sign in
-        </Link>
+        </TextLink>
       </p>
     </form>
   );

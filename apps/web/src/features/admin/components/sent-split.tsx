@@ -7,7 +7,7 @@ export function SentSplit({ selectedId, onNew }: { selectedId: string | undefine
   const [first, setFirst] = useState<string | undefined>();
   const shown = selectedId ?? first;
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(18rem,2fr)_minmax(0,3fr)]">
+    <div className="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(18rem,2fr)_minmax(0,3fr)]">
       <SentList selectedId={selectedId} onFirst={setFirst} onNew={onNew} />
       {shown ? <AnnouncementDetailView key={shown} id={shown} /> : null}
     </div>

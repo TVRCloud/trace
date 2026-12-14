@@ -12,7 +12,7 @@ export function OverviewCharts() {
   const sent = d?.notifications.sentLast14.map((x) => ({ date: x.date, values: [x.sent, x.inboxOnly] })) ?? [];
   const common = { loading: q.isPending, error: q.error, onRetry: () => void q.refetch() };
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <ChartCard title="New people, last 30 days" figure={d ? sumDays(signups).toLocaleString("en-IN") : undefined} note="joined" {...common}>
         <DayChart points={signups} seriesLabels={["Joined"]} fills={["fill-ink2"]} noun="sign-ups" tall />
       </ChartCard>

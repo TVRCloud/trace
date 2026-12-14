@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { TextLink } from "@/components/ui/text-link";
 import type { Category } from "@trace/shared/categories";
 import { CategoryToken } from "@/components/brand/category-token";
 import { CardError } from "@/components/feedback/card-error";
@@ -50,9 +50,7 @@ export function RecurringCategoryPicker({
     body = (
       <p className="text-body-sm text-ink2">
         No categories yet.{" "}
-        <Link to="/categories" className="text-link underline-offset-4 hover:underline">
-          Add one
-        </Link>
+        <TextLink to="/categories">Add one</TextLink>
       </p>
     );
   } else {

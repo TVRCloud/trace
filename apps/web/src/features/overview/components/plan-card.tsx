@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { formatMoney } from "@trace/shared/money";
 import type { MoneyPlan } from "@trace/shared/money-plan";
-import { barPercent } from "@trace/shared/plan-split";
 import { savingsText, wantsPaceText } from "@trace/shared/plan-text";
+import { CardHeader } from "@/components/layout/card-header";
 import { Button } from "@/components/ui/button";
+import { Meter } from "@/components/ui/meter";
+import { TextLink } from "@/components/ui/text-link";
 import { HeroSurface } from "@/components/brand/hero-surface";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
@@ -11,7 +13,7 @@ import { monthName } from "../utils/home-header";
 
 const money = (p: number) => formatMoney(p, { whole: true });
 
-function Bar({ label, value, target, fill, over }: { label: string; value: number; target: number; fill: string; over?: boolean }) {
+function Bar({ label, value, target, color, over }: { label: string; value: number; target: number; color: string; over?: boolean }) {
   const { mask } = useHideBalance();
   const words = `${money(value)} / ${money(target)}`;
   return (
@@ -22,17 +24,7 @@ function Bar({ label, value, target, fill, over }: { label: string; value: numbe
           {mask(words)}
         </span>
       </div>
-      <span
-        role="meter"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={target}
-        aria-valuenow={Math.min(value, target)}
-        aria-valuetext={mask(`${money(value)} of ${money(target)}`)}
-        className="block h-2 rounded-full bg-hero-line"
-      >
-        <span className={cn("block h-full rounded-full transition-[width] duration-700 ease-settle motion-reduce:transition-none", fill)} style={{ width: `${barPercent(value, target)}%` }} />
-      </span>
+      <Meter label={label} value={value} max={target} color={color} onHero valueText={mask(`${money(value)} of ${money(target)}`)} />
     </div>
   );
 }
@@ -45,20 +37,13 @@ export function PlanCard({ plan, month }: { plan: MoneyPlan; month: string }) {
   const { mask } = useHideBalance();
   const split = plan.split;
   return (
-    <HeroSurface as="section" tone="plan" aria-labelledby="home-plan" className="flex h-full flex-col gap-3.5 rounded-lg p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="home-plan" className="text-headline">
-          {monthName(month)} plan
-        </h2>
-        <Link to="/plan" className="rounded-sm text-subhead text-hero-plan-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
-          Open Plan
-        </Link>
-      </div>
+    <HeroSurface as="section" tone="plan" aria-labelledby="home-plan" className="flex h-full flex-col gap-3 rounded-lg p-5">
+      <CardHeader id="home-plan" title={`${monthName(month)} plan`} action={<TextLink to="/plan" tone="plan">Open plan</TextLink>} />
       {split ? (
         <>
-          <Bar label="Needs" value={split.needs.spent} target={split.needs.target} fill="bg-hero-plan-link" />
-          <Bar label="Wants" value={split.wants.spent} target={split.wants.target} fill="bg-hero-home-today" over={split.wants.spent > split.wants.target} />
-          <Bar label="Saved" value={split.savings.saved} target={split.savings.target} fill="bg-income" />
+          <Bar label="Needs" value={split.needs.spent} target={split.needs.target} color="var(--t-hero-plan-link)" />
+          <Bar label="Wants" value={split.wants.spent} target={split.wants.target} color="var(--t-hero-home-today)" over={split.wants.spent > split.wants.target} />
+          <Bar label="Saved" value={split.savings.saved} target={split.savings.target} color="var(--t-income)" />
           <p className="tabular mt-auto text-footnote text-hero-ink2">{mask(`${wantsPaceText(split.wants)} ${savingsText(split.savings)}`)}</p>
         </>
       ) : (
@@ -78,8 +63,8 @@ export function PlanCard({ plan, month }: { plan: MoneyPlan; month: string }) {
 /** The plan card while it loads: its title and three bars. */
 export function PlanCardSkeleton() {
   return (
-    <HeroSurface tone="plan" aria-busy="true" className="flex h-full flex-col gap-3.5 rounded-lg p-5">
-      <p className="text-headline">Plan</p>
+    <HeroSurface tone="plan" aria-busy="true" className="flex h-full flex-col gap-3 rounded-lg p-5">
+      <CardHeader title="Plan" />
       <span className="sr-only" role="status">
         Loading your plan
       </span>

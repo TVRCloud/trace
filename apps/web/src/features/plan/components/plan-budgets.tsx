@@ -8,6 +8,8 @@ import { monthName } from "@trace/shared/transactions";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
 import { Button } from "@/components/ui/button";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import type { OutboxEntry } from "@/lib/outbox-queue";
@@ -43,17 +45,8 @@ export function PlanBudgets({ query, month, list, categories, waiting, pendingId
   const totals = monthTotals(list);
   const used = totals.limit ? Math.round((totals.spent / totals.limit) * 100) : 0;
   return (
-    <section aria-labelledby="plan-budgets" aria-busy={query.isPlaceholderData} className="flex min-w-0 flex-col gap-4 rounded-lg bg-card p-5 ring-1 ring-line2">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="plan-budgets" className="text-headline">
-          Budgets
-        </h2>
-        {list.length ? (
-          <p className="tabular text-footnote text-ink2">
-            {mask(`${money(totals.spent)} of ${money(totals.limit)}`)} · {used}% used
-          </p>
-        ) : null}
-      </div>
+    <Card aria-labelledby="plan-budgets" aria-busy={query.isPlaceholderData}>
+      <CardHeader id="plan-budgets" title="Budgets" meta={list.length ? <span className="tabular">{mask(`${money(totals.spent)} of ${money(totals.limit)}`)} · {used}% used</span> : undefined} />
       <PendingWrites entries={waiting} onFix={onFix} />
       <QueryState
         query={query}
@@ -87,6 +80,6 @@ export function PlanBudgets({ query, month, list, categories, waiting, pendingId
           </div>
         )}
       </QueryState>
-    </section>
+    </Card>
   );
 }

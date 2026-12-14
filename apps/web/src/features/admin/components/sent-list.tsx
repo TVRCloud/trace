@@ -7,7 +7,7 @@ import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { announcementsQuery } from "../api/admin-api";
-import { AdminCard } from "./admin-card";
+import { Card } from "@/components/layout/card";
 import { SentListItem } from "./sent-list-item";
 
 /**
@@ -21,7 +21,7 @@ export function SentList({ selectedId, onFirst, onNew }: { selectedId: string | 
   useEffect(() => onFirst(first), [first, onFirst]);
   const now = Date.now();
   return (
-    <AdminCard aria-label="Sent messages">
+    <Card padding="none" aria-label="Sent messages">
       {query.isPending ? (
         <SkeletonRows count={5} label="Loading sent messages" className="p-1" />
       ) : query.isError && !query.data ? (
@@ -55,6 +55,6 @@ export function SentList({ selectedId, onFirst, onNew }: { selectedId: string | 
           ) : null}
         </>
       )}
-    </AdminCard>
+    </Card>
   );
 }

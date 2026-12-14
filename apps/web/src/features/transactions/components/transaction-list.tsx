@@ -29,7 +29,7 @@ export function TransactionList({
   const today = useToday();
   const { mask } = useHideBalance();
   return (
-    <div className="px-5 pb-2">
+    <div className="px-3">
       {groupByDay(items).map((day) => (
         <section key={day.date} aria-label={dayLabel(day.date, today)}>
           <header className="sticky top-0 z-10 flex items-baseline justify-between border-b border-line2 bg-card pt-4 pb-2">

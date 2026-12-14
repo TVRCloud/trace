@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
+import { Card } from "@/components/layout/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TextLink } from "@/components/ui/text-link";
 import { cn } from "@/lib/utils";
 import type { Trend } from "../utils/stat-deltas";
 
-const TILE = "flex flex-col gap-1.5 rounded-md bg-card p-5 ring-1 ring-line2";
 
 /** A move the person wants (spending down, net worth up) reads in the income colour, the other way in the expense colour; the arrow and the words always say it too. */
 function TrendLine({ trend, goodWhen }: { trend: Trend; goodWhen: "up" | "down" }) {
@@ -20,37 +21,37 @@ function TrendLine({ trend, goodWhen }: { trend: Trend; goodWhen: "up" | "down" 
 /** One figure of the month: a small label, the figure in Bricolage, and one line under it (a trend, or a plain note). */
 export function StatTile({ label, value, trend, goodWhen = "up", note }: { label: string; value: string; trend?: Trend; goodWhen?: "up" | "down"; note?: string }) {
   return (
-    <div className={TILE}>
+    <Card as="div" className="gap-1.5">
       <p className="text-footnote text-ink2">{label}</p>
       <p className="tabular font-display text-title1">{value}</p>
       {trend ? <TrendLine trend={trend} goodWhen={goodWhen} /> : note ? <p className="tabular text-footnote text-ink2">{note}</p> : null}
-    </div>
+    </Card>
   );
 }
 
 /** A tile whose figure is still loading, in its shape. */
 export function StatTileSkeleton({ label }: { label: string }) {
   return (
-    <div className={TILE} aria-busy="true">
+    <Card as="div" className="gap-1.5" aria-busy="true">
       <p className="text-footnote text-ink2">{label}</p>
       <span className="sr-only" role="status">
         Loading {label.toLowerCase()}
       </span>
       <Skeleton aria-hidden="true" className="h-9 w-[60%]" />
       <Skeleton aria-hidden="true" className="h-3.5 w-[75%]" />
-    </div>
+    </Card>
   );
 }
 
 /** A tile whose request failed: it says so in place with Retry, never a zero. */
 export function StatTileError({ label, onRetry, retrying }: { label: string; onRetry: () => void; retrying: boolean }) {
   return (
-    <div className={TILE} role="alert">
+    <Card as="div" className="gap-1.5" role="alert">
       <p className="text-footnote text-ink2">{label}</p>
       <p className="text-body-sm text-ink">Couldn't load this.</p>
-      <button type="button" onClick={onRetry} disabled={retrying} className="w-fit rounded-sm text-subhead text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50">
+      <TextLink onClick={onRetry} disabled={retrying} className="w-fit">
         Retry
-      </button>
-    </div>
+      </TextLink>
+    </Card>
   );
 }

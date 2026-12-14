@@ -75,7 +75,7 @@ export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; cate
             </NativeSelect>
             {t.payee ? (
               <label className="flex items-center gap-2 text-footnote text-ink2">
-                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-[var(--t-link)]" />
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-primary" />
                 Always do this for {t.payee}
               </label>
             ) : null}

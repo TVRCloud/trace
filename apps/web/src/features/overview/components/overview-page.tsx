@@ -113,9 +113,12 @@ export function OverviewPage() {
             </div>
           ) : failed ? null : (
             <Reserved visible={showSkeleton}>
-              <div className="flex min-w-0 flex-col gap-4.5">
-                <NeedsYouSkeleton />
-                <BillsCardSkeleton />
+              {/* From 64rem the column fills the hero's row and clips, so it is never taller than the hero skeleton and the row does not shrink when the answer arrives. */}
+              <div className="relative min-w-0">
+                <div className="flex min-w-0 flex-col gap-4.5 overflow-hidden lg:absolute lg:inset-0">
+                  <NeedsYouSkeleton />
+                  <BillsCardSkeleton />
+                </div>
               </div>
             </Reserved>
           )}
@@ -152,11 +155,11 @@ export function OverviewPage() {
 
         <LatestTransactions overview={o} categories={categories} accounts={accountMap}>
           {o ? undefined : failed ? (
-            <CardError error={overview.error} what="load your latest transactions" onRetry={retry} retrying={overview.isFetching} className="mt-3" />
+            <CardError error={overview.error} what="load your latest transactions" onRetry={retry} retrying={overview.isFetching} />
           ) : (
             // Never "No transactions yet" before the answer: the rows hold their space, invisible for the first 300 ms.
             <Reserved visible={showSkeleton}>
-              <SkeletonRows count={5} label="Loading your latest transactions" className="-mx-3 mt-2" />
+              <SkeletonRows count={5} label="Loading your latest transactions" className="-mx-3" />
             </Reserved>
           )}
         </LatestTransactions>

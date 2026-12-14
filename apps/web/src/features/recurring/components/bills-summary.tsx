@@ -1,4 +1,5 @@
 import { formatMoney } from "@trace/shared/money";
+import { Card } from "@/components/layout/card";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
 import { type BillGroup, monthlyTotals } from "../utils/bill-groups";
@@ -29,11 +30,11 @@ export function BillsSummary({ groups }: { groups: BillGroup[] }) {
   return (
     <section aria-label="Bills at a glance" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] sm:gap-4.5">
       {tiles.map((t) => (
-        <div key={t.id} className="flex flex-col gap-0.5 rounded-lg bg-card p-3.5 ring-1 ring-line2 sm:p-5">
+        <Card as="div" padding="none" key={t.id} className="flex flex-col gap-0.5 p-3.5 sm:p-5">
           <p className="text-footnote text-ink2">{t.label}</p>
           <p className={cn("tabular font-display text-title3 sm:text-title2", t.alert && "text-expense")}>{mask(t.value)}</p>
           <p className="text-footnote text-ink2">{t.note}</p>
-        </div>
+        </Card>
       ))}
     </section>
   );

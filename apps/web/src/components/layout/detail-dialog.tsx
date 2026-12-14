@@ -41,6 +41,8 @@ export function DetailDialog({
       {open ? (
         <DialogContent
           showCloseButton={false}
+          // A light dim, no blur: the page stays readable beside the right-hand sheet.
+          overlayClassName="bg-black/20 supports-backdrop-filter:backdrop-blur-none"
           className={[
             "flex max-h-[92dvh] w-[min(100%-2rem,34rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[34rem]",
             "max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none",

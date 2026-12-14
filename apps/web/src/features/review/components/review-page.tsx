@@ -5,6 +5,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { QueryState } from "@/components/feedback/query-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
+import { Card } from "@/components/layout/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,28 +36,32 @@ export function ReviewPage() {
   const today = useToday();
 
   const needsList = needs.length ? (
-    <div className="rounded-lg bg-card px-5 pb-2 ring-1 ring-line2">
-      {groupByDay(needs).map((day) => (
-        <section key={day.date} aria-label={dayLabel(day.date, today)}>
-          <h2 className="sticky top-0 z-10 border-b border-line2 bg-card pt-4 pb-2 text-footnote font-semibold text-ink2">{dayLabel(day.date, today)}</h2>
-          <ul className="divide-y divide-line2">
-            {day.items.map((t) => (
-              <NeedsReviewRow key={t.id} item={t} categories={categories} />
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
+    <Card as="div" padding="list">
+      <div className="px-3">
+        {groupByDay(needs).map((day) => (
+          <section key={day.date} aria-label={dayLabel(day.date, today)}>
+            <h2 className="sticky top-0 z-10 border-b border-line2 bg-card pt-4 pb-2 text-footnote font-semibold text-ink2">{dayLabel(day.date, today)}</h2>
+            <ul className="divide-y divide-line2">
+              {day.items.map((t) => (
+                <NeedsReviewRow key={t.id} item={t} categories={categories} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Card>
   ) : (
     <EmptyState icon={Check} title="All caught up" body="Payments read from your bank messages show here until you confirm them." />
   );
 
   const matchList = match.length ? (
-    <ul className="divide-y divide-line2 rounded-lg bg-card px-5 ring-1 ring-line2">
-      {match.map((c) => (
-        <CaptureRow key={c.id} capture={c} categories={categories} />
-      ))}
-    </ul>
+    <Card padding="list">
+      <ul className="divide-y divide-line2 px-3">
+        {match.map((c) => (
+          <CaptureRow key={c.id} capture={c} categories={categories} />
+        ))}
+      </ul>
+    </Card>
   ) : (
     <EmptyState icon={MessageSquareText} title="Nothing waiting" body="Messages we couldn't match to an account or read for sure wait here for you." />
   );
@@ -82,7 +87,11 @@ export function ReviewPage() {
             <TabsTrigger value="match">Couldn't match{match.length ? ` (${match.length})` : ""}</TabsTrigger>
           </TabsList>
         </Tabs>
-        <QueryState query={query} what="load Review" skeleton={<SkeletonRows count={4} label="Loading Review" className="rounded-lg bg-card p-2 ring-1 ring-line2" />}>
+        <QueryState query={query} what="load Review" skeleton={
+            <Card padding="list">
+              <SkeletonRows count={4} label="Loading Review" />
+            </Card>
+          }>
           {() => (tab === "needs" ? needsList : matchList)}
         </QueryState>
       </div>

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AuthErrorCode } from "@trace/shared/errors";
 import { RESEND_COOLDOWN_SECONDS } from "@trace/shared/auth-rules";
+import { Card } from "@/components/layout/card";
 import { MailCheck } from "lucide-react";
 import { useState } from "react";
 import { InlineMessage } from "@/components/feedback/inline-message";
@@ -58,7 +59,7 @@ export function VerifyEmailBanner() {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="verify-email">
+    <Card aria-labelledby="verify-email">
       <div className="flex items-start gap-3">
         <MailCheck className="mt-0.5 size-5 shrink-0 text-link" aria-hidden="true" />
         <div className="min-w-0">
@@ -74,7 +75,7 @@ export function VerifyEmailBanner() {
       {status.kind === "sent" ? <InlineMessage message="Sent. Check your inbox, and your spam folder too." /> : null}
       {status.kind === "error" ? <InlineMessage message={status.message} warn /> : null}
       <div>
-        <Button variant="secondary" size="sm" onClick={() => void resend(user.email)} disabled={status.kind === "sending" || waiting}>
+        <Button variant="secondary" onClick={() => void resend(user.email)} disabled={status.kind === "sending" || waiting}>
           {status.kind === "sending" ? (
             <>
               <Spinner /> Sending…
@@ -90,6 +91,6 @@ export function VerifyEmailBanner() {
       <p role="status" className="sr-only">
         {cooldown.announcement}
       </p>
-    </section>
+    </Card>
   );
 }

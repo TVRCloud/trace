@@ -1,7 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { AdminMe } from "../api/admin-api";
-import { AdminCard } from "./admin-card";
+import { Card } from "@/components/layout/card";
 
 const PERMISSION_LABELS: Record<string, string> = {
   "config.read": "See app controls",
@@ -14,7 +14,7 @@ const PERMISSION_LABELS: Record<string, string> = {
 /** What this admin may do, in one slim band (the server checks it again on every call). */
 export function YourAccess({ me }: { me: AdminMe }) {
   return (
-    <AdminCard aria-labelledby="your-access" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+    <Card aria-labelledby="your-access" className="flex-row flex-wrap items-center gap-x-4 gap-y-2">
       <div className="flex items-center gap-2">
         <ShieldCheck className="size-4.5 text-ink2" aria-hidden="true" />
         <h2 id="your-access" className="text-headline">
@@ -31,6 +31,6 @@ export function YourAccess({ me }: { me: AdminMe }) {
           </li>
         ))}
       </ul>
-    </AdminCard>
+    </Card>
   );
 }

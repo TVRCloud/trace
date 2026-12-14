@@ -1,8 +1,10 @@
-import { Link } from "@tanstack/react-router";
 import type { Category } from "@trace/shared/categories";
 import { formatMoney } from "@trace/shared/money";
 import type { WeeklyReview } from "@trace/shared/weekly-review";
+import { Card } from "@/components/layout/card";
+import { CardHeader } from "@/components/layout/card-header";
 import { CategoryToken } from "@/components/brand/category-token";
+import { TextLink } from "@/components/ui/text-link";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
 
@@ -13,15 +15,8 @@ export function BudgetsNearLimit({ items, categories }: { items: WeeklyReview["b
   const { mask } = useHideBalance();
   if (!items.length) return null;
   return (
-    <section className="flex flex-col gap-2 rounded-lg bg-card p-5 ring-1 ring-line2" aria-labelledby="week-budgets">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="week-budgets" className="text-headline">
-          Budgets close to the limit
-        </h2>
-        <Link to="/plan" className="shrink-0 rounded-sm text-subhead text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
-          Open Plan
-        </Link>
-      </div>
+    <Card aria-labelledby="week-budgets">
+      <CardHeader id="week-budgets" title="Budgets close to the limit" action={<TextLink to="/plan">Open plan</TextLink>} />
       <ul className="divide-y divide-line2">
         {items.map((b) => {
           const category = categories.get(b.categoryId);
@@ -37,6 +32,6 @@ export function BudgetsNearLimit({ items, categories }: { items: WeeklyReview["b
           );
         })}
       </ul>
-    </section>
+    </Card>
   );
 }

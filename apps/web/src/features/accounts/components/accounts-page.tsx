@@ -12,8 +12,10 @@ import type { AccountFormValues } from "@trace/shared/account-form";
 import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
 import { usePendingWrites } from "@/hooks/use-pending-writes";
+import { Card } from "@/components/layout/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { accountsQuery } from "@/lib/accounts";
 import { useAccountControls } from "../hooks/use-account-controls";
@@ -71,7 +73,7 @@ export function AccountsPage() {
       <QueryState query={query} what="load your accounts" skeleton={<AccountsSkeleton />}>
         {() =>
           live.length === 0 ? (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4.5">
               {pending}
               <EmptyState
                 icon={Wallet}
@@ -93,7 +95,7 @@ export function AccountsPage() {
                   </TabsList>
                 </Tabs>
                 {lines.size ? (
-                  <Button asChild variant="secondary" size="sm">
+                  <Button asChild variant="secondary">
                     <Link to="/accounts/cards">
                       <CreditCard /> Credit cards: dues and limits
                     </Link>
@@ -101,7 +103,7 @@ export function AccountsPage() {
                 ) : null}
               </div>
               {pending}
-              <div className="flex flex-col gap-5 rounded-lg bg-card p-3 ring-1 ring-line2">
+              <Card padding="list" className="flex flex-col gap-5">
                 {groups.map((g) => (
                   <AccountSection
                     key={g.type}
@@ -115,14 +117,14 @@ export function AccountsPage() {
                 ))}
                 {groups.length === 0 && filter !== "all" ? <FilteredEmpty filter={filter} onAddCard={() => controls.add("credit_card")} onAddAccount={() => controls.add("bank")} onShowAll={() => setFilter("all")} /> : null}
                 <div className="flex flex-wrap gap-x-5 border-t border-line2 px-3 pt-3">
-                  <button type="button" onClick={() => controls.add("bank")} className="flex min-h-11 items-center gap-1.5 rounded-sm text-subhead text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
-                    <Plus className="size-4" aria-hidden="true" /> Add an account
-                  </button>
-                  <button type="button" onClick={() => controls.add("credit_card")} className="flex min-h-11 items-center gap-1.5 rounded-sm text-subhead text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40">
-                    <Plus className="size-4" aria-hidden="true" /> Add a card
-                  </button>
+                  <TextLink onClick={() => controls.add("bank")} icon={<Plus aria-hidden="true" />} className="min-h-11">
+                    Add an account
+                  </TextLink>
+                  <TextLink onClick={() => controls.add("credit_card")} icon={<Plus aria-hidden="true" />} className="min-h-11">
+                    Add a card
+                  </TextLink>
                 </div>
-              </div>
+              </Card>
               <ArchivedSection accounts={all.filter((a) => a.archivedAt !== null)} actions={controls.rowActions} />
             </div>
           )

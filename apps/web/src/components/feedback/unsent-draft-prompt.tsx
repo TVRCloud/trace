@@ -1,4 +1,5 @@
 import { FilePen } from "lucide-react";
+import { Card } from "@/components/layout/card";
 import { Button } from "@/components/ui/button";
 import { clearDraft, useHasDraft } from "@/lib/drafts";
 
@@ -11,7 +12,7 @@ export function UnsentDraftPrompt({ draftKey, what = "entry", open = false, onRe
   const has = useHasDraft(draftKey);
   if (!has || open) return null;
   return (
-    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-card p-3 ring-1 ring-line2">
+    <Card as="div" padding="list" role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3">
       <FilePen className="size-4.5 shrink-0 text-ink2" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="text-subhead">Unsent draft</p>
@@ -25,6 +26,6 @@ export function UnsentDraftPrompt({ draftKey, what = "entry", open = false, onRe
           Restore
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }
