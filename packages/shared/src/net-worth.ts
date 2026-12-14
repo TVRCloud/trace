@@ -1,4 +1,4 @@
-import { type Account, accountOwes } from "./accounts";
+import { type Account, accountOwes, lineBalances } from "./accounts";
 import { addDays } from "./dates";
 import type { Paise } from "./money";
 
@@ -16,16 +16,19 @@ export const NET_WORTH_PART_LABELS: Record<NetWorthPart, string> = {
 export type NetWorth = { total: Paise; own: Paise; owed: Paise; parts: Record<NetWorthPart, Paise> };
 
 /** Net worth from live (not archived) accounts, split for the hero's bar. Owed is positive. */
-export function netWorthOf(accounts: readonly Pick<Account, "type" | "balance" | "archivedAt">[]): NetWorth {
+export function netWorthOf(accounts: readonly (Pick<Account, "type" | "balance" | "archivedAt"> & { id?: string; card?: Pick<NonNullable<Account["card"]>, "creditLineId"> | null })[]): NetWorth {
   const parts: Record<NetWorthPart, Paise> = { cash: 0, savings: 0, investments: 0, other: 0, owed: 0 };
-  for (const a of accounts) {
-    if (a.archivedAt !== null) continue;
-    // By type only: a card's debt is owed (a card in credit counts as other money); a bank account below zero just
-    // lowers its own part, so the figure still adds up to the sum of every balance.
-    if (accountOwes(a)) {
-      parts.owed += Math.max(0, -a.balance);
-      parts.other += Math.max(0, a.balance);
-    } else if (a.type === "bank" || a.type === "cash" || a.type === "wallet") parts.cash += a.balance;
+  const live = accounts.filter((a) => a.archivedAt === null);
+  // Owed follows the credit line (ADR 0028): cards on one limit net against each other, so a bill paid from one card
+  // is not "owed" on the other and "in credit" on the first. A line owing counts as owed, in credit as other money.
+  for (const balance of lineBalances(live).values()) {
+    parts.owed += Math.max(0, -balance);
+    parts.other += Math.max(0, balance);
+  }
+  for (const a of live) {
+    // By type only; a bank account below zero just lowers its own part, so the figure still adds up to the sum of every balance.
+    if (accountOwes(a)) continue;
+    if (a.type === "bank" || a.type === "cash" || a.type === "wallet") parts.cash += a.balance;
     else if (a.type === "savings") parts.savings += a.balance;
     else if (a.type === "investment") parts.investments += a.balance;
     else parts.other += a.balance;

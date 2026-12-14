@@ -1,4 +1,4 @@
-import { type Account } from "@trace/shared/accounts";
+import { type Account, creditLines } from "@trace/shared/accounts";
 import { formatWhole } from "@trace/shared/money";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
@@ -13,6 +13,7 @@ import { MINI_CARD_FRAME, MiniAccountCard } from "./mini-account-card";
 export function AccountsCard({ accounts }: { accounts: Account[] }) {
   const { mask } = useHideBalance();
   const summary = accountsSummary(accounts);
+  const lines = new Map(creditLines(accounts.filter((a) => a.archivedAt === null)).map((l) => [l.id, l]));
   const figures = [
     { label: "Money you have", value: summary.own },
     { label: "Owed on cards", value: summary.owed },
@@ -24,7 +25,7 @@ export function AccountsCard({ accounts }: { accounts: Account[] }) {
       <ul className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] content-center gap-3">
         {accounts.slice(0, 3).map((a) => (
           <li key={a.id} className="min-w-0">
-            <MiniAccountCard account={a} />
+            <MiniAccountCard account={a} line={a.card ? lines.get(a.card.creditLineId) : undefined} />
           </li>
         ))}
       </ul>
