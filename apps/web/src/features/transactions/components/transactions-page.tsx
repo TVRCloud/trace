@@ -56,7 +56,7 @@ const EMPTY: Record<string, string> = { "": "No transactions yet", expense: "No 
  * more as you scroll. Opening a row shows it as a receipt (Edit turns that into the form) in the detail sheet (a right
  * sheet from 64rem, a dialog, a bottom sheet on a phone); the list always keeps its full width.
  */
-export function TransactionsPage({ accountId: initialAccount, openId }: { accountId?: string; openId?: string }) {
+export function TransactionsPage({ accountId: initialAccount, initialSearch, initialCategoryId, openId }: { accountId?: string; initialSearch?: string; initialCategoryId?: string; openId?: string }) {
   const navigate = useNavigate({ from: "/transactions" });
   const { openNewEntry } = useShell();
   const settings = useQuery(settingsQuery).data ?? FALLBACK_SETTINGS;
@@ -64,10 +64,10 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
   const categories = useQuery(categoriesQuery);
   const { mask } = useHideBalance();
   const totals = useQuery(overviewQuery).data;
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch ?? "");
   const [type, setType] = useState<TransactionType | "">("");
   const [accountId, setAccountId] = useState(initialAccount ?? "");
-  const [categoryId, setCategoryId] = useState("");
+  const [categoryId, setCategoryId] = useState(initialCategoryId ?? "");
   const [range, setRange] = useState<Range>("any");
   const q = useDebounced(search.trim());
   const today = useToday();
