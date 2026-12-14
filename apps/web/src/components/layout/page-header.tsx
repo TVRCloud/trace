@@ -1,9 +1,10 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { ChevronLeft, Menu } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { HEADER_BUTTON } from "@/components/layout/header-button";
 import { NotificationsBell } from "@/components/navigation/notifications-bell";
 import { useSidebar } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 
 const ROUND = HEADER_BUTTON;
 
@@ -17,42 +18,84 @@ function MenuButton() {
   );
 }
 
+/** The header's three layouts, by the header's own width (a container query, so an expanded sidebar counts): phone, stacked (actions under the title) and single row. */
+const PHONE_AREAS = "[grid-template-areas:'back_._compact_bar'_'title_title_title_title'_'actions_actions_actions_actions']";
+const STACKED_AREAS = "@2xl:[grid-template-areas:'back_title_title_bar'_'actions_actions_actions_actions']";
+const SINGLE_AREAS = {
+  normal: "@3xl:[grid-template-areas:'back_title_actions_bar']",
+  wide: "@5xl:[grid-template-areas:'back_title_actions_bar']",
+} as const;
+const SINGLE_GROUP = {
+  normal: "@3xl:mt-0 @3xl:justify-end",
+  wide: "@5xl:mt-0 @5xl:justify-end",
+} as const;
+
 /**
  * Top of every signed-in page: an optional eyebrow line (the date, say), the page title in Bricolage, an optional
- * one-line subtitle, and at the trailing edge the page's actions (a period picker, a main button), then the
- * notifications bell, then, on phones, the menu button. Below 48rem the bell and menu button stay at the top trailing
- * edge and the actions drop to their own full-width row under the title (wrapping, never overflowing). A pushed page passes `back`: a round chevron at the leading
- * edge that goes to the page it was opened from.
+ * one-line subtitle, the page's actions, the notifications bell, then, on phones, the menu button.
+ *
+ * Three layouts, chosen by the header's own width (container queries, so an expanded sidebar counts):
+ * - Under 42rem (phone): row one is the back chevron (if any) and, at the trailing edge, `compact` (icon actions: the
+ *   labels of `HeaderAction` fold away), the bell and the menu button; the title takes the next row whole; `actions`
+ *   (a period stepper, a toggle) take a row of their own under it.
+ * - From 42rem, stacked: title block full width with the bell, then one row under it holding `actions` and `compact`
+ *   (labels back). The title is never squeezed into a narrow column.
+ * - Single row from 48rem (or 64rem with `wide`, for Plan's stepper and two buttons): title, then the actions, then the
+ *   bell. Those widths leave the title at least 20rem.
+ * A pushed page passes `back`: a round chevron at the leading edge that goes to the page it was opened from.
+ * `compactSlot` receives the element a portal may fill with compact actions (the admin console's pages).
  */
 export function PageHeader({
   title,
   eyebrow,
   subtitle,
   actions,
+  compact,
+  compactSlot,
+  wide = false,
   back,
 }: {
   title: string;
   eyebrow?: string;
   subtitle?: string;
   actions?: ReactNode;
+  compact?: ReactNode;
+  compactSlot?: Ref<HTMLDivElement>;
+  wide?: boolean;
   back?: { to: LinkProps["to"]; label: string };
 }) {
+  const mode = wide ? "wide" : "normal";
+  const hasGroup = !!(actions || compact || compactSlot);
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-3 pt-[max(env(safe-area-inset-top),1rem)] pb-5 md:pt-6 md:pb-6">
+    <header
+      className={cn(
+        "@container grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 pt-[max(env(safe-area-inset-top),1rem)] pb-5 md:pt-6 md:pb-6 @2xl:gap-x-4",
+        PHONE_AREAS,
+        STACKED_AREAS,
+        SINGLE_AREAS[mode],
+      )}
+    >
       {back ? (
-        <Link to={back.to} aria-label={back.label} className={ROUND}>
+        <Link to={back.to} aria-label={back.label} className={cn(ROUND, "[grid-area:back]")}>
           <ChevronLeft className="size-5.5" strokeWidth={2.1} aria-hidden="true" />
         </Link>
       ) : null}
-      <div className="order-3 min-w-0 basis-full md:order-none md:flex-1 md:basis-0">
+      <div className="mt-3 min-w-0 [grid-area:title] @2xl:mt-0">
         {eyebrow ? <p className="text-body-sm text-ink2">{eyebrow}</p> : null}
         <h1 className="text-large-title">{title}</h1>
         {subtitle ? <p className="mt-1 text-body-sm text-ink2">{subtitle}</p> : null}
       </div>
-      {actions ? (
-        <div className="order-4 hidden basis-full flex-wrap items-center gap-2 has-[:not(:empty)]:flex md:order-none md:basis-auto md:shrink-0 md:flex-nowrap">{actions}</div>
+      {hasGroup ? (
+        <div className={cn("hidden has-[:not(:empty)]:contents @2xl:has-[:not(:empty)]:mt-3 @2xl:has-[:not(:empty)]:flex @2xl:flex-wrap @2xl:items-center @2xl:gap-2 @2xl:[grid-area:actions]", SINGLE_GROUP[mode])}>
+          {actions ? <div className="mt-3 flex flex-wrap items-center gap-2 [grid-area:actions] @2xl:mt-0 @2xl:[grid-area:auto]">{actions}</div> : null}
+          {compact || compactSlot ? (
+            <div ref={compactSlot} className="flex items-center gap-2 [grid-area:compact] empty:hidden @2xl:[grid-area:auto]">
+              {compact}
+            </div>
+          ) : null}
+        </div>
       ) : null}
-      <div className="order-2 ml-auto flex shrink-0 items-center gap-2 md:order-none md:ml-0">
+      <div className="flex shrink-0 items-center gap-2 justify-self-end [grid-area:bar]">
         <NotificationsBell className={ROUND} />
         <MenuButton />
       </div>

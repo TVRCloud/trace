@@ -1,3 +1,4 @@
+import { HeaderAction } from "@/components/layout/header-action";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CAPTURE_REASONS, type CaptureReason, REASON_TEXT } from "@trace/shared/captures";
 import { Download, MessageSquareOff, SearchX } from "lucide-react";
@@ -70,10 +71,7 @@ export function UnmatchedMessages() {
     <div className="grid gap-4.5">
       <UnmatchedTrend />
       <AdminActions>
-        <Button variant="secondary" onClick={() => void download()} disabled={saving}>
-          {saving ? <Spinner className="size-4" aria-label="Preparing" /> : <Download aria-hidden="true" />}
-          {saving ? "Preparing" : "Download CSV"}
-        </Button>
+        <HeaderAction variant="secondary" icon={saving ? <Spinner className="size-4" aria-label="Preparing" /> : <Download aria-hidden="true" />} label={saving ? "Preparing" : "Download CSV"} onClick={() => void download()} disabled={saving} />
       </AdminActions>
       <Card padding="none" aria-label="Unmatched messages" aria-busy={isPlaceholderData}>
         <ListCardHeader caption={caption}>
@@ -109,7 +107,7 @@ export function UnmatchedMessages() {
         ) : (
           <>
             <AdminTableScroll label="Unmatched messages table" className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
-              <Table>
+              <Table className="table-fixed">
                 <colgroup>
                   <col />
                   <col className="hidden w-48 md:table-column" />

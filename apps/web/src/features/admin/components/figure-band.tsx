@@ -1,5 +1,5 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { CardError } from "@/components/feedback/card-error";
 import { Card } from "@/components/layout/card";
 import { SkeletonText } from "@/components/ui/skeleton-text";
@@ -36,7 +36,7 @@ function Cell({ figure }: { figure: Figure }) {
 
 /**
  * The page's figures in one card, split into cells by hairlines: a label, the figure in Bricolage and at most one quiet
- * line. The cells share the row and wrap on a narrow window; the hairlines are each cell's top and left edge, with the
+ * line. The cells split evenly: two to a row on a phone, then (from a 28rem card) the count halved rounded up (5 is 3 and 2, the last row stretching), all in one row from 48rem; the hairlines are each cell's top and left edge, with the
  * first row and column pulled out of sight, so any number of cells divides cleanly. Loading keeps the cells' height.
  */
 export function FigureBand({ label, figures, state, error, onRetry, retrying = false }: { label: string; figures: readonly Figure[]; state: "ready" | "loading" | "error"; error?: unknown; onRetry: () => void; retrying?: boolean }) {
@@ -45,9 +45,12 @@ export function FigureBand({ label, figures, state, error, onRetry, retrying = f
     content = <CardError error={error} what={`load ${label.toLowerCase()}`} onRetry={onRetry} retrying={retrying} className="m-3" />;
   } else {
     content = (
-      <ul className="-mt-px -ml-px flex flex-wrap">
+      <ul
+        className="-mt-px -ml-px flex flex-wrap [--per:2] @md:[--per:var(--mid)] @3xl:[--per:var(--all)]"
+        style={{ "--all": figures.length, "--mid": figures.length <= 3 ? figures.length : Math.ceil(figures.length / 2) } as CSSProperties}
+      >
         {figures.map((f) => (
-          <li key={f.label} className="min-w-0 flex-1 basis-40 border-t border-l border-line2">
+          <li key={f.label} className="min-w-0 grow basis-[calc(100%/var(--per)-0.02rem)] border-t border-l border-line2">
             {state === "loading" ? (
               <div className={CELL}>
                 <p className="text-footnote text-ink2">{f.label}</p>
@@ -67,7 +70,7 @@ export function FigureBand({ label, figures, state, error, onRetry, retrying = f
     );
   }
   return (
-    <Card padding="none" aria-label={label} aria-busy={state === "loading"} className="overflow-hidden">
+    <Card padding="none" aria-label={label} aria-busy={state === "loading"} className="@container overflow-hidden">
       {state === "loading" ? (
         <span className="sr-only" role="status">
           Loading {label.toLowerCase()}

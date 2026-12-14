@@ -11,7 +11,7 @@ const triggers = {
   /** A form field: full width, the same outline and fill as Input. */
   field: "min-h-12 w-full rounded-md bg-card2 py-1.5 pr-11 pl-3 text-body",
   /** A filter pill above a list. */
-  pill: "h-10 max-w-full rounded-full bg-card pr-9 pl-3 text-footnote font-semibold",
+  pill: "h-10 pointer-coarse:h-11 max-w-full rounded-full bg-card pr-9 pl-3 text-footnote font-semibold",
 } as const;
 
 type Props = {

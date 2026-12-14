@@ -10,7 +10,7 @@ const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" });
 export function UnmatchedRow({ item }: { item: CaptureFormat }) {
   return (
     <TableRow>
-      <TableCell className="min-w-64">
+      <TableCell className="sm:min-w-64">
         <Badge variant="outline" className="mb-1.5">
           {REASON_TEXT[item.reason as CaptureReason] ?? item.reason}
         </Badge>

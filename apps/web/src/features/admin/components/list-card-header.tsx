@@ -8,7 +8,7 @@ export function ListCardHeader({ caption, children }: { caption: ReactNode; chil
       <p className="tabular min-w-0 text-footnote text-ink2" aria-live="polite">
         {caption}
       </p>
-      {children ? <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div> : null}
+      {children ? <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">{children}</div> : null}
     </div>
   );
 }

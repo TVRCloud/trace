@@ -58,7 +58,7 @@ export function OverviewPage() {
   const plan = useQuery({ ...planQuery(month), enabled: Boolean(o) });
   const firstName = user.name.split(" ")[0];
   const hello = greeting(new Date().getHours());
-  const header = (actions?: ReactNode) => <PageHeader eyebrow={dateEyebrow(today)} title={firstName ? `${hello}, ${firstName}` : hello} actions={actions} />;
+  const header = (actions?: ReactNode) => <PageHeader eyebrow={dateEyebrow(today)} title={firstName ? `${hello}, ${firstName}` : hello} compact={actions} />;
   // Every region holds its final shape from the first paint; its skeleton is invisible for the first 300 ms (states.md section 2).
   // Once the overview has answered, a skeleton still waiting (the plan, the accounts) shows at once.
   const delayed = useDelayedLoading(overview.isPending);

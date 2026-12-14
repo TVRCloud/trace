@@ -33,7 +33,7 @@ export function PendingWrites({ entries, onFix }: { entries: OutboxEntry[]; onFi
               type="button"
               onClick={() => removeEntry(entry.key)}
               aria-label={`Discard ${entry.label}`}
-              className="grid size-9 shrink-0 place-items-center rounded-full text-ink2 transition-colors hover:bg-card2 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+              className="grid size-9 shrink-0 pointer-coarse:size-11 place-items-center rounded-full text-ink2 transition-colors hover:bg-card2 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
             >
               <X className="size-4" aria-hidden="true" />
             </button>

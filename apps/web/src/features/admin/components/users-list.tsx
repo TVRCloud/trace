@@ -1,3 +1,4 @@
+import { HEADER_ACTION_FOLD, HEADER_ACTION_LABEL } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Megaphone, SearchX, Users } from "lucide-react";
@@ -40,8 +41,8 @@ export function UsersList() {
       <UsersStrip />
       {canMessage ? (
         <AdminActions>
-          <Link to="/admin/messages" className={buttonVariants({ variant: "secondary" })}>
-            <Megaphone aria-hidden="true" /> New message
+          <Link to="/admin/messages" className={cn(buttonVariants({ variant: "secondary" }), HEADER_ACTION_FOLD)}>
+            <Megaphone aria-hidden="true" /> <span className={HEADER_ACTION_LABEL}>New message</span>
           </Link>
         </AdminActions>
       ) : null}
@@ -69,20 +70,20 @@ export function UsersList() {
         ) : (
           <>
             <AdminTableScroll label="Users table" className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
-              <Table>
+              <Table className="table-fixed">
                 <colgroup>
                   <col />
-                  <col className="w-32" />
+                  <col className="hidden w-32 sm:table-column" />
                   <col className="hidden w-36 sm:table-column" />
                   <col className="hidden w-36 md:table-column" />
                   <col className="w-12" />
                 </colgroup>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <SortHead sortKey="name" sort={page.sort} onSort={page.setSort} className="min-w-64">
+                    <SortHead sortKey="name" sort={page.sort} onSort={page.setSort} className="sm:min-w-64">
                       Person
                     </SortHead>
-                    <SortHead sortKey="role" sort={page.sort} onSort={page.setSort}>
+                    <SortHead sortKey="role" sort={page.sort} onSort={page.setSort} className="hidden sm:table-cell">
                       Role
                     </SortHead>
                     <SortHead sortKey="joined" sort={page.sort} onSort={page.setSort} className="hidden sm:table-cell">

@@ -33,7 +33,7 @@ export function AuditRow({ entry, now }: { entry: AuditEntry; now: number }) {
             aria-controls={detailsId}
             aria-label={`${open ? "Hide" : "Show"} details: ${auditTitle(entry)}`}
             onClick={() => setOpen((v) => !v)}
-            className="grid size-9 place-items-center rounded-full text-ink2 outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40"
+            className="grid size-9 place-items-center pointer-coarse:size-11 rounded-full text-ink2 outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40"
           >
             <ChevronRight className={cn("size-4 transition-transform motion-reduce:transition-none", open && "rotate-90")} aria-hidden="true" />
           </button>

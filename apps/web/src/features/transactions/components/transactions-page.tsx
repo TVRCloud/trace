@@ -1,3 +1,4 @@
+import { ToolbarControls } from "@/components/layout/toolbar-controls";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { addDays } from "@trace/shared/accounts";
@@ -158,29 +159,31 @@ export function TransactionsPage({ accountId: initialAccount, openId }: { accoun
           <Toolbar aria-label="Filter transactions">
             <div className="relative min-w-[min(100%,16rem)] flex-[1_1_100%] @4xl:flex-[1_1_16rem]">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-ink3" aria-hidden="true" />
-              <Input type="search" aria-label="Search transactions" placeholder="Search payee, note or amount" value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 bg-card2 pl-10" />
+              <Input type="search" aria-label="Search transactions" placeholder="Search payee, note or amount" value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 bg-card2 pl-10 pointer-coarse:h-11" />
             </div>
-            <Segmented size="sm" label="Type" value={type} options={TYPES} onChange={setType} />
-            <AccountPicker label="Account" variant="pill" anyLabel="All accounts" accounts={accounts.data ?? []} value={accountId} onChange={setAccountId} />
-            <NativeSelect aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} variant="pill" className="bg-card2">
-              <option value="">Category</option>
-              {(categories.data ?? []).filter((c) => c.archivedAt === null).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </NativeSelect>
-            <NativeSelect aria-label="Dates" value={range} onChange={(e) => setRange(e.target.value as Range)} variant="pill" className="bg-card2">
-              <option value="any">Any time</option>
-              <option value="week">This week</option>
-              <option value="month">This month</option>
-              <option value="30d">Last 30 days</option>
-            </NativeSelect>
-            {filtered ? (
-              <Button variant="ghost" onClick={clear}>
-                <X /> Clear
-              </Button>
-            ) : null}
+            <ToolbarControls>
+              <Segmented size="sm" label="Type" value={type} options={TYPES} onChange={setType} />
+              <AccountPicker label="Account" variant="pill" anyLabel="All accounts" accounts={accounts.data ?? []} value={accountId} onChange={setAccountId} />
+              <NativeSelect aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} variant="pill" className="bg-card2">
+                <option value="">Category</option>
+                {(categories.data ?? []).filter((c) => c.archivedAt === null).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </NativeSelect>
+              <NativeSelect aria-label="Dates" value={range} onChange={(e) => setRange(e.target.value as Range)} variant="pill" className="bg-card2">
+                <option value="any">Any time</option>
+                <option value="week">This week</option>
+                <option value="month">This month</option>
+                <option value="30d">Last 30 days</option>
+              </NativeSelect>
+              {filtered ? (
+                <Button variant="ghost" onClick={clear}>
+                  <X /> Clear
+                </Button>
+              ) : null}
+            </ToolbarControls>
           </Toolbar>
 
           <PendingWrites entries={waiting} onFix={(entry) => gate.ask(() => setFix(entry))} />

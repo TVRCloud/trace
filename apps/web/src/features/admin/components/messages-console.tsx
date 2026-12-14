@@ -1,7 +1,7 @@
+import { HeaderAction } from "@/components/layout/header-action";
 import { useNavigate } from "@tanstack/react-router";
 import { Megaphone } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { MessagesTab } from "../utils/messages-search";
 import { AdminActions } from "./admin-actions";
@@ -20,9 +20,7 @@ export function MessagesConsole({ preselect, tab, id }: { preselect?: string | u
   return (
     <div className="grid gap-4.5">
       <AdminActions>
-        <Button onClick={() => setComposing(true)}>
-          <Megaphone aria-hidden="true" /> New message
-        </Button>
+        <HeaderAction icon={<Megaphone aria-hidden="true" />} label="New message" onClick={() => setComposing(true)} />
       </AdminActions>
       <Tabs value={tab} onValueChange={(next) => void navigate({ search: next === "queue" ? { tab: "queue" } : {} })}>
         <TabsList variant="line" className="justify-start">

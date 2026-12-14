@@ -1,3 +1,4 @@
+import { HeaderAction } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { dayLabel, groupByDay } from "@trace/shared/transactions";
 import { Check, CheckCheck, MessageSquareText } from "lucide-react";
@@ -9,7 +10,6 @@ import { Card } from "@/components/layout/card";
 import { ListGroupHeader } from "@/components/layout/list-group-header";
 import { PageHeader } from "@/components/layout/page-header";
 import { Toolbar } from "@/components/layout/toolbar";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCanWrite } from "@/hooks/use-can-write";
 import { useToday } from "@/hooks/use-today";
@@ -72,13 +72,7 @@ export function ReviewPage() {
         title="Review"
         back={{ to: "/transactions", label: "Back to Transactions" }}
         subtitle="Payments read from your bank messages."
-        actions={
-          tab === "needs" && needs.length > 1 ? (
-            <Button variant="secondary" onClick={() => setAsking(true)} disabled={actions.confirmAll.isPending || !canWrite} title={reason}>
-              <CheckCheck /> Confirm all
-            </Button>
-          ) : null
-        }
+        compact={tab === "needs" && needs.length > 1 ? <HeaderAction variant="secondary" icon={<CheckCheck />} label="Confirm all" onClick={() => setAsking(true)} disabled={actions.confirmAll.isPending || !canWrite} title={reason} /> : null}
       />
       <div className="flex flex-col gap-4.5">
         {reason && tab === "needs" && needs.length > 1 ? <p className="text-footnote text-ink2">{reason}</p> : null}

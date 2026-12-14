@@ -1,3 +1,4 @@
+import { HeaderAction } from "@/components/layout/header-action";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { BellOff, CheckCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -43,13 +44,7 @@ export function NotificationsPage() {
         back={{ to: "/overview", label: "Back to Home" }}
         title="Notifications"
         subtitle="Bill reminders, budget warnings and your weekly recap."
-        actions={
-          hasUnread ? (
-            <Button variant="secondary" onClick={() => readAll.mutate()} disabled={!canWrite || readAll.isPending}>
-              <CheckCheck /> Mark all as read
-            </Button>
-          ) : null
-        }
+        compact={hasUnread ? <HeaderAction variant="secondary" icon={<CheckCheck />} label="Mark all as read" onClick={() => readAll.mutate()} disabled={!canWrite || readAll.isPending} /> : null}
       />
       <div className="grid gap-4.5">
         <QueryState

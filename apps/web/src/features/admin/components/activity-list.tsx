@@ -62,7 +62,7 @@ export function ActivityList() {
         ) : (
           <>
             <AdminTableScroll label="Activity table">
-              <Table>
+              <Table className="table-fixed">
                 <colgroup>
                   <col className="w-12" />
                   <col />

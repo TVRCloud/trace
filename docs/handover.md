@@ -12,10 +12,10 @@ Done (2026-12-14, on develop, not shipped): admin console redesign (figure band,
 
 Committed 2026-12-14: shared owed per credit line (9e40191), fill width + Bills alignment (dfc4645). Android owed per card is an open item in progress.md (release pause).
 
-In flight (two Sonnet agents, uncommitted):
-- Transactions wide (owner: "feels too empty"): from xl a sticky aside (month spent/came in, where it went by category from overview byCategory) beside a denser ledger (no header line per day on wide lists).
-- Sidebar (owner: "better arrangement, too bad now"): 2.25rem rows, unlabeled first group, Admin as one collapsible section (dropdown on the collapsed rail), group separators, fits 792px tall.
-Then: Playwright responsive audit of every page at 360/768/1024/1440 (owner: "make all the UI proper responsive"), Sonnet fix round, commit.
+Committed: tidier sidebar (12864fb), Transactions month panel + denser ledger (438000e).
+
+Committed: Credit cards shows cards without card details (b7fccba); responsive round (PageHeader compact actions + container-query layouts, toolbar scroll row, segmented wrap, admin tables fixed, figure band balance, 2.75rem touch targets). Checked at 375/820 via same-origin iframes in the signed-in Chrome tab.
+Next: owner review; v0.30.1 deploy/Sentry check and release record still open; ship only on "ship".
 
 ## Local testing
 

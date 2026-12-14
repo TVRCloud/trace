@@ -1,3 +1,4 @@
+import { HeaderAction } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { formatWhole } from "@trace/shared/money";
 import { CalendarClock, Plus } from "lucide-react";
@@ -112,11 +113,7 @@ export function RecurringPage() {
         title="Bills"
         back={{ to: "/plan", label: "Back to Plan" }}
         subtitle="And other repeating payments: rent, subscriptions, salary."
-        actions={
-          <Button onClick={() => open({ mode: "create" })}>
-            <Plus /> <span className="max-sm:sr-only">Add</span>
-          </Button>
-        }
+        compact={<HeaderAction icon={<Plus />} label="Add" onClick={() => open({ mode: "create" })} />}
       />
       <UnsentDraftPrompt draftKey="recurring.new" what="bill" open={!!dialog || !!fix} onRestore={() => setDialog({ mode: "create" })} />
       <div className="flex min-w-0 flex-col gap-4.5">

@@ -1,3 +1,4 @@
+import { HeaderAction } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, atLineBalance, belowZero, creditLines, ordinalDay } from "@trace/shared/accounts";
@@ -40,13 +41,7 @@ export function AccountDetailPage({ accountId }: { accountId: string }) {
         title={account?.name ?? "Account"}
         subtitle={account ? (account.archivedAt !== null ? "Archived" : ACCOUNT_TYPE_LABELS[account.type]) : "One account and its payments."}
         back={{ to: "/accounts", label: "Back to Accounts" }}
-        actions={
-          account && account.archivedAt === null ? (
-            <Button variant="secondary" onClick={() => controls.edit(account)}>
-              <Pencil /> Edit
-            </Button>
-          ) : null
-        }
+        compact={account && account.archivedAt === null ? <HeaderAction variant="secondary" icon={<Pencil />} label="Edit" onClick={() => controls.edit(account)} /> : null}
       />
 
       <QueryState query={query} what="load this account" skeleton={<DetailSkeleton />}>

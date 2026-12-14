@@ -1,3 +1,4 @@
+import { HeaderAction } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { ACCOUNT_TYPES, type Account, type AccountType, cardsOwedTotal, creditLines } from "@trace/shared/accounts";
 import { formatMoney } from "@trace/shared/money";
@@ -60,15 +61,9 @@ export function AccountsPage() {
   // New accounts saved on this device, waiting for the connection (issue #56).
   const pending = <PendingWrites entries={usePendingWrites("account").creates} onFix={controls.fix} />;
 
-  const addButton = (
-    <Button onClick={() => controls.add()} aria-label="Add account">
-      <Plus /> <span className="max-sm:sr-only">Add account</span>
-    </Button>
-  );
-
   return (
     <>
-      <PageHeader title="Accounts" subtitle="Everything you own and owe, in one place." actions={addButton} />
+      <PageHeader title="Accounts" subtitle="Everything you own and owe, in one place." compact={<HeaderAction icon={<Plus />} label="Add account" onClick={() => controls.add()} />} />
 
       <UnsentDraftPrompt draftKey="account.new" what="account" open={!!controls.dialog} onRestore={() => controls.add(readDraft<AccountFormValues>("account.new")?.type ?? "bank")} />
       <QueryState query={query} what="load your accounts" skeleton={<AccountsSkeleton />}>

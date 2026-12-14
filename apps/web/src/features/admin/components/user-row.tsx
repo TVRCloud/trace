@@ -20,12 +20,15 @@ export function UserRow({ user, canMessage, now }: { user: AdminUser; canMessage
         <div className="flex min-w-0 items-center gap-3">
           <UserAvatar name={user.name} className="size-10" />
           <div className="min-w-0">
-            <p className="truncate text-subhead">{user.name}</p>
+            <p className="flex items-center gap-2 text-subhead">
+              <span className="truncate">{user.name}</span>
+              {user.role === "admin" ? <Badge variant="accent" className="sm:hidden">Admin</Badge> : null}
+            </p>
             <p className="truncate text-footnote text-ink2">{user.email}</p>
           </div>
         </div>
       </TableCell>
-      <TableCell>{user.role === "admin" ? <Badge variant="accent">Admin</Badge> : <Badge>Member</Badge>}</TableCell>
+      <TableCell className="hidden sm:table-cell">{user.role === "admin" ? <Badge variant="accent">Admin</Badge> : <Badge>Member</Badge>}</TableCell>
       <TableCell className="hidden whitespace-nowrap text-ink2 sm:table-cell">
         <time dateTime={new Date(user.createdAt).toISOString()}>{joined.format(user.createdAt)}</time>
       </TableCell>
