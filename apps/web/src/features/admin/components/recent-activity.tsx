@@ -8,15 +8,15 @@ import { auditSummary, auditTitle } from "../utils/audit-entries";
 import { relativeTime } from "../utils/relative-time";
 import { AdminCard } from "./admin-card";
 
-const RECENT = 6;
+const RECENT = 8;
 
 /** The latest few log entries, one line each, with a link to the full record. */
 export function RecentActivity() {
   const { data, isPending, isError, error, refetch, isRefetching } = useQuery(adminAuditQuery());
   const now = Date.now();
   return (
-    <AdminCard aria-labelledby="recent-activity" className="grid">
-      <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+    <AdminCard aria-labelledby="recent-activity" className="flex h-full flex-col">
+      <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
         <h2 id="recent-activity" className="text-headline">
           Recent activity
         </h2>
@@ -25,17 +25,17 @@ export function RecentActivity() {
         </Link>
       </div>
       {isPending ? (
-        <SkeletonRows count={4} label="Loading recent activity" />
+        <SkeletonRows count={6} label="Loading recent activity" />
       ) : isError || !data ? (
-        <CardError error={error} what="load recent activity" onRetry={() => void refetch()} retrying={isRefetching} className="m-4 mt-1" />
+        <CardError error={error} what="load recent activity" onRetry={() => void refetch()} retrying={isRefetching} className="m-5 mt-1" />
       ) : data.entries.length === 0 ? (
-        <p className="flex items-center gap-2 px-4 pt-1 pb-5 text-body-sm text-ink2">
+        <p className="flex items-center gap-2 px-5 pt-1 pb-5 text-body-sm text-ink2">
           <History className="size-4" aria-hidden="true" /> Nothing yet. Changes and sent messages appear here.
         </p>
       ) : (
-        <ul className="divide-y divide-line2 pb-1">
+        <ul className="flex-1 divide-y divide-line2 border-t border-line2">
           {data.entries.slice(0, RECENT).map((e) => (
-            <li key={e.id} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
+            <li key={e.id} className="flex items-baseline justify-between gap-4 px-5 py-3">
               <div className="min-w-0">
                 <p className="truncate text-body-sm">{auditTitle(e)}</p>
                 <p className="truncate text-footnote text-ink2">

@@ -2,6 +2,7 @@ import { balanceText, cardFigure, cardNote, signedMoney } from "@trace/shared/mo
 import { ACCOUNT_TYPE_LABELS, type Account } from "@trace/shared/accounts";
 import { cardFaces } from "@trace/ui-tokens";
 import { Nfc } from "lucide-react";
+import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_ICONS } from "@/components/brand/account-icon";
 
@@ -24,6 +25,7 @@ function faceColors(account: Face): [string, string] {
  * otherwise, name and balance at the foot. Fluid: it fills its container.
  */
 export function CardFace({ account, className }: { account: Face; className?: string }) {
+  const { mask } = useHideBalance();
   const [from, to] = faceColors(account);
   const plastic = account.type === "credit_card" || account.type === "bank" || account.type === "savings";
   const last = account.card?.lastFour ?? (plastic ? account.matchDigits[0] : undefined);
@@ -63,7 +65,7 @@ export function CardFace({ account, className }: { account: Face; className?: st
         <p className="truncate text-footnote text-white/80">{title}</p>
         <div className="flex items-end justify-between gap-2">
           <p className="flex min-w-0 items-baseline gap-1.5">
-            <span className="tabular truncate font-display text-title3">{figure ? figure.amount : signedMoney(account.balance, { whole: true })}</span>
+            <span className="tabular truncate font-display text-title3">{mask(figure ? figure.amount : signedMoney(account.balance, { whole: true }))}</span>
             {note ? <span className="shrink-0 text-caption text-white/80">{note}</span> : null}
           </p>
           {account.type === "credit_card" && account.card?.network ? (

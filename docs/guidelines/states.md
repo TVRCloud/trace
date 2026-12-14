@@ -21,7 +21,7 @@ Sources: NN/g, GOV.UK Design System, IBM Carbon, Android permission guidance, SA
 - **Never show "empty" while loading.** Fetch first, then decide which state to show (NN/g).
 - **Illustration:** optional, small, single tone from the tokens, `aria-hidden`. Skip it for the filtered and all-done variants.
 - **Keep the page's chrome** (header, filters, New entry) so people can still act.
-- **Components:** `EmptyState` (web `components/feedback`, mobile `components/ui`).
+- **Components:** `EmptyState` (web `components/feedback`, mobile `components/ui`). Inside a panel that keeps its header (Plan budgets, Bills), web uses `layout="inline"`: one row, never a tall empty box.
 
 ## 2. Loading
 

@@ -13,7 +13,7 @@ import { useToday } from "@/hooks/use-today";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
 import { planQuery } from "@/lib/money-plan";
-import { overviewQuery } from "../api/overview-api";
+import { overviewQuery } from "@/lib/overview";
 import { dateEyebrow, greeting } from "../utils/home-header";
 import { BillsCard } from "./bills-card";
 import { AccountsCard, AccountsCardSkeleton } from "./accounts-card";

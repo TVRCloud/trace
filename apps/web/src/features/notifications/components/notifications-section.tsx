@@ -20,9 +20,9 @@ export function NotificationsSection() {
 
   if (query.isPending) return <SkeletonCard label="Loading notification settings" lines={4} />;
   return (
-    <section className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-line2" aria-labelledby="notifications">
+    <section className="flex flex-col gap-4 rounded-lg bg-card p-5 ring-1 ring-line2" aria-labelledby="notifications">
       <div>
-        <h2 id="notifications" className="text-headline">
+        <h2 id="notifications" tabIndex={-1} className="scroll-mt-6 text-headline outline-none">
           Notifications
           {saving ? <Spinner className="ml-2 inline size-3.5 align-middle text-ink2" aria-label="Saving" /> : null}
         </h2>
@@ -31,9 +31,9 @@ export function NotificationsSection() {
       {query.isError ? (
         <CardError error={query.error} what="load your notification settings" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ul className="flex flex-col divide-y divide-line2">
           {NOTIFICATION_SWITCHES.map(({ kind, label, hint }) => (
-            <li key={kind} className="flex items-center gap-3">
+            <li key={kind} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
               <span className="min-w-0 flex-1">
                 <span id={`notify-${kind}`} className="block text-subhead">
                   {label}

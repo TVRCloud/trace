@@ -21,7 +21,7 @@ export function SentList({ selectedId, onFirst, onNew }: { selectedId: string | 
   useEffect(() => onFirst(first), [first, onFirst]);
   const now = Date.now();
   return (
-    <AdminCard aria-label="Sent messages" className="overflow-hidden">
+    <AdminCard aria-label="Sent messages">
       {query.isPending ? (
         <SkeletonRows count={5} label="Loading sent messages" className="p-1" />
       ) : query.isError && !query.data ? (

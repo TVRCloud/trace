@@ -77,6 +77,20 @@ export function sourceRow(source: string, bank?: string | null): { label: string
   return { label: "Captured", value: bank ? `${from} · ${bank}` : from };
 }
 
+/**
+ * The grey line under a row's title: "Food · HDFC · SMS". A transfer reads "Transfer · From to To"; a captured payment
+ * not yet confirmed says "Waiting for review" in place of its source. A manual entry adds no source.
+ */
+export function rowMeta(
+  t: Pick<Transaction, "type" | "source" | "reviewStatus">,
+  parts: { category?: string; account: string; toAccount?: string },
+): string {
+  const where = t.type === "transfer" ? `${parts.account} to ${parts.toAccount ?? "Account"}` : parts.account;
+  const kind = t.type === "transfer" ? "Transfer" : parts.category;
+  const source = t.reviewStatus === "unreviewed" ? "Waiting for review" : t.source === "sms" ? "SMS" : t.source === "notification" ? "Notification" : null;
+  return [kind, where, source].filter(Boolean).join(" · ");
+}
+
 /** An account in one short line: "HDFC •• 2499" (bank and last digits), else its name with the digits when it has them. */
 export function accountLine(account: { name: string }, bank?: string | null, digits?: string | null): string {
   return [bank ?? account.name, digits ? `•• ${digits}` : null].filter(Boolean).join(" ");

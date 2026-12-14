@@ -11,6 +11,7 @@ import { AccountPicker } from "@/components/pickers/account-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { useHideBalance } from "@/hooks/use-hide-balance";
 import { accountsQuery } from "@/lib/accounts";
 import { ApiError, describeError } from "@/lib/api-error";
 import { useReviewActions } from "../hooks/use-review-actions";
@@ -27,7 +28,8 @@ const KIND_LABELS: Record<Kind, string> = { bill: "Paid my card bill", expense: 
  * or discard it. A card bill payment (reason card_payment) can also be saved as what it is, "Paid my card bill": a
  * transfer from a bank account to the card, the card preselected from the message's digits.
  */
-export function CaptureRow({ capture: c, categories, bare = false }: { capture: Capture; categories: Category[]; bare?: boolean }) {
+export function CaptureRow({ capture: c, categories }: { capture: Capture; categories: Category[] }) {
+  const { mask } = useHideBalance();
   const accountsQ = useQuery(accountsQuery);
   const live = (accountsQ.data ?? []).filter((a) => a.archivedAt === null);
   const cards = live.filter((a) => a.type === "credit_card");
@@ -79,19 +81,17 @@ export function CaptureRow({ capture: c, categories, bare = false }: { capture: 
     );
   };
 
-  const Root = bare ? "div" : "li";
   return (
-    <Root className={bare ? "flex flex-col gap-4" : "flex flex-col gap-4 rounded-xl bg-card p-4 ring-1 ring-line2 sm:p-5"}>
+    <li className="flex flex-col gap-4 py-5">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-headline">{c.merchant || c.bankName || c.sender || "Bank message"}</p>
+          <p className="truncate text-subhead">{c.merchant || c.bankName || c.sender || "Bank message"}</p>
           <p className="text-footnote text-ink2">{c.reason ? REASON_TEXT[c.reason] : "Waiting"}</p>
           <SourceLine capture={c} />
         </div>
         {known ? (
-          <p className="tabular text-headline">
-            {c.type === "income" ? "+" : "−"}
-            {formatMoney(c.amount!, { currency: c.currency ?? undefined })}
+          <p className={`tabular text-subhead ${c.type === "income" ? "text-income" : ""}`}>
+            {mask(`${c.type === "income" ? "+" : "−"}${formatMoney(c.amount!, { currency: c.currency ?? undefined })}`)}
           </p>
         ) : (
           <p className="text-footnote text-ink3">No amount read</p>
@@ -220,6 +220,6 @@ export function CaptureRow({ capture: c, categories, bare = false }: { capture: 
           <Trash2 /> Discard
         </Button>
       </div>
-    </Root>
+    </li>
   );
 }

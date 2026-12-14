@@ -1,22 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import type { MoneyPlan as PlanMonth } from "@trace/shared/money-plan";
-import { SkeletonHero } from "@/components/feedback/skeleton-hero";
 import { useShell } from "@/components/layout/shell-context";
 import { accountsQuery } from "@/lib/accounts";
 import { cn } from "@/lib/utils";
 import { useMonthEnd } from "../hooks/use-month-end";
 import { LeftToSpendHero } from "./left-to-spend-hero";
 import { MonthEndCard } from "./month-end-card";
+import { PlanHeroSkeleton } from "./plan-hero-skeleton";
 import { PlanInvitation } from "./plan-invitation";
-import { PlanLinks } from "./plan-links";
 
 /**
- * Plan's left column: the Left to spend hero (or the invitation when no figure can be made), the month-end card in
- * the first week of a month, and the other plans. The hero is drawn only from loaded data, never zeros while
- * loading or after a failure (the page's error covers that); a month being switched stays dimmed until the next.
+ * Plan's top: the hero (or the invitation when no figure can be made), and the month-end card in the first week of a
+ * month. The hero is drawn only from loaded data, never zeros while loading or after a failure (the budgets' error
+ * covers that); a month being switched stays dimmed until the next.
  */
 export function PlanSummary({
   plan,
+  label,
   dimmed,
   loading,
   today,
@@ -25,6 +25,7 @@ export function PlanSummary({
   onBreakdown,
 }: {
   plan: PlanMonth | undefined;
+  label: string;
   dimmed: boolean;
   loading: boolean;
   today: string;
@@ -40,11 +41,11 @@ export function PlanSummary({
   return (
     <>
       {plan ? (
-        <div className={cn("transition-opacity", dimmed && "opacity-60")}>
-          {plan.leftToSpend === null ? <PlanInvitation onSetUp={onSetUp} /> : <LeftToSpendHero plan={plan} thisMonth={thisMonth} onBreakdown={onBreakdown} />}
+        <div aria-busy={dimmed} className={cn("transition-opacity", dimmed && "opacity-60")}>
+          {plan.leftToSpend === null ? <PlanInvitation onSetUp={onSetUp} /> : <LeftToSpendHero plan={plan} thisMonth={thisMonth} label={label} onBreakdown={onBreakdown} onSetUp={onSetUp} />}
         </div>
       ) : loading ? (
-        <SkeletonHero tone="plan" label="Loading this month" />
+        <PlanHeroSkeleton label="Loading this month" />
       ) : null}
       {monthEnd.month && monthEnd.left ? (
         <MonthEndCard
@@ -54,7 +55,6 @@ export function PlanSummary({
           onRecord={() => openNewEntry({ type: "transfer", toAccountId: savingsAccount?.id, amount: monthEnd.left ?? undefined })}
         />
       ) : null}
-      <PlanLinks />
     </>
   );
 }

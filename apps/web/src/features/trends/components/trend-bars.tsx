@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { formatMoney } from "@trace/shared/money";
 import { BUCKET_COLORS } from "@trace/shared/plan-buckets";
+import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
 import type { TrendsPeriod } from "../api/trends-api";
 import { CHART_HEIGHT, SLOT, type SegmentKind, layoutBars } from "../utils/trends-chart";
@@ -42,6 +43,7 @@ function Legend({ plain }: { plain: boolean }) {
  * line under the chart shows the focused bar's figures, Enter or a tap selects the period. A table below is the text version.
  */
 export function TrendBars({ periods, plain, selected, onSelect }: { periods: TrendsPeriod[]; plain: boolean; selected: string; onSelect: (key: string) => void }) {
+  const { mask } = useHideBalance();
   const [active, setActive] = useState<string | null>(null);
   const bars = layoutBars(periods, plain);
   const shown = periods.find((p) => p.key === (active ?? selected)) ?? periods.at(-1);
@@ -55,11 +57,11 @@ export function TrendBars({ periods, plain, selected, onSelect }: { periods: Tre
   };
 
   return (
-    <div role="group" aria-label="Spending by month" aria-describedby="trends-chart-summary" className="flex flex-col gap-3">
+    <div role="group" aria-label="Spending by month" aria-describedby="trends-chart-summary" className="flex flex-1 flex-col gap-3">
       <p id="trends-chart-summary" className="sr-only">
         {chartSummary(periods)}
       </p>
-      <div className="relative h-[clamp(10rem,32vw,16rem)]">
+      <div className="relative min-h-[clamp(13rem,26vw,22rem)] flex-1">
         <svg viewBox={`0 0 ${periods.length * SLOT} ${CHART_HEIGHT}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden="true">
           <line x1={0} x2={periods.length * SLOT} y1={CHART_HEIGHT} y2={CHART_HEIGHT} className="stroke-line2" strokeWidth={1} vectorEffect="non-scaling-stroke" />
           {bars.map((bar, i) => {
@@ -104,7 +106,7 @@ export function TrendBars({ periods, plain, selected, onSelect }: { periods: Tre
       </div>
       {shown ? (
         <p className="tabular text-footnote text-ink2" aria-hidden="true">
-          {barLabel(shown, plain)}
+          {mask(barLabel(shown, plain))}
         </p>
       ) : null}
       <Legend plain={plain} />

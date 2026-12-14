@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
 import { queueQuery } from "../api/admin-dashboard-api";
 import { AdminCard } from "./admin-card";
+import { AdminTableScroll } from "./admin-table-scroll";
 import { QueueLiveLine } from "./queue-live-line";
 import { QueueStrip } from "./queue-strip";
 import { QueueTable } from "./queue-table";
@@ -27,7 +28,9 @@ export function DeliveryQueue() {
         ) : q.data!.groups.length === 0 ? (
           <EmptyState icon={BellRing} title="Nothing waiting" body="Every notification has gone out. Anything held for quiet hours or over the daily limit appears here." />
         ) : (
-          <QueueTable groups={q.data!.groups} now={Date.now()} />
+          <AdminTableScroll label="Waiting to go out">
+            <QueueTable groups={q.data!.groups} now={Date.now()} />
+          </AdminTableScroll>
         )}
       </AdminCard>
     </div>

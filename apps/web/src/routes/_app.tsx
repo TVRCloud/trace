@@ -8,7 +8,7 @@ import { SignOutConfirm } from "@/features/auth/components/sign-out-confirm";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { NewEntryPanel } from "@/features/transactions/components/new-entry-panel";
 import { adminMeQuery } from "@/features/admin/api/admin-api";
-import { overviewQuery } from "@/features/overview/api/overview-api";
+import { overviewQuery } from "@/lib/overview";
 import { useHasUnread } from "@/features/notifications/hooks/use-has-unread";
 import { reviewCountsQuery } from "@/features/review/api/review-api";
 import { markUnreachable } from "@/lib/connection";

@@ -23,7 +23,7 @@ export function AdminLayout() {
     return (
       <div className="grid gap-4 pt-8" aria-busy="true" aria-label="Loading admin">
         <Skeleton className="h-10 w-1/3 rounded-lg" />
-        <Skeleton className="h-64 rounded-xl" />
+        <Skeleton className="h-64 rounded-lg" />
       </div>
     );
   }

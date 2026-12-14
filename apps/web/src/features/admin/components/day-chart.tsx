@@ -12,6 +12,7 @@ export function DayChart({
   seriesLabels,
   fills,
   noun,
+  tall,
   className,
 }: {
   points: readonly DayPoint[];
@@ -19,6 +20,8 @@ export function DayChart({
   fills: readonly string[];
   /** What is counted, for the summary: "sign-ups". */
   noun: string;
+  /** A taller plot. The overview row sets it on both charts so the pair reads as one band; leave it off for a small side chart. */
+  tall?: boolean;
   className?: string;
 }) {
   const { bars, ceiling } = layoutDays(points);
@@ -27,7 +30,7 @@ export function DayChart({
   return (
     <figure className={cn("grid gap-2", className)}>
       <div className="relative">
-        <svg viewBox={`0 0 ${width} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={summary} className="block h-[clamp(8rem,18vw,11rem)] w-full overflow-visible">
+        <svg viewBox={`0 0 ${width} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={summary} className={cn("block w-full overflow-visible", tall ? "h-[clamp(11rem,24vw,17rem)]" : "h-[clamp(8rem,18vw,11rem)]")}>
           <line x1={0} x2={width} y1={HEIGHT} y2={HEIGHT} className="stroke-line" strokeWidth={1} vectorEffect="non-scaling-stroke" />
           <line x1={0} x2={width} y1={0} y2={0} className="stroke-line2" strokeWidth={1} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
           {bars.map((bar, i) =>

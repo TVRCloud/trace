@@ -10,7 +10,7 @@ export function ArchivedSection({ accounts, actions, startOpen = false }: { acco
   const [open, setOpen] = useState(startOpen);
   if (!accounts.length) return null;
   return (
-    <section className="rounded-xl bg-card p-2 ring-1 ring-line2">
+    <section className="rounded-lg bg-card p-3 ring-1 ring-line2">
       <button
         type="button"
         aria-expanded={open}

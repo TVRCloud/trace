@@ -20,9 +20,10 @@ describe("budgets", () => {
     expect(budgetLevel(b({ spent: 5000, active: false }))).toBe("paused");
   });
 
-  it("sorts active first, then by share used", () => {
-    const list = [b({ id: "p", active: false, spent: 999 }), b({ id: "low", spent: 100 }), b({ id: "high", spent: 900 })];
-    expect(sortBudgets(list).map((x) => x.id)).toEqual(["high", "low", "p"]);
+  it("sorts over, then near, then on track, then paused; a level by share used", () => {
+    const list = [b({ id: "p", active: false, spent: 999 }), b({ id: "low", spent: 100 }), b({ id: "mid", spent: 300 }), b({ id: "near", spent: 850 }), b({ id: "over", spent: 1200 })];
+    expect(sortBudgets(list).map((x) => x.id)).toEqual(["over", "near", "mid", "low", "p"]);
+    expect(list[0]?.id).toBe("p");
   });
 
   it("totals the month from active budgets", () => {

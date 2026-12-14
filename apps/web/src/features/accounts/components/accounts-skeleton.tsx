@@ -1,12 +1,12 @@
-import { SkeletonHero } from "@/components/feedback/skeleton-hero";
 import { SkeletonRows } from "@/components/feedback/skeleton-rows";
+import { AccountsSummarySkeleton } from "./accounts-summary-skeleton";
 
-/** Shaped like the page: the net worth hero on the left, account rows on the right (states.md: skeletons, not spinners). */
+/** Shaped like the page: the summary tiles, then a panel of account rows (states.md: skeletons, not spinners). */
 export function AccountsSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <SkeletonHero label="Loading accounts" />
-      <section className="rounded-xl bg-card p-2 ring-1 ring-line2">
+    <div className="flex flex-col gap-4.5">
+      <AccountsSummarySkeleton />
+      <section className="rounded-lg bg-card p-3 ring-1 ring-line2">
         <SkeletonRows count={5} label="Loading accounts" />
       </section>
     </div>
