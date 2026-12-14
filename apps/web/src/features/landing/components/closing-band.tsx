@@ -1,6 +1,6 @@
 import { BrandMark } from "@/components/brand/brand-mark";
 import { LandingActions } from "./landing-actions";
-import { OrbitLines } from "./orbit-lines";
+import { OrbitLines } from "@/components/marketing/orbit-lines";
 
 /** The last call to action: a dark band that echoes the hero's. */
 export function ClosingBand({ signedIn }: { signedIn: boolean }) {

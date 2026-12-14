@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 // neutral shadow; in dark, one lifted step above `card` with a 1px top
 // highlight and no shadow (dark separates by tone). No glow or grain:
 // the figure and the day bars carry the card. The Overview hero, the Accounts
-// net worth hero, the Plan month hero, the landing HeroCard and the privacy
+// net worth hero, the Plan month hero and the privacy
 // band all draw it here, so the recipe lives in one place.
 
 // `tone` tints the wash: "home" is a warm ember wash, "plan" a sea-green one

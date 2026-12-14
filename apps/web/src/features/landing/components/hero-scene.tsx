@@ -1,8 +1,8 @@
-import { MockBankCard } from "./mock-bank-card";
-import { MockPlanCard } from "./mock-plan-card";
-import { MockReviewCard } from "./mock-review-card";
-import { MockSpendCard } from "./mock-spend-card";
-import { OrbitLines } from "./orbit-lines";
+import { MockBankCard } from "@/components/marketing/mock-bank-card";
+import { MockPlanCard } from "@/components/marketing/mock-plan-card";
+import { MockReviewCard } from "@/components/marketing/mock-review-card";
+import { MockSpendCard } from "@/components/marketing/mock-spend-card";
+import { OrbitLines } from "@/components/marketing/orbit-lines";
 
 // Trace's real screens, floating at slight angles over thin orbit lines. The
 // scene is 52em wide (34em on a phone, so the outer cards peek in from the

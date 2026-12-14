@@ -1,9 +1,9 @@
 import { FeatureRow } from "./feature-row";
-import { MockBankCard } from "./mock-bank-card";
-import { MockBillsCard } from "./mock-bills-card";
-import { MockPlanCard } from "./mock-plan-card";
-import { MockRecapCard } from "./mock-recap-card";
-import { MockSpendCard } from "./mock-spend-card";
+import { MockBankCard } from "@/components/marketing/mock-bank-card";
+import { MockBillsCard } from "@/components/marketing/mock-bills-card";
+import { MockPlanCard } from "@/components/marketing/mock-plan-card";
+import { MockRecapCard } from "@/components/marketing/mock-recap-card";
+import { MockSpendCard } from "@/components/marketing/mock-spend-card";
 
 /** Five real screens, each with a line or two of plain copy. Sample data, for show. */
 export function FeatureShowcase() {
