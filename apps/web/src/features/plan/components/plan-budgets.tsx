@@ -1,5 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Plus, Target } from "lucide-react";
+import { ChartPie, Plus } from "lucide-react";
 import { type Budget, monthTotals, sortBudgets } from "@trace/shared/budgets";
 import type { Category } from "@trace/shared/categories";
 import { formatWhole } from "@trace/shared/money";
@@ -63,7 +63,7 @@ export function PlanBudgets({ query, month, list, categories, waiting, pendingId
         empty={
           <EmptyState
             layout="inline"
-            icon={Target}
+            icon={ChartPie}
             title={`No budgets for ${monthName(m)}`}
             body="Set a limit for a category and see how much is left as you spend."
             action={

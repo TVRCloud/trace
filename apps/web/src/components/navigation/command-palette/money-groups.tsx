@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { formatMoney } from "@trace/shared/money";
 import { repeatLabel } from "@trace/shared/recurring";
-import { Building2, CalendarClock, CreditCard, Tags } from "lucide-react";
+import { CalendarSync, CreditCard, Wallet, Tags } from "lucide-react";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { accountsQuery } from "@/lib/accounts";
 import { categoriesQuery } from "@/lib/categories";
@@ -34,7 +34,7 @@ export function MoneyGroups({ text, run }: { text: string; run: (action: () => v
             <PaletteItem
               key={a.id}
               id={`account:${a.id}`}
-              icon={a.type === "credit_card" ? <CreditCard /> : <Building2 />}
+              icon={a.type === "credit_card" ? <CreditCard /> : <Wallet />}
               label={a.name}
               trailing={mask(formatMoney(a.balance))}
               onSelect={run(() => void navigate({ to: "/accounts/$accountId", params: { accountId: a.id } }))}
@@ -55,7 +55,7 @@ export function MoneyGroups({ text, run }: { text: string; run: (action: () => v
             <PaletteItem
               key={b.id}
               id={`bill:${b.id}`}
-              icon={<CalendarClock />}
+              icon={<CalendarSync />}
               label={b.payee || b.note || (b.categoryId ? categoryName.get(b.categoryId) : undefined) || "Bill"}
               hint={repeatLabel(b.every, b.unit)}
               trailing={mask(formatMoney(b.amount))}

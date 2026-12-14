@@ -1,7 +1,7 @@
-import { Bell, CalendarClock, ChartNoAxesColumn, CircleAlert, Gauge, ListChecks, type LucideIcon, Megaphone } from "lucide-react";
+import { Bell, CalendarSync, ChartNoAxesColumn, CircleAlert, Gauge, ListChecks, type LucideIcon, Megaphone } from "lucide-react";
 
 const ICONS: Record<string, LucideIcon> = {
-  bill_due: CalendarClock,
+  bill_due: CalendarSync,
   budget_near: Gauge,
   budget_over: CircleAlert,
   review_digest: ListChecks,

@@ -1,7 +1,7 @@
 import { HeaderAction } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { formatWhole } from "@trace/shared/money";
-import { CalendarClock, Plus } from "lucide-react";
+import { CalendarSync, Plus } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
@@ -126,7 +126,7 @@ export function RecurringPage() {
           empty={
             <EmptyState
               layout="inline"
-              icon={CalendarClock}
+              icon={CalendarSync}
               title="Nothing repeats yet"
               body="Add rent, a subscription or your salary once, and Trace reminds you when it is due, or adds it for you."
               action={

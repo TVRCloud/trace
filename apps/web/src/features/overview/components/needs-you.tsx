@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { addDays } from "@trace/shared/dates";
-import { CalendarClock, CalendarDays, CircleCheck, ListChecks } from "lucide-react";
+import { CalendarSync, CalendarDays, CircleCheck, ListChecks } from "lucide-react";
 import { CardError } from "@/components/feedback/card-error";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
@@ -37,7 +37,7 @@ export function NeedsYou({ today, reviewCount, billsDue, weekStartsOn }: { today
   // Only what is true, most urgent first, never more than three rows: the card keeps its height and Bills gets the rest of the column.
   const rows = [
     reviewCount ? <li key="review"><NeedsRow to="/review" icon={ListChecks} tone="ember" title={`${plural(reviewCount, "payment", "payments")} to review`} detail="Check what came in from your bank" /></li> : null,
-    bills ? <li key="bills"><NeedsRow to="/recurring" icon={CalendarClock} tone="sea" title={`${plural(bills, "bill", "bills")} due soon`} detail="Today or in the next 3 days" /></li> : null,
+    bills ? <li key="bills"><NeedsRow to="/recurring" icon={CalendarSync} tone="sea" title={`${plural(bills, "bill", "bills")} due soon`} detail="Today or in the next 3 days" /></li> : null,
     billsFailed ? (
       <li key="bills-failed" className="mx-3">
         <CardError error={recurring.error} what="check your bills" onRetry={() => void recurring.refetch()} retrying={recurring.isFetching} />

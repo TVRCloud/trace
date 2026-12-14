@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { addDays } from "@trace/shared/accounts";
 import { startOfMonth, startOfWeek } from "@trace/shared/dates";
 import type { TransactionType } from "@trace/shared/transactions";
-import { ReceiptText, Search, X } from "lucide-react";
+import { ArrowDownUp, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
@@ -197,7 +197,7 @@ export function TransactionsPage({ accountId: initialAccount, initialSearch, ini
                 filtered ? (
                   <EmptyState icon={Search} title="No matches" body="Nothing fits this search and these filters." action={<Button variant="secondary" onClick={clear}>Clear filters</Button>} />
                 ) : (
-                  <EmptyState icon={ReceiptText} title={EMPTY[type] ?? EMPTY[""]!} body="Add what you spend and receive, and it shows here by day." action={<Button onClick={() => openNewEntry()}>New entry</Button>} />
+                  <EmptyState icon={ArrowDownUp} title={EMPTY[type] ?? EMPTY[""]!} body="Add what you spend and receive, and it shows here by day." action={<Button onClick={() => openNewEntry()}>New entry</Button>} />
                 )
               ) : (
                 <Card as="div" padding="list" ref={listRef} tabIndex={-1} role="region" aria-label="Transactions list" className={cn("outline-none transition-opacity", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData || undefined}>
