@@ -17,6 +17,8 @@ Committed: tidier sidebar (12864fb), Transactions month panel + denser ledger (4
 Committed: Credit cards shows cards without card details (b7fccba); responsive round (PageHeader compact actions + container-query layouts, toolbar scroll row, segmented wrap, admin tables fixed, figure band balance, 2.75rem touch targets). Checked at 375/820 via same-origin iframes in the signed-in Chrome tab.
 Next: owner review; v0.30.1 deploy/Sentry check and release record still open; ship only on "ship".
 
+Phone work (Android pause lifted 2026-12-14). Dock: owner picked option 2 of the canvas https://claude.ai/artifact/TAN3mLPAJhN2QkPgQYNMod ("Glass bar that shrinks": frosted capsule, icons only with a lens on the open tab; while scrolling down it shrinks to a pill naming the tab plus a small +), with the + in the existing primary colours. A Sonnet agent is building it in apps/mobile/lib/shared (split into lib/shared/dock/*), with golden and widget tests. Next: review goldens, flutter analyze/test, commit; offer the same dock on the web phone tab bar.
+
 ## Local testing
 
 - The owner runs `pnpm dev`; the web app is at http://localhost:5173. Never start servers yourself.
