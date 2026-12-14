@@ -10,12 +10,12 @@ v0.30.1 (PR #72) is merged; its deploy/Sentry check and release record are still
 
 Done (2026-12-14, on develop, not shipped): admin console redesign (figure band, filters in table headers, set column widths, shorter charts, App controls 48rem column) and wide lists (`app-page` 80rem cap, `ListRow` ledger `cells` from 48rem list width). Checked in Chrome at 1512px. Known gap: Bills group totals don't line up with amounts on rows that show Add and Skip. Phone width not re-checked in the browser (the window would not resize); below 48rem of list width the row is unchanged.
 
-In flight (2026-12-14, two Sonnet agents, uncommitted):
-- Shared owed: cards on one credit line net their balances, so owed totals, net worth parts, rows, card faces and the detail page show the line's figure (ADR 0028 amendment). Android under release pause: Dart places listed in progress.md for later.
-- Bills: every row reserves the Add/Skip width on wide lists so amounts and group totals align.
-- Right-side space (owner: "don't keep a huge space on the right"): app-page back to 110rem, no card caps; App controls and Settings fill the width in 2 columns.
-- Then (owner: "make all the UI proper responsive"): Playwright screenshots of every page at 360/768/1024/1440 on the local check account, audit list, Sonnet fix round.
-Next: browser-check Accounts, Home and Bills, run checks, commit.
+Committed 2026-12-14: shared owed per credit line (9e40191), fill width + Bills alignment (dfc4645). Android owed per card is an open item in progress.md (release pause).
+
+In flight (two Sonnet agents, uncommitted):
+- Transactions wide (owner: "feels too empty"): from xl a sticky aside (month spent/came in, where it went by category from overview byCategory) beside a denser ledger (no header line per day on wide lists).
+- Sidebar (owner: "better arrangement, too bad now"): 2.25rem rows, unlabeled first group, Admin as one collapsible section (dropdown on the collapsed rail), group separators, fits 792px tall.
+Then: Playwright responsive audit of every page at 360/768/1024/1440 (owner: "make all the UI proper responsive"), Sonnet fix round, commit.
 
 ## Local testing
 

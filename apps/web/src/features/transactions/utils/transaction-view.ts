@@ -102,6 +102,19 @@ export function rowCells(
   return [kind ?? "", where, sending ? "Sending…" : (source ?? t.note ?? "")];
 }
 
+/**
+ * The facts as two dense ledger columns: what it is, and where with the extra fact after it ("HDFC · SMS", "HDFC ·
+ * lunch with Ana"). Always two, so the columns stay put; a missing fact is an empty string.
+ */
+export function rowCellsDense(
+  t: Pick<Transaction, "type" | "source" | "reviewStatus" | "note">,
+  parts: { category?: string; account: string; toAccount?: string },
+  sending = false,
+): [string, string] {
+  const [kind, where, last] = rowCells(t, parts, sending);
+  return [kind, [where, last].filter(Boolean).join(" · ")];
+}
+
 /** An account in one short line: "HDFC •• 2499" (bank and last digits), else its name with the digits when it has them. */
 export function accountLine(account: { name: string }, bank?: string | null, digits?: string | null): string {
   return [bank ?? account.name, digits ? `•• ${digits}` : null].filter(Boolean).join(" ");

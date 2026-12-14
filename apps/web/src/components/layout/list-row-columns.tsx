@@ -14,6 +14,19 @@ export const WIDE_COLUMNS = {
   3: "@3xl:grid-cols-[auto_minmax(12rem,1.4fr)_repeat(3,minmax(8rem,1fr))_11rem]",
 } as const;
 
+/**
+ * The dense variant (`dense` on `ListRow`, Transactions): the cells are fixed widths and the title takes the slack, so
+ * a wide window gives the payee room instead of gaps between columns. The last cell is the wider "where".
+ */
+export const DENSE_COLUMNS = {
+  1: "@3xl:grid-cols-[auto_minmax(10rem,1fr)_11rem_7rem]",
+  2: "@3xl:grid-cols-[auto_minmax(10rem,1fr)_8rem_11rem_7rem]",
+  3: "@3xl:grid-cols-[auto_minmax(10rem,1fr)_8rem_8rem_6rem_7rem]",
+} as const;
+
+/** Width of the day rail (`ListGroupHeader rail`) beside a dense list's rows. */
+export const DAY_RAIL = "@3xl:grid-cols-[7rem_minmax(0,1fr)]";
+
 /** Quiet secondary columns between the title and the amount; they show only when the list is wide. An empty cell keeps its column. */
 export function LedgerCells({ cells }: { cells: readonly ReactNode[] }) {
   return cells.slice(0, MAX_CELLS).map((cell, i) => (

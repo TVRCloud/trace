@@ -2,7 +2,7 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
-import { LedgerCells, MAX_CELLS, WIDE_COLUMNS } from "./list-row-columns";
+import { DENSE_COLUMNS, LedgerCells, MAX_CELLS, WIDE_COLUMNS } from "./list-row-columns";
 
 const TONES = { income: "text-income", expense: "text-expense", ink: "text-ink", muted: "text-ink2" } as const;
 
@@ -20,6 +20,8 @@ type RowProps = {
    * `@container`, which `Card padding="list"` has). Needs an `amount`. On a narrow list the row is as without them.
    */
   cells?: readonly ReactNode[];
+  /** With `cells`: fixed-width columns with the title taking the slack, instead of even ones (a list with a day rail). */
+  dense?: boolean;
   /** Quiet text beside the amount on a wide window and under it on a phone (a day, a note). */
   meta?: ReactNode;
   /** The figure at the end. The row masks it itself while "Hide balance" is on. */
@@ -56,7 +58,7 @@ type RowProps = {
  * tint and the focus ring, and the open one (`selected`) the tint with the ember bar on its edge. Callers wrap it in an
  * `li`. Lists use no dividers: rows are told apart by their hover and their spacing.
  */
-export function ListRow({ leading, title, subtitle, cells, meta, amount, children, footer, trailing, trailingWraps = false, trailingWidth, selected = false, as, onClick, to, search, params, className, "aria-label": label }: RowProps) {
+export function ListRow({ leading, title, subtitle, cells, dense = false, meta, amount, children, footer, trailing, trailingWraps = false, trailingWidth, selected = false, as, onClick, to, search, params, className, "aria-label": label }: RowProps) {
   const { mask } = useHideBalance();
   const kind = as ?? (to ? "link" : onClick ? "button" : "static");
   const hasEnd = !!amount || !!meta;
@@ -64,7 +66,7 @@ export function ListRow({ leading, title, subtitle, cells, meta, amount, childre
   const classes = cn(
     "grid min-h-15 w-full items-center gap-x-3.5 rounded-md px-3 py-2.5 text-left",
     hasEnd ? "grid-cols-[auto_minmax(0,1fr)_auto]" : "grid-cols-[auto_minmax(0,1fr)]",
-    ledger && WIDE_COLUMNS[ledger.length as 1 | 2 | 3],
+    ledger && (dense ? DENSE_COLUMNS : WIDE_COLUMNS)[ledger.length as 1 | 2 | 3],
     kind !== "static" && "outline-none transition-colors hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40",
     selected && "bg-card2 shadow-[inset_0.1875rem_0_0_var(--t-link)]",
     trailing || trailingWidth ? "min-w-0 flex-1" : className,

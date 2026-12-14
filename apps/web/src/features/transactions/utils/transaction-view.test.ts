@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_LABEL, DIRECTION, WAITING_TEXT, accountLine, rowCells, rowMeta, sourceRow, spokenFigure, categoryMonthText, dayIn, momentText, duplicatePreset, shortReference, sourceText, timeOfDay, wasEdited, whenText } from "./transaction-view";
+import { ACCOUNT_LABEL, DIRECTION, WAITING_TEXT, accountLine, rowCells, rowCellsDense, rowMeta, sourceRow, spokenFigure, categoryMonthText, dayIn, momentText, duplicatePreset, shortReference, sourceText, timeOfDay, wasEdited, whenText } from "./transaction-view";
 
 // 2026-12-12 09:02 UTC = 2:32 pm in Kolkata (UTC+5:30).
 const AT = Date.UTC(2026, 11, 12, 9, 2);
@@ -153,5 +153,12 @@ describe("rowCells", () => {
   });
   it("shows a waiting edit before anything else", () => {
     expect(rowCells({ type: "expense", source: "sms", reviewStatus: "confirmed", note: null }, { category: "Food", account: "HDFC" }, true)[2]).toBe("Sending…");
+  });
+});
+
+describe("rowCellsDense", () => {
+  it("joins where and the last fact into the second column", () => {
+    expect(rowCellsDense({ type: "expense", source: "sms", reviewStatus: "confirmed", note: "Lunch" }, { category: "Food", account: "HDFC" })).toEqual(["Food", "HDFC · SMS"]);
+    expect(rowCellsDense({ type: "transfer", source: "manual", reviewStatus: null, note: null }, { account: "A", toAccount: "B" })).toEqual(["Transfer", "A to B"]);
   });
 });
