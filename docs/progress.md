@@ -2,7 +2,7 @@
 
 Where Trace stands and what's next. Written so a new Claude session (or person) can pick up the work without the old chat. Read this after `CLAUDE.md`, then the guidelines in `docs/guidelines/`.
 
-Last updated: 2026-12-13. Latest release **v0.28.0** (APK `trace-0.28.0-32.apk`, 2026-12-14, PR #69; migrations through 0021 on production, rollup check all 0 with 9 triggers): admin dashboards, Messages rebuilt with a delivery queue, instant admin pushes, Messages from Trace as a heads-up channel, recap opens its own week, short release notes in the update sheet. Real phone push confirmed by the owner. Next: Google Play distribution (Play Protect blocks the sideloaded APK in India because it asks for SMS and notification access; plan: a Play build without the self-updater, the GitHub APK kept, same signing key; owner to pick a personal or organisation Play Console account), then web push (notifications release 3). 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
+Last updated: 2026-12-13. Latest release **v0.29.0** (2026-12-14, PR #70, web and docs only, no new APK: Android releases are paused, see Gotchas; the newest APK is still v0.28.0 `trace-0.28.0-32.apk`): the `/get-app` page with the install guide, Android tests skip on PRs that don't touch the app. Earlier the same day, v0.28.0 (APK `trace-0.28.0-32.apk`, 2026-12-14, PR #69; migrations through 0021 on production, rollup check all 0 with 9 triggers): admin dashboards, Messages rebuilt with a delivery queue, instant admin pushes, Messages from Trace as a heads-up channel, recap opens its own week, short release notes in the update sheet. Real phone push confirmed by the owner. Next: Google Play distribution (Play Protect blocks the sideloaded APK in India because it asks for SMS and notification access; plan: a Play build without the self-updater, the GitHub APK kept, same signing key; owner to pick a personal or organisation Play Console account), then web push (notifications release 3). 2026-11-30: the owner ran the Flutter app on a phone and checked every screen's UI; no data was entered yet (adding, editing and syncing data is still untested).
 
 **Keep this file current:** update it in the same commit as any change that moves the project, and before every ship (`CLAUDE.md` rule).
 
@@ -160,6 +160,8 @@ Everything below is done and shipped, roughly newest first. Dates are the releas
    - optional GitHub tag protection for `v*`.
 
 ## Gotchas learned the hard way
+
+- **Ship PR titles must name the version semantic-release will cut:** any `feat` commit since the last tag makes a minor release, even for web-only work. PR #70 was titled v0.28.1 but released v0.29.0, so the release title step fell back to "Trace v0.29.0" (retitled by hand). Work the version out from the commit types before naming the PR.
 
 - **CI `mobile` job skips when nothing Android-related changed:** it always runs (required check stays green) but its steps are gated on a `git diff` over `apps/mobile`, `packages/{sms-parser,sms-parser-kotlin,shared,ui-tokens}` and `ci.yml`; a new path the mobile tests read must be added to that regex in `.github/workflows/ci.yml`.
 
