@@ -27,7 +27,7 @@ Done and committed: Transactions, Review, Accounts, Credit cards, Categories, Se
 
 1. The owner looks at the pages in their own browser and sends any fixes.
 2. Leftovers are in `progress.md` Open items ("Web redesign leftovers").
-3. Ship only when the owner says "ship"; the release will be v0.30.0 (feat commits). Android release pause is on: `git diff --stat origin/main..develop -- apps/mobile` must be empty before shipping (it was empty on 2026-12-14).
+3. Shipped on request 2026-12-14: PR #71 (develop to main, "Release v0.30.0: Web redesign for every page") is open; the owner merges it (merge commit). After merge: check the deploy and Sentry, then empty this file's in-flight part. Android release pause is on: `git diff --stat origin/main..develop -- apps/mobile` must be empty before shipping (it was empty on 2026-12-14).
 
 ## Local testing
 
