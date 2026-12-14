@@ -21,6 +21,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">{children}</main>
         <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center text-footnote text-ink3">
           <span>Every rupee leaves a trace.</span>
+          <Link to="/get-app" className="hover:text-ink">Android app</Link>
           <Link to="/privacy" className="hover:text-ink">Privacy</Link>
           <Link to="/terms" className="hover:text-ink">Terms</Link>
         </p>

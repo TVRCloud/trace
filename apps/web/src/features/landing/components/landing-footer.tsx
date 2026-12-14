@@ -8,6 +8,7 @@ export function LandingFooter() {
         <BrandLockup className="scale-90" />
         <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <span>© {new Date().getFullYear()} Trace. Every rupee leaves a trace.</span>
+          <Link to="/get-app" className="hover:text-ink">Get the Android app</Link>
           <Link to="/privacy" className="hover:text-ink">Privacy policy</Link>
           <Link to="/terms" className="hover:text-ink">Terms of use</Link>
         </p>
