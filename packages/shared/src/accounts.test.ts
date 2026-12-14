@@ -173,6 +173,19 @@ describe("creditLines", () => {
     expect(lines[0]!.cards.map((c) => c.id)).toEqual(["mc", "rupay"]);
   });
 
+  it("treats a credit card saved without card details as a line of its own with no limit", () => {
+    const bare = cardAccount("bare", "x", -568_900, null, { card: null });
+    const lines = creditLines([bare, cardAccount("a", "A", -100, 1_000)]);
+    expect(lines.map((l) => l.id)).toEqual(["bare", "A"]);
+    expect(lines[0]).toMatchObject({ limit: null, balance: -568_900, used: 568_900, shared: false });
+    expect(lines[0]!.cards.map((c) => c.id)).toEqual(["bare"]);
+    expect([...lineBalances([bare]).keys()]).toEqual(["bare"]);
+  });
+
+  it("leaves an archived card without details out", () => {
+    expect(creditLines([cardAccount("bare", "x", -5, null, { card: null, archivedAt: 3 })])).toEqual([]);
+  });
+
   it("keeps cards with separate limits apart", () => {
     const lines = creditLines([cardAccount("a", "A", -100, 1_000), cardAccount("b", "B", -200, 5_000)]);
     expect(lines.map((l) => [l.id, l.used, l.available, l.shared])).toEqual([

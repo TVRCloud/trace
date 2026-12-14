@@ -232,14 +232,17 @@ export type CreditLine = {
 };
 
 /**
- * The credit lines of a person's cards, in the order of their first card. A line with no live card is left out.
+ * The credit lines of a person's cards, in the order of their first card. A credit card with no card details is its own
+ * line with no limit. A line with no live card is left out.
  * Used and available are worked out once per line, so two cards on one limit are not counted twice.
  */
 export function creditLines(accounts: readonly Account[]): CreditLine[] {
   const byLine = new Map<string, Account[]>();
   for (const a of accounts) {
-    if (a.type !== "credit_card" || !a.card) continue;
-    byLine.set(a.card.creditLineId, [...(byLine.get(a.card.creditLineId) ?? []), a]);
+    if (a.type !== "credit_card") continue;
+    // A card saved without details has no line row: it is its own line, keyed by its id (as `lineBalances` does).
+    const key = a.card?.creditLineId ?? a.id;
+    byLine.set(key, [...(byLine.get(key) ?? []), a]);
   }
   const lines: CreditLine[] = [];
   for (const [id, all] of byLine) {
