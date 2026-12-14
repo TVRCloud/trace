@@ -1,40 +1,32 @@
-import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
-import { HeroCard } from "@/components/brand/hero-card";
-import { Button } from "@/components/ui/button";
+import { HeroScene } from "./hero-scene";
+import { LandingActions } from "./landing-actions";
+import { LandingNav } from "./landing-nav";
 
+/**
+ * A large rounded frame on a soft ember and sea-green wash: nav on top, the
+ * headline bottom-left beside Trace's own screens, a dark band at the foot.
+ * On a phone the headline and the buttons come first, then the screens.
+ */
 export function HeroSection({ signedIn }: { signedIn: boolean }) {
   return (
-    <section className="relative">
-      <div className="page grid grid-cols-1 items-center gap-[clamp(2.5rem,6vw,8rem)] pt-[clamp(3rem,8vw,7rem)] pb-[clamp(4rem,8vw,8rem)] lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="animate-in fade-in slide-in-from-bottom-3 duration-700 ease-settle">
-          <h1 className="text-display">
-            Every rupee
-            <br />
-            leaves a <span className="text-link">trace</span>
-          </h1>
-          <p className="mt-6 max-w-[46ch] text-lead text-ink2">
-            Trace turns the SMS your bank already sends into a clear picture of where your money goes. No bank logins.
-            No typing every chai.
-          </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            {signedIn ? (
-              <Button asChild size="lg">
-                <Link to="/overview">
-                  Open Trace <ArrowRight />
-                </Link>
-              </Button>
-            ) : (
-              <Button asChild size="lg">
-                <Link to="/sign-up">
-                  Create your free account <ArrowRight />
-                </Link>
-              </Button>
-            )}
+    <section className="mx-auto w-full max-w-[120rem] p-[clamp(0.5rem,1.5vw,1.5rem)]">
+      <div className="relative isolate overflow-hidden rounded-[clamp(1.5rem,3vw,2.75rem)] bg-[radial-gradient(90%_80%_at_90%_10%,var(--t-hero-plan-end),transparent_70%),var(--t-hero-home-end)] ring-1 ring-line2">
+        <LandingNav signedIn={signedIn} />
+        <div className="grid grid-cols-1 items-end gap-x-[clamp(1rem,3vw,4rem)] gap-y-[clamp(1.5rem,4vw,3rem)] px-[clamp(1rem,3vw,3.5rem)] pt-[clamp(1.5rem,4vw,3rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pt-0">
+          <div className="pb-[clamp(0rem,3vw,3.5rem)]">
+            <h1 className="text-display text-ink">Your money, logged by itself.</h1>
+            <p className="mt-5 max-w-[40ch] text-lead text-ink2">
+              Trace reads your bank SMS and turns each payment into a logged expense, then tells you what is left to spend today.
+            </p>
+            <LandingActions signedIn={signedIn} className="mt-8 lg:hidden" />
           </div>
+          <HeroScene />
         </div>
-        <div className="relative mx-auto w-full max-w-[clamp(20rem,36vw,40rem)] animate-in fade-in slide-in-from-bottom-6 delay-150 duration-700 ease-settle fill-mode-both">
-          <HeroCard />
+        <div className="mt-[clamp(1rem,2vw,2rem)] flex flex-col items-start justify-between gap-6 bg-brand-1 px-[clamp(1.25rem,3.5vw,3.5rem)] py-[clamp(1.5rem,2.6vw,2.5rem)] text-white lg:flex-row lg:items-center">
+          <LandingActions signedIn={signedIn} onDark className="hidden lg:flex" />
+          <p className="max-w-[52ch] text-body text-white/80 lg:text-end">
+            Free for everyone in India, on the web and on Android. No ads, no bank logins, and you can delete your account whenever you like.
+          </p>
         </div>
       </div>
     </section>

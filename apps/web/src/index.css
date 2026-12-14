@@ -56,6 +56,8 @@
   --color-field-error: var(--t-field-error);
   --color-link: var(--t-link);
   --color-hero: var(--t-hero);
+  --color-on-hero: var(--t-on-hero);
+  --color-brand-1: var(--t-brand-1);
   --color-income: var(--t-income);
   --color-expense: var(--t-expense);
   --color-amber: var(--t-amber);
@@ -252,6 +254,16 @@
   }
   to {
     transform: scaleY(1);
+  }
+}
+
+/* Landing hero: each floating card rises into place once on load (translate and
+   scale are separate properties, so the card's resting rotation is untouched). */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    translate: 0 2.5em;
+    scale: 0.94;
   }
 }
 

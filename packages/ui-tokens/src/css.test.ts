@@ -37,6 +37,7 @@ describe("contrast (4.5:1 for text, both themes)", () => {
       ["income on card", c.income, c.card],
       ["expense on card", c.expense, c.card],
       ["onToast on toast", c.onToast, c.toast],
+      ["onHero on hero", c.onHero, c.hero],
       ["onWarningSurface on warningSurface", c.onWarningSurface, c.warningSurface],
       // The hero card, on both ends of its surface.
       ...[c.heroSurface, c.heroSurface2].flatMap((s, i): [string, string, string][] => [
