@@ -26,8 +26,8 @@ const SINGLE_AREAS = {
   wide: "@5xl:[grid-template-areas:'back_title_actions_bar']",
 } as const;
 const SINGLE_GROUP = {
-  normal: "@3xl:mt-0 @3xl:justify-end",
-  wide: "@5xl:mt-0 @5xl:justify-end",
+  normal: "@3xl:has-[:not(:empty)]:mt-0 @3xl:justify-end",
+  wide: "@5xl:has-[:not(:empty)]:mt-0 @5xl:justify-end",
 } as const;
 
 /**
@@ -67,38 +67,34 @@ export function PageHeader({
   const mode = wide ? "wide" : "normal";
   const hasGroup = !!(actions || compact || compactSlot);
   return (
-    <header
-      className={cn(
-        "@container grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 pt-[max(env(safe-area-inset-top),1rem)] pb-5 md:pt-6 md:pb-6 @2xl:gap-x-4",
-        PHONE_AREAS,
-        STACKED_AREAS,
-        SINGLE_AREAS[mode],
-      )}
-    >
-      {back ? (
-        <Link to={back.to} aria-label={back.label} className={cn(ROUND, "[grid-area:back]")}>
-          <ChevronLeft className="size-5.5" strokeWidth={2.1} aria-hidden="true" />
-        </Link>
-      ) : null}
-      <div className="mt-3 min-w-0 [grid-area:title] @2xl:mt-0">
-        {eyebrow ? <p className="text-body-sm text-ink2">{eyebrow}</p> : null}
-        <h1 className="text-large-title">{title}</h1>
-        {subtitle ? <p className="mt-1 text-body-sm text-ink2">{subtitle}</p> : null}
-      </div>
-      {hasGroup ? (
-        <div className={cn("hidden has-[:not(:empty)]:contents @2xl:has-[:not(:empty)]:mt-3 @2xl:has-[:not(:empty)]:flex @2xl:flex-wrap @2xl:items-center @2xl:gap-2 @2xl:[grid-area:actions]", SINGLE_GROUP[mode])}>
-          {actions ? <div className="mt-3 flex flex-wrap items-center gap-2 [grid-area:actions] @2xl:mt-0 @2xl:[grid-area:auto]">{actions}</div> : null}
-          {compact || compactSlot ? (
-            <div ref={compactSlot} className="flex items-center gap-2 [grid-area:compact] empty:hidden @2xl:[grid-area:auto]">
-              {compact}
-            </div>
-          ) : null}
+    // The header is the query container; a container cannot query itself, so the grid is its child.
+    <header className="@container pt-[max(env(safe-area-inset-top),1rem)] pb-5 md:pt-6 md:pb-6">
+    <div className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 @2xl:gap-x-4", PHONE_AREAS, STACKED_AREAS, SINGLE_AREAS[mode])}>
+        {back ? (
+          <Link to={back.to} aria-label={back.label} className={cn(ROUND, "[grid-area:back]")}>
+            <ChevronLeft className="size-5.5" strokeWidth={2.1} aria-hidden="true" />
+          </Link>
+        ) : null}
+        <div className="mt-3 min-w-0 [grid-area:title] @2xl:mt-0">
+          {eyebrow ? <p className="text-body-sm text-ink2">{eyebrow}</p> : null}
+          <h1 className="text-large-title">{title}</h1>
+          {subtitle ? <p className="mt-1 text-body-sm text-ink2">{subtitle}</p> : null}
         </div>
-      ) : null}
-      <div className="flex shrink-0 items-center gap-2 justify-self-end [grid-area:bar]">
-        <NotificationsBell className={ROUND} />
-        <MenuButton />
-      </div>
+        {hasGroup ? (
+          <div className={cn("hidden has-[:not(:empty)]:contents @2xl:has-[:not(:empty)]:mt-3 @2xl:has-[:not(:empty)]:flex @2xl:flex-wrap @2xl:items-center @2xl:gap-2 @2xl:[grid-area:actions]", SINGLE_GROUP[mode])}>
+            {actions ? <div className="mt-3 flex flex-wrap items-center gap-2 [grid-area:actions] @2xl:mt-0 @2xl:[grid-area:auto]">{actions}</div> : null}
+            {compact || compactSlot ? (
+              <div ref={compactSlot} className="flex items-center gap-2 [grid-area:compact] empty:hidden @2xl:[grid-area:auto]">
+                {compact}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="flex shrink-0 items-center gap-2 justify-self-end [grid-area:bar]">
+          <NotificationsBell className={ROUND} />
+          <MenuButton />
+        </div>
+    </div>
     </header>
   );
 }

@@ -1,18 +1,20 @@
+import { cn } from "@/lib/utils";
 import { SidebarMenu } from "@/components/ui/sidebar";
 import { type NavGroup, type NavItem, isNavActive } from "./nav-items";
 import { SidebarRow } from "./sidebar-row";
 
 /**
- * The break before a group. Expanded: a muted sentence-case label set close to its items (1.25rem above, 0.375rem
- * below), or plain space for a group without one. Rail: a hairline. Nothing before the first group.
+ * The break before a group, the same height in both states so the icons below never move: a muted sentence-case
+ * label near its items (2.25rem tall, label at the foot) or plain 1rem of space for a group without one, and on the
+ * rail a hairline centred in that same height. Nothing before the first group.
  */
 export function GroupBreak({ label, first }: { label?: string; first?: boolean }) {
   if (first) return null;
   return (
-    <>
-      {label ? <p className="px-3 pt-5 pb-1.5 text-caption text-ink3 group-data-[collapsible=icon]:hidden">{label}</p> : <div className="h-3 group-data-[collapsible=icon]:hidden" aria-hidden="true" />}
-      <hr className="mx-2 my-2 hidden border-line2 group-data-[collapsible=icon]:block" aria-hidden="true" />
-    </>
+    <div className={cn("relative flex items-end", label ? "h-9 pb-1.5" : "h-4")} aria-hidden="true">
+      {label ? <p className="px-3 text-caption whitespace-nowrap text-ink3 transition-opacity duration-200 ease-settle group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none">{label}</p> : null}
+      <hr className="absolute inset-x-2 top-1/2 border-line2 opacity-0 transition-opacity duration-200 ease-settle group-data-[collapsible=icon]:opacity-100 motion-reduce:transition-none" />
+    </div>
   );
 }
 

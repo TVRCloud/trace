@@ -1,59 +1,20 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
-import { BrandMark } from "@/components/brand/brand-mark";
+import { ChevronsUpDown, Plus, Search } from "lucide-react";
 import { UserAvatar } from "@/components/brand/user-avatar";
 import { useShell } from "@/components/layout/shell-context";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { AdminSection } from "./admin-section";
 import { navGroups } from "./nav-items";
 import { SidebarGroupSection } from "./sidebar-group";
-import { ROW_CLASS, RowIcon } from "./sidebar-row";
+import { SidebarBrand } from "./sidebar-brand";
+import { ROW_CLASS, RowIcon, RowLabel } from "./sidebar-row";
 import { UserMenuTrigger } from "./user-menu-trigger";
-
-/** Expanded: a small round icon button at the end of the brand row. ⌘B does the same. Not shown in the phone sheet. */
-function CollapseButton() {
-  const { state, toggleSidebar, isMobile } = useSidebar();
-  if (isMobile || state !== "expanded") return null;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-label="Collapse sidebar"
-          aria-keyshortcuts="Meta+B Control+B"
-          className="grid size-9 shrink-0 place-items-center rounded-full text-ink3 outline-none transition-colors hover:bg-card2/70 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/40 active:bg-card2 [&_svg]:size-[1.125rem]"
-        >
-          <PanelLeftClose strokeWidth={1.9} aria-hidden="true" />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="right">Collapse (⌘B)</TooltipContent>
-    </Tooltip>
-  );
-}
-
-/** Rail: the expand row stays in the footer. */
-function ExpandRow() {
-  const { state, toggleSidebar, isMobile } = useSidebar();
-  if (isMobile || state !== "collapsed") return null;
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton onClick={toggleSidebar} tooltip="Expand (⌘B)" aria-keyshortcuts="Meta+B Control+B" className={ROW_CLASS}>
-        <RowIcon>
-          <PanelLeftOpen strokeWidth={1.9} aria-hidden="true" />
-        </RowIcon>
-        <span className="sr-only">Expand sidebar</span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  );
-}
 
 /**
  * The signed-in sidebar (design.md, App shell): a floating translucent panel inset from the window, pill rows in
  * groups (an unlabelled first one, Planning, Accounts, and one collapsible Admin section for admins), New entry and Search at the top, the account pill at the
- * foot. It collapses to a slim rail of round icon buttons (⌘B, the button, a cookie remembers it, narrow windows
+ * foot. It collapses to a slim rail of round icon buttons with every icon on the same spot (⌘B, the top-row button, a cookie remembers it, narrow windows
  * start collapsed); on phones it is a sheet opened from the page header.
  */
 export function AppSidebar() {
@@ -66,16 +27,8 @@ export function AppSidebar() {
   useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
   return (
     <Sidebar variant="floating" collapsible="icon">
-      <SidebarHeader className="gap-2 p-[0.625rem] pb-1">
-        <div className="flex items-center gap-1">
-          <Link to="/overview" aria-label="Trace home" className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
-            <RowIcon>
-              <BrandMark className="size-8" />
-            </RowIcon>
-            <span className="font-display text-title2 text-ink group-data-[collapsible=icon]:hidden">Trace</span>
-          </Link>
-          <CollapseButton />
-        </div>
+      <SidebarHeader className="gap-2 px-[0.875rem] pt-[0.625rem] pb-1">
+        <SidebarBrand />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -84,10 +37,14 @@ export function AppSidebar() {
                 openNewEntry();
               }}
               tooltip="New entry"
-              className="h-10 justify-center gap-2 rounded-full bg-primary p-0 text-subhead text-primary-foreground hover:bg-primary/88 hover:text-primary-foreground active:bg-primary/80 active:text-primary-foreground group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:p-0! [&_svg]:size-[1.125rem]"
+              className={`${ROW_CLASS} bg-primary text-subhead font-medium text-primary-foreground hover:bg-primary/88 hover:text-primary-foreground active:bg-primary/80 active:text-primary-foreground`}
             >
-              <Plus strokeWidth={2.5} aria-hidden="true" />
-              <span className="group-data-[collapsible=icon]:hidden">New entry</span>
+              <RowIcon>
+                <Plus strokeWidth={2.5} aria-hidden="true" />
+              </RowIcon>
+              <RowLabel>
+                <span>New entry</span>
+              </RowLabel>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem className="mt-0.5">
@@ -103,15 +60,15 @@ export function AppSidebar() {
               <RowIcon>
                 <Search strokeWidth={1.9} aria-hidden="true" />
               </RowIcon>
-              <span className="flex flex-1 items-center justify-between">
+              <RowLabel>
                 <span>Search</span>
                 <span className="text-caption2 text-ink3">⌘K</span>
-              </span>
+              </RowLabel>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent className="px-[0.625rem] pb-2 group-data-[collapsible=icon]:overflow-y-auto">
+      <SidebarContent className="px-[0.875rem] pb-2 group-data-[collapsible=icon]:overflow-y-auto">
         {groups.map((group, i) =>
           group.id === "admin" ? (
             <AdminSection key={group.id} group={group} pathname={pathname} />
@@ -120,9 +77,8 @@ export function AppSidebar() {
           ),
         )}
       </SidebarContent>
-      <SidebarFooter className="gap-1 border-t border-sidebar-border p-[0.625rem] pt-1.5 group-data-[collapsible=icon]:border-t-0">
+      <SidebarFooter className="gap-1 border-t border-sidebar-border px-[0.875rem] pt-1.5 pb-[0.625rem] transition-colors duration-200 group-data-[collapsible=icon]:border-transparent motion-reduce:transition-none">
         <SidebarMenu>
-          <ExpandRow />
           <SidebarMenuItem>
             <UserMenuTrigger
               side="right"
@@ -131,14 +87,18 @@ export function AppSidebar() {
                 <SidebarMenuButton
                   tooltip={user.name || "Account"}
                   aria-label={`Account menu: ${user.name || user.email}. Settings, theme, sign out`}
-                  className="h-auto gap-2 rounded-full bg-background/60 p-1 pr-2.5 ring-1 ring-line2 data-[state=open]:bg-card2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:ring-0"
+                  className={`${ROW_CLASS} bg-background/60 ring-1 ring-line2 data-[state=open]:bg-card2 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:ring-0`}
                 >
-                  <UserAvatar name={user.name} className="size-8 text-footnote" />
-                  <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-                    <span className="truncate text-body-sm font-medium">{user.name || "Account"}</span>
-                    <span className="truncate text-caption2 text-ink2">{user.email}</span>
-                  </span>
-                  <ChevronsUpDown className="ml-auto size-4 shrink-0 text-ink3 group-data-[collapsible=icon]:hidden" aria-hidden="true" />
+                  <RowIcon>
+                    <UserAvatar name={user.name} className="size-8 text-footnote" />
+                  </RowIcon>
+                  <RowLabel>
+                    <span className="grid min-w-0 text-left leading-tight">
+                      <span className="truncate text-body-sm font-medium">{user.name || "Account"}</span>
+                      <span className="truncate text-caption2 font-normal text-ink2">{user.email}</span>
+                    </span>
+                    <ChevronsUpDown className="size-4! shrink-0 text-ink3" aria-hidden="true" />
+                  </RowLabel>
                 </SidebarMenuButton>
               }
             />

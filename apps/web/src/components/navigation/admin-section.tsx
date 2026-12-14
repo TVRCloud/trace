@@ -5,7 +5,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, Sideba
 import { cn } from "@/lib/utils";
 import { type NavGroup, isNavActive } from "./nav-items";
 import { GroupBreak } from "./sidebar-group";
-import { ROW_CLASS, RowIcon } from "./sidebar-row";
+import { ROW_CLASS, RowIcon, RowLabel } from "./sidebar-row";
 
 const AdminFlyout = lazy(() => import("./admin-flyout").then((m) => ({ default: m.AdminFlyout })));
 
@@ -74,10 +74,10 @@ export function AdminSection({ group, pathname }: { group: NavGroup; pathname: s
           ) : (
             <SidebarMenuButton isActive={onAdminRoute && !open} aria-expanded={open} aria-controls={open ? listId : undefined} onClick={toggle} className={ROW_CLASS}>
               {icon}
-              <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                <span className="truncate">Admin</span>
+              <RowLabel>
+                <span>Admin</span>
                 <ChevronRight className={cn("size-4! text-ink3 transition-transform", open && "rotate-90")} aria-hidden="true" />
-              </span>
+              </RowLabel>
             </SidebarMenuButton>
           )}
           {open && !rail ? (
