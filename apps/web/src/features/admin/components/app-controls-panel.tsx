@@ -1,12 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { APP_CONTROL_KEYS, APP_CONTROLS, type AppControlKey } from "@trace/shared/app-config";
+import { Clock } from "lucide-react";
 import { useState } from "react";
 import { CardError } from "@/components/feedback/card-error";
 import { SkeletonCard } from "@/components/feedback/skeleton-card";
 import { adminAuditQuery, adminConfigQuery } from "../api/admin-api";
+import { dashboardQuery } from "../api/admin-dashboard-api";
 import { useSaveAppControl } from "../hooks/use-save-app-control";
 import { lastChanger } from "../utils/audit-entries";
+import { relativeTime } from "../utils/relative-time";
 import { AdminCard } from "./admin-card";
+import { AdminStatTile } from "./admin-stat-tile";
 import { ConfirmChangeDialog } from "./confirm-change-dialog";
 import { ControlRow } from "./control-row";
 
@@ -21,6 +25,8 @@ export function AppControlsPanel() {
   // Only control changes, newest first: enough to name who last changed each control.
   const audit = useQuery(adminAuditQuery({ action: "config.change", actor: "" }, 100));
   const save = useSaveAppControl();
+  const dash = useQuery(dashboardQuery);
+  const last = dash.data?.lastConfigChange;
   const [confirming, setConfirming] = useState<Pending | null>(null);
 
   if (isPending) return <SkeletonCard label="Loading app controls" lines={4} />;
@@ -44,6 +50,18 @@ export function AppControlsPanel() {
   }
 
   return (
+    <div className="grid gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),20rem))] gap-3">
+        <AdminStatTile
+          icon={Clock}
+          label="Last changed"
+          value={last ? relativeTime(last.at, Date.now()) : dash.isPending ? "" : "Never"}
+          note={last ? (last.by ? `By ${last.by.name}` : "By a removed account") : "No control has been changed"}
+          loading={dash.isPending}
+          failed={dash.isError}
+          onRetry={() => void dash.refetch()}
+        />
+      </div>
     <AdminCard aria-label="App controls" className="divide-y divide-line2">
       {APP_CONTROL_KEYS.map((key) => {
         const changed = data.meta[key];
@@ -59,5 +77,6 @@ export function AppControlsPanel() {
         }}
       />
     </AdminCard>
+    </div>
   );
 }

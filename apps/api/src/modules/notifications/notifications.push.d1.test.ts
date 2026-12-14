@@ -436,3 +436,76 @@ describe("with the create step", () => {
     expect(await endpoints("p-prune")).toEqual([]);
   });
 });
+
+// push_note (migration 0021): why the send step holds or skipped a row, for the admin queue; cleared once sent.
+describe("push_note", () => {
+  const notes = async (user: string) => (await DB.prepare("select push_note from notifications where user_id = ? order by id").bind(user).all<{ push_note: string | null }>()).results.map((r) => r.push_note);
+
+  it("quiet hours hold a row with 'quiet_hours', and sending it later clears the note", async () => {
+    await person("n-quiet", "America/New_York", ["tok-nq"]);
+    await note("n-quiet");
+    await sendNotifications(DB, env, 0, NOW, google.fetch);
+    expect(await notes("n-quiet")).toEqual(["quiet_hours"]);
+    await sendNotifications(DB, env, 0, NOW + 9 * 3_600_000, google.fetch);
+    expect(await states("n-quiet")).toEqual(["sent"]);
+    expect(await notes("n-quiet")).toEqual([null]);
+  });
+
+  it("the daily cap: rows folded into the summary are skipped 'summarised'; rows held with no summary are pending 'daily_cap'", async () => {
+    await person("n-cap", "Asia/Kolkata", ["tok-nc"]);
+    for (let i = 0; i < 6; i++) await note("n-cap");
+    await sendNotifications(DB, env, 0, NOW, google.fetch);
+    expect(await notes("n-cap")).toEqual([null, null, null, null, "summarised", "summarised"]);
+    for (let i = 0; i < 2; i++) await note("n-cap");
+    await sendNotifications(DB, env, 0, NOW + 3_600_000, google.fetch);
+    expect((await notes("n-cap")).slice(6)).toEqual(["daily_cap", "daily_cap"]);
+    expect((await states("n-cap")).slice(6)).toEqual(["pending", "pending"]);
+  });
+
+  it("an outage, a 429 and a failed token exchange keep the row pending with 'retry'; a later send clears it", async () => {
+    await person("n-down", "Asia/Kolkata", ["down-1"]);
+    await person("n-busy", "Asia/Kolkata", ["busy-1"]);
+    await person("n-auth", "Asia/Kolkata", ["tok-na"]);
+    await note("n-down");
+    await sendNotifications(DB, env, 0, NOW, google.fetch);
+    expect(await notes("n-down")).toEqual(["retry"]);
+    await DB.prepare("delete from notifications").run();
+    await note("n-busy");
+    await sendNotifications(DB, env, 0, NOW, google.fetch);
+    expect(await notes("n-busy")).toEqual(["retry"]);
+    await DB.prepare("delete from notifications").run();
+    await note("n-auth");
+    forgetAccessToken();
+    await sendNotifications(DB, env, 0, NOW, (async () => new Response("{}", { status: 401 })) as unknown as typeof fetch);
+    expect(await notes("n-auth")).toEqual(["retry"]);
+    expect(await states("n-auth")).toEqual(["pending"]);
+    await sendNotifications(DB, env, 0, NOW, google.fetch);
+    expect(await states("n-auth")).toEqual(["sent"]);
+    expect(await notes("n-auth")).toEqual([null]);
+  });
+
+  it("'no_device' for a person with no live endpoint (the read and the sweep) and for a device Google says is gone; 'stale' for old rows and past bills", async () => {
+    await person("n-none", "Asia/Kolkata", []);
+    await note("n-none");
+    await person("n-dead", "Asia/Kolkata", ["dead-1"]);
+    await note("n-dead");
+    await person("n-old", "Asia/Kolkata", ["tok-no"]);
+    await note("n-old", { createdAt: NOW - 3 * 86_400_000 });
+    await note("n-old", { kind: "bill_due", data: JSON.stringify({ dueDate: "2026-12-10" }) });
+    await person("n-read", "Asia/Kolkata", ["tok-nr"]);
+    await note("n-read");
+    await run("update notifications set read_at = 5 where user_id = 'n-read'");
+    await sendNotifications(DB, env, 0, NOW, google.fetch);
+    expect(await notes("n-none")).toEqual(["no_device"]);
+    expect(await notes("n-dead")).toEqual(["no_device"]);
+    expect(await notes("n-old")).toEqual(["stale", "stale"]);
+    expect(await notes("n-read")).toEqual([null]);
+  });
+
+  it("without FCM secrets a row past two days is skipped 'stale'", async () => {
+    await person("n-nokey", "Asia/Kolkata", ["tok-nk"]);
+    await note("n-nokey", { createdAt: NOW - 3 * 86_400_000 });
+    await sendNotifications(DB, {}, 0, NOW, google.fetch);
+    expect(await notes("n-nokey")).toEqual(["stale"]);
+  });
+});

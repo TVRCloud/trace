@@ -19,4 +19,13 @@ void main() {
       expect(notificationDetail(c['kind'] as String, data, (p) => 'P$p'), c['expected']);
     });
   }
+
+  // parseAppLink: the same cases as `links` in the golden file.
+  final links = (golden['links'] as List).cast<Map>();
+  test('has link cases', () => expect(links.length, greaterThanOrEqualTo(10)));
+  for (final c in links) {
+    test('link ${jsonEncode(c['link'])}', () {
+      expect(parseAppLink(c['link'] as String), (c['path'] as String, c['week'] as String?));
+    });
+  }
 }

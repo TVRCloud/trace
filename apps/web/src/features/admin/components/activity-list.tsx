@@ -11,6 +11,7 @@ import { type AuditFilters, adminAuditInfiniteQuery } from "../api/admin-api";
 import { auditActors } from "../utils/audit-entries";
 import { AdminCard } from "./admin-card";
 import { AuditFilterBar } from "./audit-filter-bar";
+import { ActivityStrip } from "./activity-strip";
 import { AuditRow } from "./audit-row";
 
 const NONE: AuditFilters = { action: "", actor: "" };
@@ -29,6 +30,7 @@ export function ActivityList() {
 
   return (
     <div className="grid gap-3">
+      <ActivityStrip entries={entries} more={!!query.hasNextPage} />
       <AuditFilterBar value={filters} onChange={setFilters} actors={actors} />
       <AdminCard aria-label="Admin activity" aria-busy={query.isPlaceholderData}>
         {query.isPending ? (

@@ -34,13 +34,27 @@ class PushPayloadTest {
         assertEquals("/plan", PushPayload.safeLink(" /plan "))
     }
 
+    @Test fun onlyTheRecapsWeekQuerySurvives() {
+        assertEquals("/weekly-review?week=2026-12-07", PushPayload.safeLink("/weekly-review?week=2026-12-07"))
+        assertEquals("/weekly-review?week=2028-02-29", PushPayload.safeLink("/weekly-review?week=2028-02-29"))
+        assertEquals("/weekly-review", PushPayload.safeLink("/weekly-review"))
+        assertEquals("/weekly-review", PushPayload.safeLink("/weekly-review?week=2026-02-30"))
+        assertEquals("/weekly-review", PushPayload.safeLink("/weekly-review?week=2026-12-7"))
+        assertEquals("/weekly-review", PushPayload.safeLink("/weekly-review?week=2026-12-07&x=1"))
+        assertEquals("/weekly-review", PushPayload.safeLink("/weekly-review?x=1&week=2026-12-07"))
+        assertEquals("/weekly-review", PushPayload.safeLink("/weekly-review?week="))
+        assertEquals("/plan", PushPayload.safeLink("/plan?week=2026-12-07"))
+        assertEquals("/notifications", PushPayload.safeLink("/weekly-review?week=2026-12-07\u0001"))
+        assertEquals("/notifications", PushPayload.safeLink("//weekly-review?week=2026-12-07"))
+    }
+
     @Test fun kindsMapToChannels() {
         assertEquals("bills", PushPayload.channelFor("bill_due"))
         assertEquals("budgets", PushPayload.channelFor("budget_near"))
         assertEquals("budgets", PushPayload.channelFor("budget_over"))
         assertEquals("review", PushPayload.channelFor("review_digest"))
         assertEquals("recap", PushPayload.channelFor("weekly_recap"))
-        assertEquals("messages", PushPayload.channelFor("announcement"))
+        assertEquals("messages_v2", PushPayload.channelFor("announcement"))
         assertEquals("general", PushPayload.channelFor("test"))
         assertEquals("general", PushPayload.channelFor("summary"))
         assertEquals("general", PushPayload.channelFor("something_new"))

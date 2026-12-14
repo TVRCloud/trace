@@ -1,0 +1,29 @@
+info:
+  name: Announcement that does not exist
+  type: http
+  seq: 11
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/announcements/does-not-exist"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("404 NOT_FOUND", function () {
+          expect(res.status).to.equal(404);
+          expect(res.body.code).to.equal("NOT_FOUND");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Announcement that does not exist
+
+  `GET /api/admin/announcements/{id}` with an unknown id: 404 `NOT_FOUND`.

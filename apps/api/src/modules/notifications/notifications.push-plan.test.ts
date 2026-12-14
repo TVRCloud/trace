@@ -34,7 +34,7 @@ describe("quiet hours", () => {
     const plan = planPush([row({ tz: "America/New_York" })], NOW, 20);
     expect(plan.deliveries).toEqual([]);
     expect(plan.skip).toEqual([]);
-    expect(plan.delay).toEqual([{ id: `r${n}`, deliverAfter: NOW + 9 * 3_600_000 }]);
+    expect(plan.delay).toEqual([{ id: `r${n}`, deliverAfter: NOW + 9 * 3_600_000, note: "quiet_hours" }]);
   });
 });
 
@@ -78,7 +78,7 @@ describe("the daily cap", () => {
     expect(plan.deliveries.some((d) => d.rowId === null)).toBe(false);
     expect(plan.skip).toEqual([]);
     // The one over the cap waits for the next local day: 00:00 Saturday in Kolkata, which is 18:30 UTC Friday (quiet hours end at 08:00, but midnight is quiet, so 08:00).
-    expect(plan.delay).toEqual([{ id: rows[4]?.id, deliverAfter: Date.parse("2026-12-11T18:30:00Z") + 8 * 3_600_000 }]);
+    expect(plan.delay).toEqual([{ id: rows[4]?.id, deliverAfter: Date.parse("2026-12-11T18:30:00Z") + 8 * 3_600_000, note: "daily_cap" }]);
   });
 });
 
@@ -90,23 +90,29 @@ describe("expiry and skips", () => {
     const off = row({ enabled: { ...ALL_ON, budget_near: 0 } });
     const plan = planPush([old, bill, billToday, off], NOW, 20);
     expect(plan.skip).toEqual([old.id, bill.id, off.id]);
+    // Stale and past-due say so; a switched-off kind has no reason to show.
+    expect(plan.notes).toEqual({ [old.id]: "stale", [bill.id]: "stale" });
     expect(plan.deliveries.map((d) => d.rowId)).toEqual([billToday.id]);
   });
 
   it("skips a row the person already read or deleted", () => {
     const r = row({ gone: 1 });
-    expect(planPush([r], NOW, 20).skip).toEqual([r.id]);
+    const plan = planPush([r], NOW, 20);
+    expect(plan.skip).toEqual([r.id]);
+    expect(plan.notes).toEqual({});
   });
 
   it("skips a row when the person has no device", () => {
     const r = row({ endpoints: [] });
-    expect(planPush([r], NOW, 20).skip).toEqual([r.id]);
+    const plan = planPush([r], NOW, 20);
+    expect(plan.skip).toEqual([r.id]);
+    expect(plan.notes).toEqual({ [r.id]: "no_device" });
   });
 
   it("leaves a row pending when the send budget cannot cover its devices", () => {
     const r = row({ endpoints: [ep("a"), ep("b"), ep("c")] });
     const plan = planPush([r], NOW, 2);
-    expect(plan).toEqual({ deliveries: [], skip: [], delay: [] });
+    expect(plan).toEqual({ deliveries: [], skip: [], notes: {}, delay: [] });
   });
 
   it("sends one message per device, and uses an unreadable zone as UTC", () => {

@@ -53,6 +53,9 @@ const PAGES: [string, string, boolean][] = [
   ["/admin/messages", "Messages · Admin · Trace", false],
   // Users > Send message opens Messages with a person to choose.
   ["/admin/messages?to=asha%40example.com", "Messages · Admin · Trace", false],
+  // The Delivery queue tab and a chosen sent message live in the address.
+  ["/admin/messages?tab=queue", "Messages · Admin · Trace", false],
+  ["/admin/messages?id=0190-abc", "Messages · Admin · Trace", false],
 ];
 
 describe("route smoke", () => {

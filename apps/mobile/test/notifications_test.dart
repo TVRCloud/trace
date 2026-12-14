@@ -53,7 +53,7 @@ Widget _app(
       GoRoute(path: '/plan', builder: (_, _) => place('/plan')),
       GoRoute(path: '/plan/recurring', builder: (_, _) => place('/plan/recurring')),
       GoRoute(path: '/review', builder: (_, _) => place('/review')),
-      GoRoute(path: '/weekly-review', builder: (_, _) => place('/weekly-review')),
+      GoRoute(path: '/weekly-review', builder: (_, s) => place('/weekly-review${s.uri.query.isEmpty ? '' : '?${s.uri.query}'}')),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/settings/notifications', builder: (_, _) => const NotificationSettingsScreen()),
     ],
@@ -137,6 +137,18 @@ void main() {
       expect(notificationRoute('/weekly-review'), '/weekly-review');
       expect(notificationRoute('/something-new'), '/home');
       expect(notificationRoute(''), '/home');
+    });
+
+    test('a recap keeps its week; an old recap row falls back to data.from', () {
+      expect(notificationRoute('/weekly-review?week=2026-12-07'), '/weekly-review?week=2026-12-07');
+      expect(notificationRoute('/weekly-review?week=2026-02-30'), '/weekly-review');
+      expect(notificationRoute('/plan?week=2026-12-07'), '/plan');
+      final from = {'from': '2026-12-07', 'to': '2026-12-13'};
+      expect(notificationRoute('/weekly-review', kind: 'weekly_recap', data: from), '/weekly-review?week=2026-12-07');
+      expect(notificationRoute('/weekly-review', kind: 'announcement', data: from), '/weekly-review');
+      expect(notificationRoute('/weekly-review', kind: 'weekly_recap', data: {'from': '2026-13-01'}), '/weekly-review');
+      expect(notificationRoute('/weekly-review', kind: 'weekly_recap'), '/weekly-review');
+      expect(notificationRoute('/weekly-review?week=2026-12-01', kind: 'weekly_recap', data: from), '/weekly-review?week=2026-12-01');
     });
 
     test('Overview reads hasUnread, false on an older server', () {
@@ -331,6 +343,19 @@ void main() {
         await t.tap(find.text('T'));
         await t.pumpAndSettle();
         expect(find.text('at ${e.value.$2}'), findsOneWidget);
+      });
+    }
+
+    for (final e in {
+      'new row, week in the link': ('/weekly-review?week=2026-12-07', {'from': '2026-12-07'}),
+      'old row, week from data': ('/weekly-review', {'from': '2026-12-07'}),
+    }.entries) {
+      testWidgets('a recap (${e.key}) opens the week it is about', (t) async {
+        final api = FakeNotificationsApi(pages: [[notificationJson(kind: 'weekly_recap', title: 'T', link: e.value.$1, data: e.value.$2)]]);
+        await _open(t, _app(api));
+        await t.tap(find.text('T'));
+        await t.pumpAndSettle();
+        expect(find.text('at /weekly-review?week=2026-12-07'), findsOneWidget);
       });
     }
 

@@ -1,18 +1,21 @@
-import { type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { Audience } from "../utils/announcement";
 
-/** One option of the audience control: a real radio (so arrow keys work) drawn as a pill. */
-export function AudienceSegment({ value, current, onChange, name, children }: { value: Audience; current: Audience; onChange: (v: Audience) => void; name: string; children: ReactNode }) {
+/** One audience choice as a card: a real radio (so arrow keys work) with a title and a line under it. */
+export function AudienceSegment({ value, current, onChange, name, title, hint }: { value: Audience; current: Audience; onChange: (v: Audience) => void; name: string; title: string; hint: string }) {
+  const on = value === current;
   return (
     <label
       className={cn(
-        "flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-full px-4 text-subhead text-ink2 transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
-        value === current ? "bg-card font-semibold text-ink shadow-sm ring-1 ring-line2" : "hover:text-ink",
+        "flex min-h-16 cursor-pointer items-start gap-3 rounded-lg p-3.5 ring-1 transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
+        on ? "bg-card2 ring-ink/30" : "bg-card ring-line2 hover:bg-card2/60",
       )}
     >
-      <input type="radio" name={name} value={value} checked={value === current} onChange={() => onChange(value)} className="sr-only" />
-      {children}
+      <input type="radio" name={name} value={value} checked={on} onChange={() => onChange(value)} className="mt-1 size-4 shrink-0 accent-primary" />
+      <span className="min-w-0">
+        <span className="block text-subhead font-semibold">{title}</span>
+        <span className="block text-footnote text-ink2">{hint}</span>
+      </span>
     </label>
   );
 }

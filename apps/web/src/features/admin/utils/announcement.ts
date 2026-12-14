@@ -1,7 +1,7 @@
 import { ANNOUNCEMENT_LINKS } from "@trace/shared/notifications";
 import { ANNOUNCEMENT_BODY_MAX, ANNOUNCEMENT_TITLE_MAX, ANNOUNCEMENT_USERS_MAX } from "@trace/shared/notifications-schemas";
 
-// Pure rules for the Messages page (compose, preview, confirm, history). The limits match the server's
+// Pure rules for the Messages page (compose, confirm, history). The limits match the server's
 // createAnnouncementSchema, so a form that passes here passes there.
 
 export const TITLE_MAX = ANNOUNCEMENT_TITLE_MAX;
@@ -62,11 +62,6 @@ export function sentText(recipients: number): string {
   return `Sent to ${peopleText(recipients)}`;
 }
 
-/** The preview's words, with placeholders until something is typed. */
-export function previewText(title: string, body: string): { title: string; body: string } {
-  return { title: title.trim() || "Your title", body: body.trim() || "Your message appears here." };
-}
-
 /** The first non-empty line of a message, for a history row. */
 export function firstLine(body: string): string {
   return body.split(/\r?\n/).find((l) => l.trim())?.trim() ?? "";
@@ -103,6 +98,3 @@ export function readShare(readCount: number, recipients: number): number {
 export function readPercent(readCount: number, recipients: number): string {
   return `${Math.round(readShare(readCount, recipients) * 100)}%`;
 }
-
-/** The lock-screen line Android shows when the content is hidden. */
-export const LOCK_SCREEN_LINE = "Trace: New alert";

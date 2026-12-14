@@ -19,6 +19,7 @@ import {
   reviewCopy,
   reviewKey,
   safeBillName,
+  weeklyRecapLink,
 } from "@trace/shared/notifications";
 import { log } from "../../lib/telemetry/log";
 import {
@@ -63,7 +64,7 @@ const INSERT = `insert or ignore into notifications (id, user_id, kind, dedupe_k
          case when exists (select 1 from push_endpoints e join session s on s.id = e.session_id where e.user_id = ?2 and e.kind = 'fcm' and s.expires_at > ?9) then 'pending' else 'skipped' end`;
 const DAY_MS = 86_400_000;
 
-type NewRow = { userId: string; kind: NotificationKind; dedupeKey: string; title: string; body: string; data: Record<string, unknown> };
+type NewRow = { userId: string; kind: NotificationKind; dedupeKey: string; title: string; body: string; data: Record<string, unknown>; link?: string };
 export type NotifyResult = { zones: number; candidates: number; queries: number; created: number };
 
 /**
@@ -144,6 +145,7 @@ const recapRow = (r: RecapCandidate): NewRow => ({
   userId: r.userId,
   kind: "weekly_recap",
   dedupeKey: recapKey(r.from),
+  link: weeklyRecapLink(r.from),
   ...recapCopy(r.spent, r.previousSpent),
   data: { from: r.from, to: r.to, spent: r.spent, previousSpent: r.previousSpent },
 });
@@ -201,7 +203,7 @@ export async function createNotifications(d1: D1Database, now = new Date()): Pro
         else rows.push(...(found as RecapCandidate[]).map(recapRow));
         result.candidates += rows.length;
         const writes = rows.map((r) =>
-          d1.prepare(INSERT).bind(newId(), r.userId, r.kind, r.dedupeKey, r.title, r.body, NOTIFICATION_LINKS[r.kind], JSON.stringify(r.data), createdAt),
+          d1.prepare(INSERT).bind(newId(), r.userId, r.kind, r.dedupeKey, r.title, r.body, r.link ?? NOTIFICATION_LINKS[r.kind], JSON.stringify(r.data), createdAt),
         );
         for (let i = 0; i < writes.length && queries < NOTIFY_QUERY_BUDGET; i += INSERT_CHUNK) {
           const done = await d1.batch(writes.slice(i, i + INSERT_CHUNK));

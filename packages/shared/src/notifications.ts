@@ -39,6 +39,33 @@ export const NOTIFICATION_LINKS: Record<NotificationKind, string> = {
   announcement: "/notifications",
 };
 
+/** The link of a weekly recap row: the Weekly recap screen at the week the recap is about (`from`, its first day). */
+export const weeklyRecapLink = (from: string) => `${NOTIFICATION_LINKS.weekly_recap}?week=${from}`;
+
+const REAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isRealDate = (d: string) => {
+  if (!REAL_DATE.test(d)) return false;
+  const t = new Date(`${d}T00:00:00Z`).getTime();
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
+};
+
+/**
+ * An app link as { path, week? }. The only query an app link may carry is `?week=YYYY-MM-DD` (a real date) on
+ * /weekly-review; any other query, an invalid or repeated week, or a week on another path is dropped. Pinned for the
+ * Android app by notifications-golden.json (`links`).
+ */
+export function parseAppLink(link: string): { path: string; week?: string } {
+  const q = link.indexOf("?");
+  if (q < 0) return { path: link };
+  const path = link.slice(0, q);
+  const query = link.slice(q + 1);
+  if (path === NOTIFICATION_LINKS.weekly_recap && query.startsWith("week=")) {
+    const week = query.slice(5);
+    if (isRealDate(week)) return { path, week };
+  }
+  return { path };
+}
+
 /** Local hour (0-23) from which each kind is made. The cron runs at :15 and :45, so "09:00" lands at 09:15. */
 export const NOTIFY_HOUR = { bill: 9, review: 20, recap: 9 } as const;
 
@@ -52,9 +79,20 @@ export const NOTIFICATION_PAGE_SIZE = 30;
 export const QUIET_START_DEFAULT = 22 * 60;
 export const QUIET_END_DEFAULT = 8 * 60;
 
+/** Pushes one person gets per local day; later rows are held to the next day or folded into one summary. */
+export const DAILY_CAP = 4;
+
 /** Where a row is in the push queue. `failed`: FCM refused it for good. */
 export const PUSH_STATES = ["pending", "sent", "skipped", "failed"] as const;
 export type PushState = (typeof PUSH_STATES)[number];
+
+/**
+ * Why the send step is holding a row, or why it gave up on one (`notifications.push_note`; null when there is nothing to say,
+ * and cleared on `sent`). `quiet_hours`, `daily_cap` and `retry` go with a row that is still pending; `no_device`, `stale` and
+ * `summarised` (past the daily cap, folded into a "N new in Trace" summary that reached a device) with a skipped one.
+ */
+export const PUSH_NOTES = ["quiet_hours", "daily_cap", "retry", "no_device", "stale", "summarised"] as const;
+export type PushNote = (typeof PUSH_NOTES)[number];
 
 /** Error code of POST /api/notifications/test when the server has no FCM credentials. */
 export const PUSH_NOT_CONFIGURED = "PUSH_NOT_CONFIGURED";

@@ -20,6 +20,7 @@ import { AdminActions } from "./admin-actions";
 import { AdminCard } from "./admin-card";
 import { AdminSearchInput } from "./admin-search-input";
 import { UnmatchedRow } from "./unmatched-row";
+import { UnmatchedStrip } from "./unmatched-strip";
 
 /**
  * Unmatched messages (ADR 0030): the masked outlines of bank messages the parsers could not use, most seen first.
@@ -54,6 +55,7 @@ export function UnmatchedMessages() {
 
   return (
     <div className="grid gap-3">
+      <UnmatchedStrip />
       <AdminActions>
         <Button variant="secondary" onClick={() => void download()} disabled={saving}>
           {saving ? <Spinner className="size-4" aria-label="Preparing" /> : <Download aria-hidden="true" />}

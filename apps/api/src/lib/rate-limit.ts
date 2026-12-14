@@ -25,6 +25,8 @@ export const WRITE_LIMITS = {
   pushRegister: { max: 10, windowMs: 3_600_000 },
   /** The "send me a test push" button. */
   pushTest: { max: 3, windowMs: 3_600_000 },
+  /** An admin's "who would this reach" preview of an announcement (a read, but it scans the accounts): 300 an hour, so typing in the composer never hits it. */
+  adminPreview: { max: 300, windowMs: 3_600_000 },
 } as const;
 export type WriteBucket = keyof typeof WRITE_LIMITS;
 

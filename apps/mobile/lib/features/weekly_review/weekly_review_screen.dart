@@ -54,7 +54,10 @@ String weekChangeText(WeeklyReview r, {required String Function(int) money}) {
 /// categories that took the most, the biggest payments, days over the daily limit and budgets close to the limit.
 /// Pushed from Overview; the arrows move one week back or forward (never past the current week).
 class WeeklyReviewScreen extends ConsumerStatefulWidget {
-  const WeeklyReviewScreen({super.key});
+  const WeeklyReviewScreen({super.key, this.initialWeek});
+
+  /// A day in the week to open at (a recap notification's week); null opens the current week.
+  final String? initialWeek;
 
   @override
   ConsumerState<WeeklyReviewScreen> createState() => _WeeklyReviewScreenState();
@@ -62,7 +65,7 @@ class WeeklyReviewScreen extends ConsumerStatefulWidget {
 
 class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
   /// A day in the shown week; null is the current week.
-  String? _week;
+  late String? _week = widget.initialWeek;
 
   void _go(String? from) => setState(() => _week = from);
 

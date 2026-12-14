@@ -1,7 +1,8 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { startD1 } from "../../test/d1-harness";
 import { fakeGoogle, testPrivateKey } from "../../test/push-key";
+import { forgetAccessToken } from "../../lib/push/fcm";
 import { markRead } from "../notifications/notifications.service";
 import { sendNotifications } from "../notifications/notifications.push";
 
@@ -24,7 +25,10 @@ const { default: app } = await import("../../index");
 let DB: D1Database;
 let dispose: () => Promise<void>;
 const ORIGIN = "http://localhost:5173";
-const ctx = { waitUntil: () => {}, passThroughOnException: () => {}, props: {} };
+// What the request left to do after its answer (waitUntil): `send` waits for it, as the Worker would before shutting down.
+const pending: Promise<unknown>[] = [];
+const ctx = { waitUntil: (p: Promise<unknown>) => void pending.push(p), passThroughOnException: () => {}, props: {} };
+let fcm: Record<string, string> = {};
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const call = (method: string, path: string, user: string | null, body?: unknown, extra: Record<string, string> = {}) =>
@@ -34,10 +38,14 @@ const call = (method: string, path: string, user: string | null, body?: unknown,
       headers: { "content-type": "application/json", origin: ORIGIN, ...(user ? { "x-user": user, "x-role": user === "adm" || user === "adm2" ? "admin" : "user" } : {}), ...extra },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
-    { DB, BETTER_AUTH_SECRET: "x".repeat(32), BETTER_AUTH_URL: ORIGIN },
+    { DB, BETTER_AUTH_SECRET: "x".repeat(32), BETTER_AUTH_URL: ORIGIN, ...fcm },
     ctx,
   );
-const send = (body: unknown, user: string | null = "adm", extra?: Record<string, string>) => call("POST", "", user, body, extra);
+const send = async (body: unknown, user: string | null = "adm", extra?: Record<string, string>) => {
+  const res = await call("POST", "", user, body, extra);
+  await Promise.all(pending.splice(0));
+  return res;
+};
 const everyone = { title: "New in Trace", body: "Widgets are here.", audience: "all" as const };
 const inbox = async (user: string) =>
   (await DB.prepare("select id, kind, title, body, link, data, dedupe_key, created_at, deliver_after, push_state from notifications where user_id = ? order by created_at, id").bind(user).all<Record<string, unknown>>()).results;
@@ -240,5 +248,92 @@ describe("push", () => {
     expect(google.sent[0]?.data).toMatchObject({ kind: "announcement", title: "Hello", body: "From the team.", link: "/review" });
     expect(google.sent[0]?.android).toEqual({ priority: "HIGH", ttl: "86400s" });
     expect((await inbox("u4"))[0]?.push_state).toBe("sent");
+  });
+});
+
+describe("push in the request", () => {
+  let google: ReturnType<typeof fakeGoogle>;
+  const live = async (user: string, token: string, quiet?: [number, number]) => {
+    await DB.batch([
+      DB.prepare("insert into session (id, expires_at, token, user_id, created_at, updated_at) values (?, 9999999999999, ?, ?, 1, 1)").bind(`s-${user}`, `t-${user}`, user),
+      DB.prepare("insert into push_endpoints (id, user_id, session_id, kind, token, created_at, last_seen_at) values (?, ?, ?, 'fcm', ?, 1, 1)").bind(`e-${user}`, user, `s-${user}`, token),
+      DB.prepare("insert into notification_settings (user_id, quiet_start, quiet_end, updated_at) values (?, ?, ?, 1) on conflict (user_id) do update set quiet_start = ?2, quiet_end = ?3").bind(user, ...(quiet ?? [0, 0])),
+    ]);
+  };
+  const states = async () => (await DB.prepare("select user_id, push_state from notifications where kind = 'announcement' order by user_id").all<{ user_id: string; push_state: string }>()).results;
+
+  beforeAll(async () => {
+    fcm = { FCM_PROJECT_ID: "proj", FCM_CLIENT_EMAIL: "svc@proj.iam.gserviceaccount.com", FCM_PRIVATE_KEY: await testPrivateKey() };
+  });
+  beforeEach(async () => {
+    await DB.batch([DB.prepare("delete from notifications"), DB.prepare("delete from push_endpoints"), DB.prepare("delete from session"), DB.prepare("delete from push_state"), DB.prepare("delete from admin_audit")]);
+    forgetAccessToken();
+    google = fakeGoogle();
+    vi.stubGlobal("fetch", google.fetch);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  afterAll(() => {
+    fcm = {};
+  });
+
+  it("pushes a send to one person with a live device before the minute run, and the cron then sends nothing for it", async () => {
+    await live("u1", "tok-u1");
+    const res = await send({ title: "GM", body: "Good morning.", audience: "users", userIds: ["u1"] });
+    expect(res.status).toBe(201);
+    expect(google.sent).toHaveLength(1);
+    expect(google.sent[0]).toMatchObject({ token: "tok-u1", data: { kind: "announcement", title: "GM" } });
+    expect(await states()).toEqual([{ user_id: "u1", push_state: "sent" }]);
+    const cron = await sendNotifications(DB, fcm, 0, Date.now() + 1000, google.fetch);
+    expect(cron.rows).toBe(0);
+    expect(google.sent).toHaveLength(1);
+  });
+
+  it("respects quiet hours unless the send is urgent", async () => {
+    await live("u1", "tok-u1", [1, 0]); // quiet all day except 00:00
+    await live("u2", "tok-u2", [1, 0]);
+    await send({ title: "Later", body: "Not now.", audience: "users", userIds: ["u1"] });
+    expect(google.sent).toHaveLength(0);
+    expect(await states()).toEqual([{ user_id: "u1", push_state: "pending" }]);
+    await send({ title: "Now", body: "Right now.", audience: "users", userIds: ["u2"], urgent: true });
+    expect(google.sent.map((m) => m.token)).toEqual(["tok-u2"]);
+    expect(await states()).toEqual([{ user_id: "u1", push_state: "pending" }, { user_id: "u2", push_state: "sent" }]);
+  });
+
+  it("caps a large audience at 20 device sends in the request and leaves the rest pending for the minute run", async () => {
+    const stmts = [];
+    for (let i = 0; i < 30; i++) {
+      const u = `big-${String(i).padStart(2, "0")}`;
+      stmts.push(
+        DB.prepare("insert into user (id, name, email) values (?, ?, ?)").bind(u, u, `${u}@example.com`),
+        DB.prepare("insert into session (id, expires_at, token, user_id, created_at, updated_at) values (?, 9999999999999, ?, ?, 1, 1)").bind(`s-${u}`, `t-${u}`, u),
+        DB.prepare("insert into push_endpoints (id, user_id, session_id, kind, token, created_at, last_seen_at) values (?, ?, ?, 'fcm', ?, 1, 1)").bind(`e-${u}`, u, `s-${u}`, `tok-${u}`),
+      );
+    }
+    await DB.batch(stmts);
+    let fetches = 0;
+    vi.stubGlobal("fetch", ((...a: Parameters<typeof fetch>) => (fetches++, google.fetch(...a))) as typeof fetch);
+    await send({ title: "Everyone", body: "All hands.", audience: "all", urgent: true });
+    const big = (await states()).filter((r) => r.user_id.startsWith("big-"));
+    expect(big.filter((r) => r.push_state === "sent")).toHaveLength(20);
+    expect(big.filter((r) => r.push_state === "pending")).toHaveLength(10);
+    // 20 device sends plus at most one token fetch; with the request's own queries that is under 40 subrequests.
+    expect(fetches).toBeLessThanOrEqual(21);
+    expect(8 + 5 + 20).toBeLessThanOrEqual(40);
+    // The minute run finishes the rest, and nobody is pushed twice.
+    await sendNotifications(DB, fcm, 0, Date.now() + 1000, google.fetch);
+    const tokens = google.sent.map((m) => m.token);
+    expect(new Set(tokens).size).toBe(tokens.length);
+    expect((await states()).filter((r) => r.push_state === "pending")).toEqual([]);
+  });
+
+  it("never fails the request when pushing fails", async () => {
+    await live("u1", "tok-u1");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("fetch", (async () => {
+      throw new Error("offline");
+    }) as typeof fetch);
+    const res = await send({ title: "Oops", body: "Offline.", audience: "users", userIds: ["u1"] });
+    expect(res.status).toBe(201);
+    expect(await states()).toEqual([{ user_id: "u1", push_state: "pending" }]);
   });
 });

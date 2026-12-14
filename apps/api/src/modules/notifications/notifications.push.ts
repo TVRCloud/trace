@@ -1,5 +1,5 @@
 import type { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
-import { NOTIFICATION_KINDS } from "@trace/shared/notifications";
+import { NOTIFICATION_KINDS, type PushNote } from "@trace/shared/notifications";
 import { pushUserMark } from "@trace/shared/push-user-mark";
 import { fcmConfig, forgetAccessToken, getAccessToken } from "../../lib/push/fcm";
 import type { FcmEnv } from "../../lib/push/fcm";
@@ -32,6 +32,12 @@ export const SEND_MAX = 20;
 export const SEND_OVERHEAD = 5;
 const SINCE_MS = 36 * 3_600_000;
 
+/**
+ * Limits a run to the rows of one announcement (its dedupe key), inside a request that has already used `usedQueries`
+ * subrequests: the plan then keeps the whole invocation within `limit`. No sweeps run in a scoped run.
+ */
+export type PushScope = { dedupeKey: string; limit: number };
+
 export type PushResult = { configured: boolean; rows: number; sent: number; skipped: number; delayed: number; failed: number; held: number; fetches: number; queries: number; deadEndpoints: number };
 const empty = (configured: boolean): PushResult => ({ configured, rows: 0, sent: 0, skipped: 0, delayed: 0, failed: 0, held: 0, fetches: 0, queries: 0, deadEndpoints: 0 });
 
@@ -49,6 +55,7 @@ const SELECT = `
     left join user_settings us on us.user_id = n.user_id
     left join notification_settings ns on ns.user_id = n.user_id
    where n.push_state = 'pending' and n.deliver_after <= ?1
+     and (?5 is null or n.dedupe_key = ?5)
      and exists (select 1 from push_endpoints e join session ss on ss.id = e.session_id where e.user_id = n.user_id and e.kind = 'fcm' and ss.expires_at > ?1)
    order by (n.kind = 'announcement'), n.deliver_after, n.id
    limit ?2`;
@@ -59,7 +66,7 @@ export const CLEANUP_ROWS = 100;
  * Pending rows due now whose person has no live device (never had one made after, signed out, session expired, device removed
  * since): skipped, so they never clog the read above. Bounded, and walks the queue index in order.
  */
-const CLEANUP = `update notifications set push_state = 'skipped' where id in (
+const CLEANUP = `update notifications set push_state = 'skipped', push_note = 'no_device' where id in (
   select n.id from notifications n
    where n.push_state = 'pending' and n.deliver_after <= ?1
      and not exists (select 1 from push_endpoints e join session ss on ss.id = e.session_id where e.user_id = n.user_id and e.kind = 'fcm' and ss.expires_at > ?1)
@@ -71,12 +78,17 @@ function toRow(raw: Record<string, unknown>): PendingRow {
   return { ...(raw as unknown as PendingRow), enabled };
 }
 
-const mark = (d1: D1Database, id: string, state: string, now: number | null): D1PreparedStatement =>
-  d1.prepare("update notifications set push_state = ?2, pushed_at = ?3 where id = ?1 and push_state = 'pending'").bind(id, state, now);
+/** Settles a pending row. `note` says why it was skipped; every other state clears it (a sent row carries none). */
+const mark = (d1: D1Database, id: string, state: string, now: number | null, note: PushNote | null = null): D1PreparedStatement =>
+  d1.prepare("update notifications set push_state = ?2, pushed_at = ?3, push_note = ?4 where id = ?1 and push_state = 'pending'").bind(id, state, now, note);
+
+/** A row that stays pending because Google or the network said try again (429, 5xx, network, our 401): the admin queue shows it as retrying. */
+const holdForRetry = (d1: D1Database, id: string): D1PreparedStatement =>
+  d1.prepare("update notifications set push_note = 'retry' where id = ?1 and push_state = 'pending'").bind(id);
 
 /** Without FCM credentials nothing is sent and nothing waits forever: a row older than the stale limit is skipped. */
 async function expireOnly(d1: D1Database, now: number, result: PushResult): Promise<PushResult> {
-  const done = await d1.prepare("update notifications set push_state = 'skipped' where push_state = 'pending' and deliver_after <= ?1 and created_at < ?2").bind(now, now - STALE_MS).run();
+  const done = await d1.prepare("update notifications set push_state = 'skipped', push_note = 'stale' where push_state = 'pending' and deliver_after <= ?1 and created_at < ?2").bind(now, now - STALE_MS).run();
   result.queries = 1;
   result.skipped = done.meta.changes ?? 0;
   return result;
@@ -88,18 +100,25 @@ async function expireOnly(d1: D1Database, now: number, result: PushResult): Prom
  * Then one fetch per device and one batch that marks the rows and tidies the devices. Quiet hours move a row's
  * `deliver_after`; the daily cap sends one summary, after which the rows it covers are skipped; a person with no device has their rows skipped.
  */
-export async function sendNotifications(d1: D1Database, env: FcmEnv, usedQueries = 0, now = Date.now(), fetcher: typeof fetch = fetch): Promise<PushResult> {
+export async function sendNotifications(
+  d1: D1Database,
+  env: FcmEnv,
+  usedQueries = 0,
+  now = Date.now(),
+  fetcher: typeof fetch = fetch,
+  scope?: PushScope,
+): Promise<PushResult> {
   const config = fcmConfig(env);
   const result = empty(config !== null);
-  if (!config) return sweepDue(now) ? expireOnly(d1, now, result) : result;
-  const budget = Math.min(SEND_MAX, SUBREQUEST_LIMIT - usedQueries - SEND_OVERHEAD);
+  if (!config) return !scope && sweepDue(now) ? expireOnly(d1, now, result) : result;
+  const budget = Math.min(SEND_MAX, (scope?.limit ?? SUBREQUEST_LIMIT) - usedQueries - SEND_OVERHEAD);
   if (budget < 1) return result;
 
-  const { results } = await d1.prepare(SELECT).bind(now, SEND_ROWS, now - SINCE_MS, now - STALE_MS - SINCE_MS).all<Record<string, unknown>>();
+  const { results } = await d1.prepare(SELECT).bind(now, SEND_ROWS, now - SINCE_MS, now - STALE_MS - SINCE_MS, scope?.dedupeKey ?? null).all<Record<string, unknown>>();
   result.queries = 1;
   result.rows = results.length;
   if (results.length === 0) {
-    if (!sweepDue(now)) return result;
+    if (scope || !sweepDue(now)) return result;
     const swept = await d1.prepare(CLEANUP).bind(now, CLEANUP_ROWS).run();
     result.queries++;
     result.skipped += swept.meta.changes ?? 0;
@@ -110,6 +129,7 @@ export async function sendNotifications(d1: D1Database, env: FcmEnv, usedQueries
   const sends: Sent[] = [];
   const outcomes = new Map<string, PushOutcome[]>();
   const summarised: string[] = [];
+  let authFailed = false;
   if (plan.deliveries.length > 0) {
     try {
       const access = await getAccessToken(d1, config, now, fetcher);
@@ -129,19 +149,25 @@ export async function sendNotifications(d1: D1Database, env: FcmEnv, usedQueries
         }
       }
     } catch (error) {
+      authFailed = true;
       log("error", "notify.push_auth_failed", { error: error instanceof Error ? error.message : String(error) });
     }
   }
 
-  const writes: D1PreparedStatement[] = [d1.prepare(CLEANUP).bind(now, CLEANUP_ROWS)];
-  for (const id of plan.skip) writes.push(mark(d1, id, "skipped", null));
-  for (const d of plan.delay) writes.push(d1.prepare("update notifications set deliver_after = ?2 where id = ?1 and push_state = 'pending'").bind(d.id, d.deliverAfter));
-  for (const id of summarised) writes.push(mark(d1, id, "skipped", null));
+  // The sweep is for the cron's whole queue; a scoped run (one announcement, inside a request) leaves it out.
+  const writes: D1PreparedStatement[] = scope ? [] : [d1.prepare(CLEANUP).bind(now, CLEANUP_ROWS)];
+  for (const id of plan.skip) writes.push(mark(d1, id, "skipped", null, plan.notes[id] ?? null));
+  for (const d of plan.delay) writes.push(d1.prepare("update notifications set deliver_after = ?2, push_note = ?3 where id = ?1 and push_state = 'pending'").bind(d.id, d.deliverAfter, d.note));
+  // Folded into a summary that reached a device: skipped as 'summarised', so the admin can say "got a summary push".
+  for (const id of summarised) writes.push(mark(d1, id, "skipped", null, "summarised"));
+  // Google was never reached (our access token could not be made): every row that was about to go is kept and shown as retrying.
+  if (authFailed) for (const d of plan.deliveries) if (d.rowId) writes.push(holdForRetry(d1, d.rowId));
   for (const [id, got] of outcomes) {
     const waiting = got.some((o) => o === "retry" || o === "limited" || o === "unauthorized");
     const allDead = got.length > 0 && got.every((o) => o === "dead");
     if (got.includes("ok")) writes.push(mark(d1, id, "sent", now));
-    else if (!waiting) writes.push(mark(d1, id, allDead ? "skipped" : "failed", null));
+    else if (!waiting) writes.push(mark(d1, id, allDead ? "skipped" : "failed", null, allDead ? "no_device" : null));
+    else writes.push(holdForRetry(d1, id));
     result.sent += got.includes("ok") ? 1 : 0;
     result.failed += !got.includes("ok") && !waiting && !allDead && got.length > 0 ? 1 : 0;
   }
@@ -153,8 +179,9 @@ export async function sendNotifications(d1: D1Database, env: FcmEnv, usedQueries
   result.skipped += plan.skip.length + summarised.length;
   result.delayed = plan.delay.length;
   result.held = Math.max(0, result.rows - plan.skip.length - plan.delay.length - outcomes.size);
+  if (writes.length === 0) return result;
   const done = await d1.batch(writes);
   result.queries++;
-  result.skipped += done[0]?.meta.changes ?? 0;
+  if (!scope) result.skipped += done[0]?.meta.changes ?? 0;
   return result;
 }

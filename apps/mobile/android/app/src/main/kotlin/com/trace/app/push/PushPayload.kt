@@ -20,7 +20,9 @@ object PushPayload {
     const val CHANNEL_BUDGETS = "budgets"
     const val CHANNEL_REVIEW = "review"
     const val CHANNEL_RECAP = "recap"
-    const val CHANNEL_MESSAGES = "messages"
+    /** Heads-up channel. The first one, "messages", was IMPORTANCE_DEFAULT and Android never raises importance, so it was replaced. */
+    const val CHANNEL_MESSAGES = "messages_v2"
+    const val CHANNEL_MESSAGES_OLD = "messages"
     const val CHANNEL_GENERAL = "general"
 
     const val DEFAULT_LINK = "/notifications"
@@ -45,10 +47,24 @@ object PushPayload {
         )
     }
 
-    /** An app route the server names; anything else opens the inbox. */
+    /**
+     * An app route the server names; anything else opens the inbox. The one query kept is `?week=YYYY-MM-DD` (a real
+     * date) on /weekly-review (a recap opens the week it is about); on any other link the query is dropped.
+     */
     fun safeLink(link: String?): String {
         val l = link?.trim().orEmpty()
-        return if (l.startsWith("/") && !l.startsWith("//") && l.length <= MAX_LINK && l.none { it.isISOControl() }) l else DEFAULT_LINK
+        if (!(l.startsWith("/") && !l.startsWith("//") && l.length <= MAX_LINK && l.none { it.isISOControl() })) return DEFAULT_LINK
+        if (WEEK_LINK.matches(l) && realDate(l.substringAfter("?week="))) return l
+        return l.substringBefore('?')
+    }
+
+    private val WEEK_LINK = Regex("^/weekly-review\\?week=\\d{4}-\\d{2}-\\d{2}$")
+
+    private fun realDate(d: String): Boolean = try {
+        java.time.LocalDate.parse(d)
+        true
+    } catch (_: java.time.format.DateTimeParseException) {
+        false
     }
 
     fun channelFor(kind: String): String = when (kind) {

@@ -534,6 +534,97 @@ void main() {
     }
   });
 
+  group('what is new in the sheet', () {
+    Future<void> pump(WidgetTester tester, AppRelease r, {double scale = 1}) async {
+      usePhone(tester);
+      await tester.pumpWidget(
+        harness(
+          screen: const Scaffold(body: SafeArea(child: UpdateSheet())),
+          brightness: Brightness.light,
+          textScale: scale,
+          extra: [
+            appUpdateProvider.overrideWith(
+              () => _Fixed(UpdateState(phase: UpdatePhase.available, release: r)),
+            ),
+          ],
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    final rich = AppRelease(
+      version: '0.27.0',
+      build: 27,
+      url: 'https://github.com/TVRCloud/trace/releases/download/v0.27.0/trace-0.27.0-27.apk',
+      notes: List.generate(12, (i) => '* change number $i of the release').join('\n'),
+      headline: 'Admin console redesign',
+      highlights: ['Tinted Home and Plan top cards', 'Remove Send a test'],
+      moreCount: 3,
+    );
+
+    testWidgets('headline and highlights show; the full notes wait behind See all changes', (tester) async {
+      await pump(tester, rich);
+      expect(find.text('Admin console redesign'), findsOneWidget);
+      expect(find.text('Tinted Home and Plan top cards'), findsOneWidget);
+      expect(find.text('and 3 more changes'), findsOneWidget);
+      expect(find.textContaining('change number 0'), findsNothing);
+      await tester.tap(find.text('See all changes'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('change number 0'), findsOneWidget);
+      expect(find.text('Hide all changes'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('highlights fit at 200% text', (tester) async {
+      await pump(tester, rich, scale: 2);
+      await tester.ensureVisible(find.text('See all changes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('See all changes'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('no highlights: the notes show capped, with Show more', (tester) async {
+      final plain = AppRelease(
+        version: '0.1.0',
+        build: 1,
+        url: rich.url,
+        notes: List.generate(30, (i) => 'Old note line $i').join('\n'),
+      );
+      await pump(tester, plain);
+      expect(find.text("What's new"), findsOneWidget);
+      final before = tester.getSize(find.byType(SingleChildScrollView).last).height;
+      await tester.ensureVisible(find.text('Show more'));
+      await tester.tap(find.text('Show more'));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(SingleChildScrollView).last).height, greaterThan(before));
+      expect(find.text('Show less'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  test('a release reads headline, highlights and moreCount, with older servers giving empty ones', () {
+    final r = AppRelease.fromJson({
+      'version': '0.27.0',
+      'build': 27,
+      'notes': 'body',
+      'headline': ' Big one ',
+      'highlights': ['A', '', 7, 'B'],
+      'moreCount': 4,
+      'url': 'https://github.com/x',
+      'size': 10,
+      'sha256': null,
+      'publishedAt': '2026-12-13',
+    });
+    expect(r.headline, 'Big one');
+    expect(r.highlights, ['A', 'B']);
+    expect(r.moreCount, 4);
+    final old = AppRelease.fromJson({'version': '0.1.0', 'build': 1, 'notes': 'x'});
+    expect(old.headline, '');
+    expect(old.highlights, isEmpty);
+    expect(old.moreCount, 0);
+  });
+
   group('screens', () {
     Future<ProviderContainer> open(
       WidgetTester tester,

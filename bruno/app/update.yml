@@ -21,6 +21,10 @@ runtime:
           if (l === null) return;
           expect(l.version).to.match(/^\d+\.\d+\.\d+$/);
           expect(l.build).to.be.a("number");
+          expect(l.headline).to.be.a("string");
+          expect(l.highlights).to.be.an("array");
+          expect(l.highlights.length).to.be.at.most(5);
+          expect(l.moreCount).to.be.a("number");
           expect(l.url).to.match(/^https:\/\/github\.com\//);
         });
 
@@ -38,10 +42,18 @@ docs: |-
   public), with GitHub's answer cached for 5 minutes:
 
   ```json
-  { "latest": { "version": "0.7.0", "build": 12, "notes": "…", "size": 52000000,
+  { "latest": { "version": "0.7.0", "build": 12, "notes": "…",
+    "headline": "Faster Home", "highlights": ["Tinted Home and Plan top cards"],
+    "moreCount": 3, "size": 52000000,
     "sha256": "…64 hex…", "url": "https://github.com/…/trace-0.7.0-12.apk",
     "publishedAt": "…" } }
   ```
+
+  `headline` is the release name after "Trace vX.Y.Z: " (or ""). `highlights`
+  are up to 5 plain Features and Bug fixes bullets from the notes (links,
+  hashes, scopes and PR refs removed; ci, test, docs and chore work skipped) and
+  `moreCount` is how many other bullets the notes hold. `notes` stays the whole
+  body for older apps.
 
   `latest` is null when there's no installable release yet, or GitHub can't
   be reached (the app then stays quiet). The app compares `build` with its own

@@ -16,5 +16,25 @@
     { "kind": "weekly_recap", "data": { "spent": 456700 }, "expected": "You spent P456700" },
     { "kind": "weekly_recap", "data": { "previousSpent": 1 }, "expected": null },
     { "kind": "review_digest", "data": { "count": 3 }, "expected": null }
+  ],
+  "linksAbout": "Expected output of parseAppLink (notifications.ts), shared with the Android app (notificationRoute in lib/core/api/notifications_api.dart). week null means none.",
+  "links": [
+    { "link": "/weekly-review", "path": "/weekly-review", "week": null },
+    { "link": "/weekly-review?week=2026-12-07", "path": "/weekly-review", "week": "2026-12-07" },
+    { "link": "/weekly-review?week=2026-12-13", "path": "/weekly-review", "week": "2026-12-13" },
+    { "link": "/weekly-review?week=2028-02-29", "path": "/weekly-review", "week": "2028-02-29" },
+    { "link": "/weekly-review?week=2026-02-30", "path": "/weekly-review", "week": null },
+    { "link": "/weekly-review?week=2026-13-01", "path": "/weekly-review", "week": null },
+    { "link": "/weekly-review?week=2026-12-7", "path": "/weekly-review", "week": null },
+    { "link": "/weekly-review?week=", "path": "/weekly-review", "week": null },
+    { "link": "/weekly-review?week=2026-12-07&x=1", "path": "/weekly-review", "week": null },
+    { "link": "/weekly-review?x=1&week=2026-12-07", "path": "/weekly-review", "week": null },
+    { "link": "/weekly-review?week=2026-12-07%0A", "path": "/weekly-review", "week": null },
+    { "link": "/weekly-review?week=2026-12-07 ", "path": "/weekly-review", "week": null },
+    { "link": "/weekly-review?week=2026-12-07#x", "path": "/weekly-review", "week": null },
+    { "link": "/plan?week=2026-12-07", "path": "/plan", "week": null },
+    { "link": "/review?x=1", "path": "/review", "week": null },
+    { "link": "/plan", "path": "/plan", "week": null },
+    { "link": "/nope", "path": "/nope", "week": null }
   ]
 }

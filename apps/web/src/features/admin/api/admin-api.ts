@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { AdminPermission } from "@trace/shared/admin";
+import type { AnnouncementStatus } from "../utils/delivery";
 import type { Cursor } from "../utils/table";
 import type { AppConfig, AppControlKey } from "@trace/shared/app-config";
 import type { CaptureReason } from "@trace/shared/captures";
@@ -150,6 +151,8 @@ export type Announcement = {
   body: string;
   link: string | null;
   audience: "all" | "users";
+  urgent: boolean;
+  status: AnnouncementStatus;
   recipients: number;
   readCount: number;
   createdAt: number;

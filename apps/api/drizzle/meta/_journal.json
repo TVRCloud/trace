@@ -148,6 +148,13 @@
       "when": 1797187420334,
       "tag": "0020_push",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797222807540,
+      "tag": "0021_notify_admin_dashboard",
+      "breakpoints": true
     }
   ]
 }
