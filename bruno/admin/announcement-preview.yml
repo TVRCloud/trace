@@ -1,0 +1,41 @@
+info:
+  name: Preview a send
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/admin/announcements/preview"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "audience": "all", "urgent": false }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 who it would reach, nothing sent", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.have.all.keys("recipients", "withPhone", "inboxOnly", "inQuietHours", "overCap", "instant", "summaryOnly");
+          expect(res.body.withPhone + res.body.inboxOnly).to.equal(res.body.recipients);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Preview a send
+
+  `POST /api/admin/announcements/preview` (permission `notifications.send`, our origin, JSON, 300 an hour per admin, 429 after). Body: `audience` (`all` or `users`), `urgent` (default false) and `userIds` (1 to 500, only with `users`). Writes nothing and adds no activity log row.
+
+  Answer: `recipients` (announcements switched on; for `users`, ids that exist), `withPhone` (a live device), `inboxOnly` (the rest), `inQuietHours` (people with a phone inside their own quiet hours right now; 0 when `urgent`) and `overCap` (people with a phone who already had 4 pushes today in their own day), `instant` (neither quiet nor over the cap: they get it now) and `summaryOnly` (over-cap people who get today's summary push now because none went today; the rest wait for tomorrow). `inQuietHours` and `overCap` can overlap. Same rules as the send.
+
+  Cost: one D1 call that groups people by time zone and quiet hours, plus the pushes of the last 36 hours; fine for everyone at this scale.

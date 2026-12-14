@@ -17,6 +17,13 @@ runtime:
           expect(res.body.items).to.be.an("array");
           const times = res.body.items.map(function (i) { return i.createdAt; });
           expect(times).to.deep.equal([...times].sort(function (a, b) { return b - a; }));
+          if (res.body.items.length > 0) bru.setVar("announcementId", res.body.items[0].id);
+        });
+        test("each item has urgent and a status", function () {
+          res.body.items.forEach(function (i) {
+            expect(i.urgent).to.be.a("boolean");
+            expect(["delivered", "waiting", "inbox_only", "partly"]).to.include(i.status);
+          });
         });
 
 settings:
@@ -29,6 +36,6 @@ docs: |-
   # Sent announcements
 
   `GET /api/admin/announcements?cursor=` (permission `notifications.send`): 20 a page, newest first. Each item has
-  `title`, `body`, `link`, `audience`, `recipients`, `readCount` (how many recipients read it; counted from the
+  `title`, `body`, `link`, `audience`, `urgent` (sent ignoring quiet hours), `status` (`delivered`: nothing waits and a phone got it; `waiting`: nothing sent yet; `partly`: some sent, some wait; `inbox_only`: nothing waits and no phone got it), `recipients`, `readCount` (how many recipients read it; counted from the
   inbox rows, fine at this scale), `createdAt` and `createdBy` (`{ id, name, email }`, or null when that account is
-  gone). `nextCursor` goes in `cursor` for the next page.
+  gone). It also saves the newest id in `announcementId` for **Announcement detail**. `nextCursor` goes in `cursor` for the next page.

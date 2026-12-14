@@ -1,11 +1,10 @@
-import { type NotificationKind, localClock } from "@trace/shared/notifications";
+import { DAILY_CAP, type NotificationKind, type PushNote, localClock } from "@trace/shared/notifications";
 import type { PushMessage } from "../../lib/push/send";
 
 // What to do with each notification that is waiting to be pushed (ADR 0038, release 2). Pure: no D1, no fetch, so the
 // rules are tested by themselves. The sender (notifications.push.ts) reads the rows, runs this, sends, and writes back.
 
-/** Pushes one person gets per local day; later rows are skipped and one summary says how many. */
-export const DAILY_CAP = 4;
+export { DAILY_CAP };
 /** A row still waiting after this long is skipped: a late push is worse than none. */
 export const STALE_MS = 2 * 86_400_000;
 const MINUTE = 60_000;
@@ -50,12 +49,14 @@ export type Plan = {
   deliveries: Delivery[];
   /** Rows to mark skipped: stale, read or deleted, switched off, or no device. Past-the-cap rows wait for their summary. */
   skip: string[];
-  /** Rows in quiet hours, with the time they may go (Unix ms). */
-  delay: { id: string; deliverAfter: number }[];
+  /** Why a skipped row was skipped, for the ones with a reason to show (`stale`, `no_device`); read, deleted and switched-off rows have none. */
+  notes: Record<string, PushNote>;
+  /** Rows held for later, with the time they may go (Unix ms) and why: `quiet_hours`, or `daily_cap` (a day with no summary to fold them into). */
+  delay: { id: string; deliverAfter: number; note: PushNote }[];
 };
 
 /** Local date, minutes since local midnight and the Unix ms of local midnight (an hour out across a clock change; harmless). */
-function localDay(tz: string, now: number) {
+export function localDay(tz: string, now: number) {
   let clock: ReturnType<typeof localClock>;
   try {
     clock = localClock(tz, new Date(now));
@@ -96,7 +97,7 @@ const parseEndpoints = (json: string): Endpoint[] => {
  * the summary reaches a device; with no summary (one already went today, no room) they are held to the person's next local day (`delay`).
  */
 export function planPush(rows: readonly PendingRow[], now: number, fetchBudget: number): Plan {
-  const plan: Plan = { deliveries: [], skip: [], delay: [] };
+  const plan: Plan = { deliveries: [], skip: [], notes: {}, delay: [] };
   let budget = fetchBudget;
   const people = new Map<string, { sent: number; over: string[]; endpoints: Endpoint[]; day: ReturnType<typeof localDay>; quiet: [number, number] }>();
   for (const row of rows) {
@@ -111,10 +112,13 @@ export function planPush(rows: readonly PendingRow[], now: number, fetchBudget: 
     };
     people.set(row.userId, person);
     const due = row.kind === "bill_due" ? dueDate(row.data) : null;
-    if (row.gone || row.createdAt < now - STALE_MS || (due && due < day.date) || !row.enabled[row.kind] || endpoints.length === 0) {
+    const stale = row.createdAt < now - STALE_MS || (!!due && due < day.date);
+    if (row.gone || stale || !row.enabled[row.kind] || endpoints.length === 0) {
       plan.skip.push(row.id);
+      if (!row.gone && stale) plan.notes[row.id] = "stale";
+      else if (!row.gone && row.enabled[row.kind] && endpoints.length === 0) plan.notes[row.id] = "no_device";
     } else if (!row.urgent && inQuietHours(day.minutes, row.qs, row.qe)) {
-      plan.delay.push({ id: row.id, deliverAfter: now - (now % MINUTE) + ((row.qe - day.minutes + 1440) % 1440) * MINUTE });
+      plan.delay.push({ id: row.id, deliverAfter: now - (now % MINUTE) + ((row.qe - day.minutes + 1440) % 1440) * MINUTE, note: "quiet_hours" });
     } else if (person.sent >= DAILY_CAP) {
       person.over.push(row.id);
     } else if (endpoints.length <= budget) {
@@ -131,7 +135,7 @@ export function planPush(rows: readonly PendingRow[], now: number, fetchBudget: 
       // through midnight), so the next runs' 20-row read does not keep meeting them.
       const [qs, qe] = person.quiet;
       const next = person.day.start + 1440 * MINUTE + (inQuietHours(0, qs, qe) ? qe * MINUTE : 0);
-      for (const id of person.over) plan.delay.push({ id, deliverAfter: next });
+      for (const id of person.over) plan.delay.push({ id, deliverAfter: next, note: "daily_cap" });
       continue;
     }
     budget -= targets.length;

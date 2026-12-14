@@ -1,0 +1,44 @@
+info:
+  name: Push queue
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/notifications/queue"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with counts and groups", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.counts).to.have.all.keys("quietHours", "dailyCap", "retrying", "dueNow");
+          expect(res.body.groups).to.be.an("array");
+          expect(res.body.groups.length).to.be.at.most(50);
+        });
+        test("every group has a plain label and a reason", function () {
+          res.body.groups.forEach(function (g) {
+            expect(["quiet_hours", "daily_cap", "retry", "due"]).to.include(g.reason);
+            expect(g.label).to.be.a("string");
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Push queue
+
+  `GET /api/admin/notifications/queue` (permission `notifications.send`): pushes still waiting to go, built from `pending` rows only. Writes nothing.
+
+  - `lastPushAt`: when any push was last sent (Unix ms) or `null`.
+  - `counts`: waiting rows (pushes, not people) over the whole queue: `quietHours` and `dailyCap` (held to a later time), `retrying` (Google or the network said try again), `dueNow` (nothing holds them; the next minute run sends them).
+  - `nextAt`: the earliest future time a held row may go, or `null`.
+  - `groups`: the 50 soonest, grouped by announcement or kind, reason and minute: `{ key, kind, label, announcementId, reason, people, deliverAt }`.
+
+  Privacy: an automatic alert is labelled by its kind only ("Bills due", "Budget near the limit", "Budget over", "Payments to review", "Weekly recap"), never the row's title or body. An announcement is labelled by its title.

@@ -3,6 +3,7 @@ import { ADMIN_ANNOUNCEMENTS_PER_HOUR, ADMIN_WRITES_PER_MINUTE, type AdminPermis
 import { and, count, eq, gt } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
 import { createDb } from "./db";
+import { WRITE_LIMITS, countHit, retryAfterSeconds } from "./rate-limit";
 import { apiError } from "./errors";
 import type { AppEnv } from "./router";
 import { getSession } from "./session";
@@ -111,6 +112,24 @@ export const limitAnnouncements: MiddlewareHandler<AppEnv> = async (c, next) => 
     if ((row?.n ?? 0) >= ADMIN_ANNOUNCEMENTS_PER_HOUR) {
       c.header("retry-after", "3600");
       return apiError(c, 429, ErrorCode.RATE_LIMITED, "Too many announcements this hour. Try again later.");
+    }
+  }
+  await next();
+};
+
+/**
+ * At most WRITE_LIMITS.adminPreview (300) previews per admin an hour, counted in the rate_limit table (one upsert), not the activity log: a
+ * preview writes no audit row. If the counter itself fails the preview goes through (it is a read).
+ */
+export const limitAdminPreview: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const actorId = currentContext()?.userId;
+  if (actorId) {
+    const { max, windowMs } = WRITE_LIMITS.adminPreview;
+    const now = Date.now();
+    const hit = await countHit(c.env.DB, `api:adminPreview:${actorId}`, windowMs, now).catch(() => undefined);
+    if (hit && hit.count > max) {
+      c.header("retry-after", String(retryAfterSeconds(hit.lastRequest, windowMs, now)));
+      return apiError(c, 429, ErrorCode.RATE_LIMITED, "Too many previews. Try again in a while.");
     }
   }
   await next();

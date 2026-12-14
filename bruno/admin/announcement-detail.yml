@@ -1,0 +1,36 @@
+info:
+  name: Announcement detail
+  type: http
+  seq: 14
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/announcements/{{announcementId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 the announcement, its funnel and a page of people", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.announcement.id).to.equal(bru.getVar("announcementId"));
+          expect(res.body.funnel).to.have.all.keys("recipients", "sentToPhone", "waiting", "inboxOnly", "read");
+          expect(res.body.people.length).to.be.at.most(50);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Announcement detail
+
+  `GET /api/admin/announcements/{id}?cursor=` (permission `notifications.send`). Run **Sent announcements** first: it saves the newest id in `announcementId`. Writes nothing, no activity log row.
+
+  - `announcement`: `id`, `title`, `body`, `link`, `audience`, `urgent`, `recipients`, `createdAt`, `createdBy`.
+  - `funnel`: `recipients`, `sentToPhone` (pushed), `waiting` (still queued), `inboxOnly` (skipped or failed: only in the inbox) and `read`.
+  - `people`: 50 a page, in the order the rows were made: `userId`, `name`, `email`, `phone` (`sent`, `waiting` or `inbox_only`), `note` (`quiet_hours`, `daily_cap`, `retry`, `no_device`, `stale`, `summarised` or null), `pushedAt`, `readAt`, `deliverAt` (only while a quiet-hours or daily-cap hold is still ahead; once its time passes the row reads as due, with note and deliverAt null; a retrying row has `retry` and no deliverAt). `summarised` = past the cap, covered by a summary push.
+  - `nextCursor`: pass as `cursor` for the next 50; `null` at the end. A cursor that is not a number is 400, an unknown id is 404 `NOT_FOUND`.

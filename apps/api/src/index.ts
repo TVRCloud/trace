@@ -9,6 +9,7 @@ import { log } from "./lib/telemetry/log";
 import { requestContext } from "./lib/telemetry/middleware";
 import { accountsRoutes } from "./modules/accounts/accounts.routes";
 import { adminAnnouncementsRoutes } from "./modules/admin/admin-announcements.routes";
+import { adminDashboardRoutes } from "./modules/admin/admin-dashboard.routes";
 import { adminRoutes } from "./modules/admin/admin.routes";
 import { appUpdateRoutes } from "./modules/app-update/app-update.routes";
 import { budgetsRoutes } from "./modules/budgets/budgets.routes";
@@ -44,6 +45,7 @@ const app = root
   .route("/", configRoutes)
   .route("/", adminRoutes)
   .route("/", adminAnnouncementsRoutes)
+  .route("/", adminDashboardRoutes)
   .route("/", appUpdateRoutes)
   .route("/", accountsRoutes)
   .route("/", settingsRoutes)

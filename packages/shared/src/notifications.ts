@@ -79,9 +79,20 @@ export const NOTIFICATION_PAGE_SIZE = 30;
 export const QUIET_START_DEFAULT = 22 * 60;
 export const QUIET_END_DEFAULT = 8 * 60;
 
+/** Pushes one person gets per local day; later rows are held to the next day or folded into one summary. */
+export const DAILY_CAP = 4;
+
 /** Where a row is in the push queue. `failed`: FCM refused it for good. */
 export const PUSH_STATES = ["pending", "sent", "skipped", "failed"] as const;
 export type PushState = (typeof PUSH_STATES)[number];
+
+/**
+ * Why the send step is holding a row, or why it gave up on one (`notifications.push_note`; null when there is nothing to say,
+ * and cleared on `sent`). `quiet_hours`, `daily_cap` and `retry` go with a row that is still pending; `no_device`, `stale` and
+ * `summarised` (past the daily cap, folded into a "N new in Trace" summary that reached a device) with a skipped one.
+ */
+export const PUSH_NOTES = ["quiet_hours", "daily_cap", "retry", "no_device", "stale", "summarised"] as const;
+export type PushNote = (typeof PUSH_NOTES)[number];
 
 /** Error code of POST /api/notifications/test when the server has no FCM credentials. */
 export const PUSH_NOT_CONFIGURED = "PUSH_NOT_CONFIGURED";

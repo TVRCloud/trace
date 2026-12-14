@@ -1,0 +1,46 @@
+info:
+  name: Dashboard
+  type: http
+  seq: 12
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/dashboard"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 with the documented shape", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.people.signupsLast30).to.have.length(30);
+          expect(res.body.notifications.sentLast14).to.have.length(14);
+          expect(res.body.people.total).to.be.a("number");
+          expect(res.body.push.devices).to.be.a("number");
+          expect(res.body.unmatched.messagesLast14).to.deep.equal([]);
+        });
+        test("series are zero-filled UTC days, oldest first", function () {
+          const dates = res.body.people.signupsLast30.map(function (d) { return d.date; });
+          expect(dates).to.deep.equal([...dates].sort());
+          expect(dates[0]).to.match(/^\d{4}-\d{2}-\d{2}$/);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Dashboard
+
+  `GET /api/admin/dashboard` (permission `audit.read`): the overview in one request, one D1 query. Writes nothing, not even an activity log row.
+
+  - `people`: `total`, `newLast7` (joined in the last 7 UTC days, today included) and `signupsLast30` (30 `{ date, count }`, oldest first, UTC, zero-filled).
+  - `push`: `devices` (live phones: fcm endpoints on a session that has not expired) and `peopleWithPush`.
+  - `notifications`: `sentLast14` (14 `{ date, sent, inboxOnly }`: `sent` = rows pushed that day, `inboxOnly` = rows made that day that were skipped, so they are in the inbox only) and `pending` (rows waiting to be pushed).
+  - `unmatched`: `shapes` (outlines in the Unmatched page) and `messagesLast14`, always `[]` because outlines keep a running count, not a count per day.
+  - `lastConfigChange`: `{ at, by: { id, name, email } | null }` or `null` when no app control was ever changed.
+
+  401 signed out, 403 for a non-admin.

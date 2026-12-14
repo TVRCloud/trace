@@ -45,6 +45,13 @@ const noControls = (text: string) => ![...text].some((ch) => {
   return code <= 0x1f || (code >= 0x7f && code <= 0x9f);
 });
 
+const announcementUserIds = z
+  .array(z.string().min(1).max(100))
+  .min(1, "Pick at least one person.")
+  .max(ANNOUNCEMENT_USERS_MAX, "Pick at most 500 people.")
+  .refine((ids) => new Set(ids).size === ids.length, "Each person once.")
+  .optional();
+
 export const createAnnouncementSchema = z
   .object({
     title: z.string().trim().min(1, "Add a title.").max(ANNOUNCEMENT_TITLE_MAX, "Keep the title under 80 characters.").refine(noControls, "Use plain text."),
@@ -54,15 +61,23 @@ export const createAnnouncementSchema = z
     audience: z.enum(["all", "users"]),
     /** Push ignores quiet hours for this one (the person's switch and the daily cap still apply). For things that cannot wait until morning. */
     urgent: z.boolean().default(false),
-    userIds: z
-      .array(z.string().min(1).max(100))
-      .min(1, "Pick at least one person.")
-      .max(ANNOUNCEMENT_USERS_MAX, "Pick at most 500 people.")
-      .refine((ids) => new Set(ids).size === ids.length, "Each person once.")
-      .optional(),
+    userIds: announcementUserIds,
   })
   .superRefine((v, ctx) => {
     if (v.audience === "users" && !v.userIds) ctx.addIssue({ code: "custom", path: ["userIds"], message: "Pick the people to send it to." });
     if (v.audience === "all" && v.userIds) ctx.addIssue({ code: "custom", path: ["userIds"], message: "Leave this out when sending to everyone." });
   });
 export type CreateAnnouncementInput = z.input<typeof createAnnouncementSchema>;
+
+/** The preview of a send: who it would reach and when, with the same audience rules as the send. Nothing is written. */
+export const previewAnnouncementSchema = z
+  .object({
+    audience: z.enum(["all", "users"]),
+    urgent: z.boolean().default(false),
+    userIds: announcementUserIds,
+  })
+  .superRefine((v, ctx) => {
+    if (v.audience === "users" && !v.userIds) ctx.addIssue({ code: "custom", path: ["userIds"], message: "Pick the people to send it to." });
+    if (v.audience === "all" && v.userIds) ctx.addIssue({ code: "custom", path: ["userIds"], message: "Leave this out when sending to everyone." });
+  });
+export type PreviewAnnouncementInput = z.input<typeof previewAnnouncementSchema>;

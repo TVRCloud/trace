@@ -13,20 +13,25 @@ const timestamps = {
     .notNull(),
 };
 
-export const user = sqliteTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
-  image: text("image"),
-  /**
-   * "user" or "admin" (ADR 0020). Set only in the database (pnpm admin:grant);
-   * Better Auth treats it as input: false, so sign-up and profile updates
-   * can't change it.
-   */
-  role: text("role", { enum: ["user", "admin"] }).notNull().default("user"),
-  ...timestamps,
-});
+export const user = sqliteTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
+    image: text("image"),
+    /**
+     * "user" or "admin" (ADR 0020). Set only in the database (pnpm admin:grant);
+     * Better Auth treats it as input: false, so sign-up and profile updates
+     * can't change it.
+     */
+    role: text("role", { enum: ["user", "admin"] }).notNull().default("user"),
+    ...timestamps,
+  },
+  // The admin dashboard's sign-ups by day (migration 0021): a bounded range, not a scan of every account.
+  (t) => [index("user_created_idx").on(t.createdAt)],
+);
 
 export const session = sqliteTable(
   "session",

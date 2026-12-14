@@ -1,0 +1,37 @@
+info:
+  name: Preview with a bad body
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/admin/announcements/preview"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "audience": "users", "urgent": false }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 VALIDATION_ERROR", function () {
+          expect(res.status).to.equal(400);
+          expect(res.body.code).to.equal("VALIDATION_ERROR");
+          expect(res.body.issues.map(function (i) { return i.path; })).to.include("userIds");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Preview with a bad body
+
+  `users` with no ids: 400 with an issue on `userIds`. Another origin or a non-JSON body is 403, the 301st preview in an hour 429 `RATE_LIMITED` (not run here).

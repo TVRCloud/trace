@@ -71,6 +71,8 @@ export const announcements = sqliteTable(
     recipients: integer("recipients").notNull(),
     createdBy: text("created_by"),
     createdAt: integer("created_at").notNull(),
+    /** Sent with `urgent`: the push ignored quiet hours (migration 0021; earlier sends read as not urgent). */
+    urgent: integer("urgent", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [index("announcements_created_idx").on(t.createdAt, t.id)],
 );

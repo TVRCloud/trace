@@ -1,4 +1,4 @@
-import { NOTIFICATION_KINDS, PUSH_STATES, QUIET_END_DEFAULT, QUIET_START_DEFAULT } from "@trace/shared/notifications";
+import { NOTIFICATION_KINDS, PUSH_NOTES, PUSH_STATES, QUIET_END_DEFAULT, QUIET_START_DEFAULT } from "@trace/shared/notifications";
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { id, userId } from "./app";
@@ -35,6 +35,8 @@ export const notifications = sqliteTable(
     pushedAt: integer("pushed_at"),
     /** `pending` is the sender's queue. Rows made before push exist as `skipped`, so they are never pushed. */
     pushState: text("push_state", { enum: PUSH_STATES }).notNull().default("skipped"),
+    /** Why the send step holds or skipped the row (migration 0021): `quiet_hours`, `daily_cap`, `retry`, `no_device`, `stale`; null otherwise and once sent. Read by the admin queue. */
+    pushNote: text("push_note", { enum: PUSH_NOTES }),
   },
   (t) => [
     uniqueIndex("notifications_user_dedupe_uq").on(t.userId, t.dedupeKey),
@@ -46,6 +48,9 @@ export const notifications = sqliteTable(
     index("notifications_announcement_idx").on(t.dedupeKey).where(sql`kind = 'announcement'`),
     // The sender's queue: due and pending rows, oldest first.
     index("notifications_push_queue_idx").on(t.deliverAfter, t.id).where(sql`push_state = 'pending'`),
+    // The admin dashboard's per-day series (migration 0021): pushes sent by day (and the last push), and inbox-only rows by day.
+    index("notifications_sent_idx").on(t.pushedAt).where(sql`push_state = 'sent'`),
+    index("notifications_inbox_only_idx").on(t.createdAt).where(sql`push_state in ('skipped', 'failed')`),
   ],
 );
 
