@@ -20,11 +20,11 @@ export function RowLabel({ children, className }: { children: React.ReactNode; c
   return <span className={cn("flex min-w-0 flex-1 items-center justify-between gap-2 overflow-hidden pr-3 whitespace-nowrap transition-opacity duration-200 ease-settle group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none", className)}>{children}</span>;
 }
 
-export function SidebarRow({ item, active, count }: { item: NavItem; active: boolean; count?: number }) {
+export function SidebarRow({ item, active, count, onRailHover }: { item: NavItem; active: boolean; count?: number; onRailHover?: () => void }) {
   const shown = count ? Math.min(count, 99) : 0;
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={shown ? `${item.label}, ${shown} to review` : item.label} className={ROW_CLASS}>
+      <SidebarMenuButton asChild isActive={active} tooltip={shown ? `${item.label}, ${shown} to review` : item.label} className={ROW_CLASS} onMouseEnter={onRailHover}>
         <Link to={item.to} aria-current={active ? "page" : undefined}>
           <RowIcon>
             <item.icon className={cn(active && "text-hero-home-today")} strokeWidth={active ? 2.2 : 1.9} aria-hidden="true" />

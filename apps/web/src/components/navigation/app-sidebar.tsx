@@ -9,6 +9,7 @@ import { navGroups } from "./nav-items";
 import { SidebarGroupSection } from "./sidebar-group";
 import { SidebarBrand } from "./sidebar-brand";
 import { ROW_CLASS, RowIcon, RowLabel } from "./sidebar-row";
+import { useFlyoutController } from "./use-flyout-controller";
 import { UserMenuTrigger } from "./user-menu-trigger";
 
 /**
@@ -23,6 +24,8 @@ export function AppSidebar() {
   const groups = navGroups(isAdmin, adminPermissions);
   const items = groups.flatMap((g) => g.items);
   const { setOpenMobile } = useSidebar();
+  // One flyout at a time on the rail; hovering any plain row closes it at once.
+  const flyout = useFlyoutController();
   // On a phone the sheet closes when a page opens, and before New entry or Search open their own dialogs.
   useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
   return (
@@ -37,6 +40,7 @@ export function AppSidebar() {
                 openNewEntry();
               }}
               tooltip="New entry"
+              onMouseEnter={flyout.closeNow}
               className={`${ROW_CLASS} bg-primary text-subhead font-medium text-primary-foreground hover:bg-primary/88 hover:text-primary-foreground active:bg-primary/80 active:text-primary-foreground`}
             >
               <RowIcon>
@@ -54,6 +58,7 @@ export function AppSidebar() {
                 openSearch();
               }}
               tooltip="Search (⌘K)"
+              onMouseEnter={flyout.closeNow}
               aria-keyshortcuts="Meta+K Control+K"
               className={`${ROW_CLASS} bg-background/60 ring-1 ring-line2 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:ring-0`}
             >
@@ -71,9 +76,9 @@ export function AppSidebar() {
       <SidebarContent className="px-[0.875rem] pb-2 group-data-[collapsible=icon]:overflow-y-auto">
         {groups.map((group, i) =>
           group.id === "admin" ? (
-            <AdminSection key={group.id} group={group} pathname={pathname} />
+            <AdminSection key={group.id} group={group} pathname={pathname} flyout={flyout} />
           ) : (
-            <SidebarGroupSection key={group.id} group={group} first={i === 0} items={items} pathname={pathname} reviewCount={reviewCount} />
+            <SidebarGroupSection key={group.id} group={group} first={i === 0} items={items} pathname={pathname} reviewCount={reviewCount} onRailHover={flyout.closeNow} />
           ),
         )}
       </SidebarContent>
@@ -86,6 +91,7 @@ export function AppSidebar() {
               trigger={
                 <SidebarMenuButton
                   tooltip={user.name || "Account"}
+                  onMouseEnter={flyout.closeNow}
                   aria-label={`Account menu: ${user.name || user.email}. Settings, theme, sign out`}
                   className={`${ROW_CLASS} bg-background/60 ring-1 ring-line2 data-[state=open]:bg-card2 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:ring-0`}
                 >

@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, ShieldCheck } from "lucide-react";
-import { Suspense, cloneElement, lazy, useEffect, useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { type NavGroup, isNavActive } from "./nav-items";
 import { GroupBreak } from "./sidebar-group";
+import { RailFlyout } from "./rail-flyout";
 import { ROW_CLASS, RowIcon, RowLabel } from "./sidebar-row";
-
-const AdminFlyout = lazy(() => import("./admin-flyout").then((m) => ({ default: m.AdminFlyout })));
+import type { FlyoutController } from "./use-flyout-controller";
 
 const STORAGE_KEY = "trace.sidebar.admin";
 
@@ -39,22 +39,26 @@ function useAdminOpen(onAdminRoute: boolean) {
 
 /**
  * Admin, one section for admins: expanded it is a row with a chevron that folds the six pages open as sub-rows;
- * on the rail it is a single shield icon that opens a flyout menu of the pages. Both mark the current admin page.
+ * on the rail it is a single shield icon whose flyout of the pages opens on hover, click or keyboard. Both mark the current admin page.
  */
-export function AdminSection({ group, pathname }: { group: NavGroup; pathname: string }) {
+export function AdminSection({ group, pathname, flyout }: { group: NavGroup; pathname: string; flyout: FlyoutController }) {
   const { state, isMobile } = useSidebar();
   const onAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const [open, toggle] = useAdminOpen(onAdminRoute);
-  const [armed, setArmed] = useState(false);
   const listId = useId();
   const rail = !isMobile && state === "collapsed";
+  // Expanding the sidebar closes a flyout still open, so it can't reappear on the next collapse.
+  const { closeNow } = flyout;
+  useEffect(() => {
+    if (!rail) closeNow();
+  }, [rail, closeNow]);
   const icon = (
     <RowIcon>
       <ShieldCheck className={cn(onAdminRoute && "text-hero-home-today")} strokeWidth={onAdminRoute ? 2.2 : 1.9} aria-hidden="true" />
     </RowIcon>
   );
   const railButton = (
-    <SidebarMenuButton isActive={onAdminRoute} tooltip="Admin" aria-label="Admin pages" aria-haspopup="menu" className={ROW_CLASS} onClick={() => setArmed(true)}>
+    <SidebarMenuButton isActive={onAdminRoute || flyout.openId === "admin"} aria-label="Admin pages" aria-haspopup="menu" aria-expanded={flyout.openId === "admin"} className={ROW_CLASS} {...flyout.anchorProps("admin")}>
       {icon}
     </SidebarMenuButton>
   );
@@ -64,13 +68,9 @@ export function AdminSection({ group, pathname }: { group: NavGroup; pathname: s
       <SidebarMenu className="gap-0.5">
         <SidebarMenuItem>
           {rail ? (
-            armed ? (
-              <Suspense fallback={railButton}>
-                <AdminFlyout trigger={cloneElement(railButton, { onClick: undefined })} items={group.items} pathname={pathname} />
-              </Suspense>
-            ) : (
-              railButton
-            )
+            <RailFlyout id="admin" label="Admin" items={group.items} pathname={pathname} controller={flyout}>
+              {railButton}
+            </RailFlyout>
           ) : (
             <SidebarMenuButton isActive={onAdminRoute && !open} aria-expanded={open} aria-controls={open ? listId : undefined} onClick={toggle} className={ROW_CLASS}>
               {icon}
