@@ -5,12 +5,10 @@ import { confirmCopy } from "../utils/announcement";
 import { AnnouncementHistory } from "./announcement-history";
 import { ComposePanel } from "./compose-panel";
 import { ConfirmChangeDialog } from "./confirm-change-dialog";
-import { MessagePreview } from "./message-preview";
 
 /**
- * The form, the live preview and the history. The form and the preview are two direct children of one grid, so the
- * preview can stay in view beside a long form. Send checks the form, focuses the first problem (the real input, by
- * id), then asks to confirm.
+ * The form and the history. The form keeps a readable line length (max-w-3xl); the history uses the full width. Send
+ * checks the form, focuses the first problem (the real input, by id), then asks to confirm.
  */
 export function MessageComposer({ preselect }: { preselect?: string | undefined }) {
   const form = useComposeForm(preselect);
@@ -46,9 +44,8 @@ export function MessageComposer({ preselect }: { preselect?: string | undefined 
 
   return (
     <div className="grid gap-8">
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="w-full max-w-3xl">
         <ComposePanel form={form} count={count} onSend={onSend} sending={send.isPending} />
-        <MessagePreview title={form.title} body={form.body} urgent={form.urgent} />
       </div>
       <AnnouncementHistory />
       <ConfirmChangeDialog change={confirming ? confirmCopy(form.audience, count, form.urgent) : null} onConfirm={confirm} onCancel={() => setConfirming(false)} pending={send.isPending} />

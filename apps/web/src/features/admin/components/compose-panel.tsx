@@ -16,7 +16,7 @@ import { PeopleCombobox } from "./people-combobox";
 
 /**
  * The message form (ADR 0038). Errors show once a field is left or Send is pressed, never while typing. The state
- * lives in the page (`form`) so the preview beside it shows the same words. Send is disabled while offline or sending.
+ * lives in the page (`form`). Send is disabled while offline or sending.
  */
 export function ComposePanel({ form, count, onSend, sending }: { form: ReturnType<typeof useComposeForm>; count: number; onSend: () => void; sending: boolean }) {
   const online = useOnline();

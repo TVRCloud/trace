@@ -12,7 +12,6 @@ import {
   peopleText,
   readPercent,
   readShare,
-  previewText,
   removePerson,
   sentText,
   validateCompose,
@@ -72,11 +71,7 @@ describe("validateCompose", () => {
   });
 });
 
-describe("preview and history text", () => {
-  it("uses placeholders until typed", () => {
-    expect(previewText("", " ")).toEqual({ title: "Your title", body: "Your message appears here." });
-    expect(previewText(" Hi ", " Body ")).toEqual({ title: "Hi", body: "Body" });
-  });
+describe("history text", () => {
   it("takes the first non-empty line", () => {
     expect(firstLine("\n  first\nsecond")).toBe("first");
     expect(firstLine("")).toBe("");
