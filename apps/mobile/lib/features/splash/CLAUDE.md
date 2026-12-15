@@ -16,3 +16,5 @@ Purpose: launch overlay that hands off from the native launch screen to the app.
 
 ## Last changed
 PR #11 (Apple-style refresh).
+
+Type: the wordmark is `headlineSmall` with no custom size or tracking (a picture handed off from the native launch screen).

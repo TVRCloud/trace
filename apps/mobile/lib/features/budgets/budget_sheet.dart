@@ -530,7 +530,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                                 value: alert / 100,
                                 color: RowColors.amber,
                                 size: 64,
-                                child: Text('$alert%', style: moneyStyle(context, size: 15, weight: FontWeight.w600)),
+                                child: Text('$alert%', style: moneyFor(context, MoneySize.row)),
                               ),
                               const SizedBox(width: AppSpace.m),
                               Expanded(

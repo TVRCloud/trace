@@ -24,3 +24,4 @@ Purpose: a pushed page (`/weekly-review`, from the Weekly recap tile on the Plan
 ## Last changed
 ADR 0036 (the split line);
 States audit (`AsyncView`; arrows usable on error; Go to the week before on an empty past week).
+- Type: the headline figure is `MoneySize.display`, the days-left figure `MoneySize.large`.

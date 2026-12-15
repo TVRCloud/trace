@@ -45,7 +45,7 @@ class ScreenError extends StatelessWidget {
             child: Text(
               '$title. $message\nReference $reference',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.dark.ink, fontSize: 16),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.dark.ink),
             ),
           ),
         ),

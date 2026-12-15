@@ -11,7 +11,6 @@ import '../../core/api/recurring_api.dart';
 import '../../core/money.dart';
 import '../../core/providers.dart';
 import '../../core/recurring.dart';
-import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/window_class.dart';
 import '../../shared/error_text.dart';
@@ -319,7 +318,7 @@ class _LeftHero extends StatelessWidget {
       color: tone,
       size: 76,
       stroke: 8,
-      child: _ringLabel(context, totals.percentLabel, t.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+      child: _ringLabel(context, totals.percentLabel, t.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
     );
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,7 +329,7 @@ class _LeftHero extends StatelessWidget {
           text: _money(shown, hidden),
           paise: hidden ? null : shown,
           format: formatRupees,
-          style: displayMoney(context, size: 40, color: over ? c.expense : c.ink),
+          style: moneyFor(context, MoneySize.display, color: over ? c.expense : c.ink),
         ),
         const SizedBox(height: AppSpace.s),
         Text(detail, style: t.bodySmall),
@@ -388,7 +387,7 @@ class _WorthHero extends StatelessWidget {
             text: _money(worth.total, hidden),
             paise: hidden ? null : worth.total,
             format: formatRupees,
-            style: displayMoney(context, size: 40, color: worth.total < 0 ? c.expense : c.ink),
+            style: moneyFor(context, MoneySize.display, color: worth.total < 0 ? c.expense : c.ink),
           ),
           const SizedBox(height: AppSpace.s),
           Text('$n ${n == 1 ? 'account' : 'accounts'}. Set a budget to see what is left to spend.', style: t.bodySmall),
@@ -634,7 +633,7 @@ class _Tile extends ConsumerWidget {
             child: _ringLabel(
               context,
               l.ringLabel ?? '',
-              t.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: c.ink),
+              t.labelSmall?.copyWith(fontWeight: FontWeight.w600, color: c.ink),
             ),
           );
 
@@ -643,13 +642,13 @@ class _Tile extends ConsumerWidget {
     final bars = loading && entry.section == PlanSection.budgets;
     Widget figure;
     if (bars) {
-      figure = SkeletonRegion(child: _bar(context, moneyStyle(context, size: 24), 0.6));
+      figure = SkeletonRegion(child: _bar(context, moneyFor(context, MoneySize.large), 0.6));
     } else if (l.figure != null || l.figureText != null) {
       figure = HeroFigure(
         text: l.figureText ?? '',
         paise: l.figure,
         format: formatRupees,
-        style: moneyStyle(context, size: 24),
+        style: moneyFor(context, MoneySize.large),
       );
     } else {
       figure = const SizedBox.shrink();

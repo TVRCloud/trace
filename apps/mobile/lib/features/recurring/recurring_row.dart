@@ -84,7 +84,7 @@ class _RecurringRowState extends State<RecurringRow> {
     final amount = widget.hidden
         ? Text(
             hiddenMoney(),
-            style: moneyStyle(context, size: 15, color: c.ink),
+            style: moneyFor(context, MoneySize.row),
           )
         : AmountText(
             paise: s.amount,
@@ -249,7 +249,7 @@ class SkeletonBillRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final money = moneyStyle(context, size: 15);
+    final money = moneyFor(context, MoneySize.row);
     final scaler = MediaQuery.textScalerOf(context);
     final sample = TextPainter(
       text: TextSpan(text: '\u2212\u20B9999.00', style: money),

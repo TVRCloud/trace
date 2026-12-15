@@ -67,7 +67,7 @@ class AccountPickTile extends StatelessWidget {
                     maxLines: 1,
                     style: t.labelMedium?.copyWith(
                       color: selected ? c.ink : c.ink2,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
                 ),

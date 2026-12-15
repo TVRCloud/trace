@@ -373,8 +373,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: AppSpace.s)),
                       child: Text(
                         'Confirm all',
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(color: context.colors.link, fontSize: 15),
+                        style: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(color: context.colors.link),
                       ),
                     )
                   : null,

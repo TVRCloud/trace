@@ -22,13 +22,8 @@ class CollapsedPill extends StatelessWidget {
   static TextScaler _scaler(BuildContext context) => MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
 
   static TextStyle _style(BuildContext context) {
-    final t = Theme.of(context).textTheme.labelLarge;
-    return (t ?? const TextStyle()).copyWith(
-      color: context.colors.ink,
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0,
-    );
+    final t = Theme.of(context).textTheme.titleSmall;
+    return (t ?? const TextStyle()).copyWith(color: context.colors.ink, fontWeight: FontWeight.w600);
   }
 
   /// Width the pill wants (at most [maxWidth]).
@@ -42,9 +37,9 @@ class CollapsedPill extends StatelessWidget {
     var badge = 0.0;
     final count = tabBadgeText(tab.label, reviewCount);
     if (count != null) {
-      // The Material badge: 11 sp label, 4 dp either side, at least 16 wide; scaled like the name.
+      // The Material badge: 12 sp label, 4 dp either side, at least 16 wide; scaled like the name.
       final b = TextPainter(
-        text: TextSpan(text: count, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+        text: TextSpan(text: count, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
         textDirection: TextDirection.ltr,
         textScaler: _scaler(context),
         maxLines: 1,

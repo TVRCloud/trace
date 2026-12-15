@@ -42,3 +42,5 @@ Card bill payments ("Paid my card bill", a transfer with no category; `suggested
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032);
 States audit (failure told after leaving Review; errorText; skeleton region; Retry);
 Trace Review (ADR 0025): the new inbox, confirm, correct as a transaction edit, remove with Undo, resolve and discard; refund matching, correction reasons and the original-message peek removed.
+
+Type: row amounts `MoneySize.row`, the edit form's amount `MoneySize.hero` (600), "Confirm all" `labelLarge` in link colour; no hand-set sizes or w700/w800.

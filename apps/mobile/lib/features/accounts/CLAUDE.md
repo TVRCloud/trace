@@ -53,3 +53,4 @@ Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save 
 States audit (`AsyncView` keeps the accounts through a failed refresh; skeleton from the shared primitives; Retry);
 Ticket 55 (hero follows the theme; sparkline in the hero ink with the accent only on the end dot; split colours match the web);
 Trace conversion (ADR 0024): the real `/api/accounts` (six types, card details, match digits, archive, delete when unused, reorder, net worth deltas).
+- Type: net worth `MoneySize.hero`, row and group amounts `MoneySize.row`, owed preview `MoneySize.small`; selected pick tiles w600.

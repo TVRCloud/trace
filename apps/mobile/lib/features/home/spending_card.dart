@@ -44,7 +44,7 @@ class SpendingCard extends StatelessWidget {
             text: hidden ? '••••' : formatRupees(total),
             paise: hidden ? null : total,
             format: formatRupees,
-            style: displayMoney(context, size: 32),
+            style: moneyFor(context, MoneySize.large),
           ),
           const SizedBox(height: AppSpace.m),
           ClipRRect(
@@ -141,7 +141,7 @@ class _Row extends StatelessWidget {
                     child: Text(
                       hidden ? '••••' : formatRupees(total),
                       textAlign: TextAlign.end,
-                      style: moneyStyle(context, size: 15, weight: FontWeight.w600),
+                      style: moneyFor(context, MoneySize.row),
                     ),
                   ),
                   Text(pct, style: t.bodySmall),

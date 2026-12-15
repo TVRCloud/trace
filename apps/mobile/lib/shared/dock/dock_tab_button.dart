@@ -75,9 +75,7 @@ class DockTabButton extends StatelessWidget {
                                 maxLines: 1,
                                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                   color: fg,
-                                  fontSize: 11,
                                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                                  letterSpacing: 0,
                                 ),
                               ),
                             ),

@@ -63,15 +63,15 @@ class LedgerRow extends StatelessWidget {
                 ? 'Transfer ${transferPath(accountName, transferToName)}, amount hidden'
                 : '${credit ? 'Credit' : 'Debit'}, amount hidden, $title',
             excludeSemantics: true,
-            child: Text(hiddenMoney(), style: moneyStyle(context, size: 15, color: transfer ? c.ink : (credit ? c.income : c.expense))),
+            child: Text(hiddenMoney(), style: moneyFor(context, MoneySize.row, color: transfer ? c.ink : (credit ? c.income : c.expense))),
           )
         : transfer
         ? Semantics(
             label: 'Transfer ${transferPath(accountName, transferToName)}, ${spokenPaise(txn.amount)}',
             excludeSemantics: true,
-            child: AmountText(paise: txn.amount, isCredit: false, showSign: false, neutral: true, size: 15),
+            child: AmountText(paise: txn.amount, isCredit: false, showSign: false, neutral: true),
           )
-        : AmountText(paise: txn.amount, isCredit: credit, counterparty: title, size: 15);
+        : AmountText(paise: txn.amount, isCredit: credit, counterparty: title);
 
     final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),

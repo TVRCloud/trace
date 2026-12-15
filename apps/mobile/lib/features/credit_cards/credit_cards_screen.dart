@@ -13,6 +13,7 @@ import '../../shared/premium.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/pills.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../core/api/models.dart';
 import '../../core/dates.dart' show zonedNowOf;
@@ -129,7 +130,7 @@ class CardsHero extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Text(
             summary.usedLabel,
-            style: t.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+            style: t.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
         ),
       ),
@@ -143,9 +144,7 @@ class CardsHero extends StatelessWidget {
           text: _money(due, hidden),
           paise: hidden ? null : due,
           format: formatRupees,
-          style: displayMoney(
-            context,
-            size: 40,
+          style: moneyFor(context, MoneySize.display,
             color: c.ink,
           ),
         ),
@@ -301,7 +300,7 @@ class CardTile extends StatelessWidget {
               spacing: AppSpace.m,
               runSpacing: AppSpace.s,
               children: [
-                Text(hidden ? '••••' : figure.amount, style: displayMoney(context, size: 26)),
+                Text(hidden ? '••••' : figure.amount, style: moneyFor(context, MoneySize.large)),
                 if (!hidden && figure.note != null) Text(figure.note!, style: t.bodySmall),
                 pill,
               ],
@@ -342,15 +341,16 @@ class SkeletonPill extends StatelessWidget {
 }
 
 /// A typical card, to size skeletons (never shown): a visa with a limit, something owed, billed on the 5th, due on the 25th.
-CardSummary sampleCardSummary(BuildContext context) {
+/// [wide] uses wide digits (the hero's "available of" line sits near the edge of its column at 1x, and a real total can be wider).
+CardSummary sampleCardSummary(BuildContext context, {bool wide = false}) {
   final now = zonedNowOf(context);
   return CardSummary(
-    account: const Account(
+    account: Account(
       id: 'sample',
       name: 'ICICI Credit Card',
       type: 'credit_card',
-      balance: -450000,
-      card: CardDetails(network: 'visa', lastFour: '4242', creditLimit: 15000000, billDay: 5, dueDay: 25),
+      balance: wide ? -2200000 : -450000,
+      card: CardDetails(network: 'visa', lastFour: '4242', creditLimit: wide ? 90000000 : 15000000, billDay: 5, dueDay: 25),
     ),
     today: DateTime(now.year, now.month, now.day),
   );
@@ -372,7 +372,7 @@ class CardsSkeleton extends StatelessWidget {
       children: [
         SkeletonText(style: t.bodyMedium, widths: const [0.5]),
         const SizedBox(height: AppSpace.xs),
-        SkeletonText(style: displayMoney(context, size: 40), widths: const [0.6]),
+        SkeletonText(style: moneyFor(context, MoneySize.display), widths: const [0.6]),
         const SizedBox(height: AppSpace.s),
         SkeletonText(style: t.bodySmall, widths: const [1, 0.5]),
       ],
@@ -402,7 +402,7 @@ class CardsSkeleton extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpace.m),
-              SizedBox(width: 110, child: SkeletonText(style: displayMoney(context, size: 26), widths: const [1])),
+              SizedBox(width: 110, child: SkeletonText(style: moneyFor(context, MoneySize.large), widths: const [1])),
               const SizedBox(height: AppSpace.m),
               const SkeletonBox(height: 8, radius: 4),
               const SizedBox(height: AppSpace.s),
@@ -418,7 +418,7 @@ class CardsSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedSkeleton(
-            sample: CardsHero(summary: CreditSummary([sample]), hidden: false),
+            sample: CardsHero(summary: CreditSummary([sampleCardSummary(context, wide: true)]), hidden: false),
             skeleton: Slab(
               radius: AppRadii.xl,
               padding: const EdgeInsets.all(AppSpace.l - 4),

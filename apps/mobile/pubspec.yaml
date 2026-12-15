@@ -49,8 +49,6 @@ flutter:
           weight: 500
         - asset: assets/fonts/Inter-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Inter-Bold.ttf
-          weight: 700
     # Bricolage Grotesque (OFL), cut to static files from the variable font:
     # titles (optical size 36) and big money figures (optical size 96, a
     # touch narrower so long amounts fit). Inter stays for everything else.
@@ -70,11 +68,3 @@ flutter:
       fonts:
         - asset: assets/fonts/JetBrainsMono-Regular.ttf
           weight: 400
-        - asset: assets/fonts/JetBrainsMono-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/JetBrainsMono-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/JetBrainsMono-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/JetBrainsMono-ExtraBold.ttf
-          weight: 800

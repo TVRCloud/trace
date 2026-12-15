@@ -131,7 +131,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Not now')),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Continue', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text('Continue'),
           ),
         ],
       ),

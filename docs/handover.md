@@ -6,9 +6,15 @@ Last updated: 2026-12-15
 
 ## Current task
 
-Shipping v0.33.0 (owner said "ship" 2026-12-15): ship PR from develop; after merge check Deploy, Android APK and Release, then record the release. Contents below.
+**Android typography: done on `develop`, not pushed, not shipped (2026-12-15).** Plan: `docs/research/typography-plan-android.md`. The owner said "go" without picking, so the recommendations apply: page title 34/700 (the only 700), money 600 everywhere, light ink3 `#686870`, dark ink3 unchanged.
 
-### On develop since v0.32.0 (goes out in the next ship)
+Commits: `56baac0` (theme, `MoneySize`/`moneyFor`, shared widgets, fonts, tests, docs), `e57f40a` (Home, Transactions, Review, auth, onboarding), `bc84894` (money screens, Settings), `1e3ceb1` (old money APIs and Inter Bold removed, typography test over all of `lib`, section header stacks its action above 1.3x, Trends reserves its heading), `92e56ca` (review fixes: sheet titles measured, Trends cache, floating labels 12 sp), goldens redrawn. `flutter analyze` 0 issues, `flutter test --exclude-tags goldens` all pass (2183).
+
+Next: the owner looks at the phone (qa-matrix rows 328 and 329, largest font on Android 14+), then "ship". Known gaps: at 1.3x and more on a 360 dp phone a long one-word sheet title ("Edit transaction") ellipsizes inside its two lines; web dark ink3 `#9A9AA0` is closer to ink2 than the Android one (decide whether the web follows).
+
+v0.33.0 shipped 2026-12-15 (PR #75, APK `trace-0.33.0-38.apk`; Deploy, Android APK and Release green). What shipped:
+
+### Shipped in v0.33.0
 - **Web hide-balance eye on every money page** (ba26aaa): `PageHeader money` prop puts the eye beside the bell on Home, Transactions, Accounts, account detail, Cards, Plan, Trends, Weekly recap, Bills, Review.
 - **Android month sheet** (d70b55d): card rows show what their shared line owes (`cardFigure` + `balanceAtLine`).
 - **Android screens load without layout shift** (411e981, 23d2976, 22e2e69; audit `docs/research/mobile-loading-shift-audit.md`):
@@ -20,8 +26,8 @@ Shipping v0.33.0 (owner said "ship" 2026-12-15): ship PR from develop; after mer
   - Known gaps: Trends and Review real data can differ from the skeleton shape (one change when data lands); the Transactions review card can pop in if Home hasn't loaded; Settings reconnect banner and the failed-refresh stale notice still push; the plan setup sheet form skeleton not reshaped.
 - **Web typography hierarchy** (b7228c2; audit `docs/research/typography-audit-web.md`): page title `text-title1` 1.75rem Bricolage (h1 only), h2/h3 Inter, section and card titles `text-title3`, row title 500 and amount 600, figures never smaller than h1, 0.75rem floor, dialog titles `text-title2`, no `text-sm/xs/base`; light amber `#965800`, ink3 light `#686870` and dark `#9A9AA0` pass 4.5:1; `label`, `caption`, `callout` are deprecated aliases (`badge.tsx` still uses `text-caption`); routes-render test checks no skipped heading level. design.md section 4 rewritten. **Not seen in a browser yet**: the owner should look at Home, Transactions, Plan and a dialog in `pnpm dev`.
 
-### Next session: Android typography (owner: do it in a new session)
-Plan in `docs/research/typography-audit-android.md` (verdict 6/10). Summary:
+### Android typography: background (superseded by the plan above)
+Audit in `docs/research/typography-audit-android.md` (verdict 6/10). Its draft summary, refined in the plan:
 - One 9-role scale in `lib/theme/app_theme.dart` (displaySmall 34/700 page title, headlineSmall 24/600 sheet title, titleLarge 20/600 section, titleMedium 17/600 row title, bodyLarge 16/400, labelLarge 16/600 buttons, bodyMedium 14/400 ink2, labelMedium 13/500 ink2, bodySmall 12/400 ink3 floor); set displayLarge/displayMedium/headlineLarge; drop the button 16 overrides; tracking 0 at 17 px and below.
 - Money in five sizes (`MoneySize`: hero 48, Home 56 exception, display 40, large 28, row 16, small 14), weight 600 (700 hero).
 - Make ink3 visibly lighter than ink2 (`tokens.dart:145-146,187-188`), keep 4.5:1 (`test/contrast_test.dart`).

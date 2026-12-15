@@ -236,8 +236,8 @@ void main() {
         month.complete(Trends.fromJson(_trends(months: 12)));
         await t.pump(const Duration(seconds: 2));
         pick.record('month here');
-        // The picked month's own title and summary can wrap a line differently at 2x text (a few px, not a reload).
-        pick.expectStable(tolerance: 3);
+        // The title and summary block holds the tallest month's height, so a pick moves nothing.
+        pick.expectStable(tolerance: 1.5);
       });
 
       testWidgets('Weekly recap: the weekly limit slot holds still when settings arrive, and a week change keeps the page', (t) async {

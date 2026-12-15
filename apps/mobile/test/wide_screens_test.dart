@@ -279,6 +279,10 @@ void main() {
             await tester.tap(find.byTooltip(tab).first);
             await tester.pump(const Duration(milliseconds: 500));
             await tester.pump(const Duration(seconds: 2));
+            // Plan's Budgets tile sits below the fold on a short window and is built lazily, only once the plan
+            // answer lands in the pump above. Its `BudgetsApi.list` request (Dio's zero-duration timer) starts in
+            // that last frame, so one more pump lets it land; else "A Timer is still pending".
+            await tester.pump(const Duration(seconds: 2));
           }
           expect(tester.takeException(), isNull);
         });

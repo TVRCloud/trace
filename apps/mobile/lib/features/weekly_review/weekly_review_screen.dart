@@ -344,9 +344,9 @@ class _Body extends StatelessWidget {
                 children: [
                   Text(
                     '$days',
-                    style: moneyStyle(
+                    style: moneyFor(
                       context,
-                      size: 28,
+                      MoneySize.large,
                       color: days > 0 ? c.expense : c.income,
                     ),
                   ),
@@ -434,7 +434,7 @@ class _Hero extends StatelessWidget {
               text: money(r.spent),
               paise: hidden ? null : r.spent,
               format: formatLimit,
-              style: displayMoney(context, size: 40, color: c.ink),
+              style: moneyFor(context, MoneySize.display, color: c.ink),
             ),
           ),
           const SizedBox(height: AppSpace.s),

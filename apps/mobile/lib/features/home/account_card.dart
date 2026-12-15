@@ -114,11 +114,10 @@ class AccountCard extends StatelessWidget {
                                   fit: BoxFit.scaleDown,
                                   child: Text(
                                     hidden ? '•••• ••••' : '•••• $last',
-                                    style: moneyStyle(
-                                      context,
-                                      size: 12,
-                                      weight: FontWeight.w600,
+                                    style: t.labelSmall?.copyWith(
                                       color: ink.withValues(alpha: 0.85),
+                                      fontWeight: FontWeight.w600,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
                                     ),
                                   ),
                                 ),
@@ -126,7 +125,7 @@ class AccountCard extends StatelessWidget {
                             else if (face == CardFace.cash)
                               Text(
                                 currencySymbol(baseCurrencyCode),
-                                style: moneyStyle(context, size: 16, color: ink.withValues(alpha: 0.7)),
+                                style: moneyFor(context, MoneySize.row, color: ink.withValues(alpha: 0.7)),
                               ),
                           ],
                         ),
@@ -135,7 +134,7 @@ class AccountCard extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: t.bodySmall?.copyWith(color: ink.withValues(alpha: 0.78), fontSize: 13),
+                          style: t.bodySmall?.copyWith(color: ink.withValues(alpha: 0.78)),
                         ),
                         const SizedBox(height: 2),
                         Row(
@@ -152,11 +151,11 @@ class AccountCard extends StatelessWidget {
                                       if (!hidden && figure?.note != null)
                                         TextSpan(
                                           text: ' ${figure!.note}',
-                                          style: t.bodySmall?.copyWith(color: ink.withValues(alpha: 0.85), fontSize: 13),
+                                          style: t.bodySmall?.copyWith(color: ink.withValues(alpha: 0.85)),
                                         ),
                                     ],
                                   ),
-                                  style: moneyStyle(context, size: 20, color: ink),
+                                  style: moneyFor(context, MoneySize.medium, color: ink),
                                 ),
                               ),
                             ),

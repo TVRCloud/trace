@@ -145,7 +145,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         duration: Motion.of(context, Motion.base),
                         child: TextButton(
                           onPressed: last ? null : _finish,
-                          child: Text('Skip', style: t.labelLarge?.copyWith(color: c.ink2, fontSize: 16)),
+                          child: Text('Skip', style: t.labelLarge?.copyWith(color: c.ink2)),
                         ),
                       ),
                       const SizedBox(width: AppSpace.s),
@@ -208,11 +208,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                                   header: true,
                                                   child: Text(
                                                     copy[i].title,
-                                                    style: t.displaySmall?.copyWith(
-                                                      fontSize: 32,
-                                                      height: 1.1,
-                                                      letterSpacing: -0.8,
-                                                    ),
+                                                    style: t.displaySmall,
                                                   ),
                                                 ),
                                                 const SizedBox(height: AppSpace.m),
@@ -383,12 +379,12 @@ class _CaptureVisual extends StatelessWidget {
                             const TextSpan(text: 'Rs '),
                             TextSpan(
                               text: '349.00',
-                              style: TextStyle(fontWeight: FontWeight.w700, color: Color.lerp(c.ink, c.primary, pulse)),
+                              style: TextStyle(fontWeight: FontWeight.w600, color: Color.lerp(c.ink, c.primary, pulse)),
                             ),
                             const TextSpan(text: ' debited from A/c XX1234 to VPA '),
                             TextSpan(
                               text: 'swiggy@icici',
-                              style: TextStyle(fontWeight: FontWeight.w700, color: Color.lerp(c.ink, c.primary, pulse)),
+                              style: TextStyle(fontWeight: FontWeight.w600, color: Color.lerp(c.ink, c.primary, pulse)),
                             ),
                             const TextSpan(text: '. UPI Ref 426912345678'),
                           ],
@@ -436,7 +432,7 @@ class _CaptureVisual extends StatelessWidget {
                               ],
                             ),
                           ),
-                          Text('−₹349.00', style: moneyStyle(context, size: 17, color: ink.expense)),
+                          Text('−₹349.00', style: moneyFor(context, MoneySize.row, color: ink.expense)),
                         ],
                       );
                     },
@@ -474,7 +470,7 @@ class _PrivacyVisual extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               label,
-              style: t.labelMedium?.copyWith(color: c.ink, fontSize: 14, fontWeight: FontWeight.w600),
+              style: t.labelMedium?.copyWith(color: c.ink, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -592,7 +588,7 @@ class _InsightVisual extends StatelessWidget {
                   children: [
                     Text('This month', style: t.bodySmall),
                     const SizedBox(height: 2),
-                    Text('₹23,450', style: moneyStyle(context, size: 30)),
+                    Text('₹23,450', style: moneyFor(context, MoneySize.large)),
                   ],
                 ),
               ),

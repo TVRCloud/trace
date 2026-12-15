@@ -115,10 +115,10 @@ class WeekBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final scale = MediaQuery.textScalerOf(context);
-    final labelSize = scale.scale(11);
+    final labelSize = scale.scale(Theme.of(context).textTheme.labelSmall?.fontSize ?? 12);
     final past = days.where((d) => !d.future).map((d) => d.spent);
     final top = past.fold<int>(1, (a, b) => b > a ? b : a);
-    final labelStyle = Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11, fontWeight: FontWeight.w500, height: 1, color: c.heroInk2);
+    final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(height: 1, color: c.heroInk2);
     return ExcludeSemantics(
       child: SizedBox(
         height: maxBar + 6 + labelSize + 3,
@@ -191,8 +191,8 @@ class PlanRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Plan your month', style: t.bodyMedium?.copyWith(color: c.link, fontSize: 15, fontWeight: FontWeight.w600, height: 1.3)),
-                      Text('See what you can spend each day', style: t.bodySmall?.copyWith(color: c.heroInk2, fontSize: 13, height: 1.35)),
+                      Text('Plan your month', style: t.titleSmall?.copyWith(color: c.link, fontWeight: FontWeight.w600)),
+                      Text('See what you can spend each day', style: t.bodySmall?.copyWith(color: c.heroInk2)),
                     ],
                   ),
                 ),

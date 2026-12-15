@@ -186,7 +186,7 @@ class CaptureLogRow extends StatelessWidget {
         ? null
         : Text(
             formatSignedPaise(amount, isCredit: isCredit),
-            style: moneyStyle(context, size: 15, color: isCredit ? c.income : c.expense),
+            style: moneyFor(context, MoneySize.row, color: isCredit ? c.income : c.expense),
           );
 
     return Semantics(

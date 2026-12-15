@@ -114,7 +114,7 @@ class _SpendCard extends StatelessWidget {
               style: Theme.of(context).textTheme.labelSmall?.copyWith(color: c.heroInk2),
             ),
             const SizedBox(height: 2),
-            Text('₹23,450', style: moneyStyle(context, size: 30, color: c.heroInk)),
+            Text('₹23,450', style: moneyFor(context, MoneySize.large, color: c.heroInk)),
             const SizedBox(height: AppSpace.m),
             SizedBox(
               height: 40,

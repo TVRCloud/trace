@@ -68,7 +68,7 @@ void main() {
     final span = highlightMatches('Swiggy Instamart swiggy', 'SWIG');
     final bold = span.children!
         .whereType<TextSpan>()
-        .where((s) => s.style?.fontWeight == FontWeight.w800)
+        .where((s) => s.style?.fontWeight == FontWeight.w600)
         .map((s) => s.text);
     expect(bold, ['Swig', 'swig']);
     expect(highlightMatches('abc', '').text, 'abc');

@@ -47,7 +47,7 @@ class PlanSetupChip extends StatelessWidget {
                 label,
                 style: t.labelLarge?.copyWith(
                   color: on ? c.bg : c.ink,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -89,7 +89,7 @@ class PlanSetupSplitPreview extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 2),
-        Text(planMoney(v, hidden), style: moneyStyle(context, size: 16)),
+        Text(planMoney(v, hidden), style: moneyFor(context, MoneySize.row)),
       ],
     );
     final big = MediaQuery.textScalerOf(context).scale(1) > 1.3;
@@ -287,7 +287,7 @@ class BucketPicker extends StatelessWidget {
               b.label,
               style: t.labelMedium?.copyWith(
                 color: bucket == b ? c.ink : c.ink2,
-                fontWeight: bucket == b ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: bucket == b ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
           ),

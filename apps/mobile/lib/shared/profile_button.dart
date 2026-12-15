@@ -78,7 +78,7 @@ class ProfileAvatar extends StatelessWidget {
                 letter,
                 style: TextStyle(
                   fontFamily: kDisplayFamily,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   fontSize: size * 0.42,
                   height: 1,
                   color: ink,

@@ -238,7 +238,7 @@ class _XLabels extends StatelessWidget {
                     shortMonth(p),
                     style: t.labelSmall?.copyWith(
                       color: i == selected ? c.ink : c.ink3,
-                      fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: i == selected ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
                 ),

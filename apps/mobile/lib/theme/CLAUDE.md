@@ -3,23 +3,26 @@ Purpose: single source of colours, spacing, radii, sizes, gradients and the Mate
 
 ## Files
 - tokens.dart: `AppColors`, the Graphite palette (dark: near-black page, grey cards, warm off-white ink, off-white `primary` with dark `onPrimary`; light: soft grey page, white cards, black `primary` with light `onPrimary`; `link` and `hero` are the warm ember accent; `heroSurface`, `heroSurface2`, `heroInk`, `heroInk2`, `heroLine`, `heroBar` are the hero card per theme, `heroHome*` / `heroPlan*` (Start, End, Link) its two washes (`HeroTint`, `heroStops`, `onHeroTint`), mirrored from `packages/ui-tokens`; `onHeroCard` swaps the hero ink into `ink` / `ink2`), `AppRadii`, `RowColors`, `AppFixed`, `AppGradients` (account and network card colours are dark metals and jewel tones with no blue, white text at 4.5:1 on both ends, checked in `test/home_redesign_test.dart`), `AppFixed.graphite`, `glowEmber`, `glowSlate` (the always-dark sign-in backdrop and the tour's page light only, never the hero card), `CardArt`, `AppSizes`, `AppSpace`, `AppShadows` (`hero`: small neutral shadow in light, none in dark), `AppBreakpoints` (compact under 600, medium 600 to 840, expanded 840 and up; `shortHeight` 480) and `AppLayout` (column caps 640 and 720, form sheet 560, rail 76 wide with 64 tall tabs and a 12 inset, `bottomRoom` 32).
-- app_theme.dart: `buildTheme(Brightness)`, text theme (Bricolage Grotesque for `displaySmall` to `titleLarge`, Inter for the rest), `moneyStyle` (Inter under 24, `BricolageGrotesque` from 24, `BricolageGrotesqueDisplay` from 40; tabular figures); switches take the primary pair when on (off-white track and dark thumb in dark, the reverse in light); dark cards carry a hairline edge; pins every `ColorScheme` role and the snackbar, dialog and selection colours explicitly.
+- app_theme.dart: `buildTheme(Brightness)`, the text theme (all 15 roles set; the scale 34 / 24 / 20 / 17 / 16 / 15 / 13 / 12 in `docs/guidelines/design.md` section 4: Bricolage `displaySmall` 34/700 and `headlineSmall` 24/600, Inter for the rest, tracking 0 at 17 and below, 700 only on the page title; `displayLarge`, `displayMedium`, `headlineLarge`, `headlineMedium` copy `displaySmall`), `MoneySize` (home 56, hero 48, display 40, large 28, medium 20, row 15, small 13; `BricolageGrotesqueDisplay` from 40, `BricolageGrotesque` at 28, Inter below; w600, `small` w500; all tabular) and `moneyFor(context, MoneySize.row, {color, weight})`; the old free-size `moneyStyle` is gone; `kMonoFamily` (JetBrains Mono Regular, raw SMS text only); switches take the primary pair when on (off-white track and dark thumb in dark, the reverse in light); dark cards carry a hairline edge; pins every `ColorScheme` role and the snackbar, dialog and selection colours explicitly.
 
 ## Talks to
 - Used by every screen through the theme; no providers, no network. `lib/app.dart` picks the brightness from `themeModeProvider`.
 
 ## Rules and gotchas
 - `tokens.dart` is the only file allowed to contain `Color(0x...)` (`test/design_system_test.dart`).
-- Text colours must keep 4.5:1 contrast in both themes (`test/contrast_test.dart`).
+- Text colours must keep 4.5:1 contrast in both themes (`test/contrast_test.dart`); ink2 and ink3 stay at least 1.25:1 apart (light ink3 is #686870).
+- No hand-set `fontSize:`, `letterSpacing:` or w700/w800 outside this folder; `test/typography_test.dart` pins the scale, the 12 floor and the `MoneySize` table and scans all of `lib` (not `*.g.dart`; only avatar initials and the card-art wordmark are allowlisted).
+- Fonts: Inter Regular/Medium/SemiBold (no Bold: nothing renders Inter at w700, `test/typography_test.dart`), Bricolage SemiBold and Bold, JetBrains Mono Regular only.
 - Layouts must survive 200% text.
 - Do not derive toast colours from `ink`/`bg`; they swap per theme and made Undo invisible in dark. Use the toast tokens.
 - Changing tokens: update `docs/design-system.md` (table "How to change something") and the design system artifact in the same change.
 
 ## Tests
-- `test/contrast_test.dart`, `test/theme_audit_test.dart` (every scheme pair, component themes, snackbar and dialog in both themes), `test/design_system_test.dart`, `test/app_test.dart`.
+- `test/typography_test.dart`, `test/contrast_test.dart`, `test/theme_audit_test.dart` (every scheme pair, component themes, snackbar and dialog in both themes), `test/design_system_test.dart`, `test/app_test.dart`.
 - `docs/qa-matrix.md` rows 18, 24, 59.
 
 ## Last changed
+Typography step 1 (one scale and `MoneySize`, light ink3 #686870, JetBrains Mono Regular only);
 Phone dock tokens (`AppLayout.dockHeight`, `dockGap`, `dockBottom`, `dockPad`, `dockCollapsed`; `AppSpace.tabBarClearance` now derives from them, `lib/shared/dock/`);
 Ticket 55 (the hero card follows the theme: per-theme hero roles in `AppColors`, `AppShadows.hero`; `AppGradients.hero`, `heroInk`, `AppFixed.grain` removed);
 Ticket 196 (Graphite palette; hero card grain and light replace the ledger lines);

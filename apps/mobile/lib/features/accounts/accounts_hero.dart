@@ -145,7 +145,7 @@ class _Body extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    final big = displayMoney(context, size: 48, color: net < 0 ? c.expense : c.ink);
+    final big = moneyFor(context, MoneySize.hero, color: net < 0 ? c.expense : c.ink);
     final w = trend;
     final mask = hiddenMoney();
 
@@ -528,7 +528,7 @@ class _Legend extends StatelessWidget {
                             Text(p.kind.label, style: t.bodySmall?.copyWith(color: c.ink2)),
                             Text(
                               hidden ? '••••' : formatRupees(p.amount),
-                              style: moneyStyle(context, size: 15, weight: FontWeight.w600),
+                              style: moneyFor(context, MoneySize.row),
                             ),
                           ],
                         ),

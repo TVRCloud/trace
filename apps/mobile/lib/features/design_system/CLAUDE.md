@@ -2,7 +2,7 @@
 Purpose: debug-only living style guide that renders the real tokens and shared widgets.
 
 ## Files
-- design_system_screen.dart: swatches, type scale, spacing, radii and component demos (the hero card, profile avatars and the New entry button at the top) with a light/dark switch.
+- design_system_screen.dart: swatches, type scale (every theme role with size and weight, and every `MoneySize`), spacing, radii and component demos (the hero card, profile avatars and the New entry button at the top) with a light/dark switch.
 
 ## Talks to
 - Reads `lib/theme/tokens.dart`, `lib/theme/app_theme.dart` and `lib/shared/*`. No providers, no network.

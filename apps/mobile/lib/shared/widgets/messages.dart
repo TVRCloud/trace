@@ -98,7 +98,7 @@ class _RawTextBlockState extends State<RawTextBlock> {
             ),
           SelectableText(
             masked ?? 'Original message unavailable.',
-            style: TextStyle(fontFamily: kMoneyFamily, fontSize: 13, height: 1.4, color: raw == null ? c.ink3 : c.ink),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontFamily: kMonoFamily, color: raw == null ? c.ink3 : c.ink),
           ),
           if (canReveal)
             Align(

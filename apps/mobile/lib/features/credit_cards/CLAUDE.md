@@ -36,3 +36,4 @@ Owed follows the line, cards without details are their own line (2026-12-15);
 Card figures and percent labels (`cardFigure`, "<1%", over-limit labels not clamped; the detail says "In credit" for a card paid beyond its bill);
 States audit (`AsyncView` on the list and the detail: no skeleton flash when the accounts reload; Back to cards on a missing card);
 Trace conversion: dues and limits from the card accounts; statements and rewards removed.
+- Type: the detail figure and the cards total are `MoneySize.display`, card row figures `MoneySize.large`, row amounts `MoneySize.row`; the used-limit ring label is `labelLarge` (600, tabular).

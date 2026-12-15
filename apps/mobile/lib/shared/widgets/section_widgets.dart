@@ -12,7 +12,7 @@ class AmountText extends StatelessWidget {
     required this.paise,
     required this.isCredit,
     this.counterparty,
-    this.size = 15,
+    this.money = MoneySize.row,
     this.showSign = true,
     this.neutral = false,
   });
@@ -20,7 +20,7 @@ class AmountText extends StatelessWidget {
   final int paise;
   final bool isCredit;
   final String? counterparty;
-  final double size;
+  final MoneySize money;
   final bool showSign;
 
   /// Ink colour instead of green/red (e.g. balances).
@@ -37,7 +37,7 @@ class AmountText extends StatelessWidget {
       excludeSemantics: true,
       child: Text(
         text,
-        style: moneyStyle(context, size: size, color: neutral ? c.ink : (isCredit ? c.income : c.expense)),
+        style: moneyFor(context, money, color: neutral ? c.ink : (isCredit ? c.income : c.expense)),
       ),
     );
   }
@@ -55,49 +55,76 @@ class SectionCard extends StatelessWidget {
   );
 }
 
+/// Past this text scale a section header puts its action under the title instead of beside it, so the title keeps
+/// the full width and never breaks inside a word.
+const double kStackedHeaderScale = 1.3;
+
+/// Whether a [SectionHeader] with an action stacks it under the title at the current text scale.
+bool stackSectionAction(BuildContext context) => MediaQuery.textScalerOf(context).scale(20) / 20 > kStackedHeaderScale;
+
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.trailing, this.actionLabel, this.onAction});
   final String title;
   final Widget? trailing;
 
-  /// Right-aligned text link, e.g. "See all".
+  /// Right-aligned text link, e.g. "See all". Under the title at large text (see [stackSectionAction]).
   final String? actionLabel;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, AppSpace.l, 0, AppSpace.s),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(title, style: t.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
+    final titleRow = Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(title, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
           ),
-          ?trailing,
-          if (actionLabel != null)
-            // Capped so a long label never squeezes the title to nothing.
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 150),
-              child: TextButton(
-                onPressed: onAction,
-                style: TextButton.styleFrom(
-                  foregroundColor: context.colors.link,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                child: Text(
-                  actionLabel!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.labelMedium?.copyWith(color: context.colors.link, fontSize: 15),
-                ),
+        ),
+        ?trailing,
+      ],
+    );
+    final action = actionLabel == null
+        ? null
+        // Capped so a long label never squeezes the title to nothing.
+        : ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 150),
+            child: TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.link,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: Text(
+                actionLabel!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.labelLarge?.copyWith(color: context.colors.link),
               ),
             ),
-        ],
-      ),
+          );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, AppSpace.l, 0, AppSpace.s),
+      child: action == null
+          ? titleRow
+          : stackSectionAction(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [titleRow, Align(alignment: Alignment.centerLeft, child: action)],
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(title, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+                ?trailing,
+                action,
+              ],
+            ),
     );
   }
 }

@@ -72,11 +72,8 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
                           offset: Offset(0, (1 - name) * 10),
                           child: Text(
                             'Trace',
-                            style: t.titleLarge?.copyWith(
-                              fontSize: 22,
-                              letterSpacing: -0.5,
-                              decoration: TextDecoration.none,
-                            ),
+                            // A picture handed off from the native launch screen: headlineSmall, no custom size or tracking.
+                            style: t.headlineSmall?.copyWith(decoration: TextDecoration.none),
                           ),
                         ),
                       ),

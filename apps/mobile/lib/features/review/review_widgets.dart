@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/api/review_models.dart';
 import '../../core/labels.dart';
 import '../../shared/skeleton.dart';
-import '../../theme/app_theme.dart' show moneyStyle;
+import '../../theme/app_theme.dart' show MoneySize, moneyFor;
 import '../../shared/widgets/pills.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
@@ -110,7 +110,7 @@ class ReviewTxnTile extends StatelessWidget {
         leading: InitialsAvatar(name: title, size: 40),
         title: title,
         subtitle: [accountName ?? 'Unknown account', DateFormat('HH:mm').format(item.occurredAt.toLocal())].join(' · '),
-        trailing: AmountText(paise: item.amount, isCredit: credit, counterparty: title, size: 15),
+        trailing: AmountText(paise: item.amount, isCredit: credit, counterparty: title),
         extra: [
           const SizedBox(height: AppSpace.s),
           SourceChip(source: item.source),
@@ -140,7 +140,7 @@ class CaptureTile extends StatelessWidget {
         subtitle: DateFormat('HH:mm').format(capture.receivedAt.toLocal()),
         trailing: capture.amount == null
             ? null
-            : AmountText(paise: capture.amount!, isCredit: credit, counterparty: who, size: 15),
+            : AmountText(paise: capture.amount!, isCredit: credit, counterparty: who),
         extra: [
           const SizedBox(height: AppSpace.xs),
           Text(captureReasonCopy(capture.reason), style: t.bodyMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -165,9 +165,9 @@ class ReviewTileSkeleton extends StatelessWidget {
     final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final amount = SizedBox(
       width: 56,
-      child: SkeletonText(style: moneyStyle(context, size: 15), widths: const [1]),
+      child: SkeletonText(style: moneyFor(context, MoneySize.row), widths: const [1]),
     );
-    final pill = skeletonLineHeight(context, t.labelMedium?.copyWith(fontWeight: FontWeight.w700)) + 8;
+    final pill = skeletonLineHeight(context, t.labelMedium?.copyWith(fontWeight: FontWeight.w600)) + 8;
     Widget tile(int i) => Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.rowGap),
       child: DecoratedBox(

@@ -595,7 +595,7 @@ class _AccountRow extends StatelessWidget {
         if (showAmount)
           Text(
             amountText,
-            style: moneyStyle(context, size: 16, weight: FontWeight.w600, color: tone),
+            style: moneyFor(context, MoneySize.row, color: tone),
           ),
         if (note != null) Text(note, style: t.bodySmall),
       ],
@@ -839,7 +839,7 @@ class _SkeletonAccountRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final money = moneyStyle(context, size: 16, weight: FontWeight.w600);
+    final money = moneyFor(context, MoneySize.row);
     final a = card ? _card : _bank;
     return SizedSkeleton(
       sample: _AccountRow(account: a, balance: a.balance, hidden: false, onTap: () {}, onArchive: () {}),

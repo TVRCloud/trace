@@ -143,7 +143,7 @@ class AppColors extends ThemeExtension<AppColors> {
     card2: Color(0xFFEAEAE7),
     ink: Color(0xFF111113),
     ink2: Color(0xFF55555B),
-    ink3: Color(0xFF5E5E64),
+    ink3: Color(0xFF686870),
     line: Color(0x29111113),
     line2: Color(0xFFE4E4E1),
     primary: Color(0xFF111113),

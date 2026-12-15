@@ -10,21 +10,55 @@ const kDisplayFamily = 'BricolageGrotesque';
 
 /// Bricolage Grotesque at optical size 96, slightly narrow: hero figures (40 and up).
 const kHeroFamily = 'BricolageGrotesqueDisplay';
-const kMoneyFamily = 'JetBrainsMono';
+/// JetBrains Mono, Regular only: the raw text of a bank message and nothing else.
+const kMonoFamily = 'JetBrainsMono';
 
-/// Every money figure uses tabular digits so widths never jitter. From 24 up
-/// figures are set in Bricolage (its hero cut from 40), below that in Inter;
-/// tracking tightens as the size grows.
-TextStyle moneyStyle(BuildContext context, {double size = 15, FontWeight weight = FontWeight.w700, Color? color}) =>
-    TextStyle(
-      fontFamily: size >= 40 ? kHeroFamily : (size >= 24 ? kDisplayFamily : kTextFamily),
-      fontSize: size,
-      fontWeight: weight,
-      height: size >= 40 ? 1.05 : 1.2,
-      letterSpacing: size >= 40 ? -1.2 : (size >= 28 ? -0.7 : (size >= 20 ? -0.4 : -0.1)),
-      color: color ?? context.colors.ink,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+/// The money sizes. Every figure is tabular so widths never jitter. Weights are
+/// 600 (500 at `small`), never bolder. Use `moneyFor(context, MoneySize.row)`.
+enum MoneySize {
+  /// Home hero only (the one exception to "page figures top out at 48").
+  home(56, kHeroFamily, FontWeight.w600, -1.4, 1.05),
+
+  /// Plan hero, Accounts net worth, the amount field in sheets.
+  hero(48, kHeroFamily, FontWeight.w600, -1.2, 1.05),
+
+  /// Page figures: Plan month, Budgets, card detail, Weekly recap, receipt. Never smaller than the 34 page title.
+  display(40, kHeroFamily, FontWeight.w600, -1.0, 1.05),
+
+  /// Figures inside cards and sheets.
+  large(28, kDisplayFamily, FontWeight.w600, -0.6, 1.15),
+
+  /// Card face balance, month sheet, keypad.
+  medium(20, kTextFamily, FontWeight.w600, -0.2, 1.2),
+
+  /// Every row amount: the same size as a row title, heavier.
+  row(15, kTextFamily, FontWeight.w600, 0, 1.2),
+
+  /// Day totals, field hints.
+  small(13, kTextFamily, FontWeight.w500, 0, 1.2);
+
+  const MoneySize(this.size, this.family, this.weight, this.tracking, this.height);
+  final double size;
+  final String family;
+  final FontWeight weight;
+  final double tracking;
+  final double height;
+
+  TextStyle style(Color color, {FontWeight? weight}) => TextStyle(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: weight ?? this.weight,
+    height: height,
+    letterSpacing: tracking,
+    color: color,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+}
+
+/// Money text: `moneyFor(context, MoneySize.row, color: c.income)`. Tabular figures always,
+/// default colour ink, weight from the [MoneySize] unless `weight` is given.
+TextStyle moneyFor(BuildContext context, MoneySize money, {Color? color, FontWeight? weight}) =>
+    money.style(color ?? context.colors.ink, weight: weight);
 
 /// Round back chevron, as on the reference nav bars.
 class _RoundBack extends StatelessWidget {
@@ -91,19 +125,16 @@ ThemeData buildTheme(Brightness brightness) {
     extensions: [c],
   );
 
-  // iOS-like scale: largeTitle 34, title1 28, title2 22, title3 20,
-  // headline 17, body 17, callout 16, subhead 15, footnote 13, caption 12.
+  // One scale (docs/guidelines/design.md section 4, mobile): 34 / 24 / 20 / 17 / 16 / 15 / 13 / 12.
+  // Bricolage only at 24 and up. Tracking 0 at 17 and below. Weights 400, 500, 600; 700 only on the page title.
   final t = base.textTheme;
-  // Hierarchy comes from weight + size + leading together: heavy only for
-  // large titles (and money, via moneyStyle), regular body. Leading
-  // tightens and tracking goes negative as size grows.
   TextStyle? s(
     TextStyle? x,
     double size,
+    double height,
     FontWeight w,
     Color color, {
     double tracking = 0,
-    double height = 1.35,
     bool display = false,
   }) => x?.copyWith(
     fontFamily: display ? kDisplayFamily : kTextFamily,
@@ -113,19 +144,25 @@ ThemeData buildTheme(Brightness brightness) {
     letterSpacing: tracking,
     height: height,
   );
+  final pageTitle = s(t.displaySmall, 34, 1.1, FontWeight.w700, c.ink, tracking: -0.8, display: true);
   final text = t.copyWith(
-    displaySmall: s(t.displaySmall, 34, FontWeight.w700, c.ink, tracking: -0.8, height: 1.08, display: true),
-    headlineMedium: s(t.headlineMedium, 28, FontWeight.w700, c.ink, tracking: -0.6, height: 1.12, display: true),
-    headlineSmall: s(t.headlineSmall, 22, FontWeight.w600, c.ink, tracking: -0.4, height: 1.2, display: true),
-    titleLarge: s(t.titleLarge, 20, FontWeight.w600, c.ink, tracking: -0.3, height: 1.2, display: true),
-    titleMedium: s(t.titleMedium, 17, FontWeight.w600, c.ink, tracking: -0.4, height: 1.25),
-    titleSmall: s(t.titleSmall, 15, FontWeight.w600, c.ink, tracking: -0.2, height: 1.3),
-    bodyLarge: s(t.bodyLarge, 17, FontWeight.w400, c.ink, tracking: -0.4),
-    bodyMedium: s(t.bodyMedium, 15, FontWeight.w400, c.ink2, tracking: -0.2),
-    bodySmall: s(t.bodySmall, 13, FontWeight.w400, c.ink3, tracking: -0.1),
-    labelLarge: s(t.labelLarge, 17, FontWeight.w600, c.ink, tracking: -0.4),
-    labelMedium: s(t.labelMedium, 13, FontWeight.w500, c.ink2),
-    labelSmall: s(t.labelSmall, 12, FontWeight.w500, c.ink3),
+    // displayLarge, displayMedium, headlineLarge and headlineMedium are never used: copies of the page title,
+    // so a stray use never shows a Material default.
+    displayLarge: pageTitle,
+    displayMedium: pageTitle,
+    displaySmall: pageTitle,
+    headlineLarge: pageTitle,
+    headlineMedium: pageTitle,
+    headlineSmall: s(t.headlineSmall, 24, 1.2, FontWeight.w600, c.ink, tracking: -0.3, display: true),
+    titleLarge: s(t.titleLarge, 20, 1.25, FontWeight.w600, c.ink, tracking: -0.2),
+    titleMedium: s(t.titleMedium, 17, 1.3, FontWeight.w600, c.ink),
+    titleSmall: s(t.titleSmall, 15, 1.3, FontWeight.w500, c.ink),
+    bodyLarge: s(t.bodyLarge, 16, 1.45, FontWeight.w400, c.ink),
+    bodyMedium: s(t.bodyMedium, 15, 1.45, FontWeight.w400, c.ink2),
+    bodySmall: s(t.bodySmall, 13, 1.4, FontWeight.w400, c.ink3),
+    labelLarge: s(t.labelLarge, 16, 1.25, FontWeight.w600, c.ink),
+    labelMedium: s(t.labelMedium, 13, 1.3, FontWeight.w500, c.ink2),
+    labelSmall: s(t.labelSmall, 12, 1.3, FontWeight.w500, c.ink3),
   );
 
   final minTarget = WidgetStateProperty.all(const Size.square(AppSizes.tapTarget));
@@ -188,7 +225,7 @@ ThemeData buildTheme(Brightness brightness) {
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.disabled) ? c.onPrimary.withValues(alpha: 0.7) : c.onPrimary,
         ),
-        textStyle: WidgetStateProperty.all(text.labelLarge?.copyWith(fontSize: 16)),
+        textStyle: WidgetStateProperty.all(text.labelLarge),
       ),
     ),
     // Secondary buttons are a quiet filled capsule (iOS "gray" style), not
@@ -201,7 +238,7 @@ ThemeData buildTheme(Brightness brightness) {
         backgroundColor: WidgetStateProperty.all(c.card2),
         foregroundColor: WidgetStateProperty.all(c.ink),
         side: WidgetStateProperty.all(BorderSide.none),
-        textStyle: WidgetStateProperty.all(text.labelLarge?.copyWith(fontSize: 16)),
+        textStyle: WidgetStateProperty.all(text.labelLarge),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -211,7 +248,7 @@ ThemeData buildTheme(Brightness brightness) {
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.disabled) ? c.ink3 : c.link,
         ),
-        textStyle: WidgetStateProperty.all(text.labelLarge?.copyWith(fontSize: 16)),
+        textStyle: WidgetStateProperty.all(text.labelLarge),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(style: ButtonStyle(minimumSize: minTarget)),
@@ -227,7 +264,8 @@ ThemeData buildTheme(Brightness brightness) {
       fillColor: fieldFill,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       labelStyle: text.bodyLarge?.copyWith(color: c.ink2),
-      floatingLabelStyle: text.labelMedium?.copyWith(color: c.ink2),
+      // InputDecorator draws the floating label at 0.75 of this size, so 16 renders at 12 sp (the floor).
+      floatingLabelStyle: text.bodyLarge?.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
       border: fieldShape,
       enabledBorder: fieldShape,
       // A field that cannot be used (a save in flight) steps back; WCAG 1.4.11 does not cover inactive controls.

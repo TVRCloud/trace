@@ -21,3 +21,5 @@ Ticket 55 (the lock tile is on the hero surface, no ember glow; the hero card fo
 Ticket 196 (Graphite colours on the hero card);
 Ticket 194 (Ledger restyle: lamplight, left-set titles, the payment on a hero card, no brand gradient);
 Ticket 173 (the tour is worded for phones with no capture); PR #11 (Apple-style refresh).
+
+Type: titles `displaySmall` (no size or tracking override), Skip `labelLarge`, emphasis 600, mock figures `MoneySize.row` and `large`.
