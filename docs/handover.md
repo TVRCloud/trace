@@ -6,7 +6,7 @@ Last updated: 2026-12-15
 
 ## Current task
 
-None. Android Transactions header (option C round 2) is committed on develop, not shipped: one fixed control row (kind switch, Search, Filters with count; search turns the row into the field) and one fixed info line (month so far, recent searches, results, filter chips, capture log); Account and the capture log moved into the Filters sheet; 48 dp targets; no layout shift (test/activity_header_test.dart). Owner to check on a phone: keyboard and search mode, Android back, TalkBack, dark mode (qa-matrix rows 324 to 327), plus the v0.31.0 dock and shared-card figures.
+Ship v0.32.0 (owner said "ship" 2026-12-15): Android Transactions header (one fixed control row and one fixed info line, no layout shift), update sheet notes shown in full inline as plain changes, minor dependency updates. Next: open the ship PR, wait for CI, owner merges; then check Deploy, Android APK and Release runs and record the release. Owner to check on a phone: Transactions keyboard and search mode, Android back, TalkBack, dark mode (qa-matrix rows 324 to 327), the update sheet's "See all changes", plus the v0.31.0 dock and shared-card figures.
 
 ## Local testing
 
