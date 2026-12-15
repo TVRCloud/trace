@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/account_identity.dart';
 import '../../core/api/accounts_api.dart';
 import '../../core/api/models.dart';
+import '../../core/credit_lines.dart';
 import '../../core/category_style.dart' show rowColorOf;
 import '../../core/labels.dart';
 import '../../core/money.dart' show roundHalfAway;
@@ -70,6 +71,7 @@ bool accountBelowZero(Account a) => !a.isCredit && a.balance < 0;
 /// these, so its total is the sum of the rows.
 int cardOwedShown(int balance) => balance < 0 ? roundHalfAway(-balance, 100) * 100 : 0;
 
-/// The "Credit cards" row total: the sum of what the card rows show as owed.
+/// The "Credit cards" row total: what each credit line shows as owed, every line counted once (cards on one line net
+/// their balances, ADR 0028; a line in credit counts 0). Pass the live accounts.
 int cardsOwedTotal(Iterable<Account> accounts) =>
-    accounts.where((a) => a.isCredit).fold(0, (s, a) => s + cardOwedShown(a.balance));
+    lineBalances(accounts).values.fold(0, (s, b) => s + cardOwedShown(b));

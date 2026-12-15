@@ -54,6 +54,13 @@ void main() {
     },
   );
 
+  test('a card on a shared limit draws the line figure instead of its own balance', () {
+    const own = AccountCard(account: _visa, hidden: false, balance: -71900);
+    expect(own.semanticsLabel, contains('₹719'));
+    expect(own.semanticsLabel, isNot(contains('₹4,500')));
+    expect(const AccountCard(account: _visa, hidden: false).semanticsLabel, contains('₹4,500'));
+  });
+
   test('semantics label shows last four but never hides the type', () {
     const card = AccountCard(account: _visa, hidden: true);
     expect(

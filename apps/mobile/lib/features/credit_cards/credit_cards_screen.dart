@@ -232,7 +232,7 @@ class CardTile extends StatelessWidget {
   final VoidCallback onTap;
 
   String get _spoken {
-    final owed = hidden ? 'amount hidden' : spokenCardFigure(card.account.balance, whole: true);
+    final owed = hidden ? 'amount hidden' : spokenCardFigure(card.balance, whole: true);
     final limit = card.creditLimit > 0
         ? ', ${card.usedSpoken} of the limit used'
         : '';
@@ -276,8 +276,8 @@ class CardTile extends StatelessWidget {
     );
     final limitLine = card.creditLimit > 0
         ? '${card.usedLabel} of ${_money(card.creditLimit, hidden)} used${card.shared ? ' across ${card.sharedWith.length + 1} cards' : ''} · ${_money(card.available, hidden)} available'
-        : 'No credit limit set';
-    final figure = cardFigure(card.account.balance, whole: true);
+        : 'Add the limit on the account to see how much is used.';
+    final figure = cardFigure(card.balance, whole: true);
     return Slab(
       onTap: onTap,
       semanticLabel: _spoken,
@@ -303,7 +303,7 @@ class CardTile extends StatelessWidget {
             ],
             const SizedBox(height: AppSpace.s),
             Text(limitLine, style: t.bodySmall),
-            if (card.shared) Text('Shares its limit with ${card.sharedWith.join(', ')}', style: t.bodySmall),
+            if (card.shared) Text('Shares its limit and what is owed with ${card.sharedWith.join(', ')}', style: t.bodySmall),
           ],
         ),
       ),

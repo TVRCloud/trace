@@ -126,7 +126,7 @@ class _Top extends StatelessWidget {
     final face = SizedBox(
       width: AccountCard.width,
       height: AccountCard.heightOf(context),
-      child: AccountCard(account: account, hidden: hidden),
+      child: AccountCard(account: account.copyWith(balance: card.balance), hidden: hidden),
     );
     if (card.creditLimit <= 0) {
       return Align(alignment: Alignment.centerLeft, child: face);
@@ -212,7 +212,7 @@ class _Dues extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     // One figure helper for every card figure (`lib/core/money_display.dart`): a plain amount and what it is.
-    final shown = cardFigure(card.account.balance, whole: false);
+    final shown = cardFigure(card.balance, whole: false);
     final soon = card.hasOwed && (card.daysUntilDue ?? 99) <= 5;
     final tone = shown.state != CardFigureState.owed ? c.income : (soon ? c.amber : c.hero);
     final heading = switch (shown.state) {
@@ -227,10 +227,17 @@ class _Dues extends StatelessWidget {
         const SizedBox(height: AppSpace.xs),
         HeroFigure(
           text: hidden ? '••••' : shown.amount,
-          paise: hidden ? null : card.account.balance.abs(),
+          paise: hidden ? null : card.balance.abs(),
           format: formatPaise,
           style: displayMoney(context, size: 34, color: c.ink),
         ),
+        if (card.shared) ...[
+          const SizedBox(height: AppSpace.xs),
+          Text(
+            hidden ? 'This card: amount hidden' : 'This card: ${cardFigure(card.ownBalance, whole: false).text}',
+            style: t.bodySmall,
+          ),
+        ],
         const SizedBox(height: AppSpace.s),
         if (card.configured)
           StatusPill(
@@ -256,7 +263,7 @@ class _Dues extends StatelessWidget {
             spacing: AppSpace.l,
             runSpacing: AppSpace.m,
             children: [
-              _Fact(label: card.shared ? 'Shared limit' : 'Limit', value: card.creditLimit > 0 ? _money(card.creditLimit, hidden) : 'No limit set'),
+              _Fact(label: card.shared ? 'Shared limit' : 'Limit', value: card.creditLimit > 0 ? _money(card.creditLimit, hidden) : 'Add the limit on the account'),
               if (card.shared) _Fact(label: 'Shared with', value: card.sharedWith.join(', ')),
               if (bill != null) _Fact(label: card.billTogether ? 'Shared bill day' : 'Bill day', value: 'The ${ordinalDay(bill)}'),
               if (card.dueDay != null) _Fact(label: 'Due day', value: 'The ${ordinalDay(card.dueDay!)}'),
