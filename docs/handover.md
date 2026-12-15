@@ -2,11 +2,11 @@
 
 Read this first if you are picking up from another session, after [progress.md](progress.md) (project state, owner's rules, gotchas). This file covers only the work happening right now: what is done, what is running, what comes next. Update it after every step (commit, agent finished, owner decision), and empty the "In flight" part once the work ships.
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
 ## Current task
 
-Ship v0.31.0 (owner said "ship", 2026-12-15): PR develop to main is open; the owner merges it (merge commit). After merge: check Deploy, Android APK and Release runs, Sentry, then record the release in progress.md and empty this section. Owner to check on a phone: dock blur and drag feel, shared-card figures.
+None. v0.31.0 shipped (2026-12-15). Owner to check on a phone: dock blur and drag feel, shared-card figures. Open follow-ups are in progress.md.
 
 ## Local testing
 
