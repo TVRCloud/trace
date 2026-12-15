@@ -2,6 +2,7 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { ChevronLeft, Menu } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { HEADER_BUTTON } from "@/components/layout/header-button";
+import { HideBalanceButton } from "@/components/layout/hide-balance-button";
 import { NotificationsBell } from "@/components/navigation/notifications-bell";
 import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,8 @@ const SINGLE_GROUP = {
  * - Single row from 48rem (or 64rem with `wide`, for Plan's stepper and two buttons): title, then the actions, then the
  *   bell. Those widths leave the title at least 20rem.
  * A pushed page passes `back`: a round chevron at the leading edge that goes to the page it was opened from.
+ * `money` (off by default) adds the Hide balance eye beside the bell: set it on every page that shows amounts, so the eye
+ * sits in the same place on each of them.
  * `compactSlot` receives the element a portal may fill with compact actions (the admin console's pages).
  */
 export function PageHeader({
@@ -53,6 +56,7 @@ export function PageHeader({
   compact,
   compactSlot,
   wide = false,
+  money = false,
   back,
 }: {
   title: string;
@@ -62,6 +66,7 @@ export function PageHeader({
   compact?: ReactNode;
   compactSlot?: Ref<HTMLDivElement>;
   wide?: boolean;
+  money?: boolean;
   back?: { to: LinkProps["to"]; label: string };
 }) {
   const mode = wide ? "wide" : "normal";
@@ -91,6 +96,7 @@ export function PageHeader({
           </div>
         ) : null}
         <div className="flex shrink-0 items-center gap-2 justify-self-end [grid-area:bar]">
+          {money ? <HideBalanceButton /> : null}
           <NotificationsBell className={ROUND} />
           <MenuButton />
         </div>

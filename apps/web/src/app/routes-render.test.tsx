@@ -124,3 +124,14 @@ describe("app shell", () => {
     for (const href of ["/admin", "/admin/users", "/admin/activity", "/admin/controls", "/admin/unmatched"]) expect(html).toContain(`href="${href}"`);
   });
 });
+
+describe("hide balance eye", () => {
+  it.each(["/overview", "/transactions", "/accounts", "/accounts/cards", "/plan", "/plan/trends", "/weekly-review", "/recurring", "/review"])("%s has it beside the bell", async (path) => {
+    const html = await render(path);
+    expect(html).toContain('aria-label="Hide balance"');
+    expect(html.indexOf('aria-label="Hide balance"')).toBeLessThan(html.indexOf('aria-label="Notifications"'));
+  });
+  it.each(["/settings", "/notifications", "/categories", "/admin/users"])("%s does not", async (path) => {
+    expect(await render(path)).not.toContain('aria-label="Hide balance"');
+  });
+});

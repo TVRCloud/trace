@@ -65,6 +65,7 @@ export function PlanPage({ openSetup = false }: { openSetup?: boolean }) {
   return (
     <>
       <PageHeader
+        money
         title="Plan"
         subtitle="What's left to spend, and your budgets."
         wide

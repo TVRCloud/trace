@@ -38,6 +38,7 @@ export function AccountDetailPage({ accountId }: { accountId: string }) {
   return (
     <>
       <PageHeader
+        money
         title={account?.name ?? "Account"}
         subtitle={account ? (account.archivedAt !== null ? "Archived" : ACCOUNT_TYPE_LABELS[account.type]) : "One account and its payments."}
         back={{ to: "/accounts", label: "Back to Accounts" }}

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Wallet } from "lucide-react";
-import { type ReactNode, Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Reserved } from "@/components/feedback/reserved";
@@ -19,7 +19,6 @@ import { HERO_ROW, HERO_SIDE } from "../utils/hero-layout";
 import { dateEyebrow, greeting } from "../utils/home-header";
 import { BillsCard, BillsCardSkeleton } from "./bills-card";
 import { AccountsCard, AccountsCardSkeleton } from "./accounts-card";
-import { HideBalanceButton } from "./hide-balance-button";
 import { HomeHeroSkeleton } from "./home-hero-skeleton";
 import { LatestTransactions } from "./latest-transactions";
 import { LeftTodayHero } from "./left-today-hero";
@@ -58,7 +57,7 @@ export function OverviewPage() {
   const plan = useQuery({ ...planQuery(month), enabled: Boolean(o) });
   const firstName = user.name.split(" ")[0];
   const hello = greeting(new Date().getHours());
-  const header = (actions?: ReactNode) => <PageHeader eyebrow={dateEyebrow(today)} title={firstName ? `${hello}, ${firstName}` : hello} compact={actions} />;
+  const header = () => <PageHeader money eyebrow={dateEyebrow(today)} title={firstName ? `${hello}, ${firstName}` : hello} />;
   // Every region holds its final shape from the first paint; its skeleton is invisible for the first 300 ms (states.md section 2).
   // Once the overview has answered, a skeleton still waiting (the plan, the accounts) shows at once.
   const delayed = useDelayedLoading(overview.isPending);
@@ -86,7 +85,7 @@ export function OverviewPage() {
   const retry = () => void overview.refetch();
   return (
     <>
-      {header(<HideBalanceButton />)}
+      {header()}
       <div className="flex flex-col gap-4.5">
         {o && overview.isRefetchError ? (
           <p role="status" className="rounded-md bg-card2 px-3.5 py-2.5 text-body-sm text-ink">

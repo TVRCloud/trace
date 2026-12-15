@@ -39,7 +39,7 @@ export function WeeklyReviewPage({ week }: { week?: string }) {
 
   return (
     <>
-      <PageHeader title="Weekly recap" back={{ to: "/plan", label: "Back to Plan" }} subtitle="Where the week's money went." actions={switcher} />
+      <PageHeader money title="Weekly recap" back={{ to: "/plan", label: "Back to Plan" }} subtitle="Where the week's money went." actions={switcher} />
       {future ? (
         <EmptyState
           icon={CalendarClock}
