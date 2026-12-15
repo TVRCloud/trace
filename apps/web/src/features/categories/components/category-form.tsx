@@ -131,7 +131,7 @@ function Body({ state, onClose, onDirtyChange }: { state: NonNullable<CategoryDi
               aria-checked={color === c}
               aria-label={c}
               onClick={() => set({ color: c })}
-              className="grid size-9 place-items-center rounded-full text-white outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+              className="grid size-9 place-items-center rounded-full text-white pointer-coarse:size-11 outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
               style={{ backgroundColor: `var(--t-row-${c})` }}
             >
               {color === c ? <Check className="size-4" strokeWidth={3} aria-hidden="true" /> : null}

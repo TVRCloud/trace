@@ -1,6 +1,7 @@
+import { HeaderAction } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, belowZero, creditLines, ordinalDay } from "@trace/shared/accounts";
+import { ACCOUNT_TYPE_LABELS, CARD_NETWORK_LABELS, type Account, accountOwes, atLineBalance, belowZero, creditLines, ordinalDay } from "@trace/shared/accounts";
 import { netWorthOf } from "@trace/shared/net-worth";
 import { formatMoney } from "@trace/shared/money";
 import { cardFigure, cardFigureText } from "@trace/shared/money-display";
@@ -40,13 +41,7 @@ export function AccountDetailPage({ accountId }: { accountId: string }) {
         title={account?.name ?? "Account"}
         subtitle={account ? (account.archivedAt !== null ? "Archived" : ACCOUNT_TYPE_LABELS[account.type]) : "One account and its payments."}
         back={{ to: "/accounts", label: "Back to Accounts" }}
-        actions={
-          account && account.archivedAt === null ? (
-            <Button variant="secondary" onClick={() => controls.edit(account)}>
-              <Pencil /> Edit
-            </Button>
-          ) : null
-        }
+        compact={account && account.archivedAt === null ? <HeaderAction variant="secondary" icon={<Pencil />} label="Edit" onClick={() => controls.edit(account)} /> : null}
       />
 
       <QueryState query={query} what="load this account" skeleton={<DetailSkeleton />}>
@@ -90,11 +85,13 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
   const { mask } = useHideBalance();
   const owes = accountOwes(account);
   const isCard = account.type === "credit_card";
-  const headline = balanceHeadline(account);
+  
   const archived = account.archivedAt !== null;
   const limit = account.type === "credit_card" ? account.card?.creditLimit : null;
   const line = creditLines(all).find((l) => l.id === account.card?.creditLineId);
   const others = line?.shared ? line.cards.filter((c) => c.id !== account.id) : [];
+  const shown = atLineBalance(account, line);
+  const headline = balanceHeadline(shown, !!line?.shared);
   const own = netWorthOf(all).own;
   const share = !owes && account.balance > 0 && own > 0 ? Math.round((account.balance / own) * 100) : null;
   const live = all.filter((a) => a.archivedAt === null);
@@ -112,14 +109,18 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
     <div className="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <Card className="gap-4">
         <div className="mx-auto w-[min(100%,24rem)]">
-          <CardFace account={account} />
+          <CardFace account={shown} />
         </div>
         <div>
           <p className="text-footnote text-ink2">{headline.label}</p>
           <p className="tabular font-display text-title1">{mask(headline.amount)}</p>
         </div>
         {limit ? <CardUsageBar balance={line ? -line.used : account.balance} limit={limit} across={line?.shared ? line.cards.length : 1} /> : null}
-        {others.length ? <p className="text-footnote text-ink2">Shares its limit with {others.map((c) => c.name).join(", ")}</p> : null}
+        {others.length ? (
+          <p className="text-footnote text-ink2">
+            Shares its limit and what you owe with {others.map((c) => c.name).join(", ")}. This card: {mask(cardFigureText(account.balance))}.
+          </p>
+        ) : null}
         {share !== null ? <p className="text-footnote text-ink2">{share}% of the money you hold</p> : null}
         {account.card?.dueDay ? <p className="text-footnote text-ink2">Bill due on the {ordinalDay(account.card.dueDay)}</p> : null}
         <div className="flex flex-wrap gap-2">
@@ -173,10 +174,10 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
 }
 
 /** The big figure: a card says "You owe", "In credit" or "Nothing owed" over an unsigned amount; others their balance. */
-function balanceHeadline(account: Account): { label: string; amount: string } {
+function balanceHeadline(account: Account, shared = false): { label: string; amount: string } {
   if (account.type === "credit_card") {
     const figure = cardFigure(account.balance);
-    const label = { owed: "You owe", in_credit: "In credit", settled: "Nothing owed" }[figure.state];
+    const label = { owed: shared ? "You owe on the shared limit" : "You owe", in_credit: "In credit", settled: "Nothing owed" }[figure.state];
     return { label, amount: figure.amount };
   }
   if (belowZero(account)) return { label: "Balance, below zero", amount: formatMoney(account.balance) };

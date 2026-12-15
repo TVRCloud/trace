@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import subtitleGolden from "./account-subtitle-golden.json";
-import { type Account, accountListSubtitle, accountOwes, accountSubtitle, belowZero, cardsOwedTotal, cardUsage, creditLines, ordinalDay, parseMatchDigits, shareableCards } from "./accounts";
+import { type Account, accountListSubtitle, accountOwes, accountSubtitle, belowZero, cardsOwedTotal, cardUsage, creditLines, lineBalances, ordinalDay, parseMatchDigits, shareableCards } from "./accounts";
 import { netWorthOf, netWorthSeries } from "./net-worth";
 import { createAccountSchema, updateAccountSchema } from "./accounts-schemas";
 
@@ -173,6 +173,19 @@ describe("creditLines", () => {
     expect(lines[0]!.cards.map((c) => c.id)).toEqual(["mc", "rupay"]);
   });
 
+  it("treats a credit card saved without card details as a line of its own with no limit", () => {
+    const bare = cardAccount("bare", "x", -568_900, null, { card: null });
+    const lines = creditLines([bare, cardAccount("a", "A", -100, 1_000)]);
+    expect(lines.map((l) => l.id)).toEqual(["bare", "A"]);
+    expect(lines[0]).toMatchObject({ limit: null, balance: -568_900, used: 568_900, shared: false });
+    expect(lines[0]!.cards.map((c) => c.id)).toEqual(["bare"]);
+    expect([...lineBalances([bare]).keys()]).toEqual(["bare"]);
+  });
+
+  it("leaves an archived card without details out", () => {
+    expect(creditLines([cardAccount("bare", "x", -5, null, { card: null, archivedAt: 3 })])).toEqual([]);
+  });
+
   it("keeps cards with separate limits apart", () => {
     const lines = creditLines([cardAccount("a", "A", -100, 1_000), cardAccount("b", "B", -200, 5_000)]);
     expect(lines.map((l) => [l.id, l.used, l.available, l.shared])).toEqual([
@@ -227,5 +240,55 @@ describe("institution on the account schemas", () => {
   it("refuses an unknown id and lets an edit clear it", () => {
     expect(createAccountSchema.safeParse({ id, name: "X", type: "bank", institution: "nope" }).success).toBe(false);
     expect(updateAccountSchema.parse({ institution: null })).toEqual({ institution: null });
+  });
+});
+
+describe("owed follows the credit line", () => {
+  const card = (id: string, line: string, balance: number, archivedAt: number | null = null) => ({
+    id,
+    type: "credit_card" as const,
+    balance,
+    archivedAt,
+    card: { creditLineId: line },
+  });
+
+  it("a bill paid from card A nets to 0 on the line: nothing owed, nothing in credit", () => {
+    const list = [card("a", "L", 1_219_000), card("b", "L", -1_219_000)];
+    expect(lineBalances(list).get("L")).toBe(0);
+    expect(cardsOwedTotal(list)).toBe(0);
+    const worth = netWorthOf(list);
+    expect(worth.owed).toBe(0);
+    expect(worth.parts.other).toBe(0);
+    expect(worth.total).toBe(0);
+  });
+
+  it("partial netting leaves the rest owed, counted once", () => {
+    const list = [card("a", "L", 500_000), card("b", "L", -1_219_000)];
+    expect(cardsOwedTotal(list)).toBe(719_000);
+    const worth = netWorthOf(list);
+    expect(worth.owed).toBe(719_000);
+    expect(worth.parts.other).toBe(0);
+    expect(worth.total).toBe(-719_000);
+  });
+
+  it("a line in credit counts as other money", () => {
+    const worth = netWorthOf([card("a", "L", 900), card("b", "L", -400)]);
+    expect(worth).toMatchObject({ owed: 0, total: 500 });
+    expect(worth.parts.other).toBe(500);
+  });
+
+  it("separate lines and cards with no line behave as before", () => {
+    const list = [card("a", "A", 1_000), card("b", "B", -2_000), { type: "credit_card" as const, balance: -300, archivedAt: null }];
+    expect(cardsOwedTotal(list)).toBe(2_300);
+    const worth = netWorthOf(list);
+    expect(worth).toMatchObject({ owed: 2_300, total: 1_000 - 2_000 - 300 });
+    expect(worth.parts.other).toBe(1_000);
+  });
+
+  it("net worth ignores an archived card; creditLines adds it to the line balance (the money is still owed)", () => {
+    expect(netWorthOf([card("a", "L", -500), card("b", "L", 300, 9)])).toMatchObject({ owed: 500, total: -500 });
+    const full = (c: ReturnType<typeof card>) => ({ ...base, ...c, card: { network: null, nameOnCard: null, lastFour: null, creditLimit: 1_000, billDay: null, dueDay: null, billTogether: false, ...c.card } }) as unknown as Account;
+    const line = creditLines([full(card("a", "L", -500)), full(card("b", "L", 300, 9))])[0];
+    expect(line).toMatchObject({ balance: -200, used: 200, shared: false });
   });
 });

@@ -130,9 +130,29 @@ export function cardOwedShown(balance: Paise): number {
   return Math.floor((owed + 50) / 100) * 100;
 }
 
-/** The "Cards and loans" total: the sum of what the card rows show as owed (cards in credit count 0). */
-export function cardsOwedTotal(accounts: readonly Pick<Account, "type" | "balance">[]): Paise {
-  return accounts.reduce((sum, a) => (a.type === "credit_card" ? sum + cardOwedShown(a.balance) : sum), 0);
+type LineMember = Pick<Account, "type" | "balance"> & { id?: string; card?: Pick<AccountCard, "creditLineId"> | null };
+
+/**
+ * What each credit line holds: the sum of the balances of the cards passed for it (negative owes, positive is in
+ * credit), keyed by credit line id. Owed follows the line like the limit does (ADR 0028, amendment 2026-12-14): a
+ * card paid from its sibling shows no debt of its own. A card with no line is its own line (keyed by its id).
+ * Callers choose which cards count: pass live cards for totals; `creditLines()` adds archived ones for "used".
+ */
+export function lineBalances(accounts: readonly LineMember[]): Map<string, Paise> {
+  const out = new Map<string, Paise>();
+  accounts.forEach((a, i) => {
+    if (a.type !== "credit_card") return;
+    const key = a.card?.creditLineId ?? a.id ?? `card:${i}`;
+    out.set(key, (out.get(key) ?? 0) + a.balance);
+  });
+  return out;
+}
+
+/** The "Cards and loans" total: what each credit line shows as owed, every line counted once (a line in credit counts 0). */
+export function cardsOwedTotal(accounts: readonly LineMember[]): Paise {
+  let total = 0;
+  for (const balance of lineBalances(accounts).values()) total += cardOwedShown(balance);
+  return total;
 }
 
 /** Subtitle under the name: the type, plus the card's last digits when known. */
@@ -199,6 +219,8 @@ export type CreditLine = {
   limit: Paise | null;
   /** Every card on the line that is not archived, in list order. */
   cards: Account[];
+  /** The line's net balance: every card's balance added up, archived included (negative owes, positive is in credit). */
+  balance: Paise;
   /** What the line owes: every card's balance owed, archived cards included (the money is still owed). */
   used: Paise;
   available: Paise;
@@ -210,27 +232,37 @@ export type CreditLine = {
 };
 
 /**
- * The credit lines of a person's cards, in the order of their first card. A line with no live card is left out.
+ * The credit lines of a person's cards, in the order of their first card. A credit card with no card details is its own
+ * line with no limit. A line with no live card is left out.
  * Used and available are worked out once per line, so two cards on one limit are not counted twice.
  */
 export function creditLines(accounts: readonly Account[]): CreditLine[] {
   const byLine = new Map<string, Account[]>();
   for (const a of accounts) {
-    if (a.type !== "credit_card" || !a.card) continue;
-    byLine.set(a.card.creditLineId, [...(byLine.get(a.card.creditLineId) ?? []), a]);
+    if (a.type !== "credit_card") continue;
+    // A card saved without details has no line row: it is its own line, keyed by its id (as `lineBalances` does).
+    const key = a.card?.creditLineId ?? a.id;
+    byLine.set(key, [...(byLine.get(key) ?? []), a]);
   }
   const lines: CreditLine[] = [];
   for (const [id, all] of byLine) {
     const cards = all.filter((a) => a.archivedAt === null);
     if (cards.length === 0) continue;
     const limit = all.find((a) => a.card?.creditLimit)?.card?.creditLimit ?? null;
-    const usage = cardUsage(
-      all.reduce((sum, a) => sum + a.balance, 0),
-      limit ?? 0,
-    );
-    lines.push({ id, limit, cards, used: usage.used, available: usage.available, ratio: usage.ratio, level: usage.level, over: limit !== null && usage.over, shared: cards.length > 1 });
+    const total = all.reduce((sum, a) => sum + a.balance, 0);
+    const usage = cardUsage(total, limit ?? 0);
+    lines.push({ id, limit, cards, balance: total, used: usage.used, available: usage.available, ratio: usage.ratio, level: usage.level, over: limit !== null && usage.over, shared: cards.length > 1 });
   }
   return lines;
+}
+
+/**
+ * The card as its row, face and status show it: on a shared line (more than one live card) the balance is the
+ * line's, so a bill paid from one card does not read "in credit" there and "owed" on its sibling. Any other card is
+ * returned as is. The card's own balance stays on `account` (the detail page shows it as a secondary line).
+ */
+export function atLineBalance<T extends { balance: Paise }>(account: T, line: Pick<CreditLine, "balance" | "shared"> | undefined): T {
+  return line?.shared ? { ...account, balance: line.balance } : account;
 }
 
 /**

@@ -20,23 +20,26 @@ export function SentList({ selectedId, onFirst, onNew }: { selectedId: string | 
   const first = items[0]?.id;
   useEffect(() => onFirst(first), [first, onFirst]);
   const now = Date.now();
+  if (!query.isPending && !query.isError && items.length === 0) {
+    return (
+      <EmptyState
+        icon={Megaphone}
+        title="Nothing sent yet"
+        body="Messages you send appear here, with who got them and who read them."
+        action={
+          <Button onClick={onNew}>
+            <Megaphone aria-hidden="true" /> New message
+          </Button>
+        }
+      />
+    );
+  }
   return (
     <Card padding="none" aria-label="Sent messages">
       {query.isPending ? (
         <SkeletonRows count={5} label="Loading sent messages" className="p-1" />
       ) : query.isError && !query.data ? (
         <CardError error={query.error} what="load sent messages" onRetry={() => void query.refetch()} retrying={query.isRefetching} className="m-4" />
-      ) : items.length === 0 ? (
-        <EmptyState
-          icon={Megaphone}
-          title="Nothing sent yet"
-          body="Messages you send appear here, with who got them and who read them."
-          action={
-            <Button onClick={onNew}>
-              <Megaphone aria-hidden="true" /> New message
-            </Button>
-          }
-        />
       ) : (
         <>
           <ul className="divide-y divide-line2">

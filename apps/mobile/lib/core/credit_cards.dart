@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'accounts.dart';
 import 'api/models.dart';
+import 'credit_lines.dart';
 import 'percent.dart';
 import 'dates.dart';
 
@@ -10,15 +11,16 @@ import 'dates.dart';
 /// statements, so there is no "statement due" figure: only what is owed now and when the due day next falls.
 ///
 /// Cards on one credit line share a limit (ADR 0028): what they use and what is left is worked out for the whole
-/// line ([lineOwed]), while [owed] stays what this card itself owes.
+/// line ([lineOwed]). Owed follows the line (ADR 0028 amendment): on a shared limit [balance] and [owed] are the
+/// line's, so a card paid from its sibling shows no debt of its own; [account] keeps the card's own balance.
 class CardSummary {
   // ignore: prefer_initializing_formals
-  const CardSummary({required this.account, required this.today, int? lineOwed, this.sharedWith = const []}) : _lineOwed = lineOwed;
+  const CardSummary({required this.account, required this.today, int? lineBalance, this.sharedWith = const []}) : _lineBalance = lineBalance;
   final Account account;
 
   /// The local day the dates below are counted from.
   final DateTime today;
-  final int? _lineOwed;
+  final int? _lineBalance;
 
   /// The names of the other live cards on the same limit.
   final List<String> sharedWith;
@@ -27,14 +29,24 @@ class CardSummary {
   String get name => account.name;
   String? get network => account.card?.network;
   String? get lastFour => account.lastFour;
-  String? get lineId => account.card?.creditLineId;
 
-  /// Paise owed now (0 when the card is paid up or in credit).
-  int get owed => account.balance < 0 ? -account.balance : 0;
-
-  /// What every card on this limit owes together (just [owed] when the limit is not shared).
-  int get lineOwed => _lineOwed ?? owed;
+  /// The credit line this card sits on: its line id, or its own account id when it has no card details.
+  String get lineId => creditLineKey(account);
   bool get shared => sharedWith.isNotEmpty;
+
+  /// What this card's own account holds (below zero is owed), whatever its line does.
+  int get ownBalance => account.balance;
+
+  /// What the card shows: the line's balance on a shared limit, else its own.
+  int get balance => shared ? (_lineBalance ?? account.balance) : account.balance;
+
+  /// Paise owed now: the line's on a shared limit (0 when it is paid up or in credit).
+  int get owed => lineOwedOf(balance);
+
+  /// What every card on this limit owes together (just this card's when it has no line). Utilisation and
+  /// `available` use it even when the limit is not shared, as the web does (a card with a live sibling swaps its
+  /// displayed figure for the line's, [balance]; one with no live sibling keeps its own).
+  int get lineOwed => lineOwedOf(_lineBalance ?? account.balance);
   int get creditLimit => account.card?.creditLimit ?? 0;
 
   /// Share of the limit in use, 0 to 100 (can pass 100 when over the limit). For colour only; labels use
@@ -79,16 +91,16 @@ class CreditSummary {
   const CreditSummary(this.cards);
   final List<CardSummary> cards;
 
-  /// One entry per credit limit, so cards that share a limit are counted once.
+  /// One entry per credit line, so cards that share a limit are counted once.
   List<CardSummary> get _lines {
     final seen = <String>{};
     return [
       for (final c in cards)
-        if (c.lineId == null || seen.add(c.lineId!)) c,
+        if (seen.add(c.lineId)) c,
     ];
   }
 
-  int get totalOwed => cards.fold(0, (s, c) => s + c.owed);
+  int get totalOwed => _lines.fold(0, (s, c) => s + c.owed);
   int get totalLimit => _lines.fold(0, (s, c) => s + c.creditLimit);
   int get totalAvailable => _lines.fold(0, (s, c) => s + c.available);
 
@@ -119,27 +131,20 @@ final creditSummaryProvider = FutureProvider.autoDispose<CreditSummary>((ref) as
     for (final a in accounts)
       if (a.isCredit) a,
   ];
-  // What each credit line owes: every card on it, archived ones too (the money is still owed). Netted like
-  // `creditLines()` in the shared package: a card in credit reduces what the line owes.
-  final balanceByLine = <String, int>{};
-  for (final a in credit) {
-    final line = a.card?.creditLineId;
-    if (line != null) balanceByLine[line] = (balanceByLine[line] ?? 0) + a.balance;
-  }
-  int owedOf(String line) {
-    final sum = balanceByLine[line] ?? 0;
-    return sum < 0 ? -sum : 0;
-  }
+  // What each credit line holds, from the live cards only (the web's cards page filters archived cards out before
+  // `creditLines`), netted like `creditLines()` in the shared package. A card with no details is its own line
+  // (keyed by its id), with no limit.
+  final lines = CreditLines.of([for (final a in credit) if (!a.isArchived) a]);
   return CreditSummary([
     for (final a in credit)
       if (!a.isArchived)
         CardSummary(
           account: a,
           today: today,
-          lineOwed: a.card?.creditLineId == null ? null : owedOf(a.card!.creditLineId!),
+          lineBalance: lines.balanceOf(a),
           sharedWith: [
             for (final o in credit)
-              if (o.id != a.id && !o.isArchived && a.card?.creditLineId != null && o.card?.creditLineId == a.card!.creditLineId) o.name,
+              if (o.id != a.id && !o.isArchived && creditLineKey(o) == creditLineKey(a)) o.name,
           ],
         ),
   ]);

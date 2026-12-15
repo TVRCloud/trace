@@ -20,10 +20,10 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-11 px-5 text-subhead",
-        sm: "h-9 px-4 text-footnote font-semibold",
+        sm: "h-9 pointer-coarse:h-11 px-4 text-footnote font-semibold",
         lg: "h-14 px-7 text-label",
         icon: "size-11",
-        "icon-sm": "size-9",
+        "icon-sm": "size-9 pointer-coarse:size-11",
       },
     },
     defaultVariants: {

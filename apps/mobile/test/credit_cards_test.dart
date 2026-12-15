@@ -3,6 +3,7 @@ import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/credit_cards.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/features/credit_cards/card_detail_screen.dart';
+import 'package:trace_money/shared/premium.dart';
 import 'package:trace_money/features/credit_cards/credit_cards_screen.dart';
 import 'package:trace_money/features/credit_cards/due_labels.dart';
 import 'package:flutter/material.dart';
@@ -54,6 +55,7 @@ Widget cards(
 void main() {
   sharedLimitTests();
   sharedLimitNettingTests();
+  sharedLineScreenTests();
   group('card figures from the account', () {
     test(
       'what is owed is the balance below zero; a card in credit owes nothing',
@@ -282,7 +284,8 @@ void sharedLimitTests() {
       expect(s.totalAvailable, 1000000);
       expect(s.used, closeTo(2 / 3, 0.001));
       final mc = s.cards.first;
-      expect(mc.owed, 1200000);
+      expect(mc.ownBalance, -1200000);
+      expect(mc.owed, 2000000, reason: 'owed follows the line');
       expect(mc.lineOwed, 2000000);
       expect(mc.utilization, closeTo(66.67, 0.01));
       expect(mc.available, 1000000);
@@ -290,10 +293,10 @@ void sharedLimitTests() {
       expect(mc.sharedWith, ['RuPay']);
     });
 
-    test('still count what a closed card on the limit owes, but do not list it', () async {
+    test('leave a closed card on the limit out', () async {
       final s = await summary([sharedCard('mc', 'Mastercard', -500000), sharedCard('old', 'Old', -250000, archived: true)]);
       expect(s.cards, hasLength(1));
-      expect(s.cards.single.lineOwed, 750000);
+      expect(s.cards.single.lineOwed, 500000, reason: 'the cards screen counts live cards only, as the web');
       expect(s.cards.single.shared, isFalse);
     });
 
@@ -308,6 +311,49 @@ void sharedLimitTests() {
       final s = await summary([sharedCard('a', 'A', 0, together: true), sharedCard('b', 'B', 0)]);
       expect(s.cards.map((c) => c.billTogether), [true, false]);
     });
+  });
+}
+
+void sharedLineScreenTests() {
+  final pair = [sharedCard('a', 'Alpha', 500000), sharedCard('b', 'Beta', -1219000)];
+
+  testWidgets('both cards of a shared limit show what the line owes, with the shared note', (tester) async {
+    usePhone(tester, logical: const Size(360, 1800));
+    await tester.pumpWidget(cards(pair));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(CardTile), matching: find.text('₹7,190')), findsNWidgets(2), reason: 'one per card');
+    expect(find.descendant(of: find.byType(CardsHero), matching: find.text('₹7,190')), findsOneWidget, reason: 'the line once');
+    expect(find.textContaining('Shares its limit and what is owed with Beta'), findsOneWidget);
+    expect(find.textContaining('Shares its limit and what is owed with Alpha'), findsOneWidget);
+  });
+
+  testWidgets('the detail shows the line as the main figure and this card on a secondary line', (tester) async {
+    usePhone(tester, logical: const Size(360, 1400));
+    await tester.pumpWidget(cards(pair, screen: const CardDetailScreen(accountId: 'a')));
+    await tester.pumpAndSettle();
+    expect(find.text('Owed now'), findsOneWidget);
+    expect(find.descendant(of: find.byType(HeroFigure), matching: find.text('₹7,190.00')), findsOneWidget);
+    expect(find.text('This card: ₹5,000.00 in credit'), findsOneWidget);
+  });
+
+  testWidgets('Hide balance masks the "This card" line on the detail', (tester) async {
+    usePhone(tester, logical: const Size(360, 1400));
+    await tester.pumpWidget(cards(pair, screen: const CardDetailScreen(accountId: 'a')));
+    await tester.pumpAndSettle();
+    ProviderScope.containerOf(tester.element(find.byType(CardDetailScreen))).read(balanceHiddenProvider.notifier).toggle();
+    await tester.pumpAndSettle();
+    expect(find.text('This card: amount hidden'), findsOneWidget);
+    expect(find.textContaining('5,000'), findsNothing);
+  });
+
+  testWidgets('a card with no details is its own line and says where to add the limit', (tester) async {
+    usePhone(tester, logical: const Size(360, 1400));
+    final bare = Account(id: 'n', name: 'Bare card', type: 'credit_card', balance: -250000);
+    await tester.pumpWidget(cards([bare]));
+    await tester.pumpAndSettle();
+    expect(find.text('Bare card'), findsOneWidget);
+    expect(find.text('Add the limit on the account to see how much is used.'), findsOneWidget);
+    expect(find.descendant(of: find.byType(CardTile), matching: find.text('₹2,500')), findsOneWidget);
   });
 }
 

@@ -5,10 +5,10 @@ import type { Transaction } from "@trace/shared/transactions";
 import { CategoryToken } from "@/components/brand/category-token";
 import { ListRow } from "@/components/layout/list-row";
 import { transactionTitle } from "@/utils/transaction-title";
-import { rowMeta } from "../utils/transaction-view";
+import { rowCellsDense, rowMeta } from "../utils/transaction-view";
 
 /**
- * One transaction: category token, title, "Category · account · source", and the signed amount (income in the
+ * One transaction: category token, title, "Category · account · source" (on a wide list two dense columns, the note in place of an empty source), and the signed amount (income in the
  * income colour; transfers have no sign). The whole row opens it; the open one carries an ember edge.
  */
 export function TransactionRow({
@@ -28,13 +28,16 @@ export function TransactionRow({
   sending?: boolean;
   onOpen: () => void;
 }) {
-  const meta = rowMeta(t, { category: category?.name, account: accounts.get(t.accountId)?.name ?? "Account", toAccount: accounts.get(t.toAccountId ?? "")?.name });
+  const parts = { category: category?.name, account: accounts.get(t.accountId)?.name ?? "Account", toAccount: accounts.get(t.toAccountId ?? "")?.name };
+  const meta = rowMeta(t, parts);
   return (
     <li>
       <ListRow
         leading={<CategoryToken category={category} transfer={t.type === "transfer"} className="size-10" />}
         title={transactionTitle(t, category)}
         subtitle={sending ? `Sending… · ${meta}` : meta}
+        cells={rowCellsDense(t, parts, sending)}
+        dense
         amount={{ text: signedAmount(t.type, t.amount), tone: t.type === "income" ? "income" : "ink" }}
         selected={selected}
         onClick={onOpen}

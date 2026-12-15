@@ -23,7 +23,7 @@ export function ErrorReference({ reference, className }: { reference: string; cl
       <button
         type="button"
         onClick={() => void copy()}
-        className="grid size-8 place-items-center rounded-full text-ink2 transition-colors hover:bg-card2 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+        className="grid size-8 place-items-center pointer-coarse:size-11 rounded-full text-ink2 transition-colors hover:bg-card2 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
         aria-label={copied ? "Reference copied" : "Copy reference"}
       >
         {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}

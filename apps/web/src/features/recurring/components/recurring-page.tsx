@@ -1,6 +1,7 @@
+import { HeaderAction } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { formatWhole } from "@trace/shared/money";
-import { CalendarClock, Plus } from "lucide-react";
+import { CalendarSync, Plus } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
@@ -8,6 +9,7 @@ import { QueryState } from "@/components/feedback/query-state";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { Card } from "@/components/layout/card";
+import { BILLS_END_GUTTER } from "../utils/bills-gutter";
 import { ListGroupHeader } from "@/components/layout/list-group-header";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -58,6 +60,7 @@ export function RecurringPage() {
         id={`bills-${g.id}`}
         title={g.title}
         count={g.items.length}
+        className={BILLS_END_GUTTER}
         total={g.total > 0 && g.id !== "paused" && g.id !== "ended" ? mask(`${formatWhole(g.total)} to pay`) : undefined}
       />
       <ul>
@@ -110,11 +113,7 @@ export function RecurringPage() {
         title="Bills"
         back={{ to: "/plan", label: "Back to Plan" }}
         subtitle="And other repeating payments: rent, subscriptions, salary."
-        actions={
-          <Button onClick={() => open({ mode: "create" })}>
-            <Plus /> <span className="max-sm:sr-only">Add</span>
-          </Button>
-        }
+        compact={<HeaderAction icon={<Plus />} label="Add" onClick={() => open({ mode: "create" })} />}
       />
       <UnsentDraftPrompt draftKey="recurring.new" what="bill" open={!!dialog || !!fix} onRestore={() => setDialog({ mode: "create" })} />
       <div className="flex min-w-0 flex-col gap-4.5">
@@ -127,7 +126,7 @@ export function RecurringPage() {
           empty={
             <EmptyState
               layout="inline"
-              icon={CalendarClock}
+              icon={CalendarSync}
               title="Nothing repeats yet"
               body="Add rent, a subscription or your salary once, and Trace reminds you when it is due, or adds it for you."
               action={

@@ -109,16 +109,18 @@ describe("page header", () => {
 });
 
 describe("app shell", () => {
-  it("lists the sidebar groups and every page, and the Admin group for an admin", async () => {
+  it("lists the sidebar groups and pages, and a closed Admin section for an admin", async () => {
     const html = await render("/overview");
-    for (const label of ["Money", "Planning", "Accounts", "Admin"]) expect(html).toContain(`aria-label="${label}"`);
-    for (const page of ["Home", "Transactions", "Review", "Bills", "Plan", "Trends", "Weekly recap", "Credit cards", "Dashboard", "Users", "Activity", "App controls", "Unmatched"]) expect(html).toContain(page);
+    for (const label of ["Planning", "Accounts", "Admin"]) expect(html).toContain(`aria-label="${label}"`);
+    for (const page of ["Home", "Transactions", "Review", "Bills", "Plan", "Trends", "Weekly recap", "Credit cards"]) expect(html).toContain(page);
+    expect(html).toContain('aria-expanded="false"');
     expect(html).toContain("New entry");
     expect(html).toContain("Search");
   });
   it("has the admin pages in the main sidebar and no menu of its own inside the console", async () => {
     const html = await render("/admin/users");
     expect(html).not.toContain('aria-label="Admin"><ul');
-    expect(html).toContain('href="/admin/users"');
+    expect(html).toContain('aria-expanded="true"');
+    for (const href of ["/admin", "/admin/users", "/admin/activity", "/admin/controls", "/admin/unmatched"]) expect(html).toContain(`href="${href}"`);
   });
 });

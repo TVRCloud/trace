@@ -5,13 +5,14 @@ import type { RecurringSeries } from "@trace/shared/recurring";
 import { CategoryToken } from "@/components/brand/category-token";
 import { ListRow } from "@/components/layout/list-row";
 import { Button } from "@/components/ui/button";
-import { autoPostText, scheduleText } from "@/lib/recurring-view";
+import { autoPostText, scheduleParts, scheduleText } from "@/lib/recurring-view";
 import { transactionTitle } from "@/utils/transaction-title";
+import { BILLS_TRAILING_WIDTH } from "../utils/bills-gutter";
 import { blockedText } from "../utils/blocked-text";
 
 /**
  * One series as a `ListRow` of the Bills list: token, who or what and how it repeats (the one place the next date is said),
- * its account on a wide window, the amount at the right (paise), and Add / Skip when it is due (below on a phone).
+ * when and how often and its account as columns on a wide list, the amount at the right (paise), and Add / Skip when it is due (below on a phone).
  */
 export function RecurringRow({
   series,
@@ -38,17 +39,19 @@ export function RecurringRow({
   onSkip?: () => void;
 }) {
   const blocked = blockedText(series.blocked);
+  const [repeat, when] = scheduleParts(series, today);
   return (
     <li>
       <ListRow
         leading={<CategoryToken category={category} transfer={series.type === "transfer"} className="size-10" />}
         title={transactionTitle(series, category)}
         subtitle={scheduleText(series, today)}
-        meta={account ? <span className="hidden md:inline">{account.name}</span> : undefined}
+        cells={[when, repeat, account?.name ?? ""]}
         amount={{ text: signedAmount(series.type, series.amount), tone: series.type === "income" ? "income" : "ink" }}
         selected={selected}
         onClick={onOpen}
         trailingWraps
+        trailingWidth={BILLS_TRAILING_WIDTH}
         trailing={
           onPost && onSkip ? (
             <div className="flex shrink-0 gap-2">

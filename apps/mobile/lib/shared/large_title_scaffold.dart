@@ -88,11 +88,11 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
 
     final windowClass = windowClassOf(context);
     final insets = MediaQuery.paddingOf(context);
-    // The floating tab bar grows with the user's text size, so the room under content does too. A wide window has a
-    // side rail instead and needs no more than a little room.
+    // The floating dock has icons only, so its height does not follow the text size. A wide window has a side rail
+    // instead and needs no more than a little room.
     final clearance = windowClass.hasRail
         ? AppLayout.bottomRoom + insets.bottom
-        : AppSpace.tabBarClearance * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+        : AppSpace.tabBarClearance + MediaQuery.viewPaddingOf(context).bottom;
 
     Widget scroll = LayoutBuilder(
       builder: (context, box) {

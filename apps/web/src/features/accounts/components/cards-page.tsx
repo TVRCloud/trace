@@ -30,7 +30,7 @@ export function CardsPage() {
   const today = useToday();
   const lines = creditLines((query.data ?? []).filter((a) => a.archivedAt === null));
   const facts = accountsFacts(query.data ?? [], today);
-  const owed = lines.reduce((sum, l) => sum + l.cards.reduce((s, c) => s + Math.max(0, -c.balance), 0), 0);
+  const owed = lines.reduce((sum, l) => sum + Math.max(0, -l.balance), 0);
   const limited = lines.filter((l) => l.limit !== null);
   const limit = limited.reduce((sum, l) => sum + (l.limit ?? 0), 0);
   const available = limited.reduce((sum, l) => sum + l.available, 0);

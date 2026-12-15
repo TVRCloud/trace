@@ -328,7 +328,8 @@
 }
 
 /* Signed-in pages start right after the sidebar (whose own margin is part of the gap) and run to the right edge with
-   the same fluid gutter. Only on very wide windows the content is capped, and then it stays at the start, never centred. */
+   the same fluid gutter. Only past 110rem (very wide monitors) is the content capped, and then it stays at the start,
+   never centred. Wide lists spread their facts across ledger `cells` instead of a narrow cap. */
 @utility app-page {
   width: 100%;
   max-width: 110rem;

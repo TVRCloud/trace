@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/models.dart';
 import '../../core/accounts_trend.dart';
+import '../../core/credit_lines.dart';
 import '../../core/money.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
@@ -37,17 +38,18 @@ List<SplitPart> _parts(Map<SplitKind, int> sums) => [
     if ((sums[k] ?? 0) > 0) SplitPart(k, sums[k]!),
 ];
 
-/// The split from the live accounts, by type only: a card's debt is owed (a card in credit counts as cash), a bank
+/// The split from the live accounts, by type only: a card's debt is owed (a line in credit counts as other money, as the web's `netWorthOf`), a bank
 /// account below zero lowers its own part, so the parts still add up to the sum of every balance. The owed part is
 /// the sum of what the card rows owe.
 List<SplitPart> splitFromAccounts(List<Account> active) {
   final sums = <SplitKind, int>{};
   void add(SplitKind k, int v) => sums[k] = (sums[k] ?? 0) + v;
+  // Cards on one credit line net their balances (ADR 0028): the line owes, or is in credit, once.
+  for (final b in lineBalances(active).values) {
+    add(b < 0 ? SplitKind.owed : SplitKind.other, b < 0 ? -b : b);
+  }
   for (final a in active) {
-    if (a.isCredit && a.balance < 0) {
-      add(SplitKind.owed, -a.balance);
-      continue;
-    }
+    if (a.isCredit) continue;
     add(switch (a.type) {
       'savings' => SplitKind.savings,
       'investment' => SplitKind.investments,

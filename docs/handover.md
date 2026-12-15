@@ -6,7 +6,7 @@ Last updated: 2026-12-14
 
 ## Current task
 
-Web UI fix round after v0.30.0 (owner: "a lot of bugs, huge layout shifts, too bad to work with; make sure UI is consistent"). Done and committed on develop (4 commits: layout shifts, then three consistency phases); checked in the in-app browser at 1440, 1280, 390 and 360 px and with a delayed API in Playwright at 1024/1440/1920. Shipped on request: PR #72 ("Release v0.30.1: No layout shifts, consistent web UI") is open; the owner merges it (merge commit). After merge: check the deploy and Sentry, then record the release.
+Ship v0.31.0 (owner said "ship", 2026-12-15): PR develop to main is open; the owner merges it (merge commit). After merge: check Deploy, Android APK and Release runs, Sentry, then record the release in progress.md and empty this section. Owner to check on a phone: dock blur and drag feel, shared-card figures.
 
 ## Local testing
 

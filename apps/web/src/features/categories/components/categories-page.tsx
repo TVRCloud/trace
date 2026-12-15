@@ -1,3 +1,4 @@
+import { HeaderAction } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { type CategoryKind, pickable } from "@trace/shared/categories";
 import { Plus, RotateCcw, Shapes } from "lucide-react";
@@ -65,11 +66,7 @@ export function CategoriesPage() {
       <PageHeader
         title="Categories"
         subtitle="What you spend on and where money comes from."
-        actions={
-          <Button onClick={() => gate.ask(() => setDialog({ mode: "create", kind }))}>
-            <Plus /> <span className="max-sm:sr-only">Add category</span>
-          </Button>
-        }
+        compact={<HeaderAction icon={<Plus />} label="Add category" onClick={() => gate.ask(() => setDialog({ mode: "create", kind }))} />}
       />
       <UnsentDraftPrompt draftKey={`category.new.${kind}`} what="category" open={!!dialog} onRestore={() => setDialog({ mode: "create", kind })} />
       {/* The list always takes the full width; the opened category shows in the detail sheet. */}

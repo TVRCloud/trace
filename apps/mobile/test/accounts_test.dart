@@ -595,9 +595,9 @@ void main() {
         expect(cardsOwedTotal([cardOf('a', 'A', 0)]), 0);
       });
 
-      test('the hero split: cards owe, an overdrawn bank lowers cash, a card in credit counts as cash', () {
+      test('the hero split: cards owe, an overdrawn bank lowers cash, a card in credit counts as other money, as the web', () {
         final parts = splitFromAccounts([mk('b', 'Main', 'bank', 100000), mk('o', 'SBI', 'bank', -91900), cardOf('c', 'C', -4000), cardOf('d', 'D', 2500)]);
-        expect(parts.map((p) => (p.kind, p.amount)), [(SplitKind.cash, 100000 - 91900 + 2500), (SplitKind.owed, 4000)]);
+        expect(parts.map((p) => (p.kind, p.amount)), [(SplitKind.cash, 100000 - 91900), (SplitKind.other, 2500), (SplitKind.owed, 4000)]);
       });
 
       testWidgets('rows say what each figure is, an overdrawn bank stays under Money you have', (tester) async {

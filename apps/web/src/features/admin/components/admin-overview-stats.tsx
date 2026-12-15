@@ -1,26 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
-import { Hourglass, MessageSquareOff, Send, Smartphone, Users } from "lucide-react";
 import { dashboardQuery } from "../api/admin-dashboard-api";
 import { sumDays } from "../utils/chart";
-import { StatTile } from "@/components/layout/stat-tile";
-import { StatStrip } from "@/components/layout/stat-strip";
+import { FigureBand } from "./figure-band";
 
+const PLACEHOLDER = ["People", "With push", "Sent, last 14 days", "Waiting now", "Unmatched shapes"].map((label) => ({ label, value: "" }));
 const n = (v: number) => v.toLocaleString("en-IN");
 
-/** The five figures that matter, from one request: each tile says what it counts and links to where to act. */
+/** The five figures that matter, from one request, in one band: each cell links to where to act. */
 export function AdminOverviewStats() {
   const q = useQuery(dashboardQuery);
   const d = q.data;
-  const common = { state: q.isPending ? ("loading" as const) : q.isError ? ("error" as const) : ("ready" as const), onRetry: () => void q.refetch() };
   const sent14 = d ? sumDays(d.notifications.sentLast14.map((x) => ({ date: x.date, values: [x.sent, x.inboxOnly] }))) : 0;
   return (
-    <StatStrip>
-      <StatTile icon={Users} label="People" value={d ? n(d.people.total) : ""} note={d ? `${n(d.people.newLast7)} new this week` : "See everyone"} to="/admin/users" {...common} />
-      <StatTile icon={Smartphone} label="Phones with push" value={d ? n(d.push.peopleWithPush) : ""} note={d ? `${n(d.push.devices)} ${d.push.devices === 1 ? "device" : "devices"}, of ${n(d.people.total)} people` : "People with a phone"} to="/admin/users" {...common} />
-      <StatTile icon={Send} label="Sent, last 14 days" value={d ? n(sent14) : ""} note="Notifications, phone or inbox" to="/admin/messages" {...common} />
-      <StatTile icon={Hourglass} label="Waiting now" value={d ? n(d.notifications.pending) : ""} note="See the delivery queue" to="/admin/messages" search={{ tab: "queue" }} {...common} />
-      <StatTile icon={MessageSquareOff} label="Unmatched shapes" value={d ? n(d.unmatched.shapes) : ""} note="Bank messages the parsers missed" to="/admin/unmatched" {...common} />
-    </StatStrip>
+    <FigureBand
+      label="Overview figures"
+      state={q.isPending ? "loading" : q.isError ? "error" : "ready"}
+      error={q.error}
+      onRetry={() => void q.refetch()}
+      retrying={q.isRefetching}
+      figures={
+        d
+          ? [
+              { label: "People", value: n(d.people.total), note: `${n(d.people.newLast7)} new this week`, to: "/admin/users" },
+              { label: "With push", value: n(d.push.peopleWithPush), note: `${n(d.push.devices)} ${d.push.devices === 1 ? "device" : "devices"}`, to: "/admin/users" },
+              { label: "Sent, last 14 days", value: n(sent14), to: "/admin/messages" },
+              { label: "Waiting now", value: n(d.notifications.pending), to: "/admin/messages", search: { tab: "queue" } },
+              { label: "Unmatched shapes", value: n(d.unmatched.shapes), to: "/admin/unmatched" },
+            ]
+          : PLACEHOLDER
+      }
+    />
   );
 }
-

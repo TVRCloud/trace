@@ -1,3 +1,4 @@
+import { HEADER_ACTION_FOLD, HEADER_ACTION_LABEL } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Megaphone, SearchX, Users } from "lucide-react";
@@ -16,7 +17,8 @@ import { AdminActions } from "./admin-actions";
 import { Card } from "@/components/layout/card";
 import { AdminSearchInput } from "./admin-search-input";
 import { AdminTableScroll } from "./admin-table-scroll";
-import { Toolbar } from "@/components/layout/toolbar";
+import { ListCardHeader } from "./list-card-header";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { SortHead } from "./sort-head";
 import { TablePager } from "./table-pager";
 import { UserRow } from "./user-row";
@@ -39,15 +41,15 @@ export function UsersList() {
       <UsersStrip />
       {canMessage ? (
         <AdminActions>
-          <Link to="/admin/messages" className={buttonVariants({ variant: "secondary" })}>
-            <Megaphone aria-hidden="true" /> New message
+          <Link to="/admin/messages" className={cn(buttonVariants({ variant: "secondary" }), HEADER_ACTION_FOLD)}>
+            <Megaphone aria-hidden="true" /> <span className={HEADER_ACTION_LABEL}>New message</span>
           </Link>
         </AdminActions>
       ) : null}
-      <Toolbar aria-label="Filter users">
-        <AdminSearchInput id={searchId} label="Search users" value={page.text} onChange={(e) => page.setText(e.target.value)} placeholder="Search by name or email" className="flex-1 sm:max-w-md" />
-      </Toolbar>
       <Card padding="none" aria-label="Users" aria-busy={isPlaceholderData}>
+        <ListCardHeader caption={isPending ? <SkeletonText>000 people</SkeletonText> : data ? `${data.total.toLocaleString("en-IN")} ${data.total === 1 ? "person" : "people"}${page.q ? ` matching “${page.q}”` : ""}` : ""}>
+          <AdminSearchInput id={searchId} label="Search users" value={page.text} onChange={(e) => page.setText(e.target.value)} placeholder="Search by name or email" className="w-full sm:w-72" />
+        </ListCardHeader>
         {isPending ? (
           <SkeletonRows count={6} label="Loading users" className="p-1" />
         ) : isError || !data ? (
@@ -67,18 +69,21 @@ export function UsersList() {
           )
         ) : (
           <>
-            <p className="px-5 pt-4 pb-2 text-footnote text-ink2" aria-live="polite">
-              {data.total.toLocaleString("en-IN")} {data.total === 1 ? "person" : "people"}
-              {page.q ? ` matching “${page.q}”` : ""}
-            </p>
             <AdminTableScroll label="Users table" className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
-              <Table>
+              <Table className="table-fixed">
+                <colgroup>
+                  <col />
+                  <col className="hidden w-32 sm:table-column" />
+                  <col className="hidden w-36 sm:table-column" />
+                  <col className="hidden w-36 md:table-column" />
+                  <col className="w-12" />
+                </colgroup>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <SortHead sortKey="name" sort={page.sort} onSort={page.setSort}>
+                    <SortHead sortKey="name" sort={page.sort} onSort={page.setSort} className="sm:min-w-64">
                       Person
                     </SortHead>
-                    <SortHead sortKey="role" sort={page.sort} onSort={page.setSort}>
+                    <SortHead sortKey="role" sort={page.sort} onSort={page.setSort} className="hidden sm:table-cell">
                       Role
                     </SortHead>
                     <SortHead sortKey="joined" sort={page.sort} onSort={page.setSort} className="hidden sm:table-cell">
@@ -87,7 +92,7 @@ export function UsersList() {
                     <SortHead sortKey="lastSeen" sort={page.sort} onSort={page.setSort} className="hidden md:table-cell">
                       Last seen
                     </SortHead>
-                    <TableHead className="w-px">
+                    <TableHead>
                       <span className="sr-only">Actions</span>
                     </TableHead>
                   </TableRow>

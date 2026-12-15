@@ -1,36 +1,18 @@
-import { ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import type { AdminMe } from "../api/admin-api";
-import { Card } from "@/components/layout/card";
 
 const PERMISSION_LABELS: Record<string, string> = {
-  "config.read": "See app controls",
-  "config.write": "Change app controls",
-  "audit.read": "See admin activity",
-  "users.read": "See the user list",
-  "notifications.send": "Send messages",
+  "config.read": "see app controls",
+  "config.write": "change app controls",
+  "audit.read": "see admin activity",
+  "users.read": "see the user list",
+  "notifications.send": "send messages",
 };
 
-/** What this admin may do, in one slim band (the server checks it again on every call). */
+/** What this admin may do, as one quiet line (the server checks it again on every call). */
 export function YourAccess({ me }: { me: AdminMe }) {
   return (
-    <Card aria-labelledby="your-access" className="flex-row flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex items-center gap-2">
-        <ShieldCheck className="size-4.5 text-ink2" aria-hidden="true" />
-        <h2 id="your-access" className="text-headline">
-          Your access
-        </h2>
-        <Badge variant="neutral" className="capitalize">
-          {me.role}
-        </Badge>
-      </div>
-      <ul className="flex min-w-0 flex-wrap gap-1.5">
-        {me.permissions.map((p) => (
-          <li key={p}>
-            <Badge variant="outline">{PERMISSION_LABELS[p] ?? p}</Badge>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <p className="text-footnote text-ink2">
+      Your access: {me.role}. You can {me.permissions.map((p) => PERMISSION_LABELS[p] ?? p).join(", ")}.
+    </p>
   );
 }

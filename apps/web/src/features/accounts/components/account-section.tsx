@@ -50,7 +50,7 @@ export function AccountSection({
 
   return (
     <section aria-labelledby={`accounts-${id}`}>
-      <ListGroupHeader id={`accounts-${id}`} title={title} total={totalText} />
+      <ListGroupHeader id={`accounts-${id}`} title={title} total={totalText} className="pr-15" />
       <ul className="flex flex-col">
         {rows.map((account) => (
           <AccountRow

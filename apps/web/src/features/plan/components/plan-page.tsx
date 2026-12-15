@@ -1,3 +1,4 @@
+import { HeaderAction } from "@/components/layout/header-action";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { addMonths } from "@trace/shared/dates";
 import { monthName } from "@trace/shared/transactions";
@@ -8,7 +9,6 @@ import { UnsentDraftPrompt } from "@/components/feedback/unsent-draft-prompt";
 import { DetailDialog } from "@/components/layout/detail-dialog";
 import { PageHeader } from "@/components/layout/page-header";
 import { PeriodStepper } from "@/components/layout/period-stepper";
-import { Button } from "@/components/ui/button";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { usePendingWrites } from "@/hooks/use-pending-writes";
 import { useToday } from "@/hooks/use-today";
@@ -67,16 +67,13 @@ export function PlanPage({ openSetup = false }: { openSetup?: boolean }) {
       <PageHeader
         title="Plan"
         subtitle="What's left to spend, and your budgets."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <PeriodStepper label={label} prevLabel="Previous month" nextLabel="Next month" onPrev={() => setMonth(addMonths(month, -1))} onNext={() => setMonth(addMonths(month, 1))} />
-            <Button variant="secondary" onClick={() => setSheet("setup")}>
-              <SlidersHorizontal /> <span className="max-sm:sr-only">Plan setup</span>
-            </Button>
-            <Button onClick={add}>
-              <Plus /> <span className="max-sm:sr-only">Add budget</span>
-            </Button>
-          </div>
+        wide
+        actions={<PeriodStepper label={label} prevLabel="Previous month" nextLabel="Next month" onPrev={() => setMonth(addMonths(month, -1))} onNext={() => setMonth(addMonths(month, 1))} />}
+        compact={
+          <>
+            <HeaderAction variant="secondary" icon={<SlidersHorizontal />} label="Plan setup" onClick={() => setSheet("setup")} />
+            <HeaderAction icon={<Plus />} label="Add budget" onClick={add} />
+          </>
         }
       />
       <UnsentDraftPrompt draftKey={`budget.new.${month}`} what="budget" open={!!dialog} onRestore={add} />

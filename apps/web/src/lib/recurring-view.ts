@@ -13,11 +13,16 @@ export function shortDay(date: string, today: string): string {
 
 /** "Every month · next 1 Jan", "Every week · due today", or "Every month · ended". */
 export function scheduleText(s: RecurringSeries, today: string): string {
+  return scheduleParts(s, today).join(" · ");
+}
+
+/** `scheduleText` as two columns: how often ("Monthly") and when ("next 1 Jan", "due today", "ended"). */
+export function scheduleParts(s: RecurringSeries, today: string): [string, string] {
   const repeat = repeatLabel(s.every, s.unit);
-  if (s.nextDue === null) return `${repeat} · ended`;
-  if (s.nextDue < today) return `${repeat} · was due ${shortDay(s.nextDue, today)}`;
-  if (s.nextDue === today) return `${repeat} · due today`;
-  return `${repeat} · next ${shortDay(s.nextDue, today)}`;
+  if (s.nextDue === null) return [repeat, "ended"];
+  if (s.nextDue < today) return [repeat, `was due ${shortDay(s.nextDue, today)}`];
+  if (s.nextDue === today) return [repeat, "due today"];
+  return [repeat, `next ${shortDay(s.nextDue, today)}`];
 }
 
 export const autoPostText = (s: Pick<RecurringSeries, "autoPost">) => (s.autoPost ? "Adds itself" : "Waits for you");

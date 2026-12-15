@@ -20,6 +20,7 @@ Purpose: single source of colours, spacing, radii, sizes, gradients and the Mate
 - `docs/qa-matrix.md` rows 18, 24, 59.
 
 ## Last changed
+Phone dock tokens (`AppLayout.dockHeight`, `dockGap`, `dockBottom`, `dockPad`, `dockCollapsed`; `AppSpace.tabBarClearance` now derives from them, `lib/shared/dock/`);
 Ticket 55 (the hero card follows the theme: per-theme hero roles in `AppColors`, `AppShadows.hero`; `AppGradients.hero`, `heroInk`, `AppFixed.grain` removed);
 Ticket 196 (Graphite palette; hero card grain and light replace the ledger lines);
 Ticket 194 (Ledger palette, Bricolage Grotesque, ledger page tokens);

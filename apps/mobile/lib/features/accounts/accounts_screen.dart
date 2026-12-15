@@ -10,6 +10,7 @@ import '../../core/credit_cards.dart';
 import '../../core/home.dart';
 import '../../core/api/accounts_api.dart';
 import '../../core/api/models.dart';
+import '../../core/credit_lines.dart';
 import '../../core/api/api_error.dart';
 import '../../core/money.dart';
 import '../../core/money_display.dart';
@@ -185,6 +186,15 @@ class _WalletState extends ConsumerState<_Wallet> {
     final own = active.where((a) => !accountOwes(a)).toList();
     final owe = active.where(accountOwes).toList();
     final shown = active[_selected.clamp(0, active.length - 1)];
+    // Owed follows the line (ADR 0028): a card on a shared limit shows the line's figure.
+    // Rows use every account, archived included, for the line figure (as the web's accounts page); the totals and the
+    // hero use the live ones. That mixed rule is the web's.
+    final lines = CreditLines.of(widget.accounts);
+    final liveCards = widget.accounts.where((a) => a.isCredit && !a.isArchived).toList();
+    List<String> sharesWith(Account a) => [
+      for (final o in liveCards)
+        if (o.id != a.id && creditLineKey(o) == creditLineKey(a)) o.name,
+    ];
     final cardsSummary = ref.watch(creditSummaryProvider).value;
 
     final hero = staggered(0, _hero(active));
@@ -194,6 +204,7 @@ class _WalletState extends ConsumerState<_Wallet> {
         4,
         WalletPager(
           accounts: active,
+          lines: lines,
           hidden: hidden,
           onSelected: (i) => setState(() => _selected = i),
           onOpen: _open,
@@ -254,6 +265,7 @@ class _WalletState extends ConsumerState<_Wallet> {
             for (final a in own)
               _AccountRow(
                 account: a,
+                balance: a.balance,
                 hidden: hidden,
                 onTap: () => _open(a),
                 onArchive: () => _archive(a),
@@ -270,6 +282,8 @@ class _WalletState extends ConsumerState<_Wallet> {
             for (final a in owe)
               _AccountRow(
                 account: a,
+                balance: balanceAtLine(a, lines),
+                sharedWith: lines.isShared(a) ? sharesWith(a) : const [],
                 hidden: hidden,
                 onTap: () => _open(a),
                 onArchive: () => _archive(a),
@@ -503,11 +517,19 @@ class _Header extends StatelessWidget {
 class _AccountRow extends StatelessWidget {
   const _AccountRow({
     required this.account,
+    required this.balance,
+    this.sharedWith = const [],
     required this.hidden,
     required this.onTap,
     required this.onArchive,
   });
   final Account account;
+
+  /// The figure to show: the account's balance, or on a shared credit line the line's.
+  final int balance;
+
+  /// The other live cards on this card's shared limit (empty when it is not shared).
+  final List<String> sharedWith;
   final bool hidden;
   final VoidCallback onTap;
   final VoidCallback onArchive;
@@ -518,7 +540,7 @@ class _AccountRow extends StatelessWidget {
     final c = context.colors;
     final a = account;
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final card = a.isCredit ? cardFigure(a.balance, whole: true) : null;
+    final card = a.isCredit ? cardFigure(balance, whole: true) : null;
     final settled = card?.state == CardFigureState.settled;
     final below = accountBelowZero(a);
     // What the figure is made of: the amount (masked by Hide balance) and the small word under it.
@@ -526,7 +548,7 @@ class _AccountRow extends StatelessWidget {
         ? '••••'
         : card != null
         ? card.amount
-        : formatPaise(a.balance);
+        : formatPaise(balance);
     final note = card != null ? (settled ? (hidden ? null : 'Nothing owed') : card.note) : (below ? 'Below zero' : null);
     // A settled card is the words alone ("Nothing owed"), unless the balance is hidden.
     final showAmount = !(settled && !hidden);
@@ -534,8 +556,8 @@ class _AccountRow extends StatelessWidget {
     final spoken = hidden
         ? 'balance hidden'
         : card != null
-        ? (settled ? 'nothing owed' : spokenCardFigure(a.balance, whole: true))
-        : '${below ? '' : 'balance '}${spokenPaise(a.balance)}${below ? ', below zero, check its opening balance' : ''}';
+        ? (settled ? 'nothing owed' : spokenCardFigure(balance, whole: true))
+        : '${below ? '' : 'balance '}${spokenPaise(balance)}${below ? ', below zero, check its opening balance' : ''}';
     final align = large ? CrossAxisAlignment.start : CrossAxisAlignment.end;
     final money = Column(
       mainAxisSize: MainAxisSize.min,
@@ -591,6 +613,13 @@ class _AccountRow extends StatelessWidget {
                         maxLines: large ? null : 2,
                         overflow: large ? null : TextOverflow.ellipsis,
                       ),
+                      if (sharedWith.isNotEmpty)
+                        Text(
+                          'Shares its limit and what is owed with ${sharedWith.join(', ')}',
+                          style: t.bodySmall,
+                          maxLines: large ? null : 1,
+                          overflow: large ? null : TextOverflow.ellipsis,
+                        ),
                       if (large) ...[const SizedBox(height: 2), money],
                     ],
                   ),

@@ -29,6 +29,7 @@ export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; cate
   const { confirm } = useReviewActions();
   const { remove } = useTransactionActions();
   const category = categories.find((c) => c.id === categoryId);
+  const accountName = accounts.get(t.accountId)?.name ?? "Account";
   const kind = t.type === "income" ? "income" : "expense";
 
   const busy = confirm.isPending || refiling || remove.isPending;
@@ -55,7 +56,8 @@ export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; cate
         as="static"
         leading={<CategoryToken category={category} transfer={t.type === "transfer"} className="size-10" />}
         title={t.payee || category?.name || "Payment"}
-        subtitle={`${t.type === "income" ? "Received" : "Paid"} · ${accounts.get(t.accountId)?.name ?? "Account"} · ${dayLabel(t.localDate, today)}`}
+        subtitle={`${t.type === "income" ? "Received" : "Paid"} · ${accountName} · ${dayLabel(t.localDate, today)}`}
+        cells={[category?.name ?? "", accountName, dayLabel(t.localDate, today)]}
         amount={{ text: signedAmount(t.type, t.amount), tone: t.type === "income" ? "income" : "ink" }}
       >
         <span className="block">

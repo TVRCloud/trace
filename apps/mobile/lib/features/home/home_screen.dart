@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/models.dart';
+import '../../core/credit_lines.dart';
 import '../../core/auth/session.dart';
 import '../../core/home.dart';
 import '../../core/offline/connectivity.dart';
@@ -86,7 +87,8 @@ class HomeScreen extends ConsumerWidget {
     final strip = <Widget>[
       if (home.value?.summary.accounts case final list? when list.isNotEmpty) ...[
         SectionHeader('Accounts', actionLabel: 'See all', onAction: () => context.go('/accounts')),
-        _AccountTiles(accounts: list, hidden: hidden),
+        // Live cards only, as the web's Home accounts card.
+        _AccountTiles(accounts: list, lines: CreditLines.of(list), hidden: hidden),
       ] else if (home.isLoading && !home.hasValue) ...[
         // Same height as the loaded strip, so nothing jumps when the cards arrive.
         const SectionHeader('Accounts'),
@@ -185,8 +187,9 @@ class HomeScreen extends ConsumerWidget {
 
 /// Horizontal strip of wallet-style account cards; a tap opens that account's transactions.
 class _AccountTiles extends ConsumerWidget {
-  const _AccountTiles({required this.accounts, required this.hidden});
+  const _AccountTiles({required this.accounts, required this.lines, required this.hidden});
   final List<Account> accounts;
+  final CreditLines lines;
   final bool hidden;
 
   @override
@@ -203,6 +206,7 @@ class _AccountTiles extends ConsumerWidget {
           index: i + 3,
           child: AccountCard(
             account: accounts[i],
+            balance: balanceAtLine(accounts[i], lines),
             hidden: hidden,
             onTap: () {
               Haptics.select();

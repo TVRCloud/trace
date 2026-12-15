@@ -75,14 +75,44 @@ export function sourceRow(source: string, bank?: string | null): { label: string
  * The grey line under a row's title: "Food · HDFC · SMS". A transfer reads "Transfer · From to To"; a captured payment
  * not yet confirmed says "Waiting for review" in place of its source. A manual entry adds no source.
  */
-export function rowMeta(
-  t: Pick<Transaction, "type" | "source" | "reviewStatus">,
-  parts: { category?: string; account: string; toAccount?: string },
-): string {
+export function rowMeta(t: Pick<Transaction, "type" | "source" | "reviewStatus">, parts: { category?: string; account: string; toAccount?: string }): string {
+  return rowParts(t, parts)
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** The facts of `rowMeta` one by one: what it is, where, and where it came from (null when entered by hand). */
+function rowParts(t: Pick<Transaction, "type" | "source" | "reviewStatus">, parts: { category?: string; account: string; toAccount?: string }) {
   const where = t.type === "transfer" ? `${parts.account} to ${parts.toAccount ?? "Account"}` : parts.account;
   const kind = t.type === "transfer" ? "Transfer" : parts.category;
   const source = t.reviewStatus === "unreviewed" ? "Waiting for review" : t.source === "sms" ? "SMS" : t.source === "notification" ? "Notification" : null;
-  return [kind, where, source].filter(Boolean).join(" · ");
+  return [kind, where, source] as const;
+}
+
+/**
+ * The same facts as three ledger columns for a wide list: what it is, where, and the last one (a waiting edit, where it
+ * came from, else the note). Always three, so the columns stay put from row to row; a missing fact is an empty string.
+ */
+export function rowCells(
+  t: Pick<Transaction, "type" | "source" | "reviewStatus" | "note">,
+  parts: { category?: string; account: string; toAccount?: string },
+  sending = false,
+): [string, string, string] {
+  const [kind, where, source] = rowParts(t, parts);
+  return [kind ?? "", where, sending ? "Sending…" : (source ?? t.note ?? "")];
+}
+
+/**
+ * The facts as two dense ledger columns: what it is, and where with the extra fact after it ("HDFC · SMS", "HDFC ·
+ * lunch with Ana"). Always two, so the columns stay put; a missing fact is an empty string.
+ */
+export function rowCellsDense(
+  t: Pick<Transaction, "type" | "source" | "reviewStatus" | "note">,
+  parts: { category?: string; account: string; toAccount?: string },
+  sending = false,
+): [string, string] {
+  const [kind, where, last] = rowCells(t, parts, sending);
+  return [kind, [where, last].filter(Boolean).join(" · ")];
 }
 
 /** An account in one short line: "HDFC •• 2499" (bank and last digits), else its name with the digits when it has them. */

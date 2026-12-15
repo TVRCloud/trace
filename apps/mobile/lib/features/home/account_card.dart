@@ -13,8 +13,13 @@ import 'account_card_art.dart';
 /// contactless and network mark, a banknote, a wallet pass or a portfolio
 /// card. Same size for every type. Sits in a horizontal strip on Home.
 class AccountCard extends StatelessWidget {
-  const AccountCard({super.key, required this.account, required this.hidden, this.onTap, this.tint});
+  const AccountCard({super.key, required this.account, required this.hidden, this.onTap, this.tint, this.balance});
   final Account account;
+
+  /// The figure to draw instead of the account's own balance: a card on a shared credit line shows the line's
+  /// (ADR 0028, `balanceAtLine`).
+  final int? balance;
+  int get _balance => balance ?? account.balance;
   final bool hidden;
   final VoidCallback? onTap;
 
@@ -43,7 +48,7 @@ class AccountCard extends StatelessWidget {
     final last = face.isPlastic ? account.lastFour : null;
     final balance = hidden
         ? 'balance hidden'
-        : (account.isCredit ? cardFigure(account.balance, whole: false).text : formatPaise(account.balance));
+        : (account.isCredit ? cardFigure(_balance, whole: false).text : formatPaise(_balance));
     return '$kind ${account.name}${last == null ? '' : ' ending $last'}, $balance';
   }
 
@@ -63,7 +68,7 @@ class AccountCard extends StatelessWidget {
         : account.name;
     final showMark = face == CardFace.credit && account.network != null;
     // A credit card shows what it owes as a plain amount with "owed" (or "in credit"), never a minus sign.
-    final figure = account.isCredit ? cardFigure(account.balance, whole: false) : null;
+    final figure = account.isCredit ? cardFigure(_balance, whole: false) : null;
     return Semantics(
       label: semanticsLabel,
       button: onTap != null,
@@ -142,7 +147,7 @@ class AccountCard extends StatelessWidget {
                                 alignment: AlignmentDirectional.centerStart,
                                 child: Text.rich(
                                   TextSpan(
-                                    text: hidden ? '••••' : (figure?.amount ?? formatPaise(account.balance)),
+                                    text: hidden ? '••••' : (figure?.amount ?? formatPaise(_balance)),
                                     children: [
                                       if (!hidden && figure?.note != null)
                                         TextSpan(

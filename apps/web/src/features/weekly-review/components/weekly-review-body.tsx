@@ -44,7 +44,7 @@ export function WeeklyReviewBody({ data, categories, today }: { data: WeeklyRevi
     <div className="flex flex-col gap-4.5">
       <WeekHero data={data} categories={categories} />
       {data.biggest.length || data.budgetsNearLimit.length ? (
-        <div className={cn("grid grid-cols-1 gap-4.5", data.biggest.length && data.budgetsNearLimit.length ? "md:grid-cols-2" : null)}>
+        <div className={cn("grid grid-cols-1 gap-4.5", data.biggest.length && data.budgetsNearLimit.length && "md:grid-cols-2")}>
           <BiggestPayments items={data.biggest} categories={categories} today={today || data.to} />
           <BudgetsNearLimit items={data.budgetsNearLimit} categories={categories} />
         </div>

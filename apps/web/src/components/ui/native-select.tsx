@@ -9,7 +9,7 @@ const shapes = {
   /** A field inside a row of controls: the width of its longest option. */
   inline: { wrap: "inline-flex", select: "h-12 min-w-40 rounded-md bg-card2 pl-4 pr-11 text-body" },
   /** A filter pill above a list. */
-  pill: { wrap: "inline-flex", select: "h-10 rounded-full bg-card pl-4 pr-10 text-footnote font-semibold" },
+  pill: { wrap: "inline-flex", select: "h-10 pointer-coarse:h-11 rounded-full bg-card pl-4 pr-10 text-footnote font-semibold" },
 } as const;
 
 /**

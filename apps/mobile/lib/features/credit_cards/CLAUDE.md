@@ -7,7 +7,7 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 - due_labels.dart: pure helpers: `ordinalDay`, `dueWords`, `dueLine`, `utilTone` (under 30% green, under 70% amber, above red), `dueTone`.
 
 ## Shared limits (ADR 0028)
-- Cards with the same `creditLineId` share one limit. `CardSummary.lineOwed` is what every card on the limit owes (archived cards included), `utilization` and `available` use it, `owed` stays the card's own; `sharedWith` names the other live cards. `CreditSummary` counts each limit once (`totalLimit`, `totalAvailable`, `used`). The tile and the detail say "across N cards" and "Shares its limit with ...", and show "Shared bill day" for a card on one bill.
+- Cards with the same `creditLineId` share one limit. Owed follows the line (amendment 2026-12-14): on a shared limit `CardSummary.balance` and `owed` are the line's (every live card's balance added; the cards screen and Home use live cards only, the Accounts rows add archived cards to the line figure, the web's mixed rule; `lineBalances`, `CreditLines` in `lib/core/credit_lines.dart`, mirror of `@trace/shared`), `ownBalance` is the card's own, `lineOwed`/`utilization`/`available` use the line; `sharedWith` names the other live cards. A card is due only when its line owes. `CreditSummary` counts each line once (`totalOwed`, `totalLimit`, `totalAvailable`, `used`). The tile and the detail say "across N cards" and "Shares its limit and what is owed with ..."; the detail's main figure is the line's, with "This card: ₹X owed/in credit" under it. A card saved with no card details is its own line keyed by its account id with no limit (`CardSummary.lineId`), and says "Add the limit on the account to see how much is used.", and show "Shared bill day" for a card on one bill.
 
 ## Talks to
 - `creditSummaryProvider` (`lib/core/credit_cards.dart`): the live `credit_card` accounts from `managedAccountsProvider`, as `CardSummary` and `CreditSummary`. No API of its own; Trace has no statements or rewards endpoints.
@@ -17,7 +17,7 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 
 ## Rules and gotchas
 - Both screens are `AsyncView`s over `creditSummaryProvider`: invalidating the accounts (an edit anywhere) keeps the cards on screen instead of flashing `CardsSkeleton`. Card detail: a card that is gone is "Card not found" with **Back to cards** (pops, or goes to `/accounts/cards` when opened by a link).
-- Owed is the balance below zero (`CardSummary.owed`); a card in credit owes nothing. Utilisation is owed over the limit and can pass 100%.
+- Owed is the (line) balance below zero (`CardSummary.owed`); a line in credit owes nothing. Utilisation is owed over the limit and can pass 100%.
 - The due date is the next time the due day of the month falls (today counts; a day past the month's end lands on its last day). Trace keeps no statements, so there is no "statement due", minimum payment, overdue state or closed-cycle history: do not invent them.
 - A card with no due day says "Due day not set" and points to Edit card; one with no limit shows no bar.
 - Rewards (cashback and points rules) are not part of Trace and were removed.
@@ -27,10 +27,11 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 - Every card figure goes through `cardFigure` (`lib/core/money_display.dart`): a plain amount with "owed" or "in credit", "₹0" when settled, never a minus. The tile uses whole rupees, the detail paise. Percent labels come from `lib/core/percent.dart` (`usedLabel`: "<1%" for a little, rounded down under the limit and up over it, never clamped: 112% over the limit reads 112%); only rings and bars clamp (`barFill`, `CreditSummary.used`).
 
 ## Tests
-- `test/credit_cards_test.dart` (the figures and due dates, the provider, list states, hidden balances, empty, detail, no due day, missing card, 1x and 2x text in both themes), `test/plan_test.dart` (the Credit cards tile).
+- `test/credit_lines_test.dart` (netting cases mirroring `packages/shared/src/accounts.test.ts`, cards with no details), `test/credit_cards_test.dart` (the figures and due dates, the provider, list states, hidden balances, empty, detail, no due day, missing card, 1x and 2x text in both themes), `test/plan_test.dart` (the Credit cards tile).
 - `docs/qa-matrix.md` rows 101 and 114.
 
 ## Last changed
+Owed follows the line, cards without details are their own line (2026-12-15);
 Card figures and percent labels (`cardFigure`, "<1%", over-limit labels not clamped; the detail says "In credit" for a card paid beyond its bill);
 States audit (`AsyncView` on the list and the detail: no skeleton flash when the accounts reload; Back to cards on a missing card);
 Trace conversion: dues and limits from the card accounts; statements and rewards removed.

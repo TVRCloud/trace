@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Account } from "@trace/shared/accounts";
 import { signedAmount } from "@trace/shared/money-display";
-import { CalendarClock, Plus } from "lucide-react";
+import { CalendarSync, Plus } from "lucide-react";
 import { CardError } from "@/components/feedback/card-error";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
@@ -62,7 +62,7 @@ export function BillsCard({ today, accounts }: { today: string; accounts: Map<st
             <li key={s.id} className={i >= PHONE_SHOWN ? "hidden lg:list-item" : undefined}>
               <ListRow
                 to="/recurring"
-                leading={<RowIcon icon={CalendarClock} tone="sea" />}
+                leading={<RowIcon icon={CalendarSync} tone="sea" />}
                 title={s.payee || "Bill"}
                 subtitle={[s.nextDue ? dueDayText(s.nextDue, today) : null, accounts.get(s.accountId)?.name].filter(Boolean).join(" · ")}
                 amount={{ text: signedAmount(s.type, s.amount), tone: s.type === "income" ? "income" : "ink" }}
@@ -71,14 +71,14 @@ export function BillsCard({ today, accounts }: { today: string; accounts: Map<st
           ))}
         </ul>
       ) : (
-        <div className="flex flex-1 flex-col items-start justify-center gap-2">
+        <div className="flex flex-col items-start gap-2">
           <p className="text-body-sm text-ink2">{query.data?.length ? "Nothing is due in the next 7 days." : "Add what repeats, like rent or a subscription, and Trace reminds you before it is due."}</p>
           <TextLink to="/recurring" icon={<Plus aria-hidden="true" />}>
             Add a bill
           </TextLink>
         </div>
       )}
-      <BottomFade />
+      {due.length ? <BottomFade /> : null}
     </Card>
   );
 }

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/account_identity.dart';
 import '../../core/api/models.dart';
 import '../../core/credit_cards.dart';
+import '../../core/credit_lines.dart';
 import '../../core/money.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
@@ -29,8 +30,12 @@ class WalletPager extends StatefulWidget {
     required this.onSelected,
     required this.onOpen,
     required this.onArchive,
+    this.lines,
   });
   final List<Account> accounts;
+
+  /// The credit lines, so a card on a shared limit shows the line's figure.
+  final CreditLines? lines;
   final bool hidden;
   final ValueChanged<int> onSelected;
   final ValueChanged<Account> onOpen;
@@ -123,6 +128,7 @@ class _WalletPagerState extends State<WalletPager> {
                                 height: AccountCard.heightOf(context),
                                 child: AccountCard(
                                   account: cardOf(a),
+                                  balance: widget.lines == null ? null : balanceAtLine(a, widget.lines!),
                                   hidden: widget.hidden,
                                   onTap: () => widget.onOpen(a),
                                 ),

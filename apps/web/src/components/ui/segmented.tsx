@@ -55,7 +55,7 @@ export function Segmented<T extends string>({
             disabled={disabled}
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-full px-4 font-semibold whitespace-nowrap outline-none transition-colors disabled:opacity-60 focus-visible:ring-3 focus-visible:ring-ring/40 [&_svg]:size-4 [&_svg]:shrink-0",
+              "inline-flex items-center justify-center gap-1.5 min-w-0 rounded-full px-3 text-center leading-tight font-semibold outline-none sm:px-4 transition-colors disabled:opacity-60 focus-visible:ring-3 focus-visible:ring-ring/40 [&_svg]:size-4 [&_svg]:shrink-0",
               SIZES[size],
               fill && "flex-1",
               on ? "bg-primary text-primary-foreground" : "text-ink2 hover:text-ink",

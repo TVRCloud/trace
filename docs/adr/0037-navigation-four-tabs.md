@@ -35,3 +35,4 @@ The owner approved the "direction B" shell. On web only (Android and the phone b
 - A **command palette** (⌘K, or the Search pill) lists every page (the same list as the sidebar) and actions: New entry, Toggle theme, Sign out. It loads on first use.
 - The sidebar is a sheet under 48rem (opened from a menu button in the page header, where the bell now lives) and a rail under 64rem; the bottom bar remains on phones. The user menu still holds Settings, theme and sign out; its Admin entry stays as a second door.
 - Destinations stay defined once in `components/navigation/nav-items.ts`; every existing path is kept.
+- Arrangement revision (2026-12-14): the first sidebar group carries no label, and Admin is one collapsible row (a flyout menu on the rail) instead of a labelled group of six rows. Paths and permissions are unchanged.

@@ -38,7 +38,7 @@ export function SettingsPage({ notice, notifications }: { notice?: ReactNode; no
       <PageHeader title="Settings" subtitle="Your profile, money, notifications and look." />
       <div className="grid grid-cols-1 gap-x-8 gap-y-4.5 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <SettingsNav />
-        <div className="flex min-w-0 max-w-3xl flex-col gap-4.5">
+        <div className="min-w-0 xl:columns-2 xl:gap-x-4.5 [&>*]:mb-4.5 [&>*]:break-inside-avoid">
           <div className="flex flex-col gap-4.5">
             <Card aria-labelledby="you" className="flex-row items-center gap-4">
               <UserAvatar name={user.name} className="size-14 text-title3" />

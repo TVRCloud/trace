@@ -46,3 +46,13 @@ A credit line belongs to one bank, so linking cards of two banks is always a mis
 - The check runs when a card joins a line or changes bank, not on every edit of a card already on a line, so a mismatch left by the backfill never blocks an unrelated edit.
 - The check reads the line before the write batch, so two edits racing from two devices could still leave a mixed line. Accepted: the data is one person's, edited from their own devices, and a mixed line still works.
 - Migration 0015 guesses on whole words only and then clears the bank on every card of a line that would hold two banks, so no line starts out mixed.
+
+## Amendment (2026-12-14): owed follows the line
+
+The limit was already the line's, but "owed" was still worked out per card. Two cards on one line, the whole statement paid from card A: card A read "₹12,190 in credit" (counted as money you have) and card B "₹12,190 owed" (counted as owed), when the line owes nothing. The owner: if the limit is shared, what is owed is shared too.
+
+- A line's balance is the sum of its cards' balances (`lineBalances()` in `@trace/shared/accounts`, `CreditLine.balance`). Owed is that balance below zero, in credit above zero, settled at zero (the same `cardFigure` rules).
+- Totals count each line once: `cardsOwedTotal` sums `cardOwedShown(line balance)`; `netWorthOf` adds a line to `owed` when it owes and to `other` when it is in credit. A card with no line is its own line, so single cards are unchanged. `total` still equals the sum of the live balances.
+- Web: a card on a shared line (more than one live card) shows the line's figure on its row, face, mini card and status (`atLineBalance`), with a note that the limit and what is owed are shared. The detail page's big figure is the line's; "This card: ..." keeps the card's own balance visible. Spend and payments stay on the card.
+- Archived cards: the line balance used for display and "used" includes them (the money is still owed); `netWorthOf` still leaves archived accounts out, as before. A shared line with an archived card holding a balance can therefore differ by that card between its row and the net worth figures. Accepted edge.
+- The API had no per-card owed sums: the plan's card dues already group by line (`plan.service.ts`). Android follows the line too (2026-12-15: `lib/core/credit_lines.dart`); the Credit cards screen goldens changed only for the "Add the limit on the account" wording.
