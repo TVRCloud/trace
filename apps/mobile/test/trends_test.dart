@@ -23,15 +23,22 @@ import 'money_plan_test.dart' show expectNoFigures;
 /// `GET /api/insights/trends` for [months] periods ending 2026-11 (the current one, partial), income 95,000 a month.
 Map<String, dynamic> trendsJson({int months = 6, bool split = true, int startDay = 1, String? selected}) {
   Map<String, dynamic> period(int i, bool current) {
-    final m = 11 - (months - 1 - i);
-    final key = '2026-${m.toString().padLeft(2, '0')}';
+    // The current period is 2026-11; earlier ones count back across the year end (12 months reach Dec 2025).
+    String ym(int back) {
+      final n = 2026 * 12 + 10 - back;
+      return '${n ~/ 12}-${(n % 12 + 1).toString().padLeft(2, '0')}';
+    }
+
+    final back = months - 1 - i;
+    final key = ym(back);
+    final prev = ym(back + 1);
     final f = current ? 0.6 : 1.0;
     final needs = ((3600000 + i * 150000) * f).round();
     final wants = ((1800000 + (i.isEven ? 400000 : 0)) * f).round();
     return {
       'key': key,
-      'start': startDay == 1 ? '2026-${m.toString().padLeft(2, '0')}-01' : '2026-${(m - 1).toString().padLeft(2, '0')}-$startDay',
-      'end': startDay == 1 ? '2026-${m.toString().padLeft(2, '0')}-28' : '2026-${m.toString().padLeft(2, '0')}-${startDay - 1}',
+      'start': startDay == 1 ? '$key-01' : '$prev-$startDay',
+      'end': startDay == 1 ? '$key-28' : '$key-${startDay - 1}',
       'current': current,
       if (current) 'daysLeft': 11,
       'income': 9500000,

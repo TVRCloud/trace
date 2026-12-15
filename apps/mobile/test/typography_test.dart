@@ -4,16 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trace_money/theme/app_theme.dart';
 
-/// The folders the hand-set-type scan covers. Step 3 of the typography plan widens this to all of `lib`.
-const _scanned = ['lib/theme', 'lib/shared', 'lib/features/design_system'];
+/// The folders the hand-set-type scan covers: all of `lib` (generated `*.g.dart` skipped, the theme excepted below).
+const _scanned = ['lib'];
 
 /// Where sizes, tracking and heavy weights live: the theme.
 const _themeDir = 'lib/theme/';
 
-/// Avatar initials are sized to their circle (decorative, hidden from TalkBack). Path suffix -> why.
+/// Real sized pictures, not text roles. Path -> why.
 const _allowedFontSize = {
   'lib/shared/widgets/tiles.dart': 'avatar initials sized to the circle',
   'lib/shared/profile_button.dart': 'avatar initial sized to the circle',
+  'lib/features/home/account_card_art.dart': 'card network wordmark drawn as a picture (VISA, RuPay) at its own size',
 };
 
 /// The type scale (docs/guidelines/design.md section 4, mobile). One scale: tracking 0 at 17 and below, a 12 floor,
@@ -23,7 +24,7 @@ void main() {
     final files = [
       for (final dir in _scanned)
         for (final f in Directory(dir).listSync(recursive: true).whereType<File>())
-          if (f.path.endsWith('.dart') && !f.path.startsWith(_themeDir)) f,
+          if (f.path.endsWith('.dart') && !f.path.endsWith('.g.dart') && !f.path.startsWith(_themeDir)) f,
     ];
 
     List<String> find(bool Function(String line, String path) bad) {
@@ -41,7 +42,7 @@ void main() {
 
     test('scans something', () => expect(files, isNotEmpty));
 
-    test('no fontSize: except sized-to-circle avatar initials', () {
+    test('no fontSize: except the allowlisted pictures', () {
       expect(find((l, p) => l.contains('fontSize:') && !_allowedFontSize.containsKey(p)), isEmpty);
     });
 
@@ -124,6 +125,14 @@ void main() {
         }
       });
 
+      test('${b.name}: every role at 700 is Bricolage (Inter has no Bold file)', () {
+        for (final e in all.entries) {
+          if (e.value!.fontWeight!.value >= 700) {
+            expect(e.value!.fontFamily, anyOf(kDisplayFamily, kHeroFamily), reason: e.key);
+          }
+        }
+      });
+
       test('${b.name}: 700 only on the page title', () {
         for (final e in all.entries) {
           if (e.value!.fontWeight == FontWeight.w700) {
@@ -162,6 +171,15 @@ void main() {
         expect(s.fontWeight!.value, lessThanOrEqualTo(600), reason: m.name);
         expect(s.fontSize!, greaterThanOrEqualTo(12), reason: m.name);
         if (m.size <= 17) expect(s.letterSpacing, 0, reason: m.name);
+      }
+    });
+
+    test('a MoneySize at w700 would use Bricolage (Inter has no Bold file)', () {
+      for (final m in MoneySize.values) {
+        final s = m.style(Colors.black, weight: FontWeight.w700);
+        if (m.size >= 28) expect(s.fontFamily, anyOf(kDisplayFamily, kHeroFamily), reason: m.name);
+        // Below 24 a w700 figure would fall back to Inter Bold: none may be declared that heavy.
+        expect(m.weight.value, lessThanOrEqualTo(600), reason: m.name);
       }
     });
 

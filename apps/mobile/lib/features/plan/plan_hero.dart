@@ -42,7 +42,7 @@ class PlanLeftHero extends StatelessWidget {
       text: planMoney(left.abs(), hidden),
       paise: hidden ? null : left.abs(),
       format: formatRupees,
-      style: displayMoney(context, money: MoneySize.hero, color: c.ink),
+      style: moneyFor(context, MoneySize.hero, color: c.ink),
     );
     final spoken = [
       if (over) '${planSpoken(-left, hidden)} $caption' else '$caption, ${planSpoken(left, hidden)}',

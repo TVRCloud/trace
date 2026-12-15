@@ -144,9 +144,7 @@ class CardsHero extends StatelessWidget {
           text: _money(due, hidden),
           paise: hidden ? null : due,
           format: formatRupees,
-          style: displayMoney(
-            context,
-            money: MoneySize.display,
+          style: moneyFor(context, MoneySize.display,
             color: c.ink,
           ),
         ),
@@ -302,7 +300,7 @@ class CardTile extends StatelessWidget {
               spacing: AppSpace.m,
               runSpacing: AppSpace.s,
               children: [
-                Text(hidden ? '••••' : figure.amount, style: displayMoney(context, money: MoneySize.large)),
+                Text(hidden ? '••••' : figure.amount, style: moneyFor(context, MoneySize.large)),
                 if (!hidden && figure.note != null) Text(figure.note!, style: t.bodySmall),
                 pill,
               ],
@@ -374,7 +372,7 @@ class CardsSkeleton extends StatelessWidget {
       children: [
         SkeletonText(style: t.bodyMedium, widths: const [0.5]),
         const SizedBox(height: AppSpace.xs),
-        SkeletonText(style: displayMoney(context, money: MoneySize.display), widths: const [0.6]),
+        SkeletonText(style: moneyFor(context, MoneySize.display), widths: const [0.6]),
         const SizedBox(height: AppSpace.s),
         SkeletonText(style: t.bodySmall, widths: const [1, 0.5]),
       ],
@@ -404,7 +402,7 @@ class CardsSkeleton extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpace.m),
-              SizedBox(width: 110, child: SkeletonText(style: displayMoney(context, money: MoneySize.large), widths: const [1])),
+              SizedBox(width: 110, child: SkeletonText(style: moneyFor(context, MoneySize.large), widths: const [1])),
               const SizedBox(height: AppSpace.m),
               const SkeletonBox(height: 8, radius: 4),
               const SizedBox(height: AppSpace.s),

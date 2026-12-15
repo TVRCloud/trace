@@ -44,7 +44,7 @@ class SpendingCard extends StatelessWidget {
             text: hidden ? '••••' : formatRupees(total),
             paise: hidden ? null : total,
             format: formatRupees,
-            style: displayMoney(context, money: MoneySize.large),
+            style: moneyFor(context, MoneySize.large),
           ),
           const SizedBox(height: AppSpace.m),
           ClipRRect(

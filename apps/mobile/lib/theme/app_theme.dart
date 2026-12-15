@@ -60,20 +60,6 @@ enum MoneySize {
 TextStyle moneyFor(BuildContext context, MoneySize money, {Color? color, FontWeight? weight}) =>
     money.style(color ?? context.colors.ink, weight: weight);
 
-/// The old money style with a free `size`. Deprecated: use [moneyFor] with a [MoneySize].
-/// Default weight is now w600. Remove once no feature passes `size:`.
-@Deprecated('Use moneyFor(context, MoneySize.x).')
-TextStyle moneyStyle(BuildContext context, {double size = 15, FontWeight weight = FontWeight.w600, Color? color}) =>
-    TextStyle(
-      fontFamily: size >= 40 ? kHeroFamily : (size >= 24 ? kDisplayFamily : kTextFamily),
-      fontSize: size,
-      fontWeight: weight,
-      height: size >= 40 ? 1.05 : 1.2,
-      letterSpacing: size >= 40 ? -1.2 : (size >= 28 ? -0.7 : (size >= 20 ? -0.4 : 0)),
-      color: color ?? context.colors.ink,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-
 /// Round back chevron, as on the reference nav bars.
 class _RoundBack extends StatelessWidget {
   const _RoundBack();

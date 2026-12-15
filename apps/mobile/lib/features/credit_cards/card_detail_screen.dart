@@ -241,7 +241,7 @@ class _DetailSkeleton extends StatelessWidget {
                   children: [
                     SkeletonText(style: t.bodyMedium, widths: const [0.3]),
                     const SizedBox(height: AppSpace.xs),
-                    SkeletonText(style: displayMoney(context, money: MoneySize.display), widths: const [0.5]),
+                    SkeletonText(style: moneyFor(context, MoneySize.display), widths: const [0.5]),
                     const SizedBox(height: AppSpace.s),
                     const Align(alignment: Alignment.centerLeft, child: SkeletonPill()),
                     const SizedBox(height: AppSpace.l - 4),
@@ -303,7 +303,7 @@ class _Dues extends StatelessWidget {
           text: hidden ? '••••' : shown.amount,
           paise: hidden ? null : card.balance.abs(),
           format: formatPaise,
-          style: displayMoney(context, money: MoneySize.display, color: c.ink),
+          style: moneyFor(context, MoneySize.display, color: c.ink),
         ),
         if (card.shared) ...[
           const SizedBox(height: AppSpace.xs),

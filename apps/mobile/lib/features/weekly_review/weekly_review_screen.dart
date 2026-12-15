@@ -434,7 +434,7 @@ class _Hero extends StatelessWidget {
               text: money(r.spent),
               paise: hidden ? null : r.spent,
               format: formatLimit,
-              style: displayMoney(context, money: MoneySize.display, color: c.ink),
+              style: moneyFor(context, MoneySize.display, color: c.ink),
             ),
           ),
           const SizedBox(height: AppSpace.s),

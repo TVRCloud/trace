@@ -11,7 +11,6 @@ import '../../core/api/recurring_api.dart';
 import '../../core/money.dart';
 import '../../core/providers.dart';
 import '../../core/recurring.dart';
-import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/window_class.dart';
 import '../../shared/error_text.dart';
@@ -330,7 +329,7 @@ class _LeftHero extends StatelessWidget {
           text: _money(shown, hidden),
           paise: hidden ? null : shown,
           format: formatRupees,
-          style: displayMoney(context, money: MoneySize.display, color: over ? c.expense : c.ink),
+          style: moneyFor(context, MoneySize.display, color: over ? c.expense : c.ink),
         ),
         const SizedBox(height: AppSpace.s),
         Text(detail, style: t.bodySmall),
@@ -388,7 +387,7 @@ class _WorthHero extends StatelessWidget {
             text: _money(worth.total, hidden),
             paise: hidden ? null : worth.total,
             format: formatRupees,
-            style: displayMoney(context, money: MoneySize.display, color: worth.total < 0 ? c.expense : c.ink),
+            style: moneyFor(context, MoneySize.display, color: worth.total < 0 ? c.expense : c.ink),
           ),
           const SizedBox(height: AppSpace.s),
           Text('$n ${n == 1 ? 'account' : 'accounts'}. Set a budget to see what is left to spend.', style: t.bodySmall),

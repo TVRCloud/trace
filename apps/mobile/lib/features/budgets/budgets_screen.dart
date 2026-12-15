@@ -459,9 +459,7 @@ class _Hero extends StatelessWidget {
         ? 'About ${money(left ~/ days)} a day for ${days == 1 ? 'the last day' : '$days more days'}'
         : null;
     final label = left >= 0 ? 'Left this month' : 'Over this month';
-    final figure = displayMoney(
-      context,
-      money: MoneySize.display,
+    final figure = moneyFor(context, MoneySize.display,
       color: left >= 0 ? c.ink : c.expense,
     );
     return Slab(

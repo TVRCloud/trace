@@ -30,7 +30,7 @@ Future<void> _loadFonts() async {
   await family('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
   final pub = '${Platform.environment['HOME']}/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.0/assets';
   await family('packages/lucide_icons_flutter/Lucide', ['$pub/lucide.ttf']);
-  await family('Inter', [for (final f in ['Regular', 'Medium', 'SemiBold', 'Bold']) 'assets/fonts/Inter-$f.ttf']);
+  await family('Inter', [for (final f in ['Regular', 'Medium', 'SemiBold']) 'assets/fonts/Inter-$f.ttf']);
   await family('BricolageGrotesque', ['assets/fonts/BricolageGrotesque-SemiBold.ttf', 'assets/fonts/BricolageGrotesque-Bold.ttf']);
   await family('BricolageGrotesqueDisplay', [
     'assets/fonts/BricolageGrotesqueDisplay-SemiBold.ttf',

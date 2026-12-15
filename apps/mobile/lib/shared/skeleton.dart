@@ -4,6 +4,7 @@ import '../theme/app_theme.dart' show MoneySize, moneyFor;
 import '../theme/tokens.dart';
 import 'motion.dart';
 import 'widgets/rows.dart' show ListRow, RowIcon;
+import 'widgets/section_widgets.dart' show stackSectionAction;
 
 /// Loading placeholders shaped like the content they stand in for (`docs/guidelines/states.md`, Loading).
 ///
@@ -319,17 +320,25 @@ class SkeletonSectionHeader extends StatelessWidget {
   final bool action;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, AppSpace.l, 0, AppSpace.s),
-    child: ConstrainedBox(
-      constraints: BoxConstraints(minHeight: action ? kMinInteractiveDimension : 0),
-      child: Row(
-        children: [
-          Expanded(child: SkeletonText(style: Theme.of(context).textTheme.titleLarge, widths: const [0.4])),
-        ],
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final line = SkeletonText(style: Theme.of(context).textTheme.titleLarge, widths: const [0.4]);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, AppSpace.l, 0, AppSpace.s),
+      // Same rule as the real header: past the stacking scale the action sits under the title.
+      child: action && stackSectionAction(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                line,
+                const SizedBox(height: kMinInteractiveDimension),
+              ],
+            )
+          : ConstrainedBox(
+              constraints: BoxConstraints(minHeight: action ? kMinInteractiveDimension : 0),
+              child: Row(children: [Expanded(child: line)]),
+            ),
+    );
+  }
 }
 
 /// The skeleton of a `DayHeader` (padding 16 / [topPad] / 16 / 8, labelLarge line). Pass the same [topPad] as the real

@@ -58,7 +58,7 @@ class TrendsSkeleton extends StatelessWidget {
                     const SizedBox(height: AppSpace.xs),
                     _sampleBars(
                       context,
-                      'Came in \u20B995,000 \u00B7 Spent \u20B941,900 \u00B7 Saved \u20B95,000 (5%)',
+                      'Came in \u20B995,000 \u00B7 Spent \u20B961,000 \u00B7 Saved \u20B919,000 (20%)',
                       t.bodyMedium,
                       box.maxWidth,
                       0.9,

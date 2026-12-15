@@ -145,7 +145,7 @@ class _Body extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    final big = displayMoney(context, money: MoneySize.hero, color: net < 0 ? c.expense : c.ink);
+    final big = moneyFor(context, MoneySize.hero, color: net < 0 ? c.expense : c.ink);
     final w = trend;
     final mask = hiddenMoney();
 

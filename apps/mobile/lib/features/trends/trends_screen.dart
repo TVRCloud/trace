@@ -209,7 +209,6 @@ class _Summary extends StatelessWidget {
     var index = periods.indexWhere((p) => p.key == (picked ?? trends.selectedPeriod?.key));
     if (index < 0) index = periods.length - 1;
     final p = periods[index];
-    final note = partialNote(p);
     return DecoratedBox(
       decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(AppRadii.row)),
       child: Padding(
@@ -217,12 +216,7 @@ class _Summary extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(
-              liveRegion: true,
-              child: Text(note == null ? periodRange(p) : '${periodRange(p)} ($note)', style: t.titleSmall),
-            ),
-            const SizedBox(height: AppSpace.xs),
-            Text(summaryLine(p, hidden: hidden), style: t.bodyMedium),
+            _Heading(periods: periods, period: p, hidden: hidden),
             const SizedBox(height: AppSpace.m),
             TrendsChart(
               periods: periods,
@@ -248,6 +242,60 @@ class _Summary extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The picked month's title (its dates and "so far" note) and its summary line. At large text the two wrap a line
+/// differently from one month to the next, so the block is never shorter than the tallest month's: picking another
+/// month moves nothing below it.
+class _Heading extends StatelessWidget {
+  const _Heading({required this.periods, required this.period, required this.hidden});
+  final List<TrendsPeriod> periods;
+  final TrendsPeriod period;
+  final bool hidden;
+
+  static String _title(TrendsPeriod p) {
+    final note = partialNote(p);
+    return note == null ? periodRange(p) : '${periodRange(p)} ($note)';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        double lines(String text, TextStyle? style) => (TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+        )..layout(maxWidth: box.maxWidth)).height;
+        // The title and the summary are held apart: the current month has the longest title (its "so far" note), a
+        // full month the longest summary (it has the savings rate), and the loading skeleton counts the same two.
+        var title = 0.0;
+        var summary = 0.0;
+        for (final q in periods) {
+          final a = lines(_title(q), t.titleSmall);
+          final b = lines(summaryLine(q, hidden: hidden), t.bodyMedium);
+          if (a > title) title = a;
+          if (b > summary) summary = b;
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: title),
+              child: Semantics(liveRegion: true, child: Text(_title(period), style: t.titleSmall)),
+            ),
+            const SizedBox(height: AppSpace.xs),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: summary),
+              child: Text(summaryLine(period, hidden: hidden), style: t.bodyMedium),
+            ),
+          ],
+        );
+      },
     );
   }
 }
