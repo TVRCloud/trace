@@ -6,9 +6,9 @@ Last updated: 2026-12-15
 
 ## Current task
 
-Shipping v0.35.0 (owner said "ship it after the smoothness is done", 2026-12-16): ship PR from develop; after merge check Release, Android APK and Deploy, then record the release. Owner merges (or says "merge").
+None in flight. v0.35.0 shipped 2026-12-16 (PR #78, APK `trace-0.35.0-41.apk`; Pre-check, Release, Android APK and Deploy green). Next: the owner checks the phone (updates.md U11, qa-matrix 328 to 332).
 
-### On develop since v0.34.0 (goes out in this ship)
+### Shipped in v0.35.0
 - **Workflow names by stage** (6e8648b, shipped without a release in PR #77): `Pre-check:`, `PR:`, `Ship:`; main ruleset requires `Pre-check: web, API and SMS parser`.
 - **Review shows the message for booked payments** (f4bc9c2): created acks and created re-reads keep the encrypted text until the item is finished, 30 days at most (ADR 0027 amendment 2026-12-16). Gap: confirming from Activity or the web does not forget the text (no capture id on `LedgerTransaction`); the 30-day limit wipes it.
 - **One Trace in Recents after an update** (f4bc9c2, 6abda01): MainActivity `singleTask`, `taskAffinity=""` kept against task hijacking (minSdk 26). Phone check: `apps/mobile/docs/updates.md` row U11.
