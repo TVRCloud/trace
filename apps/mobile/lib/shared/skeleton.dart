@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart' show moneyStyle;
 import '../theme/tokens.dart';
 import 'motion.dart';
+import 'widgets/rows.dart' show ListRow, RowIcon;
 
 /// Loading placeholders shaped like the content they stand in for (`docs/guidelines/states.md`, Loading).
 ///
@@ -93,6 +95,22 @@ class SkeletonBox extends StatelessWidget {
   );
 }
 
+/// The height of one line of [style] at the person's text size, measured the way `Text` measures it (the font's own
+/// line height unless the style sets one), so a skeleton line is exactly as tall as the real line at every text scale.
+double skeletonLineHeight(BuildContext context, TextStyle? style) {
+  final base = DefaultTextStyle.of(context).style;
+  final merged = base.merge(style ?? Theme.of(context).textTheme.bodyMedium);
+  final painter = TextPainter(
+    text: TextSpan(text: 'Ag', style: merged),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final h = painter.height;
+  painter.dispose();
+  return h;
+}
+
 /// Bars the height of a line of [style] (scaled with the person's text size, so the placeholder grows at 200% text
 /// like the text it stands in for). [widths] are fractions of the row, one per line.
 class SkeletonText extends StatelessWidget {
@@ -102,10 +120,8 @@ class SkeletonText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = style ?? Theme.of(context).textTheme.bodyMedium!;
-    final size = MediaQuery.textScalerOf(context).scale(s.fontSize ?? 14);
-    final line = size * (s.height ?? 1.3);
-    final bar = size * 0.72;
+    final line = skeletonLineHeight(context, style);
+    final bar = line * 0.58;
     return LayoutBuilder(
       builder: (context, box) {
         final full = box.maxWidth.isFinite ? box.maxWidth : 200.0;
@@ -128,59 +144,208 @@ class SkeletonText extends StatelessWidget {
   }
 }
 
-/// A list row: the round tile, a title and a subtitle line, and an amount on the right. Rows of [count] in one
-/// grouped card with dividers, the same insets as `ListRow` and `LedgerRow`, so the real rows land where these were.
+/// Rows of [count], bare or in one grouped card with dividers.
+Widget _skeletonRows({
+  required BuildContext context,
+  required int count,
+  required bool card,
+  required double dividerIndent,
+  required Widget Function(int i) row,
+}) {
+  final rows = Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var i = 0; i < count; i++) ...[
+        if (i > 0) Divider(indent: dividerIndent, height: 1),
+        row(i),
+      ],
+    ],
+  );
+  if (!card) return rows;
+  return DecoratedBox(
+    decoration: BoxDecoration(color: context.colors.card, borderRadius: BorderRadius.circular(AppRadii.lg)),
+    child: rows,
+  );
+}
+
+/// The skeleton of a `ListRow` (settings, pickers, accounts, bills): a `RowIcon`-sized round token, a title line, an
+/// optional subtitle line and an optional value, with `ListRow`'s padding, gaps and 52 minimum height, so the real
+/// rows land exactly where these were at every text scale. [count] rows in one grouped card with dividers (or bare
+/// with [card] false, inside a card the caller already has). A row with no subtitle is [subtitle] false.
+///
+/// For transaction rows use [SkeletonLedgerRow].
 class SkeletonListRow extends StatelessWidget {
-  const SkeletonListRow({super.key, this.count = 1, this.trailing = true, this.card = true});
+  const SkeletonListRow({
+    super.key,
+    this.count = 1,
+    this.trailing = true,
+    this.card = true,
+    this.subtitle = true,
+    this.icon = true,
+  });
   final int count;
+
+  /// A value bar on the right (a `ListRow` with a value).
   final bool trailing;
 
   /// False draws the rows bare (inside a card the caller already has).
   final bool card;
 
+  /// The grey line under the title.
+  final bool subtitle;
+
+  /// The leading round token (a `ListRow` with a `RowIcon`).
+  final bool icon;
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final title = t.bodyLarge?.copyWith(fontWeight: FontWeight.w500);
+    // Like ListRow: at large text the value drops under the title instead of sitting on the right.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    Widget row(int i) => ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: ListRow.minHeight),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s),
+        child: Row(
+          children: [
+            if (icon) ...[const SkeletonBox(height: RowIcon.size, circle: true), const SizedBox(width: 14)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Slightly different lengths, so a list reads as rows of text and not as stripes.
+                  SkeletonText(style: title, widths: [i.isEven ? 0.62 : 0.48]),
+                  if (subtitle) ...[
+                    const SizedBox(height: 2),
+                    SkeletonText(style: t.bodySmall, widths: [i.isEven ? 0.38 : 0.44]),
+                  ],
+                  if (large && trailing) ...[
+                    const SizedBox(height: 2),
+                    SkeletonText(style: t.bodyLarge, widths: const [0.3]),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing && !large) ...[
+              const SizedBox(width: AppSpace.m),
+              SizedBox(width: 64, child: SkeletonText(style: t.bodyLarge, widths: const [1])),
+            ],
+          ],
+        ),
+      ),
+    );
+    return _skeletonRows(
+      context: context,
+      count: count,
+      card: card,
+      dividerIndent: icon ? ListRow.textInset : AppSpace.gutter,
+      row: row,
+    );
+  }
+}
+
+/// The skeleton of a `LedgerRow` (a transaction: 44 token, name, status line, amount), with `TxnRow`'s gaps and
+/// padding, and the amount dropping under the status line at large text like the real row. [count] rows in one
+/// grouped card, or one tile per row with [standalone] (Review).
+class SkeletonLedgerRow extends StatelessWidget {
+  const SkeletonLedgerRow({super.key, this.count = 1, this.standalone = false, this.card = true});
+  final int count;
+  final bool standalone;
+
+  /// False draws the rows bare (inside a card the caller already has). Ignored when [standalone].
+  final bool card;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final amount = SizedBox(
+      width: 56,
+      child: SkeletonText(style: moneyStyle(context, size: 15), widths: const [1]),
+    );
     Widget row(int i) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
+      padding: EdgeInsets.symmetric(
+        horizontal: standalone ? AppSpace.m + 2 : AppSpace.gutter,
+        vertical: standalone ? 14 : AppSpace.m,
+      ),
       child: Row(
+        crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
           const SkeletonBox(height: AppSizes.tile, circle: true),
-          const SizedBox(width: AppSpace.m),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                // Slightly different lengths, so a list reads as rows of text and not as stripes.
                 SkeletonText(style: t.titleSmall, widths: [i.isEven ? 0.62 : 0.48]),
+                const SizedBox(height: 2),
                 SkeletonText(style: t.bodySmall, widths: [i.isEven ? 0.38 : 0.44]),
+                if (stacked) ...[const SizedBox(height: 4), amount],
               ],
             ),
           ),
-          if (trailing) ...[
-            const SizedBox(width: AppSpace.m),
-            SizedBox(
-              width: 64,
-              child: SkeletonText(style: t.titleSmall, widths: const [1]),
-            ),
-          ],
+          if (!stacked) ...[const SizedBox(width: 10), amount],
         ],
       ),
     );
-    final rows = Column(
-      children: [
-        for (var i = 0; i < count; i++) ...[
-          if (i > 0) const Divider(indent: AppSpace.gutter + AppSizes.tile + AppSpace.m, height: 1),
-          row(i),
+    if (standalone) {
+      Widget tile(Widget child) => DecoratedBox(
+        decoration: BoxDecoration(color: context.colors.card, borderRadius: BorderRadius.circular(AppRadii.row)),
+        child: child,
+      );
+      return Column(
+        children: [
+          for (var i = 0; i < count; i++) ...[if (i > 0) const SizedBox(height: AppSpace.rowGap), tile(row(i))],
         ],
-      ],
-    );
-    if (!card) return rows;
-    return DecoratedBox(
-      decoration: BoxDecoration(color: context.colors.card, borderRadius: BorderRadius.circular(AppRadii.lg)),
-      child: rows,
+      );
+    }
+    return _skeletonRows(
+      context: context,
+      count: count,
+      card: card,
+      dividerIndent: AppSpace.gutter + AppSizes.tile + 12,
+      row: row,
     );
   }
+}
+
+/// The skeleton of a `SectionHeader` (padding 4 / 24 / 0 / 8, titleLarge line). [action] reserves the 48 dp "See all"
+/// button's height when the real header has one.
+class SkeletonSectionHeader extends StatelessWidget {
+  const SkeletonSectionHeader({super.key, this.action = false});
+  final bool action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, AppSpace.l, 0, AppSpace.s),
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: action ? kMinInteractiveDimension : 0),
+      child: Row(
+        children: [
+          Expanded(child: SkeletonText(style: Theme.of(context).textTheme.titleLarge, widths: const [0.4])),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The skeleton of a `DayHeader` (padding 16 / [topPad] / 16 / 8, labelLarge line). Pass the same [topPad] as the real
+/// header: the first day under an info line uses `AppSpace.s`.
+class SkeletonDayHeader extends StatelessWidget {
+  const SkeletonDayHeader({super.key, this.topPad = AppSpace.l});
+  final double topPad;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(AppSpace.gutter, topPad, AppSpace.gutter, AppSpace.s),
+    child: SkeletonText(
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+      widths: const [0.3],
+    ),
+  );
 }
 
 /// The hero card while it loads: the label, the big figure and a detail line, on the card's own radius, at least

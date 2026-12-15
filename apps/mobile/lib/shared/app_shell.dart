@@ -5,8 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../core/app_lock.dart';
 import '../core/home.dart';
-import '../core/offline/connectivity.dart';
-import '../core/offline/pending_writes.dart';
 import '../core/prefs.dart';
 import '../theme/tokens.dart';
 import 'dock/dock.dart';
@@ -108,7 +106,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     // The offline banner and the saves waiting on this phone sit above the pages; while it shows, it takes the status
     // bar's room so the page below does not leave it a second time.
-    final banner = ref.watch(connectivityProvider) || ref.watch(pendingWritesProvider).isNotEmpty;
+    final banner = ref.watch(bannerShowingProvider);
     final content = Column(
       children: [
         OfflineBanner(onFix: (item) => fixPendingWrite(context, item)),

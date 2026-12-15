@@ -15,69 +15,18 @@ class Skeleton extends StatelessWidget {
   Widget build(BuildContext context) => SkeletonRegion(child: SkeletonBox(height: height, radius: radius));
 }
 
-/// Loading placeholder shaped like a list of transaction rows (avatar,
-/// two text lines, an amount), so the real rows land where the placeholder
-/// was and nothing jumps. [standalone] draws one tile per row (Review),
-/// otherwise one grouped card with dividers (Home, Activity).
+/// Loading placeholder shaped like a list of transaction rows (avatar, two text lines, an amount), so the real rows
+/// land where the placeholder was and nothing jumps. [standalone] draws one tile per row (Review), otherwise one
+/// grouped card with dividers (Home, Activity). Delegates to [SkeletonLedgerRow], which is measured against
+/// `LedgerRow` at every text scale.
 class SkeletonRows extends StatelessWidget {
   const SkeletonRows({super.key, this.count = 3, this.standalone = false});
   final int count;
   final bool standalone;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final fill = Color.alphaBlend(c.card2, c.bg);
-    Widget bar(double w, double h) => Container(
-      width: w,
-      height: h,
-      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(h / 2)),
-    );
-    Widget row() => Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: standalone ? AppSpace.m + 2 : AppSpace.gutter,
-        vertical: standalone ? 14 : AppSpace.m,
-      ),
-      child: Row(
-        children: [
-          Container(width: AppSizes.tile, height: AppSizes.tile, decoration: BoxDecoration(color: fill, shape: BoxShape.circle)),
-          const SizedBox(width: AppSpace.m),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [bar(120, 14), const SizedBox(height: AppSpace.s), bar(80, 11)],
-            ),
-          ),
-          bar(56, 14),
-        ],
-      ),
-    );
-    Widget tile(Widget child) => DecoratedBox(
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(AppRadii.row)),
-      child: child,
-    );
-    return SkeletonRegion(
-        child: standalone
-            ? Column(
-                children: [
-                  for (var i = 0; i < count; i++) ...[
-                    if (i > 0) const SizedBox(height: AppSpace.rowGap),
-                    tile(row()),
-                  ],
-                ],
-              )
-            : tile(
-                Column(
-                  children: [
-                    for (var i = 0; i < count; i++) ...[
-                      if (i > 0) Divider(indent: AppSpace.gutter + AppSizes.tile + AppSpace.m, height: 1),
-                      row(),
-                    ],
-                  ],
-                ),
-              ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      SkeletonRegion(child: SkeletonLedgerRow(count: count, standalone: standalone));
 }
 
 /// Friendly empty state: icon, title, one line, optional action.
