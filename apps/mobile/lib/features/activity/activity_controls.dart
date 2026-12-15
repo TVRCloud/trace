@@ -167,6 +167,12 @@ class ActivityKindPill extends StatelessWidget {
           onOpened: Haptics.select,
           onSelected: onChanged,
           position: PopupMenuPosition.under,
+          popUpAnimationStyle: AnimationStyle(
+            duration: Motion.of(context, Motion.base),
+            reverseDuration: Motion.of(context, Motion.fast),
+            curve: Motion.enter,
+            reverseCurve: Motion.exit,
+          ),
           itemBuilder: (_) => [
             for (final v in ActivitySeg.values) PopupMenuItem(value: v, child: Text(v.label)),
           ],

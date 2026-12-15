@@ -6,7 +6,15 @@ Last updated: 2026-12-15
 
 ## Current task
 
-None in flight. v0.34.0 shipped 2026-12-15 (PR #76, APK `trace-0.34.0-39.apk`; Android APK and Release green; Android only, so no web or API deploy). What shipped:
+Shipping v0.35.0 (owner said "ship it after the smoothness is done", 2026-12-16): ship PR from develop; after merge check Release, Android APK and Deploy, then record the release. Owner merges (or says "merge").
+
+### On develop since v0.34.0 (goes out in this ship)
+- **Workflow names by stage** (6e8648b, shipped without a release in PR #77): `Pre-check:`, `PR:`, `Ship:`; main ruleset requires `Pre-check: web, API and SMS parser`.
+- **Review shows the message for booked payments** (f4bc9c2): created acks and created re-reads keep the encrypted text until the item is finished, 30 days at most (ADR 0027 amendment 2026-12-16). Gap: confirming from Activity or the web does not forget the text (no capture id on `LedgerTransaction`); the 30-day limit wipes it.
+- **One Trace in Recents after an update** (f4bc9c2, 6abda01): MainActivity `singleTask`, `taskAffinity=""` kept against task hijacking (minSdk 26). Phone check: `apps/mobile/docs/updates.md` row U11.
+- **HDFC card UPI names the payee's UPI id** (acb499a): merchant `*8224@ybl`; "At NA" stays empty. Parser v9 (TS, Kotlin, golden). Kept Review messages already read as money do not gain it on re-read (`isBetterRead` ignores a merchant alone).
+- **Smoother opens on Android**: motion tokens in `lib/shared/motion.dart` (open 350, close 220, M3 emphasized curves), Android page transition `lib/theme/page_transitions.dart` (predictive-back fade-forwards, 350 ms), tab switches fade in 150 ms (`lib/shared/branch_fade.dart`), ink ripple on rows, dialogs fade and grow (`showAppDialog`), menus on tokens; all off under reduce motion. design.md section 11. Not done: `android:enableOnBackInvokedCallback` (predictive-back peek; needs PopScope checks).
+- Owner checks on the phone: Recents after the update (U11), a booked SMS shows its text in Review, an HDFC card UPI payment shows the UPI id, the feel of opens and tab switches (and that "Remove animations" or battery saver is off).
 
 ### Shipped in v0.34.0
 - **Android typography** (plan `docs/research/typography-plan-android.md`). Owner said "go" without picking, so the recommendations apply: page title 34/700 (the only 700), money 600 everywhere, light ink3 `#686870`, dark ink3 unchanged. Commits `56baac0` (theme, `MoneySize`/`moneyFor`, shared widgets, fonts, tests, docs), `e57f40a` (Home, Transactions, Review, auth, onboarding), `bc84894` (money screens, Settings), `1e3ceb1` (old money APIs and Inter Bold removed, typography test over all of `lib`, section header stacks its action above 1.3x, Trends reserves its heading), `92e56ca` (review fixes: sheet titles measured, Trends cache, floating labels 12 sp), goldens redrawn.

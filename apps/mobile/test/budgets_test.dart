@@ -9,6 +9,7 @@ import 'package:trace_money/core/budgets.dart';
 import 'package:trace_money/features/budgets/budget_look.dart';
 import 'package:trace_money/features/budgets/budget_sheet.dart';
 import 'package:trace_money/shared/haptics.dart';
+import 'package:trace_money/shared/motion.dart';
 import 'package:trace_money/features/budgets/budgets_screen.dart';
 import 'package:trace_money/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -767,7 +768,11 @@ void main() {
           '2,500.50',
         );
         await tester.tap(find.text('Add budget'));
-        await tester.pumpAndSettle();
+        // Not pumpAndSettle: it would run past the beat the check holds for. One switch of the button (Motion.base)
+        // is short of that beat (420 ms).
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(Motion.base);
         // The check shows on the button for a beat before the sheet closes.
         expect(find.text('Saved'), findsOneWidget);
         await tester.pump(const Duration(milliseconds: 500));

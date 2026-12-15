@@ -12,6 +12,7 @@ import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
 import '../../core/push.dart';
 import '../../shared/async_view.dart';
+import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
 import '../../shared/premium.dart';
 import '../../shared/skeleton.dart';
@@ -119,7 +120,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
 
   /// A short explanation first; the system prompt follows only from "Continue" (never at launch).
   Future<bool> _explain() async {
-    final ok = await showAdaptiveDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: const Text('Turn on phone notifications?'),

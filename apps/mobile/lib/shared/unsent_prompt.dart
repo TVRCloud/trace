@@ -33,7 +33,7 @@ Future<bool> resolveUnsent(
 
   final messenger = ScaffoldMessenger.of(context);
   while (waiting > 0) {
-    final choice = await showAdaptiveDialog<_UnsentChoice>(
+    final choice = await showAppDialog<_UnsentChoice>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(waiting == 1 ? '1 capture not sent yet' : '$waiting captures not sent yet'),

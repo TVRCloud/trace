@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_error.dart';
 import '../../core/auth/reauth.dart';
 import '../../core/auth/session.dart';
+import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheet_kit.dart';
 import '../../shared/sheets.dart';
@@ -75,7 +76,7 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
         result,
         confirmSend: (count) async =>
             mounted &&
-            (await showDialog<bool>(
+            (await showAppDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
                     key: const Key('confirmSendSaves'),
