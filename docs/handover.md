@@ -6,12 +6,11 @@ Last updated: 2026-12-15
 
 ## Current task
 
-**Android typography: in progress (owner said "go" 2026-12-15).** Plan: `docs/research/typography-plan-android.md`. Owner gave no answer on the three decisions, so the plan's recommendations apply: page title stays 34; weight 700 only on the page title, money 600 everywhere; light ink3 `#686870`, dark ink3 stays `#909096`.
+**Android typography: done on `develop`, not pushed, not shipped (2026-12-15).** Plan: `docs/research/typography-plan-android.md`. The owner said "go" without picking, so the recommendations apply: page title 34/700 (the only 700), money 600 everywhere, light ink3 `#686870`, dark ink3 unchanged.
 
-Steps (plan section 7):
-1. Agent A (Sonnet): theme, `MoneySize`, shared widgets, fonts (JetBrains Mono Regular only, `kMonoFamily`), `test/typography_test.dart`, contrast test, design.md and design-system doc. **Running.**
-2. Agents B and C (Sonnet) on the feature folders, in parallel. Not started.
-3. Lead: remove deprecated `moneyStyle(size:)`, remove `Inter-Bold.ttf`, widen the typography test to all of `lib`, redraw goldens, code review, qa-matrix, progress. Not started.
+Commits: `56baac0` (theme, `MoneySize`/`moneyFor`, shared widgets, fonts, tests, docs), `e57f40a` (Home, Transactions, Review, auth, onboarding), `bc84894` (money screens, Settings), `1e3ceb1` (old money APIs and Inter Bold removed, typography test over all of `lib`, section header stacks its action above 1.3x, Trends reserves its heading), `92e56ca` (review fixes: sheet titles measured, Trends cache, floating labels 12 sp), goldens redrawn. `flutter analyze` 0 issues, `flutter test --exclude-tags goldens` all pass (2183).
+
+Next: the owner looks at the phone (qa-matrix rows 328 and 329, largest font on Android 14+), then "ship". Known gaps: at 1.3x and more on a 360 dp phone a long one-word sheet title ("Edit transaction") ellipsizes inside its two lines; web dark ink3 `#9A9AA0` is closer to ink2 than the Android one (decide whether the web follows).
 
 v0.33.0 shipped 2026-12-15 (PR #75, APK `trace-0.33.0-38.apk`; Deploy, Android APK and Release green). What shipped:
 
