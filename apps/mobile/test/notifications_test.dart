@@ -21,6 +21,7 @@ import 'package:trace_money/features/notifications/notifications_screen.dart';
 import 'package:trace_money/features/settings/settings_conflict.dart';
 import 'package:trace_money/shared/menu.dart';
 import 'package:trace_money/shared/skeleton.dart';
+import 'package:trace_money/shared/top_bar.dart';
 import 'package:trace_money/theme/app_theme.dart';
 
 import 'helpers/fake_native.dart';
@@ -238,10 +239,11 @@ void main() {
       expect(find.byKey(const Key('inboxEmpty')), findsOneWidget);
     });
 
-    testWidgets('empty: "Nothing new" and no Mark all read', (t) async {
+    testWidgets('empty: "Nothing new" and Mark all read is there but off', (t) async {
       await _open(t, _app(FakeNotificationsApi()));
       expect(find.text('Nothing new'), findsOneWidget);
-      expect(find.byKey(const Key('markAllRead')), findsNothing);
+      // It is in the bar from the first frame (so it never pops in), disabled while nothing is unread.
+      expect(t.widget<TopBarAction>(find.byKey(const Key('markAllRead'))).onPressed, isNull);
     });
 
     testWidgets('error with nothing loaded: the error state, Retry loads it', (t) async {
@@ -388,7 +390,7 @@ void main() {
       await t.pumpAndSettle();
       expect(api.calls, contains('readAll'));
       expect(find.byKey(const Key('rowUnreadDot')), findsNothing);
-      expect(find.byKey(const Key('markAllRead')), findsNothing, reason: 'nothing left to mark');
+      expect(t.widget<TopBarAction>(find.byKey(const Key('markAllRead'))).onPressed, isNull, reason: 'nothing left to mark');
       expect(_container(t).read(hasUnreadProvider), isFalse);
     });
 

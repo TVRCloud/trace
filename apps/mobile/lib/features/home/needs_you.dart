@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -182,19 +184,58 @@ List<NeedItem> needsYouItems({
 
 /// Home's "Needs you": only what asks for the person, hidden when nothing does. Setup and capture rows exist only
 /// where the phone can capture.
-class NeedsYou extends ConsumerWidget {
+class NeedsYou extends ConsumerStatefulWidget {
   const NeedsYou({super.key});
 
+  /// The longest the list waits for its inputs. The requests have their own timeouts (8 s to connect, 15 s to
+  /// read), but a re-auth sheet can hold one longer, and the rows already known should not wait for that.
+  static const maxWait = Duration(seconds: 4);
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NeedsYou> createState() => _NeedsYouState();
+}
+
+class _NeedsYouState extends ConsumerState<NeedsYou> {
+  bool _gaveUp = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(NeedsYou.maxWait, () {
+      if (mounted) setState(() => _gaveUp = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final caps = ref.watch(platformCapabilitiesProvider);
     final status = ref.watch(captureStatusProvider).value;
+    // "Sign in again" reads the stored credentials, as Settings does, so it shows even when capture status fails.
+    final creds = ref.watch(credentialStatusProvider);
     final setupHidden = ref.watch(checklistDoneProvider);
     final today = ref.watch(todayProvider);
     final hidden = ref.watch(balanceHiddenProvider);
     final series = ref.watch(recurringProvider).value;
     final update = ref.watch(appUpdateProvider);
     final weekStart = ref.watch(settingsProvider).value?.weekStartsOn;
+    // Nothing shows until what the rows depend on has answered (capture status, bills, settings), so the rows never
+    // arrive one by one. An input that failed counts as answered (its row is simply absent), and after
+    // [NeedsYou.maxWait] the rows that are known show whatever is still loading.
+    bool waiting(AsyncValue<Object?> v) => v.isLoading && !v.hasValue && !v.hasError;
+    if (!_gaveUp &&
+        (waiting(ref.watch(settingsProvider)) ||
+            waiting(ref.watch(recurringProvider)) ||
+            waiting(creds) ||
+            (caps.autoCapture && waiting(ref.watch(captureStatusProvider))))) {
+      return const SizedBox.shrink();
+    }
 
     int? setupDone;
     CaptureIssue? issue;
@@ -218,7 +259,7 @@ class NeedsYou extends ConsumerWidget {
     }
 
     final items = needsYouItems(
-      reconnect: status?.reconnectNeeded ?? false,
+      reconnect: creds.value?.reconnectNeeded ?? false,
       capture: issue,
       toReview: ref.watch(homeProvider).value?.toReview ?? 0,
       billsSoon: series == null ? const [] : dueThisWeek(series, today, days: 3, limit: 99),

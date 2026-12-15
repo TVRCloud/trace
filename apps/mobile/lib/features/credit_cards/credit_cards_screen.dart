@@ -14,8 +14,16 @@ import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/pills.dart';
 import '../../theme/tokens.dart';
+import '../../core/api/models.dart';
+import '../../core/dates.dart' show zonedNowOf;
 import '../accounts/account_sheet.dart';
+import '../../shared/sized_skeleton.dart';
 import 'due_labels.dart';
+
+/// Keys of what sits below the hero and the first card, the same on the skeleton and the loaded list
+/// (`test/no_shift_money_test.dart`).
+const cardsHeroGapKey = Key('cardsHeroGap');
+const cardsSecondTileKey = Key('cardsSecondTile');
 
 /// Plan > Credit cards: what is owed across every card, then one tile per card with its due day and how much of
 /// the limit is used. Everything comes from the card accounts (limit, billing and due day); add or change a card
@@ -67,9 +75,10 @@ class _Loaded extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Entrance(child: CardsHero(summary: summary, hidden: hidden)),
-        const SizedBox(height: AppSpace.l),
+        const SizedBox(key: cardsHeroGapKey, height: AppSpace.l),
         for (final (i, c) in cards.indexed)
           Padding(
+            key: i == 1 ? cardsSecondTileKey : null,
             padding: const EdgeInsets.only(bottom: AppSpace.m),
             child: Entrance(
               index: i + 1,
@@ -311,23 +320,126 @@ class CardTile extends StatelessWidget {
   }
 }
 
+/// A [StatusPill] as a bar: the real pill is laid out (not drawn) for its size, a pill-shaped block is drawn over it.
+class SkeletonPill extends StatelessWidget {
+  const SkeletonPill({super.key});
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      ExcludeSemantics(
+        child: Visibility(
+          visible: false,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: const StatusPill(icon: LucideIcons.calendarClock, label: 'Due in 10 days, the 25th'),
+        ),
+      ),
+      const Positioned.fill(child: SkeletonBox(height: 0, radius: AppRadii.pill)),
+    ],
+  );
+}
+
+/// A typical card, to size skeletons (never shown): a visa with a limit, something owed, billed on the 5th, due on the 25th.
+CardSummary sampleCardSummary(BuildContext context) {
+  final now = zonedNowOf(context);
+  return CardSummary(
+    account: const Account(
+      id: 'sample',
+      name: 'ICICI Credit Card',
+      type: 'credit_card',
+      balance: -450000,
+      card: CardDetails(network: 'visa', lastFour: '4242', creditLimit: 15000000, billDay: 5, dueDay: 25),
+    ),
+    today: DateTime(now.year, now.month, now.day),
+  );
+}
+
+/// The loading state shaped like the list: the real hero and two real card tiles, laid out invisibly from a typical
+/// card (so every line wraps as it will at the text size), with bars drawn over them, in the real gaps, so the cards
+/// land where these were.
 class CardsSkeleton extends StatelessWidget {
   const CardsSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) => const SkeletonRegion(
-    label: 'Loading cards',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final sample = sampleCardSummary(context);
+    final ring = const SkeletonBox(height: 76, circle: true);
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SkeletonHero(height: 148, ring: true),
-        SizedBox(height: AppSpace.l),
-        SkeletonBox(height: 150, radius: AppRadii.lg),
-        SizedBox(height: AppSpace.m),
-        SkeletonBox(height: 150, radius: AppRadii.lg),
+        SkeletonText(style: t.bodyMedium, widths: const [0.5]),
+        const SizedBox(height: AppSpace.xs),
+        SkeletonText(style: displayMoney(context, size: 40), widths: const [0.6]),
+        const SizedBox(height: AppSpace.s),
+        SkeletonText(style: t.bodySmall, widths: const [1, 0.5]),
       ],
-    ),
-  );
+    );
+    Widget tile(int i) => Padding(
+      key: i == 1 ? cardsSecondTileKey : null,
+      padding: const EdgeInsets.only(bottom: AppSpace.m),
+      child: SizedSkeleton(
+        sample: CardTile(card: sample, hidden: false, onTap: () {}),
+        skeleton: Slab(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const SkeletonBox(width: 52, height: 52 * 0.64, radius: 7),
+                  const SizedBox(width: AppSpace.m),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SkeletonText(style: t.titleMedium, widths: const [0.5]),
+                        SkeletonText(style: t.bodySmall, widths: const [0.3]),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.m),
+              SizedBox(width: 110, child: SkeletonText(style: displayMoney(context, size: 26), widths: const [1])),
+              const SizedBox(height: AppSpace.m),
+              const SkeletonBox(height: 8, radius: 4),
+              const SizedBox(height: AppSpace.s),
+              SkeletonText(style: t.bodySmall, widths: const [0.85]),
+            ],
+          ),
+        ),
+      ),
+    );
+    return SkeletonRegion(
+      label: 'Loading cards',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedSkeleton(
+            sample: CardsHero(summary: CreditSummary([sample]), hidden: false),
+            skeleton: Slab(
+              radius: AppRadii.xl,
+              padding: const EdgeInsets.all(AppSpace.l - 4),
+              child: _big(context)
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [ring, const SizedBox(height: AppSpace.m), text],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [Expanded(child: text), const SizedBox(width: AppSpace.m), ring],
+                    ),
+            ),
+          ),
+          const SizedBox(key: cardsHeroGapKey, height: AppSpace.l),
+          tile(0),
+          tile(1),
+        ],
+      ),
+    );
+  }
 }
 
 class _Empty extends StatelessWidget {

@@ -3,6 +3,7 @@ import '../../core/api/models.dart';
 import '../../core/category_style.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
+import '../../shared/skeleton.dart';
 import '../../theme/tokens.dart';
 import 'txn_entry_panel.dart';
 
@@ -51,6 +52,47 @@ class CategoryGrid extends StatelessWidget {
                             onChanged(cat);
                           }
                         : null,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The grid while the categories load: the same columns, gaps and tile height (52 token, 6, one label line), in rows
+/// of [tiles] placeholders, so the sheet below it does not move when the real tiles arrive.
+class CategoryGridSkeleton extends StatelessWidget {
+  const CategoryGridSkeleton({super.key, this.tiles = 12});
+  final int tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final cols = large ? 3 : 4;
+    const gap = AppSpace.s;
+    final label = Theme.of(context).textTheme.labelSmall;
+    return SkeletonRegion(
+      label: 'Loading categories',
+      child: LayoutBuilder(
+        builder: (_, box) {
+          final w = (box.maxWidth - gap * (cols - 1)) / cols;
+          return Wrap(
+            spacing: gap,
+            runSpacing: AppSpace.m,
+            children: [
+              for (var i = 0; i < tiles; i++)
+                SizedBox(
+                  width: w,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SkeletonBox(width: 52, height: 52, radius: 26),
+                      const SizedBox(height: 6),
+                      SizedBox(height: skeletonLineHeight(context, label), child: Center(child: SkeletonBox(width: w * 0.6, height: 8, radius: 4))),
+                    ],
                   ),
                 ),
             ],

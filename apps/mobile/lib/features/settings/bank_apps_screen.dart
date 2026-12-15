@@ -6,10 +6,12 @@ import '../../core/native/capture_native.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
 import '../../theme/tokens.dart';
+import 'skeleton_group.dart';
 
 final installedAppsProvider = FutureProvider.autoDispose<List<InstalledApp>>((ref) => ref.watch(captureNativeProvider).listInstalledApps());
 
@@ -56,7 +58,34 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
             action: TextButton(onPressed: () => ref.invalidate(installedAppsProvider), child: const Text('Try again')),
           ),
         ),
-        _ => const Center(child: CircularProgressIndicator(semanticsLabel: 'Loading apps')),
+        _ => ListView(
+          padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
+          children: [
+            // The loaded list's shape: the search field, then the apps with their package line and a check slot.
+            SkeletonRegion(
+              label: 'Loading apps',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    enabled: false,
+                    decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search apps'),
+                  ),
+                  SkeletonGroupedSection(
+                    headerText: '3 selected',
+                    rows: [
+                      for (var i = 0; i < 8; i++)
+                        SkeletonRowSpec('Bank app', subtitle: 'com.example.bankapp', trailingWidth: 24),
+                    ],
+                    footer:
+                        'Pick the banking and UPI apps whose payment notifications should be captured. Other apps are never read.',
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(key: Key('appsEnd'), height: 0),
+          ],
+        ),
       },
     );
   }
@@ -112,6 +141,7 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
                 ),
             ],
           ),
+        const SizedBox(key: Key('appsEnd'), height: 0),
       ],
     );
   }

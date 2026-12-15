@@ -15,9 +15,11 @@ Purpose: a pushed page (`/weekly-review`, from the Weekly recap tile on the Plan
 - States: skeleton while loading, an error with Retry, an empty-week card. Pull to refresh reloads.
 - Hide balance masks every amount. A payment with no payee shows its category name; a null category reads "No category".
 - Next week is disabled while the shown week is running.
+- No layout shift while loading: the Weekly limit section is a `ReservedSlot` (key `weeklyLimitSlot`) holding a `GroupedSection` with a `SkeletonListRow` from the first frame, so `settingsProvider` arriving later pushes nothing; the week arrows use `AsyncView(keepPrevious: true)` (the old week dimmed). The week bar has key `weekBar`.
 
 ## Tests
 - `test/weekly_review_test.dart`.
+- `test/no_shift_lists_test.dart` (the slot holds still when settings arrive late; a week change keeps the page).
 
 ## Last changed
 ADR 0036 (the split line);

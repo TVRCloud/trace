@@ -17,6 +17,7 @@ import '../../shared/premium.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
+import '../settings/skeleton_group.dart';
 import '../settings/settings_conflict.dart';
 
 /// What each switch says: the title, the line under it, the glyph and colour.
@@ -285,9 +286,54 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
         AsyncView<NotificationSettings>(
           value: loaded,
           subject: 'your notification settings',
-          loading: const SkeletonRegion(
+          loading: SkeletonRegion(
             label: 'Loading notification settings',
-            child: SkeletonListRow(count: 5, trailing: false),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // The same sections as the loaded screen, with its own words (rows, switches, footers).
+                const SkeletonGroupedSection(
+                  headerText: 'On this phone',
+                  rows: [
+                    SkeletonRowSpec(
+                      'Phone notifications',
+                      subtitle: 'Off. Get alerts even when Trace is closed.',
+                      trailingWidth: SkeletonRowSpec.switchWidth,
+                    ),
+                    SkeletonRowSpec('Android notification settings', chevron: true),
+                  ],
+                  footer: 'Sound, lock screen and each kind of alert can also be changed in Android settings.',
+                ),
+                SkeletonGroupedSection(
+                  headerText: 'Tell me about',
+                  rows: [
+                    for (final k in _kinds)
+                      SkeletonRowSpec(k.title, subtitle: k.subtitle, trailingWidth: SkeletonRowSpec.switchWidth),
+                  ],
+                  footer: 'They show up in the bell at the top of each tab. A kind you switch off is not made at all.',
+                ),
+                const SkeletonGroupedSection(
+                  headerText: 'Quiet hours',
+                  rows: [
+                    SkeletonRowSpec('Quiet from', value: '10:00 PM', chevron: true),
+                    SkeletonRowSpec('Quiet until', value: '7:00 AM', chevron: true),
+                  ],
+                  footer: 'Phone notifications wait until quiet hours end. They still show up in the bell.',
+                ),
+                const SkeletonGroupedSection(
+                  header: false,
+                  rows: [
+                    SkeletonRowSpec(
+                      'Show amounts',
+                      subtitle: 'In phone notifications',
+                      trailingWidth: SkeletonRowSpec.switchWidth,
+                    ),
+                  ],
+                  footer:
+                      'Off by default. With it on, amounts pass through Google\u2019s servers to reach this phone. Hide balance on this phone still hides them.',
+                ),
+              ],
+            ),
           ),
           onRetry: () => ref.invalidate(notificationSettingsProvider),
           data: (fromServer) {
@@ -357,6 +403,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
             );
           },
         ),
+        const SizedBox(key: Key('notificationSettingsEnd'), height: 0),
       ],
     );
   }
@@ -414,3 +461,4 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
     );
   }
 }
+

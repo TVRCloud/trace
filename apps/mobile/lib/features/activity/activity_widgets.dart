@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../shared/async_view.dart' show AsyncView;
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/skeleton.dart';
@@ -75,23 +76,42 @@ class ActivityReviewNudge extends StatelessWidget {
   }
 }
 
-/// Loading placeholder shaped like a day header plus a grouped card.
+/// The first day's header, in the skeleton and in the loaded list (never both at once): where the list starts, for the
+/// no-shift test.
+const activityFirstDayKey = Key('activityFirstDay');
+
+/// Loading placeholder shaped like the loaded list: the first day header (same top padding as the real one under
+/// the info line) and a grouped card of transaction rows, so the list does not jump when the rows arrive.
 class ActivityRowsSkeleton extends StatelessWidget {
   const ActivityRowsSkeleton({super.key});
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: AppSpace.l),
-    child: SkeletonRegion(
-      label: 'Loading transactions',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // The day header, then its rows.
-          SkeletonText(style: Theme.of(context).textTheme.titleSmall, widths: const [0.25]),
-          const SizedBox(height: AppSpace.s),
-          const SkeletonListRow(count: 4),
-        ],
-      ),
+  Widget build(BuildContext context) => const SkeletonRegion(
+    label: 'Loading transactions',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [SkeletonDayHeader(key: activityFirstDayKey, topPad: AppSpace.s), SkeletonLedgerRow(count: 6)],
+    ),
+  );
+}
+
+/// Wraps one piece of the list so a filter change can dim the old rows (they stay until the new page arrives, not
+/// tappable). Always in the tree, so the rows keep their state when dimming starts and ends. Every group dims and
+/// ignores taps, but only the one with [announce] (the first) carries the "Loading" live region, so TalkBack says it
+/// once, not once per day.
+class DimWhile extends StatelessWidget {
+  const DimWhile({super.key, required this.dim, required this.child, this.announce = false});
+  final bool dim;
+  final bool announce;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: dim && announce,
+    hint: dim && announce ? 'Loading' : null,
+    liveRegion: dim && announce,
+    child: IgnorePointer(
+      ignoring: dim,
+      child: Opacity(opacity: dim ? AsyncView.dimmedOpacity : 1, child: child),
     ),
   );
 }

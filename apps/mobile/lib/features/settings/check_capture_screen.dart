@@ -7,6 +7,7 @@ import '../../core/prefs.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
@@ -168,6 +169,7 @@ class _CheckCaptureScreenState extends ConsumerState<CheckCaptureScreen> {
         padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
         children: [
           InlineMessage(
+            key: const Key('checkMessage'),
             warn: failedRequired > 0 || failedOptional > 0,
             icon: failedRequired > 0 ? Icons.error_outline_rounded : (failedOptional > 0 ? Icons.info_outline_rounded : Icons.check_circle_outline_rounded),
             message: '$headline. This checks the phone and the server; it reads no messages.',
@@ -193,7 +195,33 @@ class _CheckCaptureScreenState extends ConsumerState<CheckCaptureScreen> {
     } else if (status.hasError || creds.hasError) {
       body = ErrorState(message: "Couldn't read capture status on this phone.", onRetry: _recheck);
     } else {
-      body = const Center(child: CircularProgressIndicator(semanticsLabel: 'Checking'));
+      // The result's shape: the headline message, then one row per check (a title and a detail line).
+      body = ListView(
+        padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
+        children: [
+          SkeletonRegion(
+            label: 'Checking',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DecoratedBox(
+                  key: const Key('checkMessage'),
+                  decoration: BoxDecoration(
+                    color: context.colors.card2,
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: SkeletonText(style: Theme.of(context).textTheme.bodyMedium, widths: const [1, 1, 0.5]),
+                  ),
+                ),
+                const SizedBox(height: AppSpace.m),
+                const Card(child: SkeletonListRow(count: 6, card: false, trailing: false)),
+              ],
+            ),
+          ),
+        ],
+      );
     }
 
     return Scaffold(

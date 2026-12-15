@@ -197,14 +197,22 @@ class SettingsScreen extends ConsumerWidget {
           header: 'Plan & money',
           children: [
             ...preferenceRows(context, ref),
-            if (ref.watch(settingsProvider).value != null)
+            // The row is static text, so it is there from the first frame and stays: while the settings load it
+            // does nothing, and when they failed a tap tries loading them again (a dead end otherwise).
+            if (ref.watch(settingsProvider) case final st)
               ListRow(
                 key: const Key('planSettings'),
                 leading: const RowIcon(LucideIcons.chartPie, color: RowColors.indigo),
                 title: 'Plan settings',
-                subtitle: 'Take-home pay, the split, savings, your own daily amount',
+                subtitle: st.value == null && st.hasError
+                    ? "Couldn't load your settings. Tap to try again"
+                    : 'Take-home pay, the split, savings, your own daily amount',
                 chevron: true,
-                onTap: () => showPlanSetup(context),
+                onTap: st.value != null
+                    ? () => showPlanSetup(context)
+                    : st.hasError && !st.isLoading
+                    ? () => ref.invalidate(settingsProvider)
+                    : null,
               ),
           ],
         ),

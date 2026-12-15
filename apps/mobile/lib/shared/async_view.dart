@@ -218,7 +218,9 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
     }
     // The first 300 ms: the skeleton is laid out but invisible, so the region already has its height.
     return ExcludeSemantics(
-      child: TickerMode(
+      child: ExcludeFocus(
+        child: IgnorePointer(
+          child: TickerMode(
         enabled: false,
         child: Visibility(
           visible: false,
@@ -226,6 +228,8 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
           maintainAnimation: true,
           maintainState: true,
           child: widget.loading,
+        ),
+          ),
         ),
       ),
     );

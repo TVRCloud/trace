@@ -6,7 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/budgets.dart';
 import '../../core/plan.dart';
-import '../../core/api/plan_api.dart' show PlanBasis;
+import '../../core/api/plan_api.dart' show MoneyPlan, PlanBasis;
 import '../../core/api/recurring_api.dart';
 import '../../core/money.dart';
 import '../../core/providers.dart';
@@ -16,14 +16,17 @@ import '../../shared/premium.dart';
 import '../../shared/window_class.dart';
 import '../../shared/error_text.dart';
 import '../../shared/large_title_scaffold.dart';
+import '../../shared/async_view.dart' show AsyncView;
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import '../../shared/sized_skeleton.dart';
 import 'month_end_card.dart';
 import 'plan_figures.dart';
 import 'plan_hero.dart';
+import 'plan_sample.dart';
 import 'split_card.dart';
 import '../../core/dates.dart';
 
@@ -102,10 +105,26 @@ DateTime _thisMonth(DateTime now) => DateTime(now.year, now.month);
 
 /// Plan (a tab): the home of the month. Leads with what
 /// is left to spend this month, then one tile per tool with a live figure.
-class PlanScreen extends ConsumerWidget {
+class PlanScreen extends ConsumerStatefulWidget {
   const PlanScreen({super.key});
 
-  Future<void> _refresh(WidgetRef ref) async {
+  @override
+  ConsumerState<PlanScreen> createState() => _PlanScreenState();
+}
+
+/// Keys of what sits below the plan's top part and above the tools, the same on the skeleton and the loaded page
+/// (`test/no_shift_money_test.dart`).
+const planSplitGapKey = Key('planSplitGap');
+const planToolsHeaderKey = Key('planToolsHeader');
+const planEndKey = Key('planEnd');
+
+class _PlanScreenState extends ConsumerState<PlanScreen> {
+  /// The last plan that loaded and its month: while the next month loads it stays on screen, dimmed, so the page
+  /// keeps its height and the month bar never goes away.
+  MoneyPlan? _lastPlan;
+  DateTime? _lastMonth;
+
+  Future<void> _refresh() async {
     ref.invalidate(planProvider);
     ref.invalidate(budgetsProvider);
     ref.invalidate(accountsProvider);
@@ -119,44 +138,80 @@ class PlanScreen extends ConsumerWidget {
 
   /// The money plan's part of the page (ADR 0036): the month bar, Left to spend (or the invitation), the month-end
   /// card, and the split; the Budgets tile below summarises the budgets and opens them. An older server (no `GET /api/plan`) keeps the budgets hero.
-  List<Widget> _top(BuildContext context, WidgetRef ref) {
+  List<Widget> _top(BuildContext context) {
     final month = ref.watch(planMonthProvider);
     final plan = ref.watch(planProvider(month));
-    if (!plan.hasValue) {
-      if (plan.hasError && !plan.isLoading) {
-        return [
-          InlineError(error: plan.error, subject: 'your plan', onRetry: () => ref.invalidate(planProvider(month))),
-        ];
-      }
-      return [const _HeroSkeleton()];
+    final now = ref.watch(zonedNowProvider);
+    // The month bar is outside every state: a month change never takes it away.
+    final bar = PlanMonthBar(month: month, onShift: (n) => ref.read(planMonthProvider.notifier).shift(n));
+    if (plan.hasValue) {
+      _lastPlan = plan.requireValue;
+      _lastMonth = month;
+    } else if (plan.hasError && !plan.isLoading) {
+      _lastPlan = null;
+      _lastMonth = null;
+      return [
+        bar,
+        InlineError(error: plan.error, subject: 'your plan', onRetry: () => ref.invalidate(planProvider(month))),
+      ];
     }
-    final p = plan.requireValue;
+    final DateTime shown;
+    final MoneyPlan? p;
+    final bool dim;
+    if (plan.hasValue) {
+      shown = month;
+      p = plan.requireValue;
+      dim = false;
+    } else if (_lastMonth != null && _lastPlan != null) {
+      shown = _lastMonth!;
+      p = _lastPlan;
+      dim = true;
+    } else {
+      final current = month.year == now.year && month.month == now.month;
+      return [bar, _TopSkeleton(current: current)];
+    }
     if (p == null) return [staggered(0, const _Hero())];
     final hidden = ref.watch(balanceHiddenProvider);
-    final now = ref.watch(zonedNowProvider);
-    final current = month.year == now.year && month.month == now.month;
+    final current = shown.year == now.year && shown.month == now.month;
     final incomeBased = p.basis == PlanBasis.set || p.basis == PlanBasis.average;
-    return [
-      PlanMonthBar(month: month, onShift: (n) => ref.read(planMonthProvider.notifier).shift(n)),
-      staggered(
-        0,
-        p.hasFigure
-            ? PlanLeftHero(plan: p, month: month, current: current, hidden: hidden)
-            : const PlanInviteHero(),
+    // Dimmed and not touchable while the new month loads; the same wrapper when it is not, so nothing remounts.
+    Widget fade(Widget child) => Semantics(
+      container: dim,
+      hint: dim ? 'Loading' : null,
+      liveRegion: dim,
+      child: IgnorePointer(
+        ignoring: dim,
+        child: Opacity(opacity: dim ? AsyncView.dimmedOpacity : 1, child: child),
       ),
-      if (current) const MonthEndCard(),
-      if (p.hasFigure && p.split != null) ...[
-        const SizedBox(height: AppSpace.m),
-        staggered(1, SplitCard(plan: p, split: p.split!, hidden: hidden, current: current)),
-      ] else if (p.hasFigure && incomeBased) ...[
-        const SizedBox(height: AppSpace.m),
-        staggered(1, const SplitInviteRow()),
-      ],
+    );
+    return [
+      bar,
+      fade(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            staggered(
+              0,
+              p.hasFigure
+                  ? PlanLeftHero(plan: p, month: shown, current: current, hidden: hidden)
+                  : const PlanInviteHero(),
+            ),
+            if (current) const MonthEndCard(),
+            if (p.hasFigure && p.split != null) ...[
+              const SizedBox(key: planSplitGapKey, height: AppSpace.m),
+              staggered(1, SplitCard(plan: p, split: p.split!, hidden: hidden, current: current)),
+            ] else if (p.hasFigure && incomeBased) ...[
+              const SizedBox(key: planSplitGapKey, height: AppSpace.m),
+              staggered(1, const SplitInviteRow()),
+            ],
+          ],
+        ),
+      ),
     ];
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     // Each group arrives a beat after the one above (Entrance caps the delay).
@@ -166,6 +221,7 @@ class PlanScreen extends ConsumerWidget {
       final ready = g.entries.where((e) => e.ready).toList();
       sections.addAll([
         Padding(
+          key: planToolsHeaderKey,
           padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.l, AppSpace.xs, AppSpace.s),
           child: Semantics(
             header: true,
@@ -179,11 +235,11 @@ class PlanScreen extends ConsumerWidget {
     return LargeTitleScaffold(
       title: 'Plan',
       showProfile: true,
-      onRefresh: () => _refresh(ref),
+      onRefresh: _refresh,
       children: [
-        ..._top(context, ref),
+        ..._top(context),
         ...sections,
-        const SizedBox(height: AppSpace.l),
+        const SizedBox(key: planEndKey, height: AppSpace.l),
       ],
     );
   }
@@ -383,6 +439,70 @@ class _HeroSkeleton extends StatelessWidget {
       const SkeletonRegion(label: 'Loading your plan', child: SkeletonHero(height: 140, ring: true));
 }
 
+/// The plan's top part while the first month loads: the real hero and split card laid out from a typical plan
+/// (`sampleMoneyPlan`) with bars drawn over them, and the month-end card's own slot (the real `MonthEndCard`, which
+/// reserves its room while last month loads), so the tools land where they were.
+class _TopSkeleton extends ConsumerWidget {
+  const _TopSkeleton({required this.current});
+  final bool current;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context).textTheme;
+    final month = ref.watch(planMonthProvider);
+    final sample = sampleMoneyPlan(month);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The real hero and split card, from a typical plan, set the heights (so a sentence that wraps at large text
+        // wraps here too); bars are drawn over them.
+        SkeletonRegion(
+          label: 'Loading your plan',
+          child: SizedSkeleton(
+            sample: PlanLeftHero(plan: sample, month: month, current: current, hidden: false),
+            skeleton: const SkeletonHero(height: 0),
+          ),
+        ),
+        if (current) const MonthEndCard(),
+        const SizedBox(key: planSplitGapKey, height: AppSpace.m),
+        SkeletonRegion(
+          label: 'Loading your split',
+          child: SizedSkeleton(
+            sample: SplitCard(plan: sample, split: sample.split!, hidden: false, current: current),
+            skeleton: Slab(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SkeletonText(style: t.titleSmall, widths: const [0.5]),
+                  const SizedBox(height: AppSpace.m),
+                  const SkeletonBox(height: 8, radius: 4),
+                  const SizedBox(height: AppSpace.m),
+                  const SkeletonBox(height: 8, radius: 4),
+                  const SizedBox(height: AppSpace.m),
+                  const SkeletonBox(height: 8, radius: 4),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One bar the height of a line of [style], at a fraction of 160: like `SkeletonText` but with no `LayoutBuilder`, so it
+/// can sit in the tiles' `IntrinsicHeight` row.
+Widget _bar(BuildContext context, TextStyle? style, double fraction) {
+  final line = skeletonLineHeight(context, style);
+  return SizedBox(
+    height: line,
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: SkeletonBox(width: 160 * fraction, height: line * 0.58, radius: line * 0.29),
+    ),
+  );
+}
+
 /// The live tools as tiles, two to a row (three on an expanded window); one left alone takes the full row.
 class _Tiles extends StatelessWidget {
   const _Tiles({required this.entries, required this.firstIndex});
@@ -500,7 +620,11 @@ class _Tile extends ConsumerWidget {
     final hidden = ref.watch(balanceHiddenProvider);
     final (live, loading) = _live(ref, hidden);
     final l = live ?? const _Live();
-    final ring = l.ring == null
+    // While the budgets figures load the ring, the figure and the caption are bars at their real sizes, so the tile
+    // does not grow when they land.
+    final ring = loading && entry.section == PlanSection.budgets
+        ? const SkeletonBox(height: 48, circle: true)
+        : l.ring == null
         ? null
         : ProgressRing(
             value: l.ring!,
@@ -514,9 +638,12 @@ class _Tile extends ConsumerWidget {
             ),
           );
 
+    // Only the Budgets tile always has a figure, a caption and a ring to come; the Bills tile may have none (then it
+    // says its plain subtitle), so while it loads it shows that subtitle instead of bars.
+    final bars = loading && entry.section == PlanSection.budgets;
     Widget figure;
-    if (loading) {
-      figure = const SkeletonRegion(child: SkeletonBox(width: 90, height: 18, radius: 9));
+    if (bars) {
+      figure = SkeletonRegion(child: _bar(context, moneyStyle(context, size: 24), 0.6));
     } else if (l.figure != null || l.figureText != null) {
       figure = HeroFigure(
         text: l.figureText ?? '',
@@ -527,7 +654,7 @@ class _Tile extends ConsumerWidget {
     } else {
       figure = const SizedBox.shrink();
     }
-    final captionText = loading
+    final captionText = bars
         ? null
         : (l.caption ?? (l.figure == null && l.figureText == null ? entry.subtitle : null));
     final semantic = loading ? '${entry.title}, loading' : '${entry.title}, ${l.spoken ?? entry.subtitle}';
@@ -546,7 +673,10 @@ class _Tile extends ConsumerWidget {
         Text(entry.title, style: t.titleSmall),
         const SizedBox(height: AppSpace.xs),
         figure,
-        if (captionText != null) ...[
+        if (bars) ...[
+          const SizedBox(height: 2),
+          SkeletonRegion(child: _bar(context, t.bodySmall, 0.7)),
+        ] else if (captionText != null) ...[
           if (l.figure != null || l.figureText != null) const SizedBox(height: 2),
           Text(captionText, style: t.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
         ],

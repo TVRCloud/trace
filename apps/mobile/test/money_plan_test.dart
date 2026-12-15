@@ -421,13 +421,14 @@ void main() {
       ],
     );
 
-    testWidgets('stays flat while categories load, then groups', (tester) async {
+    testWidgets('waits for the categories, then shows the list once, grouped', (tester) async {
       usePhone(tester, logical: const Size(390, 2400));
       final gate = Completer<List<Category>>();
       await tester.pumpWidget(budgetsScreen(split: true, cats: () => gate.future));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('Food'), findsOneWidget);
+      // Never a flat list that regroups later: nothing of the list shows until the grouping is known.
+      expect(find.text('Food'), findsNothing);
       expect(find.text('Not sorted'), findsNothing);
       expect(find.text('Needs'), findsNothing);
       gate.complete(_bucketed);

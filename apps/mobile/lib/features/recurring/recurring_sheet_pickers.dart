@@ -119,7 +119,46 @@ extension _RecurringSheetPickers on _RecurringSheetState {
           child: const Text('Try again'),
         ),
       ),
-      _ => const Skeleton(height: 120),
+      _ => const RecurringCategoryGridSkeleton(),
     };
+  }
+}
+
+/// The category grid while categories load: the same columns, 52 dp tiles, 6 gap and label line as `CategoryGrid`, in
+/// two rows, so the sheet does not jump when the real grid lands.
+class RecurringCategoryGridSkeleton extends StatelessWidget {
+  const RecurringCategoryGridSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final cols = large ? 3 : 4;
+    const gap = AppSpace.s;
+    return SkeletonRegion(
+      label: 'Loading categories',
+      child: LayoutBuilder(
+        builder: (_, box) {
+          final w = (box.maxWidth - gap * (cols - 1)) / cols;
+          return Wrap(
+            spacing: gap,
+            runSpacing: AppSpace.m,
+            children: [
+              for (var i = 0; i < cols * 2; i++)
+                SizedBox(
+                  width: w,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SkeletonBox(height: 52, circle: true),
+                      const SizedBox(height: 6),
+                      SkeletonText(style: Theme.of(context).textTheme.labelSmall, widths: const [1]),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }

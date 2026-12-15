@@ -9,7 +9,6 @@ import '../../core/categories.dart';
 import '../../core/providers.dart';
 import '../../shared/async_view.dart';
 import '../../shared/premium.dart';
-import '../../shared/skeleton.dart';
 import '../../shared/widgets/pills.dart';
 import '../../shared/widgets/states.dart';
 import '../../theme/tokens.dart';
@@ -18,6 +17,7 @@ import 'category_table.dart';
 import 'payees_list.dart';
 import 'trends_chart.dart';
 import 'trends_provider.dart';
+import 'trends_skeleton.dart';
 import 'trends_text.dart';
 
 /// Trends (`/plan/trends`, pushed over the Plan tab): the history of the months. A stacked bar per month, the
@@ -39,12 +39,14 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
   /// The last answer, so a pick of another month keeps the chart on screen while the table loads.
   Trends? _shown;
 
+  /// How many months [_shown] was asked for: a switch of range dims the chart until the new answer lands.
+  int _shownMonths = 6;
+
   TrendsQuery get _query => (months: _months, period: _picked);
 
   void _setMonths(int months) => setState(() {
     _months = months;
     _picked = null;
-    _shown = null;
   });
 
   void _select(Trends t, int index) {
@@ -62,8 +64,13 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(trendsProvider(_query));
-    if (async.hasValue) _shown = async.requireValue;
+    if (async.hasValue) {
+      _shown = async.requireValue;
+      _shownMonths = _months;
+    }
     final shown = _shown;
+    // Another range asked for and not here yet: the old chart stays, dimmed and not tappable.
+    final stale = shown != null && !async.hasValue && _shownMonths != _months;
     final hidden = ref.watch(balanceHiddenProvider);
     final categories = ref.watch(categoriesProvider).value;
 
@@ -72,6 +79,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
       subject: 'your trends',
       loading: loading,
       onRetry: _retry,
+      keepPrevious: true,
       error: (error) => isOldServer(error)
           ? const EmptyState(
               icon: Icons.system_update_alt_rounded,
@@ -85,7 +93,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
     final Widget body;
     if (shown == null) {
       body = region(
-        const _TrendsSkeleton(),
+        const TrendsSkeleton(),
         (t) => _Content(
           trends: t,
           picked: _picked,
@@ -99,11 +107,20 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Summary(trends: shown, picked: _picked, hidden: hidden, onSelect: (i) => _select(shown, i)),
+          Opacity(
+            opacity: stale ? AsyncView.dimmedOpacity : 1,
+            child: IgnorePointer(
+              ignoring: stale,
+              child: Semantics(
+                hint: stale ? 'Loading' : null,
+                child: _Summary(trends: shown, picked: _picked, hidden: hidden, onSelect: (i) => _select(shown, i)),
+              ),
+            ),
+          ),
           if (shown.hasHistory) ...[
             const SizedBox(height: AppSpace.l),
             region(
-              const _RowsSkeleton(),
+              const TrendsTablesSkeleton(),
               (t) => _Tables(trends: t, hidden: hidden, categories: categories),
             ),
           ],
@@ -116,19 +133,15 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
       onRefresh: _refresh,
       children: [
         SegmentedPills<int>(
+          key: const Key('trendsRange'),
           values: const [6, 12],
           labelOf: (m) => '$m months',
           selected: _months,
           onChanged: _setMonths,
         ),
-        if (shown != null && shown.monthStartsOn != 1)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpace.s, left: AppSpace.xs),
-            child: Text(monthStartNote(shown.monthStartsOn), style: Theme.of(context).textTheme.bodySmall),
-          ),
         const SizedBox(height: AppSpace.m),
         body,
-        const SizedBox(height: AppSpace.l),
+        const SizedBox(key: Key('trendsEnd'), height: AppSpace.l),
       ],
     );
   }
@@ -227,6 +240,11 @@ class _Summary extends StatelessWidget {
               const SizedBox(height: AppSpace.s),
               Text('This month is not over yet, so its bar is still growing.', style: t.bodySmall),
             ],
+            // Part of the card, so it never lands above content after the load.
+            if (trends.monthStartsOn != 1) ...[
+              const SizedBox(height: AppSpace.s),
+              Text(monthStartNote(trends.monthStartsOn), style: t.bodySmall),
+            ],
           ],
         ),
       ),
@@ -243,43 +261,5 @@ class _Empty extends StatelessWidget {
     title: 'Trends fill in after your first month.',
     message: 'Add what you spend and what comes in, and the months line up here.',
     action: FilledButton(onPressed: () => addTransactionFlow(context), child: const Text('New entry')),
-  );
-}
-
-/// Chart-shaped placeholder plus rows, the size of what lands.
-class _TrendsSkeleton extends StatelessWidget {
-  const _TrendsSkeleton();
-
-  @override
-  Widget build(BuildContext context) => SkeletonRegion(
-    label: 'Loading trends',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SkeletonBox(height: trendsChartHeight + 96, radius: AppRadii.row),
-        const SizedBox(height: AppSpace.l),
-        for (var i = 0; i < 5; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpace.rowGap),
-          const SkeletonBox(height: 56, radius: AppRadii.row),
-        ],
-      ],
-    ),
-  );
-}
-
-class _RowsSkeleton extends StatelessWidget {
-  const _RowsSkeleton();
-
-  @override
-  Widget build(BuildContext context) => SkeletonRegion(
-    label: 'Loading this month',
-    child: Column(
-      children: [
-        for (var i = 0; i < 5; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpace.rowGap),
-          const SkeletonBox(height: 56, radius: AppRadii.row),
-        ],
-      ],
-    ),
   );
 }

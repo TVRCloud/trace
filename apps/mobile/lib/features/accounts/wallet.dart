@@ -10,9 +10,11 @@ import '../../core/money.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/skeleton.dart';
 import '../../theme/tokens.dart';
 import '../home/account_card.dart';
 import 'account_style.dart';
+import '../../shared/sized_skeleton.dart';
 import '../../core/dates.dart';
 
 /// The card model the Home card art draws: the account itself (it carries the card details).
@@ -329,6 +331,69 @@ class WalletDetail extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The pager while the accounts load: one card-sized block with the same width, height and dot row as
+/// [WalletPager], so the detail under it lands where it was. [dots] draws the room of the dot row (two or more
+/// accounts).
+class WalletPagerSkeleton extends StatelessWidget {
+  const WalletPagerSkeleton({super.key, this.dots = true});
+  final bool dots;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final cardW = box.maxWidth * _WalletPagerState._fraction - AppSpace.m;
+        final cardH = cardW * (AccountCard.height * scale) / AccountCard.width;
+        return Column(
+          children: [
+            SizedBox(
+              height: cardH + AppSpace.m,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SkeletonBox(width: cardW, height: cardH, radius: AppRadii.xl),
+              ),
+            ),
+            // The dot row: a dot 6 high with 8 above and below, after an 8 gap.
+            if (dots) const SizedBox(height: AppSpace.s + 6 + 2 * AppSpace.s),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// The detail under the card while the accounts load: the real [WalletDetail] for a typical account (name, the line
+/// under it, the share bar and its caption, the action buttons) sets the height at the text size, a [Slab] of bars is
+/// drawn over it.
+class WalletDetailSkeleton extends StatelessWidget {
+  const WalletDetailSkeleton({super.key});
+
+  static const _sample = Account(id: 'sample', name: 'HDFC Savings', type: 'bank', balance: 12345600);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return SizedSkeleton(
+      sample: WalletDetail(account: _sample, hidden: false, share: 0.6, onEdit: () {}, onArchive: () {}, onTransfer: () {}),
+      skeleton: Slab(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SkeletonText(style: t.titleMedium, widths: const [0.5]),
+            const SizedBox(height: 2),
+            SkeletonText(style: t.bodySmall, widths: const [0.4]),
+            const SizedBox(height: AppSpace.gutter),
+            const SkeletonBox(height: 8, radius: 4),
+            const SizedBox(height: AppSpace.s),
+            SkeletonText(style: t.bodySmall, widths: const [0.55]),
+          ],
+        ),
       ),
     );
   }

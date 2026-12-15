@@ -19,6 +19,8 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../accounts/account_sheet.dart';
 import '../home/account_card.dart';
+import '../../shared/sized_skeleton.dart';
+import 'credit_cards_screen.dart' show SkeletonPill, sampleCardSummary;
 import 'due_labels.dart';
 
 String _money(int paise, bool hidden) => hidden ? '••••' : formatPaise(paise);
@@ -46,17 +48,7 @@ class CardDetailScreen extends ConsumerWidget {
       value: summary,
       subject: 'this card',
       onRetry: () => ref.invalidate(managedAccountsProvider),
-      loading: const SkeletonRegion(
-        label: 'Loading card',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SkeletonBox(height: 220, radius: AppRadii.xl),
-            SizedBox(height: AppSpace.l),
-            SkeletonListRow(count: 3, trailing: false),
-          ],
-        ),
-      ),
+      loading: const _DetailSkeleton(),
       data: (_) => card == null
           ? EmptyState(
               icon: LucideIcons.creditCard,
@@ -89,7 +81,7 @@ class _Loaded extends StatelessWidget {
       children: [
         Entrance(child: _Top(card: card, hidden: hidden)),
         const SizedBox(height: AppSpace.l),
-        Entrance(index: 1, child: _Dues(card: card, hidden: hidden)),
+        SizedBox(key: cardDetailDuesKey, child: Entrance(index: 1, child: _Dues(card: card, hidden: hidden))),
         if (!card.configured) ...[
           const SizedBox(height: AppSpace.l),
           const Entrance(
@@ -103,6 +95,7 @@ class _Loaded extends StatelessWidget {
         ],
         const SizedBox(height: AppSpace.l),
         OutlinedButton.icon(
+          key: cardDetailEditKey,
           onPressed: () => showAccountSheet(context, account: card.account),
           icon: const Icon(LucideIcons.pencil, size: 16),
           label: const Text('Edit card'),
@@ -197,6 +190,87 @@ class _Top extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Keys of the slots below the top and the dues, the same on the skeleton and the loaded card.
+const cardDetailDuesKey = Key('cardDetailDues');
+const cardDetailEditKey = Key('cardDetailEdit');
+
+/// Loading shaped like the card: the real top (the face, with the ring at large text) and the real dues slab laid out
+/// invisibly from a typical card, with bars over them, and the Edit card button's room, in the real gaps.
+class _DetailSkeleton extends StatelessWidget {
+  const _DetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final sample = sampleCardSummary(context);
+    final fact = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(width: 90, child: SkeletonText(style: t.bodySmall, widths: const [1])),
+        const SizedBox(height: 2),
+        SizedBox(width: 90, child: SkeletonText(style: moneyStyle(context, size: 16), widths: const [1])),
+      ],
+    );
+    return SkeletonRegion(
+      label: 'Loading card',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedSkeleton(
+            sample: _Top(card: sample, hidden: false),
+            skeleton: Align(
+              alignment: Alignment.topLeft,
+              child: SkeletonBox(width: AccountCard.width, height: AccountCard.heightOf(context), radius: AppRadii.xl),
+            ),
+          ),
+          const SizedBox(height: AppSpace.l),
+          SizedBox(
+            key: cardDetailDuesKey,
+            child: SizedSkeleton(
+              sample: _Dues(card: sample, hidden: false),
+              skeleton: Slab(
+                radius: AppRadii.xl,
+                padding: const EdgeInsets.all(AppSpace.l - 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SkeletonText(style: t.bodyMedium, widths: const [0.3]),
+                    const SizedBox(height: AppSpace.xs),
+                    SkeletonText(style: displayMoney(context, size: 34), widths: const [0.5]),
+                    const SizedBox(height: AppSpace.s),
+                    const Align(alignment: Alignment.centerLeft, child: SkeletonPill()),
+                    const SizedBox(height: AppSpace.l - 4),
+                    const Divider(height: 1),
+                    const SizedBox(height: AppSpace.m),
+                    Wrap(spacing: AppSpace.l, runSpacing: AppSpace.m, children: [fact, fact]),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpace.l),
+          // The Edit card button, laid out for its height.
+          ExcludeSemantics(
+            child: Visibility(
+              key: cardDetailEditKey,
+              visible: false,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: OutlinedButton.icon(
+                onPressed: () {},
+                icon: const Icon(LucideIcons.pencil, size: 16),
+                label: const Text('Edit card'),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

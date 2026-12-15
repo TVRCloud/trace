@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
 import '../../theme/tokens.dart';
+import 'skeleton_group.dart';
 
 /// Letters, digits and dashes, 3 to 20 characters ("HDFCBK", "VM-HDFCBK").
 final senderPattern = RegExp(r'^[A-Z0-9-]{3,20}$');
@@ -114,7 +116,42 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
         ],
       ),
       body: _items == null
-          ? const Center(child: CircularProgressIndicator(semanticsLabel: 'Loading'))
+          ? ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
+              children: [
+                // The loaded list's shape: the field, the "any sender" section, the senders section.
+                SkeletonRegion(
+                  label: 'Loading senders',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        enabled: false,
+                        decoration: InputDecoration(
+                          hintText: 'Add a sender, like HDFCBK',
+                          suffixIcon: IconButton(onPressed: null, icon: Icon(Icons.add_circle_rounded)),
+                        ),
+                      ),
+                      SkeletonGroupedSection(
+                        headerText: 'Any bank-style sender',
+                        rows: [SkeletonRowSpec('Accept any bank-style sender', trailingWidth: SkeletonRowSpec.switchWidth)],
+                        footer:
+                            'Off: only known banks and payment apps, plus the senders you add below. On: any header shaped like '
+                            'XX-NAME is read too. Anyone can fake a header, so leave this off unless a bank of yours is missed.',
+                      ),
+                      SkeletonGroupedSection(
+                        headerText: 'Senders',
+                        rows: [for (var i = 0; i < 3; i++) SkeletonRowSpec('HDFCBK')],
+                        footer:
+                            'Bank SMS with a standard header (like VM-HDFCBK) are recognised automatically. Add a sender only '
+                            'if your phone shows it without the prefix. Swipe left to remove.',
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(key: Key('senderEnd'), height: 0),
+              ],
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
               children: [
@@ -175,6 +212,7 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
                         ),
                     ],
                   ),
+                const SizedBox(key: Key('senderEnd'), height: 0),
               ],
             ),
     );

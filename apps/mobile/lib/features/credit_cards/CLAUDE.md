@@ -2,7 +2,7 @@
 Purpose: credit card dues and limits. A list of cards with what is owed, when the due day falls and how much of each limit is used; a card detail with the same and the billing and due days. Everything is worked out from the card accounts (ADR 0024: card details are part of an account). Opened from the Credit cards row in Accounts (Cards).
 
 ## Files
-- credit_cards_screen.dart: `CreditCardsScreen` (`DetailScaffold`; the card with something owed and the soonest due day first; empty, error and loading states; pull to refresh), `CardsHero` (what is owed across all cards, counting up, a ring of every limit in use), `CardTile` (a `Slab` per card: drawn mini card, what is owed, a due pill, a glow bar for the limit used), `MiniCard`, `CardsSkeleton`.
+- credit_cards_screen.dart: `CreditCardsScreen` (`DetailScaffold`; the card with something owed and the soonest due day first; empty, error and loading states; pull to refresh), `CardsHero` (what is owed across all cards, counting up, a ring of every limit in use), `CardTile` (a `Slab` per card: drawn mini card, what is owed, a due pill, a glow bar for the limit used), `MiniCard`, `CardsSkeleton` (the real `CardsHero` and two real `CardTile`s laid out invisibly from `sampleCardSummary`, bars drawn over them; `SkeletonPill`).
 - card_detail_screen.dart: `CardDetailScreen` (the card art with the limit ring and what is available, an "Owed now" slab with the due pill, the limit, bill day and due day, and Edit card which opens the account sheet).
 - due_labels.dart: pure helpers: `ordinalDay`, `dueWords`, `dueLine`, `utilTone` (under 30% green, under 70% amber, above red), `dueTone`.
 
@@ -27,6 +27,7 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 - Every card figure goes through `cardFigure` (`lib/core/money_display.dart`): a plain amount with "owed" or "in credit", "₹0" when settled, never a minus. The tile uses whole rupees, the detail paise. Percent labels come from `lib/core/percent.dart` (`usedLabel`: "<1%" for a little, rounded down under the limit and up over it, never clamped: 112% over the limit reads 112%); only rings and bars clamp (`barFill`, `CreditSummary.used`).
 
 ## Tests
+- `test/no_shift_money_test.dart` (the cards list and the card detail: the slab and the Edit button land where the skeleton had them, at 1x and 2x text).
 - `test/credit_lines_test.dart` (netting cases mirroring `packages/shared/src/accounts.test.ts`, cards with no details), `test/credit_cards_test.dart` (the figures and due dates, the provider, list states, hidden balances, empty, detail, no due day, missing card, 1x and 2x text in both themes), `test/plan_test.dart` (the Credit cards tile).
 - `docs/qa-matrix.md` rows 101 and 114.
 

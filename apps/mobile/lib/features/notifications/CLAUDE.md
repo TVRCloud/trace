@@ -19,9 +19,11 @@ Purpose: the inbox and its switches (ADR 0038, releases 1 and 2: the inbox and A
 - `notificationDetail` is the web's function (`packages/shared/src/notifications.ts`), pinned by `packages/shared/src/notifications-golden.json` (vitest and `test/notifications_text_golden_test.dart`). Title and body never hold amounts; only the detail line does, so Hide balance masks it (text and TalkBack "amount hidden").
 - The inbox is in memory only (rows carry amounts in `data`; nothing in plain text on disk). Offline shows the loaded list with the stale line; a cold offline start shows the error state.
 - A failed mark-read puts the row back and the tap still opens the screen; a failed delete restores the row and says so.
+- No layout shift while loading: the inbox skeleton (`_InboxSkeleton`) is a grouped card of rows shaped like `NotificationRow`, with each text's lines counted from a sample at the real width (it matches the loaded card exactly at 1x and 2x for bill reminders). Mark all read is always in the bar (key `markAllRead`), disabled while nothing is unread, so it never appears after the load. Notification settings: its skeleton is `SkeletonGroupedSection`s (from `lib/features/settings/skeleton_group.dart`) carrying the real titles, subtitles and footers, with a 60 x 48 Switch slot, so the sections land where they were; key `notificationSettingsEnd`.
 
 ## Tests
 - `test/notifications_test.dart`, `test/notifications_text_golden_test.dart`, `test/top_bar_test.dart` (bell), `test/route_table_test.dart`, `test/route_smoke_test.dart`, `test/goldens/screens/notifications_*.png`.
+- `test/no_shift_lists_test.dart` (the inbox card height and the bar action; the settings sections).
 
 ## Last changed
 Release 1 (inbox, bell, switches).

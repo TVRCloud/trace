@@ -312,15 +312,19 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         _ when inbox.hasValue => _buildList(context, inbox.requireValue),
         AsyncError(:final error) => [ErrorState(error: error, subject: 'items to review', onRetry: _reload)],
         _ => [
+          // The same pieces as the loaded list: the switch, the first day's header, tiles with their source line.
+          SegmentedPills<_Section>(
+            key: const Key('reviewSwitch'),
+            values: _Section.values,
+            selected: _section,
+            labelOf: (s) => s == _Section.needsReview ? 'Needs review' : "Couldn't match",
+            onChanged: (s) => setState(() => _section = s),
+          ),
           const SkeletonRegion(
             label: 'Loading items to review',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SkeletonBox(height: 44, radius: AppRadii.pill),
-                SizedBox(height: AppSpace.m),
-                SkeletonListRow(count: 3),
-              ],
+              children: [SkeletonDayHeader(), ReviewTileSkeleton(count: 3)],
             ),
           ),
         ],
@@ -343,6 +347,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
     return [
       SegmentedPills<_Section>(
+        key: const Key('reviewSwitch'),
         values: _Section.values,
         selected: _section,
         labelOf: (s) => s == _Section.needsReview ? 'Needs review' : "Couldn't match",

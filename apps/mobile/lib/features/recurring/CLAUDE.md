@@ -24,11 +24,13 @@ Purpose: a pushed page (`/plan/recurring`, titled Bills; from the Plan tile and 
 - Delete is soft on the server and not undoable here (the confirm says so). What a series already added stays.
 - The new series' id is made once per sheet so a retry cannot add two.
 - (Ticket 56) `recurring_sheet.dart` saves, pauses and deletes through `SaveRunner` (`_write`); a create or edit offline can wait in the pending list; an edit sends `X-Base-Updated-At` (`RecurringSeries.updatedAt`). `recurring_actions.dart`: Add now is retried (the server adds an occurrence once); Skip is never retried on its own (each landed skip moves the series on) but every error ends in a snackbar. A row whose series stopped adding itself (`RecurringSeries.blocked`: account, category or failed) shows `blockedLine` in the expense colour (key `blocked-<id>`) and TalkBack reads it.
+- No layout shift while loading (`docs/guidelines/states.md` section 2): the skeleton is a `SkeletonSectionHeader` and a grouped card of `SkeletonBillRow`s (in `recurring_row.dart`: token, name, schedule and mode lines counted from sample text at the real column width, amount, and with `actions: true` the Add and Skip bar), so a loaded list lands where it was. The category grid in the sheet is `RecurringCategoryGridSkeleton` (the grid's own columns and 52 dp tiles, two rows) instead of a fixed 120 px box. `Key('billsEnd')` closes the list for the no-shift test.
 
 ## Tests
 - `test/recurring_test.dart` (model, grouping and due logic, API calls, provider refresh, screen states at 1x and 2x text in both themes, Add and Skip, hidden amounts, Home card, sheet validation and saving), `test/plan_test.dart` (the Plan tile).
 - `docs/qa-matrix.md` row 275.
 - (Ticket 56) `recurring_sheet_draft.dart`: encrypted draft and "Restore unsaved entry?", `reopenRecurringDraft` for "tap to fix". Skip now goes through `saveRunnerProvider` (retried) and sends `X-Occurrence: <due date>` on every try; a 409 says "This one already moved on. Showing the latest." Add and Skip send an Idempotency-Key (`ReviewApi.write`).
+- `test/no_shift_lists_test.dart` (bill rows and the category grid skeleton match the real ones; the list lands without a shift at 1x and 2x text).
 
 ## Last changed
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032); `blocked` on the row

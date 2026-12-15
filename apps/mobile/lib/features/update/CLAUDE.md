@@ -20,11 +20,13 @@ Purpose: the in-app update UI (what is new, permission step, download, verify, i
 - The sheet must fit at large text in every phase (tested).
 - The APK comes from the release `url` only if its host is `github.com` or `githubusercontent.com` (every redirect hop checked). A release with no `sha256` installs unverified (Android still checks the signing key).
 - Full flow, cleanup and security notes: `docs/updates.md`. This build must not go to Google Play.
+- No layout shift while checking: `_ReleaseSkeleton` (in `update_sheet.dart`) replaces the centred spinner with the release body's shape (icon row, "What's new" with a headline and three bullets, the install note, the install button, which grows when its label wraps, and Not now), each text's lines counted from a sample at the real width, so the shrink-wrapped sheet keeps its height when the release arrives. `UpdateNotes` is unchanged: the notes still show inline with no inner scroll.
 
 ## Tests
 - `test/updated_toast_test.dart` (shown once, cleared, silent without an update), `test/change_notes_test.dart` (the parser), `test/update_test.dart` (check, install, banner, cleanup, sheet at large text), `test/api_client_test.dart` (app update group).
 - `docs/qa-matrix.md` row 68. Manual rows U1 to U10 are in `docs/updates.md`.
 - An update whose release has no SHA-256 digest is refused before anything is downloaded ("This update can't be verified, so it was not installed. Try again later."); only the digest GitHub reports is used (the workflow publishes no checksum file).
+- `test/no_shift_lists_test.dart` (the sheet is as tall before and after the release arrives).
 
 ## Last changed
 The Trace API flow (no backend token, no signed link); PR #75 (update note is a toast); PR #73 (why install permission); PR #17 (in-app update).

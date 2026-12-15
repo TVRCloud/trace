@@ -5,6 +5,7 @@ import '../../core/update.dart';
 import '../../core/update_models.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/states.dart';
 import '../../shared/widgets/tiles.dart';
@@ -53,7 +54,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> with WidgetsBindingOb
     Widget body;
     switch (s.phase) {
       case UpdatePhase.checking:
-        body = const Padding(padding: EdgeInsets.all(AppSpace.l), child: Center(child: CircularProgressIndicator()));
+        body = const _ReleaseSkeleton();
       case UpdatePhase.idle:
       case UpdatePhase.upToDate:
         body = const EmptyState(
@@ -187,6 +188,101 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> with WidgetsBindingOb
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The sheet while it asks for the newest version: the shape of the release body (icon row, "What's new" with a
+/// headline and three highlights, the install note, the two buttons), so the shrink-wrapped sheet does not grow when
+/// the release arrives. The lines of each text are counted from a sample of it at the width the real one has, so the
+/// lines drawn are the lines a real release wraps to at the person's text size.
+class _ReleaseSkeleton extends StatelessWidget {
+  const _ReleaseSkeleton();
+
+  static int _lines(BuildContext context, String text, TextStyle? style, double width) {
+    final p = TextPainter(
+      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width < 1 ? 1 : width);
+    final n = p.computeLineMetrics().length;
+    p.dispose();
+    return n < 1 ? 1 : n;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return SkeletonRegion(
+      label: 'Checking for updates',
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final full = box.maxWidth;
+          final beside = full - 52 - AppSpace.m;
+          final dot = TextPainter(
+            text: TextSpan(text: '\u2022', style: DefaultTextStyle.of(context).style.merge(t.bodyMedium)),
+            textDirection: TextDirection.ltr,
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          final bullet = full - dot.width - AppSpace.s;
+          dot.dispose();
+          // The install button: 56 high, taller when its label wraps at large text (16 sp side padding).
+          final label = TextPainter(
+            text: TextSpan(
+              text: 'Download and install',
+              style: DefaultTextStyle.of(context).style.merge(t.labelLarge?.copyWith(fontSize: 16)),
+            ),
+            textDirection: TextDirection.ltr,
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout(maxWidth: full - 32);
+          final installHeight = label.height < AppSizes.button ? AppSizes.button : label.height;
+          label.dispose();
+          Widget bars(String sample, TextStyle? style, double width, double fraction) =>
+              SkeletonText(style: style, widths: List.filled(_lines(context, sample, style, width), fraction));
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const SkeletonBox(width: 52, height: 52, radius: AppRadii.md),
+                  const SizedBox(width: AppSpace.m),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        bars('Version 1.1.0', t.titleLarge, beside, 0.5),
+                        bars('4.2 MB \u00B7 new version available', t.bodySmall, beside, 0.7),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.l),
+              SkeletonText(style: t.labelMedium, widths: const [0.25]),
+              const SizedBox(height: AppSpace.xs),
+              bars('A calmer Home and faster loading', t.titleMedium, full, 0.6),
+              const SizedBox(height: AppSpace.s),
+              for (var i = 0; i < 3; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.xs),
+                  child: bars('Screens no longer jump while they load', t.bodyMedium, bullet, i == 1 ? 0.8 : 0.95),
+                ),
+              const SizedBox(height: AppSpace.l),
+              bars(
+                'This app is installed outside Google Play, so Android asks you to allow it to install updates once. '
+                'It checks the file against a fingerprint from your server before installing.',
+                t.bodySmall,
+                full,
+                0.95,
+              ),
+              const SizedBox(height: AppSpace.m),
+              SkeletonBox(height: installHeight, radius: AppRadii.pill),
+              const SizedBox(height: AppSpace.s),
+              const SkeletonBox(height: kMinInteractiveDimension, radius: AppRadii.pill),
+            ],
+          );
+        },
+      ),
     );
   }
 }

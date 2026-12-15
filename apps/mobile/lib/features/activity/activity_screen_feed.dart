@@ -99,36 +99,44 @@ extension _ActivityScreenFeed on _ActivityScreenState {
         ),
       // A malformed date never breaks the list: the row falls back to the day it happened on the phone.
       for (final (n, d) in groupByDay(items, (x) => DateTime.tryParse(x.localDate) ?? x.date, now: ref.watch(zonedNowProvider)).indexed)
-        Entrance(
+        DimWhile(
           key: ValueKey('day-${d.label}'),
-          index: n,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DayHeader(d.label, trailing: _dayTotal(d.items), topPad: n == 0 ? AppSpace.s : AppSpace.l),
-              GroupedSection(
-                dividerIndent: LedgerRow.dividerIndent,
-                children: [
-                  for (final txn in d.items)
-                    LedgerRow(
-                      key: ValueKey(txn.id),
-                      txn: txn,
-                      category: categoryById(categories, txn.categoryId),
-                      accountName: feed.filter.accountId == null || txn.type == 'transfer'
-                          ? accountName[txn.accountId]
-                          : null,
-                      transferToName: txn.toAccountId == null ? null : accountName[txn.toAccountId],
-                      highlight: feed.filter.search,
-                      pending: marks[txn.id],
-                      onTap: marks[txn.id] == PendingStatus.failed
-                          ? () => _fixPending(context, txn.id)
-                          : marks[txn.id] != null && waitingNew.any((w) => w.id == txn.id)
-                          ? null
-                          : () => _open(context, txn, wide: windowClassOf(context) == WindowClass.expanded),
-                    ),
-                ],
-              ),
-            ],
+          dim: feed.switching,
+          announce: n == 0,
+          child: Entrance(
+            index: n,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DayHeader(
+                  d.label,
+                  key: n == 0 ? activityFirstDayKey : null,
+                  trailing: _dayTotal(d.items), topPad: n == 0 ? AppSpace.s : AppSpace.l,
+                ),
+                GroupedSection(
+                  dividerIndent: LedgerRow.dividerIndent,
+                  children: [
+                    for (final txn in d.items)
+                      LedgerRow(
+                        key: ValueKey(txn.id),
+                        txn: txn,
+                        category: categoryById(categories, txn.categoryId),
+                        accountName: feed.filter.accountId == null || txn.type == 'transfer'
+                            ? accountName[txn.accountId]
+                            : null,
+                        transferToName: txn.toAccountId == null ? null : accountName[txn.toAccountId],
+                        highlight: feed.filter.search,
+                        pending: marks[txn.id],
+                        onTap: marks[txn.id] == PendingStatus.failed
+                            ? () => _fixPending(context, txn.id)
+                            : marks[txn.id] != null && waitingNew.any((w) => w.id == txn.id)
+                            ? null
+                            : () => _open(context, txn, wide: windowClassOf(context) == WindowClass.expanded),
+                      ),
+                  ],
+                ),
+              ],
+          ),
           ),
         ),
       if (feed.loadingMore || _retryingMore)

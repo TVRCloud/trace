@@ -122,11 +122,9 @@ class CreditSummary {
   }
 }
 
-/// The credit cards among the live accounts. Invalidated with the accounts (`managedAccountsProvider`).
-final creditSummaryProvider = FutureProvider.autoDispose<CreditSummary>((ref) async {
-  final now = ref.watch(zonedNowProvider);
-  final accounts = await ref.watch(managedAccountsProvider.future);
-  final today = DateTime(now.year, now.month, now.day);
+/// The live credit cards as the Credit cards screen shows them. The one place this is worked out: the provider below
+/// and the wallet detail on the Accounts screen both call it, so their owed, balance and utilisation cannot differ.
+List<CardSummary> creditCardSummaries(List<Account> accounts, DateTime today) {
   final credit = [
     for (final a in accounts)
       if (a.isCredit) a,
@@ -135,7 +133,7 @@ final creditSummaryProvider = FutureProvider.autoDispose<CreditSummary>((ref) as
   // `creditLines`), netted like `creditLines()` in the shared package. A card with no details is its own line
   // (keyed by its id), with no limit.
   final lines = CreditLines.of([for (final a in credit) if (!a.isArchived) a]);
-  return CreditSummary([
+  return [
     for (final a in credit)
       if (!a.isArchived)
         CardSummary(
@@ -147,5 +145,13 @@ final creditSummaryProvider = FutureProvider.autoDispose<CreditSummary>((ref) as
               if (o.id != a.id && !o.isArchived && creditLineKey(o) == creditLineKey(a)) o.name,
           ],
         ),
-  ]);
+  ];
+}
+
+/// The credit cards among the live accounts. Invalidated with the accounts (`managedAccountsProvider`).
+final creditSummaryProvider = FutureProvider.autoDispose<CreditSummary>((ref) async {
+  final now = ref.watch(zonedNowProvider);
+  final accounts = await ref.watch(managedAccountsProvider.future);
+  final today = DateTime(now.year, now.month, now.day);
+  return CreditSummary(creditCardSummaries(accounts, today));
 });

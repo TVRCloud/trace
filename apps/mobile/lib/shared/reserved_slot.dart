@@ -34,7 +34,9 @@ class ReservedSlot extends StatelessWidget {
     alignment: AlignmentDirectional.topStart,
     children: [
       ExcludeSemantics(
-        child: TickerMode(
+        child: ExcludeFocus(
+          child: IgnorePointer(
+            child: TickerMode(
           enabled: false,
           child: Visibility(
             visible: false,
@@ -42,6 +44,8 @@ class ReservedSlot extends StatelessWidget {
             maintainAnimation: true,
             maintainState: true,
             child: placeholder,
+          ),
+            ),
           ),
         ),
       ),

@@ -59,3 +59,10 @@ PR for the Home spending card fix; PR for bug 120 (limit changes apply from toda
 ## Not on Home (Trace cannot feed it)
 - The daily and weekly spend limit card, its screen and sheet, and the no-spend streak were removed: Trace has no spend-limit endpoint and the streak counted days against that limit. The Plan tiles for Goals and Lent and borrowed were removed from Home too (no endpoints).
 - `HomeData.raw` is cached encrypted under `home.v3`; `home.v2` (the old API's shape) is ignored and replaced on the next refresh.
+
+## Loading without layout shift
+- One status slot (`_StatusLine`, key `homeStatusSlot`) above the hero from the first frame, two lines tall (48 at least): empty, "Updated ...", or the stale line with Retry swap text in place. The text wraps fully (no ellipsis); if it needs more than the two lines the slot grows with it, only when the status text itself changes (at over 1.3x text Retry sits under the text instead of beside it, so the wording wraps in fewer lines). The stale wording is "Couldn't refresh: something went wrong on our side. …" (server) or "You're offline. …". It is about 20 dp taller than the old "Updated" line, on purpose.
+- `HomeHeroSkeleton` is the no-plan hero: `_SampleLines` lays out a typical line in the real width and text scale and draws one bar per wrapped line (label capped at 2), the figure sits in the same `FittedBox`, `_WeekBarsSkeleton` has `WeekBars`' height, and the "Plan your month" row slot is reserved. A hero with a plan has a different height (not matched).
+- Latest loads `SkeletonLedgerRow(count: _latestShown)`; the Accounts skeleton header is `SkeletonSectionHeader(action: true)`.
+- `NeedsYou` shows nothing until settings, bills and (where it captures) capture status have answered, and sits AFTER Latest in one column (owner order was before it) so its late rows push nothing. Two columns keep it under the hero.
+- Keys for the test: `homeStatusSlot`, `homeHero`, `homeAccountsKey`, `homeLatest`. Test: `test/no_shift_home_activity_test.dart`.

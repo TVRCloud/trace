@@ -62,7 +62,7 @@ extension _AddTransactionChips on _AddTransactionSheetState {
         message: "Couldn't load categories.",
         action: TextButton(onPressed: () => ref.invalidate(categoriesProvider), child: const Text('Try again')),
       ),
-      _ => const Skeleton(height: 120),
+      _ => const CategoryGridSkeleton(),
     };
   }
 }

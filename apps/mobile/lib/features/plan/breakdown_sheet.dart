@@ -29,7 +29,11 @@ class PlanBreakdownSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(planProvider(month));
+    final planValue = ref.watch(planProvider(month));
+    // The lines name categories: wait for them too (settled, failed or not), so the receipt lands once, whole, and
+    // a name arriving later never re-wraps a line.
+    final cats = ref.watch(categoriesProvider);
+    final plan = planValue.hasValue && !cats.hasValue && cats.isLoading ? AsyncLoading<MoneyPlan?>() : planValue;
     return Column(
       children: [
         SheetHeader(
@@ -44,10 +48,7 @@ class PlanBreakdownSheet extends ConsumerWidget {
                 value: plan,
                 subject: 'your plan',
                 onRetry: () => ref.invalidate(planProvider(month)),
-                loading: const SkeletonRegion(
-                  label: 'Loading your plan',
-                  child: SkeletonListRow(count: 5, card: false),
-                ),
+                loading: const _ReceiptSkeleton(),
                 data: (p) => p == null || !p.hasFigure
                     ? const _Nothing()
                     : _Receipt(plan: p, hidden: ref.watch(balanceHiddenProvider)),
@@ -56,6 +57,58 @@ class PlanBreakdownSheet extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The receipt as bars: the card with five lines (name and figure, a detail under some), the rule, the total, and the
+/// two buttons' row, in the same padding and gaps, so the receipt replaces it without growing.
+class _ReceiptSkeleton extends StatelessWidget {
+  const _ReceiptSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    Widget line(int i) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SkeletonText(style: t.bodyLarge, widths: [i.isEven ? 0.6 : 0.45]),
+          if (i.isEven) ...[const SizedBox(height: 2), SkeletonText(style: t.bodySmall, widths: const [0.4])],
+        ],
+      ),
+    );
+    return SkeletonRegion(
+      label: 'Loading your plan',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.card,
+              borderRadius: BorderRadius.circular(AppRadii.lg),
+              border: Border.all(color: c.line),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.gutter),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < 5; i++) line(i),
+                  const SizedBox(height: AppSpace.s),
+                  const Divider(height: 1, thickness: 1),
+                  const SizedBox(height: AppSpace.m),
+                  SkeletonText(style: moneyStyle(context, size: 28), widths: const [0.5]),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpace.l),
+          const SizedBox(height: AppSizes.fieldTarget),
+        ],
+      ),
     );
   }
 }

@@ -229,15 +229,10 @@ class HomeHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final t = Theme.of(context).textTheme;
     final text = HomeHeroText.of(overview, hidden: hidden);
     final hasPlan = overview.plan != null;
 
-    final labelStyle = t.bodyMedium?.copyWith(color: c.heroInk2, fontSize: 14, fontWeight: FontWeight.w500, height: 1.3);
-    final big = moneyStyle(context, size: 56, weight: FontWeight.w600, color: c.heroInk).copyWith(letterSpacing: -1.6, height: 1.02);
-    final quiet = t.bodyMedium?.copyWith(color: c.heroInk2, fontSize: 15, fontWeight: FontWeight.w400, height: 1);
-    final small = t.bodyMedium?.copyWith(color: c.heroInk2, fontSize: 14, fontWeight: FontWeight.w400, height: 1.35);
-    final strong = small?.copyWith(color: c.heroInk, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]);
+    final (:labelStyle, :big, :quiet, :small, :strong) = _heroStyles(context);
 
     Widget figure() => Row(
       mainAxisSize: MainAxisSize.min,
@@ -417,42 +412,183 @@ class HomeHero extends StatelessWidget {
   }
 }
 
-/// The hero while Home loads: the same shape (label, figure, track, two lines, footer), so nothing jumps when the
-/// card arrives.
+/// The hero's text styles, in one place so [HomeHero] and [HomeHeroSkeleton] measure the same lines.
+({TextStyle? labelStyle, TextStyle big, TextStyle? quiet, TextStyle? small, TextStyle? strong}) _heroStyles(BuildContext context) {
+  final c = context.colors;
+  final t = Theme.of(context).textTheme;
+  final labelStyle = t.bodyMedium?.copyWith(color: c.heroInk2, fontSize: 14, fontWeight: FontWeight.w500, height: 1.3);
+  final big = moneyStyle(context, size: 56, weight: FontWeight.w600, color: c.heroInk).copyWith(letterSpacing: -1.6, height: 1.02);
+  final quiet = t.bodyMedium?.copyWith(color: c.heroInk2, fontSize: 15, fontWeight: FontWeight.w400, height: 1);
+  final small = t.bodyMedium?.copyWith(color: c.heroInk2, fontSize: 14, fontWeight: FontWeight.w400, height: 1.35);
+  final strong = small?.copyWith(color: c.heroInk, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]);
+  return (labelStyle: labelStyle, big: big, quiet: quiet, small: small, strong: strong);
+}
+
+/// The hero while Home loads: the same lines as the loaded card without a plan (label, figure, the week against last
+/// week, the week's bars, and the "Plan your month" row), each drawn from the real text style through `SkeletonText`
+/// so it grows with the text size like the text it stands in for. The figure sits in the same `FittedBox` as the real
+/// one, so at large text it shrinks the same way.
 class HomeHeroSkeleton extends StatelessWidget {
   const HomeHeroSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final (:labelStyle, :big, :quiet, small: _, strong: _) = _heroStyles(context);
+    final line = skeletonLineHeight(context, big);
     return HeroCard(
       tint: HeroTint.home,
-      padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.m, 20, AppSpace.gutter),
+      padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.m, 6, AppSpace.gutter),
       child: SkeletonRegion(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 48, child: Align(alignment: AlignmentDirectional.centerStart, child: SkeletonBox(width: 120, height: 12))),
-            const Align(alignment: AlignmentDirectional.centerStart, child: SkeletonBox(width: 200, height: 48, radius: AppRadii.md)),
-            const SizedBox(height: 26),
-            const SkeletonBox(height: 8, radius: 4),
-            const SizedBox(height: 26),
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [SkeletonBox(width: 140, height: 12), SkeletonBox(width: 72, height: 12)],
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 34),
+                        child: _SampleLines('Spent this week', style: labelStyle, maxLines: 2),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Stack(
+                            children: [
+                              // A typical figure, invisible: it sets the width and height the real one has.
+                              Visibility(
+                                visible: false,
+                                maintainSize: true,
+                                maintainAnimation: true,
+                                maintainState: true,
+                                child: Text('₹400', style: big),
+                              ),
+                              Positioned.fill(
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(vertical: line * 0.2),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: skeletonFill(context),
+                                      borderRadius: BorderRadius.circular(AppRadii.md),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpace.s),
+                      const SizedBox(width: 18, height: 18),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  _SampleLines('₹260 less than by now last week', style: quiet?.copyWith(height: 1.3), indent: 18),
+                  const SizedBox(height: 18),
+                  _WeekBarsSkeleton(),
+                ],
+              ),
             ),
-            const SizedBox(height: AppSpace.gutter),
-            DecoratedBox(
-              decoration: BoxDecoration(border: Border(top: BorderSide(color: c.heroLine))),
-              child: const Padding(
-                padding: EdgeInsets.only(top: 14),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [SkeletonBox(width: 110, height: 12), SkeletonBox(width: 130, height: 12)],
+            // The "Plan your month" row's slot (a plan replaces it with the month track, so this is the no-plan shape).
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpace.gutter, right: 14),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.brightness == Brightness.dark
+                      ? c.heroInk.withValues(alpha: 0.05)
+                      : Colors.white.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(AppRadii.md),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.m, AppSpace.m, AppSpace.m),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _SampleLines(
+                              'Plan your month',
+                              style: t.bodyMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.w600, height: 1.3),
+                            ),
+                            _SampleLines(
+                              'See what you can spend each day',
+                              style: t.bodySmall?.copyWith(fontSize: 13, height: 1.35),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpace.s + 16),
+                    ],
+                  ),
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bars for a text line or two: lays out [sample] (a typical line of the real text) in the width it has and the
+/// person's text size, and draws one bar per line it takes, each as tall as that line. So the placeholder is as tall as
+/// the real text wraps, at every text size, not a fixed guess. [indent] is room the real line gives to an icon.
+class _SampleLines extends StatelessWidget {
+  const _SampleLines(this.sample, {required this.style, this.indent = 0, this.maxLines});
+  final String sample;
+  final TextStyle? style;
+  final double indent;
+
+  /// The real text's own cap (the label stops at two lines).
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final merged = DefaultTextStyle.of(context).style.merge(style);
+      final painter = TextPainter(
+        text: TextSpan(text: sample, style: merged),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: (box.maxWidth - indent).clamp(0.0, double.infinity));
+      final lines = painter.computeLineMetrics().length.clamp(1, maxLines ?? 99);
+      painter.dispose();
+      return Padding(
+        padding: EdgeInsets.only(left: indent),
+        child: SkeletonText(style: style, widths: [for (var i = 0; i < lines; i++) i == lines - 1 && lines > 1 ? 0.55 : 1.0]),
+      );
+    },
+  );
+}
+
+/// [WeekBars]' box: the same height (bar room, gap, one 11 sp label line scaled with text), seven low placeholder bars.
+class _WeekBarsSkeleton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context);
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: WeekBars.maxBar + 6 + scale.scale(11) + 3,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var i = 0; i < 7; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              const Expanded(child: SkeletonBox(height: 12, radius: 4)),
+            ],
           ],
         ),
       ),

@@ -77,6 +77,7 @@ class AccountsHero extends StatelessWidget {
     this.onTap,
     this.trend,
     this.reloading = false,
+    this.trendLoading = false,
   });
 
   final int net;
@@ -89,6 +90,10 @@ class AccountsHero extends StatelessWidget {
 
   /// A new range is loading: the old figures stay, dimmed.
   final bool reloading;
+
+  /// The first trend has not arrived: the line and the range switch hold their room (blank) so they do not push
+  /// the split bar down when they land.
+  final bool trendLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +111,7 @@ class AccountsHero extends StatelessWidget {
         range: range,
         onRange: onRange,
         reloading: reloading,
+        trendLoading: trendLoading,
       ),
     );
   }
@@ -120,6 +126,7 @@ class _Body extends StatelessWidget {
     required this.range,
     required this.onRange,
     required this.reloading,
+    required this.trendLoading,
   });
   final int net;
   final List<SplitPart> parts;
@@ -128,6 +135,10 @@ class _Body extends StatelessWidget {
   final TrendRange range;
   final ValueChanged<TrendRange> onRange;
   final bool reloading;
+  final bool trendLoading;
+
+  /// The sparkline's height.
+  static const _lineHeight = 56.0;
 
   @override
   Widget build(BuildContext context) {
@@ -163,24 +174,45 @@ class _Body extends StatelessWidget {
           const SizedBox(height: AppSpace.s),
           figure,
           const SizedBox(height: AppSpace.xs),
-          ExcludeSemantics(child: _Change(trend: w, range: range, hidden: hidden)),
+          ExcludeSemantics(child: _Change(trend: w, range: range, hidden: hidden, trendLoading: trendLoading)),
           if (w != null && w.hasLine) ...[
             const SizedBox(height: AppSpace.m),
             ExcludeSemantics(
               child: SizedBox(
-                height: 56,
+                height: _lineHeight,
                 child: _Sparkline(trend: w, range: range, color: c.ink, accent: c.hero),
               ),
             ),
-          ],
-          if (w != null) ...[
+          ] else if (w == null && trendLoading) ...[
+            // Blank room for the line until the trend lands.
             const SizedBox(height: AppSpace.m),
-            SegmentedPills<TrendRange>(
-              values: TrendRange.values,
-              labelOf: (r) => r.label,
-              selected: range,
-              onChanged: onRange,
-            ),
+            const SizedBox(height: _lineHeight),
+          ],
+          if (w != null || trendLoading) ...[
+            const SizedBox(height: AppSpace.m),
+            if (w != null)
+              SegmentedPills<TrendRange>(
+                values: TrendRange.values,
+                labelOf: (r) => r.label,
+                selected: range,
+                onChanged: onRange,
+              )
+            else
+              // The switch, laid out but not drawn or touchable, so its height is there from the first frame.
+              ExcludeSemantics(
+                child: Visibility(
+                  visible: false,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: SegmentedPills<TrendRange>(
+                    values: TrendRange.values,
+                    labelOf: (r) => r.label,
+                    selected: range,
+                    onChanged: (_) {},
+                  ),
+                ),
+              ),
           ],
           if (parts.isNotEmpty) ...[
             const SizedBox(height: AppSpace.l),
@@ -197,10 +229,14 @@ class _Body extends StatelessWidget {
 /// "Up ₹12,300 (4.2%) in 90 days" with its direction as an icon too; "From
 /// your accounts" when there is no trend to tell.
 class _Change extends StatelessWidget {
-  const _Change({required this.trend, required this.range, required this.hidden});
+  const _Change({required this.trend, required this.range, required this.hidden, this.trendLoading = false});
   final NetWorthTrend? trend;
   final TrendRange range;
   final bool hidden;
+
+  /// The trend is on its way: the line is "From your accounts" for now, with the room a usual change sentence takes
+  /// (at large text it wraps to a second line), so it does not grow when the sentence lands.
+  final bool trendLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -208,7 +244,33 @@ class _Change extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final w = trend;
     if (w == null) {
-      return Text('From your accounts', style: t.bodyMedium?.copyWith(color: c.ink2));
+      final plain = Text('From your accounts', style: t.bodyMedium?.copyWith(color: c.ink2));
+      if (!trendLoading) return plain;
+      return Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Visibility(
+            visible: false,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(padding: EdgeInsets.only(top: 2), child: Icon(LucideIcons.trendingUp, size: 16)),
+                const SizedBox(width: AppSpace.xs + 2),
+                Expanded(
+                  child: Text(
+                    'Up ₹12,300 (4.2%) in 3 months',
+                    style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          plain,
+        ],
+      );
     }
     final flat = w.since == null || w.change == 0;
     final up = w.change > 0;

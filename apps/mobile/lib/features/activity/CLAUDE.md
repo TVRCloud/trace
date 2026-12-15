@@ -57,3 +57,10 @@ Card figures (account chip and transfer ends say "owed" for a card);
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032);
 States audit (refresh vs load-more errors, no-results copy and announcement, date parse guard, skeleton region, Retry);
 Trace conversion (ADR 0016, issue 20): the real `/api/transactions` with keyset paging, Trace categories, Undo through restore; tags, splits, receipts, foreign currencies and Lent removed.
+
+## Loading without layout shift
+- `ActivityRowsSkeleton` = `SkeletonDayHeader(topPad: AppSpace.s)` + `SkeletonLedgerRow(count: 6)` (key `activityFirstDayKey` on the day header, in the skeleton and the loaded list).
+- A filter, segment or search change keeps the old rows: `ActivityFeed.setFilter` sets `ActivityState.switching` (rows of the old filter, `loading` true); the feed wraps each day in `DimWhile` (0.5 opacity, not tappable; only the first day carries the "Loading" live region, so TalkBack announces it once). A failed new page shows the error, not the old rows.
+- Captures: the skipped line and the log arrive together behind one skeleton.
+- The review card needs `homeProvider` to have a value; if Home has not answered when this tab first opens it pops in (Home is the first tab, so normally it has). `StaleNotice` after a failed refresh still pushes the rows (a failure, not a load).
+- `CategoryGridSkeleton` (txn_category_grid.dart) holds the category grid's columns and tile height while categories load.
