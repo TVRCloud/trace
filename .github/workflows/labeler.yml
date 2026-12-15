@@ -1,4 +1,4 @@
-name: Label PR
+name: "PR: Labels"
 
 # pull_request, not pull_request_target: GitHub now blocks pull_request_target
 # on public repositories by default (every run failed at startup from
@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   label:
+    name: "PR: Label by changed paths"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

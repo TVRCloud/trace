@@ -1,4 +1,4 @@
-name: CI
+name: "Pre-check"
 
 # Pull requests (the gate before merging) and main (the deploy waits for this
 # run). Pushes to develop don't run CI: the same checks run locally before each
@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   check:
+    name: "Pre-check: web, API and SMS parser"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -45,6 +46,7 @@ jobs:
   # The Android app (apps/mobile, ADR 0026): analyze, Dart tests, and the Gradle unit tests, which build the Kotlin SMS
   # parser as a composite build (apps/mobile/android/settings.gradle.kts includes packages/sms-parser-kotlin).
   mobile:
+    name: "Pre-check: Android app"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -55,7 +57,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      # The job always runs (so a required `mobile` check is never left pending) but its heavy steps run only when a
+      # The job always runs (so a pull request never shows it as pending; only the web check is required) but its heavy steps run only when a
       # path the Android app or its tests read changed. A failed diff or an unknown base counts as "changed".
       - name: Detect Android-related changes
         id: changes

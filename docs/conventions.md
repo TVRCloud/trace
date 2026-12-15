@@ -6,14 +6,15 @@
 - `main` changes only through a pull request from `develop`, opened when the owner says "ship". The owner decides when it's merged.
 - Never commit or push to `main` directly.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`. Add a scope when it helps, e.g. `feat(api): ...`.
-- CI (env check, lint, typecheck, test) runs on every pull request and on pushes to `main`, not on pushes to `develop` (the same checks run locally before each commit). It must pass before a ship PR can merge. The `mobile` job always runs but skips its Flutter and Gradle steps when no Android-related path changed.
-- After a ship with a release, the Android build workflow attaches a signed APK to the GitHub release (ADR 0022).
+- The Pre-check workflow (env check, lint, typecheck, test) runs on every pull request and on pushes to `main`, not on pushes to `develop` (the same checks run locally before each commit). It must pass before a ship PR can merge. The `Pre-check: Android app` job always runs but skips its Flutter and Gradle steps when no Android-related path changed.
+- Workflow names carry a stage prefix: `Pre-check:` runs on pull requests and main, `PR:` only on pull requests, `Ship:` after a merge to main. CodeQL is GitHub's default setup and keeps its own name. The main ruleset requires the check named `Pre-check: web, API and SMS parser`, so renaming that job means updating the ruleset in the same change.
+- After a ship with a release, the `Ship: Android APK` workflow attaches a signed APK to the GitHub release (ADR 0022).
 
 ## Deploys
 
-- One environment: production, on Cloudflare's free plan. Deployed automatically after CI passes on `main` (`.github/workflows/deploy.yml`). `develop` never deploys.
+- One environment: production, on Cloudflare's free plan. Deployed automatically after Pre-check passes on `main` (`.github/workflows/deploy.yml`). `develop` never deploys.
 - Migrations must be backward compatible: add columns and tables freely; remove or rename only in a later release, after the code stops using them.
-- If a release breaks data, restore with D1 Time Travel using the bookmark printed in the Deploy run summary.
+- If a release breaks data, restore with D1 Time Travel using the bookmark printed in the `Ship: Deploy web and API` run summary.
 
 ## Releases and tags
 
@@ -28,7 +29,7 @@
 ## Repository security
 
 The repo is public. These are on, and shouldn't be turned off:
-- Rulesets: `main` takes changes only through a PR with passing CI; no force-push or deletion for anyone. `develop` can't be force-pushed or deleted. Release tags `v*` can't be moved or deleted.
+- Rulesets: `main` takes changes only through a PR whose `Pre-check: web, API and SMS parser` check passes; no force-push or deletion for anyone. `develop` can't be force-pushed or deleted. Release tags `v*` can't be moved or deleted.
 - Secret scanning with push protection, Dependabot alerts and security updates, CodeQL code scanning, and private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
 - No PR per change: work collects on `develop` and goes out in the ship PR. There are no weekly Dependabot version-update PRs; before each ship, check `pnpm outdated -r` and apply updates on `develop` (Expo packages with `npx expo install --fix`).
 - GitHub Actions: the default token is read-only; each workflow asks only for the permissions it needs, and every action is pinned to a full commit SHA.

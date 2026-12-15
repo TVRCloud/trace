@@ -171,7 +171,7 @@ Everything below is done and shipped, roughly newest first. Dates are the releas
 
 - **Ship PR titles must name the version semantic-release will cut:** any `feat` commit since the last tag makes a minor release, even for web-only work. PR #70 was titled v0.28.1 but released v0.29.0, so the release title step fell back to "Trace v0.29.0" (retitled by hand). Work the version out from the commit types before naming the PR.
 
-- **CI `mobile` job skips when nothing Android-related changed:** it always runs (required check stays green) but its steps are gated on a `git diff` over `apps/mobile`, `packages/{sms-parser,sms-parser-kotlin,shared,ui-tokens}` and `ci.yml`; a new path the mobile tests read must be added to that regex in `.github/workflows/ci.yml`.
+- **`Pre-check: Android app` job skips when nothing Android-related changed:** it always runs (required check stays green) but its steps are gated on a `git diff` over `apps/mobile`, `packages/{sms-parser,sms-parser-kotlin,shared,ui-tokens}` and `ci.yml`; a new path the mobile tests read must be added to that regex in `.github/workflows/ci.yml`.
 
 - **Android release pause: lifted (2026-12-14, owner):** paused earlier the same day for the Play Protect appeal on v0.28.0; `apps/mobile` changes may ship again. The deferred Android items (owed per credit line, cards without details) are workable now.
 
