@@ -168,7 +168,7 @@ export function PeopleCombobox({
           <PeoplePanelNote search={search} full={full} />
         </div>
       </Command>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-caption text-ink2">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-footnote text-ink2">
         <p aria-live="polite">
           {peopleText(people.length)} chosen
           {people.length >= MAX_PEOPLE ? `, the most you can send to at once (${MAX_PEOPLE})` : ` (up to ${MAX_PEOPLE})`}

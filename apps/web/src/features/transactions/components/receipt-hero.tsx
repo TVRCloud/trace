@@ -16,7 +16,7 @@ export function ReceiptHero({ transaction: t, category, when, waiting }: { trans
   return (
     <header className="flex flex-col items-center gap-0.5 text-center">
       <CategoryToken category={category} transfer={t.type === "transfer"} className="mb-2 size-12" />
-      <h3 className="max-w-full truncate font-sans text-headline text-ink">{transactionTitle(t, category)}</h3>
+      <h3 className="max-w-full truncate text-headline text-ink">{transactionTitle(t, category)}</h3>
       <p className={cn("tabular my-1 font-display text-figure leading-none", t.type === "income" ? "text-income" : "text-ink")}>
         <span aria-hidden="true">{signedAmount(t.type, t.amount)}</span>
         <span className="sr-only">{spokenFigure(t)}</span>

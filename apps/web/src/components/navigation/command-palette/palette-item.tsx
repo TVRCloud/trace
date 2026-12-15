@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 
-const GROUP_CLASS = "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-caption [&_[cmdk-group-heading]]:text-ink3";
+const GROUP_CLASS = "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-footnote [&_[cmdk-group-heading]]:text-ink3";
 
 /** A group with the palette's heading style. */
 export function PaletteGroup({ heading, children }: { heading: string; children: ReactNode }) {
@@ -24,7 +24,7 @@ export function PaletteItem({ id, icon, label, hint, trailing, onSelect }: { id:
         {icon}
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {hint ? <span className={cn("truncate text-caption text-ink3", trailing && "shrink-0")}>{hint}</span> : null}
+      {hint ? <span className={cn("truncate text-footnote text-ink3", trailing && "shrink-0")}>{hint}</span> : null}
       {trailing ? <span className="shrink-0 text-body-sm tabular-nums text-ink2">{trailing}</span> : null}
     </CommandItem>
   );

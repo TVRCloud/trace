@@ -22,12 +22,12 @@ export function WeeklyLimitCard({ spent, current = true, className }: { spent: n
   return (
     <Card className={className} aria-labelledby="week-limit">
       <CardHeader id="week-limit" title="Your weekly amount" />
-      <p className={cn("tabular flex items-center gap-1.5 font-display text-title2", over && "text-expense")}>
+      <p className={cn("tabular flex items-center gap-1.5 text-title2", over && "text-expense")}>
         {over ? <TriangleAlert className="size-5" aria-hidden="true" /> : null}
         {mask(over ? `${formatWhole(-left)} over` : `${formatWhole(left)} left`)}
       </p>
       <Meter label="Weekly amount used" value={used} max={100} tone={over ? "over" : "ok"} size="sm" valueText={mask(`${formatWhole(spent)} of ${formatWhole(limit)}`)} />
-      <p className="tabular text-caption text-ink2">
+      <p className="tabular text-footnote text-ink2">
         {mask(`${formatWhole(spent)} of ${formatWhole(limit)}.`)}
         {current ? " Change it in Plan setup." : ""}
       </p>

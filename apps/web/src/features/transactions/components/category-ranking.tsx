@@ -30,11 +30,11 @@ export function CategoryRanking({
         const body = (
           <>
             <span className="flex items-baseline justify-between gap-3">
-              <span className="flex min-w-0 items-center gap-2 text-callout text-ink">
+              <span className="flex min-w-0 items-center gap-2 text-body text-ink">
                 <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: `var(--t-row-${c.color})` }} />
                 <span className="truncate">{c.name}</span>
               </span>
-              <span className="tabular shrink-0 text-callout text-ink2">{mask(formatMoney(c.spent, { whole: true }))}</span>
+              <span className="tabular shrink-0 text-body text-ink2">{mask(formatMoney(c.spent, { whole: true }))}</span>
             </span>
             <Meter label={`${c.name} against the biggest category`} value={c.spent} max={max} size="sm" color={`var(--t-row-${c.color})`} className="mt-1.5" valueText={mask(formatMoney(c.spent, { whole: true }))} />
           </>

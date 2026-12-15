@@ -20,13 +20,13 @@ export function HomeHeroSkeleton({ label }: { label: string }) {
         <span className="text-subhead">
           <SkeletonText className={BONE}>Left to spend today</SkeletonText>
         </span>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-caption text-transparent ${BONE}`}>On pace</span>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-footnote text-transparent ${BONE}`}>On pace</span>
       </div>
       <p aria-hidden="true" className="relative flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
         <span className="tabular font-display text-figure-lg">
           <SkeletonText className={BONE}>₹0,000</SkeletonText>
         </span>
-        <span className="tabular text-callout">
+        <span className="tabular text-body">
           <SkeletonText className={BONE}>of ₹0,000 today</SkeletonText>
         </span>
       </p>

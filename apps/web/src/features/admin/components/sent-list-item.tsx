@@ -19,7 +19,7 @@ export function SentListItem({ item, selected, now }: { item: Announcement; sele
       >
         <span className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 truncate text-subhead">{item.title}</span>
-          <time dateTime={new Date(item.createdAt).toISOString()} className="shrink-0 text-caption text-ink2">
+          <time dateTime={new Date(item.createdAt).toISOString()} className="shrink-0 text-footnote text-ink2">
             {relativeTime(item.createdAt, now)}
           </time>
         </span>

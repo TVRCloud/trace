@@ -54,8 +54,8 @@ type Props = {
 export function StatTile({ label, icon: Icon, value, note, trend, goodWhen = "up", tone = "ink", to, search, state = "ready", onRetry, retrying = false, density = "default", className }: Props) {
   const compact = density === "compact";
   const frame = cn("flex flex-col justify-center", compact ? "gap-1 p-3 sm:gap-1.5 sm:p-5" : "gap-1.5 p-5", className);
-  const figure = cn("tabular font-display", compact ? "text-title3 sm:text-title1" : "text-title1");
-  const line = cn("text-footnote text-ink2", compact && "text-caption sm:text-footnote");
+  const figure = cn("tabular", compact ? "text-title2 sm:font-display sm:text-title1" : "font-display text-title1");
+  const line = "text-footnote text-ink2";
   const head = (
     <p className="flex items-center gap-2 text-footnote text-ink2">
       {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}

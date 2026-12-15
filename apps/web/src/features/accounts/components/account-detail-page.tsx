@@ -114,7 +114,7 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
         </div>
         <div>
           <p className="text-footnote text-ink2">{headline.label}</p>
-          <p className="tabular font-display text-title1">{mask(headline.amount)}</p>
+          <p className="tabular font-display text-figure">{mask(headline.amount)}</p>
         </div>
         {limit ? <CardUsageBar balance={line ? -line.used : account.balance} limit={limit} across={line?.shared ? line.cards.length : 1} /> : null}
         {others.length ? (

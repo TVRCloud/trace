@@ -16,7 +16,7 @@ export function TopPayees({ payees, heading }: { payees: Trends["payees"]; headi
         <ol className="flex flex-1 flex-col">
           {payees.map((p, i) => (
             <li key={p.name} className="flex min-h-14 flex-1 items-center gap-3 border-t border-line2 first:border-t-0">
-              <span aria-hidden="true" className="tabular grid size-7 shrink-0 place-items-center rounded-full bg-card2 text-caption text-ink2">
+              <span aria-hidden="true" className="tabular grid size-7 shrink-0 place-items-center rounded-full bg-card2 text-footnote text-ink2">
                 {i + 1}
               </span>
               <span className="min-w-0 flex-1">

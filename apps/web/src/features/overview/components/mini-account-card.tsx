@@ -26,10 +26,10 @@ export function MiniAccountCard({ account: own, line }: { account: Account; line
       className={`tabular ${MINI_CARD_FRAME} text-white outline-none ring-1 ring-white/10 focus-visible:ring-3 focus-visible:ring-ring/40`}
       style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
     >
-      <span className="truncate text-caption text-white/85">{a.name}{shared ? " · shared" : ""}</span>
+      <span className="truncate text-footnote text-white/85">{a.name}{shared ? " · shared" : ""}</span>
       <span className="flex min-w-0 items-baseline gap-1.5">
-        <span className="truncate font-display text-title3">{amount}</span>
-        {note ? <span className="shrink-0 text-caption text-white/85">{note}</span> : null}
+        <span className="truncate text-title3">{amount}</span>
+        {note ? <span className="shrink-0 text-footnote text-white/85">{note}</span> : null}
       </span>
     </Link>
   );

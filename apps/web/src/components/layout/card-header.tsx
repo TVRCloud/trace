@@ -23,7 +23,7 @@ export function CardHeader({
   return (
     <div className="flex items-baseline justify-between gap-3">
       <div className="flex min-w-0 items-baseline gap-2">
-        <h2 id={id} tabIndex={focusable ? -1 : undefined} className={focusable ? "scroll-mt-6 text-headline outline-none" : "text-headline"}>
+        <h2 id={id} tabIndex={focusable ? -1 : undefined} className={focusable ? "scroll-mt-6 text-title3 outline-none" : "text-title3"}>
           {title}
         </h2>
         {count !== undefined && count !== null ? <span className="tabular text-footnote text-ink2">{count}</span> : null}

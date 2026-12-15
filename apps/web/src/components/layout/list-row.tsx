@@ -84,7 +84,7 @@ export function ListRow({ leading, title, subtitle, cells, dense = false, meta, 
       {hasEnd ? (
         <span className={cn("flex flex-col-reverse items-end sm:flex-row sm:items-baseline sm:gap-3.5", ledger && "@3xl:justify-end")}>
           {meta ? <span className="text-footnote text-ink2">{meta}</span> : null}
-          {amount ? <span className={cn("tabular text-subhead", TONES[amount.tone ?? "ink"])}>{mask(amount.text)}</span> : null}
+          {amount ? <span className={cn("tabular text-subhead font-semibold", TONES[amount.tone ?? "ink"])}>{mask(amount.text)}</span> : null}
         </span>
       ) : null}
       {footer ? <span className="col-span-full block pt-2.5">{footer}</span> : null}

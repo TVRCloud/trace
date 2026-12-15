@@ -176,7 +176,7 @@ function Body({ state, onClose, onDirtyChange }: { state: NonNullable<BudgetDial
             aria-invalid={fields.amount ? true : undefined}
             aria-describedby={fields.amount ? "budget-amount-error" : undefined}
             onChange={(e) => set("amount", e.target.value.replace(/[^\d.]/g, ""))}
-            className="tabular h-14 font-display text-title2"
+            className="tabular h-14 text-title2"
           />
         </div>
         {fields.amount ? (

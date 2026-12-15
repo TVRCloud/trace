@@ -22,7 +22,7 @@ function Cell({ figure }: { figure: Figure }) {
   const body = (
     <>
       <p className="text-footnote text-ink2">{figure.label}</p>
-      <p className="tabular font-display text-title2">{figure.value}</p>
+      <p className="tabular text-title2">{figure.value}</p>
       {figure.note ? <p className="tabular text-footnote text-ink2">{figure.note}</p> : null}
     </>
   );
@@ -54,7 +54,7 @@ export function FigureBand({ label, figures, state, error, onRetry, retrying = f
             {state === "loading" ? (
               <div className={CELL}>
                 <p className="text-footnote text-ink2">{f.label}</p>
-                <p className="font-display text-title2">
+                <p className="text-title2">
                   <SkeletonText>0,000</SkeletonText>
                 </p>
                 <p className="text-footnote">

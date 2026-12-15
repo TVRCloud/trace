@@ -218,8 +218,12 @@
   h1,
   h2,
   h3 {
-    @apply font-display text-ink;
+    @apply font-sans text-ink;
     text-wrap: balance;
+  }
+  /* Bricolage only on the page title (design.md, Type). */
+  h1 {
+    @apply font-display;
   }
   p {
     text-wrap: pretty;

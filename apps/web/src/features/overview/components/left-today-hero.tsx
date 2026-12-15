@@ -18,7 +18,7 @@ function PaceBadge({ state }: { state: MonthPace["state"] }) {
   if (state === "none") return null;
   const over = state === "over";
   return (
-    <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-caption ring-1 ring-hero-line", over ? "bg-warning text-on-warning" : "bg-hero-home-end text-hero-home-link")}>{over ? "Over pace" : "On pace"}</span>
+    <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-footnote ring-1 ring-hero-line", over ? "bg-warning text-on-warning" : "bg-hero-home-end text-hero-home-link")}>{over ? "Over pace" : "On pace"}</span>
   );
 }
 
@@ -44,8 +44,8 @@ export function LeftTodayHero({ overview, plan, onBreakdown }: { overview: Overv
       </div>
       <p aria-hidden="true" className="relative flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
         <span className="tabular font-display text-figure-lg">{mask(text.figure)}</span>
-        {text.over ? <span className="font-display text-title3 font-medium">over</span> : null}
-        {text.of ? <span className="tabular text-callout text-hero-ink2">{mask(text.of)}{text.today ? " today" : ""}</span> : null}
+        {text.over ? <span className="text-title3 font-medium">over</span> : null}
+        {text.of ? <span className="tabular text-body text-hero-ink2">{mask(text.of)}{text.today ? " today" : ""}</span> : null}
       </p>
       <div aria-hidden="true" className="relative max-w-[22rem]">
         <MonthTrack pace={pace} />

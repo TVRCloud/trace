@@ -71,7 +71,7 @@ export function LeftToSpendHero({ plan, thisMonth, label, onBreakdown, onSetUp }
           <div className="flex min-w-0 flex-col justify-center gap-4">
             <div className="flex items-center gap-3">
               <h3 className="flex-1 text-headline">Needs, wants, savings</h3>
-              <span className="tabular rounded-full bg-hero-line px-2.5 py-1 text-caption">{splitLabel(split.percent)}</span>
+              <span className="tabular rounded-full bg-hero-line px-2.5 py-1 text-footnote">{splitLabel(split.percent)}</span>
               <TextLink onClick={onSetUp} tone="plan">
                 Change split
               </TextLink>

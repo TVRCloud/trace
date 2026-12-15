@@ -90,7 +90,7 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     card2: "#EAEAE7",
     ink: "#111113",
     ink2: "#55555B",
-    ink3: "#5E5E64",
+    ink3: "#686870",
     line: "#11111329",
     line2: "#E4E4E1",
     fieldBorder: "#7E7E84",
@@ -104,7 +104,7 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     toastAction: "#F0A86A",
     income: "#12723F",
     expense: "#C0352A",
-    amber: "#B86E00",
+    amber: "#965800",
     glassBorder: "#FFFFFF99",
     warningSurface: "#FFF1DC",
     onWarningSurface: "#6B4A00",
@@ -135,7 +135,7 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     card2: "#29292D",
     ink: "#F2F1EE",
     ink2: "#A6A6AC",
-    ink3: "#909096",
+    ink3: "#9A9AA0",
     line: "#50505659",
     line2: "#242428",
     fieldBorder: "#77777D",
@@ -298,17 +298,20 @@ const t = (size: number, weight: TextStyleToken["weight"], tracking: number, lea
  */
 export const type = {
   largeTitle: t(34, 600, -0.8, 1.08, true),
-  title1: t(28, 600, -0.6, 1.12, true),
-  title2: t(22, 600, -0.4, 1.2, true),
-  title3: t(20, 600, -0.3, 1.2, true),
+  title1: t(28, 600, -0.4, 1.15, true),
+  title2: t(22, 600, 0, 1.2),
+  title3: t(20, 600, 0, 1.25),
   headline: t(17, 600, 0, 1.25),
-  body: t(17, 400, 0, 1.45),
-  callout: t(16, 400, 0, 1.5),
-  subhead: t(15, 600, 0, 1.3),
+  body: t(17, 400, 0, 1.5),
+  /** @deprecated Use `body`. Kept so existing classes keep working. */
+  callout: t(17, 400, 0, 1.5),
+  subhead: t(15, 500, 0, 1.3),
   bodySm: t(15, 400, 0, 1.45),
+  /** @deprecated Alias of `headline`. */
   label: t(17, 600, 0, 1.25),
   footnote: t(13, 400, 0, 1.4),
-  caption: t(13, 500, 0, 1.3),
+  /** @deprecated Alias of `footnote`. */
+  caption: t(13, 400, 0, 1.4),
   caption2: t(12, 500, 0, 1.3),
 } as const satisfies Record<string, TextStyleToken>;
 
@@ -326,7 +329,7 @@ export const fluidType = {
   /** The hero card's figure. */
   figure: { min: 36, max: 44, weight: 600, tracking: -0.03, leading: 1.05 },
   /** Home's "Left to spend today": the one big figure on the page. */
-  figureLg: { min: 48, max: 72, weight: 700, tracking: -0.04, leading: 1 },
+  figureLg: { min: 48, max: 72, weight: 600, tracking: -0.04, leading: 1 },
 } as const;
 
 /** Money: Inter under 24, Bricolage from 24; tighter as it grows; tabular figures always. */

@@ -33,7 +33,7 @@ export function ControlRow({
         </h2>
         <p className="mt-1 max-w-xl text-footnote text-ink2">{control.description}</p>
         {risky ? <p className="mt-2 max-w-xl text-footnote text-ink2">Choosing “{labelForValue(controlKey, risky.value)}” asks you to confirm first, because it affects every user.</p> : null}
-        <p className="mt-2 text-caption text-ink3">
+        <p className="mt-2 text-footnote text-ink3">
           {changedAt ? `Changed ${when.format(changedAt)}${changedBy ? ` by ${changedBy}` : ""}` : `Never changed. Using the default, ${labelForValue(controlKey, control.default)}.`}
         </p>
       </div>

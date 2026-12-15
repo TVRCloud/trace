@@ -82,7 +82,7 @@ export function PageHeader({
         ) : null}
         <div className="mt-3 min-w-0 [grid-area:title] @2xl:mt-0">
           {eyebrow ? <p className="text-body-sm text-ink2">{eyebrow}</p> : null}
-          <h1 className="text-large-title">{title}</h1>
+          <h1 className="text-title1">{title}</h1>
           {subtitle ? <p className="mt-1 text-body-sm text-ink2">{subtitle}</p> : null}
         </div>
         {hasGroup ? (

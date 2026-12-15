@@ -36,7 +36,7 @@ export function VerifyEmailResult({ result }: { result: VerifyResult }) {
     <div className="flex flex-col gap-6">
       <div>
         <CircleCheck className="mb-4 size-8 text-income" aria-hidden="true" />
-        <h1 ref={heading} tabIndex={-1} className="text-large-title outline-none">
+        <h1 ref={heading} tabIndex={-1} className="text-title1 outline-none">
           Email verified
         </h1>
         <p className="mt-2 text-body text-ink2">Thanks. If you ever forget your password, we can send a reset link to this address.</p>

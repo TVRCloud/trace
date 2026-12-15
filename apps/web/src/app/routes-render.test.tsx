@@ -68,6 +68,9 @@ describe("route smoke", () => {
     expect(errors).toEqual([]);
     expect(html).toContain(`<title>${title}</title>`);
     if (hasHeading) expect(html).toMatch(/<h1[^>]*>/);
+    // Headings never skip a level going down: h1, then h2, then h3 (a jump back up is fine).
+    const levels = [...html.matchAll(/<h([1-6])[\s>]/g)].map((m) => Number(m[1]));
+    levels.forEach((level, i) => expect(level - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1));
   });
 
   // Old addresses end on the page that took over (wave 2.7): each redirect route throws a redirect to it.

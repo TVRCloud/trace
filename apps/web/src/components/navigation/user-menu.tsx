@@ -55,7 +55,7 @@ export function UserMenu({
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-caption text-ink3">Theme</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-footnote text-ink3">Theme</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={choice} onValueChange={(v) => setTheme(v as ThemeChoice)}>
           <DropdownMenuRadioItem value="system">
             <Monitor /> System

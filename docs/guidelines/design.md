@@ -50,12 +50,38 @@ Rules:
 
 ## 4. Typography
 
-- **Fonts:** Bricolage Grotesque for titles and figures from 24pt (its optical sizes handle large text); Inter for everything else. Money uses **tabular figures**.
-- **Web classes** (rem, so they follow the user's font size): `text-large-title`, `text-title1`, `text-title2`, `text-title3`, `text-headline`, `text-body`, `text-callout`, `text-subhead`, `text-body-sm`, `text-footnote`, `text-caption`, `text-caption2`.
-- **Fluid web display sizes** (`clamp()`, no breakpoints): `text-display` (hero headline), `text-section` (section headings), `text-lead` (intro paragraphs), `text-figure` (hero figures).
+- **Fonts:** Bricolage Grotesque for the page title (the one `h1`) and for big figures from 1.75rem; Inter for everything else, including `h2` and `h3`. Money uses **tabular figures**.
+- **Web scale** (rem, so it follows the user's font size; names stay, values changed 2026-12-15, see `docs/research/typography-audit-web.md`):
+
+| Role | Class | rem | Weight | Line height |
+|---|---|---|---|---|
+| Hero figure | `text-figure-lg` | clamp 3 to 4.5 | 600 | 1 |
+| Page figure | `text-figure` | clamp 2.25 to 2.75 | 600 | 1.05 |
+| Auth page title only | `text-large-title` | 2.125 | 600 | 1.08 |
+| Page title (`h1`, Bricolage) | `text-title1` | 1.75 | 600 | 1.15 |
+| Dialog and sheet title | `text-title2` | 1.375 | 600 | 1.2 |
+| Section or card title (`h2`, Inter) | `text-title3` | 1.25 | 600 | 1.25 |
+| Sub-section (`h3`), small figure | `text-headline` | 1.0625 | 600 | 1.25 |
+| Row title | `text-subhead` | 0.9375 | 500 | 1.3 |
+| Row amount | `text-subhead font-semibold` | 0.9375 | 600 | 1.3 |
+| App body | `text-body-sm` | 0.9375 | 400 | 1.45 |
+| Inputs, intros | `text-body` | 1.0625 | 400 | 1.5 |
+| Meta, labels, group headers | `text-footnote` | 0.8125 | 400 (headers 600) | 1.4 |
+| Floor (badges, chart ticks) | `text-caption2` | 0.75 | 500 | 1.3 |
+
+- **Deprecated aliases**, do not use in new code: `text-label` (= `text-headline`), `text-caption` (= `text-footnote`), `text-callout` (= `text-body`).
+- **Fluid web display sizes** (`clamp()`, no breakpoints): `text-display` (hero headline), `text-section` (section headings), `text-lead` (intro paragraphs), `text-figure` (page figures), `text-figure-lg` (the hero figure).
 - **Mobile:** `<Text variant="body">`, `textStyle("title2")`, and `moneyText(size)` for amounts.
-- Never use a pixel font size (`text-[17px]`); add a step to the tokens instead.
-- **Weights and tracking (web):** headings 600 at most, body and labels 400 to 600. Tracking is zero below 20px; only large display text is tightened. The Flutter app keeps its own scale.
+- Never use a pixel font size (`text-[17px]`) or Tailwind's `text-sm`, `text-xs`, `text-base`; use a scale class.
+- **Rules (web):**
+  - One `h1` per page, in Bricolage. `h2` and `h3` are Inter.
+  - Weights 400, 500 and 600 only (no 700).
+  - A row title is 500 and its amount is 600.
+  - A key figure is never smaller than the page title.
+  - Nothing under 0.75rem.
+  - No tracking below 1.25rem; only display sizes tighten (title1 and up).
+  - `ink3` is lighter than `ink2` but still 4.5:1 on `card` and `card2`; the light `amber` is dark enough for text on `card2`. `css.test.ts` guards both.
+  - The Flutter app keeps its own scale.
 - Sentence case everywhere; no all-caps labels. Keep line length readable: paragraphs at most about 60ch (`max-w-[60ch]`).
 
 ## 5. Space, shape and elevation
@@ -125,7 +151,7 @@ Decided in [ADR 0037](../adr/0037-navigation-four-tabs.md), the same on web and 
 | Admin console | `/admin` pages live in the main shell like any page: no menu of their own. The header shows an "Admin" line, the page's title, one line of purpose, and its main action (`AdminActions` portals it into the header's actions slot) |
 | Home hero row | On 64rem and up one fixed fluid height (`lg:h-[clamp(26rem,32vw,32rem)]`) that the real hero, its skeleton and the side column share, so loading moves nothing; below 64rem it stacks naturally. Never let the right column's data set the row's height |
 | Grids | Every row of cards stretches to equal height and no card ends in a large empty block: empty states carry real content and a button (`PlanCard` invite, `BillsCard` "Add a bill") |
-| Every page | `PageHeader`: an optional eyebrow line (Home: the date), the title in Bricolage (`text-large-title`), an optional subtitle, the page's actions, the notifications bell (`HEADER_BUTTON`, 2.75rem), then on phones the menu button. **Its layout follows the header's own width (container queries, so an expanded sidebar counts), never the window.** The header element is the query container and its grid is an inner div (a container can't query itself). Two action props: `actions` (wide controls: a `PeriodStepper`, a `RangeToggle`) and `compact` (buttons that can fold to an icon: Add, Edit, Confirm all, Hide balance; use `HeaderAction`, whose label goes `sr-only` and which becomes a 2.75rem square under 42rem; Admin pages portal theirs into the `compactSlot`). Under 42rem (phone): row one is the back chevron and, at the trailing edge, `compact`, the bell and the menu button; the title takes the next row whole; `actions` take one row under it. From 42rem (stacked): the title block full width beside the bell, one row under it with `actions` then `compact`, labels back. Single row (title, actions, `compact` and the bell, the actions right-aligned in one row) from 48rem, or from 64rem when the page passes `wide` (Plan: stepper plus two labelled buttons); those widths keep the title at 20rem or more, so **the title and subtitle never wrap into a narrow column**. A pushed page passes `back` (Review back to Transactions, Account detail back to Accounts with its name as the title and Edit in `compact`, Bills, Trends, Weekly recap, Credit cards, Notifications): a round chevron at the leading edge, never in the actions; no hand-built "‹ Back" link |
+| Every page | `PageHeader`: an optional eyebrow line (Home: the date), the title in Bricolage (`text-title1`), an optional subtitle, the page's actions, the notifications bell (`HEADER_BUTTON`, 2.75rem), then on phones the menu button. **Its layout follows the header's own width (container queries, so an expanded sidebar counts), never the window.** The header element is the query container and its grid is an inner div (a container can't query itself). Two action props: `actions` (wide controls: a `PeriodStepper`, a `RangeToggle`) and `compact` (buttons that can fold to an icon: Add, Edit, Confirm all, Hide balance; use `HeaderAction`, whose label goes `sr-only` and which becomes a 2.75rem square under 42rem; Admin pages portal theirs into the `compactSlot`). Under 42rem (phone): row one is the back chevron and, at the trailing edge, `compact`, the bell and the menu button; the title takes the next row whole; `actions` take one row under it. From 42rem (stacked): the title block full width beside the bell, one row under it with `actions` then `compact`, labels back. Single row (title, actions, `compact` and the bell, the actions right-aligned in one row) from 48rem, or from 64rem when the page passes `wide` (Plan: stepper plus two labelled buttons); those widths keep the title at 20rem or more, so **the title and subtitle never wrap into a narrow column**. A pushed page passes `back` (Review back to Transactions, Account detail back to Accounts with its name as the title and Edit in `compact`, Bills, Trends, Weekly recap, Credit cards, Notifications): a round chevron at the leading edge, never in the actions; no hand-built "‹ Back" link |
 | Page frame | `app-backdrop` (base `bg` plus the warm top glow), `app-page` content from the sidebar to the right edge, filling the width up to 110rem, start-aligned |
 
 Rules:
@@ -148,7 +174,7 @@ Use what exists before building something new. Web builds from shadcn primitives
 | Data table | `Table` (`components/ui/table.tsx`, hairline rows, scrolls sideways inside its card), sortable header `SortHead` and `TablePager` in `features/admin`; a card around it, a state for loading, empty, no results and error; hide low-priority columns below `sm`/`md` instead of squeezing | — |
 | Search and pick people (combobox) | `Command` (`components/ui/command.tsx`, shadcn over cmdk, `shouldFilter={false}`): the list is inline (no floating layer, a click never steals focus), results from a term-keyed query that keeps the last answer, chips in the same box, Backspace removes the last chip, Esc closes only the list (`PeopleCombobox`) | `ListRow` + sheet |
 | Stat tile and strip | `StatTile` (`components/layout/stat-tile.tsx`) in a `StatStrip` (`components/layout/stat-strip.tsx`, `auto-fit` columns of 12rem; `phoneCols` 2 or 3 keeps compact tiles side by side on a phone): a small label with an optional icon, one figure (`text-title1`, tabular; `tone` ink, expense, income), one line saying what it counts (or a `trend`) and, with `to`, linking to where to act. `state="loading"` is the same height as ready (transparent text cut into bars, so a skeleton never shifts the page); `state="error"` says "Couldn't load this." with Retry, never a zero; `density="compact"` is for three across a phone. Used by Home, Accounts, Credit cards, Bills, Weekly recap and every admin page; never a hand-built tile | — |
-| Figures under a hero or chart | `FigureList` (`components/layout/figure-list.tsx`): label (`text-footnote`) over figure (`font-display text-title3`, tabular) in a `dl`; `onHero` for a hero surface (Plan figures, Trends) | — |
+| Figures under a hero or chart | `FigureList` (`components/layout/figure-list.tsx`): label (`text-footnote`) over figure (`text-headline`, Inter, tabular) in a `dl`; `onHero` for a hero surface (Plan figures, Trends) | — |
 | Filter row | `Toolbar` (`components/layout/toolbar.tsx`): a `Card` with list padding and a wrapping flex row, with a group label; every filter, search or tabs row above a list (Transactions, Accounts, Categories, Review, Admin). A toolbar with several controls puts them in `ToolbarControls` (`components/layout/toolbar-controls.tsx`): under 56rem of toolbar width the search takes a row and the segment and selects share ONE sideways-scrolling row under it (snap, no scrollbar on touch, the next control peeking out); from 56rem they join the toolbar's row. Pill selects and buttons are at least 2.75rem on touch (`pointer-coarse:`) | — |
 | Chart | `DayChart` (hand-drawn SVG in a fluid viewBox, as the Trends page does; no library): bars per day, stacked for more than one series, tokens as fill classes, the last day in the ember, a one-sentence `aria-label`, a visually hidden table, labels for the first and last day and the top of the scale. Wrap in `ChartCard` (title, headline figure, loading and error in the card's shape). Scaling lives in `utils/chart.ts` | — |
 | Status pill | `StatusPill` (`Badge` plus icon): always words ("Waiting: quiet hours until 08:00"); the tone (ok, wait, quiet) only picks the look | — |

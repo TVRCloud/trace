@@ -16,7 +16,7 @@ export function MonthEndCard({ month, left, onRecord, onDismiss }: { month: stri
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-card2 text-link" aria-hidden="true">
         <PiggyBank className="size-5" />
       </span>
-      <h2 id="plan-month-end" className="tabular min-w-0 flex-1 basis-60 text-body">
+      <h2 id="plan-month-end" className="tabular min-w-0 flex-1 basis-60 text-title3">
         {mask(monthEndText(month, left))}
       </h2>
       <div className="flex flex-wrap gap-2">

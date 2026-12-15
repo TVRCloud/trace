@@ -30,6 +30,12 @@ describe("contrast (4.5:1 for text, both themes)", () => {
       ["ink2 on bg", c.ink2, c.bg],
       ["ink2 on card", c.ink2, c.card],
       ["ink3 on card", c.ink3, c.card],
+      ["ink2 on card2", c.ink2, c.card2],
+      ["ink3 on card2", c.ink3, c.card2],
+      ["amber on card", c.amber, c.card],
+      ["amber on card2", c.amber, c.card2],
+      ["ink3 on plan wash start", c.ink3, c.heroPlanStart],
+      ["ink3 on plan wash end", c.ink3, c.heroPlanEnd],
       ["link on bg", c.link, c.bg],
       ["link on card", c.link, c.card],
       ["link on card2", c.link, c.card2],
@@ -138,4 +144,10 @@ describe("card faces keep white text readable", () => {
       for (const stop of stops) expect(contrast(fixed.white, stop)).toBeGreaterThanOrEqual(4.5);
     });
   }
+});
+
+describe("grey text levels", () => {
+  it("light ink3 reads lighter than ink2", () => {
+    expect(luminance(colors.light.ink3)).toBeGreaterThan(luminance(colors.light.ink2));
+  });
 });

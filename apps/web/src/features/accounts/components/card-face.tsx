@@ -65,11 +65,11 @@ export function CardFace({ account, className }: { account: Face; className?: st
         <p className="truncate text-footnote text-white/80">{title}</p>
         <div className="flex items-end justify-between gap-2">
           <p className="flex min-w-0 items-baseline gap-1.5">
-            <span className="tabular truncate font-display text-title3">{mask(figure ? figure.amount : signedMoney(account.balance, { whole: true }))}</span>
-            {note ? <span className="shrink-0 text-caption text-white/80">{note}</span> : null}
+            <span className="tabular truncate text-title3">{mask(figure ? figure.amount : signedMoney(account.balance, { whole: true }))}</span>
+            {note ? <span className="shrink-0 text-footnote text-white/80">{note}</span> : null}
           </p>
           {account.type === "credit_card" && account.card?.network ? (
-            <span className="shrink-0 text-caption font-semibold tracking-wide text-white/85">{networkMark(account.card.network)}</span>
+            <span className="shrink-0 text-footnote font-semibold text-white/85">{networkMark(account.card.network)}</span>
           ) : null}
         </div>
       </div>
