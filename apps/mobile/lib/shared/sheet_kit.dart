@@ -124,7 +124,7 @@ class HeroAmountField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final big = displayMoney(context, size: 48);
+    final big = moneyFor(context, MoneySize.hero);
     return Semantics(
       label: semanticLabel,
       child: FittedBox(
@@ -136,7 +136,7 @@ class HeroAmountField extends StatelessWidget {
             ExcludeSemantics(
               child: Text(
                 currencySymbol(baseCurrencyCode),
-                style: moneyStyle(context, size: 32, color: c.ink3),
+                style: moneyFor(context, MoneySize.large, color: c.ink3),
               ),
             ),
             const SizedBox(width: AppSpace.xs),

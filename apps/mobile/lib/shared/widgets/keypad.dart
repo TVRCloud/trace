@@ -67,7 +67,7 @@ class AmountKeypad extends StatelessWidget {
                   child: Center(
                     child: k == '<'
                         ? Icon(Icons.backspace_outlined, size: 20, color: c.ink)
-                        : Text(k, style: moneyStyle(context, size: 20, weight: FontWeight.w600)),
+                        : Text(k, style: moneyFor(context, MoneySize.medium)),
                   ),
                 ),
               ),

@@ -279,6 +279,8 @@ void main() {
             await tester.tap(find.byTooltip(tab).first);
             await tester.pump(const Duration(milliseconds: 500));
             await tester.pump(const Duration(seconds: 2));
+            // A request that starts late (a tile scrolled into view on a short window) needs time to land.
+            await tester.pump(const Duration(seconds: 2));
           }
           expect(tester.takeException(), isNull);
         });

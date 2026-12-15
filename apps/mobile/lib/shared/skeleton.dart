@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart' show moneyStyle;
+import '../theme/app_theme.dart' show MoneySize, moneyFor;
 import '../theme/tokens.dart';
 import 'motion.dart';
 import 'widgets/rows.dart' show ListRow, RowIcon;
@@ -263,7 +263,7 @@ class SkeletonLedgerRow extends StatelessWidget {
     final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final amount = SizedBox(
       width: 56,
-      child: SkeletonText(style: moneyStyle(context, size: 15), widths: const [1]),
+      child: SkeletonText(style: moneyFor(context, MoneySize.row), widths: const [1]),
     );
     Widget row(int i) => Padding(
       padding: EdgeInsets.symmetric(
@@ -342,7 +342,7 @@ class SkeletonDayHeader extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(AppSpace.gutter, topPad, AppSpace.gutter, AppSpace.s),
     child: SkeletonText(
-      style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+      style: Theme.of(context).textTheme.labelLarge,
       widths: const [0.3],
     ),
   );

@@ -225,16 +225,22 @@ class SheetHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final style = t.headlineSmall;
+    // Title is headlineSmall (24) and may wrap to 2 lines. A long title or large text reserves 2 lines
+    // up front, so the header never changes height while it is open.
+    final scale = MediaQuery.textScalerOf(context);
+    final lineHeight = scale.scale(style?.fontSize ?? 24) * (style?.height ?? 1.2);
+    final twoLines = title.length > 22 || scale.scale(1) > 1.3;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
       child: SizedBox(
-        height: 48,
+        height: twoLines ? (lineHeight * 2).ceilToDouble() + 8 : 48,
         child: NavigationToolbar(
           leading: leading,
           trailing: trailing,
           middle: Semantics(
             header: true,
-            child: Text(title, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(title, style: style, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis),
           ),
         ),
       ),
@@ -258,7 +264,7 @@ class SheetAction extends StatelessWidget {
         foregroundColor: context.colors.ink,
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.m),
       ),
-      child: Text(label, style: t.labelLarge?.copyWith(fontWeight: strong ? FontWeight.w700 : FontWeight.w500)),
+      child: Text(label, style: t.labelLarge?.copyWith(fontWeight: strong ? FontWeight.w600 : FontWeight.w500)),
     );
   }
 }

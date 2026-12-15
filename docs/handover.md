@@ -6,12 +6,12 @@ Last updated: 2026-12-15
 
 ## Current task
 
-**Android typography: plan written, waiting for the owner's "go".** Plan: `docs/research/typography-plan-android.md` (scale, `MoneySize`, role placement, per-screen file:line changes, tests, agent split). No app code written. Open decisions for the owner:
-1. Page title 34 (native large title, recommended) or 28 (web parity).
-2. Weight 700 only on the page title; money 600 everywhere; drop `Inter-Bold.ttf` (and JetBrains Mono down to Regular, renamed `kMonoFamily`).
-3. Dark ink3: keep `#909096` (recommended, 1.31:1 from ink2) or take the web's `#9A9AA0` (1.16:1). Light ink3 goes to the web's `#686870`.
+**Android typography: in progress (owner said "go" 2026-12-15).** Plan: `docs/research/typography-plan-android.md`. Owner gave no answer on the three decisions, so the plan's recommendations apply: page title stays 34; weight 700 only on the page title, money 600 everywhere; light ink3 `#686870`, dark ink3 stays `#909096`.
 
-On "go": step 1 agent A (theme, shared, fonts, tests, docs), then agents B and C in parallel (feature folders split, no overlap), then the lead removes the deprecated `moneyStyle(size:)`, redraws goldens, reviews and commits (plan section 7).
+Steps (plan section 7):
+1. Agent A (Sonnet): theme, `MoneySize`, shared widgets, fonts (JetBrains Mono Regular only, `kMonoFamily`), `test/typography_test.dart`, contrast test, design.md and design-system doc. **Running.**
+2. Agents B and C (Sonnet) on the feature folders, in parallel. Not started.
+3. Lead: remove deprecated `moneyStyle(size:)`, remove `Inter-Bold.ttf`, widen the typography test to all of `lib`, redraw goldens, code review, qa-matrix, progress. Not started.
 
 v0.33.0 shipped 2026-12-15 (PR #75, APK `trace-0.33.0-38.apk`; Deploy, Android APK and Release green). What shipped:
 

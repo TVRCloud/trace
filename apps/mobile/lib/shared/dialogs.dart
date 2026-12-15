@@ -21,7 +21,7 @@ Future<bool> confirmDestructive(BuildContext context, {required String title, re
             Haptics.warn();
             Navigator.of(ctx).pop(true);
           },
-          child: Text(action, style: const TextStyle(fontWeight: FontWeight.w700)),
+          child: Text(action, style: const TextStyle(fontWeight: FontWeight.w600)),
         ),
       ],
     ),

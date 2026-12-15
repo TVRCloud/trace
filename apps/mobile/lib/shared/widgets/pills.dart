@@ -36,7 +36,7 @@ class StatusPill extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w600),
               softWrap: true,
             ),
           ),
@@ -74,7 +74,7 @@ class AccountPill extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final fg = c.ink;
-    final labelStyle = t.labelLarge?.copyWith(color: fg, fontSize: 14, fontWeight: FontWeight.w600);
+    final labelStyle = t.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w600);
     return Semantics(
       button: true,
       label: semanticsLabel ?? label,
@@ -205,7 +205,7 @@ class SegmentedPills<T> extends StatelessWidget {
                 Flexible(
                   child: AnimatedDefaultTextStyle(
                     duration: Motion.of(context, Motion.fast),
-                    style: t.labelMedium!.copyWith(color: on ? c.ink : c.ink2, fontWeight: FontWeight.w700),
+                    style: t.labelMedium!.copyWith(color: on ? c.ink : c.ink2, fontWeight: on ? FontWeight.w600 : FontWeight.w500),
                     child: Text(labelOf(v), textAlign: TextAlign.center),
                   ),
                 ),
@@ -215,7 +215,7 @@ class SegmentedPills<T> extends StatelessWidget {
                     value: n,
                     child: Text(
                       '$n',
-                      style: t.labelMedium?.copyWith(color: c.ink3, fontWeight: FontWeight.w700),
+                      style: t.labelMedium?.copyWith(color: c.ink3),
                     ),
                   ),
                 ],

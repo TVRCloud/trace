@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../core/money.dart';
 import '../theme/app_theme.dart';
 
+
 /// Motion tokens. Everything here collapses to an instant change under the
 /// system "remove animations" setting.
 abstract final class Motion {
@@ -282,6 +283,9 @@ class _ShakeState extends State<Shake> with SingleTickerProviderStateMixin {
   );
 }
 
-/// The money style for animated figures (kept here so hero/sheet match).
-TextStyle displayMoney(BuildContext context, {double size = 40, Color? color}) =>
-    moneyStyle(context, size: size, weight: FontWeight.w700, color: color).copyWith(height: 1.05);
+/// The money style for animated figures: pass a [MoneySize], or the deprecated free `size`.
+TextStyle displayMoney(BuildContext context, {MoneySize? money, double size = 40, Color? color}) =>
+    money != null
+        ? moneyFor(context, money, color: color)
+        // ignore: deprecated_member_use_from_same_package
+        : moneyStyle(context, size: size, color: color).copyWith(height: 1.05);

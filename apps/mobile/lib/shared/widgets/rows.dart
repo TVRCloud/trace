@@ -186,6 +186,10 @@ class GroupedSection extends StatelessWidget {
   final String? footer;
   final double dividerIndent;
 
+  /// The header line's style (`labelMedium`, w600, ink2). A skeleton for this header measures the same style.
+  static TextStyle? headerStyle(BuildContext context) =>
+      Theme.of(context).textTheme.labelMedium?.copyWith(color: context.colors.ink2, fontWeight: FontWeight.w600);
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -198,7 +202,7 @@ class GroupedSection extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.l, AppSpace.gutter, AppSpace.s),
             child: Semantics(
               header: true,
-              child: Text(header!, style: t.titleSmall?.copyWith(color: c.ink2)),
+              child: Text(header!, style: headerStyle(context)),
             ),
           ),
         Card(
@@ -241,7 +245,7 @@ class RowIcon extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(color: color.withValues(alpha: light ? 0.16 : 0.2), shape: BoxShape.circle),
         child: letter != null
-            ? Text(letter!, style: TextStyle(color: glyph, fontWeight: FontWeight.w700, fontSize: 15, height: 1))
+            ? Text(letter!, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: glyph, fontWeight: FontWeight.w600, height: 1))
             : Icon(icon, size: 17, color: glyph),
       ),
     );

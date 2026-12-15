@@ -12,7 +12,8 @@ class AmountText extends StatelessWidget {
     required this.paise,
     required this.isCredit,
     this.counterparty,
-    this.size = 15,
+    this.money = MoneySize.row,
+    @Deprecated('Pass money: MoneySize.x.') this.size,
     this.showSign = true,
     this.neutral = false,
   });
@@ -20,11 +21,22 @@ class AmountText extends StatelessWidget {
   final int paise;
   final bool isCredit;
   final String? counterparty;
-  final double size;
+  final MoneySize money;
+
+  /// Old free size; when set it wins over [money] until callers move over.
+  final double? size;
   final bool showSign;
 
   /// Ink colour instead of green/red (e.g. balances).
   final bool neutral;
+
+  TextStyle _style(BuildContext context, Color color) {
+    // ignore: deprecated_member_use_from_same_package
+    final old = size;
+    if (old == null) return moneyFor(context, money, color: color);
+    // ignore: deprecated_member_use_from_same_package
+    return moneyStyle(context, size: old, color: color);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +49,7 @@ class AmountText extends StatelessWidget {
       excludeSemantics: true,
       child: Text(
         text,
-        style: moneyStyle(context, size: size, color: neutral ? c.ink : (isCredit ? c.income : c.expense)),
+        style: _style(context, neutral ? c.ink : (isCredit ? c.income : c.expense)),
       ),
     );
   }
@@ -74,7 +86,7 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title, style: t.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: Text(title, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
             ),
           ),
           ?trailing,
@@ -92,7 +104,7 @@ class SectionHeader extends StatelessWidget {
                   actionLabel!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: t.labelMedium?.copyWith(color: context.colors.link, fontSize: 15),
+                  style: t.labelLarge?.copyWith(color: context.colors.link),
                 ),
               ),
             ),

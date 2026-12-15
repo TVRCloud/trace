@@ -25,6 +25,7 @@ void main() {
       'ink2 on card': (c.ink2, c.card),
       'ink3 on bg': (c.ink3, c.bg),
       'ink3 on card': (c.ink3, c.card),
+      'ink3 on card2': (c.ink3, c.card2),
       'primary on bg': (c.primary, c.bg),
       // Dark primary on the lifted card is a link-sized accent: held to 3:1
       // (see below), because white-on-primary buttons need it dark enough.
@@ -50,6 +51,14 @@ void main() {
         expect(r, greaterThanOrEqualTo(4.5), reason: '${e.key} is ${r.toStringAsFixed(2)}:1');
       });
     }
+  }
+
+  // ink2 and ink3 must read as two steps, not one (typography plan, rule 7).
+  for (final (name, c) in [('light', AppColors.light), ('dark', AppColors.dark)]) {
+    test('$name: ink2 and ink3 are at least 1.25:1 apart', () {
+      final r = contrast(c.ink2, c.ink3);
+      expect(r, greaterThanOrEqualTo(1.25), reason: 'ink2 vs ink3 is ${r.toStringAsFixed(2)}:1');
+    });
   }
 
   // Apple HIG, Dark Mode › Dark Mode colors: aim for 7:1 for small custom text. The hero card's second ink meets it.

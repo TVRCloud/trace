@@ -50,7 +50,7 @@ Future<bool> resolveUnsent(
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(_UnsentChoice.sendNow),
-            child: const Text('Send now', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text('Send now', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
         ],
       ),

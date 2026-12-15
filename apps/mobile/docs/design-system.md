@@ -33,7 +33,7 @@ change here changes the real screens and the style guide together.
 | Change a colour role (text, surface, income, expense, primary) | `lib/theme/tokens.dart` `AppColors.light` / `.dark` | whole app, both themes, style guide |
 | Change a row / category / avatar / account-card colour | `RowColors`, `AppGradients` in `tokens.dart` | every row, tile, card using it |
 | Change spacing, corner radius, shadows, tap target, button height | `AppSpace`, `AppRadii`, `AppShadows`, `AppSizes` in `tokens.dart` | everywhere they are used |
-| Change fonts, sizes, tracking, leading | `lib/theme/app_theme.dart` (`textTheme`, `moneyStyle`) | all text |
+| Change fonts, sizes, tracking, leading | `lib/theme/app_theme.dart` (`textTheme`, `MoneySize`, `moneyFor`) | all text |
 | Change a button, field, chip, dialog, sheet, snackbar look | `buildTheme` in `app_theme.dart` | every instance (the app uses the stock widgets, themed) |
 | Change a shared component | `lib/shared/*.dart` (below) | every screen using it, plus the style guide |
 | Change timing or easing | `Motion` in `lib/shared/motion.dart` | all animations; reduced motion still collapses them |
@@ -50,9 +50,11 @@ After a change: open the Design system screen in light and dark, then run
 2. **No magic spacing.** Use `AppSpace` (4pt grid; side gutter 16). Radii from
    `AppRadii`, sizes from `AppSizes`.
 3. **Text comes from the theme.** `Theme.of(context).textTheme.*`, and
-   `moneyStyle` / `displayMoney` for amounts (tabular figures, tighter tracking
-   when large). Large display text: negative tracking, tight leading; small
-   text: near zero tracking, looser leading.
+   `moneyFor(context, MoneySize.x)` for amounts (tabular figures always). No
+   hand-set `fontSize:`, `letterSpacing:` or w700/w800 outside `lib/theme`
+   (`test/typography_test.dart`). Tracking only from 20 up (display sizes
+   tighten); 17 and below is 0. Weights 400, 500, 600; 700 is the page title
+   only. Floor 12 sp. The scale is in `docs/guidelines/design.md` section 4.
 4. **Touch targets are at least `AppSizes.tapTarget` (44)**; a field or picker
    trigger (account and bank pickers, filter pills, entry chips) at least
    `AppSizes.fieldTarget` (48).
@@ -128,8 +130,7 @@ only for links and small highlights. Apple's craft in how it moves and reads.
   count to their value, bars grow in left to right and can be scrubbed with a haptic tick per day, a segment thumb
   slides, a month or tab change follows the direction of travel. Springs have no overshoot unless a flick caused them.
   Everything collapses under "remove animations".
-- **Type:** Bricolage Grotesque for titles and figures from 24pt (its optical-size 96 cut, slightly narrow, from
-  40pt), Inter for everything else; tabular figures for money. Sentence case, no all-caps labels, no numbered markers.
+- **Type:** one scale, 34 / 24 / 20 / 17 / 16 / 15 / 13 / 12. Bricolage Grotesque for the page title (34, 700) and sheet titles (24) and figures from 28 (its optical-size 96 cut, slightly narrow, from 40pt), Inter for everything else (section titles 20 included); `MoneySize` (home 56, hero 48, display 40, large 28, medium 20, row 15, small 13), all tabular, all 600 (`small` 500); page figures are never smaller than the 34 title. Sentence case, no all-caps labels, no numbered markers.
 - **Copy:** say what the person gets ("₹230 less than by now last week"), not what the system does.
 
 ## Home screen widgets
@@ -165,7 +166,7 @@ Chosen for Analytics (`lib/features/analytics/`), reusable for any later chart.
 | Radius | `AppRadii` | sm 12, md 18, row 22, lg 26, xl 32, pill. |
 | Elevation | `AppShadows` | Light: soft shadows. Dark: depth from surface tone. |
 | Sizes | `AppSizes` | tap target, button, tile sizes, account card. |
-| Type | `buildTheme` text theme, `moneyStyle` | Inter (text), Bricolage Grotesque (titles and figures from 24pt; hero cut from 40pt), tabular figures for money. |
+| Type | `buildTheme` text theme, `MoneySize` and `moneyFor` | 34 / 24 / 20 / 17 / 16 / 15 / 13 / 12; Inter (text), Bricolage Grotesque (page and sheet titles, figures from 28; hero cut from 40), tabular figures for money. |
 | Motion | `Motion` | fast 140ms, base 260ms, slow 520ms, `settle` (no overshoot), `spring` (momentum only). |
 
 ## Wide screens
@@ -197,13 +198,13 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | Component | File | Use for |
 | --- | --- | --- |
 | `LargeTitleScaffold` | `large_title_scaffold.dart` | Tab-root page: large title that hands over to a blurred compact bar |
-| `AppShell`, `Dock` (floating glass dock), `NewEntryButton` | `app_shell.dart`, `dock/*.dart` | The four tabs (Home: home, Transactions: swap_vert, Plan: pie chart, Accounts: wallet) as icons only, with the Review count on Transactions, on one frosted-glass capsule (62 tall, blur 22, hairline, soft shadow outside only) and beside it the round New entry button (62; under the tabs on the side rail, which keeps labels). The selected tab sits on a lens that glides on a spring; tap, or press and drag along the bar: the lens follows the finger and the tab changes on release. Scrolling down collapses the capsule into a small pill (selected icon and name, 14 sp semibold, up to 1.3x text, then ellipsis; the count after the name on Transactions, a dot on the icon otherwise) and the button to 52; scroll up, top or end, 1.2 s of stillness, a tab change or a tap on the pill expands it. Under remove animations it never collapses. |
+| `AppShell`, `Dock` (floating glass dock), `NewEntryButton` | `app_shell.dart`, `dock/*.dart` | The four tabs (Home: home, Transactions: swap_vert, Plan: pie chart, Accounts: wallet) as icons only, with the Review count on Transactions, on one frosted-glass capsule (62 tall, blur 22, hairline, soft shadow outside only) and beside it the round New entry button (62; under the tabs on the side rail, which keeps labels). The selected tab sits on a lens that glides on a spring; tap, or press and drag along the bar: the lens follows the finger and the tab changes on release. Scrolling down collapses the capsule into a small pill (selected icon and name, 15 sp semibold, count at 12 sp, up to 1.3x text, then ellipsis; the count after the name on Transactions, a dot on the icon otherwise) and the button to 52; scroll up, top or end, 1.2 s of stillness, a tab change or a tap on the pill expands it. Under remove animations it never collapses. |
 | `NotificationBell` | `notification_bell.dart` | The bell in the trailing capsule of each tab root; ember dot from `hasUnreadProvider`; opens `/notifications` |
 | `ProfileButton`, `ProfileAvatar` | `profile_button.dart` | The quiet graphite initial (36 visible, 48 target, `quiet: true`) inside the trailing `TopBarCapsule` of each tab root (`LargeTitleScaffold(showProfile: true)`), opening Settings; `ProfileAvatar` without `quiet` is the gradient disc, kept only for the Settings card |
 | `TopBarCapsule`, `TopBarAction`, `TopBarScope`, `TopBarGlass` | `top_bar.dart` | Direction A "Grouped trailing" (owner pick). Tab root: one glass capsule on the right holding the bell (`NotificationBell`, `notification_bell.dart`: Lucide bell, 48 target, ember `hero` dot while unread, TalkBack "Notifications" / "Notifications, unread") then the avatar (ADR 0038, D3). Pushed page: round back button (glass at rest) and one labelled pill (`TopBarAction`, "+ Add"), so back never looks like an action. When the bar collapses (`TopBarScope.progress`) controls drop their glass (rule 8) and the pill folds to a bare icon; the compact title is centred, one line, capped at 1.3x |
 | `GroupedSection`, `ListRow`, `RowIcon` | `widgets/rows.dart` | Settings, pickers and fact lists (grouped list, sentence-case headers, round tinted row tokens) |
 | `TxnRow`, `AppTile`, `CategoryTile`, `TileIcon`, `InitialsAvatar` | `widgets/rows.dart`, `widgets/tiles.dart` | Transaction and capture rows, leading tiles |
-| `AmountText`, `moneyStyle`, `displayMoney` | `widgets/section_widgets.dart`, `theme/app_theme.dart`, `motion.dart` (`displayMoney`) | Every money figure |
+| `AmountText(money:)`, `moneyFor`, `MoneySize` | `widgets/section_widgets.dart`, `theme/app_theme.dart` (`displayMoney` still in `motion.dart`, deprecated `moneyStyle(size:)` until the features move over) | Every money figure |
 | `SegmentedPills`, `AccountPill`, `RoundIconButton` | `widgets/pills.dart`, `widgets/rows.dart` | Filters, pickers, back and nav-bar icons (glyph 22, 26 at 200% text; target 48, 52 at 200%; glass fades out in a collapsing bar). On the dark hero card (`HeroSurfaceScope`, set by `HeroCard`) the segmented track sinks to the page tone `bg` with the hero hairline, since `card` is 1.04:1 against the hero surface (`test/contrast_test.dart`) |
 | `SectionHeader`, `DayHeader`, `SectionCard` | `widgets/section_widgets.dart`, `widgets/time_labels.dart` | Grouping and headings |
 | `InlineMessage`, `StatusPill`, `EmptyState` | `widgets/messages.dart`, `widgets/pills.dart`, `widgets/states.dart` | Feedback: status, warning, empty |

@@ -70,7 +70,7 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
               children: [
                 Text('Spent this week', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: context.colors.ink2)),
                 const SizedBox(height: AppSpace.s),
-                Text('₹4,820', style: displayMoney(context, size: 52, color: context.colors.ink)),
+                Text('₹4,820', style: moneyFor(context, MoneySize.hero, color: context.colors.ink)),
                 const SizedBox(height: AppSpace.l),
               ],
             ),
@@ -201,8 +201,8 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
             const Wrap(
               spacing: AppSpace.l,
               children: [
-                AmountText(paise: 25000, isCredit: false, size: 22),
-                AmountText(paise: 1250000, isCredit: true, size: 22),
+                AmountText(paise: 25000, isCredit: false, money: MoneySize.large),
+                AmountText(paise: 1250000, isCredit: true, money: MoneySize.large),
               ],
             ),
             const SizedBox(height: AppSpace.m),
@@ -431,7 +431,6 @@ class _TypeScale extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final styles = <(String, TextStyle?)>[
       ('displaySmall', t.displaySmall),
-      ('headlineMedium', t.headlineMedium),
       ('headlineSmall', t.headlineSmall),
       ('titleLarge', t.titleLarge),
       ('titleMedium', t.titleMedium),
@@ -452,12 +451,24 @@ class _TypeScale extends StatelessWidget {
             for (final (name, style) in styles)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
-                child: Text('$name · ${style?.fontSize?.round()}', style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  '$name · ${style?.fontSize?.round()} · w${style?.fontWeight?.value}',
+                  style: style,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             const SizedBox(height: AppSpace.s),
-            Text('₹1,24,560.50', style: moneyStyle(context, size: 40)),
-            Text('₹1,24,560.50', style: moneyStyle(context, size: 20)),
-            Text('₹1,24,560.50 (money, tabular)', style: moneyStyle(context, size: 15)),
+            Text('Money sizes (tabular figures)', style: t.labelMedium),
+            for (final m in MoneySize.values)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text('₹1,24,560 · ${m.name} ${m.size.round()}', style: moneyFor(context, m)),
+                ),
+              ),
           ],
         ),
       ),

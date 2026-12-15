@@ -71,7 +71,7 @@ Rules:
 
 - **Deprecated aliases**, do not use in new code: `text-label` (= `text-headline`), `text-caption` (= `text-footnote`), `text-callout` (= `text-body`).
 - **Fluid web display sizes** (`clamp()`, no breakpoints): `text-display` (hero headline), `text-section` (section headings), `text-lead` (intro paragraphs), `text-figure` (page figures), `text-figure-lg` (the hero figure).
-- **Mobile:** `<Text variant="body">`, `textStyle("title2")`, and `moneyText(size)` for amounts.
+- **Mobile:** the Flutter scale below. Text comes from `Theme.of(context).textTheme.*` and amounts from `moneyFor(context, MoneySize.x)`.
 - Never use a pixel font size (`text-[17px]`) or Tailwind's `text-sm`, `text-xs`, `text-base`; use a scale class.
 - **Rules (web):**
   - One `h1` per page, in Bricolage. `h2` and `h3` are Inter.
@@ -81,17 +81,55 @@ Rules:
   - Nothing under 0.75rem.
   - No tracking below 1.25rem; only display sizes tighten (title1 and up).
   - `ink3` is lighter than `ink2` but still 4.5:1 on `card` and `card2`; the light `amber` is dark enough for text on `card2`. `css.test.ts` guards both.
-  - The Flutter app keeps its own scale.
+
+- **Mobile scale (Flutter, `apps/mobile`, sp).** Set in `lib/theme/app_theme.dart`; `test/typography_test.dart` pins it. Eight sizes: 34 / 24 / 20 / 17 / 16 / 15 / 13 / 12. Bricolage only from 24 up. Tracking is 0 at 17 and below.
+
+| Role | Font | Size / height | Weight | Tracking | Colour | Used for |
+|---|---|---|---|---|---|---|
+| `displaySmall` | Bricolage | 34 / 1.1 | 700 | -0.8 | ink | Page title (one per screen), auth and onboarding titles |
+| `headlineSmall` | Bricolage | 24 / 1.2 | 600 | -0.3 | ink | Sheet and dialog title (2 lines), Settings name, Lock |
+| `titleLarge` | Inter | 20 / 1.25 | 600 | -0.2 | ink | Section header, error and empty title |
+| `titleMedium` | Inter | 17 / 1.3 | 600 | 0 | ink | Card title, collapsed bar title, sub-section |
+| `titleSmall` | Inter | 15 / 1.3 | 500 | 0 | ink | Row title |
+| `bodyLarge` | Inter | 16 / 1.45 | 400 | 0 | ink | Inputs, intro paragraphs, sheet body |
+| `bodyMedium` | Inter | 15 / 1.45 | 400 | 0 | ink2 | Body, secondary line |
+| `labelLarge` | Inter | 16 / 1.25 | 600 | 0 | ink | Buttons, toast, action links |
+| `labelMedium` | Inter | 13 / 1.3 | 500 | 0 | ink2 | Chips, segmented pills, field labels, group headers (600) |
+| `bodySmall` | Inter | 13 / 1.4 | 400 | 0 | ink3 | Row subtitle, meta, footers, raw message text (JetBrains Mono Regular) |
+| `labelSmall` | Inter | 12 / 1.3 | 500 | 0 | ink3 | The floor: badges, chart ticks, dock labels |
+
+  `displayLarge`, `displayMedium`, `headlineLarge` and `headlineMedium` are copies of `displaySmall`, so a stray use never shows a Material default.
+
+| `MoneySize` | sp | Font | Weight | Tracking | Where |
+|---|---|---|---|---|---|
+| `home` | 56 | Bricolage Display | 600 | -1.4 | Home hero only |
+| `hero` | 48 | Bricolage Display | 600 | -1.2 | Plan hero, net worth, amount field in sheets |
+| `display` | 40 | Bricolage Display | 600 | -1.0 | Page figures (Plan, Budgets, card detail, recap, receipt) |
+| `large` | 28 | Bricolage | 600 | -0.6 | Figures in cards and sheets |
+| `medium` | 20 | Inter | 600 | -0.2 | Card balance, month sheet, keypad |
+| `row` | 15 | Inter | 600 | 0 | Every row amount |
+| `small` | 13 | Inter | 500 | 0 | Day totals, field hints |
+
+- **Rules (mobile):**
+  1. One page title per screen (`LargeTitleScaffold` or `DetailScaffold`). No other text reaches 34 except money.
+  2. A figure is never smaller than the heading above it: page figures are 40 or more, figures in cards 20 or more, and a row amount equals its row title in size and is heavier.
+  3. Weights 400, 500 and 600. 700 only on the page title. No 800.
+  4. Floor 12 sp, no exceptions.
+  5. Survive 200% text: headings and sheet titles wrap to 2 lines, rows wrap or stack, hero figures scale down in a `FittedBox`. Only decorative pictures hidden from TalkBack (avatar initials) may ignore the text size.
+  6. Tabular figures for every money figure and changing count.
+  7. `ink`, `ink2`, `ink3` are visibly different (at least 1.25:1 between ink2 and ink3) and each passes 4.5:1 on `bg`, `card`, `card2` and the hero stops (`test/contrast_test.dart`).
+  8. Sentence case. No uppercase labels, no italic emphasis, no tracked small text.
+  9. No hand-set `fontSize:`, `letterSpacing:` or w700/w800 outside `lib/theme` (`test/typography_test.dart`).
 - Sentence case everywhere; no all-caps labels. Keep line length readable: paragraphs at most about 60ch (`max-w-[60ch]`).
 
 ## 5. Space, shape and elevation
 
 - **Spacing:** 4pt grid (`space` tokens: 4, 8, 12, 16 gutter, 24, 32). On web use Tailwind's rem spacing; fluid section spacing uses `clamp()`.
-- **Radii:** `sm` 12, `md` 18, `row` 22, `lg` 26, `xl` 32, `pill`. Chips are pills; mobile buttons are `md` squircle rectangles (web buttons are still pills); cards use `lg`/`xl`; inputs use `md`.
+- **Radii:** `sm` 12, `md` 18, `row` 22, `lg` 26, `xl` 32, `pill`. Chips are pills; mobile buttons are stadiums like the web's; cards use `lg`/`xl`; inputs use `md`.
 - **Continuous corners (squircles), Apple-style:**
   - **Web:** every rounded corner gets `corner-shape: squircle` where the browser supports it (Chrome/Edge 139+; a global rule in `index.css`). Elsewhere it stays an ordinary round corner, and the radii already run high to suit both.
   - **Exempt:** circles and pills (`rounded-full`: avatars, dots, pill buttons) keep their exact shape, as on iOS.
-  - **Mobile:** React Native's `borderCurve: "continuous"` is iOS-only, so rounded surfaces (cards, fields, tiles, messages) use `<Squircle radius fill stroke>` from `components/ui/squircle.tsx`: Figma corner smoothing 0.6 (`figma-squircle`) drawn as SVG behind the content. It doesn't clip children: SVG-drawn surfaces clip to `squirclePath` with an SVG `ClipPath` (the hero card); only the blurred side rail keeps `borderRadius`. Buttons are `md` squircle rectangles, not pills, so the shape reads at a glance. With a native build, swap the component's internals for `react-native-fast-squircle`.
+  - **Mobile (Flutter):** most surfaces (cards, sheets, dialogs, fields, chips) are plain `RoundedRectangleBorder` or `OutlineInputBorder` with the `AppRadii` values, and buttons, pills and segmented controls are stadiums. Only the auth screens use real continuous corners: `squircle(radius)` in `lib/features/auth/auth_widgets.dart` is a `ContinuousRectangleBorder` (radius doubled, as Flutter draws it) for the auth fields, the sheet-look card and the visual's card. Circles and stadiums stay exact.
 - **Elevation:** cards are flat in both themes: `bg-card` and a 1px hairline (`ring-1 ring-line2`), no shadow (light mode's white-on-grey and dark mode's tone step already separate them). Only what floats or leads keeps a shadow: `HeroSurface`, the detail sheet and dialogs, the floating sidebar (`panelShadow`).
 - **Cards (web):** one component, `Card` (`components/layout/card.tsx`): `rounded-lg bg-card ring-1 ring-line2`, never another radius (`rounded-xl` and `rounded-md` cards are bugs) and never an inline copy of its class string. Padding is chosen with `padding`: `content` (default, `p-5`, a stack with `gap-3`) for a card of text, figures and controls; `list` (`p-2`) for a card of rows, where each row brings its own `px-3`; `none` when a table or a divided list runs edge to edge. No `p-3`, `p-4` or `px-5 pb-2` outliers. Its top line is `CardHeader`.
 - **Page stacks** (the gap between a page's cards) are `gap-4.5` everywhere, signed in or admin; never `gap-3`, `gap-4` or `gap-5` between cards.

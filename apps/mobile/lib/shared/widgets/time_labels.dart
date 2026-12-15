@@ -56,7 +56,7 @@ class DayHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final style = t.labelLarge?.copyWith(color: context.colors.ink2, fontWeight: FontWeight.w600);
+    final style = t.labelLarge?.copyWith(color: context.colors.ink2);
     return Padding(
       padding: EdgeInsets.fromLTRB(AppSpace.gutter, topPad, AppSpace.gutter, AppSpace.s),
       child: Row(
@@ -69,7 +69,7 @@ class DayHeader extends StatelessWidget {
           if (trailing != null)
             Text(
               trailing!,
-              style: moneyStyle(context, size: 13, weight: FontWeight.w500, color: context.colors.ink3),
+              style: moneyFor(context, MoneySize.small, color: context.colors.ink2),
             ),
           if (action != null) Flexible(child: action!),
         ],
@@ -93,7 +93,7 @@ TextSpan highlightMatches(String text, String query, {TextStyle? style}) {
       break;
     }
     if (at > i) spans.add(TextSpan(text: text.substring(i, at)));
-    spans.add(TextSpan(text: text.substring(at, at + needle.length), style: const TextStyle(fontWeight: FontWeight.w800)));
+    spans.add(TextSpan(text: text.substring(at, at + needle.length), style: const TextStyle(fontWeight: FontWeight.w600)));
     i = at + needle.length;
   }
   return TextSpan(style: style, children: spans);
