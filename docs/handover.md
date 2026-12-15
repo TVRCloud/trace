@@ -6,7 +6,7 @@ Last updated: 2026-12-15
 
 ## Current task
 
-Ship v0.32.0 (owner said "ship" 2026-12-15): Android Transactions header (one fixed control row and one fixed info line, no layout shift), update sheet notes shown in full inline as plain changes, minor dependency updates. Next: open the ship PR, wait for CI, owner merges; then check Deploy, Android APK and Release runs and record the release. Owner to check on a phone: Transactions keyboard and search mode, Android back, TalkBack, dark mode (qa-matrix rows 324 to 327), the update sheet's "See all changes", plus the v0.31.0 dock and shared-card figures.
+None. v0.32.0 shipped (PR #74, APK `trace-0.32.0-37.apk`). Owner to check on a phone: Transactions keyboard and search mode, Android back, TalkBack, dark mode (qa-matrix rows 324 to 327), the update sheet's "See all changes", the glass dock and shared-card figures.
 
 ## Local testing
 
