@@ -105,7 +105,7 @@ extension _ActivityScreenFeed on _ActivityScreenState {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DayHeader(d.label, trailing: _dayTotal(d.items)),
+              DayHeader(d.label, trailing: _dayTotal(d.items), topPad: n == 0 ? AppSpace.s : AppSpace.l),
               GroupedSection(
                 dividerIndent: LedgerRow.dividerIndent,
                 children: [

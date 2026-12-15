@@ -158,7 +158,21 @@ void main() {
       harness(screen: const ActivityScreen(), brightness: Brightness.light),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Captures'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('filtersButton')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('capturesRow')), findsOneWidget);
+  });
+
+  testWidgets('Activity without capture has no capture log row in Filters', (tester) async {
+    usePhone(tester, logical: const Size(400, 1000));
+    await tester.pumpWidget(
+      harness(screen: const ActivityScreen(), brightness: Brightness.light, extra: [basicOverride]),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('filtersButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Account'), findsOneWidget);
+    expect(find.byKey(const Key('capturesRow')), findsNothing);
   });
 
   test('without the APK update capability nothing asks the server and nothing reaches the update bridge', () async {

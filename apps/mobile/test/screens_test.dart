@@ -423,21 +423,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Eva Novak'), findsOneWidget);
       expect(find.text('Multiplex'), findsNothing);
-      await tester.tap(find.text('Captures'));
+      await tester.tap(find.byKey(const Key('filtersButton')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('capturesRow')));
+      await tester.tap(find.byKey(const Key('capturesRow')));
       await tester.pumpAndSettle();
       expect(find.text('Eva Novak'), findsNothing);
       expect(find.text('PhonePe'), findsOneWidget);
     });
 
-    testWidgets('Activity account pill filters to one account', (tester) async {
+    testWidgets('Activity account filter (in the Filters sheet) filters to one account', (tester) async {
       usePhone(tester, logical: const Size(400, 1400));
       await tester.pumpWidget(
         harness(screen: const ActivityScreen(), brightness: Brightness.light),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('All accounts'));
+      await tester.tap(find.byKey(const Key('filtersButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('accountFilter')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('ICICI Credit Card').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apply'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Nike Store'), findsOneWidget);
       expect(find.text('Eva Novak'), findsNothing);

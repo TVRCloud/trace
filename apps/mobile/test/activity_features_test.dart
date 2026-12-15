@@ -100,7 +100,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Category'));
+    await tester.tap(find.byKey(const Key('filtersButton')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Food'));
     await tester.pump();
@@ -108,11 +108,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.last, 'cat-food');
     // The active filter shows as a removable chip.
-    expect(find.byType(InputChip), findsOneWidget);
+    expect(find.byTooltip('Remove Food filter'), findsOneWidget);
     await tester.tap(find.byTooltip('Remove Food filter'));
     await tester.pumpAndSettle();
     expect(calls.last, isNull);
-    expect(find.byType(InputChip), findsNothing);
+    expect(find.byTooltip('Remove Food filter'), findsNothing);
   });
 
   group('rows with a save waiting on the phone', () {
@@ -212,6 +212,8 @@ void main() {
       harness(screen: const ActivityScreen(), brightness: Brightness.light),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('searchButton')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'swiggy');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
@@ -221,7 +223,7 @@ void main() {
     expect(container.read(searchHistoryProvider), ['swiggy']);
     await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ActionChip, 'swiggy'), findsOneWidget);
+    expect(find.bySemanticsLabel('Search swiggy'), findsOneWidget);
   });
 
   group('Transactions tab (ticket 194)', () {
@@ -293,37 +295,31 @@ void main() {
       expect(types.last, isNull);
     });
 
-    testWidgets(
-      'the Captures pill swaps the list for the capture log and back',
-      (tester) async {
-        await pump(tester);
-        await tester.tap(find.text('Captures'));
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Moved'),
-          findsNothing,
-          reason: 'segments step aside for the log',
-        );
-        expect(find.text('Eva Novak'), findsNothing);
-        await tester.tap(find.text('Captures'));
-        await tester.pumpAndSettle();
-        expect(find.text('Eva Novak'), findsOneWidget);
-      },
-    );
-
-    testWidgets('the round date button opens a dates-only sheet', (
+    testWidgets('the capture log (from Filters) swaps the list, dims Search and the kind switch, and a chip turns it off', (
       tester,
     ) async {
       await pump(tester);
-      await tester.tap(find.byTooltip('Pick dates'));
+      await tester.tap(find.byKey(const Key('filtersButton')));
       await tester.pumpAndSettle();
-      expect(find.text('Dates'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('capturesRow')));
+      await tester.tap(find.byKey(const Key('capturesRow')));
+      await tester.pumpAndSettle();
+      expect(find.text('Capture log on this phone'), findsOneWidget);
+      expect(find.byKey(const Key('kindSwitch')), findsOneWidget, reason: 'dimmed, not hidden');
+      expect(find.text('Eva Novak'), findsNothing);
+      await tester.tap(find.byTooltip('Turn off capture log'));
+      await tester.pumpAndSettle();
+      expect(find.text('Eva Novak'), findsOneWidget);
+    });
+
+    testWidgets('the Filters button opens everything: account, date and category', (tester) async {
+      await pump(tester);
+      await tester.tap(find.byKey(const Key('filtersButton')));
+      await tester.pumpAndSettle();
+      expect(find.text('Filters'), findsWidgets);
+      expect(find.byKey(const Key('accountFilter')), findsOneWidget);
       expect(find.text('This month'), findsOneWidget);
-      expect(
-        find.widgetWithText(ChoiceChip, 'Food'),
-        findsNothing,
-        reason: 'categories live behind the Category pill',
-      );
+      expect(find.widgetWithText(ChoiceChip, 'Food'), findsOneWidget);
     });
 
     testWidgets('an empty ledger invites a New entry', (tester) async {

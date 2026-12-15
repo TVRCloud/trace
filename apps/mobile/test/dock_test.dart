@@ -68,7 +68,7 @@ void main() {
       await _boot(tester, size: _tiny);
       await tester.tap(find.descendant(of: _tabs, matching: find.byTooltip('Transactions')));
       await tester.pumpAndSettle();
-      await _scrollDown(tester, 600);
+      await _scrollDown(tester, 250);
       expect(_pill, findsOneWidget);
       await tester.binding.handlePopRoute(); // back from a tab goes to Home
       await tester.pumpAndSettle();
@@ -124,7 +124,7 @@ void main() {
       await _boot(tester, size: _tiny);
       await tester.tap(find.descendant(of: _tabs, matching: find.byTooltip('Transactions')));
       await tester.pumpAndSettle();
-      await _scrollDown(tester, 600);
+      await _scrollDown(tester, 250);
       expect(_pill, findsOneWidget);
       expect(find.descendant(of: _pill, matching: find.text('Transactions')), findsOneWidget);
       expect(find.descendant(of: _pill, matching: find.text('5')), findsOneWidget);
@@ -218,7 +218,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.descendant(of: _tabs, matching: find.byTooltip('Transactions')));
       await tester.pumpAndSettle();
-      await _scrollDown(tester, 600);
+      await _scrollDown(tester, 250);
       expect(_pill, findsOneWidget);
       expect(tester.takeException(), isNull);
       final pill = tester.getRect(_pill);

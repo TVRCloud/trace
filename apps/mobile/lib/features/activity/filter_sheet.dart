@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/account_identity.dart';
 import '../../core/category_style.dart';
+import '../../core/labels.dart' show accountIcon;
+import '../../core/platform_capabilities.dart';
+import '../../shared/account_picker.dart';
+import '../../shared/widgets/pills.dart';
 import '../../core/providers.dart';
 import '../../core/api/models.dart';
 import '../../core/categories.dart';
@@ -51,8 +56,8 @@ DatePreset? presetOf(DateTime? from, DateTime? to, [DateTime? now]) {
   return null;
 }
 
-/// Which part of the filter a sheet offers: everything, only the dates (the round date button on Transactions) or
-/// only category (the category pill).
+/// Which part of the filter a sheet offers: everything (the Filters button: account, category, dates and the capture
+/// log), only the dates or only category.
 enum FilterSection { all, dates, categories }
 
 /// Opens the filter sheet; null if dismissed, else the chosen filter. [section] limits it to the dates or to category
@@ -77,6 +82,7 @@ class ActivityFilterSheet extends ConsumerStatefulWidget {
 }
 
 class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
+  late String? _account = widget.current.accountId;
   late String? _category = widget.current.categoryId;
   late DateTime? _from = widget.current.dateFrom;
   late DateTime? _to = widget.current.dateTo;
@@ -96,8 +102,18 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
     });
   }
 
-  ActivityFilter get _result =>
-      widget.current.copyWith(categoryId: () => _category, dateFrom: () => _from, dateTo: () => _to);
+  ActivityFilter get _result => widget.current.copyWith(
+    accountId: () => _account,
+    categoryId: () => _category,
+    dateFrom: () => _from,
+    dateTo: () => _to,
+  );
+
+  Future<void> _pickAccount(List<Account> accounts) async {
+    final choice = await showAccountPicker(context, accounts: accounts, selectedId: _account, allowAll: true);
+    if (choice == null || !mounted) return;
+    setState(() => _account = choice.id);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +123,11 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
     final custom = _from != null && _to != null && preset == null;
     final dates = widget.section != FilterSection.categories;
     final cats = widget.section != FilterSection.dates;
-    final empty = (!cats || _category == null) && (!dates || (_from == null && _to == null));
+    final every = widget.section == FilterSection.all;
+    final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
+    final account = accounts.where((a) => a.id == _account).firstOrNull;
+    final canCapture = every && ref.watch(platformCapabilitiesProvider).autoCapture;
+    final empty = (!every || _account == null) && (!cats || _category == null) && (!dates || (_from == null && _to == null));
     final categories = (ref.watch(categoriesProvider).value ?? const <Category>[])
         .where((c) => !c.isArchived || c.id == _category)
         .toList()
@@ -129,6 +149,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
             onPressed: empty
                 ? null
                 : () => setState(() {
+                    if (every) _account = null;
                     if (cats) {
                       _category = null;
                     }
@@ -157,6 +178,24 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
               AppSpace.l + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
+              if (every) ...[
+                Text('Account', style: t.titleSmall),
+                const SizedBox(height: AppSpace.s),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: AccountPill(
+                    key: const Key('accountFilter'),
+                    icon: account == null ? Icons.account_balance_wallet_outlined : accountIcon(account.type),
+                    label: _account == null ? 'All accounts' : (account?.name ?? 'Account'),
+                    // Which account it is, as the picker shows it: "HDFC · •• 4321".
+                    detail: account == null ? null : accountIdentityLine(account),
+                    semanticsLabel: account == null ? null : [account.name, ?accountIdentitySpoken(account)].join(', '),
+                    semanticsHint: 'Choose which account to show',
+                    onTap: accounts.isEmpty ? null : () => _pickAccount(accounts),
+                  ),
+                ),
+                const SizedBox(height: AppSpace.l),
+              ],
               if (dates) ...[
                 Text('Date', style: t.titleSmall),
                 const SizedBox(height: AppSpace.s),
@@ -199,6 +238,23 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                       onSelected: (_) => setState(() => _category = _category == c.id ? null : c.id),
                     ),
                 ]),
+              ],
+              if (canCapture) ...[
+                const SizedBox(height: AppSpace.l),
+                Text('Capture log', style: t.titleSmall),
+                const SizedBox(height: AppSpace.s),
+                ListTile(
+                  key: const Key('capturesRow'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show the capture log'),
+                  subtitle: const Text("Bank messages this phone captured, not your transactions"),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    Haptics.select();
+                    ref.read(activityTabProvider.notifier).set(ActivityTab.captures);
+                    Navigator.of(context).pop(_result);
+                  },
+                ),
               ],
             ],
           ),

@@ -509,16 +509,6 @@ final balanceHiddenProvider = NotifierProvider<BalanceHidden, bool>(
 /// land on a specific one.
 enum ActivityTab { all, income, expense, captures }
 
-/// Text another screen (Munshi's Show transactions) wants in Activity's search box. Activity takes it and clears it.
-class ActivitySearchRequest extends Notifier<String?> {
-  @override
-  String? build() => null;
-  void set(String? v) => state = v;
-}
-
-final activitySearchRequestProvider =
-    NotifierProvider<ActivitySearchRequest, String?>(ActivitySearchRequest.new);
-
 class ActivityTabState extends Notifier<ActivityTab> {
   @override
   ActivityTab build() => ActivityTab.all;

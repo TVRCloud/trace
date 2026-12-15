@@ -6,7 +6,7 @@ Last updated: 2026-12-15
 
 ## Current task
 
-None. v0.31.0 shipped (2026-12-15). Owner to check on a phone: dock blur and drag feel, shared-card figures. Open follow-ups are in progress.md.
+None. Android Transactions header (option C round 2) is committed on develop, not shipped: one fixed control row (kind switch, Search, Filters with count; search turns the row into the field) and one fixed info line (month so far, recent searches, results, filter chips, capture log); Account and the capture log moved into the Filters sheet; 48 dp targets; no layout shift (test/activity_header_test.dart). Owner to check on a phone: keyboard and search mode, Android back, TalkBack, dark mode (qa-matrix rows 324 to 327), plus the v0.31.0 dock and shared-card figures.
 
 ## Local testing
 
