@@ -6,12 +6,34 @@ Last updated: 2026-12-15
 
 ## Current task
 
-1. Android loading layout shifts (audit `docs/research/mobile-loading-shift-audit.md`). Step 0 committed (411e981, 23d2976). Screens done by 3 agents (uncommitted): Home and Activity, money screens, lists and settings; full run green before review (2136 tests, 104 goldens; intended Home PNGs redrawn). Review found 2 bugs and 5 risks; a Sonnet agent is fixing them. Then re-run every check, commit, push.
-   - Owner decision 2026-12-15: Home's "Needs you" stays below Latest transactions in one column (it fills in late; there it pushes nothing). Fix the Home feature-map row, which still lists it twice.
-2. Web typography fix (owner said go 2026-12-15; audit `docs/research/typography-audit-web.md`): agent A works on tokens, `index.css`, `components/ui` and design.md; agent B on `components/layout`, navigation and features. The page title shrinks from 2.125rem to 1.75rem (approved).
-3. Next: Android typography (`docs/research/typography-audit-android.md`) after the loading work is committed.
-Done earlier today: web hide-balance eye (ba26aaa), Android month sheet line figures (d70b55d).
-Owner phone checks still open: v0.32.0 Transactions header, update sheet notes, dock, shared-card figures.
+None in flight. Everything below is committed and pushed on develop (not shipped; latest release v0.32.0).
+
+### On develop since v0.32.0 (goes out in the next ship)
+- **Web hide-balance eye on every money page** (ba26aaa): `PageHeader money` prop puts the eye beside the bell on Home, Transactions, Accounts, account detail, Cards, Plan, Trends, Weekly recap, Bills, Review.
+- **Android month sheet** (d70b55d): card rows show what their shared line owes (`cardFigure` + `balanceAtLine`).
+- **Android screens load without layout shift** (411e981, 23d2976, 22e2e69; audit `docs/research/mobile-loading-shift-audit.md`):
+  - Shared pieces in `lib/shared`: `AsyncView` reserves the skeleton's height during its 300 ms delay and has `keepPrevious` (last value dimmed on month/week/filter change); skeletons measured from the real rows (`SkeletonListRow`, `SkeletonLedgerRow`, `SkeletonSectionHeader`, `SkeletonDayHeader`); `ReservedSlot`; `SizedSkeleton` (real widget from sample data, laid out invisibly); the offline banner waits 2 s at start-up; the slow-connection line overlays the skeleton.
+  - Every screen reworked (Home, Transactions, Accounts, Credit cards, Plan, Budgets, Bills, Trends, Weekly recap, Review, Notifications, Settings and sub-screens, Update sheet, category grids).
+  - Tests: `test/helpers/no_shift.dart` (`expectNoShift`, `ShiftProbe`), `no_shift_test.dart`, `no_shift_home_activity_test.dart`, `no_shift_money_test.dart`, `no_shift_lists_test.dart`, `skeleton_match_test.dart`, `load_fixes_test.dart`. Rule written in `docs/guidelines/states.md` section 2 (mobile).
+  - Owner decision 2026-12-15: Home's "Needs you" sits **below Latest transactions** in one column (under the hero in two). Home has a fixed status slot above the hero ("Updated", stale, failed).
+  - Review fixes in: filter dim can't stick, card figures from one `creditCardSummaries` function, "Sign in again" reads `credentialStatusProvider`, Needs you waits at most 4 s, Plan settings row retries on error, hidden placeholders take no focus or taps.
+  - Known gaps: Trends and Review real data can differ from the skeleton shape (one change when data lands); the Transactions review card can pop in if Home hasn't loaded; Settings reconnect banner and the failed-refresh stale notice still push; the plan setup sheet form skeleton not reshaped.
+- **Web typography hierarchy** (b7228c2; audit `docs/research/typography-audit-web.md`): page title `text-title1` 1.75rem Bricolage (h1 only), h2/h3 Inter, section and card titles `text-title3`, row title 500 and amount 600, figures never smaller than h1, 0.75rem floor, dialog titles `text-title2`, no `text-sm/xs/base`; light amber `#965800`, ink3 light `#686870` and dark `#9A9AA0` pass 4.5:1; `label`, `caption`, `callout` are deprecated aliases (`badge.tsx` still uses `text-caption`); routes-render test checks no skipped heading level. design.md section 4 rewritten. **Not seen in a browser yet**: the owner should look at Home, Transactions, Plan and a dialog in `pnpm dev`.
+
+### Next session: Android typography (owner: do it in a new session)
+Plan in `docs/research/typography-audit-android.md` (verdict 6/10). Summary:
+- One 9-role scale in `lib/theme/app_theme.dart` (displaySmall 34/700 page title, headlineSmall 24/600 sheet title, titleLarge 20/600 section, titleMedium 17/600 row title, bodyLarge 16/400, labelLarge 16/600 buttons, bodyMedium 14/400 ink2, labelMedium 13/500 ink2, bodySmall 12/400 ink3 floor); set displayLarge/displayMedium/headlineLarge; drop the button 16 overrides; tracking 0 at 17 px and below.
+- Money in five sizes (`MoneySize`: hero 48, Home 56 exception, display 40, large 28, row 16, small 14), weight 600 (700 hero).
+- Make ink3 visibly lighter than ink2 (`tokens.dart:145-146,187-188`), keep 4.5:1 (`test/contrast_test.dart`).
+- Fix: Home hero inner 14/15 weight-only levels and 11 px axis labels; Budgets and card detail figures equal to the title (34 to 40); w700/w800 labels and day totals; Transactions header hand sizes and the `noScaling` filter badge; `SectionHeader` maxLines 2; dock labels 11 to 12; sheet title to headlineSmall.
+- Rename `kMoneyFamily` to `kMonoFamily`, ship one JetBrains Mono weight (about 1.3 MB saved).
+- Fix `docs/guidelines/design.md:56-58` (still describes Expo) and the mobile design-system doc; redraw goldens; split into two Sonnet agents (theme + home/activity/onboarding/auth; the other features), shared widgets last.
+- The web scale is now 28/20/17/15/13/12; keep Android's page title at 34 (native large title) unless the owner wants parity.
+
+### Other open items
+- Owner phone checks: v0.32.0 Transactions header (keyboard, back, TalkBack, dark; qa-matrix rows 324 to 327), update sheet "See all changes", glass dock, shared-card figures, and the new loading behaviour once shipped.
+- Web: `not-found.tsx` and `route-error.tsx` h1s are `text-title2`; decide whether they move to `text-title1`.
+- Google Play build still waits on the owner choosing a Play Console account; web push next after that.
 
 ## Local testing
 
