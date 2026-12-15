@@ -21,7 +21,6 @@ class AmountText extends StatelessWidget {
   final bool isCredit;
   final String? counterparty;
   final MoneySize money;
-
   final bool showSign;
 
   /// Ink colour instead of green/red (e.g. balances).

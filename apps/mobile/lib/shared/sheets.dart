@@ -222,27 +222,64 @@ class SheetHeader extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
 
+  // Room an action takes beside the title: a [SheetAction] by its label (TextButton padding 16 + 16, 64 at least),
+  // anything else a safe 96.
+  static double _slot(BuildContext context, Widget? w, TextScaler scaler) {
+    if (w == null) return 0;
+    if (w is! SheetAction) return 96;
+    final label = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600);
+    final p = TextPainter(
+      text: TextSpan(text: w.label, style: label),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+    )..layout();
+    final width = p.width;
+    p.dispose();
+    return math.max(64, width + 32);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final style = t.headlineSmall;
-    // Title is headlineSmall (24) and may wrap to 2 lines. A long title or large text reserves 2 lines
-    // up front, so the header never changes height while it is open.
-    final scale = MediaQuery.textScalerOf(context);
-    final lineHeight = scale.scale(style?.fontSize ?? 24) * (style?.height ?? 1.2);
-    final twoLines = title.length > 22 || scale.scale(1) > 1.3;
+    final style = Theme.of(context).textTheme.headlineSmall;
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-      child: SizedBox(
-        height: twoLines ? (lineHeight * 2).ceilToDouble() + 8 : 48,
-        child: NavigationToolbar(
-          leading: leading,
-          trailing: trailing,
-          middle: Semantics(
-            header: true,
-            child: Text(title, style: style, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis),
-          ),
-        ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // The title is headlineSmall (24) and may wrap to 2 lines. Its height is measured at the width it really
+          // gets (the row, less the two action slots, centred, and the toolbar's 16 dp spacing on each side), so it
+          // is never clipped. It depends only on title, width and text size, so it never changes while open.
+          final side = math.max(_slot(context, leading, scaler), _slot(context, trailing, scaler));
+          final room = math.max(1.0, box.maxWidth - 2 * side - 2 * NavigationToolbar.kMiddleSpacing);
+          final p = TextPainter(
+            text: TextSpan(text: title, style: style),
+            textDirection: dir,
+            textAlign: TextAlign.center,
+            textScaler: scaler,
+            maxLines: 2,
+            ellipsis: '\u2026',
+          )..layout(maxWidth: room);
+          final height = math.max(48.0, p.height.ceilToDouble() + 8);
+          p.dispose();
+          return SizedBox(
+            height: height,
+            child: NavigationToolbar(
+              leading: leading,
+              trailing: trailing,
+              middle: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: style,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

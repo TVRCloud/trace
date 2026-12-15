@@ -26,8 +26,11 @@ const double activityLargeText = 1.3;
 bool activityLargeTextOf(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > activityLargeText;
 
 /// Height of the control row: 48 at normal text, growing with the text size. The same in every state.
-double activityControlHeight(BuildContext context) =>
-    math.max(AppSizes.controlRow, MediaQuery.textScalerOf(context).scale(15) + 24);
+double activityControlHeight(BuildContext context) {
+  final label = Theme.of(context).textTheme.labelLarge;
+  final line = (label?.fontSize ?? 16) * (label?.height ?? 1.25);
+  return math.max(AppSizes.controlRow, MediaQuery.textScalerOf(context).scale(line) + 24);
+}
 
 /// Height of the info line: fixed, grows only with the text size. The same in every state. The line is `bodyMedium`.
 double activityInfoHeight(BuildContext context) {

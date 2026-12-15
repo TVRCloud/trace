@@ -249,15 +249,54 @@ class _Summary extends StatelessWidget {
 /// The picked month's title (its dates and "so far" note) and its summary line. At large text the two wrap a line
 /// differently from one month to the next, so the block is never shorter than the tallest month's: picking another
 /// month moves nothing below it.
-class _Heading extends StatelessWidget {
+class _Heading extends StatefulWidget {
   const _Heading({required this.periods, required this.period, required this.hidden});
   final List<TrendsPeriod> periods;
   final TrendsPeriod period;
   final bool hidden;
 
-  static String _title(TrendsPeriod p) {
+  static String title(TrendsPeriod p) {
     final note = partialNote(p);
     return note == null ? periodRange(p) : '${periodRange(p)} ($note)';
+  }
+
+  @override
+  State<_Heading> createState() => _HeadingState();
+}
+
+class _HeadingState extends State<_Heading> {
+  // The tallest title and summary, measured once per (periods, hidden, width, text size, styles), not on every pick.
+  Object? _key;
+  double _title = 0;
+  double _summary = 0;
+
+  double _height(String text, TextStyle? style, double width, TextScaler scaler) {
+    final p = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+    )..layout(maxWidth: width);
+    final h = p.height;
+    p.dispose();
+    return h;
+  }
+
+  void _measure(double width, TextScaler scaler, TextStyle? titleStyle, TextStyle? summaryStyle) {
+    final key = (widget.periods, widget.hidden, width, scaler, titleStyle, summaryStyle);
+    if (key == _key) return;
+    _key = key;
+    // The title and the summary are held apart: the current month has the longest title (its "so far" note), a
+    // full month the longest summary (it has the savings rate), and the loading skeleton counts the same two.
+    var title = 0.0;
+    var summary = 0.0;
+    for (final q in widget.periods) {
+      final a = _height(_Heading.title(q), titleStyle, width, scaler);
+      final b = _height(summaryLine(q, hidden: widget.hidden), summaryStyle, width, scaler);
+      if (a > title) title = a;
+      if (b > summary) summary = b;
+    }
+    _title = title;
+    _summary = summary;
   }
 
   @override
@@ -266,32 +305,18 @@ class _Heading extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, box) {
-        double lines(String text, TextStyle? style) => (TextPainter(
-          text: TextSpan(text: text, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: scaler,
-        )..layout(maxWidth: box.maxWidth)).height;
-        // The title and the summary are held apart: the current month has the longest title (its "so far" note), a
-        // full month the longest summary (it has the savings rate), and the loading skeleton counts the same two.
-        var title = 0.0;
-        var summary = 0.0;
-        for (final q in periods) {
-          final a = lines(_title(q), t.titleSmall);
-          final b = lines(summaryLine(q, hidden: hidden), t.bodyMedium);
-          if (a > title) title = a;
-          if (b > summary) summary = b;
-        }
+        _measure(box.maxWidth, scaler, t.titleSmall, t.bodyMedium);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ConstrainedBox(
-              constraints: BoxConstraints(minHeight: title),
-              child: Semantics(liveRegion: true, child: Text(_title(period), style: t.titleSmall)),
+              constraints: BoxConstraints(minHeight: _title),
+              child: Semantics(liveRegion: true, child: Text(_Heading.title(widget.period), style: t.titleSmall)),
             ),
             const SizedBox(height: AppSpace.xs),
             ConstrainedBox(
-              constraints: BoxConstraints(minHeight: summary),
-              child: Text(summaryLine(period, hidden: hidden), style: t.bodyMedium),
+              constraints: BoxConstraints(minHeight: _summary),
+              child: Text(summaryLine(widget.period, hidden: widget.hidden), style: t.bodyMedium),
             ),
           ],
         );

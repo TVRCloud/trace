@@ -264,7 +264,8 @@ ThemeData buildTheme(Brightness brightness) {
       fillColor: fieldFill,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       labelStyle: text.bodyLarge?.copyWith(color: c.ink2),
-      floatingLabelStyle: text.labelMedium?.copyWith(color: c.ink2),
+      // InputDecorator draws the floating label at 0.75 of this size, so 16 renders at 12 sp (the floor).
+      floatingLabelStyle: text.bodyLarge?.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
       border: fieldShape,
       enabledBorder: fieldShape,
       // A field that cannot be used (a save in flight) steps back; WCAG 1.4.11 does not cover inactive controls.

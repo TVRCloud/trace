@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../core/money.dart';
 
-
 /// Motion tokens. Everything here collapses to an instant change under the
 /// system "remove animations" setting.
 abstract final class Motion {
