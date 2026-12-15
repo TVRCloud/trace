@@ -81,6 +81,44 @@ void main() {
     });
   }
 
+  testWidgets('the slow-connection line never moves the skeleton (0 ms, 350 ms, 5.5 s)', (t) async {
+    final never = Completer<String>();
+    final p = FutureProvider<String>((ref) => never.future);
+    const skeleton = Key('skeleton');
+    await t.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Consumer(
+                builder: (context, ref, _) => Column(
+                  children: [
+                    const SizedBox(height: 40),
+                    AsyncView<String>(
+                      value: ref.watch(p),
+                      onRetry: () {},
+                      loading: const SkeletonRegion(child: SkeletonBox(key: skeleton, height: 80)),
+                      data: (s) => Text(s),
+                    ),
+                    const SizedBox(key: _footer, height: 20),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = ShiftProbe(t, const [skeleton, _footer])..record('0 ms');
+    await t.pump(const Duration(milliseconds: 350));
+    probe.record('350 ms');
+    await t.pump(const Duration(seconds: 5, milliseconds: 150));
+    expect(find.byKey(const Key('asyncViewSlow')), findsOneWidget);
+    probe.record('5.5 s');
+    probe.expectStable();
+  });
+
   testWidgets('the helper fails on a section that is nothing until its data arrives', (t) async {
     final g = _Gate();
     TestFailure? failure;

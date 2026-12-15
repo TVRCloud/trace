@@ -20,7 +20,8 @@ import 'widgets/states.dart';
 ///   With `keepPrevious: true` the last value stays, dimmed and not tappable (with a "Loading" semantics hint),
 ///   until the new one arrives; a skeleton only shows when there never was a value. An error on the new key shows
 ///   the error state as usual.
-/// - **Slow.** After 5 s "Still loading. Your connection seems slow." joins the skeleton.
+/// - **Slow.** After 5 s "Still loading. Your connection seems slow." is laid over the top of the skeleton (a live
+///   region on a card surface); it never pushes the skeleton down.
 /// - **Failed with nothing loaded.** [ErrorState] with the copy by cause and Retry (or [error] when given).
 ///
 /// [loading] should be a `SkeletonRegion` (one "Loading" node, bars hidden). The slow line, the stale line and
@@ -142,24 +143,39 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
     super.dispose();
   }
 
-  Widget _loadingView(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    mainAxisSize: MainAxisSize.min,
+  /// The skeleton, with the slow-connection line laid over its top edge (never above it), so the line appearing
+  /// at 5 s moves nothing. It sits on a card surface and is a live region, so TalkBack announces it.
+  Widget _loadingView(BuildContext context) => Stack(
+    fit: StackFit.passthrough,
+    alignment: Alignment.topCenter,
     children: [
+      widget.loading,
       if (_slow)
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpace.m),
+        Positioned(
+          top: AppSpace.xs,
+          left: AppSpace.xs,
+          right: AppSpace.xs,
           child: Semantics(
             liveRegion: true,
-            child: Text(
-              'Still loading. Your connection seems slow.',
-              key: const Key('asyncViewSlow'),
-              style: Theme.of(context).textTheme.bodySmall,
-              textAlign: TextAlign.center,
+            container: true,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: context.colors.card,
+                borderRadius: BorderRadius.circular(AppRadii.sm),
+                border: Border.all(color: context.colors.line),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.m, vertical: AppSpace.s),
+                child: Text(
+                  'Still loading. Your connection seems slow.',
+                  key: const Key('asyncViewSlow'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ),
             ),
           ),
         ),
-      widget.loading,
     ],
   );
 
