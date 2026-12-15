@@ -1,4 +1,4 @@
-name: Release
+name: "Ship: Release"
 
 # Every merge into main (a "ship") creates a version tag and a GitHub release.
 # The version comes from Conventional Commits: fix = patch, feat = minor,
@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   release:
+    name: "Ship: Tag and write release notes"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

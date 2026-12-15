@@ -1,4 +1,4 @@
-name: Deploy
+name: "Ship: Deploy web and API"
 
 run-name: "Deploy to production: ${{ github.event.workflow_run.display_title }}"
 
@@ -8,7 +8,7 @@ run-name: "Deploy to production: ${{ github.event.workflow_run.display_title }}"
 # the old Worker serves traffic until the new one is live.
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: ["Pre-check"]
     types: [completed]
     branches: [main]
 
@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   deploy:
+    name: "Ship: Deploy Workers to production"
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15

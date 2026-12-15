@@ -1,4 +1,4 @@
-name: Android build
+name: "Ship: Android APK"
 
 run-name: "${{ github.event_name == 'workflow_dispatch' && format('Android APK: rebuild {0}', inputs.tag || 'latest release') || format('Android APK: {0}', github.event.workflow_run.display_title) }}"
 
@@ -10,10 +10,10 @@ run-name: "${{ github.event_name == 'workflow_dispatch' && format('Android APK: 
 # keeps them with the R8 mapping as a workflow artifact for 30 days.
 on:
   workflow_run:
-    workflows: [Release]
+    workflows: ["Ship: Release"]
     types: [completed]
     branches: [main]
-  # Rebuild an existing release by hand (Actions → Android build → Run workflow).
+  # Rebuild an existing release by hand (Actions → Ship: Android APK → Run workflow).
   workflow_dispatch:
     inputs:
       tag:
@@ -29,6 +29,7 @@ concurrency:
 
 jobs:
   build:
+    name: "Ship: Build and attach signed APK"
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 60
