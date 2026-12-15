@@ -6,7 +6,7 @@ Last updated: 2026-12-15
 
 ## Current task
 
-None in flight. Everything below is committed and pushed on develop (not shipped; latest release v0.32.0).
+Shipping v0.33.0 (owner said "ship" 2026-12-15): ship PR from develop; after merge check Deploy, Android APK and Release, then record the release. Contents below.
 
 ### On develop since v0.32.0 (goes out in the next ship)
 - **Web hide-balance eye on every money page** (ba26aaa): `PageHeader money` prop puts the eye beside the bell on Home, Transactions, Accounts, account detail, Cards, Plan, Trends, Weekly recap, Bills, Review.
