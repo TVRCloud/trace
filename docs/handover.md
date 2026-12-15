@@ -6,7 +6,11 @@ Last updated: 2026-12-15
 
 ## Current task
 
-None. v0.32.0 shipped (PR #74, APK `trace-0.32.0-37.apk`). Owner to check on a phone: Transactions keyboard and search mode, Android back, TalkBack, dark mode (qa-matrix rows 324 to 327), the update sheet's "See all changes", the glass dock and shared-card figures.
+Owner asked (2026-12-15): do the small cleanups, then fix loading layout shifts on every Android screen.
+- In progress (Sonnet agents): Android Home month sheet shows card figures per shared line; web Hide balance eye in the page header on every money page.
+- In progress (read-only audit): every Android screen's loading vs loaded layout, shift sources, ranked fix plan. Then Sonnet agents fix by folder, with a test that asserts key widgets keep their y from loading to loaded.
+- Skipped on purpose: splitting long Android files (risk without user value right now).
+Owner phone checks still open: v0.32.0 Transactions header, update sheet notes, dock, shared-card figures.
 
 ## Local testing
 
