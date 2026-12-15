@@ -96,7 +96,8 @@ class RereadTest {
         val expected = UploadPayload.item(row, hdfcUpi).getJSONObject("parse")
         assertEquals(expected.toString(), item.getJSONObject("parse").toString())
         assertEquals("money", item.getJSONObject("parse").getString("kind"))
-        assertFalse("never the text", http.calls[0].third.contains("ybl"))
+        // The parsed merchant may hold the payee UPI id, so check text that is only in the raw message.
+        assertFalse("never the text", http.calls[0].third.contains("Not You"))
         listOf(unread, created, pending).forEach { assertNotNull(store.get(it)) }
     }
 
