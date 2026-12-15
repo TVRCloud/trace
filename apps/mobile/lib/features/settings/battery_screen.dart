@@ -96,7 +96,7 @@ class BatteryScreen extends ConsumerWidget {
                             decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle),
                             child: Text(
                               '${i + 1}',
-                              style: t.labelMedium?.copyWith(color: c.onPrimary, fontWeight: FontWeight.w700),
+                              style: t.labelMedium?.copyWith(color: c.onPrimary, fontWeight: FontWeight.w600),
                             ),
                           ),
                           const SizedBox(width: 14),

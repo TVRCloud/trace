@@ -35,3 +35,4 @@ Purpose: a pushed page (`/plan/recurring`, titled Bills; from the Plan tile and 
 ## Last changed
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032); `blocked` on the row
 States audit (`AsyncView`, skeleton region, Retry).
+- Type: row amounts `MoneySize.row` (also the hidden mask and the skeleton).

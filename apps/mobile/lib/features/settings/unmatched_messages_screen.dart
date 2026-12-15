@@ -197,7 +197,7 @@ class _LoadingRows extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.l, AppSpace.gutter, AppSpace.s),
-          child: SkeletonText(style: t.titleSmall, widths: const [0.3]),
+          child: SkeletonText(style: GroupedSection.headerStyle(context), widths: const [0.3]),
         ),
         Card(
           child: LayoutBuilder(
@@ -240,7 +240,7 @@ class _LoadingRows extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, box) {
               final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-              final style = t.labelLarge?.copyWith(fontSize: 16);
+              final style = t.labelLarge;
               final p = TextPainter(
                 text: TextSpan(text: 'Share masked copy', style: DefaultTextStyle.of(context).style.merge(style)),
                 textDirection: ui.TextDirection.ltr,

@@ -136,7 +136,7 @@ class _Top extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Text(
             card.usedLabel,
-            style: t.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+            style: t.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
         ),
       ),
@@ -150,7 +150,7 @@ class _Top extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             _money(card.available, hidden),
-            style: moneyStyle(context, size: 16),
+            style: moneyFor(context, MoneySize.row),
           ),
         ),
         Text('available', style: t.bodySmall),
@@ -213,7 +213,7 @@ class _DetailSkeleton extends StatelessWidget {
       children: [
         SizedBox(width: 90, child: SkeletonText(style: t.bodySmall, widths: const [1])),
         const SizedBox(height: 2),
-        SizedBox(width: 90, child: SkeletonText(style: moneyStyle(context, size: 16), widths: const [1])),
+        SizedBox(width: 90, child: SkeletonText(style: moneyFor(context, MoneySize.row), widths: const [1])),
       ],
     );
     return SkeletonRegion(
@@ -241,7 +241,7 @@ class _DetailSkeleton extends StatelessWidget {
                   children: [
                     SkeletonText(style: t.bodyMedium, widths: const [0.3]),
                     const SizedBox(height: AppSpace.xs),
-                    SkeletonText(style: displayMoney(context, size: 34), widths: const [0.5]),
+                    SkeletonText(style: displayMoney(context, money: MoneySize.display), widths: const [0.5]),
                     const SizedBox(height: AppSpace.s),
                     const Align(alignment: Alignment.centerLeft, child: SkeletonPill()),
                     const SizedBox(height: AppSpace.l - 4),
@@ -303,7 +303,7 @@ class _Dues extends StatelessWidget {
           text: hidden ? '••••' : shown.amount,
           paise: hidden ? null : card.balance.abs(),
           format: formatPaise,
-          style: displayMoney(context, size: 34, color: c.ink),
+          style: displayMoney(context, money: MoneySize.display, color: c.ink),
         ),
         if (card.shared) ...[
           const SizedBox(height: AppSpace.xs),
@@ -363,7 +363,7 @@ class _Fact extends StatelessWidget {
       children: [
         Text(label, style: t.bodySmall),
         const SizedBox(height: 2),
-        Text(value, style: moneyStyle(context, size: 16)),
+        Text(value, style: moneyFor(context, MoneySize.row)),
       ],
     );
   }

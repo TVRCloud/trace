@@ -27,3 +27,4 @@ Purpose: the inbox and its switches (ADR 0038, releases 1 and 2: the inbox and A
 
 ## Last changed
 Release 1 (inbox, bell, switches).
+- Type: an unread title is w600 (ink) against w500 (ink2) when read, next to the existing ember dot; the Continue button takes its text from the theme (`labelLarge`).

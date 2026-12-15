@@ -8,6 +8,7 @@ import '../../core/plan_text.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'breakdown_sheet.dart';
 import 'plan_look.dart';
@@ -41,7 +42,7 @@ class PlanLeftHero extends StatelessWidget {
       text: planMoney(left.abs(), hidden),
       paise: hidden ? null : left.abs(),
       format: formatRupees,
-      style: displayMoney(context, size: 48, color: c.ink),
+      style: displayMoney(context, money: MoneySize.hero, color: c.ink),
     );
     final spoken = [
       if (over) '${planSpoken(-left, hidden)} $caption' else '$caption, ${planSpoken(left, hidden)}',

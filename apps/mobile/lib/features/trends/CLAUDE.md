@@ -27,3 +27,4 @@ Purpose: a pushed page (`/plan/trends`, root navigator over the Plan tab, opened
 
 ## Last changed
 Wave 3a: first version.
+- Type: x ticks are `labelSmall` (12), the selected tick w600. The no-shift test at 2x can show a few px when the picked month wraps its title or summary differently (data, not the skeleton).

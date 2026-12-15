@@ -247,7 +247,7 @@ extension _AccountFormFields on _AccountFormState {
             padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.s, AppSpace.xs, 0),
             child: Semantics(
               liveRegion: true,
-              child: Text(line, key: const Key('owedPreview'), style: moneyStyle(context, size: 14, color: c.ink2)),
+              child: Text(line, key: const Key('owedPreview'), style: moneyFor(context, MoneySize.small, color: c.ink2)),
             ),
           ),
         const SizedBox(height: AppSpace.s),

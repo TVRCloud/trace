@@ -23,6 +23,7 @@ import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
 import '../../shared/widgets/tiles.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../shared/sized_skeleton.dart';
 import 'bucket_header.dart';
@@ -460,7 +461,7 @@ class _Hero extends StatelessWidget {
     final label = left >= 0 ? 'Left this month' : 'Over this month';
     final figure = displayMoney(
       context,
-      size: 34,
+      money: MoneySize.display,
       color: left >= 0 ? c.ink : c.expense,
     );
     return Slab(
@@ -636,7 +637,7 @@ class _BudgetTile extends StatelessWidget {
                           : '${money(b.left)} left',
                       style: t.bodyMedium?.copyWith(
                         color: over ? c.expense : c.ink,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),

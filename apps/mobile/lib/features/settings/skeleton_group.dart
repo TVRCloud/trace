@@ -152,9 +152,9 @@ class SkeletonGroupedSection extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.l, AppSpace.gutter, AppSpace.s),
             child: LayoutBuilder(
               builder: (context, box) => SkeletonText(
-                style: t.titleSmall,
+                style: GroupedSection.headerStyle(context),
                 widths: List.filled(
-                  headerText == null ? 1 : _lineCount(context, headerText!, t.titleSmall, box.maxWidth),
+                  headerText == null ? 1 : _lineCount(context, headerText!, GroupedSection.headerStyle(context), box.maxWidth),
                   0.3,
                 ),
               ),

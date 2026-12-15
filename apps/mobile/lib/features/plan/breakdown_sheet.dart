@@ -100,7 +100,7 @@ class _ReceiptSkeleton extends StatelessWidget {
                   const SizedBox(height: AppSpace.s),
                   const Divider(height: 1, thickness: 1),
                   const SizedBox(height: AppSpace.m),
-                  SkeletonText(style: moneyStyle(context, size: 28), widths: const [0.5]),
+                  SkeletonText(style: moneyFor(context, MoneySize.large), widths: const [0.5]),
                 ],
               ),
             ),
@@ -170,7 +170,7 @@ class _Receipt extends ConsumerWidget {
                     spacing: AppSpace.m,
                     children: [
                       Text(last.label, style: t.titleMedium),
-                      Text(planMoney(last.amount, hidden), style: moneyStyle(context, size: 28)),
+                      Text(planMoney(last.amount, hidden), style: moneyFor(context, MoneySize.large)),
                     ],
                   ),
                 ),
@@ -236,7 +236,7 @@ class _Line extends StatelessWidget {
               spacing: AppSpace.m,
               children: [
                 Text('$sign${line.label}', style: t.bodyLarge?.copyWith(color: line.minus ? c.ink2 : c.ink)),
-                Text(planMoney(line.amount, hidden), style: moneyStyle(context, size: 16, weight: FontWeight.w600)),
+                Text(planMoney(line.amount, hidden), style: moneyFor(context, MoneySize.row)),
               ],
             ),
             if (line.detail != null)
