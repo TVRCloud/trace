@@ -40,11 +40,12 @@ Future<T?> showAppSheet<T>(
     // The sheet's own drag would close it without asking; the detent sheet
     // below still drags, and closes at its minimum only when clean.
     enableDrag: !guardDiscard,
+    // Slides up on the Material 3 emphasized decelerate, leaves quicker on the accelerate.
     sheetAnimationStyle: AnimationStyle(
-      duration: Motion.of(context, const Duration(milliseconds: 380)),
-      reverseDuration: Motion.of(context, Motion.base),
-      curve: Motion.settle,
-      reverseCurve: Curves.easeInCubic,
+      duration: Motion.of(context, Motion.open),
+      reverseDuration: Motion.of(context, Motion.close),
+      curve: Motion.enter,
+      reverseCurve: Motion.exit,
     ),
     builder: (ctx) {
       final keyboard = MediaQuery.viewInsetsOf(ctx).bottom;

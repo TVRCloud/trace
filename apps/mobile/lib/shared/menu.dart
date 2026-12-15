@@ -72,6 +72,7 @@ Future<void> showAppMenu(BuildContext context, {required List<AppMenuEntry> item
   return navigator
       .push<AppMenuItem>(
         _AppMenuRoute(
+          reduced: Motion.reduced(context),
       items: items,
       anchor: rect,
       label: semanticLabel ?? 'Menu',
@@ -83,7 +84,8 @@ Future<void> showAppMenu(BuildContext context, {required List<AppMenuEntry> item
 }
 
 class _AppMenuRoute extends PopupRoute<AppMenuItem> {
-  _AppMenuRoute({required this.items, required this.anchor, required this.label, required this.themes});
+  _AppMenuRoute({required this.items, required this.anchor, required this.label, required this.themes, required this.reduced});
+  final bool reduced;
   final List<AppMenuEntry> items;
   final Rect anchor;
   final String label;
@@ -96,9 +98,9 @@ class _AppMenuRoute extends PopupRoute<AppMenuItem> {
   @override
   String? get barrierLabel => 'Close menu';
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 180);
+  Duration get transitionDuration => reduced ? Duration.zero : Motion.base;
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 110);
+  Duration get reverseTransitionDuration => reduced ? Duration.zero : Motion.fast;
 
   @override
   Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) {
@@ -112,7 +114,7 @@ class _AppMenuRoute extends PopupRoute<AppMenuItem> {
   @override
   Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
     if (Motion.reduced(context)) return child;
-    final curved = CurvedAnimation(parent: animation, curve: Motion.settle, reverseCurve: Curves.easeIn);
+    final curved = CurvedAnimation(parent: animation, curve: Motion.enter, reverseCurve: Motion.exit);
     final size = MediaQuery.sizeOf(context);
     // Grows out of the corner that sits on the button.
     final origin = Alignment(anchor.center.dx > size.width / 2 ? 1 : -1, anchor.center.dy > size.height / 2 ? 1 : -1);

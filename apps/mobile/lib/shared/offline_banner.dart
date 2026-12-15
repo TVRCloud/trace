@@ -10,6 +10,7 @@ import '../features/activity/add_transaction_flow.dart';
 import '../features/budgets/budget_sheet.dart' show reopenBudgetDraft;
 import '../features/recurring/recurring_sheet.dart' show reopenRecurringDraft;
 import '../theme/tokens.dart';
+import 'dialogs.dart';
 import 'motion.dart';
 
 /// The words of the offline banner (states.md section 4).
@@ -261,7 +262,7 @@ Future<void> fixPendingWrite(BuildContext context, PendingWrite item) async {
     if (reopen != null && await reopen(context, item)) return;
   }
   if (!context.mounted) return;
-  final choice = await showDialog<String>(
+  final choice = await showAppDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog.adaptive(
       title: const Text("Couldn't save"),

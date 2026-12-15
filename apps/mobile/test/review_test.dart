@@ -516,10 +516,14 @@ void main() {
       (tester) async {
         usePhone(tester);
         final api = _Api();
+        final native = FakeNative()
+          ..messages['cap-txN'] = 'Rs 250 debited'
+          ..messages['cap-txS'] = 'Rs 250 debited again';
         await tester.pumpWidget(
           harness(
             screen: const ReviewScreen(),
             brightness: Brightness.light,
+            native: native,
             extra: [reviewApiProvider.overrideWithValue(api)],
           ),
         );
@@ -534,6 +538,12 @@ void main() {
         await tester.pump(reviewUndoWindow + const Duration(seconds: 1));
         await tester.pumpAndSettle();
         expect(api.calls.toSet(), {'confirm:txN', 'confirm:txS'});
+        expect(
+          native.calls.where((c) => c.startsWith('forget:')).toSet(),
+          {'forget:cap-txN', 'forget:cap-txS'},
+          reason: 'every confirmed item wipes its kept message',
+        );
+        expect(native.messages, isEmpty);
       },
     );
   });

@@ -16,14 +16,44 @@ class MessageKeepTest {
     private fun upload(repo: OutboxRepository, clock: Clock, vararg answers: Any) =
         UploadRunner(repo, ScriptedHttp(*answers)) { clock.now }.run(creds, false)
 
-    @Test fun aMessageTheServerCreatedAPaymentFromLosesItsText() {
+    @Test fun aMessageTheServerBookedStraightAwayKeepsItsTextForReview() {
         val clock = Clock()
         val (repo, store) = newRepo(clock)
         val id = repo.captureSms("VM-HDFCBK", payment, clock.now)
         upload(repo, clock, ScriptedHttp.ok("created"))
-        assertNull(store.get(id)!!.encryptedText)
-        assertNull(repo.messageText(id))
+        assertEquals(payment, repo.messageText(id))
         assertFalse(store.get(id)!!.unmatched)
+        assertTrue("not an unmatched message", repo.unmatchedLog(10).isEmpty())
+    }
+
+    @Test fun forgettingABookedMessageWipesItAndKeepsTheLogRow() {
+        val clock = Clock()
+        val (repo, store) = newRepo(clock)
+        val id = repo.captureSms("VM-HDFCBK", payment, clock.now)
+        upload(repo, clock, ScriptedHttp.ok("created"))
+        repo.forgetMessage(id)
+        assertNull(repo.messageText(id))
+        assertNull(store.get(id)!!.encryptedText)
+        assertEquals(OutboxStatus.ACKED, store.get(id)!!.status)
+    }
+
+    @Test fun aBookedMessageIsGoneAfter30DaysEvenIfNeverOpened() {
+        val clock = Clock()
+        val (repo, store) = newRepo(clock)
+        val id = repo.captureSms("VM-HDFCBK", payment, clock.now)
+        upload(repo, clock, ScriptedHttp.ok("created"))
+        clock.advance(OutboxRepository.REVIEW_TEXT_RETENTION_MS + 1)
+        assertNull("reads as gone before any prune", repo.messageText(id))
+        repo.prune()
+        assertNull("prune removes the row and its text", store.get(id))
+    }
+
+    @Test fun anIgnoredMessageLosesItsText() {
+        val clock = Clock()
+        val (repo, store) = newRepo(clock)
+        val id = repo.captureSms("VM-HDFCBK", payment, clock.now)
+        repo.markSkipped(store.get(id)!!, "not_money")
+        assertNull(store.get(id)!!.encryptedText)
     }
 
     @Test fun aMessageQueuedForReviewKeepsItsTextUntilItIsResolved() {

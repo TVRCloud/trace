@@ -72,7 +72,7 @@ class RereadTest {
         // Wiped by resolve in Review: nothing to read.
         val (resolved) = queued(repo, clock, payment.replace("250", "251"))
         repo.forgetMessage(resolved)
-        // Created by the server: its text is gone and it is not waiting.
+        // Created by the server: not queued, so a parser update does not read it again (its text is kept for the Review check).
         val created = repo.captureSms("VM-HDFCBK", payment, clock.now)
         UploadRunner(repo, ScriptedHttp(ScriptedHttp.ok("created"))) { clock.now }.run(creds, false)
         // Queued but no capture id (cannot be named to the server).
@@ -96,11 +96,12 @@ class RereadTest {
         val expected = UploadPayload.item(row, hdfcUpi).getJSONObject("parse")
         assertEquals(expected.toString(), item.getJSONObject("parse").toString())
         assertEquals("money", item.getJSONObject("parse").getString("kind"))
-        assertFalse("never the text", http.calls[0].third.contains("ybl"))
+        // The parsed merchant may hold the payee UPI id, so check text that is only in the raw message.
+        assertFalse("never the text", http.calls[0].third.contains("Not You"))
         listOf(unread, created, pending).forEach { assertNotNull(store.get(it)) }
     }
 
-    @Test fun createdBooksAndWipesQueuedUpdatesTheReasonSkippedLeavesIt() {
+    @Test fun createdBooksAndKeepsTheTextQueuedUpdatesTheReasonSkippedLeavesIt() {
         val clock = Clock()
         val (repo, store) = newRepo(clock)
         val (a, b, c) = queued(repo, clock, hdfcUpi, payment, payment.replace("250", "260"))
@@ -122,7 +123,7 @@ class RereadTest {
         val ra = store.get(a)!!
         assertEquals("created", ra.serverStatus)
         assertEquals("tx9", ra.transactionId)
-        assertNull("created loses its text", ra.encryptedText)
+        assertEquals("created waits in Review for a check: text kept", hdfcUpi, repo.messageText(a))
         assertFalse(ra.unmatched)
         assertEquals(OutboxStatus.ACKED, ra.status)
 

@@ -32,6 +32,7 @@ import 'features/settings/rationale_screen.dart';
 import 'features/settings/sender_allowlist_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'shared/app_shell.dart';
+import 'shared/branch_fade.dart';
 import 'shared/screen_error.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -115,8 +116,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             AuthScreen(initialMode: AuthMode.signUp, again: state.uri.queryParameters['again'] == '1'),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, shell) => AppShell(shell: shell),
+        // Every tab stays alive (like an IndexedStack); the one that becomes current fades in.
+        navigatorContainerBuilder: (context, shell, children) => BranchFade(index: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(
             routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],

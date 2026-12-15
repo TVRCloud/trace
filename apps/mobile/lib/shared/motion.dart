@@ -5,22 +5,41 @@ import 'package:flutter/material.dart';
 
 import '../core/money.dart';
 
-/// Motion tokens. Everything here collapses to an instant change under the
-/// system "remove animations" setting.
+/// Motion tokens: the one set of durations and curves for the whole app
+/// (`docs/guidelines/design.md` section 11). Everything that opens, closes or
+/// changes in place takes its timing from here, and every duration goes
+/// through [of] so the system "remove animations" setting (and only that)
+/// turns it into an instant change.
 abstract final class Motion {
-  static const fast = Duration(milliseconds: 140);
-  static const base = Duration(milliseconds: 260);
+  /// Press feedback, fades, small in-place changes, a menu or dialog leaving.
+  static const fast = Duration(milliseconds: 150);
+
+  /// Standard in-place change, a menu or dialog arriving.
+  static const base = Duration(milliseconds: 300);
   static const slow = Duration(milliseconds: 520);
+
+  /// A sheet sliding up (Material 3 emphasized, a little over base so the travel reads).
+  static const open = Duration(milliseconds: 350);
+
+  /// A sheet sliding away: leaving is quicker than arriving.
+  static const close = Duration(milliseconds: 220);
+
+  /// Material 3 emphasized decelerate: for things entering (sheet up, dialog in, menu out of its button).
+  static const enter = Cubic(0.05, 0.7, 0.1, 1);
+
+  /// Material 3 emphasized accelerate: for things leaving.
+  static const exit = Cubic(0.3, 0, 0.8, 0.15);
 
   /// Settle with a hint of overshoot. Only for motion that follows a
   /// gesture carrying momentum (a swipe release), never for a plain tap.
   static const spring = Cubic(0.34, 1.36, 0.64, 1);
 
   /// Critically damped settle, no overshoot: the default for tap-driven
-  /// changes (press release, selection thumbs, toggles).
+  /// changes in place (press release, selection thumbs, toggles).
   static const settle = Cubic(0.22, 1, 0.36, 1);
   static const out = Curves.easeOutCubic;
 
+  /// True when the system asks for no animation ("Remove animations", i.e. the transition animation scale is 0).
   static bool reduced(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
   static Duration of(BuildContext context, Duration d) => reduced(context) ? Duration.zero : d;
 }

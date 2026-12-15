@@ -27,10 +27,17 @@
         android:usesCleartextTraffic="false"
         android:networkSecurityConfig="@xml/network_security_config"
         tools:targetApi="31">
+        <!-- singleTask with an empty task affinity: one task for the app. The installer's "Open" button, a push tap and
+             the widgets start MainActivity with their own intent and FLAG_ACTIVITY_NEW_TASK; with singleTop each of
+             those could start a second task, so Recents showed two Trace entries after an in-app update. singleTask
+             finds the task whose root is MainActivity (the system matches the root activity's component, not only the
+             affinity), brings it to the front and delivers the intent to onNewIntent. Flutter is one activity, so
+             nothing above the root is lost. The empty affinity stays on purpose: minSdk is 26, and on Android 9 and
+             10 a shared affinity lets another app's activity slip into Trace's task (task hijacking, StrandHogg). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"

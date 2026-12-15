@@ -561,7 +561,7 @@ class _MotionTokens extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Label('Motion.fast 140ms · base 260ms · slow 520ms · settle (no overshoot) · spring (after a flick only)'),
+        const _Label('Motion.fast 150ms · base 300ms · slow 520ms · open 350ms · close 220ms · enter/exit (M3 emphasized) · settle (no overshoot) · spring (after a flick only)'),
         const SizedBox(height: AppSpace.s),
         Pressable(
           child: Container(

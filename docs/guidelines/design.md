@@ -304,13 +304,23 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
 
 ## 11. Motion
 
-- **Tokens:** `fast` 140 ms, `base` 260 ms, `slow` 520 ms. Easing is `settle` (no overshoot) by default; `spring` only after a flick.
+- **Tokens (mobile, `apps/mobile/lib/shared/motion.dart`, the only source):**
+  - Durations: `fast` 150 ms (press, fade, a menu or dialog leaving, a tab fading in), `base` 300 ms (in-place change, a menu or dialog arriving), `slow` 520 ms, `open` 350 ms (a sheet or page arriving), `close` 220 ms (a sheet leaving: quicker than arriving).
+  - Curves: `enter` (Material 3 emphasized decelerate) for anything arriving, `exit` (emphasized accelerate) for anything leaving, `settle` (no overshoot) for change in place, `spring` only after a flick. No literal `Duration(milliseconds: ...)` for an open or close; every duration goes through `Motion.of(context, ...)`.
+- **What opens how (mobile):**
+  - Page push: Material 3 fade-forwards (Android 14+ look) plus the system predictive back, `lib/theme/page_transitions.dart`, 350 ms. Chosen over iOS slide because it is what Android users expect, it keeps the old page in view (no hard cut) and moves little (cheap, no layout shift).
+  - Bottom sheet (`showAppSheet`): slides up on `enter` over `open`, leaves on `exit` over `close`, drag handle on top.
+  - Dialog (`showAppDialog`, never `showDialog`): fades and grows from 90% on `enter` over `base`, leaves with a `fast` fade.
+  - Menu (`showAppMenu`): fades and grows out of the button's corner on `enter` over `base`, leaves over `fast`.
+  - Tabs: the page that becomes current fades in over `fast` (`BranchFade`, opacity only, all tabs stay alive).
+  - Rows and buttons: the native ink ripple over a soft highlight (the theme's `splashFactory`), and `Pressable` scales cards and buttons on touch-down, so a tap answers on the first frame.
 - **Behaviour:**
   - Respond on touch-down: buttons scale to about 0.97.
   - Entrances fade and rise slightly. Figures grow or count to their value, and bars grow from the baseline, left to right.
+  - Motion never moves content after it lands: animate opacity, transforms and overlays, not the size of what the layout depends on (`test/helpers/no_shift.dart`). Keep the animated subtree small (`FadeTransition`, `AnimatedBuilder` around the leaf), no work in build per frame.
 - **Reduce motion:**
   - Web: a global `prefers-reduced-motion` rule.
-  - Mobile: `useReducedMotion()`. Loops hold their final frame, and transitions become short fades.
+  - Mobile: `Motion.reduced(context)` (the system "remove animations" flag, the transition animation scale being 0, which some phones also set in battery saver). Only then `Motion.of` returns zero: sheets, dialogs and menus appear at once, tabs switch at once, a page push is a short fade, loops hold their final frame. Never gate on anything else. Tested in `test/motion_test.dart`.
 - **Haptics (mobile):** only on meaningful moments (`Haptics.select`, `success`, `warn`), never on scroll.
 
 ## 12. Icons and imagery

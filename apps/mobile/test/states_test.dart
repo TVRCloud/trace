@@ -162,7 +162,10 @@ void main() {
 
     testWidgets('pulses in opacity, and holds still when animations are off', (t) async {
       await t.pumpWidget(_app(const SkeletonRegion(child: SkeletonBox(height: 20))));
-      double opacity() => t.widget<FadeTransition>(find.byType(FadeTransition).first).opacity.value;
+      double opacity() => t
+          .widget<FadeTransition>(find.descendant(of: find.byType(SkeletonRegion), matching: find.byType(FadeTransition)).first)
+          .opacity
+          .value;
       final a = opacity();
       await t.pump(const Duration(milliseconds: 600));
       expect(opacity(), isNot(a));

@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import 'page_transitions.dart';
 import 'tokens.dart';
 
 const kTextFamily = 'Inter';
@@ -177,15 +178,17 @@ ThemeData buildTheme(Brightness brightness) {
 
   return base.copyWith(
     textTheme: text,
-    // iOS-style touch feedback: a soft highlight (plus Pressable's scale),
-    // no Material ink ripple.
-    splashFactory: NoSplash.splashFactory,
+    // Android touch feedback: the native ripple (cheap, unlike the sparkle shader) over a soft highlight. Cards and
+    // buttons also scale on press (Pressable), so a tap answers on the first frame.
+    splashFactory: InkRipple.splashFactory,
+    splashColor: c.ink.withValues(alpha: light ? 0.08 : 0.12),
     highlightColor: c.ink.withValues(alpha: light ? 0.05 : 0.08),
-    // iOS push + edge swipe-back on every platform.
-    pageTransitionsTheme: const PageTransitionsTheme(
+    // Material 3 fade-forwards push with the system predictive back (lib/theme/page_transitions.dart); iOS keeps its
+    // own slide and edge swipe.
+    pageTransitionsTheme: PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: AppPageTransitionsBuilder(backgroundColor: c.bg),
+        TargetPlatform.iOS: const CupertinoPageTransitionsBuilder(),
       },
     ),
     actionIconTheme: ActionIconThemeData(backButtonIconBuilder: (_) => const _RoundBack()),
