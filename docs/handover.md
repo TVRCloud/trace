@@ -6,13 +6,12 @@ Last updated: 2026-12-15
 
 ## Current task
 
-**Android typography: done on `develop`, not pushed, not shipped (2026-12-15).** Plan: `docs/research/typography-plan-android.md`. The owner said "go" without picking, so the recommendations apply: page title 34/700 (the only 700), money 600 everywhere, light ink3 `#686870`, dark ink3 unchanged.
+None in flight. v0.34.0 shipped 2026-12-15 (PR #76, APK `trace-0.34.0-39.apk`; Android APK and Release green; Android only, so no web or API deploy). What shipped:
 
-Commits: `56baac0` (theme, `MoneySize`/`moneyFor`, shared widgets, fonts, tests, docs), `e57f40a` (Home, Transactions, Review, auth, onboarding), `bc84894` (money screens, Settings), `1e3ceb1` (old money APIs and Inter Bold removed, typography test over all of `lib`, section header stacks its action above 1.3x, Trends reserves its heading), `92e56ca` (review fixes: sheet titles measured, Trends cache, floating labels 12 sp), goldens redrawn. `flutter analyze` 0 issues, `flutter test --exclude-tags goldens` all pass (2183).
-
-Next: the owner looks at the phone (qa-matrix rows 328 and 329, largest font on Android 14+), then "ship". Known gaps: at 1.3x and more on a 360 dp phone a long one-word sheet title ("Edit transaction") ellipsizes inside its two lines; web dark ink3 `#9A9AA0` is closer to ink2 than the Android one (decide whether the web follows).
-
-v0.33.0 shipped 2026-12-15 (PR #75, APK `trace-0.33.0-38.apk`; Deploy, Android APK and Release green). What shipped:
+### Shipped in v0.34.0
+- **Android typography** (plan `docs/research/typography-plan-android.md`). Owner said "go" without picking, so the recommendations apply: page title 34/700 (the only 700), money 600 everywhere, light ink3 `#686870`, dark ink3 unchanged. Commits `56baac0` (theme, `MoneySize`/`moneyFor`, shared widgets, fonts, tests, docs), `e57f40a` (Home, Transactions, Review, auth, onboarding), `bc84894` (money screens, Settings), `1e3ceb1` (old money APIs and Inter Bold removed, typography test over all of `lib`, section header stacks its action above 1.3x, Trends reserves its heading), `92e56ca` (review fixes: sheet titles measured, Trends cache, floating labels 12 sp), goldens redrawn.
+- Owner phone check still open: qa-matrix rows 328 and 329 (largest font on Android 14+).
+- Known gaps: at 1.3x and more on a 360 dp phone a long one-word sheet title ("Edit transaction") ellipsizes inside its two lines; web dark ink3 `#9A9AA0` is closer to ink2 than the Android one (decide whether the web follows); the design-system artifact page still shows the old scale.
 
 ### Shipped in v0.33.0
 - **Web hide-balance eye on every money page** (ba26aaa): `PageHeader money` prop puts the eye beside the bell on Home, Transactions, Accounts, account detail, Cards, Plan, Trends, Weekly recap, Bills, Review.
