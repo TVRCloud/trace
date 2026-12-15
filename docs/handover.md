@@ -6,7 +6,14 @@ Last updated: 2026-12-15
 
 ## Current task
 
-None in flight. v0.33.0 shipped 2026-12-15 (PR #75, APK `trace-0.33.0-38.apk`; Deploy, Android APK and Release green). Next session: Android typography (below). What shipped:
+**Android typography: plan written, waiting for the owner's "go".** Plan: `docs/research/typography-plan-android.md` (scale, `MoneySize`, role placement, per-screen file:line changes, tests, agent split). No app code written. Open decisions for the owner:
+1. Page title 34 (native large title, recommended) or 28 (web parity).
+2. Weight 700 only on the page title; money 600 everywhere; drop `Inter-Bold.ttf` (and JetBrains Mono down to Regular, renamed `kMonoFamily`).
+3. Dark ink3: keep `#909096` (recommended, 1.31:1 from ink2) or take the web's `#9A9AA0` (1.16:1). Light ink3 goes to the web's `#686870`.
+
+On "go": step 1 agent A (theme, shared, fonts, tests, docs), then agents B and C in parallel (feature folders split, no overlap), then the lead removes the deprecated `moneyStyle(size:)`, redraws goldens, reviews and commits (plan section 7).
+
+v0.33.0 shipped 2026-12-15 (PR #75, APK `trace-0.33.0-38.apk`; Deploy, Android APK and Release green). What shipped:
 
 ### Shipped in v0.33.0
 - **Web hide-balance eye on every money page** (ba26aaa): `PageHeader money` prop puts the eye beside the bell on Home, Transactions, Accounts, account detail, Cards, Plan, Trends, Weekly recap, Bills, Review.
@@ -20,8 +27,8 @@ None in flight. v0.33.0 shipped 2026-12-15 (PR #75, APK `trace-0.33.0-38.apk`; D
   - Known gaps: Trends and Review real data can differ from the skeleton shape (one change when data lands); the Transactions review card can pop in if Home hasn't loaded; Settings reconnect banner and the failed-refresh stale notice still push; the plan setup sheet form skeleton not reshaped.
 - **Web typography hierarchy** (b7228c2; audit `docs/research/typography-audit-web.md`): page title `text-title1` 1.75rem Bricolage (h1 only), h2/h3 Inter, section and card titles `text-title3`, row title 500 and amount 600, figures never smaller than h1, 0.75rem floor, dialog titles `text-title2`, no `text-sm/xs/base`; light amber `#965800`, ink3 light `#686870` and dark `#9A9AA0` pass 4.5:1; `label`, `caption`, `callout` are deprecated aliases (`badge.tsx` still uses `text-caption`); routes-render test checks no skipped heading level. design.md section 4 rewritten. **Not seen in a browser yet**: the owner should look at Home, Transactions, Plan and a dialog in `pnpm dev`.
 
-### Next session: Android typography (owner: do it in a new session)
-Plan in `docs/research/typography-audit-android.md` (verdict 6/10). Summary:
+### Android typography: background (superseded by the plan above)
+Audit in `docs/research/typography-audit-android.md` (verdict 6/10). Its draft summary, refined in the plan:
 - One 9-role scale in `lib/theme/app_theme.dart` (displaySmall 34/700 page title, headlineSmall 24/600 sheet title, titleLarge 20/600 section, titleMedium 17/600 row title, bodyLarge 16/400, labelLarge 16/600 buttons, bodyMedium 14/400 ink2, labelMedium 13/500 ink2, bodySmall 12/400 ink3 floor); set displayLarge/displayMedium/headlineLarge; drop the button 16 overrides; tracking 0 at 17 px and below.
 - Money in five sizes (`MoneySize`: hero 48, Home 56 exception, display 40, large 28, row 16, small 14), weight 600 (700 hero).
 - Make ink3 visibly lighter than ink2 (`tokens.dart:145-146,187-188`), keep 4.5:1 (`test/contrast_test.dart`).
