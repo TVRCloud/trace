@@ -6,10 +6,11 @@ Last updated: 2026-12-15
 
 ## Current task
 
-Owner asked (2026-12-15): do the small cleanups, then fix loading layout shifts on every Android screen.
-- In progress (Sonnet agents): Android Home month sheet shows card figures per shared line; web Hide balance eye in the page header on every money page.
-- In progress (read-only audit): every Android screen's loading vs loaded layout, shift sources, ranked fix plan. Then Sonnet agents fix by folder, with a test that asserts key widgets keep their y from loading to loaded.
-- Skipped on purpose: splitting long Android files (risk without user value right now).
+Android loading layout shifts (owner, 2026-12-15). Audit in `docs/research/mobile-loading-shift-audit.md`.
+- Step 0 (Sonnet agent, running): shared pieces in `lib/shared` (AsyncView reserves space during its delay, keep previous data on month/week change, skeleton rows matching real rows, ReservedSlot, OfflineBanner never pushes on start), `test/helpers/no_shift.dart`, rule in states.md.
+- Next, 3 Sonnet agents in parallel on separate folders: A Home + Activity; B Accounts, Credit cards, Plan, Budgets; C Bills, Trends, Weekly recap, Review, Notifications, Settings, Update sheet. Each adds no-shift tests at 1x and 2x text.
+- Then review, checks, commit on develop. Not shipped.
+Done earlier today: web hide-balance eye on every money page (ba26aaa), Android month sheet line figures (d70b55d), both pushed.
 Owner phone checks still open: v0.32.0 Transactions header, update sheet notes, dock, shared-card figures.
 
 ## Local testing
