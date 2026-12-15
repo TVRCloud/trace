@@ -37,7 +37,7 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    // singleTop: the widget's quick-add button reaches a running app here, then Dart asks on resume.
+    // singleTask (manifest): the widget's quick-add button or the installer's Open button reaches a running app here, then Dart asks on resume.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         WidgetLaunch.offer(intent)

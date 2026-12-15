@@ -14,8 +14,8 @@ import kotlin.math.abs
  *                    window the notification becomes MERGED_INTO_SMS (never
  *                    uploaded) and the SMS carries alsoSeenIn=["notification"].
  *   HELD past holdUntil -> uploaded like READY.
- *   upload 2xx    -> ACKED (text wiped, unless the server queued it for Review or no parser format matched it:
- *                    then the text stays on the phone, see [REVIEW_TEXT_RETENTION_MS] and [UNMATCHED_RETENTION_MS])
+ *   upload 2xx    -> ACKED (text wiped, unless the server queued or booked it (it waits in Review) or no parser
+ *                    format matched it: then the text stays on the phone, see [REVIEW_TEXT_RETENTION_MS] and [UNMATCHED_RETENTION_MS])
  *   upload 4xx    -> FAILED (kept, not retried; text wiped after 7 days)
  *
  * Callers must not run these on the main thread (Room).
@@ -179,11 +179,12 @@ class OutboxRepository(
 
     /**
      * [unmatched]: the parser found no format for this message. Its text, and the text of anything the server queued
-     * for Review, is kept (encrypted, on the phone only) so the person can see it; everything else is wiped.
+     * or booked straight away (both wait in Review), is kept (encrypted, on the phone only) so the person can see it; everything else is wiped.
      */
     fun markAcked(row: OutboxRow, ack: UploadPolicy.Decision.Ack, unmatched: Boolean = false) = synchronized(lock) {
         val current = store.get(row.id) ?: return
-        val keepText = unmatched || ack.status == "queued"
+        // created: the server booked it but the payment still waits in Review for a check, which shows the message.
+        val keepText = unmatched || ack.status == "queued" || ack.status == "created"
         store.update(
             current.copy(
                 status = OutboxStatus.ACKED,
@@ -206,14 +207,14 @@ class OutboxRepository(
 
     /**
      * The server's answer to a re-read with a newer parser (`POST /api/captures/reread`). The parser now reads the
-     * message, so it is no longer unmatched. created: booked, the text is wiped like any created upload. queued: still
-     * in Review with a new reason, the text stays. Attempts and the ack time are the upload's, left as they are.
+     * message, so it is no longer unmatched. created: booked, the text stays like any created upload (the booked
+     * payment waits in Review for a check). queued: still in Review with a new reason, the text stays. Attempts and the ack time are the upload's, left as they are.
      */
     fun markReread(row: OutboxRow, created: Boolean, reason: String?, transactionId: String?) = synchronized(lock) {
         val current = store.get(row.id) ?: return
         store.update(
             if (created) {
-                current.copy(encryptedText = null, unmatched = false, serverStatus = "created", serverReason = reason, transactionId = transactionId)
+                current.copy(unmatched = false, serverStatus = "created", serverReason = reason, transactionId = transactionId)
             } else {
                 current.copy(unmatched = false, serverReason = reason)
             },

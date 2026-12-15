@@ -64,3 +64,4 @@ name is what the app compares. GitHub reports each asset's SHA-256; the app uses
 | U8 | Offline | Press Check with no network | "Couldn't check" with a retry; nothing else breaks |
 | U9 | Wrong key | Build a release signed with another key | Android refuses; the sheet explains that the key differs |
 | U10 | No release | Point at an API whose GitHub answer is empty or failing (`latest: null`) | No banner, no errors |
+| U11 | One Recents entry | Update in the app, tap Open in the installer, then open Recents | One Trace entry, no second task |

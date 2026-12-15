@@ -55,7 +55,7 @@ class OutboxMergeTest {
 
         val s = store.get(sId)!!
         assertEquals(OutboxStatus.ACKED, s.status)
-        assertNull("acked text wiped", s.encryptedText)
+        assertNotNull("booked, still waits in Review: text kept", s.encryptedText)
         assertEquals("created", s.serverStatus)
     }
 
