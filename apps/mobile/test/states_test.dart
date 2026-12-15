@@ -419,6 +419,8 @@ void main() {
       );
       await t.pumpWidget(harness(screen: const ActivityScreen(), brightness: Brightness.light));
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('searchButton')));
+      await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'zzqx');
       await t.pump(const Duration(milliseconds: 400));
       await t.pumpAndSettle();

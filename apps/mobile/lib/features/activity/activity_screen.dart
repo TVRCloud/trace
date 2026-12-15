@@ -1,29 +1,27 @@
 import 'dart:async';
 
+import 'package:intl/intl.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/account_identity.dart';
 import '../../core/api/models.dart';
 import '../../core/categories.dart';
 import '../../core/labels.dart' show accountIcon;
 import '../../core/category_style.dart';
 import '../../core/home.dart';
 import '../../core/money.dart';
-import '../../core/platform_capabilities.dart';
 import '../../core/prefs.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
-import '../../shared/account_picker.dart';
 import '../../shared/large_title_scaffold.dart';
 import '../../shared/motion.dart';
 import '../../shared/async_view.dart' show StaleNotice;
 import '../../shared/error_text.dart';
 import '../../shared/widgets/messages.dart';
-import '../../shared/widgets/pills.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
 import '../../shared/widgets/time_labels.dart';
@@ -38,6 +36,9 @@ import 'pending_rows.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../shared/offline_banner.dart' show fixPendingWrite;
 import '../../core/dates.dart';
+import 'activity_controls.dart';
+import 'activity_header.dart';
+import 'activity_info_line.dart';
 import 'activity_widgets.dart';
 
 part 'activity_screen_actions.dart';
@@ -58,6 +59,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   final _scroll = ScrollController();
   final _search = TextEditingController();
   Timer? _debounce;
+  final _searchFocus = FocusNode();
+
+  /// Search mode: the control row shows the field. Stays on while a query is set, focused or not.
+  bool _searching = false;
 
   /// The transaction shown in the details pane (an expanded window); null shows the "pick one" note.
   LedgerTransaction? _selected;
@@ -92,13 +97,6 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         ref.read(activityFeedProvider.notifier).loadMore();
       }
     });
-    // Another screen (Munshi) can ask for a search; show it in the box so it can be cleared.
-    ref.listenManual<String?>(activitySearchRequestProvider, (_, q) {
-      if (q == null) return;
-      _search.text = q;
-      _search.selection = TextSelection.collapsed(offset: q.length);
-      ref.read(activitySearchRequestProvider.notifier).set(null);
-    }, fireImmediately: true);
     ref.listenManual<ActivityState>(activityFeedProvider, (prev, next) {
       // Which call failed: the state before the error says (loadMore sets loadingMore, a refresh sets loading).
       final fromMore = next.error != null && (prev?.error == null ? prev?.loadingMore ?? false : _moreFailed);
@@ -107,6 +105,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     });
     ref.listenManual<ActivityTab>(activityTabProvider, (prev, next) {
       if (prev != next && _transfers) setState(() => _transfers = false);
+      // The capture log has no search: leave search mode so Android back is not swallowed by a hidden field.
+      if (next == ActivityTab.captures && _searching) _closeSearch();
     });
   }
 
@@ -116,6 +116,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     _debounce?.cancel();
     _scroll.dispose();
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -133,25 +134,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     }
     final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
     final accountName = {for (final a in accounts) a.id: a.name};
-    final filterAccount = accounts.where((a) => a.id == feed.filter.accountId).firstOrNull;
     final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
     final t = Theme.of(context).textTheme;
     final captures = tab == ActivityTab.captures;
 
     final wide = windowClassOf(context) == WindowClass.expanded && !captures;
-    final canCapture = ref.watch(platformCapabilitiesProvider).autoCapture;
     final toReview = ref.watch(homeProvider).value?.toReview ?? 0;
     final filter = feed.filter;
-    final filterCategory = categoryById(categories, filter.categoryId);
-    final dateOn = filter.dateFrom != null && filter.dateTo != null;
-    // At large text the search field needs the whole row; the date button joins the filter pills instead.
-    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final dateButton = ActivityRoundFilterButton(
-      icon: LucideIcons.calendarDays,
-      tooltip: dateOn ? 'Change dates' : 'Pick dates',
-      on: dateOn,
-      onTap: () => _openFilters(FilterSection.dates),
-    );
+    final filterCount = _filterCount(filter);
     final list = LargeTitleScaffold(
       title: 'Transactions',
       showProfile: true,
@@ -162,140 +152,44 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           ActivityReviewNudge(count: toReview, onTap: () => context.push('/review')),
           const SizedBox(height: AppSpace.m),
         ],
-        // Search stays in place on every segment so nothing jumps; it
-        // only applies to the ledger.
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _search,
-                enabled: !captures,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (q) => ref.read(searchHistoryProvider.notifier).add(q),
-                onChanged: (v) {
-                  setState(() {});
-                  _onSearch(v);
-                },
-                decoration: InputDecoration(
-                  hintText: captures ? 'Search is for transactions' : 'Search transactions',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: captures
-                      ? null
-                      : _search.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Clear search',
-                          icon: const Icon(Icons.cancel_rounded),
-                          onPressed: () {
-                            _search.clear();
-                            _onSearch('');
-                            setState(() {});
-                          },
-                        ),
-                ),
-              ),
-            ),
-            if (!captures && !large) ...[const SizedBox(width: AppSpace.s), dateButton],
-          ],
+        // The header is always one control row and one info line, of fixed heights: only their contents change.
+        ActivityControlRow(
+          searching: _searching && !captures,
+          seg: _segOf(tab),
+          onSeg: _pickSeg,
+          capturesOn: captures,
+          filterCount: filterCount,
+          onSearch: _openSearch,
+          onFilters: () => _openFilters(FilterSection.all),
+          controller: _search,
+          focusNode: _searchFocus,
+          onQueryChanged: (v) {
+            setState(() {});
+            _onSearch(v);
+          },
+          onSubmitted: (q) => ref.read(searchHistoryProvider.notifier).add(q),
+          onClear: _clearQuery,
+          onClose: _closeSearch,
         ),
-        const SizedBox(height: AppSpace.m),
-        if (!captures) ...[
-          SegmentedPills<_Seg>(
-            values: _Seg.values,
-            selected: _segOf(tab),
-            labelOf: (v) => switch (v) {
-              _Seg.all => 'All',
-              // Short words: four segments share a 360 wide phone without wrapping. They match New entry's kinds.
-              _Seg.spending => 'Spent',
-              _Seg.income => 'Income',
-              _Seg.transfers => 'Moved',
-            },
-            onChanged: _pickSeg,
+        const SizedBox(height: AppSpace.s),
+        ActivityInfoLine(
+          capturesOn: captures,
+          searching: _searching,
+          query: _search.text,
+          feed: feed,
+          history: ref.watch(searchHistoryProvider),
+          chips: _infoChips(accounts, categories),
+          filterCount: filterCount,
+          hidden: ref.watch(balanceHiddenProvider),
+          restingText: _restingText(tab),
+          onCapturesOff: () => ref.read(activityTabProvider.notifier).set(ActivityTab.all),
+          onUseHistory: _useSearch,
+          onClearHistory: () => ref.read(searchHistoryProvider.notifier).clear(),
+          onClearFilters: () => _setFilter(
+            (f) => f.copyWith(accountId: () => null, categoryId: () => null, dateFrom: () => null, dateTo: () => null),
           ),
-          const SizedBox(height: AppSpace.m),
-        ],
-        Wrap(
-          spacing: AppSpace.s,
-          runSpacing: AppSpace.s,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (!captures) ...[
-              AccountPill(
-                key: const Key('accountFilter'),
-                icon: filterAccount == null ? Icons.account_balance_wallet_outlined : accountIcon(filterAccount.type),
-                label: filter.accountId == null ? 'All accounts' : (filterAccount?.name ?? 'Account'),
-                // Which account it is, as the picker shows it: "HDFC · •• 4321".
-                detail: filterAccount == null ? null : accountIdentityLine(filterAccount),
-                semanticsLabel: filterAccount == null
-                    ? null
-                    : [filterAccount.name, ?accountIdentitySpoken(filterAccount)].join(', '),
-                semanticsHint: 'Choose which account to show',
-                onTap: accounts.isEmpty ? null : () => _pickAccount(accounts),
-              ),
-              AccountPill(
-                icon: filterCategory == null ? LucideIcons.shapes : categoryStyleOf(filterCategory).icon,
-                label: filterCategory?.name ?? 'Category',
-                semanticsHint: 'Filter by category',
-                onTap: () => _openFilters(FilterSection.categories),
-              ),
-              if (large) dateButton,
-            ],
-            // The capture log is the phone's own; with no capture there is nothing to list.
-            if (canCapture)
-              ActivityCapturesPill(
-                on: captures,
-                onTap: () =>
-                    ref.read(activityTabProvider.notifier).set(captures ? ActivityTab.all : ActivityTab.captures),
-              ),
-          ],
         ),
-        if (!captures) ...[
-          if (filter.hasSheetFilters)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpace.s),
-              child: Wrap(
-                spacing: AppSpace.s,
-                runSpacing: AppSpace.xs,
-                children: [
-                  if (filterCategory case final cat?)
-                    InputChip(
-                      avatar: Icon(categoryStyleOf(cat).icon, size: 18, color: categoryStyleOf(cat).color),
-                      label: Text(cat.name),
-                      onDeleted: () => _setFilter((f) => f.copyWith(categoryId: () => null)),
-                      deleteButtonTooltipMessage: 'Remove ${cat.name} filter',
-                    ),
-                  if (filter.dateFrom case final from? when filter.dateTo != null)
-                    InputChip(
-                      avatar: const Icon(Icons.calendar_month_rounded, size: 18),
-                      label: Text(presetOf(from, filter.dateTo, ref.watch(zonedNowProvider))?.label ?? describeRange(from, filter.dateTo!)),
-                      onDeleted: () => _setFilter((f) => f.copyWith(dateFrom: () => null, dateTo: () => null)),
-                      deleteButtonTooltipMessage: 'Remove date filter',
-                    ),
-                ],
-              ),
-            ),
-          if (_search.text.isEmpty && ref.watch(searchHistoryProvider).isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpace.s),
-              child: Wrap(
-                spacing: AppSpace.s,
-                runSpacing: AppSpace.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (final q in ref.watch(searchHistoryProvider))
-                    ActionChip(
-                      avatar: const Icon(Icons.history_rounded, size: 18),
-                      label: Text(q),
-                      onPressed: () => _useSearch(q),
-                    ),
-                  TextButton(
-                    onPressed: () => ref.read(searchHistoryProvider.notifier).clear(),
-                    child: const Text('Clear'),
-                  ),
-                ],
-              ),
-            ),
-        ],
+        if (captures) const SizedBox(height: AppSpace.s),
         if (captures) ...[if (ref.watch(captureStatusProvider).value case final st?) SkippedSummary(status: st)],
         if (captures)
           switch (ref.watch(outboxLogProvider)) {
@@ -319,9 +213,18 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         if (mounted) setState(() => _selected = null);
       });
     }
-    if (!wide) return list;
+    // Back closes search mode first. Only the tab on screen answers (the others stay in the tree).
+    Widget guard(Widget w) => Router.maybeOf(context) == null ? w : BackButtonListener(
+      onBackButtonPressed: () async {
+        if (!_searching || !TickerMode.valuesOf(context).enabled) return false;
+        _closeSearch();
+        return true;
+      },
+      child: w,
+    );
+    if (!wide) return guard(list);
     final insets = MediaQuery.paddingOf(context);
-    return Row(
+    return guard(Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(child: list),
@@ -356,10 +259,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           ),
         ),
       ],
-    );
+    ));
   }
 
 }
-
-/// The four kinds of row the ledger can show.
-enum _Seg { all, spending, income, transfers }

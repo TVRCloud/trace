@@ -3,6 +3,8 @@ Purpose: the in-app update UI (what is new, permission step, download, verify, i
 
 ## Files
 - update_sheet.dart: `showUpdateSheet` and `UpdateSheet`; renders each `UpdatePhase` in plain words.
+- update_notes.dart: `UpdateNotes`, the "What's new" block: headline, highlights, and the full notes inline behind "See all changes" (no inner scroll; the sheet's list scrolls). No highlights: a 4-line preview with "Show more".
+- change_notes.dart: `parseChangeNotes`, pure: turns changelog markdown into plain sections (drops the version line, renames headings, strips commit links, links, scope and bold).
 - updated_toast.dart: `UpdatedToast`, draws nothing; shows "Updated to version x.y.z" as a toast once on the first launch of a new build.
 
 ## Talks to
@@ -20,7 +22,7 @@ Purpose: the in-app update UI (what is new, permission step, download, verify, i
 - Full flow, cleanup and security notes: `docs/updates.md`. This build must not go to Google Play.
 
 ## Tests
-- `test/updated_toast_test.dart` (shown once, cleared, silent without an update), `test/update_test.dart` (check, install, banner, cleanup, sheet at large text), `test/api_client_test.dart` (app update group).
+- `test/updated_toast_test.dart` (shown once, cleared, silent without an update), `test/change_notes_test.dart` (the parser), `test/update_test.dart` (check, install, banner, cleanup, sheet at large text), `test/api_client_test.dart` (app update group).
 - `docs/qa-matrix.md` row 68. Manual rows U1 to U10 are in `docs/updates.md`.
 - An update whose release has no SHA-256 digest is refused before anything is downloaded ("This update can't be verified, so it was not installed. Try again later."); only the digest GitHub reports is used (the workflow publishes no checksum file).
 

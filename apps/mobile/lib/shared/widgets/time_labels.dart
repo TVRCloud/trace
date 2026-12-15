@@ -41,8 +41,11 @@ List<({String label, List<T> items})> groupByDay<T>(Iterable<T> items, DateTime 
 
 /// Day header above a group of rows, aligned with the group's text inset.
 class DayHeader extends StatelessWidget {
-  const DayHeader(this.label, {super.key, this.trailing, this.action});
+  const DayHeader(this.label, {super.key, this.trailing, this.action, this.topPad = AppSpace.l});
   final String label;
+
+  /// Space above the label (less for the first day, under Transactions' info line).
+  final double topPad;
 
   /// A text action on the right (e.g. "Confirm all" on the first day).
   final Widget? action;
@@ -55,7 +58,7 @@ class DayHeader extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final style = t.labelLarge?.copyWith(color: context.colors.ink2, fontWeight: FontWeight.w600);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.l, AppSpace.gutter, AppSpace.s),
+      padding: EdgeInsets.fromLTRB(AppSpace.gutter, topPad, AppSpace.gutter, AppSpace.s),
       child: Row(
         // Both ends may wrap at large text instead of overflowing the row.
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

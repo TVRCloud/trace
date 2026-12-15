@@ -556,7 +556,9 @@ void main() {
       version: '0.27.0',
       build: 27,
       url: 'https://github.com/TVRCloud/trace/releases/download/v0.27.0/trace-0.27.0-27.apk',
-      notes: List.generate(12, (i) => '* change number $i of the release').join('\n'),
+      notes:
+          '## [0.27.0](https://github.com/TVRCloud/trace/compare/v0.26.0...v0.27.0) (2026-12-15)\n\n### Features\n\n'
+          '${List.generate(40, (i) => '* **mobile:** change number $i of the release ([abc12$i](https://github.com/x/commit/abc12$i))').join('\n')}',
       headline: 'Admin console redesign',
       highlights: ['Tinted Home and Plan top cards', 'Remove Send a test'],
       moreCount: 3,
@@ -567,10 +569,17 @@ void main() {
       expect(find.text('Admin console redesign'), findsOneWidget);
       expect(find.text('Tinted Home and Plan top cards'), findsOneWidget);
       expect(find.text('and 3 more changes'), findsOneWidget);
-      expect(find.textContaining('change number 0'), findsNothing);
+      expect(find.textContaining('hange number 0'), findsNothing);
       await tester.tap(find.text('See all changes'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('change number 0'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.textContaining('hange number 39'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('Change number 39'), findsOneWidget);
+      expect(find.textContaining('](https://'), findsNothing);
+      expect(find.textContaining('compare/'), findsNothing);
       expect(find.text('Hide all changes'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -593,11 +602,13 @@ void main() {
       );
       await pump(tester, plain);
       expect(find.text("What's new"), findsOneWidget);
-      final before = tester.getSize(find.byType(SingleChildScrollView).last).height;
+      expect(find.text('Old note line 0'), findsOneWidget);
+      expect(find.text('Old note line 29'), findsNothing);
       await tester.ensureVisible(find.text('Show more'));
       await tester.tap(find.text('Show more'));
       await tester.pumpAndSettle();
-      expect(tester.getSize(find.byType(SingleChildScrollView).last).height, greaterThan(before));
+      await tester.scrollUntilVisible(find.text('Old note line 29'), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Old note line 29'), findsOneWidget);
       expect(find.text('Show less'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

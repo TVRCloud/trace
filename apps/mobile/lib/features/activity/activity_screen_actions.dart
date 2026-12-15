@@ -71,22 +71,22 @@ extension _ActivityScreenActions on _ActivityScreenState {
     setState(() {});
   }
 
-  _Seg _segOf(ActivityTab tab) => switch (tab) {
-    ActivityTab.income => _Seg.income,
-    ActivityTab.expense => _Seg.spending,
-    _ => _transfers ? _Seg.transfers : _Seg.all,
+  ActivitySeg _segOf(ActivityTab tab) => switch (tab) {
+    ActivityTab.income => ActivitySeg.income,
+    ActivityTab.expense => ActivitySeg.spending,
+    _ => _transfers ? ActivitySeg.transfers : ActivitySeg.all,
   };
 
-  void _pickSeg(_Seg seg) {
+  void _pickSeg(ActivitySeg seg) {
     final tab = switch (seg) {
-      _Seg.income => ActivityTab.income,
-      _Seg.spending => ActivityTab.expense,
+      ActivitySeg.income => ActivityTab.income,
+      ActivitySeg.spending => ActivityTab.expense,
       _ => ActivityTab.all,
     };
     final notifier = ref.read(activityTabProvider.notifier);
     if (ref.read(activityTabProvider) != tab) notifier.set(tab);
     // Set after the tab: the tab listener clears the flag on any tab change.
-    setState(() => _transfers = seg == _Seg.transfers);
+    setState(() => _transfers = seg == ActivitySeg.transfers);
     _applyTab(tab);
   }
 
@@ -98,16 +98,81 @@ extension _ActivityScreenActions on _ActivityScreenState {
     ref.read(activityFeedProvider.notifier).setFilter(ActivityFilter(type: f.type));
   }
 
-  Future<void> _pickAccount(List<Account> accounts) async {
+  void _openSearch() {
+    Haptics.select();
+    setState(() => _searching = true);
+  }
+
+  /// Applies a query at once (no debounce): closing and clearing must not wait.
+  void _applySearch(String q) {
+    _debounce?.cancel();
     final feed = ref.read(activityFeedProvider);
-    final choice = await showAccountPicker(
-      context,
-      accounts: accounts,
-      selectedId: feed.filter.accountId,
-      allowAll: true,
-    );
-    if (choice == null || choice.id == feed.filter.accountId) return;
-    await ref.read(activityFeedProvider.notifier).setFilter(feed.filter.copyWith(accountId: () => choice.id));
+    if (feed.filter.search != q) ref.read(activityFeedProvider.notifier).setFilter(feed.filter.copyWith(search: q));
+  }
+
+  void _clearQuery() {
+    Haptics.select();
+    _search.clear();
+    _applySearch('');
+    setState(() {});
+  }
+
+  /// Back arrow and system back: clears the query, drops focus, returns to the resting row.
+  void _closeSearch() {
+    _search.clear();
+    _applySearch('');
+    _searchFocus.unfocus();
+    setState(() => _searching = false);
+  }
+
+  /// Account, category and date filters (the ones the Filters sheet sets).
+  int _filterCount(ActivityFilter f) =>
+      (f.accountId != null ? 1 : 0) + (f.categoryId != null ? 1 : 0) + (f.dateFrom != null && f.dateTo != null ? 1 : 0);
+
+  /// One removable chip per filter on, for the info line.
+  List<ActivityInfoChip> _infoChips(List<Account> accounts, List<Category> categories) {
+    final f = ref.read(activityFeedProvider).filter;
+    final account = accounts.where((a) => a.id == f.accountId).firstOrNull;
+    final category = categoryById(categories, f.categoryId);
+    final from = f.dateFrom;
+    final to = f.dateTo;
+    return [
+      if (f.accountId != null)
+        ActivityInfoChip(
+          label: account?.name ?? 'Account',
+          icon: account == null ? Icons.account_balance_wallet_outlined : accountIcon(account.type),
+          removeLabel: 'Remove ${account?.name ?? 'account'} filter',
+          onRemove: () => _setFilter((f) => f.copyWith(accountId: () => null)),
+        ),
+      if (category != null)
+        ActivityInfoChip(
+          label: category.name,
+          icon: categoryStyleOf(category).icon,
+          removeLabel: 'Remove ${category.name} filter',
+          onRemove: () => _setFilter((f) => f.copyWith(categoryId: () => null)),
+        ),
+      if (from != null && to != null)
+        ActivityInfoChip(
+          label: presetOf(from, to, ref.read(zonedNowProvider))?.label ?? describeRange(from, to),
+          icon: LucideIcons.calendarDays,
+          removeLabel: 'Remove date filter',
+          onRemove: () => _setFilter((f) => f.copyWith(dateFrom: () => null, dateTo: () => null)),
+        ),
+    ];
+  }
+
+  /// The info line at rest: the month so far with a real figure from the overview, masked by Hide balance.
+  String _restingText(ActivityTab tab) {
+    final month = DateFormat('MMMM').format(ref.watch(zonedNowProvider));
+    final m = ref.watch(homeProvider).value?.overview.month;
+    final hidden = ref.watch(balanceHiddenProvider);
+    String money(int paise) => hidden ? hiddenMoney() : formatRupees(paise);
+    if (m == null) return '$month so far';
+    if (_transfers) return 'Latest first';
+    // At large text the figure goes first so the ellipsis never cuts it.
+    final large = activityLargeTextOf(context);
+    final (figure, word) = tab == ActivityTab.income ? (money(m.income), 'in') : (money(m.spent), 'spent');
+    return large ? '$figure $word · $month' : '$month so far · $figure $word';
   }
 
   Future<void> _refresh(ActivityTab tab) async {

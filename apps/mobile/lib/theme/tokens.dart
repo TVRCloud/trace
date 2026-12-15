@@ -436,6 +436,13 @@ abstract final class AppSizes {
   /// Minimum touch target (Apple HIG / Material).
   static const double tapTarget = 44;
 
+  /// The Transactions header's control row (kind switch, Search, Filters), 48 so every control is a full tap target. Fixed in every state so the list never
+  /// moves; it grows only with the text size (`activityControlHeight`).
+  static const double controlRow = 48;
+
+  /// The Transactions header's info line (a count, filter chips or recent searches): one line, never wraps.
+  static const double infoLine = 48;
+
   /// Minimum height of a field or picker trigger (account and bank pickers, the filter pills): Material's 48dp.
   static const double fieldTarget = 48;
 
