@@ -17,7 +17,7 @@ export function CardUsageBar({ balance, limit, compact = false, across = 1 }: { 
   return (
     <div className="flex flex-col gap-1.5">
       <Meter label="Credit used" value={percent} max={100} tone={LEVEL_TONE[usage.level]} size="sm" valueText={`${percent}% of the limit used`} />
-      <p className={cn("flex justify-between gap-3 text-footnote text-ink2", compact && "text-caption")}>
+      <p className={cn("flex justify-between gap-3 text-footnote text-ink2", compact && "text-footnote")}>
         <span className="tabular">
           {mask(`${formatMoney(usage.used, { whole: true })} of ${formatMoney(limit, { whole: true })} used`)}{across > 1 ? ` across ${across} cards` : ""}
         </span>

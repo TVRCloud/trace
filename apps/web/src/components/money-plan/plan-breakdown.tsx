@@ -32,7 +32,7 @@ export function PlanBreakdown({ plan, categories }: { plan: PlanMonth; categorie
                 {l.label}
                 {l.detail ? <span className="block text-footnote text-ink2">{l.detail}</span> : null}
               </dt>
-              <dd className={cn("tabular text-right", total ? "font-display text-title3" : "text-body-sm")}>{formatMoney(l.amount, { whole: true })}</dd>
+              <dd className={cn("tabular text-right", total ? "text-title3" : "text-body-sm")}>{formatMoney(l.amount, { whole: true })}</dd>
             </div>
           );
         })}

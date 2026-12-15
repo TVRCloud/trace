@@ -84,6 +84,8 @@ class RecurringScreen extends ConsumerWidget {
                   hidden: hidden,
                 ),
         ),
+        // Below the list: where the screen ends, whatever the list is made of (the no-shift test reads it).
+        const SizedBox(key: Key('billsEnd'), height: 0),
       ],
     );
   }
@@ -98,10 +100,19 @@ class _Loading extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The group header ("Due now"), then its rows.
-        SkeletonText(style: Theme.of(context).textTheme.titleMedium, widths: const [0.3]),
-        const SizedBox(height: AppSpace.m),
-        const SkeletonListRow(count: 4),
+        // Same pieces as the loaded list: a section header, then a grouped card of bill rows (the shape of "Coming up";
+        // a due row also has its Add and Skip bar, which `SkeletonBillRow(actions: true)` draws).
+        const SkeletonSectionHeader(),
+        GroupedSection(
+          dividerIndent: RecurringRow.dividerIndent,
+          children: const [
+            SkeletonBillRow(),
+            SkeletonBillRow(),
+            SkeletonBillRow(),
+          ],
+        ),
+        // The loaded list ends with the same gap.
+        SizedBox(height: AppSpace.l),
       ],
     ),
   );

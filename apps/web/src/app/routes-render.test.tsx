@@ -68,6 +68,9 @@ describe("route smoke", () => {
     expect(errors).toEqual([]);
     expect(html).toContain(`<title>${title}</title>`);
     if (hasHeading) expect(html).toMatch(/<h1[^>]*>/);
+    // Headings never skip a level going down: h1, then h2, then h3 (a jump back up is fine).
+    const levels = [...html.matchAll(/<h([1-6])[\s>]/g)].map((m) => Number(m[1]));
+    levels.forEach((level, i) => expect(level - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1));
   });
 
   // Old addresses end on the page that took over (wave 2.7): each redirect route throws a redirect to it.
@@ -122,5 +125,16 @@ describe("app shell", () => {
     expect(html).not.toContain('aria-label="Admin"><ul');
     expect(html).toContain('aria-expanded="true"');
     for (const href of ["/admin", "/admin/users", "/admin/activity", "/admin/controls", "/admin/unmatched"]) expect(html).toContain(`href="${href}"`);
+  });
+});
+
+describe("hide balance eye", () => {
+  it.each(["/overview", "/transactions", "/accounts", "/accounts/cards", "/plan", "/plan/trends", "/weekly-review", "/recurring", "/review"])("%s has it beside the bell", async (path) => {
+    const html = await render(path);
+    expect(html).toContain('aria-label="Hide balance"');
+    expect(html.indexOf('aria-label="Hide balance"')).toBeLessThan(html.indexOf('aria-label="Notifications"'));
+  });
+  it.each(["/settings", "/notifications", "/categories", "/admin/users"])("%s does not", async (path) => {
+    expect(await render(path)).not.toContain('aria-label="Hide balance"');
   });
 });

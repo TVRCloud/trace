@@ -110,6 +110,7 @@ export function RecurringPage() {
   return (
     <>
       <PageHeader
+        money
         title="Bills"
         back={{ to: "/plan", label: "Back to Plan" }}
         subtitle="And other repeating payments: rent, subscriptions, salary."

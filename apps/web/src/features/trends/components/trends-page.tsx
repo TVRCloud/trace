@@ -86,6 +86,7 @@ export function TrendsPage() {
   return (
     <>
       <PageHeader
+        money
         title="Trends"
         subtitle={note ?? "How your months compare."}
         back={{ to: "/plan", label: "Back to Plan" }}

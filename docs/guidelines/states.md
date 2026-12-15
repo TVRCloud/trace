@@ -42,6 +42,13 @@ Sources: NN/g, GOV.UK Design System, IBM Carbon, Android permission guidance, SA
 - **Accessibility:**
   - Web: `aria-busy="true"` on the loading region, and "Loading transactions" announced once, politely.
   - Mobile: the skeleton is one element labelled "Loading", with its bars hidden from the screen reader.
+- **Mobile: layout never shifts while loading** (`apps/mobile/lib/shared/CLAUDE.md` has the API; `test/helpers/no_shift.dart` the test):
+  - Every section's slot exists from the first frame. `AsyncView` lays its skeleton out invisibly for the first 300 ms, never `SizedBox.shrink`.
+  - A loading skeleton has the same structure and heights as the loaded widget at every text scale: build it from the real text styles (`SkeletonText`) and the shared row skeletons (`SkeletonListRow` for `ListRow`, `SkeletonLedgerRow` for `LedgerRow`, `SkeletonSectionHeader`, `SkeletonDayHeader`), never fixed pixel bars or boxes.
+  - A section fed by a second provider renders a same-height placeholder until its data lands (`ReservedSlot`), never `SizedBox.shrink` or `if (data != null)`.
+  - A key change (month, week, filter) keeps the previous data dimmed until the new data arrives (`AsyncView(keepPrevious: true)`); a skeleton is only for a first load.
+  - Banners never push content on start: the offline banner waits for the start-up grace; a real change of connection afterwards may push, animated.
+  - Each screen has a no-shift test: `expectNoShift` records the y of the widgets below each region at 0 ms, 350 ms and once loaded, and fails on any move over 0.5 px.
 
 ## 3. Errors
 
@@ -199,6 +206,7 @@ Sources: NN/g, GOV.UK Design System, IBM Carbon, Android permission guidance, SA
 
 - [ ] Empty, loading, error, offline and no-results states designed for the screen.
 - [ ] Indicators wait 300 ms and stay at least 500 ms; skeletons hold still under reduce motion.
+- [ ] Mobile: no layout shift while loading (slots from the first frame, skeletons measured against the real widgets at 1x and 2x text, second-provider sections reserved, key changes keep the old data), with an `expectNoShift` test.
 - [ ] Errors keep input, offer Retry where it helps, show the reference, and are reported only when unexpected.
 - [ ] Permissions are asked in context, explained first, and the feature degrades instead of dead-ending.
 - [ ] Focus and live-region behaviour set for every state change.

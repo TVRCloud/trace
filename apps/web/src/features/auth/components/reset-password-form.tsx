@@ -78,7 +78,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   return (
     <>
       <div className="mb-8">
-        <h1 className="text-large-title">Choose a new password</h1>
+        <h1 className="text-title1">Choose a new password</h1>
         <p className="mt-2 text-body text-ink2">You'll be signed out on every device, then you can sign in with it.</p>
       </div>
       <form onSubmit={form.handleSubmit(onSubmit, () => setShake((n) => n + 1))} noValidate className="flex flex-col gap-6">

@@ -14,7 +14,7 @@ export function LinkProblem({ title, body, action, to }: { title: string; body: 
     <div className="flex flex-col gap-6">
       <div>
         <CircleAlert className="mb-4 size-8 text-ink2" aria-hidden="true" />
-        <h1 ref={heading} tabIndex={-1} className="text-large-title outline-none">
+        <h1 ref={heading} tabIndex={-1} className="text-title1 outline-none">
           {title}
         </h1>
         <p className="mt-2 text-body text-ink2">{body}</p>

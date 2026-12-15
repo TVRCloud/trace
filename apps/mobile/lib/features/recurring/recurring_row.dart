@@ -4,6 +4,7 @@ import '../../core/api/models.dart' show Category;
 import '../../core/api/recurring_api.dart';
 import '../../core/categories.dart';
 import '../../core/money.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
 import '../../theme/app_theme.dart';
@@ -219,6 +220,86 @@ class _RecurringRowState extends State<RecurringRow> {
                 AppSpace.s,
               ),
               child: actions,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The skeleton of a [RecurringRow]: token, name, schedule and mode lines, amount, and with [actions] the Add and
+/// Skip bar, with the row's own padding so the loaded rows land where these were. The text column is as wide as the
+/// real one (the amount takes up to 120), and its lines are counted by laying out a sample of each at that width, so
+/// the lines a real row wraps to at the person's text size are the lines drawn here.
+class SkeletonBillRow extends StatelessWidget {
+  const SkeletonBillRow({super.key, this.actions = false});
+  final bool actions;
+
+  static int _lines(BuildContext context, String text, TextStyle? style, double width) {
+    final p = TextPainter(
+      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width < 1 ? 1 : width);
+    final n = p.computeLineMetrics().length;
+    p.dispose();
+    return n < 1 ? 1 : n;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final money = moneyStyle(context, size: 15);
+    final scaler = MediaQuery.textScalerOf(context);
+    final sample = TextPainter(
+      text: TextSpan(text: '\u2212\u20B9999.00', style: money),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    final amountWidth = sample.width < 120 ? sample.width : 120.0;
+    sample.dispose();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final textWidth =
+                    box.maxWidth - LedgerToken.size - AppSpace.m - AppSpace.s - amountWidth;
+                Widget lines(String sampleText, TextStyle? style, double fraction) => SkeletonText(
+                  style: style,
+                  widths: List.filled(_lines(context, sampleText, style, textWidth), fraction),
+                );
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SkeletonBox(height: LedgerToken.size, circle: true),
+                    const SizedBox(width: AppSpace.m),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          lines('Netflix', t.titleSmall, 0.55),
+                          const SizedBox(height: 2),
+                          lines('Every month \u00B7 next 25 Dec', t.bodySmall, 0.7),
+                          lines('Waits for you', t.bodySmall, 0.4),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.s),
+                    SizedBox(width: amountWidth, child: SkeletonText(style: money, widths: const [1])),
+                  ],
+                );
+              },
+            ),
+          ),
+          if (actions)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(RecurringRow.dividerIndent, AppSpace.s, AppSpace.gutter, AppSpace.s),
+              child: Align(alignment: Alignment.centerLeft, child: SkeletonBox(width: 120, height: kMinInteractiveDimension)),
             ),
         ],
       ),

@@ -16,6 +16,7 @@ import '../../shared/premium.dart';
 import '../../shared/sheets.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
+import 'skeleton_group.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/pills.dart';
 import '../../shared/widgets/rows.dart';
@@ -35,6 +36,11 @@ class CategoriesScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<CategoriesScreen> createState() => _CategoriesScreenState();
 }
+
+/// [n] category rows: a 36 token, a name, the chevron.
+List<SkeletonRowSpec> _rows(int n) => [
+  for (var i = 0; i < n; i++) const SkeletonRowSpec('Groceries', chevron: true, iconSize: 36),
+];
 
 class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   bool _showArchived = false;
@@ -63,14 +69,15 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
           value: async,
           subject: 'your categories',
           onRetry: () => ref.invalidate(categoriesProvider),
-          loading: const SkeletonRegion(
+          // Spending and Income, each a header and a card of rows, with the loaded list's gap between them.
+          loading: SkeletonRegion(
             label: 'Loading categories',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SkeletonListRow(count: 5, trailing: false),
-                SizedBox(height: AppSpace.l),
-                SkeletonListRow(count: 2, trailing: false),
+                SkeletonGroupedSection(headerText: 'Spending', rows: _rows(5)),
+                const SizedBox(height: AppSpace.l),
+                SkeletonGroupedSection(headerText: 'Income', rows: _rows(2)),
               ],
             ),
           ),
@@ -80,7 +87,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
             onToggleArchived: () => setState(() => _showArchived = !_showArchived),
           ),
         ),
-        const SizedBox(height: AppSpace.l),
+        const SizedBox(key: Key('categoriesEnd'), height: AppSpace.l),
       ],
     );
   }

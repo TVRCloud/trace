@@ -10,7 +10,7 @@ export function AuditDetails({ entry }: { entry: AuditEntry }) {
       <AuditSide heading="Before" rows={before} />
       <AuditSide heading="After" rows={after} />
       {entry.requestId ? (
-        <p className="text-caption text-ink3 sm:col-span-2">
+        <p className="text-footnote text-ink3 sm:col-span-2">
           Reference <span className="font-mono">{entry.requestId}</span>
         </p>
       ) : null}

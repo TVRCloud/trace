@@ -60,7 +60,7 @@ export function BudgetCategoryPicker({
               role="radio"
               aria-checked={c.id === value}
               onClick={() => onChange(c.id)}
-              className="flex flex-col items-center gap-1.5 rounded-md p-1.5 text-caption outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+              className="flex flex-col items-center gap-1.5 rounded-md p-1.5 text-footnote outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
             >
               <CategoryToken category={c} className={cn("size-11", c.id === value && "ring-2 ring-ink ring-offset-2 ring-offset-popover")} />
               <span className={cn("w-full truncate text-center", c.id === value ? "font-semibold" : "text-ink2")}>{c.name}</span>

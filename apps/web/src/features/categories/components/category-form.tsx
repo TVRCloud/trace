@@ -79,7 +79,7 @@ function Body({ state, onClose, onDirtyChange }: { state: NonNullable<CategoryDi
       ) : null}
       <div className="flex items-center gap-3">
         <CategoryToken category={{ icon, color }} className="size-14" />
-        <p className="font-display text-title3">{name || "Category"}</p>
+        <p className="text-title3">{name || "Category"}</p>
       </div>
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor="category-name" className="text-subhead text-ink">

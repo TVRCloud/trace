@@ -67,10 +67,10 @@ export function AccountRow({ account, actions, drag, line }: { account: Account;
         {limit ? (
           <span className="mt-2 block max-w-xl">
             <CardUsageBar balance={line ? -line.used : account.balance} limit={limit} compact across={line?.shared ? line.cards.length : 1} />
-            {others.length ? <span className="mt-1 block truncate text-caption text-ink2">Shares its limit and what is owed with {others.map((c) => c.name).join(", ")}</span> : null}
+            {others.length ? <span className="mt-1 block truncate text-footnote text-ink2">Shares its limit and what is owed with {others.map((c) => c.name).join(", ")}</span> : null}
           </span>
         ) : account.type === "credit_card" ? (
-          <span className="mt-0.5 block text-caption text-link">Add the limit and bill day</span>
+          <span className="mt-0.5 block text-footnote text-link">Add the limit and bill day</span>
         ) : null}
       </ListRow>
     </li>

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/models.dart';
+import '../../core/credit_lines.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
@@ -23,7 +25,7 @@ Future<void> showMonthSheet(
 );
 
 /// Where this month's money went: income, spent and net, every category,
-/// and each account's balance. Opened from the Home balance card.
+/// and each account's balance (a credit card on a shared limit shows what its line owes). Opened from the Home balance card.
 class MonthSheet extends StatelessWidget {
   const MonthSheet({super.key, required this.summary, required this.byCategory, required this.hidden});
   final Summary summary;
@@ -36,6 +38,14 @@ class MonthSheet extends StatelessWidget {
     final c = context.colors;
     final s = summary.stats;
     String money(int paise) => hidden ? '••••' : formatRupees(paise);
+    final lines = CreditLines.of(summary.accounts);
+    // A credit card shows what is owed on its line, in the Accounts rows' words; a bank account its balance.
+    String figure(Account a) {
+      if (hidden) return '••••';
+      final b = balanceAtLine(a, lines);
+      return a.isCredit ? cardFigure(b, whole: true).text : formatRupees(b);
+    }
+
     Widget stat(String label, int paise, Color? color) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -90,7 +100,7 @@ class MonthSheet extends StatelessWidget {
                       ListRow(
                         leading: const RowIcon(Icons.account_balance_wallet_rounded, color: RowColors.blue),
                         title: a.name,
-                        value: money(a.balance),
+                        value: figure(a),
                       ),
                   ],
                 ),

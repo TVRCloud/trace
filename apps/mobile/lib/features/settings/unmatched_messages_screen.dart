@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -12,6 +14,7 @@ import '../../core/share_origin.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
 import '../../shared/premium.dart';
+import '../../shared/skeleton.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
@@ -125,11 +128,10 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
               ),
             ),
           ),
-          _ => const Padding(
-            padding: EdgeInsets.all(AppSpace.xl),
-            child: Center(child: CircularProgressIndicator(semanticsLabel: 'Loading unmatched messages')),
-          ),
+          // A header and a card of message rows (sender and time, then the text), like the loaded log.
+          _ => const SkeletonRegion(label: 'Loading unmatched messages', child: _LoadingRows()),
         },
+        const SizedBox(key: Key('unmatchedEnd'), height: 0),
       ],
     );
   }
@@ -161,6 +163,111 @@ class _Row extends StatelessWidget {
           SelectableText(m.text, style: t.bodyMedium),
         ],
       ),
+    );
+  }
+}
+
+/// The log's shape while it loads: a section header, then rows of a sender line and the message text, the text wrapped
+/// to the lines a sample message takes at the row's width and the person's text size.
+class _LoadingRows extends StatelessWidget {
+  const _LoadingRows();
+
+  static bool _senderWraps(BuildContext context, TextTheme t, double width) {
+    double w(String text, TextStyle? style) {
+      final p = TextPainter(
+        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: ui.TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final r = p.width;
+      p.dispose();
+      return r;
+    }
+
+    return w('AX-HDFCBK', t.titleSmall) + AppSpace.s + w('18 Nov, 16:36', t.bodySmall) > width;
+  }
+
+  static const _sample = 'Dear customer, Rs.1,250.00 was debited from your account on 12-12-26 at a merchant. Ref 12345678. Not you? Call the bank now.';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.l, AppSpace.gutter, AppSpace.s),
+          child: SkeletonText(style: t.titleSmall, widths: const [0.3]),
+        ),
+        Card(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final p = TextPainter(
+                text: TextSpan(text: _sample, style: DefaultTextStyle.of(context).style.merge(t.bodyMedium)),
+                textDirection: ui.TextDirection.ltr,
+                textScaler: MediaQuery.textScalerOf(context),
+              )..layout(maxWidth: box.maxWidth - AppSpace.gutter * 2);
+              final lines = p.computeLineMetrics().length;
+              p.dispose();
+              return Column(
+                children: [
+                  for (var i = 0; i < 3; i++) ...[
+                    if (i > 0) const Divider(indent: ListRow.textInset),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // The sender and the time share a line, and wrap under each other when they do not fit.
+                          SkeletonText(style: t.titleSmall, widths: const [0.5]),
+                          if (_senderWraps(context, t, box.maxWidth - AppSpace.gutter * 2))
+                            SkeletonText(style: t.bodySmall, widths: const [0.4]),
+                          const SizedBox(height: AppSpace.xs),
+                          SkeletonText(style: t.bodyMedium, widths: [for (var j = 0; j < lines; j++) j == lines - 1 ? 0.6 : 1]),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
+        // The Share and Clear buttons under the log (side by side, stacked at large text, where the Share label wraps).
+        const SizedBox(height: AppSpace.m),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+              final style = t.labelLarge?.copyWith(fontSize: 16);
+              final p = TextPainter(
+                text: TextSpan(text: 'Share masked copy', style: DefaultTextStyle.of(context).style.merge(style)),
+                textDirection: ui.TextDirection.ltr,
+                textScaler: MediaQuery.textScalerOf(context),
+              )..layout(maxWidth: box.maxWidth - 32 - 18 - 8);
+              final share = p.height < AppSizes.button ? AppSizes.button : p.height;
+              p.dispose();
+              return large
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SkeletonBox(height: share, radius: AppRadii.pill),
+                        const SizedBox(height: AppSpace.s),
+                        const SkeletonBox(height: AppSizes.button, radius: AppRadii.pill),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: SkeletonBox(height: share, radius: AppRadii.pill)),
+                        const SizedBox(width: AppSpace.s),
+                        const SkeletonBox(width: 88, height: AppSizes.button, radius: AppRadii.pill),
+                      ],
+                    );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

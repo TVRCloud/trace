@@ -8,7 +8,7 @@ function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
       <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-card2 text-ink" aria-hidden="true">
         {icon}
       </span>
-      <span className="text-callout text-ink">{children}</span>
+      <span className="text-body text-ink">{children}</span>
     </li>
   );
 }

@@ -78,7 +78,7 @@ export function PreferencesSection() {
                   s.baseCurrency === code ? "bg-card2 ring-link/60" : "ring-line2 hover:bg-card2",
                 )}
               >
-                <span className="font-display text-title3">{symbol(code)}</span>
+                <span className="text-title3">{symbol(code)}</span>
                 <span className="text-footnote text-ink2">{code}</span>
               </button>
             ))}

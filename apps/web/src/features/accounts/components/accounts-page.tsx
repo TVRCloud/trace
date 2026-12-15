@@ -63,7 +63,7 @@ export function AccountsPage() {
 
   return (
     <>
-      <PageHeader title="Accounts" subtitle="Everything you own and owe, in one place." compact={<HeaderAction icon={<Plus />} label="Add account" onClick={() => controls.add()} />} />
+      <PageHeader money title="Accounts" subtitle="Everything you own and owe, in one place." compact={<HeaderAction icon={<Plus />} label="Add account" onClick={() => controls.add()} />} />
 
       <UnsentDraftPrompt draftKey="account.new" what="account" open={!!controls.dialog} onRestore={() => controls.add(readDraft<AccountFormValues>("account.new")?.type ?? "bank")} />
       <QueryState query={query} what="load your accounts" skeleton={<AccountsSkeleton />}>

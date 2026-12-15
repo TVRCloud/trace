@@ -11,7 +11,7 @@ export function ResetDone() {
     <div className="flex flex-col gap-6">
       <div>
         <CircleCheck className="mb-4 size-8 text-income" aria-hidden="true" />
-        <h1 ref={heading} tabIndex={-1} className="text-large-title outline-none">
+        <h1 ref={heading} tabIndex={-1} className="text-title1 outline-none">
           Password changed
         </h1>
         <p className="mt-2 text-body text-ink2">You're signed out on every device. Sign in with your new password.</p>

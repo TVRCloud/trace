@@ -46,7 +46,7 @@ export function BudgetGroups({
           <section key={id} aria-labelledby={id} className="flex flex-col gap-1">
             <div className="flex flex-wrap items-baseline gap-x-2 px-3">
               <span className="size-2.5 shrink-0 self-center rounded-full" style={{ backgroundColor: BUCKET_COLORS[g.bucket ?? "unsorted"] }} aria-hidden="true" />
-              <h3 id={id} className="text-subhead">
+              <h3 id={id} className="text-headline">
                 {g.bucket ? BUCKET_GROUP_LABELS[g.bucket] : "Not sorted"}
               </h3>
               {line ? <p className="tabular text-footnote text-ink2">{mask(line)}</p> : null}

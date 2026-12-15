@@ -43,11 +43,11 @@ export function DayChart({
             </div>
           ))}
         </div>
-        <span className="tabular pointer-events-none absolute top-0 left-0 -translate-y-1/2 bg-card pr-1.5 text-caption text-ink2" aria-hidden="true">
+        <span className="tabular pointer-events-none absolute top-0 left-0 -translate-y-1/2 bg-card pr-1.5 text-footnote text-ink2" aria-hidden="true">
           {ceiling.toLocaleString("en-IN")}
         </span>
       </div>
-      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-caption text-ink2">
+      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-footnote text-ink2">
         <span>{points[0] ? dayLabel(points[0].date) : ""}</span>
         {seriesLabels.length > 1 ? (
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">

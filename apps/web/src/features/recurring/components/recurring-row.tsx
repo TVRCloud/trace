@@ -65,7 +65,7 @@ export function RecurringRow({
           ) : undefined
         }
       >
-        <span className="block truncate text-caption text-ink2">{sending ? "Sending…" : (blocked ?? autoPostText(series))}</span>
+        <span className="block truncate text-footnote text-ink2">{sending ? "Sending…" : (blocked ?? autoPostText(series))}</span>
       </ListRow>
     </li>
   );

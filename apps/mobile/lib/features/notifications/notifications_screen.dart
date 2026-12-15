@@ -38,23 +38,20 @@ class NotificationsScreen extends ConsumerWidget {
       title: 'Notifications',
       onRefresh: () => ref.read(notificationsProvider.notifier).refresh(),
       actions: [
-        if (anyUnread)
-          TopBarAction(
-            key: const Key('markAllRead'),
-            icon: LucideIcons.checkCheck,
-            label: 'Mark all read',
-            tooltip: 'Mark all as read',
-            onPressed: () => _markAll(context, ref),
-          ),
+        // Always in the bar (disabled until there is something unread), so it never appears after the load.
+        TopBarAction(
+          key: const Key('markAllRead'),
+          icon: LucideIcons.checkCheck,
+          label: 'Mark all read',
+          tooltip: 'Mark all as read',
+          onPressed: anyUnread ? () => _markAll(context, ref) : null,
+        ),
       ],
       children: [
         AsyncView<InboxState>(
           value: inbox,
           subject: 'your notifications',
-          loading: const SkeletonRegion(
-            label: 'Loading notifications',
-            child: SkeletonListRow(count: 5, trailing: false),
-          ),
+          loading: const _InboxSkeleton(),
           onRetry: () => ref.invalidate(notificationsProvider),
           data: (state) => state.items.isEmpty && !state.hasMore
               ? const EmptyState(
@@ -66,6 +63,86 @@ class NotificationsScreen extends ConsumerWidget {
               : _List(state: state),
         ),
       ],
+    );
+  }
+}
+
+/// The inbox while it loads: a grouped card of rows shaped like [NotificationRow] (token, title, body, the amount
+/// line, the time, and the ••• column). The lines of each text are counted by laying out a sample of it at the width
+/// the real row gives it, so the loaded rows land where these were at every text size.
+class _InboxSkeleton extends StatelessWidget {
+  const _InboxSkeleton();
+
+  static int _lines(BuildContext context, String text, TextStyle? style, double width) {
+    final p = TextPainter(
+      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width < 1 ? 1 : width);
+    final n = p.computeLineMetrics().length;
+    p.dispose();
+    return n < 1 ? 1 : n;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final title = t.bodyLarge?.copyWith(fontWeight: FontWeight.w500);
+    Widget row(int i, double textWidth) {
+      Widget bars(String sample, TextStyle? style, double fraction) =>
+          SkeletonText(style: style, widths: List.filled(_lines(context, sample, style, textWidth), fraction));
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.m, 0, AppSpace.m),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SkeletonBox(height: RowIcon.size, circle: true),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          bars('Rent is due tomorrow', title, i.isEven ? 0.55 : 0.45),
+                          bars('Tap to add it or skip it.', t.bodyMedium, 0.9),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: bars('\u20B915,000', t.bodyMedium, 0.25),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: bars('3 hours ago', t.bodySmall, 0.25),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 48),
+        ],
+      );
+    }
+
+    return SkeletonRegion(
+      label: 'Loading notifications',
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // The card, minus the left padding, the token, its gap and the ••• column.
+          final textWidth = box.maxWidth - AppSpace.gutter - RowIcon.size - 14 - 48;
+          return GroupedSection(
+            dividerIndent: ListRow.textInset,
+            children: [for (var i = 0; i < 5; i++) row(i, textWidth)],
+          );
+        },
+      ),
     );
   }
 }

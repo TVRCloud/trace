@@ -30,7 +30,7 @@ export const DAY_RAIL = "@3xl:grid-cols-[7rem_minmax(0,1fr)]";
 /** Quiet secondary columns between the title and the amount; they show only when the list is wide. An empty cell keeps its column. */
 export function LedgerCells({ cells }: { cells: readonly ReactNode[] }) {
   return cells.slice(0, MAX_CELLS).map((cell, i) => (
-    <span key={i} className="hidden min-w-0 truncate text-callout text-ink2 @3xl:block">
+    <span key={i} className="hidden min-w-0 truncate text-body text-ink2 @3xl:block">
       {cell}
     </span>
   ));

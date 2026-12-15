@@ -31,7 +31,7 @@ export function RailFlyout({ id, label, items, pathname, controller, children }:
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <nav aria-label={label} className="flex flex-col gap-0.5">
-          <p className="px-2.5 pt-1 pb-1 text-caption text-ink3">{label}</p>
+          <p className="px-2.5 pt-1 pb-1 text-footnote text-ink3">{label}</p>
           {items.map((item) => {
             const active = isNavActive(pathname, item, items);
             return (

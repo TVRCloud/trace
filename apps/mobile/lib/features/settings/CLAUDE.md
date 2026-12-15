@@ -29,6 +29,7 @@ Purpose: Settings (route `/settings`, opened by the avatar at the end of every t
 - spend_limit_sheet.dart: `showSpendLimitSheet`, `SpendLimitSheet`: the big amount field (`HeroAmountField`), Save or Remove limit on a `ProgressButton`, server errors shown inline. Saving refreshes Home and the weekly review.
 
 - categories_screen.dart: `CategoriesScreen` (`/settings/categories`, from the Preferences group: Spending and Income lists of Trace categories, a plus button, a folded Archived categories row) and `showCategorySheet` / `CategoryForm` (name, kind on add, icon and colour pickers, Archive or Restore; a category cannot be deleted). Writes go through `CategoriesApi` (`lib/core/api/categories_api.dart`) with an app-made UUIDv7 id on create.
+- skeleton_group.dart: `SkeletonRowSpec`, `SkeletonSettingsRow`, `SkeletonGroupedSection`: loading shapes for settings-style lists, built from a row's real words (used by Settings, its sub-screens and Notification settings).
 
 ## Talks to
 - Providers: `captureNativeProvider`, `captureStatusProvider`, `outboxTickProvider`, `sessionProvider`, `themeModeProvider`, `privacyCoverProvider`, `hideBalanceOnOpenProvider`, `appLockEnabledProvider`, `appLockDelayProvider`, `appLockedProvider` (Lock now), `captureCheckedProvider`, `appUpdateProvider`.
@@ -52,6 +53,7 @@ Purpose: Settings (route `/settings`, opened by the avatar at the end of every t
 - See `docs/security.md` (app lock, recent-apps cover).
 
 - (Ticket 56) The category sheet (`categories_screen.dart`) saves through `SaveRunner` (retries, "Weak connection, still saving…", every error caught, offline create or rename can wait in the pending list, `X-Base-Updated-At` from `Category.updatedAt`; a 409 without `current` keeps the server's sentence). `preference_rows.dart` saves through it too, and offline the snackbar offers Save when back; `spend_limit_sheet.dart` catches every error through it.
+- No layout shift while loading: `skeleton_group.dart` has `SkeletonRowSpec`, `SkeletonSettingsRow` and `SkeletonGroupedSection`: a `ListRow` skeleton that takes the real row's words (title, subtitle, a sample value, Switch or chevron) and counts its lines at large text, plus the header and footer lines. Preference rows (Currency, Time zone, Week starts on) use it while settings load; the Plan settings row is the real row from the first frame (not tappable until the settings answer, key `planSettings`); the reconnect banner appears only once the credential status is known. Sub-screens use it instead of a centred spinner: Extra SMS senders and Bank apps (the real disabled search field, then the sections), Unmatched messages (a header, rows of sender and message text, the Share and Clear buttons), Check capture (the message and six check rows), Categories (Spending and Income). Keys: `senderEnd`, `appsEnd`, `unmatchedEnd`, `checkMessage`, `categoriesEnd`.
 
 ## Tests
 - `test/hardening_ui_test.dart` (check capture, unsent prompt), `test/screens_test.dart`, `test/ui_polish_test.dart`, `test/settings_features_test.dart`, `test/settings_categories_test.dart` (settings and categories calls, the preference rows, the Categories screen), `test/app_lock_test.dart`, `test/labels_test.dart`, `test/update_test.dart`, `test/currency_test.dart` (Currency row states).
@@ -63,6 +65,7 @@ Purpose: Settings (route `/settings`, opened by the avatar at the end of every t
 - The word "Capture" appears only where the phone captures (`test/platform_capabilities_test.dart`).
 - Navigate here with `context.push('/settings')`, never `go` (it would drop the tabs).
 - (Ticket 56) Settings saves send `X-Base-Updated-At` (`Settings.updatedAt`, `SettingsApi.update(baseUpdatedAt:)`, read in `SettingsController.save` on every try). A 409 with `current` is "Changed on another device. Showing the latest." and the latest is adopted; a 409 without `current` is the fixed-currency rule (`settingsConflictText`).
+- `test/no_shift_lists_test.dart` (Settings, Categories, Extra SMS senders, Bank apps, Unmatched messages, Check capture).
 
 ## Last changed
 ADR 0037 wave 2.5 (six groups, Bank messages screen, spend limits moved, Server and Design system debug-only);

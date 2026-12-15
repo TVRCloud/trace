@@ -24,6 +24,7 @@ import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
 import '../../shared/widgets/tiles.dart';
 import '../../theme/tokens.dart';
+import '../../shared/sized_skeleton.dart';
 import 'bucket_header.dart';
 import 'budget_look.dart';
 import 'budget_ring.dart';
@@ -46,6 +47,11 @@ const _monthNames = [
   'December',
 ];
 
+/// Keys of the hero and the gap under it, the same on the skeleton and the loaded list
+/// (`test/no_shift_money_test.dart`).
+const budgetsHeroKey = Key('budgetsHero');
+const budgetsHeroGapKey = Key('budgetsHeroGap');
+
 String monthTitle(DateTime m) => '${_monthNames[m.month - 1]} ${m.year}';
 
 /// Monthly budgets by category. The month is the hero: a ring of how much of
@@ -60,6 +66,10 @@ class BudgetsScreen extends ConsumerStatefulWidget {
 
 class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
   final _swipe = GlobalKey<MonthSwipeState>();
+
+  /// The month the budgets on screen belong to: while the next month loads the old list stays (dimmed) and must keep
+  /// drawing its own month (days left in the month, the title), or its hero changes height under the person's eyes.
+  DateTime? _valueMonth;
 
   Future<void> _edit(
     DateTime month,
@@ -81,12 +91,20 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     final month = ref.watch(budgetsMonthProvider);
     final async = ref.watch(budgetsProvider(month));
     final budgets = async.value ?? const <Budget>[];
+    if (async.hasValue) _valueMonth = month;
+    final dataMonth = async.hasValue ? month : (_valueMonth ?? month);
     final hidden = ref.watch(balanceHiddenProvider);
     // With the split on (ADR 0036) the list groups by bucket; with it off, one worst-first list.
-    final plan = ref.watch(planProvider(month)).value;
+    final planAsync = ref.watch(planProvider(month));
+    final plan = planAsync.value;
     final splitPlan = plan?.split != null ? plan : null;
     // Null until categories load (or when they fail): the list stays flat, never a false "Not sorted".
-    final cats = ref.watch(categoriesProvider).value;
+    final catsAsync = ref.watch(categoriesProvider);
+    final cats = catsAsync.value;
+    // The grouping (headers between the budgets) depends on the plan and the categories, so the list waits until both
+    // have settled (a value or a failure), and shows once, grouped or flat, instead of regrouping when they land.
+    final settled = (planAsync.hasValue || !planAsync.isLoading) && (catsAsync.hasValue || !catsAsync.isLoading);
+    final shown = async.hasValue && !settled ? AsyncLoading<List<Budget>>() : async;
 
     return DetailScaffold(
       title: 'Budgets',
@@ -111,9 +129,11 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
           key: _swipe,
           onShift: ref.read(budgetsMonthProvider.notifier).shift,
           child: AsyncView<List<Budget>>(
-            value: async,
+            value: shown,
+            // A month swipe is a new key: the old month stays, dimmed, until the new one is in.
+            keepPrevious: true,
             subject: 'your budgets',
-            loading: const _Loading(),
+            loading: _Loading(month: month),
             onRetry: () => ref.invalidate(budgetsProvider),
             error: (error) => isOldServer(error)
                 ? const EmptyState(
@@ -127,10 +147,10 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                     onRetry: () => ref.invalidate(budgetsProvider),
                   ),
             data: (value) => value.isEmpty
-                ? _Empty(month: month, onAdd: () => _edit(month, value))
+                ? _Empty(month: dataMonth, onAdd: () => _edit(month, value))
                 : _Budgets(
-                    key: ValueKey(month),
-                    month: month,
+                    key: ValueKey(dataMonth),
+                    month: dataMonth,
                     budgets: value,
                     hidden: hidden,
                     plan: splitPlan,
@@ -189,23 +209,94 @@ class _MonthBar extends ConsumerWidget {
   }
 }
 
+/// Loading shaped like the list: the hero slab (the 188 ring, the spent line and the pace line, centred) and two
+/// budget slabs (token and name, bar, status line), in the real padding and gaps and at the text size.
 class _Loading extends StatelessWidget {
-  const _Loading();
+  const _Loading({required this.month});
+  final DateTime month;
 
   @override
-  Widget build(BuildContext context) => const SkeletonRegion(
-    label: 'Loading budgets',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SkeletonHero(height: 316, ring: true),
-        SizedBox(height: AppSpace.m),
-        SkeletonBox(height: 118, radius: AppRadii.lg),
-        SizedBox(height: AppSpace.m),
-        SkeletonBox(height: 118, radius: AppRadii.lg),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    // The real hero and tile laid out invisibly from a typical month set the heights, so lines wrap as they will.
+    final sample = Budget.fromJson({
+      'id': 'sample',
+      'categoryId': 'sample',
+      'month': '${month.year}-${month.month.toString().padLeft(2, '0')}',
+      'amount': 600000,
+      'alertPercent': 80,
+      'rollover': false,
+      'active': true,
+      'carried': 0,
+      'limit': 600000,
+      'spent': 390000,
+    }, names: const {'sample': 'Groceries'});
+    Widget centred(Widget w) => Center(child: w);
+    Widget tile() => SizedSkeleton(
+      sample: _BudgetTile(budget: sample, hidden: false, warn: false, onTap: () {}),
+      skeleton: Slab(
+      child: _fill(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const SkeletonBox(height: 40, circle: true),
+                const SizedBox(width: AppSpace.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonText(style: t.titleSmall, widths: const [0.5]),
+                      SkeletonText(style: t.bodySmall, widths: const [0.4]),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.m),
+            const SkeletonBox(height: 8, radius: 4),
+            const SizedBox(height: AppSpace.s + 2),
+            SkeletonText(style: t.bodyMedium, widths: const [0.7]),
+          ],
+        ),
+      ),
+      ),
+    );
+    return SkeletonRegion(
+      label: 'Loading budgets',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            key: budgetsHeroKey,
+            child: SizedSkeleton(
+              sample: _Hero(month: month, planned: 2100000, spent: 490000, hidden: false),
+              skeleton: Slab(
+                radius: AppRadii.xl,
+                padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.l, AppSpace.gutter, AppSpace.l),
+                child: _fill(
+                  Column(
+                    children: [
+                      const SkeletonBox(height: _Hero._ring, circle: true),
+                      const SizedBox(height: AppSpace.l),
+                      centred(SizedBox(width: 200, child: SkeletonText(style: t.bodyMedium, widths: const [1]))),
+                      const SizedBox(height: AppSpace.xs),
+                      centred(SizedBox(width: 160, child: SkeletonText(style: t.bodySmall, widths: const [1]))),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(key: budgetsHeroGapKey, height: AppSpace.m),
+          tile(),
+          const SizedBox(height: AppSpace.m),
+          tile(),
+        ],
+      ),
+    );
+  }
 }
 
 class _Empty extends StatelessWidget {
@@ -306,9 +397,9 @@ class _Budgets extends StatelessWidget {
         if (active.isNotEmpty) ...[
           staggered(
             i++,
-            _Hero(month: month, planned: planned, spent: spent, hidden: hidden),
+            KeyedSubtree(key: budgetsHeroKey, child: _Hero(month: month, planned: planned, spent: spent, hidden: hidden)),
           ),
-          const SizedBox(height: AppSpace.m),
+          const SizedBox(key: budgetsHeroGapKey, height: AppSpace.m),
         ],
         for (final g in groups) ...[
           if (grouped) ...[

@@ -12,7 +12,7 @@ export function GroupBreak({ label, first }: { label?: string; first?: boolean }
   if (first) return null;
   return (
     <div className={cn("relative flex items-end", label ? "h-9 pb-1.5" : "h-4")} aria-hidden="true">
-      {label ? <p className="px-3 text-caption whitespace-nowrap text-ink3 transition-opacity duration-200 ease-settle group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none">{label}</p> : null}
+      {label ? <p className="px-3 text-footnote whitespace-nowrap text-ink3 transition-opacity duration-200 ease-settle group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none">{label}</p> : null}
       <hr className="absolute inset-x-2 top-1/2 border-line2 opacity-0 transition-opacity duration-200 ease-settle group-data-[collapsible=icon]:opacity-100 motion-reduce:transition-none" />
     </div>
   );

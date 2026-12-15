@@ -10,7 +10,7 @@ const POINTS = [
 export function TrustList() {
   return (
     <section aria-label="Private by design" className="mt-8">
-      <p className="mb-2 px-1 text-caption text-ink3">Private by design</p>
+      <p className="mb-2 px-1 text-footnote text-ink3">Private by design</p>
       <ul className="divide-y divide-line rounded-row bg-card ring-1 ring-line2">
         {POINTS.map((p) => (
           <li key={p.text} className="flex items-center gap-3.5 px-4 py-3 text-body-sm">

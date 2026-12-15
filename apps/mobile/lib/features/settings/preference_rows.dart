@@ -16,6 +16,7 @@ import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../shared/error_text.dart';
 import '../../shared/skeleton.dart';
+import 'skeleton_group.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
@@ -69,9 +70,28 @@ List<Widget> preferenceRows(BuildContext context, WidgetRef ref) {
       ];
     }
     if (async.isLoading) {
-      // The five rows' shape (icon, title, value), one "Loading preferences" node.
+      // The three rows with their own words (the grouped card's dividers sit where the real ones do), one
+      // "Loading preferences" node each.
       return const [
-        SkeletonRegion(label: 'Loading preferences', child: SkeletonListRow(count: 5, card: false)),
+        SkeletonRegion(
+          label: 'Loading preferences',
+          child: SkeletonSettingsRow(
+            SkeletonRowSpec(
+              'Currency',
+              subtitle: 'Totals are counted in this currency',
+              value: 'INR',
+              chevron: true,
+            ),
+          ),
+        ),
+        SkeletonRegion(
+          label: 'Loading preferences',
+          child: SkeletonSettingsRow(SkeletonRowSpec('Time zone', value: 'Kolkata (Asia)', chevron: true)),
+        ),
+        SkeletonRegion(
+          label: 'Loading preferences',
+          child: SkeletonSettingsRow(SkeletonRowSpec('Week starts on', value: 'Monday', chevron: true)),
+        ),
       ];
     }
     return const [];

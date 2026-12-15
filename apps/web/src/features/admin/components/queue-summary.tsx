@@ -37,7 +37,7 @@ export function QueueSummary() {
             {cells.map((c) => (
               <div key={c.label}>
                 <dt className="text-footnote text-ink2">{c.label}</dt>
-                <dd className="tabular font-display text-title2">{c.value === undefined ? "" : n(c.value)}</dd>
+                <dd className="tabular text-title2">{c.value === undefined ? "" : n(c.value)}</dd>
               </div>
             ))}
           </dl>

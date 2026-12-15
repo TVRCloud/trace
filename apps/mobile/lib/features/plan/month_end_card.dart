@@ -5,6 +5,8 @@ import '../../core/plan.dart';
 import '../../core/plan_text.dart';
 import '../../core/providers.dart';
 import '../../shared/premium.dart';
+import '../../shared/skeleton.dart';
+import '../../shared/sized_skeleton.dart';
 import '../../theme/tokens.dart';
 import '../activity/add_transaction_flow.dart';
 import '../../core/dates.dart';
@@ -23,7 +25,11 @@ class MonthEndCard extends ConsumerWidget {
     final ask = monthEndToAsk(today, ref.watch(monthEndDismissedProvider));
     if (ask == null) return const SizedBox.shrink();
     final month = DateTime(int.parse(ask.substring(0, 4)), int.parse(ask.substring(5, 7)));
-    final last = ref.watch(planProvider(month)).value;
+    final plan = ref.watch(planProvider(month));
+    // Last month is still on its way: the card's room is held (a skeleton of it), so what sits below does not move
+    // when it lands. Settled with nothing to say (failed, no money left over): nothing, as before.
+    if (!plan.hasValue && plan.isLoading) return _CardSkeleton(month: ask);
+    final last = plan.value;
     final left = last?.leftToSpend;
     if (last == null || left == null || left <= 0) return const SizedBox.shrink();
     return Padding(
@@ -31,6 +37,30 @@ class MonthEndCard extends ConsumerWidget {
       child: _Card(month: ask, left: left, hidden: ref.watch(balanceHiddenProvider)),
     );
   }
+}
+
+/// The card as bars: the real card laid out from a typical figure sets the size (the question wraps and the buttons
+/// stack as they will at the text size), a slab of bars is drawn over it.
+class _CardSkeleton extends StatelessWidget {
+  const _CardSkeleton({required this.month});
+  final String month;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpace.m),
+    child: SkeletonRegion(
+      label: 'Loading',
+      child: SizedSkeleton(
+        sample: _Card(month: month, left: 620000, hidden: false),
+        skeleton: Slab(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [SkeletonText(style: Theme.of(context).textTheme.bodyLarge, widths: const [1, 0.6])],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _Card extends ConsumerWidget {

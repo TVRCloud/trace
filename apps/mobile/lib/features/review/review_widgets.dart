@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/review_models.dart';
 import '../../core/labels.dart';
+import '../../shared/skeleton.dart';
+import '../../theme/app_theme.dart' show moneyStyle;
 import '../../shared/widgets/pills.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
@@ -147,5 +149,55 @@ class CaptureTile extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// The skeleton of a [ReviewTxnTile]: an `AppTile` (14 padding) with a 40 avatar, title, status line, the amount (under
+/// the status line at large text) and the source chip line, so the loaded tiles land where these were. [count] tiles
+/// with the screen's row gap after each.
+class ReviewTileSkeleton extends StatelessWidget {
+  const ReviewTileSkeleton({super.key, this.count = 1});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final amount = SizedBox(
+      width: 56,
+      child: SkeletonText(style: moneyStyle(context, size: 15), widths: const [1]),
+    );
+    final pill = skeletonLineHeight(context, t.labelMedium?.copyWith(fontWeight: FontWeight.w700)) + 8;
+    Widget tile(int i) => Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.rowGap),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: context.colors.card, borderRadius: BorderRadius.circular(AppRadii.row)),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            children: [
+              const SkeletonBox(height: 40, circle: true),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonText(style: t.titleSmall, widths: [i.isEven ? 0.55 : 0.42]),
+                    const SizedBox(height: 2),
+                    SkeletonText(style: t.bodySmall, widths: const [0.6]),
+                    if (stacked) ...[const SizedBox(height: 4), amount],
+                    const SizedBox(height: AppSpace.s),
+                    SkeletonBox(width: 88, height: pill, radius: 99),
+                  ],
+                ),
+              ),
+              if (!stacked) ...[const SizedBox(width: 10), amount],
+            ],
+          ),
+        ),
+      ),
+    );
+    return Column(children: [for (var i = 0; i < count; i++) tile(i)]);
   }
 }

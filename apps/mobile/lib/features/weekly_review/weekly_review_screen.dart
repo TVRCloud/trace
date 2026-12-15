@@ -12,6 +12,7 @@ import '../../core/providers.dart';
 import '../../core/weekly_review.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/reserved_slot.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
@@ -103,6 +104,7 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
       onRefresh: _refresh,
       children: [
         _WeekBar(
+          key: const Key('weekBar'),
           label: r != null
               ? weekRangeLabel(r.from, r.to)
               : (_week == null ? 'This week' : 'Week of ${DateFormat('d MMM').format(DateTime.parse(_week!))}'),
@@ -114,6 +116,7 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
           value: review,
           subject: 'this week',
           loading: const _Loading(),
+          keepPrevious: true, // the week arrows: the old week dimmed, no skeleton
           onRetry: () => ref.invalidate(weeklyReviewProvider(_week)),
           data: (value) => _Body(
             review: value,
@@ -122,25 +125,34 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
             onEarlier: () => _step(value.from, -1),
           ),
         ),
-        if (ref.watch(settingsProvider).value case final settings?) ...[
-          const SizedBox(height: AppSpace.m),
-          GroupedSection(
+        const SizedBox(height: AppSpace.m),
+        // The settings arrive on their own: the section holds its height from the first frame.
+        ReservedSlot(
+          key: const Key('weeklyLimitSlot'),
+          placeholder: const GroupedSection(
             header: 'Weekly limit',
-            children: [
-              spendLimitRow(
-                context,
-                ref,
-                rowKey: const Key('weeklyLimit'),
-                icon: Icons.date_range_rounded,
-                title: 'Weekly limit',
-                hint: 'What you aim to spend in a week',
-                key: 'weeklyLimit',
-                current: settings.weeklyLimit,
-                done: 'Weekly limit',
-              ),
-            ],
+            children: [SkeletonListRow(card: false, subtitle: false)],
           ),
-        ],
+          child: switch (ref.watch(settingsProvider).value) {
+            final settings? => GroupedSection(
+              header: 'Weekly limit',
+              children: [
+                spendLimitRow(
+                  context,
+                  ref,
+                  rowKey: const Key('weeklyLimit'),
+                  icon: Icons.date_range_rounded,
+                  title: 'Weekly limit',
+                  hint: 'What you aim to spend in a week',
+                  key: 'weeklyLimit',
+                  current: settings.weeklyLimit,
+                  done: 'Weekly limit',
+                ),
+              ],
+            ),
+            null => null,
+          },
+        ),
       ],
     );
   }
@@ -148,6 +160,7 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
 
 class _WeekBar extends StatelessWidget {
   const _WeekBar({
+    super.key,
     required this.label,
     required this.onPrevious,
     required this.onNext,

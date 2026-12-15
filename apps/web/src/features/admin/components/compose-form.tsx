@@ -68,7 +68,7 @@ export function ComposeForm({ form, onSend }: { form: ReturnType<typeof useCompo
             Title
           </FieldLabel>
           <Input id="message-title" value={form.title} onChange={(e) => form.setTitle(e.target.value)} onBlur={() => form.touch("title")} aria-invalid={!!titleError} aria-describedby="message-title-meta" />
-          <div id="message-title-meta" className="flex justify-between gap-3 text-caption text-ink2">
+          <div id="message-title-meta" className="flex justify-between gap-3 text-footnote text-ink2">
             {titleError ? <FieldError>{titleError}</FieldError> : <span />}
             <span className="tabular shrink-0">{countText(form.title, TITLE_MAX)}</span>
           </div>
@@ -78,7 +78,7 @@ export function ComposeForm({ form, onSend }: { form: ReturnType<typeof useCompo
             Message
           </FieldLabel>
           <Textarea id="message-body" value={form.body} onChange={(e) => form.setBody(e.target.value)} onBlur={() => form.touch("body")} aria-invalid={!!bodyError} aria-describedby="message-body-meta" className="min-h-28" />
-          <div id="message-body-meta" className="flex justify-between gap-3 text-caption text-ink2">
+          <div id="message-body-meta" className="flex justify-between gap-3 text-footnote text-ink2">
             {bodyError ? <FieldError>{bodyError}</FieldError> : <span />}
             <span className="tabular shrink-0">{countText(form.body, BODY_MAX)}</span>
           </div>
@@ -94,7 +94,7 @@ export function ComposeForm({ form, onSend }: { form: ReturnType<typeof useCompo
               </option>
             ))}
           </NativeSelect>
-          <p className="text-caption text-ink2">The screen a tap on the message opens.</p>
+          <p className="text-footnote text-ink2">The screen a tap on the message opens.</p>
         </Field>
       </section>
       <section aria-labelledby="part-when" className="grid gap-3">

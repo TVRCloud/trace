@@ -17,7 +17,6 @@ import 'package:trace_money/core/recurring.dart';
 import 'package:trace_money/features/home/home_screen.dart';
 import 'package:trace_money/features/recurring/recurring_screen.dart';
 import 'package:trace_money/features/recurring/recurring_sheet.dart';
-import 'package:trace_money/shared/skeleton.dart' show SkeletonRegion;
 
 import 'helpers/fake_native.dart';
 import 'helpers/harness.dart';
@@ -475,8 +474,8 @@ void main() {
         ),
       );
       await tester.pump();
-      // Nothing for the first 300 ms (no flash on a fast answer), then the skeleton.
-      expect(find.byType(SkeletonRegion), findsNothing);
+      // For the first 300 ms (no flash on a fast answer) the skeleton is laid out but invisible, then it shows.
+      expect(tester.widget<Visibility>(find.byType(Visibility)).visible, isFalse);
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.bySemanticsLabel('Loading bills'), findsOneWidget);
       expect(find.text('Due now'), findsNothing);

@@ -16,11 +16,40 @@ import 'motion.dart';
 const offlineText = "You're offline. Showing saved data.";
 const backOnlineText = 'Back online';
 
+/// How long after launch the banner holds back.
+const bannerStartupGrace = Duration(milliseconds: 2000);
+
+/// False for [bannerStartupGrace] after the banner first mounts (the app's first frames), then true. The banner and
+/// the shell's top padding both wait for it. The banner owns the timer (cancelled with it), so a tree that is never
+/// mounted never starts one. A test that expects the banner at once pumps past the grace.
+class BannerStarted extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void markStarted() {
+    if (!state) state = true;
+  }
+}
+
+final bannerStartedProvider = NotifierProvider<BannerStarted, bool>(BannerStarted.new);
+
+/// Whether the banner has anything to say now (offline, saves waiting or failed), once start-up is over. The shell
+/// uses it to hand the status-bar room to the banner.
+final bannerShowingProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(bannerStartedProvider) && (ref.watch(connectivityProvider) || ref.watch(pendingWritesProvider).isNotEmpty),
+);
+
 /// The persistent, non-blocking banner at the top of the tabs (states.md section 4) and the saves waiting on this
 /// phone (ticket 56):
 /// - offline: "You're offline. Showing saved data." for as long as it lasts, then "Back online" for 3 seconds;
 /// - saves waiting: "Sending N…" with what they are;
 /// - a save the server refused: "Couldn't save, tap to fix" ([onFix] reopens it).
+///
+/// It never pushes content during start-up: for [bannerStartupGrace] after launch ([bannerStartedProvider]) nothing
+/// shows, so the first frames and the first loads are not shifted by a restored pending save or a first failed
+/// request. After that, a real change of connection (offline, back online) or of the saves list still appears and
+/// pushes content, animated. The shell reads the same provider so it keeps the status-bar room in step.
 /// A polite live region: TalkBack reads a change without moving focus. Shows nothing when there is nothing to say.
 class OfflineBanner extends ConsumerStatefulWidget {
   const OfflineBanner({super.key, required this.onFix});
@@ -35,10 +64,20 @@ class OfflineBanner extends ConsumerStatefulWidget {
 class _OfflineBannerState extends ConsumerState<OfflineBanner> {
   bool _backOnline = false;
   Timer? _hide;
+  Timer? _grace;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!ref.read(bannerStartedProvider)) {
+      _grace = Timer(bannerStartupGrace, () => ref.read(bannerStartedProvider.notifier).markStarted());
+    }
+  }
 
   @override
   void dispose() {
     _hide?.cancel();
+    _grace?.cancel();
     super.dispose();
   }
 
@@ -56,8 +95,9 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner> {
         setState(() => _backOnline = false);
       }
     });
-    final offline = ref.watch(connectivityProvider);
-    final pending = ref.watch(pendingWritesProvider);
+    final started = ref.watch(bannerStartedProvider);
+    final offline = started && ref.watch(connectivityProvider);
+    final pending = started ? ref.watch(pendingWritesProvider) : const <PendingWrite>[];
     final waiting = [
       for (final p in pending)
         if (!p.failed) p,
@@ -74,7 +114,7 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner> {
           icon: Icons.cloud_off_outlined,
           text: offlineText,
         )
-      else if (_backOnline)
+      else if (started && _backOnline)
         const _Line(
           key: Key('backOnline'),
           icon: Icons.cloud_done_outlined,

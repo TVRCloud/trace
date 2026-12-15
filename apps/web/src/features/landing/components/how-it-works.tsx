@@ -14,7 +14,7 @@ function Step({ n, last, title, body, children }: { n: number; last?: boolean; t
         {children}
       </div>
       <h3 className="mt-5 text-title3">{title}</h3>
-      <p className="mt-2 max-w-[40ch] text-callout text-ink2">{body}</p>
+      <p className="mt-2 max-w-[40ch] text-body text-ink2">{body}</p>
     </li>
   );
 }
@@ -44,7 +44,7 @@ export function HowItWorks() {
             <dt className="text-ink2">Date</dt>
             <dd className="font-medium text-ink">14 Dec</dd>
           </dl>
-          <p className="mt-3 flex items-center gap-2 text-caption text-ink2">
+          <p className="mt-3 flex items-center gap-2 text-footnote text-ink2">
             <Lock className="size-3.5" /> Encrypted on the device
           </p>
         </Step>
@@ -53,13 +53,13 @@ export function HowItWorks() {
             <span className="grid size-10 place-items-center rounded-full bg-[var(--t-row-amber)] text-subhead font-semibold text-white">S</span>
             <div className="min-w-0 flex-1">
               <p className="text-subhead text-ink">Swiggy</p>
-              <p className="text-caption text-ink2">Food · logged just now</p>
+              <p className="text-footnote text-ink2">Food · logged just now</p>
             </div>
             <p className="tabular text-subhead text-ink">−₹349</p>
           </div>
           <div className="mt-4 rounded-lg bg-card2 p-3">
-            <p className="text-caption text-ink2">Left to spend today</p>
-            <p className="tabular font-display text-title2 text-ink">₹840</p>
+            <p className="text-footnote text-ink2">Left to spend today</p>
+            <p className="tabular text-title2 text-ink">₹840</p>
           </div>
         </Step>
       </ol>

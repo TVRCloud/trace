@@ -36,7 +36,7 @@ export function CardsPage() {
   const available = limited.reduce((sum, l) => sum + l.available, 0);
   return (
     <>
-      <PageHeader title="Credit cards" subtitle="What you owe on cards, and when it's due." back={{ to: "/accounts", label: "Back to Accounts" }} />
+      <PageHeader money title="Credit cards" subtitle="What you owe on cards, and when it's due." back={{ to: "/accounts", label: "Back to Accounts" }} />
       <QueryState query={query} what="load your cards" skeleton={<CardsSkeleton />}>
         {() =>
           lines.length === 0 ? (

@@ -6,11 +6,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/account_identity.dart';
 import '../../core/accounts.dart';
-import '../../core/credit_cards.dart';
+import '../../core/credit_cards.dart' show CardSummary, creditCardSummaries;
 import '../../core/home.dart';
 import '../../core/api/accounts_api.dart';
 import '../../core/api/models.dart';
 import '../../core/credit_lines.dart';
+import '../../core/dates.dart' show zonedNowProvider;
 import '../../core/api/api_error.dart';
 import '../../core/money.dart';
 import '../../core/money_display.dart';
@@ -31,6 +32,7 @@ import 'accounts_hero.dart';
 import 'account_order_sheet.dart';
 import 'account_sheet.dart';
 import 'account_style.dart';
+import '../../shared/sized_skeleton.dart';
 import 'wallet.dart';
 
 /// The Accounts tab: net worth on the ledger page (tap for the full Net worth
@@ -112,10 +114,6 @@ class _WalletState extends ConsumerState<_Wallet> {
   int _selected = 0;
   bool _showArchived = false;
 
-  /// From this content width the hero sits beside the lists.
-  static const _twoColumns = 840.0;
-  static const _heroWidth = 400.0;
-
   Future<void> _archive(Account a) async {
     final messenger = ScaffoldMessenger.of(context);
     final api = ref.read(accountsApiProvider);
@@ -195,11 +193,16 @@ class _WalletState extends ConsumerState<_Wallet> {
       for (final o in liveCards)
         if (o.id != a.id && creditLineKey(o) == creditLineKey(a)) o.name,
     ];
-    final cardsSummary = ref.watch(creditSummaryProvider).value;
+    // The card as the Credit cards screen sees it (`creditSummaryProvider` builds the same from the same accounts), worked
+    // out here so the detail under the wallet and the "Credit cards" row need no second provider and never grow later.
+    final now = ref.watch(zonedNowProvider);
+    final today = DateTime(now.year, now.month, now.day);
+    final summaries = {for (final c in creditCardSummaries(widget.accounts, today)) c.account.id: c};
+    CardSummary? summaryOf(Account a) => summaries[a.id];
 
     final hero = staggered(0, _hero(active));
     final wallet = <Widget>[
-      staggered(4, const _Header('Accounts')),
+      staggered(4, const _Header('Accounts', key: accountsWalletHeaderKey)),
       staggered(
         4,
         WalletPager(
@@ -211,7 +214,7 @@ class _WalletState extends ConsumerState<_Wallet> {
           onArchive: _archive,
         ),
       ),
-      const SizedBox(height: AppSpace.s),
+      const SizedBox(key: accountsDetailGapKey, height: AppSpace.s),
       staggered(
         5,
         AnimatedSize(
@@ -236,7 +239,7 @@ class _WalletState extends ConsumerState<_Wallet> {
               key: ValueKey(shown.id),
               account: shown,
               // The card as the Credit cards screen sees it, so a shared limit reads the same in both places.
-              card: ref.watch(creditSummaryProvider).value?.cards.where((c) => c.accountId == shown.id).firstOrNull,
+              card: summaryOf(shown),
               hidden: hidden,
               share: assets > 0 && shown.balance > 0
                   ? shown.balance / assets
@@ -260,6 +263,7 @@ class _WalletState extends ConsumerState<_Wallet> {
       staggered(
         1,
         GroupedSection(
+          key: accountsOwnKey,
           header: 'Money you have',
           children: [
             for (final a in own)
@@ -277,6 +281,7 @@ class _WalletState extends ConsumerState<_Wallet> {
       staggered(
         2,
         GroupedSection(
+          key: accountsCardsKey,
           header: 'Cards',
           children: [
             for (final a in owe)
@@ -288,7 +293,7 @@ class _WalletState extends ConsumerState<_Wallet> {
                 onTap: () => _open(a),
                 onArchive: () => _archive(a),
               ),
-            if (cardsSummary != null && cardsSummary.cards.isNotEmpty)
+            if (liveCards.isNotEmpty)
               ListRow(
                 leading: const RowIcon(LucideIcons.creditCard, color: RowColors.indigo),
                 title: 'Credit cards',
@@ -335,49 +340,7 @@ class _WalletState extends ConsumerState<_Wallet> {
       ],
     ];
 
-    return LayoutBuilder(
-      builder: (context, box) {
-        if (box.maxWidth >= _twoColumns) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // The hero and the wallet on the left, the lists on the right.
-              SizedBox(
-                width: _heroWidth,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: AppSpace.l),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      hero,
-                      // The wallet's neighbour cards peek past the column on a
-                      // phone; here they would run under the lists.
-                      ClipRect(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: wallet,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpace.l),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: lists,
-                ),
-              ),
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [hero, ...lists.take(lists.length - archivedCount), ...wallet, ...lists.skip(lists.length - archivedCount)],
-        );
-      },
-    );
+    return _layout(hero: hero, lists: lists, wallet: wallet, archivedCount: archivedCount);
   }
 
   /// Net worth from the live accounts; the trend line and range switch join once the trend has loaded.
@@ -393,6 +356,7 @@ class _WalletState extends ConsumerState<_Wallet> {
       trend: trend,
       range: range,
       reloading: trend != null && nw.isLoading,
+      trendLoading: trend == null && nw.isLoading,
       onRange: (r) => ref.read(trendRangeProvider.notifier).pick(r),
     );
   }
@@ -487,9 +451,74 @@ class _WalletState extends ConsumerState<_Wallet> {
   }
 }
 
+/// Keys of the slots below the loading regions, the same on the skeleton and on the loaded screen
+/// (`test/no_shift_money_test.dart` checks they do not move).
+const accountsOwnKey = Key('accountsOwn');
+const accountsCardsKey = Key('accountsCards');
+const accountsWalletHeaderKey = Key('accountsWalletHeader');
+const accountsDetailGapKey = Key('accountsDetailGap');
+
+/// From this content width the hero sits beside the lists.
+const _twoColumns = 840.0;
+const _heroWidth = 400.0;
+
+/// Where the pieces go: on a phone the hero, the lists, then the wallet (the last [archivedCount] list entries come
+/// after it); on a wide window the hero and wallet on the left, the lists on the right. The loading skeleton uses the
+/// same function with its own pieces, so both stand in the same places.
+Widget _layout({
+  required Widget hero,
+  required List<Widget> lists,
+  required List<Widget> wallet,
+  required int archivedCount,
+}) {
+  return LayoutBuilder(
+    builder: (context, box) {
+      if (box.maxWidth >= _twoColumns) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // The hero and the wallet on the left, the lists on the right.
+            SizedBox(
+              width: _heroWidth,
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpace.l),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    hero,
+                    // The wallet's neighbour cards peek past the column on a
+                    // phone; here they would run under the lists.
+                    ClipRect(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: wallet,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpace.l),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: lists,
+              ),
+            ),
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [hero, ...lists.take(lists.length - archivedCount), ...wallet, ...lists.skip(lists.length - archivedCount)],
+      );
+    },
+  );
+}
+
 /// A section title in the grouped-list style, for content that is not a list.
 class _Header extends StatelessWidget {
-  const _Header(this.text);
+  const _Header(this.text, {super.key});
   final String text;
 
   @override
@@ -693,25 +722,154 @@ class _AddRow extends StatelessWidget {
   }
 }
 
-/// Loading shaped like the screen (the hero, then the groups) so the real content
-/// lands where it was.
+/// Loading shaped like the screen: the same hero (the real one, laid out but not drawn, under a skeleton), the same
+/// two groups with their headers and add rows, the order row, the wallet header, a card-sized pager and the detail
+/// slab, placed by the same [_layout], so the real content lands where this was at every text size.
 class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
-  Widget build(BuildContext context) => const SkeletonRegion(
-    label: 'Loading accounts',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SkeletonHero(height: 280),
-        SizedBox(height: AppSpace.xl),
-        SkeletonListRow(count: 3),
-        SizedBox(height: AppSpace.l),
-        SkeletonListRow(count: 2),
+  Widget build(BuildContext context) {
+    // Static rows are the real ones (not touchable here); only what comes from the accounts is a bar.
+    Widget still(Widget w) => IgnorePointer(child: w);
+    return SkeletonRegion(
+      label: 'Loading accounts',
+      child: _layout(
+        hero: const _HeroSkeleton(),
+        archivedCount: 0,
+        lists: [
+          GroupedSection(
+            key: accountsOwnKey,
+            header: 'Money you have',
+            children: [
+              for (var i = 0; i < 2; i++) _SkeletonAccountRow(odd: i.isOdd),
+              still(_AddRow(label: 'Add an account', onTap: () {})),
+            ],
+          ),
+          GroupedSection(
+            key: accountsCardsKey,
+            header: 'Cards',
+            children: [
+              const _SkeletonAccountRow(odd: false, card: true),
+              const _SkeletonCardsRow(),
+              still(_AddRow(label: 'Add a card', onTap: () {})),
+            ],
+          ),
+          const SizedBox(height: AppSpace.l),
+          GroupedSection(
+            children: [
+              // The real row: its words are fixed.
+              IgnorePointer(
+                child: ListRow(
+                  leading: const RowIcon(LucideIcons.arrowUpDown, color: RowColors.indigo),
+                  title: 'Change the order',
+                  subtitle: 'Choose which account comes first',
+                  chevron: true,
+                  onTap: () {},
+                ),
+              ),
+            ],
+          ),
+        ],
+        wallet: const [
+          _Header('Accounts', key: accountsWalletHeaderKey),
+          WalletPagerSkeleton(),
+          SizedBox(key: accountsDetailGapKey, height: AppSpace.s),
+          WalletDetailSkeleton(),
+        ],
+      ),
+    );
+  }
+}
+
+/// The hero while loading: the real [AccountsHero] with sample figures and the trend's room, laid out but not drawn,
+/// sets the height (the label, the 48 pt figure at the text size, the change line, the line and the range switch,
+/// the split bar and a legend of three parts); a plain skeleton card is drawn over it.
+class _HeroSkeleton extends StatelessWidget {
+  const _HeroSkeleton();
+
+  @override
+  Widget build(BuildContext context) => SizedSkeleton(
+    sample: AccountsHero(
+      net: 0,
+      parts: const [
+        SplitPart(SplitKind.cash, 1),
+        SplitPart(SplitKind.savings, 1),
+        SplitPart(SplitKind.owed, 1),
       ],
+      hidden: false,
+      range: TrendRange.values.first,
+      onRange: (_) {},
+      trendLoading: true,
     ),
+    skeleton: const SkeletonHero(height: 0),
   );
+}
+
+/// The "Credit cards" row as bars, sized by the real row with a typical figure.
+class _SkeletonCardsRow extends StatelessWidget {
+  const _SkeletonCardsRow();
+
+  @override
+  Widget build(BuildContext context) => SizedSkeleton(
+    sample: ListRow(
+      leading: const RowIcon(LucideIcons.creditCard, color: RowColors.indigo),
+      title: 'Credit cards',
+      subtitle: '₹4,500 owed, due dates and limits',
+      chevron: true,
+      onTap: () {},
+    ),
+    skeleton: const SkeletonListRow(count: 1, card: false, trailing: false),
+  );
+}
+
+/// An [_AccountRow] as bars: the real row laid out from a typical account sets the height (its subtitle and figure wrap
+/// as they will at the text size), the round token, the name, the subtitle and the figure are drawn over it.
+class _SkeletonAccountRow extends StatelessWidget {
+  const _SkeletonAccountRow({required this.odd, this.card = false});
+  final bool odd;
+
+  /// The row of a credit card (a figure with its note).
+  final bool card;
+
+  static const _bank = Account(id: 'sample-bank', name: 'HDFC Savings', type: 'bank', balance: 12345600);
+  static const _card = Account(id: 'sample-card', name: 'ICICI Credit Card', type: 'credit_card', balance: -450000);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final money = moneyStyle(context, size: 16, weight: FontWeight.w600);
+    final a = card ? _card : _bank;
+    return SizedSkeleton(
+      sample: _AccountRow(account: a, balance: a.balance, hidden: false, onTap: () {}, onArchive: () {}),
+      skeleton: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s + 2),
+        child: Row(
+          children: [
+            const SkeletonBox(height: RowIcon.size, circle: true),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SkeletonText(style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w500), widths: [odd ? 0.48 : 0.62]),
+                  const SizedBox(height: 2),
+                  SkeletonText(style: t.bodySmall, widths: [odd ? 0.44 : 0.38]),
+                  if (large) ...[const SizedBox(height: 2), SkeletonText(style: money, widths: const [0.3])],
+                ],
+              ),
+            ),
+            if (!large) ...[
+              const SizedBox(width: AppSpace.m),
+              SizedBox(width: 64, child: SkeletonText(style: money, widths: const [1])),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Nothing yet: a ghost card inviting the first account.

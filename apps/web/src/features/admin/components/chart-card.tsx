@@ -34,7 +34,7 @@ export function ChartCard({
         meta={
           figure ? (
             <>
-              <span className="tabular font-display text-title3 text-ink">{figure}</span> {note}
+              <span className="tabular text-title3 text-ink">{figure}</span> {note}
             </>
           ) : undefined
         }

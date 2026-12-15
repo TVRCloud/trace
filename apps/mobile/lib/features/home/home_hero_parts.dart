@@ -109,7 +109,7 @@ class WeekBars extends StatelessWidget {
   final List<OverviewDay> days;
   final String today;
 
-  static const _maxBar = 44.0;
+  static const maxBar = 44.0;
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +121,7 @@ class WeekBars extends StatelessWidget {
     final labelStyle = Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11, fontWeight: FontWeight.w500, height: 1, color: c.heroInk2);
     return ExcludeSemantics(
       child: SizedBox(
-        height: _maxBar + 6 + labelSize + 3,
+        height: maxBar + 6 + labelSize + 3,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -133,7 +133,7 @@ class WeekBars extends StatelessWidget {
                   children: [
                     Container(
                       key: ValueKey('week-bar-${d.date}'),
-                      height: d.future ? 4 : (d.spent / top * _maxBar).clamp(4.0, _maxBar),
+                      height: d.future ? 4 : (d.spent / top * maxBar).clamp(4.0, maxBar),
                       decoration: BoxDecoration(
                         color: d.future ? c.heroInk.withValues(alpha: 0.065) : (d.date == today ? c.heroHomeToday : c.heroHomeBar),
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(4), bottom: Radius.circular(2)),

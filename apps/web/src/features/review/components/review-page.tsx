@@ -69,6 +69,7 @@ export function ReviewPage() {
   return (
     <>
       <PageHeader
+        money
         title="Review"
         back={{ to: "/transactions", label: "Back to Transactions" }}
         subtitle="Payments read from your bank messages."

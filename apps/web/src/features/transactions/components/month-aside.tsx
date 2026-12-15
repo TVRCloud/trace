@@ -60,7 +60,7 @@ export function MonthAside({ categoryId, onPickCategory }: { categoryId: string;
                 Where it went
               </h2>
               {ranked.top.length === 0 ? (
-                <p className="text-callout text-ink2">Nothing spent yet this month.</p>
+                <p className="text-body text-ink2">Nothing spent yet this month.</p>
               ) : (
                 <CategoryRanking top={ranked.top} more={ranked.more} moreSpent={ranked.moreSpent} selectedId={categoryId} onPick={onPickCategory} />
               )}

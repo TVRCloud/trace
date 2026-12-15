@@ -181,11 +181,18 @@ void main() {
   });
 
   group('AsyncView', () {
-    testWidgets('nothing for 300 ms, then the skeleton, held at least 500 ms', (t) async {
+    testWidgets('for 300 ms the skeleton is laid out but not visible, then it shows, held at least 500 ms', (t) async {
+      final handle = t.ensureSemantics();
       await t.pumpWidget(_view(const AsyncLoading()));
-      expect(find.byType(SkeletonBox), findsNothing);
+      // Laid out (the region already has its height) but invisible and not in the semantics tree.
+      expect(find.byType(SkeletonBox), findsOneWidget);
+      expect(t.getSize(find.byType(SkeletonBox)).height, 40);
+      expect(t.widget<Visibility>(find.byType(Visibility)).visible, isFalse);
+      expect(find.bySemanticsLabel('Loading'), findsNothing);
+      handle.dispose();
       await t.pump(const Duration(milliseconds: 310));
       expect(find.byType(SkeletonBox), findsOneWidget);
+      expect(find.byType(Visibility), findsNothing);
       // The answer lands 100 ms after the skeleton showed: the skeleton stays the rest of its 500 ms.
       await t.pump(const Duration(milliseconds: 100));
       await t.pumpWidget(_view(const AsyncData('a')));
@@ -193,6 +200,57 @@ void main() {
       await t.pump(const Duration(milliseconds: 450));
       expect(find.byType(SkeletonBox), findsNothing);
       expect(find.text('data: a'), findsOneWidget);
+    });
+
+    testWidgets('keepPrevious: a key change dims the last value until the new one lands', (t) async {
+      Widget view(AsyncValue<String> v) => _app(
+        AsyncView<String>(
+          value: v,
+          keepPrevious: true,
+          subject: 'your things',
+          loading: const SkeletonRegion(child: SkeletonBox(height: 40)),
+          onRetry: () {},
+          data: (s) => Text('data: $s'),
+        ),
+      );
+      double opacity() => t.widget<Opacity>(find.ancestor(of: find.textContaining('data:'), matching: find.byType(Opacity))).opacity;
+      final handle = t.ensureSemantics();
+      // First load: no previous value, so the (invisible, then shown) skeleton.
+      await t.pumpWidget(view(const AsyncLoading()));
+      await t.pump(const Duration(milliseconds: 310));
+      expect(find.byType(SkeletonBox), findsOneWidget);
+      await t.pumpWidget(view(const AsyncData('a')));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('data: a'), findsOneWidget);
+      expect(opacity(), 1);
+      // New key, nothing loaded for it yet: the old value stays, dimmed, not tappable, hinted "Loading", no skeleton.
+      await t.pumpWidget(view(const AsyncLoading()));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('data: a'), findsOneWidget);
+      expect(opacity(), AsyncView.dimmedOpacity);
+      expect(find.byType(SkeletonBox), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is IgnorePointer && w.ignoring), findsWidgets);
+      expect(t.getSemantics(find.text('data: a')).hint, 'Loading');
+      // The new value lands.
+      await t.pumpWidget(view(const AsyncData('b')));
+      expect(find.text('data: b'), findsOneWidget);
+      expect(opacity(), 1);
+      // An error on the next key shows the error state, not the old value; a retry does not bring the old value back.
+      await t.pumpWidget(view(const AsyncError(_server, StackTrace.empty)));
+      expect(find.text('data: b'), findsNothing);
+      expect(find.byType(ErrorState), findsOneWidget);
+      await t.pumpWidget(view(const AsyncLoading()));
+      expect(find.text('data: b'), findsNothing);
+      await t.pump(const Duration(seconds: 1));
+      handle.dispose();
+    });
+
+    testWidgets('keepPrevious off: a key change shows the skeleton as before', (t) async {
+      await t.pumpWidget(_view(const AsyncData('a')));
+      await t.pumpWidget(_view(const AsyncLoading()));
+      await t.pump(const Duration(milliseconds: 310));
+      expect(find.text('data: a'), findsNothing);
+      expect(find.byType(SkeletonBox), findsOneWidget);
     });
 
     testWidgets('a fast answer never shows a skeleton', (t) async {

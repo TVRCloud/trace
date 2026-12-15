@@ -1,4 +1,4 @@
-// "Hide balance": one switch on Home that masks every figure on the page. It lasts on this device (localStorage), so
+// "Hide balance": one switch, in the header of every page that shows money (and in the command palette), that masks every figure. It lasts on this device (localStorage), so
 // a page opened in public stays hidden until you show it. Plain module state, read by React through hooks/use-hide-balance.ts.
 
 const KEY = "trace-hide-balance";

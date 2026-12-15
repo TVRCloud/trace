@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export function AuthHeading({ title, subtitle }: { title: string; subtitle: ReactNode }) {
   return (
     <div className="mb-8">
-      <h1 className="text-large-title">{title}</h1>
+      <h1 className="text-title1">{title}</h1>
       <p className="mt-2 text-body text-ink2">{subtitle}</p>
     </div>
   );

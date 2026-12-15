@@ -318,9 +318,14 @@ class ActivityState {
     this.loadingMore = false,
     this.error,
     this.loadMoreError,
+    this.switching = false,
   });
   final ActivityFilter filter;
   final List<LedgerTransaction> items;
+
+  /// A filter change is loading: [items] are the previous filter's rows, kept (dimmed, not tappable) until the new
+  /// first page arrives, so the list never flashes a skeleton or jumps.
+  final bool switching;
 
   /// Where the next page starts; null on the last page.
   final String? nextCursor;
@@ -385,7 +390,14 @@ class ActivityFeed extends Notifier<ActivityState> {
   }
 
   Future<void> setFilter(ActivityFilter f) async {
-    state = ActivityState(filter: f);
+    // The old rows stay (dimmed by the screen) until the new first page arrives; nothing collapses to a skeleton.
+    final keep = state.items.isNotEmpty;
+    state = ActivityState(
+      filter: f,
+      items: keep ? state.items : const [],
+      nextCursor: keep ? state.nextCursor : null,
+      switching: keep,
+    );
     await refresh();
   }
 
@@ -395,11 +407,13 @@ class ActivityFeed extends Notifier<ActivityState> {
     final gen = ++_generation;
     final f = state.filter;
     final shown = state.items.length;
+    final switching = state.switching;
     if (!quiet) {
       state = ActivityState(
         filter: f,
         items: state.items,
         nextCursor: state.nextCursor,
+        switching: switching,
       );
     }
     try {
@@ -420,17 +434,21 @@ class ActivityFeed extends Notifier<ActivityState> {
       _saveFirstPage(f, page);
     } catch (e) {
       if (gen != _generation) return;
-      if (quiet) return;
+      // A quiet failure leaves the list as it is, unless a filter change is waiting on this result: then the new
+      // filter's error must land, or the old rows would stay dimmed under the new chips for good.
+      if (quiet && !state.switching) return;
       // No session (after sign-out, before sign-in): the ledger is simply empty. No request went out, and there is
       // no "not connected" error to flash while the screen is still on its way out.
       if (e is ApiException && e.code == 'NOT_CONNECTED') {
         state = ActivityState(filter: f, loading: false);
         return;
       }
+      // Rows kept for a filter change belong to the old filter: a failed new page shows the error, not those rows.
+      final old = state.switching;
       state = ActivityState(
         filter: f,
-        items: state.items,
-        nextCursor: state.nextCursor,
+        items: old ? const [] : state.items,
+        nextCursor: old ? null : state.nextCursor,
         loading: false,
         error: e,
       );

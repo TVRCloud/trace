@@ -151,7 +151,7 @@ export function TransactionsPage({ accountId: initialAccount, initialSearch, ini
 
   return (
     <>
-      <PageHeader title="Transactions" subtitle={totals ? mask(monthSubtitle(totals.today, totals.month)) : "Your payments, newest first."} />
+      <PageHeader money title="Transactions" subtitle={totals ? mask(monthSubtitle(totals.today, totals.month)) : "Your payments, newest first."} />
       <UnsentDraftPrompt draftKey="transaction.new" what="entry" onRestore={() => openNewEntry()} />
       <div className="grid min-w-0 items-start gap-4.5 xl:grid-cols-[minmax(0,1fr)_clamp(18rem,22vw,24rem)]">
         <div className="flex min-w-0 flex-col gap-4.5">

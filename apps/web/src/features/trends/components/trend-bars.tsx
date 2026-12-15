@@ -95,11 +95,11 @@ export function TrendBars({ periods, plain, selected, onSelect }: { periods: Tre
           ))}
         </div>
       </div>
-      <div className="grid text-center text-caption text-ink2" style={{ gridTemplateColumns: `repeat(${periods.length}, minmax(0, 1fr))` }} aria-hidden="true">
+      <div className="grid text-center text-footnote text-ink2" style={{ gridTemplateColumns: `repeat(${periods.length}, minmax(0, 1fr))` }} aria-hidden="true">
         {periods.map((p) => (
           <span key={p.key} className={cn("flex flex-col", p.key === selected && "text-ink")}>
             {shortMonth(p.key)}
-            {p.current ? <span className="text-[0.625rem] leading-tight">so far</span> : null}
+            {p.current ? <span className="text-caption2 leading-tight">so far</span> : null}
           </span>
         ))}
       </div>

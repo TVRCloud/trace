@@ -190,10 +190,19 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           ),
         ),
         if (captures) const SizedBox(height: AppSpace.s),
-        if (captures) ...[if (ref.watch(captureStatusProvider).value case final st?) SkippedSummary(status: st)],
+        // The skipped line and the log arrive together: while either is still loading the one skeleton stands in,
+        // so the line never pops in above rows that are already drawn.
         if (captures)
           switch (ref.watch(outboxLogProvider)) {
-            AsyncData(:final value) => CaptureLog(entries: value),
+            _ when ref.watch(captureStatusProvider).isLoading && !ref.watch(captureStatusProvider).hasValue =>
+              const ActivityRowsSkeleton(),
+            AsyncData(:final value) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (ref.watch(captureStatusProvider).value case final st?) SkippedSummary(status: st),
+                CaptureLog(entries: value),
+              ],
+            ),
             AsyncError() => ErrorState(
               subject: 'the capture log',
               message: 'The log lives on this phone. Retry, or restart the app if it keeps failing.',

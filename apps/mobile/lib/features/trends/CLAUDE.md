@@ -8,6 +8,7 @@ Purpose: a pushed page (`/plan/trends`, root navigator over the Plan tab, opened
 - trends_text.dart: every sentence (range, summary, spoken bar and chart, change in words, "usual (N months)"), all take `hidden`.
 - category_table.dart: `CategoryTable` (name, figure, usual, change in words, no red; refunds "-₹200 (refunds)"; a tap opens a sheet with the category's months), payees_list.dart: `PayeesList` (not tappable: Transactions has no payee-and-period filter).
 - trends_provider.dart: `trendsProvider` (autoDispose family on `(months, period)`), `trendsApiProvider`. Client and models: `lib/core/api/trends_api.dart`.
+- trends_skeleton.dart: `TrendsSkeleton` (chart card and tables) and `TrendsTablesSkeleton` (the tables alone, for a month pick), built from the real paddings with lines counted from sample text.
 
 ## Talks to
 `GET /api/insights/trends?months=6|12&period=YYYY-MM` (`apps/api`, shape in `packages/shared/src/trends-schemas.ts`), `categoriesProvider` (names), `balanceHiddenProvider`, `bucketColor` / `planMoney` / `planSpoken` from `lib/features/plan/plan_look.dart`, `addTransactionFlow` (empty state).
@@ -18,9 +19,11 @@ Purpose: a pushed page (`/plan/trends`, root navigator over the Plan tab, opened
 - The current period is last, partial, `savingsRate` null; its label says "so far".
 - No offline cache yet: a failed refresh keeps what was loaded (`AsyncView`), a cold offline start shows the error with Retry. Not wired into realtime: it reloads on entering the screen and on pull to refresh.
 - No axis figure on the chart (the selected month's words carry the numbers); colour is never the only signal (legend, spoken bars, summary).
+- No layout shift while loading: `trends_skeleton.dart` (`TrendsSkeleton`, `TrendsTablesSkeleton`) draws the chart card and the two tables from the same paddings as the loaded page, with the lines of each text counted from a sample at the real width (the category and payee rows share their room between two flexible columns, like the real ones). The "Months start on the 25th" note lives inside the chart card (never above it). Switching 6 / 12 months keeps the old chart, dimmed and not tappable, until the new answer lands (`_shownMonths`); picking a month keeps the tables dimmed (`keepPrevious`).
 
 ## Tests
 `test/trends_test.dart` (parsing, geometry, words, screen states, 12 months at 1x/2x light/dark, tap and TalkBack selection, Hide balance), `test/route_table_test.dart`, `test/route_smoke_test.dart`, goldens `trends_*` in `test/goldens/screens/`.
+- `test/no_shift_lists_test.dart` (first load, range switch, month pick).
 
 ## Last changed
 Wave 3a: first version.

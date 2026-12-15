@@ -41,7 +41,7 @@ export function NetWorthHero({ worth, className }: { worth: NetWorth; className?
   return (
     <Card aria-label="Net worth" className={cn("gap-0", className)}>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-caption text-ink2">Net worth</p>
+        <p className="text-footnote text-ink2">Net worth</p>
         <Segmented size="sm" label="Range" value={range} options={RANGE_OPTIONS} onChange={setRange} className="shrink-0" />
       </div>
       {/* The count-up is for the eyes: screen readers hear the final figure once, and again only when it really changes. */}
@@ -89,7 +89,7 @@ export function NetWorthHero({ worth, className }: { worth: NetWorth; className?
               <span key={p} className="h-full" style={{ flexGrow: worth.parts[p] / whole, backgroundColor: PART_COLORS[p] }} />
             ))}
           </div>
-          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-caption text-ink2">
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-footnote text-ink2">
             {parts.map((p) => (
               <li key={p} className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full" style={{ backgroundColor: PART_COLORS[p] }} aria-hidden="true" />
