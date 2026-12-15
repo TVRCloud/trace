@@ -29,12 +29,12 @@ bool activityLargeTextOf(BuildContext context) => MediaQuery.textScalerOf(contex
 double activityControlHeight(BuildContext context) =>
     math.max(AppSizes.controlRow, MediaQuery.textScalerOf(context).scale(15) + 24);
 
-/// Font size of the info line's text (line height 1.3).
-const double infoFontSize = 13;
-
-/// Height of the info line: fixed, grows only with the text size. The same in every state.
-double activityInfoHeight(BuildContext context) =>
-    math.max(AppSizes.infoLine, MediaQuery.textScalerOf(context).scale(infoFontSize * 1.3) + 18);
+/// Height of the info line: fixed, grows only with the text size. The same in every state. The line is `bodyMedium`.
+double activityInfoHeight(BuildContext context) {
+  final body = Theme.of(context).textTheme.bodyMedium;
+  final line = (body?.fontSize ?? 15) * (body?.height ?? 1.45);
+  return math.max(AppSizes.infoLine, MediaQuery.textScalerOf(context).scale(line) + 18);
+}
 
 Color _track(AppColors c) => Color.alphaBlend(c.card2, c.bg);
 
@@ -102,7 +102,6 @@ class ActivityKindSwitch extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: t.labelLarge?.copyWith(
-                              fontSize: 14,
                               color: v == selected ? c.ink : c.ink2,
                               fontWeight: v == selected ? FontWeight.w600 : FontWeight.w500,
                             ),
@@ -144,7 +143,7 @@ class ActivityKindPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(selected.label, style: t.labelLarge?.copyWith(fontSize: 14, color: c.ink, fontWeight: FontWeight.w600)),
+          Text(selected.label, style: t.labelLarge?.copyWith(color: c.ink)),
           const SizedBox(width: 2),
           Icon(LucideIcons.chevronDown, size: 16, color: c.ink2),
         ],
@@ -241,17 +240,18 @@ class ActivityRoundButton extends StatelessWidget {
                         right: -2,
                         child: Container(
                           key: const Key('filterBadge'),
+                          // A min-size pill: it grows with the text size instead of clipping the count.
                           constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
                             color: c.bg,
                             border: Border.all(color: c.ink, width: 1.5),
                           ),
                           child: Text(
                             '$badge',
-                            textScaler: TextScaler.noScaling,
-                            style: t.labelSmall?.copyWith(fontSize: 11, height: 1.1, color: c.ink, fontWeight: FontWeight.w700),
+                            style: t.labelSmall?.copyWith(height: 1.1, color: c.ink, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ),

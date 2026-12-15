@@ -100,7 +100,11 @@ class HomeScreen extends ConsumerWidget {
         _AccountTiles(accounts: list, lines: CreditLines.of(list), hidden: hidden),
       ] else if (home.isLoading && !home.hasValue) ...[
         // Same height as the loaded strip, so nothing jumps when the cards arrive.
-        const KeyedSubtree(key: homeAccountsKey, child: SkeletonSectionHeader(action: true)),
+        // The real header (static words, no data), so it wraps at large text exactly like the loaded one.
+        const KeyedSubtree(
+          key: homeAccountsKey,
+          child: IgnorePointer(child: SectionHeader('Accounts', actionLabel: 'See all')),
+        ),
         const _AccountTilesSkeleton(),
       ],
     ];

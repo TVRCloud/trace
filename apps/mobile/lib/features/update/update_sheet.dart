@@ -230,7 +230,7 @@ class _ReleaseSkeleton extends StatelessWidget {
           final label = TextPainter(
             text: TextSpan(
               text: 'Download and install',
-              style: DefaultTextStyle.of(context).style.merge(t.labelLarge?.copyWith(fontSize: 16)),
+              style: DefaultTextStyle.of(context).style.merge(t.labelLarge),
             ),
             textDirection: TextDirection.ltr,
             textScaler: MediaQuery.textScalerOf(context),

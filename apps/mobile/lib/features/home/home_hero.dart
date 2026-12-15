@@ -248,14 +248,7 @@ class HomeHero extends StatelessWidget {
           const SizedBox(width: AppSpace.s - 2),
           Text(
             'over',
-            style: TextStyle(
-              fontFamily: kDisplayFamily,
-              fontSize: 22,
-              fontWeight: FontWeight.w500,
-              letterSpacing: -0.4,
-              height: 1,
-              color: c.heroInk2,
-            ),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 1, color: c.heroInk2),
           ),
         ] else if (text.ofAmount case final of?) ...[
           const SizedBox(width: 10),
@@ -416,11 +409,11 @@ class HomeHero extends StatelessWidget {
 ({TextStyle? labelStyle, TextStyle big, TextStyle? quiet, TextStyle? small, TextStyle? strong}) _heroStyles(BuildContext context) {
   final c = context.colors;
   final t = Theme.of(context).textTheme;
-  final labelStyle = t.bodyMedium?.copyWith(color: c.heroInk2, fontSize: 14, fontWeight: FontWeight.w500, height: 1.3);
-  final big = moneyStyle(context, size: 56, weight: FontWeight.w600, color: c.heroInk).copyWith(letterSpacing: -1.6, height: 1.02);
-  final quiet = t.bodyMedium?.copyWith(color: c.heroInk2, fontSize: 15, fontWeight: FontWeight.w400, height: 1);
-  final small = t.bodyMedium?.copyWith(color: c.heroInk2, fontSize: 14, fontWeight: FontWeight.w400, height: 1.35);
-  final strong = small?.copyWith(color: c.heroInk, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]);
+  final labelStyle = t.labelMedium?.copyWith(color: c.heroInk2, height: 1.3);
+  final big = moneyFor(context, MoneySize.home, color: c.heroInk);
+  final quiet = t.bodyMedium?.copyWith(color: c.heroInk2, height: 1);
+  final small = t.bodySmall?.copyWith(color: c.heroInk2);
+  final strong = t.titleSmall?.copyWith(color: c.heroInk, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]);
   return (labelStyle: labelStyle, big: big, quiet: quiet, small: small, strong: strong);
 }
 
@@ -521,11 +514,11 @@ class HomeHeroSkeleton extends StatelessWidget {
                           children: [
                             _SampleLines(
                               'Plan your month',
-                              style: t.bodyMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.w600, height: 1.3),
+                              style: t.titleSmall?.copyWith(fontWeight: FontWeight.w600, color: c.link),
                             ),
                             _SampleLines(
                               'See what you can spend each day',
-                              style: t.bodySmall?.copyWith(fontSize: 13, height: 1.35),
+                              style: t.bodySmall,
                             ),
                           ],
                         ),
@@ -574,14 +567,14 @@ class _SampleLines extends StatelessWidget {
   );
 }
 
-/// [WeekBars]' box: the same height (bar room, gap, one 11 sp label line scaled with text), seven low placeholder bars.
+/// [WeekBars]' box: the same height (bar room, gap, one `labelSmall` line scaled with text), seven low placeholder bars.
 class _WeekBarsSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context);
     return ExcludeSemantics(
       child: SizedBox(
-        height: WeekBars.maxBar + 6 + scale.scale(11) + 3,
+        height: WeekBars.maxBar + 6 + scale.scale(Theme.of(context).textTheme.labelSmall?.fontSize ?? 12) + 3,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [

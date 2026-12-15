@@ -32,3 +32,5 @@ Password reset and email verification (Forgot password? opens the web page; `Sig
 Ticket 56 (re-auth sheet over the current screen; shared config fetch);
 Ticket 55 (the sheet look's spend card follows the theme; the backdrop keeps its own graphite);
 Expo to Flutter move (Trace API sign-in replaces the old URL and API key Connect screen).
+
+Type: auth titles are the theme roles (`displaySmall` on the dark look, `headlineSmall` on the sheet look) with no size override; field labels `labelMedium`, errors `bodySmall`; the picture's mock figure is `MoneySize.large`.

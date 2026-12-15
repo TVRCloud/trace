@@ -106,21 +106,21 @@ class NetworkMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const ink = AppFixed.white;
-    TextStyle word(double size, {FontStyle style = FontStyle.normal, double spacing = 0}) => TextStyle(
+    // A drawn network wordmark (a picture, not text): it keeps its own size, at most w600 and no custom tracking.
+    TextStyle word(double size, {FontStyle style = FontStyle.normal}) => TextStyle(
       color: ink,
       fontSize: size,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w600,
       fontStyle: style,
-      letterSpacing: spacing,
       height: 1,
     );
     return switch (network) {
       'mastercard' => const SizedBox(width: 30, height: 18, child: CustomPaint(painter: _DiscsPainter())),
-      'visa' => Text('VISA', style: word(15, style: FontStyle.italic, spacing: -0.5)),
+      'visa' => Text('VISA', style: word(15, style: FontStyle.italic)),
       'rupay' => Text('RuPay', style: word(13, style: FontStyle.italic)),
-      'amex' => Text('AMEX', style: word(12, spacing: 0.6)),
+      'amex' => Text('AMEX', style: word(12)),
       'diners' => Text('Diners', style: word(12)),
-      'discover' => Text('DISCOVER', style: word(9, spacing: 0.4)),
+      'discover' => Text('DISCOVER', style: word(9)),
       _ => const SizedBox.shrink(),
     };
   }

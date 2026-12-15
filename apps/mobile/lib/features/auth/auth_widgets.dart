@@ -104,7 +104,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Text(
             widget.label,
-            style: t.labelMedium?.copyWith(fontSize: 15, color: hasError ? c.expense : c.ink2),
+            style: t.labelMedium?.copyWith(color: hasError ? c.expense : c.ink2),
           ),
         ),
         const SizedBox(height: AppSpace.s),
@@ -180,7 +180,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
             liveRegion: true,
             child: Padding(
               padding: const EdgeInsets.only(top: AppSpace.s, left: 2, right: 2),
-              child: Text(widget.error!, style: t.bodySmall?.copyWith(fontSize: 13, color: c.expense)),
+              child: Text(widget.error!, style: t.bodySmall?.copyWith(color: c.expense)),
             ),
           ),
       ],
@@ -209,8 +209,8 @@ class AuthTitle extends StatelessWidget {
             child: Text(
               title,
               style: dark
-                  ? t.displaySmall?.copyWith(fontSize: 38, color: c.ink)
-                  : t.headlineSmall?.copyWith(fontSize: 24, color: c.ink),
+                  ? t.displaySmall?.copyWith(color: c.ink)
+                  : t.headlineSmall?.copyWith(color: c.ink),
             ),
           ),
           if (subtitle != null) ...[

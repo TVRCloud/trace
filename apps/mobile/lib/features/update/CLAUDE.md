@@ -30,3 +30,5 @@ Purpose: the in-app update UI (what is new, permission step, download, verify, i
 
 ## Last changed
 The Trace API flow (no backend token, no signed link); PR #75 (update note is a toast); PR #73 (why install permission); PR #17 (in-app update).
+
+Type: the install button label is plain `labelLarge` (no 16 override); the sheet measures it with the same role.

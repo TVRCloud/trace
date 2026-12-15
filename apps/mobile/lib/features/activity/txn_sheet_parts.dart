@@ -58,7 +58,7 @@ class TypeSwitch extends StatelessWidget {
                         const SizedBox(width: 6),
                         AnimatedDefaultTextStyle(
                           duration: Motion.of(context, Motion.fast),
-                          style: t.labelLarge!.copyWith(color: on ? tint : c.ink2, fontWeight: FontWeight.w700),
+                          style: t.labelLarge!.copyWith(color: on ? tint : c.ink2, fontWeight: FontWeight.w600),
                           child: Text(label),
                         ),
                       ],
@@ -166,10 +166,9 @@ class AmountHero extends StatelessWidget {
     final tint = neutral ? RowColors.graphite : txnTint(context, income);
     final empty = text.isEmpty;
     final light = context.brightness == Brightness.light;
-    final style = moneyStyle(
+    final style = moneyFor(
       context,
-      size: 56,
-      weight: FontWeight.w800,
+      MoneySize.hero,
       color: empty ? c.ink3 : (neutral ? c.ink : tint),
     );
     final figure = Shake(

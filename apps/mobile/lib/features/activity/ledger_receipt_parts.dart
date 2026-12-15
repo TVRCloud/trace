@@ -8,6 +8,7 @@ import '../../core/receipt_text.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart' show displayMoney;
 import '../../shared/widgets/tiles.dart';
+import '../../theme/app_theme.dart' show MoneySize;
 import '../../theme/tokens.dart';
 
 /// The pieces of the transaction detail (direction B, the grouped list): a small centred hero, then one inset group
@@ -67,7 +68,7 @@ class ReceiptHero extends StatelessWidget {
           const SizedBox(height: AppSpace.xs),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(figure, style: displayMoney(context, size: 36, color: income ? c.income : c.ink)),
+            child: Text(figure, style: displayMoney(context, money: MoneySize.display, color: income ? c.income : c.ink)),
           ),
           const SizedBox(height: AppSpace.xs),
           Wrap(

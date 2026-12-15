@@ -295,10 +295,9 @@ class _TxnFieldsState extends State<TxnFields> {
                         child: Text(
                           '${currencySymbol(baseCurrencyCode)}${raw.isEmpty ? '0' : raw}',
                           key: ValueKey(raw),
-                          style: moneyStyle(
+                          style: moneyFor(
                             context,
-                            size: 46,
-                            weight: FontWeight.w800,
+                            MoneySize.hero,
                             color: raw.isEmpty ? c.ink3 : c.ink,
                           ),
                         ),

@@ -155,7 +155,7 @@ class _CategoryTileButton extends StatelessWidget {
                   duration: Motion.of(context, Motion.fast),
                   style: t.labelSmall!.copyWith(
                     color: selected ? c.ink : c.ink2,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
                   child: Text(label, maxLines: 1),
                 ),

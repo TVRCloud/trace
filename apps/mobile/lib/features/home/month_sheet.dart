@@ -52,7 +52,7 @@ class MonthSheet extends StatelessWidget {
       children: [
         Text(label, style: t.bodySmall),
         const SizedBox(height: 2),
-        Text(money(paise), style: moneyStyle(context, size: 20, color: color)),
+        Text(money(paise), style: moneyFor(context, MoneySize.medium, color: color)),
       ],
     );
 

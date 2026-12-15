@@ -87,7 +87,7 @@ class _ActivityInfoLineState extends State<ActivityInfoLine> {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final h = activityInfoHeight(context);
-    final style = t.bodyMedium!.copyWith(fontSize: infoFontSize, height: 1.3, color: c.ink2);
+    final style = t.bodyMedium!.copyWith(color: c.ink2);
     final w = widget;
 
     Widget text(String s, {Key? key}) => Align(
@@ -119,7 +119,7 @@ class _ActivityInfoLineState extends State<ActivityInfoLine> {
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.s),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         foregroundColor: c.link,
-        textStyle: style.copyWith(fontWeight: FontWeight.w600),
+        textStyle: t.labelMedium!.copyWith(fontWeight: FontWeight.w600),
       ),
       child: Text(label),
     );
@@ -182,7 +182,7 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final style = t.labelLarge!.copyWith(fontSize: infoFontSize, height: 1.3, color: c.bg, fontWeight: FontWeight.w600);
+    final style = t.labelMedium!.copyWith(color: c.bg, fontWeight: FontWeight.w600);
     return Semantics(
       button: true,
       label: chip.removeLabel,
@@ -254,7 +254,7 @@ class _HistoryChip extends StatelessWidget {
                   Text(
                     label,
                     maxLines: 1,
-                    style: t.labelLarge!.copyWith(fontSize: infoFontSize, height: 1.3, color: c.ink, fontWeight: FontWeight.w500),
+                    style: t.labelMedium!.copyWith(color: c.ink),
                   ),
                 ],
               ),

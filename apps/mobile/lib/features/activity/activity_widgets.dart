@@ -50,7 +50,7 @@ class ActivityReviewNudge extends StatelessWidget {
                       value: count,
                       child: Text(
                         '$count',
-                        style: moneyStyle(context, size: 15, weight: FontWeight.w800, color: c.link),
+                        style: moneyFor(context, MoneySize.row, color: c.link),
                       ),
                     ),
                   ),
