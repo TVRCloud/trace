@@ -6,13 +6,13 @@
 - `main` changes only through a pull request from `develop`, opened when the owner says "ship". The owner decides when it's merged.
 - Never commit or push to `main` directly.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`. Add a scope when it helps, e.g. `feat(api): ...`.
-- The Pre-check workflow (env check, lint, typecheck, test) runs on every pull request and on pushes to `main`, not on pushes to `develop` (the same checks run locally before each commit). It must pass before a ship PR can merge. The `Pre-check: Android app` job always runs but skips its Flutter and Gradle steps when no Android-related path changed.
-- Workflow names carry a stage prefix: `Pre-check:` runs on pull requests and main, `PR:` only on pull requests, `Ship:` after a merge to main. CodeQL is GitHub's default setup and keeps its own name. The main ruleset requires the check named `Pre-check: web, API and SMS parser`, so renaming that job means updating the ruleset in the same change.
+- The Pre-check workflow runs on pull requests only, not on pushes to `develop` (the same checks run locally before each commit) and not on `main` after a merge. It must pass before a ship PR can merge. Only ship PRs change `main`, and GitHub tests a PR on its merge result, so the merged tree is the tree that was tested; Deploy therefore waits for Release, not for a second Pre-check. "Require branches to be up to date" stays off for `main`: `develop` never contains `main`'s merge commits, so it would block every ship. Pre-check jobs: `Pre-check: web, API and SMS parser` (the required one) and, in parallel, `Pre-check: Android app (Dart 1 of 2)` (analyze plus Dart test shard 0), `(Dart 2 of 2)` (shard 1, `flutter test --total-shards 2`) and `(Kotlin)` (Gradle unit tests). A small `Detect Android-related changes` job gates the three Android jobs: they always run, but skip their Flutter and Gradle steps when no Android-related path changed.
+- Workflow names carry a stage prefix: `Pre-check:` runs on pull requests, `PR:` only on pull requests, `Ship:` after a merge to main. CodeQL is GitHub's default setup and keeps its own name. The main ruleset requires the check named `Pre-check: web, API and SMS parser`, so renaming that job means updating the ruleset in the same change.
 - After a ship with a release, the `Ship: Android APK` workflow attaches a signed APK to the GitHub release (ADR 0022).
 
 ## Deploys
 
-- One environment: production, on Cloudflare's free plan. Deployed automatically after Pre-check passes on `main` (`.github/workflows/deploy.yml`). `develop` never deploys.
+- One environment: production, on Cloudflare's free plan. Deployed automatically after the Release workflow succeeds on `main` (Pre-check already passed on the ship PR) (`.github/workflows/deploy.yml`). `develop` never deploys.
 - Migrations must be backward compatible: add columns and tables freely; remove or rename only in a later release, after the code stops using them.
 - If a release breaks data, restore with D1 Time Travel using the bookmark printed in the `Ship: Deploy web and API` run summary.
 

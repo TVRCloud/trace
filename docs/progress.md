@@ -170,6 +170,8 @@ Everything below is done and shipped, roughly newest first. Dates are the releas
 
 ## Gotchas learned the hard way
 
+- **Pre-check runs on PRs only; Deploy waits for `Ship: Release`:** main is changed only by ship PRs and GitHub tests a PR on its merge result, so main isn't re-checked. "Require up to date" stays off (develop never contains main's merge commits, it would block every ship). Android checks are three parallel jobs (Dart 1 of 2, Dart 2 of 2, Kotlin) behind a `changes` job; docs/conventions.md.
+
 - **Ship PR titles must name the version semantic-release will cut:** any `feat` commit since the last tag makes a minor release, even for web-only work. PR #70 was titled v0.28.1 but released v0.29.0, so the release title step fell back to "Trace v0.29.0" (retitled by hand). Work the version out from the commit types before naming the PR.
 
 - **`Pre-check: Android app` job skips when nothing Android-related changed:** it always runs (required check stays green) but its steps are gated on a `git diff` over `apps/mobile`, `packages/{sms-parser,sms-parser-kotlin,shared,ui-tokens}` and `ci.yml`; a new path the mobile tests read must be added to that regex in `.github/workflows/ci.yml`.
