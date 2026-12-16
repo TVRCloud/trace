@@ -60,15 +60,6 @@ class _MarkPainter extends CustomPainter {
           colors: brand,
         ).createShader(rect),
     );
-    void glow(Offset c, double r, Color color) => canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)])
-            .createShader(Rect.fromCircle(center: c, radius: r)),
-    );
-    glow(Offset(s * 0.95, 0), s * 0.7, Colors.white.withValues(alpha: 0.3));
-    glow(Offset(0, s), s * 0.6, AppFixed.glowViolet.withValues(alpha: 0.5));
     canvas.restore();
 
     final stroke = s * 0.085;

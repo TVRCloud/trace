@@ -83,9 +83,9 @@ class PlanLeftHero extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: AppSizes.fieldTarget),
             child: Row(
               children: [
-                Flexible(child: Text('How this is worked out', style: t.labelLarge?.copyWith(color: c.heroPlanLink))),
+                Flexible(child: Text('How this is worked out', style: t.labelLarge?.copyWith(color: c.ink, fontWeight: FontWeight.w500))),
                 const SizedBox(width: 2),
-                Icon(LucideIcons.chevronRight, size: 16, color: c.heroPlanLink),
+                Icon(LucideIcons.chevronRight, size: 16, color: c.ink),
               ],
             ),
           ),

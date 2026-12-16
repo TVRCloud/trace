@@ -194,7 +194,7 @@ class CaptureLogRow extends StatelessWidget {
       excludeSemantics: true,
       child: Row(
         children: [
-          TileIcon(channelIcon(channel), tint: amount == null ? null : (isCredit ? c.income : c.expense), size: 40),
+          TileIcon(channelIcon(channel), tint: amount == null ? null : (isCredit ? c.income : c.expense), size: 40, meaningful: amount != null),
           const SizedBox(width: AppSpace.m),
           Expanded(
             child: Column(

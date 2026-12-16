@@ -413,17 +413,17 @@ String changeText(NetWorthTrend t, TrendRange range, {required bool hidden}) {
   return '$dir $amount$pct ${range.since}';
 }
 
-/// The colour of a part on the ledger page (drawn with the dark theme). The
+/// The colour of a part on the ledger page. The
 /// legend names every part with its amount, so colour is never the only key.
 Color splitColor(BuildContext context, SplitKind k) {
   final c = context.colors;
   return switch (k) {
-    // Same hues as the web's net worth hero. Not the ember accent (it marks today) and not the income green (money in).
-    SplitKind.cash => RowColors.blue,
-    SplitKind.savings => RowColors.teal,
-    SplitKind.investments => RowColors.indigo,
-    SplitKind.other => RowColors.graphite,
-    SplitKind.owed => c.expense,
+    // What you have is ink in four steps, each 3:1 or better on the card (the legend names each part); what you owe is a quieter expense tint.
+    SplitKind.cash => c.ink,
+    SplitKind.savings => c.ink.withValues(alpha: 0.78),
+    SplitKind.investments => c.ink.withValues(alpha: 0.62),
+    SplitKind.other => c.ink.withValues(alpha: 0.5),
+    SplitKind.owed => c.expense.withValues(alpha: 0.7),
   };
 }
 
@@ -433,7 +433,7 @@ class _SplitBar extends StatelessWidget {
   const _SplitBar({required this.parts});
   final List<SplitPart> parts;
 
-  static const _gap = 3.0;
+  static const _gap = 2.0;
 
   @override
   Widget build(BuildContext context) {

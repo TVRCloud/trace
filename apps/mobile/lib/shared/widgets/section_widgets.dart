@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/money.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import '../scale.dart';
 
 /// Signed amount (tabular figures) with a spoken label for TalkBack:
 /// "Debit, 250 rupees, Swiggy". Direction is carried by the sign and the
@@ -92,15 +94,32 @@ class SectionHeader extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 150),
             child: TextButton(
               onPressed: onAction,
+              // Ink at 500 with a trailing chevron: a navigation link, not the ember (audit K3).
               style: TextButton.styleFrom(
-                foregroundColor: context.colors.link,
+                foregroundColor: context.colors.ink,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
               ),
-              child: Text(
-                actionLabel!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.labelLarge?.copyWith(color: context.colors.link),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      actionLabel!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.labelLarge?.copyWith(color: context.colors.ink, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  ExcludeSemantics(
+                    child: Icon(
+                      LucideIcons.chevronRight,
+                      key: const ValueKey('sectionActionChevron'),
+                      size: scaledIconSize(context, 16),
+                      color: context.colors.ink,
+                    ),
+                  ),
+                ],
               ),
             ),
           );

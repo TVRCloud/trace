@@ -74,10 +74,10 @@ class BatteryScreen extends ConsumerWidget {
                     'which can delay uploads until you open the app.',
                 children: [
                   ListRow(
-                    leading: const RowIcon(Icons.battery_charging_full_rounded, color: RowColors.amber),
-                    title: 'Battery optimisation',
-                    value: status.batteryOptimizationIgnored ? 'Off for this app' : 'On',
-                    warn: !status.batteryOptimizationIgnored,
+                    // Optional: capture works without it, so neutral (no amber); the words say what it means.
+                    leading: const RowIcon(Icons.battery_charging_full_rounded),
+                    title: status.batteryOptimizationIgnored ? 'Battery saver does not limit Trace' : 'Battery saver limits Trace',
+                    value: status.batteryOptimizationIgnored ? 'Not limited' : 'May delay uploads',
                   ),
                 ],
               ),

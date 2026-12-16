@@ -32,7 +32,7 @@ import 'features/settings/rationale_screen.dart';
 import 'features/settings/sender_allowlist_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'shared/app_shell.dart';
-import 'shared/tab_flow.dart';
+import 'shared/tab_stack.dart';
 import 'shared/screen_error.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -118,8 +118,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       StatefulShellRoute(
         builder: (context, state, shell) => AppShell(shell: shell),
-        // Every tab stays alive (like an IndexedStack); the one that becomes current slides in from the side of its dock tab.
-        navigatorContainerBuilder: (context, shell, children) => TabFlow(index: shell.currentIndex, children: children),
+        // Every tab stays alive (like an IndexedStack) and a switch is instant: only the dock pill moves.
+        navigatorContainerBuilder: (context, shell, children) => TabStack(index: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(
             routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],

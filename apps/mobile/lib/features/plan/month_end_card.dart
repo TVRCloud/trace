@@ -83,7 +83,6 @@ class _Card extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final text = monthEndText(month, left, hidden: hidden);
     return Slab(
-      tint: RowColors.green,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

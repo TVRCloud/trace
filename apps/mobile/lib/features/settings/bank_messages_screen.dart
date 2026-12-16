@@ -223,10 +223,10 @@ class BankMessagesScreen extends ConsumerWidget {
             ),
             if (caps.batteryHelp)
               ListRow(
-                leading: const RowIcon(Icons.battery_charging_full_rounded, color: RowColors.amber),
+                leading: const RowIcon(Icons.battery_charging_full_rounded),
                 title: 'Keep capture running',
                 value: status == null ? null : (status.batteryOptimizationIgnored ? 'On' : 'Set up'),
-                warn: status != null && !status.batteryOptimizationIgnored,
+                warn: false,
                 chevron: true,
                 onTap: () => _open(context, ref, '/settings/battery'),
               ),

@@ -129,7 +129,7 @@ extension _PlanSetupPages on _PlanSetupSheetState {
             for (final g in groups)
               if (g.items.isNotEmpty)
                 (
-                  color: bucketColor(g.bucket),
+                  color: bucketColor(c, g.bucket),
                   text: '${g.bucket?.label ?? 'Not sorted'}: ${shortList([for (final i in g.items) i.name], 3)}',
                 ),
           ],

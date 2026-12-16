@@ -480,7 +480,6 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
                       children: [
                         ListRow(
                           title: 'Archive category',
-                          destructive: true,
                           onTap: _busy
                               ? null
                               : () => _run(() => ref.read(categoriesApiProvider).update(c!.id, {'archived': true})),

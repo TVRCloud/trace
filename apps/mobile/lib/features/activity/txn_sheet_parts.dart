@@ -165,7 +165,6 @@ class AmountHero extends StatelessWidget {
     final c = context.colors;
     final tint = neutral ? RowColors.graphite : txnTint(context, income);
     final empty = text.isEmpty;
-    final light = context.brightness == Brightness.light;
     final style = moneyFor(
       context,
       MoneySize.hero,
@@ -194,26 +193,6 @@ class AmountHero extends StatelessWidget {
     Widget hero = Stack(
       alignment: Alignment.center,
       children: [
-        if (!framed)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: TweenAnimationBuilder<Color?>(
-                tween: ColorTween(end: tint),
-                duration: Motion.of(context, Motion.slow),
-                builder: (_, col, _) => DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      radius: 0.75,
-                      colors: [
-                        (col ?? tint).withValues(alpha: empty ? 0.07 : (light ? 0.13 : 0.24)),
-                        (col ?? tint).withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
         Padding(
           padding: EdgeInsets.symmetric(vertical: framed ? AppSpace.s : AppSpace.l, horizontal: AppSpace.s),
           child: figure,

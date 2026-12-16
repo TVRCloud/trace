@@ -81,7 +81,7 @@ class PlanSetupSplitPreview extends StatelessWidget {
             Container(
               width: 8,
               height: 8,
-              decoration: BoxDecoration(color: bucketColor(b), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: bucketColor(c, b), shape: BoxShape.circle),
             ),
             const SizedBox(width: 6),
             Text(b.plural, style: t.bodySmall?.copyWith(color: c.ink2)),
@@ -197,7 +197,7 @@ class PlanSetupBucketRow extends StatelessWidget {
     final big = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final name = Row(
       children: [
-        RowIcon(style.icon, color: style.color),
+        RowIcon(style.icon, color: style.color, meaningful: true),
         const SizedBox(width: AppSpace.m),
         Expanded(
           child: Column(
@@ -276,8 +276,8 @@ class BucketPicker extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s + 2),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: bucket == b ? bucketColor(b).withValues(alpha: 0.22) : null,
-            border: bucket == b ? Border.all(color: bucketColor(b), width: 1.5) : null,
+            color: bucket == b ? bucketColor(c, b).withValues(alpha: 0.22) : null,
+            border: bucket == b ? Border.all(color: bucketColor(c, b), width: 1.5) : null,
             borderRadius: BorderRadius.circular(AppRadii.pill),
           ),
           child: FittedBox(

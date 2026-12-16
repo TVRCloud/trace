@@ -6,7 +6,9 @@ Last updated: 2026-12-15
 
 ## Current task
 
-Shipping v0.36.1 (owner said "ship it", 2026-12-16): the dock fix (tab switch slides with the lens, steady collapse) and audit group 1 (35a160b3). After merge check Release, Android APK and Deploy, then record the release. Before that: v0.36.0 shipped 2026-12-16 (PR #79, APK `trace-0.36.0-42.apk`; Pre-check, Release, Android APK and Deploy green). Next: the audit fixes left (below), and the owner's phone checks (qa-matrix 328, 329, 333, 334).
+On develop (not shipped): tab switch is instant (`TabStack`, replaced `TabFlow`); only the dock pill glides on its spring, as in the old app. Phone check: qa-matrix 335.
+
+Shipping v0.36.2 (owner said "ship it", 2026-12-16): design audit group 2, colour (4d83dbfa), and the CI change (af4e3eb3, first ship under it: Deploy should start right after Release, no Pre-check on main). After merge check Release, Android APK and Deploy, then record the release. Before that: v0.36.1 shipped 2026-12-16 (PR #80, APK `trace-0.36.1-43.apk`; Release, Android APK and Deploy green): the dock fix (tab switch slides with the lens via `TabFlow`, steady collapse) and audit group 1. CI after it (af4e3eb3, on develop, takes effect at the next ship): Pre-check on PRs only, Deploy after Release, the Android pre-check in three parallel jobs. Next: audit group 2 (colour), and the phone checks (qa-matrix 328 to 335). Before that: v0.36.0 shipped 2026-12-16 (PR #79, APK `trace-0.36.0-42.apk`; Pre-check, Release, Android APK and Deploy green). Next: the audit fixes left (below), and the owner's phone checks (qa-matrix 328, 329, 333, 334).
 
 ### Shipped in v0.36.0
 - **Android design audit** (`docs/research/mobile-design-audit.md`; every route and sheet drawn by `tool/shots/audit_shots_test.dart`). Rating Needs work. Fixed so far: C1 to C4 and T1 to T3. Next in the report order: P2, P3, P8, P10 and P5 (shared widgets), then K1 to K4 (colour), T4 to T7, then per screen.
@@ -25,7 +27,7 @@ Source: `docs/research/mobile-design-audit.md` (ids below match it). Done and sh
    - P10: dialogs colour Cancel in the ember (in dark it matches Sign out); padding drops to about 8 dp at 2x. `dialogTheme` with fixed 24 dp padding, Cancel in ink.
    - P5: delete transaction confirms and also offers Undo (drop the dialog); Delete account's final button is black (make it red).
    - P1: icons, rings and discs don't grow at 2x (battery step numbers, Bank apps letters and "80 / %" overflow); one `scaledIcon` helper.
-2. **Colour** (unslop):
+2. **Colour: done on develop 2026-12-16** (neutral chips with a `meaningful` flag, solid hero, no glows or washes, ink links with chevrons, bucket colours Needs ink / Wants ember / Saved green on the selected month only, Sign out and Archive not red, Check capture optional problems neutral; left: `ProgressRing` soft glow, the web mirror in `packages/ui-tokens` still has the washes). Was:
    - K1: `RowColors`, 10 hard-coded iOS hues on icon chips, 169 uses; neutral chips.
    - K2: peach, teal and red washes, gradient avatars, brand-mark violet glow, budget glow pulse.
    - K3: the ember on every link; links in ink, ember only for today and one primary action.

@@ -55,6 +55,8 @@ Purpose: the Transactions tab (`/activity`; search, filters, day totals) with ad
 - (Ticket 56) `pending_rows.dart`: a save waiting on the phone marks its row: an edited row says "Sending…" (key `rowSending`) or "Couldn't save, tap to fix" (key `rowFailed`, opens the save's sheet), and a new entry still waiting is drawn as a row at the top of the unfiltered All list (built from the body that will be sent, not tappable while waiting).
 
 ## Last changed
+Review fixes: offline "Save when connection is back" is styled as the primary action (ember `link`, w600).
+Design audit K2/P4: New entry panel is a neutral surface (no tint, no radial wash); only the selected segment of `KindSwitch` takes the kind's colour; `KindSwitch.neutral` flag.
 Design audit group 1: Delete transaction acts at once with Undo (no dialog); receipt group is `card2` on a sheet in light, chevrons scale (`scaledIconSize`);
 Transactions header redone: one control row (kind switch, Search, Filters) and one info line, fixed heights, search mode, Filters sheet holds account, category, dates and the capture log;
 Transaction detail rebuilt as the grouped list (direction B: small hero, four rows, ••• menu, Confirm only while waiting);

@@ -311,7 +311,6 @@ class _Empty extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     return Slab(
-      tint: c.primary,
       padding: const EdgeInsets.fromLTRB(
         AppSpace.l,
         AppSpace.xl,
@@ -562,20 +561,14 @@ class _BudgetTile extends StatelessWidget {
         '$name, ${money(b.spent)} spent of ${money(b.limit)}, '
         '${over ? 'over by ${money(-b.left)}' : '${money(b.left)} left'}'
         '${b.active ? '' : ', paused'}';
-    final tint = switch (b.level) {
-      BudgetLevel.near || BudgetLevel.over => color,
-      _ => null,
-    };
     return _OverPulse(
       active: over,
       warn: warn,
-      color: c.expense,
       child: Opacity(
         opacity: b.active ? 1 : 0.7,
         child: Slab(
           onTap: onTap,
           semanticLabel: summary,
-          tint: tint,
           child: _fill(
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -651,19 +644,17 @@ class _BudgetTile extends StatelessWidget {
   }
 }
 
-/// One red breath when an over-limit tile lands: it swells a hair and a glow
-/// flares behind it, a beat after it arrives. [warn] adds the buzz, on the
-/// same frame the flare peaks. Skipped under "remove animations".
+/// One breath when an over-limit tile lands: it swells a hair, a beat after it
+/// arrives (no glow, no wash: the bar and "Over by" carry the state). [warn] adds
+/// the buzz, on the same frame the swell peaks. Skipped under "remove animations".
 class _OverPulse extends StatefulWidget {
   const _OverPulse({
     required this.active,
     required this.warn,
-    required this.color,
     required this.child,
   });
   final bool active;
   final bool warn;
-  final Color color;
   final Widget child;
 
   @override
@@ -723,20 +714,7 @@ class _OverPulseState extends State<_OverPulse>
         }
         return Transform.scale(
           scale: 1 + 0.016 * k,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.lg),
-              boxShadow: k <= 0
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: widget.color.withValues(alpha: 0.4 * k),
-                        blurRadius: 26,
-                      ),
-                    ],
-            ),
-            child: child,
-          ),
+          child: child,
         );
       },
       child: widget.child,

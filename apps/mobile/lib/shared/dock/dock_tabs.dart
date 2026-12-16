@@ -158,7 +158,9 @@ class _DockTabsState extends State<DockTabs> with SingleTickerProviderStateMixin
                   onHorizontalDragCancel: _dragCancel,
                   child: SizedBox(
                     height: DockTabs.lensHeight,
-                    child: Stack(
+                    // Own layer: the glide repaints the lens and icons only, not the dock's glass around them.
+                    child: RepaintBoundary(
+                      child: Stack(
                       clipBehavior: Clip.none,
                       children: [
                         Positioned(
@@ -203,6 +205,7 @@ class _DockTabsState extends State<DockTabs> with SingleTickerProviderStateMixin
                             ),
                           ),
                       ],
+                    ),
                     ),
                   ),
                 );

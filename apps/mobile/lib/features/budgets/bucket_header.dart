@@ -60,7 +60,7 @@ class BucketHeader extends StatelessWidget {
             child: Container(
               width: 10,
               height: 10,
-              decoration: BoxDecoration(color: bucketColor(bucket), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: bucketColor(c, bucket), shape: BoxShape.circle),
             ),
           ),
           const SizedBox(width: AppSpace.s),

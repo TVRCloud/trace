@@ -24,7 +24,7 @@ class TrendBar {
   /// The stack's outline (zero height when the period has nothing).
   final Rect bar;
 
-  /// Bottom to top: needs, wants, not sorted, saved. Zero-height rects for a part with no money.
+  /// Bottom to top: needs, not sorted, wants, saved (not sorted never touches saved when split). Zero-height rects for a part with no money.
   final Rect needs;
   final Rect wants;
   final Rect unsorted;
@@ -71,7 +71,7 @@ int trendMax(List<TrendsPeriod> periods) {
 }
 
 /// Lays out one stacked bar per period, oldest on the left, in equal columns. Stacked from the baseline up: needs,
-/// wants, not sorted, saved. A part with no money (or negative, refunds bigger than the spend) has no height.
+/// not sorted, wants, saved. A part with no money (or negative, refunds bigger than the spend) has no height.
 /// [progress] (0 to 1) grows the bars from the baseline. With [split] false the whole spend is one part.
 TrendLayout layoutTrendBars({
   required Size size,
@@ -107,8 +107,8 @@ TrendLayout layoutTrendBars({
     }
 
     final needs = split ? part(period.needs) : part(0);
-    final wants = split ? part(period.wants) : part(0);
     final unsorted = split ? part(period.unsorted) : part(period.spent);
+    final wants = split ? part(period.wants) : part(0);
     final saved = part(period.saved);
     bars.add(
       TrendBar(

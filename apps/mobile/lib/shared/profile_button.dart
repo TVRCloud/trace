@@ -45,9 +45,8 @@ class ProfileButton extends ConsumerWidget {
   }
 }
 
-/// A round disc with the first letter of [name] (a person glyph when there is no name). [quiet] is a graphite disc
-/// with a hairline and an ink initial (the top bar); otherwise one of the avatar gradients chosen by the name, with a
-/// thin ring (the Settings card, where the avatar is the content).
+/// A round disc with the first letter of [name] (a person glyph when there is no name). It is always the quiet graphite disc:
+/// `card2`, a hairline and an ink initial (the top bar and the Settings card). [quiet] is kept only so callers compile.
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({super.key, required this.name, this.size = 44, this.quiet = false});
   final String name;
@@ -57,18 +56,15 @@ class ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final pair = AppGradients.avatars[name.codeUnits.fold(0, (a, b) => a + b) % AppGradients.avatars.length];
     final letter = name.isEmpty ? null : String.fromCharCode(name.runes.first).toUpperCase();
-    final ink = quiet ? c.ink : AppFixed.white;
+    final ink = c.ink;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: quiet ? c.card2 : null,
-        gradient: quiet ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: pair),
-        border: quiet ? Border.all(color: c.line, width: 0.5) : Border.all(color: c.bg, width: 2),
-        boxShadow: quiet ? null : AppShadows.sm(context.brightness),
+        color: c.card2,
+        border: Border.all(color: c.line, width: 0.5),
       ),
       alignment: Alignment.center,
       child: MediaQuery.withNoTextScaling(

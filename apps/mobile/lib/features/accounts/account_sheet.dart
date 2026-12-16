@@ -504,7 +504,6 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                       children: [
                         ListRow(
                           title: 'Archive account',
-                          destructive: true,
                           onTap: _busy ? null : _archive,
                         ),
                       ],

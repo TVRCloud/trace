@@ -207,7 +207,6 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     final current = accounts.where((a) => a.id == _accountId).firstOrNull;
     final toAccount = accounts.where((a) => a.id == _toId).firstOrNull;
     // A transfer is graphite, never red or green: the figure and the button are plain ink on the sheet.
-    final tint = _transfer ? c.ink : txnTint(context, _income);
     final raw = _amountCtrl.text;
     final amount = _amount;
     final invalid = raw.isNotEmpty && amount == null;
@@ -295,6 +294,8 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                   action: TextButton(
                     key: const Key('saveWhenBack'),
                     onPressed: _queue,
+                    // The sheet's main action while offline, so it keeps the ember rather than the ink default.
+                    style: TextButton.styleFrom(foregroundColor: c.link, textStyle: const TextStyle(fontWeight: FontWeight.w600)),
                     child: const Text('Save when connection is back'),
                   ),
                 ),
@@ -318,7 +319,6 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
               children: [
                 _GrowIn(
                   child: EntryPanel(
-                    tint: tint,
                     top: _transfer
                         ? Center(
                             child: InfoChip(

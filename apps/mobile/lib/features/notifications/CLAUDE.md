@@ -26,6 +26,7 @@ Purpose: the inbox and its switches (ADR 0038, releases 1 and 2: the inbox and A
 - `test/no_shift_lists_test.dart` (the inbox card height and the bar action; the settings sections).
 
 ## Last changed
+Design audit group 2: the push-blocked row keeps its warning colour (`meaningful: true`); other chips are neutral;
 Design audit group 1: the "Turn on phone notifications?" dialog uses `AppAlertDialog` with ink Not now and Continue; settings rows show two-line subtitles;
 Design audit T1: the detail amount is 500 (was w600);
 Release 1 (inbox, bell, switches).

@@ -6,6 +6,7 @@ import '../../core/api/plan_api.dart';
 import '../../core/plan_text.dart';
 import '../../shared/premium.dart';
 import '../../theme/tokens.dart';
+import 'ink_link.dart';
 import 'plan_look.dart';
 import 'plan_setup_sheet.dart';
 
@@ -84,14 +85,10 @@ class SplitCard extends StatelessWidget {
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: BoxDecoration(color: bucketColor(null), shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: bucketColor(c, null), shape: BoxShape.circle),
                 ),
                 Text('Not sorted ${planMoney(plan.spentUnsorted, hidden)}', style: t.bodyMedium?.copyWith(color: c.ink2)),
-                TextButton(
-                  onPressed: () => showPlanSetup(context),
-                  style: TextButton.styleFrom(minimumSize: const Size(AppSizes.fieldTarget, AppSizes.fieldTarget)),
-                  child: const Text('Sort these'),
-                ),
+                InkLink(label: 'Sort these', onPressed: () => showPlanSetup(context)),
               ],
             ),
           ],
@@ -103,16 +100,8 @@ class SplitCard extends StatelessWidget {
             Wrap(
               spacing: AppSpace.s,
               children: [
-                TextButton(
-                  onPressed: () => showPlanSetup(context),
-                  style: TextButton.styleFrom(minimumSize: const Size(AppSizes.fieldTarget, AppSizes.fieldTarget)),
-                  child: const Text('Change split'),
-                ),
-                TextButton(
-                  onPressed: () => context.push('/plan/budgets'),
-                  style: TextButton.styleFrom(minimumSize: const Size(AppSizes.fieldTarget, AppSizes.fieldTarget)),
-                  child: const Text('Edit budgets'),
-                ),
+                InkLink(label: 'Change split', onPressed: () => showPlanSetup(context)),
+                InkLink(label: 'Edit budgets', onPressed: () => context.push('/plan/budgets')),
               ],
             ),
           ],
@@ -154,7 +143,7 @@ class _BucketBar extends StatelessWidget {
         const SizedBox(height: AppSpace.xs),
         GlowBar(
           value: barFill(figures.spent, figures.target),
-          color: bucketColor(bucket),
+          color: bucketColor(c, bucket),
           height: 8,
           marks: [?pace],
           semanticLabel:
@@ -188,7 +177,7 @@ class SplitInviteRow extends StatelessWidget {
                 child: Container(
                   width: 6,
                   height: 22,
-                  decoration: BoxDecoration(color: bucketColor(b), borderRadius: BorderRadius.circular(3)),
+                  decoration: BoxDecoration(color: bucketColor(c, b), borderRadius: BorderRadius.circular(3)),
                 ),
               ),
             const SizedBox(width: AppSpace.m),

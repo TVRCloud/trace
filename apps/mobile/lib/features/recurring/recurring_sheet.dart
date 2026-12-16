@@ -237,6 +237,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                     KindSwitch(
                       kind: _kind,
                       enabled: !_busy,
+                      neutral: true,
                       onChanged: _setKind,
                     ),
                     const SizedBox(height: AppSpace.m),

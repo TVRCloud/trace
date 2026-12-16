@@ -250,7 +250,7 @@ ThemeData buildTheme(Brightness brightness) {
         minimumSize: minTarget,
         shape: WidgetStateProperty.all(stadium),
         foregroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.disabled) ? c.ink3 : c.link,
+          (s) => s.contains(WidgetState.disabled) ? c.ink3 : c.ink,
         ),
         textStyle: WidgetStateProperty.all(text.labelLarge),
       ),

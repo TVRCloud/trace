@@ -1,11 +1,10 @@
 name: "Pre-check"
 
-# Pull requests (the gate before merging) and main (the deploy waits for this
-# run). Pushes to develop don't run CI: the same checks run locally before each
-# commit, and the ship PR runs them again.
+# Pull requests only: the gate before merging. main is changed only by ship PRs, and GitHub tests a PR on its merge
+# result, so the merged tree is the tree that was tested; main is not checked again after the merge (Deploy waits for
+# Release instead). Pushes to develop don't run CI: the same checks run locally before each commit, and the ship PR
+# runs them again.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 permissions:
@@ -43,39 +42,30 @@ jobs:
       - run: ./gradlew test --console=plain
         working-directory: packages/sms-parser-kotlin
 
-  # The Android app (apps/mobile, ADR 0026): analyze, Dart tests, and the Gradle unit tests, which build the Kotlin SMS
-  # parser as a composite build (apps/mobile/android/settings.gradle.kts includes packages/sms-parser-kotlin).
-  mobile:
-    name: "Pre-check: Android app"
+  # The Android app (apps/mobile, ADR 0026) runs as three parallel jobs (Dart 1 and 2 share the Dart tests; Kotlin runs the Gradle
+  # unit tests, which build the Kotlin SMS parser as a composite build: apps/mobile/android/settings.gradle.kts includes
+  # packages/sms-parser-kotlin). They always run (so a pull request never shows one as pending; only the web check is required)
+  # but their heavy steps run only when a path the Android app or its tests read changed.
+  changes:
+    name: "Detect Android-related changes"
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: apps/mobile
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.detect.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      # The job always runs (so a pull request never shows it as pending; only the web check is required) but its heavy steps run only when a
-      # path the Android app or its tests read changed. A failed diff or an unknown base counts as "changed".
+      # A failed diff or an unknown base counts as "changed".
       - name: Detect Android-related changes
-        id: changes
-        working-directory: .
+        id: detect
         env:
-          EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BEFORE_SHA: ${{ github.event.before }}
-          AFTER_SHA: ${{ github.sha }}
         run: |
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            base="$BASE_SHA"; head="$HEAD_SHA"
-          else
-            base="$BEFORE_SHA"; head="$AFTER_SHA"
-          fi
           run=true
-          if [ -n "$base" ] && [ -n "${base//0/}" ] && files=$(git diff --name-only "$base" "$head" 2>/dev/null); then
+          if [ -n "$BASE_SHA" ] && [ -n "${BASE_SHA//0/}" ] && files=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" 2>/dev/null); then
             if printf '%s\n' "$files" | grep -qE '^(apps/mobile/|packages/(sms-parser|sms-parser-kotlin|shared|ui-tokens)/|\.github/workflows/ci\.yml$)'; then
               run=true
             else
@@ -83,10 +73,83 @@ jobs:
             fi
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  mobile-dart-1:
+    name: "Pre-check: Android app (Dart 1 of 2)"
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - if: needs.changes.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Skip
-        if: steps.changes.outputs.run != 'true'
+        if: needs.changes.outputs.run != 'true'
+        working-directory: .
         run: 'echo "No Android-related changes: skipped"'
-      - if: steps.changes.outputs.run == 'true'
+      # Same Flutter as the owner's machine; bump it here when the app moves.
+      - if: needs.changes.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      - if: needs.changes.outputs.run == 'true'
+        run: flutter pub get
+      - if: needs.changes.outputs.run == 'true'
+        run: flutter analyze
+      # The Dart tests run as two shards in parallel jobs.
+      - if: needs.changes.outputs.run == 'true'
+        run: flutter test --exclude-tags goldens --total-shards 2 --shard-index 0
+
+  mobile-dart-2:
+    name: "Pre-check: Android app (Dart 2 of 2)"
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - if: needs.changes.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Skip
+        if: needs.changes.outputs.run != 'true'
+        working-directory: .
+        run: 'echo "No Android-related changes: skipped"'
+      # Same Flutter as the owner's machine; bump it here when the app moves.
+      - if: needs.changes.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      - if: needs.changes.outputs.run == 'true'
+        run: flutter pub get
+      # The Dart tests run as two shards in parallel jobs.
+      - if: needs.changes.outputs.run == 'true'
+        run: flutter test --exclude-tags goldens --total-shards 2 --shard-index 1
+
+  mobile-kotlin:
+    name: "Pre-check: Android app (Kotlin)"
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - if: needs.changes.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Skip
+        if: needs.changes.outputs.run != 'true'
+        run: 'echo "No Android-related changes: skipped"'
+      - if: needs.changes.outputs.run == 'true'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -98,22 +161,19 @@ jobs:
             apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
             packages/sms-parser-kotlin/**/*.gradle*
             packages/sms-parser-kotlin/gradle/wrapper/gradle-wrapper.properties
-      # Same Flutter as the owner's machine; bump it here when the app moves.
-      - if: steps.changes.outputs.run == 'true'
+      # Flutter is needed only to write gradlew and its jar (gitignored; Flutter writes them).
+      - if: needs.changes.outputs.run == 'true'
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: 3.47.0
           cache: true
-      - if: steps.changes.outputs.run == 'true'
+      - if: needs.changes.outputs.run == 'true'
         run: flutter pub get
-      - if: steps.changes.outputs.run == 'true'
-        run: flutter analyze
-      - if: steps.changes.outputs.run == 'true'
-        run: flutter test --exclude-tags goldens
-      # gradlew and its jar are gitignored (Flutter writes them); --config-only writes them without building.
-      - if: steps.changes.outputs.run == 'true'
+        working-directory: apps/mobile
+      - if: needs.changes.outputs.run == 'true'
         run: flutter build apk --debug --config-only
-      - if: steps.changes.outputs.run == 'true'
+        working-directory: apps/mobile
+      - if: needs.changes.outputs.run == 'true'
         run: ./gradlew testDebugUnitTest --console=plain
         working-directory: apps/mobile/android

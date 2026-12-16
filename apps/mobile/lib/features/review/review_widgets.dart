@@ -107,7 +107,7 @@ class ReviewTxnTile extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       child: TxnRow(
-        leading: InitialsAvatar(name: title, size: 40),
+        leading: InitialsAvatar(name: title, size: 40, tint: context.colors.ink2),
         title: title,
         subtitle: [accountName ?? 'Unknown account', DateFormat('HH:mm').format(item.occurredAt.toLocal())].join(' · '),
         trailing: AmountText(paise: item.amount, isCredit: credit, counterparty: title),
@@ -135,7 +135,7 @@ class CaptureTile extends StatelessWidget {
     return AppTile(
       onTap: onTap,
       child: TxnRow(
-        leading: TileIcon(Icons.help_outline, tint: c.onWarningSurface, size: 40),
+        leading: TileIcon(Icons.help_outline, tint: c.onWarningSurface, size: 40, meaningful: true),
         title: who,
         subtitle: DateFormat('HH:mm').format(capture.receivedAt.toLocal()),
         trailing: capture.amount == null

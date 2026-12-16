@@ -35,18 +35,25 @@ How Trace looks, reads and moves, on web and mobile. Every UI change follows thi
 | `bg`, `card`, `card2` | Page, raised surface, inputs and pressed rows | Stacking a card on a card of the same tone |
 | `ink`, `ink2`, `ink3` | Primary, secondary and tertiary text | `ink3` for anything you must read to act |
 | `primary` / `onPrimary` | The main button fill: black in light, off-white in dark | As a text colour |
-| `link` | The ember accent **as text**: links, text buttons, small highlights | As a button fill |
+| `link` | The ember accent **as text**, only for the screen's one primary action (mobile: navigation links are `ink`, see Colour rules) | As a button fill, or on every link |
 | `hero` | The ember **as a fill**: today's day bar, rings, small fills | As body text |
 | `heroSurface`, `heroSurface2`, `heroInk`, `heroInk2`, `heroLine`, `heroBar` | The hero card, per theme (see below) | Coloured glows or grain on it |
-| `heroHomeStart/End/Link`, `heroPlanStart/End/Link` | The tinted Home (ember) and Plan (sea-green) hero washes and their accent text | Any other surface |
+| `heroHomeStart/End/Link`, `heroPlanStart/End/Link` | Web: the tinted Home (ember) and Plan (sea-green) hero washes. Mobile: retired, equal to the solid hero surface (audit K2) | Any new use on mobile |
 | `income` / `expense` | Money direction, always with a sign or icon too | As the only signal |
 | `toast` / `onToast` | Toasts and snackbars | Deriving toasts from `ink` or `bg` |
-| `rowColors` | One solid fill behind a white glyph per category or row icon | Large areas |
+| `rowColors` | Web: a fill per category or row icon. Mobile: deprecated for chips (`RowIcon` and `TileIcon` are neutral); only meaningful colour | Chrome icons, large areas |
 
 Rules:
 - **No raw colours** outside `packages/ui-tokens`. Web uses the token classes (`bg-card`, `text-ink2`, `text-link`) or `var(--t-*)`; mobile uses `useTheme().c` and the token constants.
 - **4.5:1 contrast** for text in both themes. It's tested in `packages/ui-tokens/src/css.test.ts`; add the pair there when you add a text colour.
 - **Never colour alone:** errors, states and direction always carry an icon or words too.
+
+**Colour rules (mobile first; the web follows, audit K1 to K3 and P4):** colour only where it means something.
+- **One meaning per colour.** Red: money out and permanent deletes. Ember (`link`, `hero`): "today, now" and the one primary action per screen. Amber: a warning that needs action. Green: money in.
+- **Icon chips are neutral:** `card2` fill, `ink2` glyph (`RowIcon`, `TileIcon`, `InitialsAvatar`, `ProfileAvatar`), in both themes. A chip is tinted only when its colour carries meaning (`RowIcon.tinted` or `meaningful: true`): income or expense marks, a category colour the person chose, warning or error status. Never a hue picked to tell rows apart.
+- **Surfaces are solid:** the hero card, the avatar and the brand mark are flat, with no wash, gradient or glow. A `Slab` corner glow and the budget glow are off (`Slab(glow: true)` is opt-in); bars are flat fills.
+- **Links are ink at 500** with a trailing Lucide chevron-right scaled with the text ("See all >"), not the ember. Text buttons default to ink. The ember is kept for the one primary action (Review's "Confirm all").
+- **Badges are ink** with `onPrimary` text (the dock's Review count), never expense red.
 
 ## 4. Typography
 
@@ -320,7 +327,7 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
   - Bottom sheet (`showAppSheet`): slides up on `enter` over `open`, leaves on `exit` over `close`, drag handle on top.
   - Dialog (`showAppDialog`, never `showDialog`): fades and grows from 90% on `enter` over `base`, leaves with a `fast` fade.
   - Menu (`showAppMenu`): fades and grows out of the button's corner on `enter` over `base`, leaves over `fast`.
-  - Tabs: a shared-axis slide in the direction the dock lens travels (`TabFlow`): the new page enters from the side of its tab, the old one leaves the other way, 28 dp and a fade over `base` on `enter`, both visible. All tabs stay alive; no Opacity or Transform around a page at rest; instant under reduced motion.
+  - Tabs: the page switches at once, no fade, no slide (`TabStack`); only the dock pill glides from the old tab to the new one on its spring (the old app and iOS do the same). All tabs stay alive; no Opacity or Transform around a page, ever.
   - Rows and buttons: the native ink ripple over a soft highlight (the theme's `splashFactory`), and `Pressable` scales cards and buttons on touch-down, so a tap answers on the first frame.
 - **Behaviour:**
   - Respond on touch-down: buttons scale to about 0.97.

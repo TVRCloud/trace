@@ -314,16 +314,19 @@ class WalletDetail extends StatelessWidget {
             children: [
               if (onTransfer != null)
                 TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: c.ink),
                   onPressed: onTransfer,
                   icon: const Icon(LucideIcons.arrowLeftRight, size: 16),
                   label: const Text('Transfer'),
                 ),
               TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: c.ink),
                 onPressed: onEdit,
                 icon: const Icon(LucideIcons.pencil, size: 16),
                 label: const Text('Edit'),
               ),
               TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: c.ink2),
                 onPressed: onArchive,
                 icon: const Icon(LucideIcons.archive, size: 16),
                 label: const Text('Archive'),

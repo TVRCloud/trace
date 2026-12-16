@@ -133,7 +133,7 @@ class _AccountOrderSheetState extends ConsumerState<AccountOrderSheet> {
                 ListTile(
                   key: ValueKey(a.id),
                   contentPadding: EdgeInsets.zero,
-                  leading: RowIcon(accountRowIcon(a), color: accountRowColor(a)),
+                  leading: RowIcon(accountRowIcon(a), color: accountRowColor(a), meaningful: true),
                   title: Text(a.name),
                   subtitle: Text(accountSubtitle(a)),
                   trailing: ReorderableDragStartListener(
