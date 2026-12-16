@@ -28,6 +28,7 @@ Purpose: sign-in and sign-up screens (email and password, Better Auth) in two lo
 - A start-up session check or 401 tick that finds the session dead signs out but keeps waiting saves and drafts for the same person (`endSession(keepSaves: true)`, `sessionEndedWithSavesNotice`); another person's sign-in wipes them.
 
 ## Last changed
+Checked for the glide: auth has no tab or segment switch (sign in and create account swap through a text button; `_Segment` is the sign-up step progress bar), so nothing to convert;
 Design audit group 1: the password eye scales with the text; the send-saves dialog uses `AppAlertDialog` (ink Send, red Delete them);
 Password reset and email verification (Forgot password? opens the web page; `SignedInUser.emailVerified`, default true when the server leaves it out);
 Ticket 56 (re-auth sheet over the current screen; shared config fetch);

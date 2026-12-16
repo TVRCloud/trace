@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 import '../liquid_glass.dart';
-import '../motion.dart';
+import '../glide_pill.dart';
 import 'dock_tab.dart';
 import 'dock_tab_button.dart';
 import 'new_entry_button.dart';
 
 /// The tabs on wide windows: a glass column floating at the left edge, vertically centred, with the same four tabs
-/// (icon and name), the Review badge and a tinted pill that slides to the active one. Tap only (there is no
+/// (icon and name), the Review badge and a tinted pill that glides up or down to the active one ([GlideSegments], vertical). Tap only (there is no
 /// scrubbing: a column has no room for it). It scrolls on its own when the window is shorter than the column (a phone
 /// on its side). The New entry button sits under it.
 class SideRail extends StatelessWidget {
@@ -36,39 +36,36 @@ class SideRail extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.xl)),
           child: Padding(
             padding: const EdgeInsets.all(_pad),
-            child: Stack(
-              children: [
-                AnimatedPositioned(
-                  duration: Motion.of(context, Motion.base),
-                  curve: Motion.settle,
-                  left: 0,
-                  right: 0,
-                  top: index * AppLayout.railTab,
-                  height: AppLayout.railTab,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadii.lg),
-                      color: c.ink.withValues(alpha: context.brightness == Brightness.light ? 0.08 : 0.14),
-                    ),
-                  ),
+            child: GlideSegments(
+              axis: Axis.vertical,
+              scrub: false,
+              count: dockTabs.length,
+              index: index,
+              onSelect: onSelect,
+              pill: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadii.lg),
+                  color: c.ink.withValues(alpha: context.brightness == Brightness.light ? 0.08 : 0.14),
                 ),
-                for (final (i, t) in dockTabs.indexed)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: i * AppLayout.railTab,
-                    height: AppLayout.railTab,
-                    child: DockTabButton(
-                      label: t.label,
-                      icon: i == index ? t.selected : t.icon,
-                      selected: i == index,
-                      showLabel: true,
-                      badge: tabBadgeText(t.label, reviewCount),
-                      semantics: tabSemantics(t.label, reviewCount),
-                      onTap: () => onSelect(i),
+              ),
+              builder: (context, shown) => Column(
+                children: [
+                  for (final (i, t) in dockTabs.indexed)
+                    SizedBox(
+                      height: AppLayout.railTab,
+                      width: double.infinity,
+                      child: DockTabButton(
+                        label: t.label,
+                        icon: i == shown ? t.selected : t.icon,
+                        selected: i == shown,
+                        showLabel: true,
+                        badge: tabBadgeText(t.label, reviewCount),
+                        semantics: tabSemantics(t.label, reviewCount),
+                        onTap: () => onSelect(i),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

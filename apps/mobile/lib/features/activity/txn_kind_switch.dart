@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../shared/glide_pill.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../theme/tokens.dart';
 import 'txn_sheet_parts.dart';
 
-/// Spent, Received, Moved or Lent as a pill with a thumb that slides to the choice and takes its colour (red, green,
+/// Spent, Received, Moved or Lent as a pill with a thumb that glides to the choice ([GlideSegments], draggable) and takes its colour (red, green,
 /// graphite, ember). Touch-down responds; the thumb never overshoots. [kind] is `expense`, `income`, `transfer` or
 /// `lend`. Lent is not a ledger write: the sheet hands it to the loan form. Set [showLend] false to offer three.
 class KindSwitch extends StatelessWidget {
@@ -33,7 +34,6 @@ class KindSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final tint = neutral ? c.ink : tintOf(context, kind);
     final light = context.brightness == Brightness.light;
     final shown = showLend ? kinds : kinds.sublist(0, 3);
     final index = shown.indexOf(kind).clamp(0, shown.length - 1);
@@ -48,15 +48,16 @@ class KindSwitch extends StatelessWidget {
             _ => tintOf(context, k),
           };
 
-    Widget seg(String k, String text) {
-      final on = kind == k;
+    Widget seg(String k, String text, String shownKind) {
+      // The label lights up under the thumb (the previewed segment while scrubbing); the semantics follow the real choice.
+      final lit = shownKind == k;
       return Semantics(
         button: true,
-        selected: on,
+        selected: kind == k,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
-            if (!enabled || on) return;
+            if (!enabled || kind == k) return;
             Haptics.select();
             onChanged(k);
           },
@@ -69,7 +70,7 @@ class KindSwitch extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: AnimatedDefaultTextStyle(
                     duration: Motion.of(context, Motion.fast),
-                    style: t.labelLarge!.copyWith(color: label(k, on)),
+                    style: t.labelLarge!.copyWith(color: label(k, lit)),
                     child: Text(text),
                   ),
                 ),
@@ -80,11 +81,11 @@ class KindSwitch extends StatelessWidget {
       );
     }
 
-    Widget segFor(String k) => switch (k) {
-      'income' => seg(k, 'Received'),
-      'transfer' => seg(k, 'Moved'),
-      'lend' => seg(k, 'Lent'),
-      _ => seg(k, 'Spent'),
+    Widget segFor(String k, String shownKind) => switch (k) {
+      'income' => seg(k, 'Received', shownKind),
+      'transfer' => seg(k, 'Moved', shownKind),
+      'lend' => seg(k, 'Lent', shownKind),
+      _ => seg(k, 'Spent', shownKind),
     };
 
     // Labels are short and the switch is a fixed-height control: cap them at 1.3x so it stays one row of equal
@@ -97,35 +98,27 @@ class KindSwitch extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(color: light ? c.card2 : c.bg, borderRadius: BorderRadius.circular(AppRadii.pill)),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: AnimatedAlign(
-                alignment: Alignment(shown.length == 1 ? 0 : -1 + 2 * index / (shown.length - 1), 0),
-                duration: Motion.of(context, Motion.base),
-                curve: Motion.settle,
-                child: FractionallySizedBox(
-                  widthFactor: 1 / shown.length,
-                  heightFactor: 1,
-                  child: TweenAnimationBuilder<Color?>(
-                    tween: ColorTween(end: tint),
-                    duration: Motion.of(context, Motion.base),
-                    builder: (_, col, _) => DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Color.alphaBlend(
-                          (col ?? tint).withValues(alpha: light ? 0.14 : 0.2),
-                          light ? c.card : c.card2,
-                        ),
-                        borderRadius: BorderRadius.circular(AppRadii.pill),
-                        boxShadow: AppShadows.sm(context.brightness),
-                      ),
-                    ),
-                  ),
+        child: GlideSegments(
+          count: shown.length,
+          index: index,
+          scrub: enabled,
+          onSelect: (i) => onChanged(shown[i]),
+          // Tinted from the segment under the pill, like the lit label, so the two always match (also while scrubbing).
+          pillBuilder: (context, at) {
+            final tint = neutral ? c.ink : tintOf(context, shown[at]);
+            return TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: tint),
+              duration: Motion.of(context, Motion.base),
+              builder: (_, col, _) => DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend((col ?? tint).withValues(alpha: light ? 0.14 : 0.2), light ? c.card : c.card2),
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  boxShadow: AppShadows.sm(context.brightness),
                 ),
               ),
-            ),
-            Row(children: [for (final k in shown) Expanded(child: segFor(k))]),
-          ],
+            );
+          },
+          builder: (context, at) => Row(children: [for (final k in shown) Expanded(child: segFor(k, shown[at]))]),
         ),
       ),
       ),

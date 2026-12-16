@@ -132,7 +132,7 @@ only for links and small highlights. Apple's craft in how it moves and reads.
   spinner; a reload never swaps loaded data back to a skeleton.
 - **Motion answers the finger.** Press scales on touch-down (`Slab`, `Pressable`, the New entry button), figures
   count to their value, bars grow in left to right and can be scrubbed with a haptic tick per day, a segment thumb
-  slides, a month or tab change follows the direction of travel. Springs have no overshoot unless a flick caused them.
+  glides (one `GlideSegments` for the dock, the side rail and every segment control, draggable), a month or tab change follows the direction of travel. Springs have no overshoot unless a flick caused them.
   Everything collapses under "remove animations".
 - **Type:** one scale, 34 / 24 / 20 / 17 / 16 / 15 / 13 / 12. Bricolage Grotesque for the page title (34, 600) and sheet titles (24) and figures from 28 (its optical-size 96 cut, slightly narrow, from 40pt), Inter for everything else (section titles 20 included); `MoneySize` (home 56, hero 48, display 40, large 28, medium 20, row 15, small 13), all tabular, 600 only on home, hero and display (and `large`, Bricolage has no Medium file), 500 below; page figures are never smaller than the 34 title. Sentence case, no all-caps labels, no numbered markers.
 - **Copy:** say what the person gets ("₹230 less than by now last week"), not what the system does.
@@ -209,6 +209,7 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `GroupedSection`, `ListRow`, `RowIcon` | `widgets/rows.dart` | Settings, pickers and fact lists (grouped list, sentence-case headers, round neutral row tokens) |
 | `TxnRow`, `AppTile`, `CategoryTile`, `TileIcon`, `InitialsAvatar` | `widgets/rows.dart`, `widgets/tiles.dart` | Transaction and capture rows, leading tiles |
 | `AmountText(money:)`, `moneyFor`, `MoneySize` | `widgets/section_widgets.dart`, `theme/app_theme.dart` | Every money figure |
+| `GlideSegments` (`shared/glide_pill.dart`) | `glide_pill.dart` | The one gliding pill behind every single-choice tab or segment control (dock, side rail, `SegmentedPills`, `KindSwitch`, `TypeSwitch`, `ActivityKindSwitch`): spring, stretch, drag to scrub, haptic tick, instant under remove animations; the caller draws the labels and the pill look |
 | `SegmentedPills`, `AccountPill`, `RoundIconButton` | `widgets/pills.dart`, `widgets/rows.dart` | Filters, pickers, back and nav-bar icons (glyph 22, 26 at 200% text; target 48, 52 at 200%; glass fades out in a collapsing bar). On the dark hero card (`HeroSurfaceScope`, set by `HeroCard`) the segmented track sinks to the page tone `bg` with the hero hairline, since `card` is 1.04:1 against the hero surface (`test/contrast_test.dart`) |
 | `SectionHeader`, `DayHeader`, `SectionCard` | `widgets/section_widgets.dart`, `widgets/time_labels.dart` | Grouping and headings |
 | `InlineMessage`, `StatusPill`, `EmptyState` | `widgets/messages.dart`, `widgets/pills.dart`, `widgets/states.dart` | Feedback: status, warning, empty |
