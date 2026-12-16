@@ -15,6 +15,46 @@ Shipping v0.36.0 (owner said "ship now", 2026-12-16): ship PR from develop; afte
 - **T1 to T3** (f16448dc): 600 only on the page title and the main figure; two heading roles (section title 20/500, group label 13/500 ink2); Home title "Home"; large titles capped at 1.3x; Bold font files removed.
 - Open: at 2x a section title nearly matches the capped page title. The web minor dependency updates (vite, @hookform/resolvers, @types/react, oxlint, typescript-eslint) were left for the next web ship.
 
+### Next: Android design audit, fixes left (status 2026-12-16)
+Source: `docs/research/mobile-design-audit.md` (ids below match it). Done and shipped in v0.36.0: C1 to C4, T1 to T3. Left, in the report's order; groups 1 and 2 give the biggest visible change for the least work. Code by Sonnet agents; after each group redraw the goldens (`flutter test --tags goldens --update-goldens`) and the audit pictures (`tool/shots/audit_shots_test.dart`), look at them, review, commit.
+
+1. **Shared widgets** (one fix each, many screens):
+   - P2: `ListRow` subtitles cut to one line at 1x (`rows.dart:355`); allow 2 lines.
+   - P3: grouped sections invisible on sheets in light (white on white); `card2` for groups on sheets.
+   - P8: `AppSizes.tapTarget` 44 (iOS) to 48 (Android).
+   - P10: dialogs colour Cancel in the ember (in dark it matches Sign out); padding drops to about 8 dp at 2x. `dialogTheme` with fixed 24 dp padding, Cancel in ink.
+   - P5: delete transaction confirms and also offers Undo (drop the dialog); Delete account's final button is black (make it red).
+   - P1: icons, rings and discs don't grow at 2x (battery step numbers, Bank apps letters and "80 / %" overflow); one `scaledIcon` helper.
+2. **Colour** (unslop):
+   - K1: `RowColors`, 10 hard-coded iOS hues on icon chips, 169 uses; neutral chips.
+   - K2: peach, teal and red washes, gradient avatars, brand-mark violet glow, budget glow pulse.
+   - K3: the ember on every link; links in ink, ember only for today and one primary action.
+   - K4: indigo and blue charts; Wants in warning amber.
+   - P4: one meaning per colour (red: money out and permanent deletes only; "On" good on Bank messages but bad on Battery).
+3. **Formats and type:**
+   - T4: three money formats (`₹4,500.00 owed` on Home vs `₹4,500 owed` on Accounts); whole rupees for balances, paise for transactions.
+   - T5: tight tracking, the minus touches the ₹.
+   - T6: ink2 and ink3 only 1.3:1 apart.
+   - T7: rows 15 sp, try 16.
+   - T8: small Weekly recap and Trends layout issues.
+   - New: at 2x a section title (40 sp) nearly matches the capped page title (about 44); cap section titles at about 1.6x.
+4. **Layout and consistency:**
+   - L1: account cards keep their height at 2x and cut the name.
+   - L2 and P7: three month steppers, three Retry styles, three date formats.
+   - L3: one-row groups in Settings.
+   - L4: the crowded All / Spent / Income / Moved control.
+   - L5: accounts shown twice on Accounts.
+   - P9: icon-only dock tabs (add labels), gesture-only actions (Review swipe, sender remove, drag to reorder) need a visible or TalkBack alternative.
+   - P6: missing data looks like data ("Due day not set", "Bank: Not listed"); make it a tappable "Add …".
+   - W1: copy ("Rough:", "Debit / Credit", "₹260 less than by now last week").
+5. **Per screen** (Part 3, about 100 smaller findings; many go with 1 to 4). Ones that stand alone:
+   - Month sheet "Spent ₹0" next to "Spent this month ₹26,741" (two sources).
+   - The Credit cards ring shows one card's limit beside the total.
+   - Check capture styles optional and required problems the same.
+   - The dark sign-in fields are about 1.2:1.
+   - Plan and Bills day counts disagree.
+6. **Before the next audit:** fix the test fixtures. Plan your month (skeleton only), Settings preferences, tablet Accounts and iPad Transactions couldn't be judged.
+
 ### Shipped in v0.35.0
 - **Workflow names by stage** (6e8648b, shipped without a release in PR #77): `Pre-check:`, `PR:`, `Ship:`; main ruleset requires `Pre-check: web, API and SMS parser`.
 - **Review shows the message for booked payments** (f4bc9c2): created acks and created re-reads keep the encrypted text until the item is finished, 30 days at most (ADR 0027 amendment 2026-12-16). Gap: confirming from Activity or the web does not forget the text (no capture id on `LedgerTransaction`); the 30-day limit wipes it.
