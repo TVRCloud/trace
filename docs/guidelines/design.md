@@ -327,7 +327,7 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
   - Bottom sheet (`showAppSheet`): slides up on `enter` over `open`, leaves on `exit` over `close`, drag handle on top.
   - Dialog (`showAppDialog`, never `showDialog`): fades and grows from 90% on `enter` over `base`, leaves with a `fast` fade.
   - Menu (`showAppMenu`): fades and grows out of the button's corner on `enter` over `base`, leaves over `fast`.
-  - Tabs: a shared-axis slide in the direction the dock lens travels (`TabFlow`): the new page enters from the side of its tab, the old one leaves the other way, 28 dp and a fade over `base` on `enter`, both visible. All tabs stay alive; no Opacity or Transform around a page at rest; instant under reduced motion.
+  - Tabs: the page switches at once, no fade, no slide (`TabStack`); only the dock pill glides from the old tab to the new one on its spring (the old app and iOS do the same). All tabs stay alive; no Opacity or Transform around a page, ever.
   - Rows and buttons: the native ink ripple over a soft highlight (the theme's `splashFactory`), and `Pressable` scales cards and buttons on touch-down, so a tap answers on the first frame.
 - **Behaviour:**
   - Respond on touch-down: buttons scale to about 0.97.

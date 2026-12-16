@@ -6,6 +6,8 @@ Last updated: 2026-12-15
 
 ## Current task
 
+On develop (not shipped): tab switch is instant (`TabStack`, replaced `TabFlow`); only the dock pill glides on its spring, as in the old app. Phone check: qa-matrix 335.
+
 Shipping v0.36.2 (owner said "ship it", 2026-12-16): design audit group 2, colour (4d83dbfa), and the CI change (af4e3eb3, first ship under it: Deploy should start right after Release, no Pre-check on main). After merge check Release, Android APK and Deploy, then record the release. Before that: v0.36.1 shipped 2026-12-16 (PR #80, APK `trace-0.36.1-43.apk`; Release, Android APK and Deploy green): the dock fix (tab switch slides with the lens via `TabFlow`, steady collapse) and audit group 1. CI after it (af4e3eb3, on develop, takes effect at the next ship): Pre-check on PRs only, Deploy after Release, the Android pre-check in three parallel jobs. Next: audit group 2 (colour), and the phone checks (qa-matrix 328 to 335). Before that: v0.36.0 shipped 2026-12-16 (PR #79, APK `trace-0.36.0-42.apk`; Pre-check, Release, Android APK and Deploy green). Next: the audit fixes left (below), and the owner's phone checks (qa-matrix 328, 329, 333, 334).
 
 ### Shipped in v0.36.0

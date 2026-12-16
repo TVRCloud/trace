@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trace_money/shared/dock/dock_tab.dart';
+import 'package:trace_money/shared/dock/dock_tab_button.dart';
 import 'package:trace_money/theme/tokens.dart';
 
 import 'app_test.dart' show app;
@@ -239,6 +240,29 @@ void main() {
       final pill = tester.getRect(_pill);
       final plus = tester.getRect(find.byKey(const Key('newEntry')));
       expect(pill.right, lessThanOrEqualTo(plus.left));
+    });
+  });
+
+  group('tab change', () {
+    double lensX(WidgetTester t) =>
+        t.getTopLeft(find.descendant(of: _tabs, matching: find.byType(DecoratedBox)).first).dx;
+
+    testWidgets('the lens glides between the tabs on the same dock', (tester) async {
+      await _boot(tester);
+      final dock = tester.state(find.byKey(const Key('tabBar')));
+      final start = lensX(tester);
+      await tester.tap(find.descendant(of: _tabs, matching: find.byTooltip('Transactions')));
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 100));
+      final mid = lensX(tester);
+      expect(mid, greaterThan(start));
+      await tester.pumpAndSettle();
+      final end = lensX(tester);
+      expect(find.text('Eva Novak'), findsOneWidget);
+      expect(mid, lessThan(end), reason: 'still gliding at 100 ms');
+      final tabW = tester.getSize(find.descendant(of: _tabs, matching: find.byType(DockTabButton)).first).width;
+      expect(end - start, closeTo(tabW, 1));
+      expect(tester.state(find.byKey(const Key('tabBar'))), same(dock), reason: 'same State, same controller');
     });
   });
 }
