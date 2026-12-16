@@ -6,9 +6,9 @@ Last updated: 2026-12-15
 
 ## Current task
 
-Shipping v0.36.0 (owner said "ship now", 2026-12-16): ship PR from develop; after merge check Release, Android APK and Deploy, then record the release. Owner merges (or says "merge").
+None in flight. v0.36.0 shipped 2026-12-16 (PR #79, APK `trace-0.36.0-42.apk`; Pre-check, Release, Android APK and Deploy green). Next: the audit fixes left (below), and the owner's phone checks (qa-matrix 328, 329, 333, 334).
 
-### On develop since v0.35.0 (goes out in this ship)
+### Shipped in v0.36.0
 - **Android design audit** (`docs/research/mobile-design-audit.md`; every route and sheet drawn by `tool/shots/audit_shots_test.dart`). Rating Needs work. Fixed so far: C1 to C4 and T1 to T3. Next in the report order: P2, P3, P8, P10 and P5 (shared widgets), then K1 to K4 (colour), T4 to T7, then per screen.
 - **C2, sign in again keeps waiting entries** (0f8c6c71): "Sign out instead" uses `keepSaves: true` and tears push down locally. The send-or-delete dialog answers only by its buttons. qa-matrix row 333.
 - **C1, C3, C4** (24c908d5): the `amberText` token; `SheetHeader` and `DayHeader` stack instead of splitting words; at large text the New entry keypad sits in the scroll and the bill repeat unit is a dropdown. qa-matrix row 334.
