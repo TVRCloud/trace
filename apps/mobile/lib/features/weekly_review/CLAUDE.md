@@ -22,6 +22,8 @@ Purpose: a pushed page (`/weekly-review`, from the Weekly recap tile on the Plan
 - `test/no_shift_lists_test.dart` (the slot holds still when settings arrive late; a week change keeps the page).
 
 ## Last changed
+Whole-rupee rule (`wholeOrSmall`): the spent figure, categories and budget rows read whole rupees in text and in TalkBack (`spokenWhole`); a budget's left or over is the shown limit minus the shown spent (`shownLeft`), under ₹0.50 it keeps its paise.
+Design audit T4/T8: every figure is whole rupees; "days went over" is a `MoneySize.medium` ink numeral (none at 0) beside body text; the category share sits on the label line after the amount.
 Design audit K2: hero card is solid (no corner wash).
 Design audit C1: a budget's "left" text uses `amberText` (amber was 3.99:1 on white);
 ADR 0036 (the split line);

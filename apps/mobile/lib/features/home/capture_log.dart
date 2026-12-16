@@ -200,7 +200,7 @@ class CaptureLogRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.sender, style: t.titleSmall, maxLines: stacked ? null : 1, overflow: stacked ? null : TextOverflow.ellipsis),
+                Text(entry.sender, style: rowTitleStyle(context), maxLines: stacked ? null : 1, overflow: stacked ? null : TextOverflow.ellipsis),
                 const SizedBox(height: 2),
                 Text.rich(
                   TextSpan(

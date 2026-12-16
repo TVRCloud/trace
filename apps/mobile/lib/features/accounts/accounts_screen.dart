@@ -301,7 +301,7 @@ class _WalletState extends ConsumerState<_Wallet> {
                 title: 'Credit cards',
                 // The sum of what the card rows above show as owed (a card in credit counts 0), not the summary's raw total.
                 subtitle: cardsOwedTotal(active) > 0
-                    ? '${hidden ? hiddenMoney() : formatRupees(cardsOwedTotal(active))} owed, due dates and limits'
+                    ? '${hidden ? hiddenMoney() : formatLimit(cardsOwedTotal(active))} owed, due dates and limits'
                     : 'Nothing owed',
                 chevron: true,
                 onTap: () {
@@ -350,7 +350,7 @@ class _WalletState extends ConsumerState<_Wallet> {
     final nw = ref.watch(accountsTrendProvider);
     final range = ref.watch(trendRangeProvider);
     final trend = nw.value;
-    final net = active.fold<int>(0, (s, a) => s + a.balance);
+    final net = netWorthShown(active);
     return AccountsHero(
       net: net,
       parts: splitFromAccounts(active),
@@ -548,7 +548,7 @@ class _AccountRow extends StatelessWidget {
     final c = context.colors;
     final a = account;
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final card = a.isCredit ? cardFigure(balance, whole: true) : null;
+    final card = a.isCredit ? cardBalance(balance) : null;
     final settled = card?.state == CardFigureState.settled;
     final below = accountBelowZero(a);
     // What the figure is made of: the amount (masked by Hide balance) and the small word under it.
@@ -556,7 +556,7 @@ class _AccountRow extends StatelessWidget {
         ? '••••'
         : card != null
         ? card.amount
-        : formatPaise(balance);
+        : balanceAmount(balance);
     final note = card != null ? (settled ? (hidden ? null : 'Nothing owed') : card.note) : (below ? 'Below zero' : null);
     // A settled card is the words alone ("Nothing owed"), unless the balance is hidden.
     final showAmount = !(settled && !hidden);
@@ -564,8 +564,8 @@ class _AccountRow extends StatelessWidget {
     final spoken = hidden
         ? 'balance hidden'
         : card != null
-        ? (settled ? 'nothing owed' : spokenCardFigure(balance, whole: true))
-        : '${below ? '' : 'balance '}${spokenPaise(balance)}${below ? ', below zero, check its opening balance' : ''}';
+        ? (settled ? 'nothing owed' : spokenCardBalance(balance))
+        : '${below ? '' : 'balance '}${spokenWhole(balance)}${below ? ', below zero, check its opening balance' : ''}';
     final align = large ? CrossAxisAlignment.start : CrossAxisAlignment.end;
     final money = Column(
       mainAxisSize: MainAxisSize.min,

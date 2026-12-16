@@ -201,6 +201,8 @@ The same ICICI card reads `₹4,500.00 owed` on Home and `₹4,500 owed` on Acco
 
 Apply it in `account_card.dart` and the Accounts rows, and pin it in the money golden test.
 
+**Fixed on develop, 2026-12-16:** one rule in `lib/core/money_display.dart`: `balanceText`, `cardBalance`, `balanceAmount` are whole rupees (Home cards, Accounts rows, pickers, Review and entry balance lines, wallet, card detail, Weekly recap); a transaction amount keeps paise. The same card now reads `₹4,500 owed` everywhere. Tests: `test/formats_type_test.dart`, `test/card_figure_test.dart`. Web: Accounts rows (`account-row.tsx`) still use paise for a bank and the card account detail uses `cardFigure` without `whole`.
+
 #### T5. Negative tracking makes the sign touch the figure (Medium)
 **What:** `MoneySize.display` is 40 sp with −1.0 tracking and `home` is 56 with −1.4. On the receipt, `−₹250.00` is set so tight that the minus touches the ₹ (`transaction_sheet_light_1x.png`).
 
@@ -209,6 +211,8 @@ Apply it in `account_card.dart` and the Accounts rows, and pin it in the money g
 **Fix:**
 - **Tracking:** halve it: `home` −0.7, `hero` −0.6, `display` −0.5, `large` −0.3.
 - **Signs:** render the sign as its own span with +1 tracking, or put a thin space (U+2009) between the sign and ₹. Do this only in display sizes; rows already read fine.
+
+**Fixed on develop, 2026-12-16:** tracking home -0.5, hero -0.4, display -0.2, large -0.2, medium 0 (a first try at the audit's halved values left 1 px at display). A pixel test checks a gap between the minus and the ₹ at every size.
 
 #### T6. Two greys that read as one (Medium)
 **What:** `bodySmall` (13/400 ink3) is used 174 times and `bodyMedium` (15/400 ink2) 87 times, so most secondary text is small and grey. ink2 and ink3 differ by only **1.34:1** in light and **1.31:1** in dark. Most people can't tell the two roles apart, so "secondary" and "muted" collapse into one grey, and with it a level of hierarchy.
@@ -221,6 +225,8 @@ Apply it in `account_card.dart` and the Accounts rows, and pin it in the money g
 
 The first is simpler and suits a calm app.
 
+**Fixed on develop, 2026-12-16:** kept three roles. ink3 cannot go lighter (it is 4.58:1 and 4.56:1 on card2), so ink2 moved: light #55555B to #48484E (ink2 to ink3 1.34 to 1.64, ink to ink2 2.08), dark #A6A6AC to #B8B8BE (1.31 to 1.61, ink to ink2 1.75). ink3 still 4.5:1 or more on bg, card, card2 in both themes.
+
 #### T7. Rows are a size smaller than the content around them (Medium, judgment)
 **What:**
 - **Rows:** title 15/500, amount 15/600, meta 13.
@@ -231,10 +237,14 @@ The first is simpler and suits a calm app.
 
 **Fix:** set row title and amount to 16 (`bodyLarge` / `MoneySize.row` at 16/500), and keep meta at 13 in ink2 (T6). Check `no_shift` tests, since row height grows by about 2 dp.
 
+**Fixed on develop, 2026-12-16:** row titles (`rowTitleStyle`, bodyLarge 16/500; `ListRow` already was) and `MoneySize.row` are 16; subtitles stay 13. Skeletons follow.
+
 #### T8. Smaller type issues (Low)
 - **Weekly recap's "2 days went over":** the 2 is a large red bold numeral beside 15 sp text. This is decoration, not hierarchy. Make it `MoneySize.medium` in ink, with the sentence in body.
 - **Weekly recap's top categories:** the percent labels (67%, 33%) sit under the bars at 12 sp, left-aligned and away from the bar ends. Move them to the right of the label line, like the amount.
 - **Trends "By category":** the column header "usual (5 months)" floats above the rows with no alignment to the "usual ₹15,000" column under it. Align it to that column, or drop it and keep "usual" in each row.
+
+**Fixed on develop, 2026-12-16:** Weekly recap's days over is a `MoneySize.medium` ink numeral (hidden at 0) with a 16 sp sentence; the share percent sits on the label line after the amount; Trends' floating "usual (N months)" header is dropped (each row says "usual"). Section titles are also capped at 1.6x text so the page title stays larger at 200%.
 
 ### Colour and chrome (unslop)
 

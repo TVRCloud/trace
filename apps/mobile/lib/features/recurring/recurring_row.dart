@@ -163,7 +163,7 @@ class _RecurringRowState extends State<RecurringRow> {
                         children: [
                           Text(
                             name,
-                            style: t.titleSmall,
+                            style: rowTitleStyle(context),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -282,7 +282,7 @@ class SkeletonBillRow extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          lines('Netflix', t.titleSmall, 0.55),
+                          lines('Netflix', rowTitleStyle(context), 0.55),
                           const SizedBox(height: 2),
                           lines('Every month \u00B7 next 25 Dec', t.bodySmall, 0.7),
                           lines('Waits for you', t.bodySmall, 0.4),

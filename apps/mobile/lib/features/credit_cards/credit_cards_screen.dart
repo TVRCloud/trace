@@ -95,7 +95,7 @@ class _Loaded extends StatelessWidget {
   }
 }
 
-String _money(int paise, bool hidden) => hidden ? '••••' : formatRupees(paise);
+String _money(int paise, bool hidden) => hidden ? '••••' : formatWhole(paise);
 
 /// Past this text scale rows that sit side by side stack instead.
 bool _big(BuildContext context) =>
@@ -143,7 +143,7 @@ class CardsHero extends StatelessWidget {
         HeroFigure(
           text: _money(due, hidden),
           paise: hidden ? null : due,
-          format: formatRupees,
+          format: formatWhole,
           style: moneyFor(context, MoneySize.display,
             color: c.ink,
           ),
@@ -240,7 +240,7 @@ class CardTile extends StatelessWidget {
   final VoidCallback onTap;
 
   String get _spoken {
-    final owed = hidden ? 'amount hidden' : spokenCardFigure(card.balance, whole: true);
+    final owed = hidden ? 'amount hidden' : spokenCardBalance(card.balance);
     final limit = card.creditLimit > 0
         ? ', ${card.usedSpoken} of the limit used'
         : '';
@@ -285,7 +285,7 @@ class CardTile extends StatelessWidget {
     final limitLine = card.creditLimit > 0
         ? '${card.usedLabel} of ${_money(card.creditLimit, hidden)} used${card.shared ? ' across ${card.sharedWith.length + 1} cards' : ''} · ${_money(card.available, hidden)} available'
         : 'Add the limit on the account to see how much is used.';
-    final figure = cardFigure(card.balance, whole: true);
+    final figure = cardBalance(card.balance);
     return Slab(
       onTap: onTap,
       semanticLabel: _spoken,

@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/api/review_models.dart';
 import '../../core/labels.dart';
 import '../../shared/skeleton.dart';
-import '../../theme/app_theme.dart' show MoneySize, moneyFor;
+import '../../theme/app_theme.dart' show MoneySize, moneyFor, rowTitleStyle;
 import '../../shared/widgets/pills.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
@@ -183,7 +183,7 @@ class ReviewTileSkeleton extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SkeletonText(style: t.titleSmall, widths: [i.isEven ? 0.55 : 0.42]),
+                    SkeletonText(style: rowTitleStyle(context), widths: [i.isEven ? 0.55 : 0.42]),
                     const SizedBox(height: 2),
                     SkeletonText(style: t.bodySmall, widths: const [0.6]),
                     if (stacked) ...[const SizedBox(height: 4), amount],

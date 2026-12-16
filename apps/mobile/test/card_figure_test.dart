@@ -23,10 +23,10 @@ void main() {
   );
 
   test('balanceText reads a card as owed and anything else signed', () {
-    expect(balanceText(-2260100, credit: true), '₹22,601.00 owed');
-    expect(balanceText(50000, credit: true), '₹500.00 in credit');
-    expect(balanceText(0, credit: true), '₹0.00');
-    expect(balanceText(-10000, credit: false), '−₹100.00');
+    expect(balanceText(-2260100, credit: true), '₹22,601 owed');
+    expect(balanceText(50000, credit: true), '₹500 in credit');
+    expect(balanceText(0, credit: true), '₹0');
+    expect(balanceText(-10000, credit: false), '−₹100');
     expect(spokenBalance(-2260100, credit: true), '22,601 rupees owed');
   });
 
@@ -37,10 +37,10 @@ void main() {
       await tester.pumpWidget(harness(screen: Scaffold(body: Center(child: face)), brightness: b, textScale: scale));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('₹22,601.00', findRichText: true), findsOneWidget);
+      expect(find.textContaining('₹22,601', findRichText: true), findsOneWidget);
       expect(find.textContaining('owed', findRichText: true), findsOneWidget);
       expect(find.textContaining('−', findRichText: true), findsNothing);
-      expect(face.semanticsLabel, contains('₹22,601.00 owed'));
+      expect(face.semanticsLabel, contains('₹22,601 owed'));
     });
 
     testWidgets('the picker row and the cards tile say owed (${b.name}, ${scale}x)', (tester) async {
@@ -65,7 +65,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('₹22,601.00 owed'), findsOneWidget);
+      expect(find.text('₹22,601 owed'), findsOneWidget);
       expect(find.text('₹22,601'), findsOneWidget, reason: 'the tile shows whole rupees');
       expect(find.text('owed'), findsOneWidget);
       expect(find.textContaining('75% of ₹30,000 used'), findsOneWidget);
@@ -88,7 +88,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('₹500.00 in credit'), findsOneWidget);
-    expect(find.text('₹0.00'), findsOneWidget);
+    expect(find.text('₹500 in credit'), findsOneWidget);
+    expect(find.text('₹0'), findsOneWidget);
   });
 }

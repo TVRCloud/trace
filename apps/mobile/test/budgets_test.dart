@@ -291,6 +291,19 @@ void main() {
       budgetOf(row('4', 'rent', limit: 1500000, spent: 0, active: false)),
     ];
 
+    testWidgets('an overspend under ₹0.50 keeps its paise; left adds up from the figures shown', (tester) async {
+      usePhone(tester, logical: const Size(360, 1400));
+      final tiny = [
+        budgetOf(row('1', 'food', limit: 500000, spent: 500040)),
+        budgetOf(row('2', 'transport', limit: 500000, spent: 120040)),
+      ];
+      await tester.pumpWidget(screen(Brightness.light, 1, tiny));
+      await tester.pumpAndSettle();
+      expect(find.text('Over by ₹0.40'), findsOneWidget, reason: 'never "Over by ₹0"');
+      expect(find.text('₹3,800 left'), findsOneWidget, reason: 'shown limit 5,000 minus shown spent 1,200');
+      expect(find.text('₹1,200 of ₹5,000'), findsOneWidget);
+    });
+
     testWidgets('shows spent, left and a status for each budget, worst first', (
       tester,
     ) async {

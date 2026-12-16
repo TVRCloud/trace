@@ -33,7 +33,7 @@ Source: `docs/research/mobile-design-audit.md` (ids below match it). Done and sh
    - K3: the ember on every link; links in ink, ember only for today and one primary action.
    - K4: indigo and blue charts; Wants in warning amber.
    - P4: one meaning per colour (red: money out and permanent deletes only; "On" good on Bank messages but bad on Battery).
-3. **Formats and type:**
+3. **Formats and type: done on develop 2026-12-17** (one money rule: whole rupees for balances and totals, paise for transactions, a non-zero amount under ₹0.50 keeps its paise, totals built from the shown figures, TalkBack says what is shown; money tracking loosened; ink2 moved so ink2 and ink3 are 1.6:1 apart; row titles 16; Weekly recap and Trends fixes; section titles capped at 1.6x). Web left to match: account rows and account detail still show paise, the web `cardFigure` and `packages/shared/src/money-golden.json` still read a balance under ₹0.50 as ₹0, and `packages/ui-tokens` has the old ink2. Was:
    - T4: three money formats (`₹4,500.00 owed` on Home vs `₹4,500 owed` on Accounts); whole rupees for balances, paise for transactions.
    - T5: tight tracking, the minus touches the ₹.
    - T6: ink2 and ink3 only 1.3:1 apart.

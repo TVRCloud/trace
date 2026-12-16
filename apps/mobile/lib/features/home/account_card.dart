@@ -48,7 +48,7 @@ class AccountCard extends StatelessWidget {
     final last = face.isPlastic ? account.lastFour : null;
     final balance = hidden
         ? 'balance hidden'
-        : (account.isCredit ? cardFigure(_balance, whole: false).text : formatPaise(_balance));
+        : (balanceText(_balance, credit: account.isCredit));
     return '$kind ${account.name}${last == null ? '' : ' ending $last'}, $balance';
   }
 
@@ -68,7 +68,7 @@ class AccountCard extends StatelessWidget {
         : account.name;
     final showMark = face == CardFace.credit && account.network != null;
     // A credit card shows what it owes as a plain amount with "owed" (or "in credit"), never a minus sign.
-    final figure = account.isCredit ? cardFigure(_balance, whole: false) : null;
+    final figure = account.isCredit ? cardBalance(_balance) : null;
     return Semantics(
       label: semanticsLabel,
       button: onTap != null,
@@ -145,7 +145,7 @@ class AccountCard extends StatelessWidget {
                                 alignment: AlignmentDirectional.centerStart,
                                 child: Text.rich(
                                   TextSpan(
-                                    text: hidden ? '••••' : (figure?.amount ?? formatPaise(_balance)),
+                                    text: hidden ? '••••' : (figure?.amount ?? balanceAmount(_balance)),
                                     children: [
                                       if (!hidden && figure?.note != null)
                                         TextSpan(

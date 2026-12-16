@@ -7,6 +7,7 @@ import '../../core/api/weekly_review_api.dart';
 import '../../core/categories.dart';
 import '../../core/category_style.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../core/plan_text.dart' show weeklySplitText;
 import '../../core/providers.dart';
 import '../../core/weekly_review.dart';
@@ -234,7 +235,7 @@ class _Body extends StatelessWidget {
   /// Goes one week back (the empty state's way out).
   final VoidCallback onEarlier;
 
-  String _money(int p) => hidden ? hiddenMoney() : formatLimit(p);
+  String _money(int p) => hidden ? hiddenMoney() : formatWhole(p);
 
   String _name(String? id) {
     final c = categoryById(categories, id);
@@ -342,15 +343,10 @@ class _Body extends StatelessWidget {
             child: Slab(
               child: Row(
                 children: [
-                  Text(
-                    '$days',
-                    style: moneyFor(
-                      context,
-                      MoneySize.large,
-                      color: days > 0 ? c.expense : c.income,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.m),
+                  if (days > 0) ...[
+                    Text('$days', style: moneyFor(context, MoneySize.medium)),
+                    const SizedBox(width: AppSpace.s),
+                  ],
                   Expanded(
                     child: Text(
                       days == 0
@@ -358,7 +354,7 @@ class _Body extends StatelessWidget {
                           : (days == 1
                                 ? 'day went over your daily limit.'
                                 : 'days went over your daily limit.'),
-                      style: t.bodyMedium,
+                      style: t.bodyLarge,
                     ),
                   ),
                 ],
@@ -427,12 +423,12 @@ class _Hero extends StatelessWidget {
           Text(label, style: t.bodyMedium),
           const SizedBox(height: AppSpace.xs),
           Semantics(
-            label: hidden ? '$label hidden' : '$label, ${spokenPaise(r.spent)}',
+            label: hidden ? '$label hidden' : '$label, ${spokenWhole(r.spent)}',
             excludeSemantics: true,
             child: HeroFigure(
               text: money(r.spent),
               paise: hidden ? null : r.spent,
-              format: formatLimit,
+              format: formatWhole,
               style: moneyFor(context, MoneySize.display, color: c.ink),
             ),
           ),
@@ -482,28 +478,37 @@ class _CategoryRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            RowIcon(style.icon, color: style.color, meaningful: true),
-            const SizedBox(width: AppSpace.m),
-            Expanded(
-              child: Text(
-                name,
-                style: t.bodyMedium,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+        Builder(
+          builder: (context) {
+            final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+            final nameText = Text(name, style: t.bodyLarge, maxLines: large ? null : 2, overflow: large ? null : TextOverflow.ellipsis);
+            // The share sits with the amount on the label line, so it ends where the other figures end.
+            final figure = Text.rich(
+              TextSpan(
+                text: money(spent),
+                children: [TextSpan(text: '  $percent%', style: t.bodySmall?.copyWith(color: c.ink2))],
               ),
-            ),
-            const SizedBox(width: AppSpace.s),
-            Flexible(
-              child: Text(
-                money(spent),
-                style: t.titleSmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+              style: rowTitleStyle(context),
+              textAlign: TextAlign.end,
+            );
+            return Row(
+              crossAxisAlignment: large ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+              children: [
+                RowIcon(style.icon, color: style.color, meaningful: true),
+                const SizedBox(width: AppSpace.m),
+                // At large text the figure drops under the name, so a name never breaks mid-word.
+                if (large)
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [nameText, figure]),
+                  )
+                else ...[
+                  Expanded(child: nameText),
+                  const SizedBox(width: AppSpace.s),
+                  figure,
+                ],
+              ],
+            );
+          },
         ),
         const SizedBox(height: AppSpace.xs),
         GlowBar(
@@ -511,11 +516,7 @@ class _CategoryRow extends StatelessWidget {
           color: style.color,
           height: 5,
           semanticLabel:
-              '$name, ${hidden ? 'amount hidden' : spokenPaise(spent)}, $percent percent of the top categories',
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Text('$percent%', style: t.bodySmall?.copyWith(color: c.ink2)),
+              '$name, ${hidden ? 'amount hidden' : spokenWhole(spent)}, $percent percent of the top categories',
         ),
       ],
     );
@@ -539,6 +540,7 @@ class _BudgetRow extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final b = budget;
+    final left = shownLeft(b.limit, b.spent);
     final used = b.limit <= 0 ? 1.0 : b.spent / b.limit;
     final tone = b.over ? c.expense : c.amberText;
     return Column(
@@ -550,9 +552,10 @@ class _BudgetRow extends StatelessWidget {
           children: [
             Text(name, style: t.bodyMedium),
             Text(
+              // Left and over come from the limit and spent as shown (`shownLeft`), so the row adds up.
               b.over
-                  ? '${money(b.spent - b.limit)} over'
-                  : '${money(b.limit - b.spent)} left',
+                  ? '${hidden ? hiddenMoney() : formatLimit(-left)} over'
+                  : '${hidden ? hiddenMoney() : formatLimit(left)} left',
               style: t.titleSmall?.copyWith(color: tone),
             ),
           ],
@@ -564,7 +567,7 @@ class _BudgetRow extends StatelessWidget {
           height: 6,
           semanticLabel: hidden
               ? '$name budget, amounts hidden'
-              : '$name budget, ${spokenPaise(b.spent)} of ${spokenPaise(b.limit)}${b.over ? ', over' : ''}',
+              : '$name budget, ${spokenWhole(b.spent)} of ${spokenWhole(b.limit)}${b.over ? ', over' : ''}',
         ),
         const SizedBox(height: 2),
         Text(

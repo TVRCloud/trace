@@ -6,7 +6,7 @@
     <color name="widget_line">#E4E4E1</color>      <!-- line2: the hairline on the card -->
     <color name="widget_track">#EAEAE7</color>    <!-- card2 -->
     <color name="widget_ink">#111113</color>      <!-- ink -->
-    <color name="widget_ink2">#55555B</color>     <!-- ink2 -->
+    <color name="widget_ink2">#48484E</color>     <!-- ink2 -->
     <color name="widget_ok">#12723F</color>       <!-- income -->
     <color name="widget_warn">#B86E00</color>     <!-- amber -->
     <color name="widget_over">#C0352A</color>     <!-- expense -->

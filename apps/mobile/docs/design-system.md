@@ -33,6 +33,7 @@ change here changes the real screens and the style guide together.
 | Change a colour role (text, surface, income, expense, primary) | `lib/theme/tokens.dart` `AppColors.light` / `.dark` | whole app, both themes, style guide |
 | Change a category / account-card colour (row icons are neutral) | `RowColors` (deprecated for chips), `AppGradients` in `tokens.dart` | every row, tile, card using it |
 | Change spacing, corner radius, shadows, tap target, button height | `AppSpace`, `AppRadii`, `AppShadows`, `AppSizes` in `tokens.dart` | everywhere they are used |
+| Change a money format (balance whole rupees, transaction paise) | `lib/core/money_display.dart` (`balanceText`, `cardBalance`, `balanceAmount`) | every balance, never a per-screen flag |
 | Change fonts, sizes, tracking, leading | `lib/theme/app_theme.dart` (`textTheme`, `MoneySize`, `moneyFor`) | all text |
 | Change a button, field, chip, dialog, sheet, snackbar look | `buildTheme` in `app_theme.dart` | every instance (the app uses the stock widgets, themed) |
 | Change a shared component | `lib/shared/*.dart` (below) | every screen using it, plus the style guide |

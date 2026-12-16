@@ -210,6 +210,14 @@ void main() {
       expect(find.text('₹3,000'), findsNWidgets(2));
     });
 
+    testWidgets('over budget by under ₹0.50 reads the paise, not ₹0', (tester) async {
+      usePhone(tester, logical: const Size(360, 1400));
+      await tester.pumpWidget(plan(budgets: Future.value([budget('food', 1200000, 1200040)])));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Over budget in'), findsOneWidget);
+      expect(find.text('₹0.40'), findsNWidgets(2));
+    });
+
     testWidgets('hidden balances show dots, never the figure', (tester) async {
       usePhone(tester, logical: const Size(360, 1400));
       await tester.pumpWidget(

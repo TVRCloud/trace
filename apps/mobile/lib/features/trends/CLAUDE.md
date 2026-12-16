@@ -26,6 +26,7 @@ Purpose: a pushed page (`/plan/trends`, root navigator over the Plan tab, opened
 - `test/no_shift_lists_test.dart` (first load, range switch, month pick).
 
 ## Last changed
+Design audit T7/T8: the floating "usual (N months)" header is gone (each row says "usual ₹X"; the basis is in the TalkBack label); rows and payees use `rowTitleStyle`.
 Review fixes: stack order is needs, not sorted, wants, saved (not sorted never touches saved); 2 dp card gap between parts; legend follows that order and adds "Colours show the selected month".
 Design audit K4: bucket colours follow `bucketColor(c, bucket)` (needs ink, wants ember, saved green); past months stay neutral.
 Design audit T2: "By category" and "Top payees" are `SectionHeader`s (the extra spacers are gone; the skeleton uses `SkeletonSectionHeader`);

@@ -6,6 +6,7 @@ import '../../core/api/models.dart' show Category;
 import '../../core/categories.dart' show categoryById;
 import '../../shared/sheets.dart';
 import '../../shared/widgets/section_widgets.dart';
+import '../../theme/app_theme.dart' show rowTitleStyle;
 import '../../theme/tokens.dart';
 import '../plan/plan_look.dart';
 import 'trends_text.dart';
@@ -45,20 +46,13 @@ class CategoryTable extends StatelessWidget {
             decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(AppRadii.row)),
             child: Column(
               children: [
-                if (withUsual)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.m, AppSpace.gutter, 0),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(usualLabel(trends.fullPeriods), style: t.bodySmall),
-                    ),
-                  ),
                 for (final (i, row) in rows.indexed) ...[
                   if (i > 0) const Divider(indent: AppSpace.gutter, endIndent: AppSpace.gutter, height: 1),
                   _Row(
                     row: row,
                     name: categoryById(categories ?? const [], row.categoryId)?.name ?? 'Category',
                     withUsual: withUsual,
+                    usualBasis: usualLabel(trends.fullPeriods),
                     hidden: hidden,
                     onTap: () => _openHistory(context, row),
                   ),
@@ -84,10 +78,13 @@ class CategoryTable extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.row, required this.name, required this.withUsual, required this.hidden, required this.onTap});
+  const _Row({required this.row, required this.name, required this.withUsual, required this.usualBasis, required this.hidden, required this.onTap});
   final TrendsCategory row;
   final String name;
   final bool withUsual;
+
+  /// "usual (5 months)": what the usual is the average of, said once per row for TalkBack (the screen shows just "usual").
+  final String usualBasis;
   final bool hidden;
   final VoidCallback onTap;
 
@@ -101,7 +98,7 @@ class _Row extends StatelessWidget {
     final spoken = [
       name,
       row.spent < 0 ? 'refunds ${planSpoken(-row.spent, hidden)}' : planSpoken(row.spent, hidden),
-      if (usual != null) 'usual ${planSpoken(row.average!, hidden)}',
+      if (usual != null) '$usualBasis ${planSpoken(row.average!, hidden)}',
       ?changeWords(withUsual ? row.change : null, hidden: hidden),
     ].join(', ');
     return Semantics(
@@ -130,7 +127,7 @@ class _Row extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name, style: t.titleSmall),
+                      Text(name, style: rowTitleStyle(context)),
                       if (change != null) Text(change, style: t.bodySmall),
                     ],
                   ),
@@ -140,7 +137,7 @@ class _Row extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(figure, style: t.titleSmall, textAlign: TextAlign.end),
+                      Text(figure, style: rowTitleStyle(context), textAlign: TextAlign.end),
                       if (usual != null) Text(usual, style: t.bodySmall, textAlign: TextAlign.end),
                     ],
                   ),

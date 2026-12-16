@@ -245,7 +245,7 @@ class WalletDetail extends StatelessWidget {
     final barColor = fraction >= 0.7
         ? c.expense
         : (fraction >= 0.3 ? c.amber : c.income);
-    String money(int p) => hidden ? '••••' : formatPaise(p);
+    String money(int p) => hidden ? '••••' : formatRupees(p);
     final due = a.card?.dueDay;
     return Slab(
       tint: accountRowColor(a),

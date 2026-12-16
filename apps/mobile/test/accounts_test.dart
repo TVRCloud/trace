@@ -13,6 +13,7 @@ import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/api/review_api.dart';
 import 'package:trace_money/core/api/uuid.dart';
 import 'package:trace_money/core/money.dart';
+import 'package:trace_money/core/money_display.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/features/accounts/account_style.dart';
 import 'package:trace_money/features/accounts/accounts_hero.dart';
@@ -507,9 +508,9 @@ void main() {
       expect(find.text('What you own'), findsNothing);
       expect(find.text('What you owe'), findsNothing);
       expect(
-        find.text('₹12,500.00'),
-        findsNWidgets(2),
-        reason: 'the row and the card in front',
+        find.text('₹12,500'),
+        findsNWidgets(3),
+        reason: 'the row, the card in front (the same string as Home) and the hero legend',
       );
       expect(find.text('₹4,200'), findsNWidgets(2), reason: 'the card row reads a whole-rupee amount (and the hero legend)');
       expect(find.text('owed'), findsOneWidget, reason: 'and says what it is');
@@ -600,6 +601,30 @@ void main() {
         expect(parts.map((p) => (p.kind, p.amount)), [(SplitKind.cash, 100000 - 91900), (SplitKind.other, 2500), (SplitKind.owed, 4000)]);
       });
 
+      test('a card owed under ₹0.50 is still owed: the row total and the split keep it', () {
+        final list = [cardOf('c', 'C', -40), cardOf('d', 'D', -450)];
+        expect(cardOwedShown(-40), 40);
+        expect(cardsOwedTotal(list), 40 + 500, reason: 'each line shown: 0.40 and 5');
+        expect(splitFromAccounts(list).map((p) => (p.kind, p.amount)), [(SplitKind.owed, 540)]);
+      });
+
+      test('net worth is the sum of the figures the rows show, and the legend parts add up to it', () {
+        // 100.40 -> 100, 200.40 -> 200 (rounded one by one), an overdraft of 0.20 keeps its sign, a card owes 49.60 -> 50.
+        final list = [
+          mk('a', 'A', 'bank', 10040),
+          mk('b', 'B', 'bank', 20040),
+          mk('o', 'O', 'bank', -20),
+          cardOf('c', 'C', -4960),
+          mk('s', 'S', 'savings', 30050),
+        ];
+        expect(netWorthShown(list), 10000 + 20000 - 20 - 5000 + 30100);
+        final parts = splitFromAccounts(list);
+        final sum = parts.fold<int>(0, (s, p) => s + (p.kind == SplitKind.owed ? -p.amount : p.amount));
+        expect(sum, netWorthShown(list));
+        expect(netWorthShown(list), isNot(wholeOrSmall(list.fold<int>(0, (s, a) => s + a.balance))), reason: 'not one rounding of the raw total');
+        expect(netWorthShown([mk('o', 'O', 'bank', -20)]), -20, reason: 'an overdraft under ₹1 keeps its sign');
+      });
+
       testWidgets('rows say what each figure is, an overdrawn bank stays under Money you have', (tester) async {
         usePhone(tester, logical: const Size(360, 2200));
         final list = [
@@ -615,7 +640,7 @@ void main() {
         final sbi = tester.getRect(find.text('SBI Savings').first).top;
         expect(sbi, greaterThan(own));
         expect(sbi, lessThan(cards), reason: 'the overdrawn bank is not moved under Cards');
-        expect(find.text('\u2212₹919.00'), findsNWidgets(2), reason: 'the row and the card in front');
+        expect(find.text('\u2212₹919'), findsNWidgets(2), reason: 'the row and the card in front');
         expect(find.text('Below zero'), findsOneWidget);
         expect(find.text('Bank account · 6390'), findsOneWidget, reason: 'SBI is in the name: not repeated');
         expect(find.text('₹262'), findsNWidgets(2), reason: 'the row and the hero legend');
@@ -642,6 +667,22 @@ void main() {
         expect(find.bySemanticsLabel('Axis Magnus, Credit card · 4609, 262 rupees owed'), findsOneWidget);
         expect(find.bySemanticsLabel('ICICI Amazon, Credit card · 1111, 12,190 rupees in credit'), findsOneWidget);
         expect(find.bySemanticsLabel('Paid up, Credit card · 2222, nothing owed'), findsOneWidget);
+        handle.dispose();
+      });
+
+      testWidgets('figures under ₹0.50 keep their paise and sign: overdraft, owed card, hero, TalkBack', (tester) async {
+        usePhone(tester, logical: const Size(360, 2200));
+        final handle = tester.ensureSemantics();
+        final list = [mk('o', 'Tiny overdraft', 'bank', -20), cardOf('c1', 'Small card', -40, last: '3333')];
+        await tester.pumpWidget(screen(FakeAccounts(list)));
+        await tester.pumpAndSettle();
+        expect(find.text('\u2212₹0.20'), findsWidgets, reason: 'the row (and the hero net worth part), signed');
+        expect(find.text('₹0.40'), findsWidgets, reason: 'the card row keeps its paise');
+        expect(find.text('Nothing owed'), findsNothing, reason: 'a card owing 40 paise is not settled');
+        expect(find.textContaining('₹0.40 owed, due dates and limits'), findsOneWidget);
+        expect(find.bySemanticsLabel('Small card, Credit card · 3333, 40 paise owed'), findsOneWidget);
+        expect(find.bySemanticsLabel('Tiny overdraft, Bank account, minus 20 paise, below zero, check its opening balance'), findsOneWidget);
+        expect(tester.widget<AccountsHero>(find.byType(AccountsHero)).net, -60, reason: 'the hero net is the sum of the shown figures, signed');
         handle.dispose();
       });
 
@@ -790,8 +831,8 @@ void main() {
         reason: 'the row and the detail',
       );
       // The same figures as the Credit cards screen (CardSummary): the share used, then what is left.
-      expect(find.text('2% of ₹1,50,000.00 used'), findsOneWidget);
-      expect(find.text('₹1,45,800.00 available'), findsOneWidget);
+      expect(find.text('2% of ₹1,50,000 used'), findsOneWidget);
+      expect(find.text('₹1,45,800 available'), findsOneWidget);
       expect(find.text('Bill due on the 25th'), findsOneWidget);
     });
 
@@ -1010,7 +1051,7 @@ void main() {
         expect(find.widgetWithText(TextField, 'Available to spend now'), findsOneWidget);
         await tester.enterText(find.byKey(const Key('availableNow')), '30000');
         await tester.pump();
-        expect(find.text('₹0 owed · ₹30,000 available'), findsOneWidget);
+        expect(find.text('₹0 · ₹30,000 available'), findsOneWidget);
         await tester.enterText(find.byKey(const Key('availableNow')), '26000');
         await tester.pump();
         expect(find.text('₹4,000 owed · ₹26,000 available'), findsOneWidget);

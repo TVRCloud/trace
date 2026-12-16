@@ -43,7 +43,7 @@ class MonthSheet extends StatelessWidget {
     String figure(Account a) {
       if (hidden) return '••••';
       final b = balanceAtLine(a, lines);
-      return a.isCredit ? cardFigure(b, whole: true).text : formatRupees(b);
+      return a.isCredit ? cardBalance(b).text : formatRupees(b);
     }
 
     Widget stat(String label, int paise, Color? color) => Column(

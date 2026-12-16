@@ -214,7 +214,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Owed now'), findsOneWidget);
-        expect(find.text('₹54,000.00'), findsWidgets);
+        expect(find.text('₹54,000'), findsWidgets);
         expect(find.text('The 5th'), findsOneWidget);
         expect(find.text('The 25th'), findsOneWidget);
         expect(find.text('Edit card'), findsOneWidget);
@@ -332,8 +332,8 @@ void sharedLineScreenTests() {
     await tester.pumpWidget(cards(pair, screen: const CardDetailScreen(accountId: 'a')));
     await tester.pumpAndSettle();
     expect(find.text('Owed now'), findsOneWidget);
-    expect(find.descendant(of: find.byType(HeroFigure), matching: find.text('₹7,190.00')), findsOneWidget);
-    expect(find.text('This card: ₹5,000.00 in credit'), findsOneWidget);
+    expect(find.descendant(of: find.byType(HeroFigure), matching: find.text('₹7,190')), findsOneWidget);
+    expect(find.text('This card: ₹5,000 in credit'), findsOneWidget);
   });
 
   testWidgets('Hide balance masks the "This card" line on the detail', (tester) async {

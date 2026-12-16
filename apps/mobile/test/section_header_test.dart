@@ -34,7 +34,7 @@ void main() {
     final oneLine = TextPainter(
       text: TextSpan(text: 'Accounts', style: style),
       textDirection: TextDirection.ltr,
-      textScaler: const TextScaler.linear(2.0),
+      textScaler: const TextScaler.linear(kSectionTitleCap),
     )..layout();
     final rendered = t.getSize(find.text('Accounts'));
     expect(rendered.height, closeTo(oneLine.height, 1), reason: 'title wrapped: ${rendered.height} vs ${oneLine.height}');

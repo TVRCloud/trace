@@ -318,7 +318,8 @@ void main() {
       expect(find.textContaining('(so far, 11 days left)'), findsOneWidget);
       expect(find.textContaining('Came in ₹95,000'), findsOneWidget);
       expect(find.text('By category'), findsOneWidget);
-      expect(find.text('usual (5 months)'), findsOneWidget);
+      expect(find.text('usual (5 months)'), findsNothing, reason: 'the header is gone: each row says usual');
+      expect(find.textContaining('usual ₹'), findsWidgets);
       expect(find.text('Rent'), findsOneWidget);
       expect(find.text('₹1,800 more than usual'), findsOneWidget);
       expect(find.text('About the usual'), findsOneWidget);
