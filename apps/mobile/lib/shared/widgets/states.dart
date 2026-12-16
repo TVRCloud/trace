@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import '../../core/api/api_error.dart' show ApiException;
 import '../../theme/tokens.dart';
+import '../scale.dart';
 import '../error_text.dart';
 import '../skeleton.dart';
 import 'tiles.dart';
@@ -211,7 +212,7 @@ class InlineError extends StatelessWidget {
               children: [
                 Icon(
                   errorCauseOf(error) == ErrorCause.offline ? Icons.cloud_off_outlined : Icons.error_outline_rounded,
-                  size: 20,
+                  size: scaledIconSize(context, 20),
                   color: c.onWarningSurface,
                 ),
                 const SizedBox(width: AppSpace.m),

@@ -765,42 +765,23 @@ void main() {
     });
 
     testWidgets(
-      'delete asks first, deletes, and the toast has Undo that restores',
+      'delete happens at once with no dialog, and the toast has Undo that restores',
       (tester) async {
         await openRow(tester, 'Eva Novak');
         await tester.tap(find.byKey(const Key('receiptMenu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('receiptDelete')));
         await tester.pumpAndSettle();
-        expect(find.text('Delete this transaction?'), findsOneWidget);
-        expect(
-          tx.deleted,
-          isEmpty,
-          reason: 'nothing happens before the confirmation',
-        );
-
-        await tester.tap(
-          find.descendant(of: findDialog, matching: find.text('Delete')),
-        );
+        await tester.tap(find.byKey(const Key('receiptDelete')));
         await tester.pumpAndSettle();
+        expect(find.text('Delete this transaction?'), findsNothing, reason: 'a reversible delete asks nothing (P5)');
+        expect(findDialog, findsNothing);
         expect(tx.deleted, ['l1']);
         expect(find.text('Deleted'), findsOneWidget);
+        expect(find.text('Undo'), findsOneWidget);
         await tester.tap(find.text('Undo'));
         await tester.pumpAndSettle();
         expect(tx.restored, ['l1']);
       },
     );
-
-    testWidgets('cancelling the confirmation deletes nothing', (tester) async {
-      await openRow(tester, 'Eva Novak');
-      await tester.tap(find.byKey(const Key('receiptMenu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('receiptDelete')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(tx.deleted, isEmpty);
-    });
 
     testWidgets('offline, Delete is disabled with the reason and asks nothing', (tester) async {
       await openRow(tester, 'Eva Novak');
@@ -822,8 +803,6 @@ void main() {
       await tester.tap(find.byKey(const Key('receiptMenu')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('receiptDelete')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: findDialog, matching: find.text('Delete')));
       await tester.pumpAndSettle();
       ProviderScope.containerOf(tester.element(find.byType(ActivityScreen)))
           .read(connectivityProvider.notifier)

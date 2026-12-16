@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'dialogs.dart';
 import 'motion.dart';
+import 'sheet_surface.dart';
 
 /// iOS-style sheet: rounded top, grabber, swipe down to dismiss.
 ///
@@ -49,9 +50,11 @@ Future<T?> showAppSheet<T>(
     ),
     builder: (ctx) {
       final keyboard = MediaQuery.viewInsetsOf(ctx).bottom;
-      Widget content(BuildContext c) => SheetDiscardGuard._(
-        notifier: dirty,
-        child: Builder(builder: builder),
+      Widget content(BuildContext c) => SheetSurfaceScope(
+        child: SheetDiscardGuard._(
+          notifier: dirty,
+          child: Builder(builder: builder),
+        ),
       );
 
       Widget body;

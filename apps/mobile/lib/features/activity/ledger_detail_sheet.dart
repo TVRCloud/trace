@@ -13,12 +13,10 @@ import '../../core/categories.dart';
 import '../../core/dates.dart';
 import '../../core/home.dart';
 import '../../core/institutions.dart';
-import '../../core/money.dart';
 import '../../core/offline/connectivity.dart';
 import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
 import '../../core/receipt_text.dart';
-import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
 import '../../shared/menu.dart';
 import '../../shared/sheets.dart';
@@ -86,8 +84,10 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
   }
 
   Future<void> _delete() async {
+    // A second activation while the first runs would send a second DELETE and pop twice.
+    if (_busy) return;
     final messenger = ScaffoldMessenger.of(context);
-    // A delete is never queued: offline it says why, before asking anything.
+    // A delete is never queued: offline it says why, before doing anything.
     if (ref.read(connectivityProvider)) {
       messenger
         ..hideCurrentSnackBar()
@@ -96,15 +96,7 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
     }
     final nav = Navigator.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final transfer = txn.type == 'transfer';
-    final ok = await confirmDestructive(
-      context,
-      title: 'Delete this ${transfer ? 'transfer' : 'transaction'}?',
-      body:
-          'This removes ${ref.read(balanceHiddenProvider) ? hiddenMoney() : formatPaise(txn.amount)} and its effect on the account balance${transfer ? 's' : ''}. You can undo it right after.',
-      action: 'Delete',
-    );
-    if (!ok || !mounted) return;
+    // No dialog: a delete can be undone, so it happens at once and the snackbar offers Undo (lib/shared/CLAUDE.md).
     setState(() {
       _busy = true;
       _error = null;
@@ -274,7 +266,7 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
               icon: LucideIcons.trash2,
               label: 'Delete',
               destructive: true,
-              enabled: !offline,
+              enabled: !offline && !_busy,
               reason: offline ? deleteOfflineText : null,
               onTap: _delete,
             ),

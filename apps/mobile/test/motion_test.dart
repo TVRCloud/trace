@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:trace_money/shared/branch_fade.dart';
+import 'package:trace_money/shared/tab_flow.dart';
 import 'package:trace_money/shared/dialogs.dart';
 import 'package:trace_money/shared/motion.dart';
 import 'package:trace_money/shared/sheets.dart';
@@ -132,20 +132,126 @@ void main() {
     expect(await scaleAt(true, const Duration(milliseconds: 16)), 1);
   });
 
-  testWidgets('tab pages: the new one fades in, all stay alive, reduced is instant', (t) async {
-    Widget stack(int i, {bool reduced = false}) =>
-        _app(BranchFade(index: i, children: const [Text('a', key: Key('a')), Text('b', key: Key('b'))]), reduced: reduced);
-    await t.pumpWidget(stack(0));
-    double opacity() => t.widget<FadeTransition>(find.descendant(of: find.byType(BranchFade), matching: find.byType(FadeTransition)).first).opacity.value;
-    expect(opacity(), 1);
-    await t.pumpWidget(stack(1));
-    await t.pump(const Duration(milliseconds: 40));
-    expect(opacity(), allOf(greaterThan(0), lessThan(1)));
-    await t.pumpAndSettle();
-    expect(opacity(), 1);
-    expect(find.byKey(const Key('a'), skipOffstage: false), findsOneWidget, reason: 'the hidden tab keeps its state');
-    await t.pumpWidget(stack(0, reduced: true));
-    await t.pump();
-    expect(opacity(), 1);
+  group('TabFlow', () {
+    Widget flow(int i, {bool reduced = false}) => _app(
+      TabFlow(
+        index: i,
+        children: const [
+          SizedBox.expand(child: Text('a', key: Key('a'))),
+          SizedBox.expand(child: Text('b', key: Key('b'))),
+          SizedBox.expand(child: Text('c', key: Key('c'))),
+        ],
+      ),
+      reduced: reduced,
+    );
+    Finder at(String k) => find.byKey(Key(k));
+    double x(WidgetTester t, String k) => t.getTopLeft(at(k)).dx;
+    double opacityOf(WidgetTester t, String k) {
+      final o = find.ancestor(of: at(k), matching: find.byType(Opacity));
+      return o.evaluate().isEmpty ? 1 : t.widget<Opacity>(o.first).opacity;
+    }
+
+    Finder wrappers() => find.descendant(
+      of: find.byType(TabFlow),
+      matching: find.byWidgetPredicate((w) => w is Opacity || w is FadeTransition || w is Transform),
+    );
+
+    testWidgets('to a tab on the right: both pages painted, new one comes from the right, old one leaves left', (t) async {
+      await t.pumpWidget(flow(0));
+      final rest = x(t, 'a');
+      await t.pumpWidget(flow(1));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 60));
+      expect(at('a'), findsOneWidget);
+      expect(at('b'), findsOneWidget);
+      expect(x(t, 'b'), greaterThan(rest), reason: 'entering from the right');
+      expect(x(t, 'a'), lessThan(rest), reason: 'leaving to the left');
+      expect(opacityOf(t, 'b'), allOf(greaterThan(0), lessThan(1)));
+      expect(opacityOf(t, 'a'), allOf(greaterThan(0), lessThan(1)));
+      await t.pumpAndSettle();
+      expect(x(t, 'b'), rest);
+    });
+
+    testWidgets('to a tab on the left it goes the other way', (t) async {
+      await t.pumpWidget(flow(2));
+      final rest = x(t, 'c');
+      await t.pumpWidget(flow(0));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 60));
+      expect(x(t, 'a'), lessThan(rest), reason: 'entering from the left');
+      expect(x(t, 'c'), greaterThan(rest), reason: 'leaving to the right');
+    });
+
+    testWidgets('at rest one page is visible and nothing wraps it in Opacity or Transform', (t) async {
+      await t.pumpWidget(flow(0));
+      expect(wrappers(), findsNothing);
+      await t.pumpWidget(flow(1));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(wrappers(), findsWidgets, reason: 'only while it runs');
+      await t.pumpAndSettle();
+      expect(wrappers(), findsNothing);
+      expect(at('b'), findsOneWidget);
+      expect(at('a'), findsNothing, reason: 'hidden tab is offstage');
+      expect(at('a').hitTestable(), findsNothing);
+      expect(find.byKey(const Key('a'), skipOffstage: false), findsOneWidget, reason: 'but alive');
+    });
+
+    testWidgets('a second tap mid-flight ends on the last tab with nothing stuck', (t) async {
+      await t.pumpWidget(flow(0));
+      await t.pumpWidget(flow(1));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pumpWidget(flow(2));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pumpWidget(flow(0));
+      await t.pump(const Duration(milliseconds: 50));
+      await t.pumpWidget(flow(2));
+      await t.pumpAndSettle();
+      expect(at('c'), findsOneWidget);
+      expect(at('a'), findsNothing);
+      expect(at('b'), findsNothing);
+      expect(x(t, 'c'), 0);
+      expect(opacityOf(t, 'c'), 1);
+      expect(wrappers(), findsNothing);
+    });
+
+    testWidgets('reduced motion switches at once', (t) async {
+      await t.pumpWidget(flow(0, reduced: true));
+      await t.pumpWidget(flow(1, reduced: true));
+      await t.pump();
+      expect(at('b'), findsOneWidget);
+      expect(at('a'), findsNothing);
+      expect(wrappers(), findsNothing);
+    });
+
+    testWidgets('state of every tab survives a switch and back', (t) async {
+      Widget counter(int i) => _app(
+        TabFlow(index: i, children: const [_Keep(key: Key('k0')), _Keep(key: Key('k1'))]),
+      );
+      await t.pumpWidget(counter(0));
+      await t.tap(find.byKey(const Key('k0')));
+      await t.pump();
+      expect(find.text('1'), findsOneWidget);
+      await t.pumpWidget(counter(1));
+      await t.pumpAndSettle();
+      await t.pumpWidget(counter(0));
+      await t.pumpAndSettle();
+      expect(find.text('1'), findsOneWidget, reason: 'kept alive and kept through the wrappers coming and going');
+    });
   });
+}
+
+class _Keep extends StatefulWidget {
+  const _Keep({super.key});
+  @override
+  State<_Keep> createState() => _KeepState();
+}
+
+class _KeepState extends State<_Keep> {
+  int n = 0;
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: () => setState(() => n++),
+    child: SizedBox.expand(child: Text('$n')),
+  );
 }

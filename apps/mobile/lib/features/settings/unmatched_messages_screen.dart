@@ -212,7 +212,7 @@ class _LoadingRows extends StatelessWidget {
               return Column(
                 children: [
                   for (var i = 0; i < 3; i++) ...[
-                    if (i > 0) const Divider(indent: ListRow.textInset),
+                    if (i > 0) Divider(indent: ListRow.textInsetOf(context)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
                       child: Column(

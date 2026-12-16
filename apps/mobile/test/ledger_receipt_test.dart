@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +33,14 @@ class _Api extends ReviewApi {
 
 class _Tx extends TransactionsApi {
   _Tx() : super(ReviewApi(auth: _NoAuth()));
+  int deletes = 0;
+  final gate = Completer<void>();
+  @override
+  Future<LedgerTransaction?> delete(String id) async {
+    deletes++;
+    await gate.future;
+    return null;
+  }
 }
 
 class _Hidden extends BalanceHidden {
@@ -92,6 +102,7 @@ Future<ReviewApi> pump(
 
   /// Home is loaded and watched by a parent, as it is when the app is open.
   bool homeLoaded = false,
+  TransactionsApi? tx,
 }) async {
   usePhone(tester, logical: const Size(400, 1400));
   final api = _Api();
@@ -109,7 +120,7 @@ Future<ReviewApi> pump(
       home: home,
       extra: [
         reviewApiProvider.overrideWithValue(api),
-        transactionsApiProvider.overrideWithValue(_Tx()),
+        transactionsApiProvider.overrideWithValue(tx ?? _Tx()),
         accountsProvider.overrideWith((ref) async => accountList ?? accounts),
         todayProvider.overrideWithValue('2026-12-12'),
         timeZoneProvider.overrideWithValue('Asia/Kolkata'),
@@ -270,6 +281,25 @@ void main() {
         (sheet.initialKind, sheet.fromAccountId, sheet.toAccountId, sheet.initialCategoryId, sheet.initialPayee),
         ('transfer', 'acc1', 'acc2', null, null),
       );
+    });
+
+    testWidgets('two quick deletes send one DELETE and show Deleted once', (tester) async {
+      final tx = _Tx();
+      await pump(tester, txn(), tx: tx);
+      await openMenu(tester);
+      await tester.tap(find.byKey(const Key('receiptDelete')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tx.deletes, 1);
+      // A second go while the first runs: the menu is off, so no second DELETE can start.
+      await tester.tap(find.byKey(const Key('receiptMenu')), warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('receiptDelete')), findsNothing);
+      expect(tx.deletes, 1);
+      tx.gate.complete();
+      await tester.pumpAndSettle();
+      expect(tx.deletes, 1);
+      expect(find.text('Deleted'), findsOneWidget);
     });
 
     testWidgets('Copy reference copies the whole id', (tester) async {

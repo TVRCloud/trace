@@ -16,6 +16,7 @@ import '../../core/money.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
+import '../../shared/scale.dart';
 import '../../shared/premium.dart';
 import '../../shared/top_bar.dart';
 import '../../shared/async_view.dart';
@@ -622,7 +623,7 @@ class _BudgetTile extends StatelessWidget {
                       children: [
                         Icon(
                           statusIcon,
-                          size: 14,
+                          size: scaledIconSize(context, 14),
                           color: b.level == BudgetLevel.paused ? c.ink2 : color,
                         ),
                         const SizedBox(width: 5),

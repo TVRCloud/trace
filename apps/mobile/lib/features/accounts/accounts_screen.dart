@@ -20,6 +20,7 @@ import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/scale.dart';
 import '../activity/add_transaction_flow.dart';
 import '../../shared/large_title_scaffold.dart';
 import '../../shared/async_view.dart';
@@ -672,14 +673,14 @@ class _AddRow extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: RowIcon.size,
-                  height: RowIcon.size,
+                  width: RowIcon.sizeOf(context),
+                  height: RowIcon.sizeOf(context),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(color: c.link.withValues(alpha: 0.5)),
                   ),
-                  child: Icon(LucideIcons.plus, size: 16, color: c.link),
+                  child: Icon(LucideIcons.plus, size: scaledIconSize(context, 16), color: c.link),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -825,7 +826,7 @@ class _SkeletonAccountRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s + 2),
         child: Row(
           children: [
-            const SkeletonBox(height: RowIcon.size, circle: true),
+            SkeletonBox(height: RowIcon.sizeOf(context), circle: true),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

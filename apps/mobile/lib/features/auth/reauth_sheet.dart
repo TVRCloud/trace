@@ -83,7 +83,7 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
                   barrierDismissible: false,
                   builder: (ctx) => PopScope(
                     canPop: false,
-                    child: AlertDialog(
+                    child: AppAlertDialog(
                       key: const Key('confirmSendSaves'),
                       title: Text(
                         count == null
@@ -96,9 +96,7 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
                       actions: [
                         TextButton(
                           key: const Key('confirmSendNo'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: ctx.colors.expense,
-                          ),
+                          style: dialogActionStyle(ctx, DialogAction.destructive),
                           onPressed: () {
                             Haptics.warn();
                             Navigator.of(ctx).pop(false);
@@ -107,11 +105,9 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
                         ),
                         TextButton(
                           key: const Key('confirmSendYes'),
+                          style: dialogActionStyle(ctx, DialogAction.primary),
                           onPressed: () => Navigator.of(ctx).pop(true),
-                          child: const Text(
-                            'Send',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
+                          child: const Text('Send'),
                         ),
                       ],
                     ),

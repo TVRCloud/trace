@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/api/models.dart' show Category;
 import '../../core/category_style.dart';
 import '../../theme/tokens.dart';
+import '../scale.dart';
 
 /// Round tinted badge behind a leading icon (list rows, status tiles).
 /// [tint] null draws the neutral card-2 fill. [brand] draws the brand
@@ -21,6 +22,8 @@ class TileIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    // The tile and its glyph grow with the text size (up to 1.6x); 100% text draws [size] exactly.
+    final size = scaledIconSize(context, this.size);
     return Container(
       width: size,
       height: size,

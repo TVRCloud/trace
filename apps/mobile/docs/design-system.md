@@ -55,7 +55,7 @@ After a change: open the Design system screen in light and dark, then run
    (`test/typography_test.dart`). Tracking only from 20 up (display sizes
    tighten); 17 and below is 0. Weights 400, 500, 600; 600 is the page title
    and the page figures only (plus selected states), never 700. Floor 12 sp. The scale is in `docs/guidelines/design.md` section 4.
-4. **Touch targets are at least `AppSizes.tapTarget` (44)**; a field or picker
+4. **Touch targets are at least `AppSizes.tapTarget` (48, Android's minimum)**; a field or picker
    trigger (account and bank pickers, filter pills, entry chips) at least
    `AppSizes.fieldTarget` (48).
 4a. **Fields show their outline.** Every field and picker trigger draws
@@ -94,7 +94,11 @@ After a change: open the Design system screen in light and dark, then run
      token that is tested.
 10a. **Menus:** every ••• / overflow menu is `AppMenuButton` / `showAppMenu` (`lib/shared/menu.dart`), never a stock `PopupMenuButton`. 48dp rows, Lucide 18 icons, destructive last under a hairline in the expense colour, a disabled item says why.
 10. **Sheets, dialogs and confirmations:** destructive and irreversible actions
-   use `confirmDestructive`; everything else prefers Undo.
+   use `confirmDestructive` (an `AppAlertDialog`: fixed 24 dp padding, Cancel in ink,
+   the action in ink or, for a loss, red, both semi-bold); everything else acts at once and
+   offers Undo.
+11. **Icons and discs grow with the text** (`scaledIconSize`, up to 1.6x); a group on a
+    sheet is `card2` in light (`SheetSurfaceScope`); list rows take two lines.
 
 ## Money screens: the direction
 
@@ -215,7 +219,9 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `ScreenError`, `installCrashBoundary`, `NotFoundScreen` | `screen_error.dart` | The crash boundary (`ErrorWidget.builder`, set in `main.dart`): "This page didn't load. Something went wrong on our side, not yours. Your data is safe." with Retry (builds the broken part again), Go home and the reference (also the Sentry event's `reference` tag); a one-line note where the broken part is small. `NotFoundScreen` is `GoRouter.errorBuilder`: "This page doesn't exist" with Go home. |
 | `RawTextBlock`, `AmountKeypad` | `widgets/messages.dart`, `widgets/keypad.dart` | Original message text, amount entry |
 | `showAppSheet`, `SheetHeader`, `SheetAction` | `sheets.dart` | Bottom sheets (detents, discard guard) |
-| `confirmDestructive` | `dialogs.dart` | Irreversible confirmations |
+| `confirmDestructive`, `AppAlertDialog`, `dialogActionStyle` | `dialogs.dart` | Irreversible confirmations and every dialog (fixed padding, ink Cancel) |
+| `scaledIconSize` | `scale.dart` | Glyph, token and disc size that follows the text size (1.6x cap) |
+| `SheetSurfaceScope` | `sheet_surface.dart` | Set by `showAppSheet`; groups read it for `card2` in light |
 | `LiquidGlass` | `liquid_glass.dart` | Translucent material |
 | `Pressable`, `Entrance`, `BlurSwitcher`, `Pop`, `Spinning` | `motion.dart` | Touch feedback and entrance/transition motion |
 | `HeroCard` | `premium.dart` | The one bold surface per screen (Home hero with the ember `HeroTint.home`, Plan's hero with the sea-green `HeroTint.plan`, Accounts net worth and Settings card neutral): follows the theme (raised white card with a hairline and small shadow in light; a lifted step with a top highlight in dark), no glow or grain; its contents read the hero ink through `AppColors.onHeroCard`; `HeroCard.decoration` gives a small drawn piece the same surface |

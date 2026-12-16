@@ -6,21 +6,61 @@ Last updated: 2026-12-15
 
 ## Current task
 
-Shipping v0.36.0 (owner said "ship now", 2026-12-16): ship PR from develop; after merge check Release, Android APK and Deploy, then record the release. Owner merges (or says "merge").
+Shipping v0.36.1 (owner said "ship it", 2026-12-16): the dock fix (tab switch slides with the lens, steady collapse) and audit group 1 (35a160b3). After merge check Release, Android APK and Deploy, then record the release. Before that: v0.36.0 shipped 2026-12-16 (PR #79, APK `trace-0.36.0-42.apk`; Pre-check, Release, Android APK and Deploy green). Next: the audit fixes left (below), and the owner's phone checks (qa-matrix 328, 329, 333, 334).
 
-### On develop since v0.35.0 (goes out in this ship)
+### Shipped in v0.36.0
 - **Android design audit** (`docs/research/mobile-design-audit.md`; every route and sheet drawn by `tool/shots/audit_shots_test.dart`). Rating Needs work. Fixed so far: C1 to C4 and T1 to T3. Next in the report order: P2, P3, P8, P10 and P5 (shared widgets), then K1 to K4 (colour), T4 to T7, then per screen.
 - **C2, sign in again keeps waiting entries** (0f8c6c71): "Sign out instead" uses `keepSaves: true` and tears push down locally. The send-or-delete dialog answers only by its buttons. qa-matrix row 333.
 - **C1, C3, C4** (24c908d5): the `amberText` token; `SheetHeader` and `DayHeader` stack instead of splitting words; at large text the New entry keypad sits in the scroll and the bill repeat unit is a dropdown. qa-matrix row 334.
 - **T1 to T3** (f16448dc): 600 only on the page title and the main figure; two heading roles (section title 20/500, group label 13/500 ink2); Home title "Home"; large titles capped at 1.3x; Bold font files removed.
 - Open: at 2x a section title nearly matches the capped page title. The web minor dependency updates (vite, @hookform/resolvers, @types/react, oxlint, typescript-eslint) were left for the next web ship.
 
+### Next: Android design audit, fixes left (status 2026-12-16)
+Source: `docs/research/mobile-design-audit.md` (ids below match it). Done and shipped in v0.36.0: C1 to C4, T1 to T3. Left, in the report's order; groups 1 and 2 give the biggest visible change for the least work. Code by Sonnet agents; after each group redraw the goldens (`flutter test --tags goldens --update-goldens`) and the audit pictures (`tool/shots/audit_shots_test.dart`), look at them, review, commit.
+
+1. **Shared widgets: done on develop 2026-12-16** (P1 partly: dock icons, Home trend arrow, rationale bullets, category chips, Credit cards ring, Trends axis labels and account card height still to scale). Also done: the dock (tab switch slides with the lens via `TabFlow`; collapse only on user scrolls, timer after scroll end, end-of-list block, `reset()` on tab change), qa-matrix row 335. Was:
+   - P2: `ListRow` subtitles cut to one line at 1x (`rows.dart:355`); allow 2 lines.
+   - P3: grouped sections invisible on sheets in light (white on white); `card2` for groups on sheets.
+   - P8: `AppSizes.tapTarget` 44 (iOS) to 48 (Android).
+   - P10: dialogs colour Cancel in the ember (in dark it matches Sign out); padding drops to about 8 dp at 2x. `dialogTheme` with fixed 24 dp padding, Cancel in ink.
+   - P5: delete transaction confirms and also offers Undo (drop the dialog); Delete account's final button is black (make it red).
+   - P1: icons, rings and discs don't grow at 2x (battery step numbers, Bank apps letters and "80 / %" overflow); one `scaledIcon` helper.
+2. **Colour** (unslop):
+   - K1: `RowColors`, 10 hard-coded iOS hues on icon chips, 169 uses; neutral chips.
+   - K2: peach, teal and red washes, gradient avatars, brand-mark violet glow, budget glow pulse.
+   - K3: the ember on every link; links in ink, ember only for today and one primary action.
+   - K4: indigo and blue charts; Wants in warning amber.
+   - P4: one meaning per colour (red: money out and permanent deletes only; "On" good on Bank messages but bad on Battery).
+3. **Formats and type:**
+   - T4: three money formats (`₹4,500.00 owed` on Home vs `₹4,500 owed` on Accounts); whole rupees for balances, paise for transactions.
+   - T5: tight tracking, the minus touches the ₹.
+   - T6: ink2 and ink3 only 1.3:1 apart.
+   - T7: rows 15 sp, try 16.
+   - T8: small Weekly recap and Trends layout issues.
+   - New: at 2x a section title (40 sp) nearly matches the capped page title (about 44); cap section titles at about 1.6x.
+4. **Layout and consistency:**
+   - L1: account cards keep their height at 2x and cut the name.
+   - L2 and P7: three month steppers, three Retry styles, three date formats.
+   - L3: one-row groups in Settings.
+   - L4: the crowded All / Spent / Income / Moved control.
+   - L5: accounts shown twice on Accounts.
+   - P9: icon-only dock tabs (add labels), gesture-only actions (Review swipe, sender remove, drag to reorder) need a visible or TalkBack alternative.
+   - P6: missing data looks like data ("Due day not set", "Bank: Not listed"); make it a tappable "Add …".
+   - W1: copy ("Rough:", "Debit / Credit", "₹260 less than by now last week").
+5. **Per screen** (Part 3, about 100 smaller findings; many go with 1 to 4). Ones that stand alone:
+   - Month sheet "Spent ₹0" next to "Spent this month ₹26,741" (two sources).
+   - The Credit cards ring shows one card's limit beside the total.
+   - Check capture styles optional and required problems the same.
+   - The dark sign-in fields are about 1.2:1.
+   - Plan and Bills day counts disagree.
+6. **Before the next audit:** fix the test fixtures. Plan your month (skeleton only), Settings preferences, tablet Accounts and iPad Transactions couldn't be judged.
+
 ### Shipped in v0.35.0
 - **Workflow names by stage** (6e8648b, shipped without a release in PR #77): `Pre-check:`, `PR:`, `Ship:`; main ruleset requires `Pre-check: web, API and SMS parser`.
 - **Review shows the message for booked payments** (f4bc9c2): created acks and created re-reads keep the encrypted text until the item is finished, 30 days at most (ADR 0027 amendment 2026-12-16). Gap: confirming from Activity or the web does not forget the text (no capture id on `LedgerTransaction`); the 30-day limit wipes it.
 - **One Trace in Recents after an update** (f4bc9c2, 6abda01): MainActivity `singleTask`, `taskAffinity=""` kept against task hijacking (minSdk 26). Phone check: `apps/mobile/docs/updates.md` row U11.
 - **HDFC card UPI names the payee's UPI id** (acb499a): merchant `*8224@ybl`; "At NA" stays empty. Parser v9 (TS, Kotlin, golden). Kept Review messages already read as money do not gain it on re-read (`isBetterRead` ignores a merchant alone).
-- **Smoother opens on Android**: motion tokens in `lib/shared/motion.dart` (open 350, close 220, M3 emphasized curves), Android page transition `lib/theme/page_transitions.dart` (predictive-back fade-forwards, 350 ms), tab switches fade in 150 ms (`lib/shared/branch_fade.dart`), ink ripple on rows, dialogs fade and grow (`showAppDialog`), menus on tokens; all off under reduce motion. design.md section 11. Not done: `android:enableOnBackInvokedCallback` (predictive-back peek; needs PopScope checks).
+- **Smoother opens on Android**: motion tokens in `lib/shared/motion.dart` (open 350, close 220, M3 emphasized curves), Android page transition `lib/theme/page_transitions.dart` (predictive-back fade-forwards, 350 ms), tab switches slide the way the dock lens travels (`lib/shared/tab_flow.dart`, replaced the 150 ms fade of v0.35.0), ink ripple on rows, dialogs fade and grow (`showAppDialog`), menus on tokens; all off under reduce motion. design.md section 11. Not done: `android:enableOnBackInvokedCallback` (predictive-back peek; needs PopScope checks).
 - Owner checks on the phone: Recents after the update (U11), a booked SMS shows its text in Review, an HDFC card UPI payment shows the UPI id, the feel of opens and tab switches (and that "Remove animations" or battery saver is off).
 
 ### Shipped in v0.34.0

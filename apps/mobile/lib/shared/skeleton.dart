@@ -210,7 +210,7 @@ class SkeletonListRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s),
         child: Row(
           children: [
-            if (icon) ...[const SkeletonBox(height: RowIcon.size, circle: true), const SizedBox(width: 14)],
+            if (icon) ...[SkeletonBox(height: RowIcon.sizeOf(context), circle: true), const SizedBox(width: 14)],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,7 +241,7 @@ class SkeletonListRow extends StatelessWidget {
       context: context,
       count: count,
       card: card,
-      dividerIndent: icon ? ListRow.textInset : AppSpace.gutter,
+      dividerIndent: icon ? ListRow.textInsetOf(context) : AppSpace.gutter,
       row: row,
     );
   }

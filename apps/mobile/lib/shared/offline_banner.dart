@@ -264,17 +264,19 @@ Future<void> fixPendingWrite(BuildContext context, PendingWrite item) async {
   if (!context.mounted) return;
   final choice = await showAppDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog.adaptive(
+    builder: (ctx) => AppAlertDialog(
       title: const Text("Couldn't save"),
       content: Text(
         [item.label, if (item.error != null) item.error!].join('\n'),
       ),
       actions: [
         TextButton(
+          style: dialogActionStyle(ctx, DialogAction.destructive),
           onPressed: () => Navigator.of(ctx).pop('discard'),
           child: const Text('Discard'),
         ),
         TextButton(
+          style: dialogActionStyle(ctx, DialogAction.primary),
           onPressed: () => Navigator.of(ctx).pop('retry'),
           child: const Text('Try again'),
         ),

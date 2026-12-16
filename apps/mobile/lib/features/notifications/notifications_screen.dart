@@ -102,7 +102,7 @@ class _InboxSkeleton extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SkeletonBox(height: RowIcon.size, circle: true),
+                    SkeletonBox(height: RowIcon.sizeOf(context), circle: true),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -136,9 +136,8 @@ class _InboxSkeleton extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) {
           // The card, minus the left padding, the token, its gap and the ••• column.
-          final textWidth = box.maxWidth - AppSpace.gutter - RowIcon.size - 14 - 48;
+          final textWidth = box.maxWidth - AppSpace.gutter - RowIcon.sizeOf(context) - 14 - 48;
           return GroupedSection(
-            dividerIndent: ListRow.textInset,
             children: [for (var i = 0; i < 5; i++) row(i, textWidth)],
           );
         },
@@ -172,7 +171,6 @@ class _List extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         GroupedSection(
-          dividerIndent: ListRow.textInset,
           children: [
             for (final n in state.items)
               NotificationRow(
