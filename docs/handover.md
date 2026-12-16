@@ -6,7 +6,7 @@ Last updated: 2026-12-15
 
 ## Current task
 
-None in flight. v0.36.0 shipped 2026-12-16 (PR #79, APK `trace-0.36.0-42.apk`; Pre-check, Release, Android APK and Deploy green). Next: the audit fixes left (below), and the owner's phone checks (qa-matrix 328, 329, 333, 334).
+Shipping v0.36.1 (owner said "ship it", 2026-12-16): the dock fix (tab switch slides with the lens, steady collapse) and audit group 1 (35a160b3). After merge check Release, Android APK and Deploy, then record the release. Before that: v0.36.0 shipped 2026-12-16 (PR #79, APK `trace-0.36.0-42.apk`; Pre-check, Release, Android APK and Deploy green). Next: the audit fixes left (below), and the owner's phone checks (qa-matrix 328, 329, 333, 334).
 
 ### Shipped in v0.36.0
 - **Android design audit** (`docs/research/mobile-design-audit.md`; every route and sheet drawn by `tool/shots/audit_shots_test.dart`). Rating Needs work. Fixed so far: C1 to C4 and T1 to T3. Next in the report order: P2, P3, P8, P10 and P5 (shared widgets), then K1 to K4 (colour), T4 to T7, then per screen.
