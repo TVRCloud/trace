@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/fake_native.dart';
+import 'helpers/finders.dart';
 import 'helpers/harness.dart';
 
 void main() {
@@ -120,7 +121,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Hi, Amegh'), findsWidgets);
+    expect(pageTitle('Home'), findsOneWidget);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pump();
     expect(find.byType(Positioned), findsWidgets);

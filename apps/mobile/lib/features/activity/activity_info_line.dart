@@ -119,7 +119,7 @@ class _ActivityInfoLineState extends State<ActivityInfoLine> {
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.s),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         foregroundColor: c.link,
-        textStyle: t.labelMedium!.copyWith(fontWeight: FontWeight.w600),
+        textStyle: t.labelMedium,
       ),
       child: Text(label),
     );

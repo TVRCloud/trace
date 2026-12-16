@@ -18,6 +18,7 @@ import '../../shared/large_title_scaffold.dart';
 import '../../shared/async_view.dart' show AsyncView;
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart';
 import '../../shared/widgets/states.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -62,7 +63,7 @@ class PlanGroup {
 
 /// Everything the Plan page lists. Add a route to an entry when its screen ships.
 const planGroups = [
-  PlanGroup('Money', [
+  PlanGroup('Tools', [
     PlanEntry(
       section: PlanSection.budgets,
       title: 'Budgets',
@@ -211,22 +212,13 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final c = context.colors;
     // Each group arrives a beat after the one above (Entrance caps the delay).
     final sections = <Widget>[];
     var at = 1;
     for (final g in planGroups) {
       final ready = g.entries.where((e) => e.ready).toList();
       sections.addAll([
-        Padding(
-          key: planToolsHeaderKey,
-          padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.l, AppSpace.xs, AppSpace.s),
-          child: Semantics(
-            header: true,
-            child: Text(g.header, style: t.titleMedium?.copyWith(color: c.ink2)),
-          ),
-        ),
+        SectionHeader(g.header, key: planToolsHeaderKey),
         if (ready.isNotEmpty) _Tiles(entries: ready, firstIndex: at),
       ]);
       at += g.entries.length;

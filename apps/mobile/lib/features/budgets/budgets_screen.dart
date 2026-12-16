@@ -635,7 +635,7 @@ class _BudgetTile extends StatelessWidget {
                           : '${money(b.left)} left',
                       style: t.bodyMedium?.copyWith(
                         color: over ? c.expense : c.ink,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),

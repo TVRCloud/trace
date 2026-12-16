@@ -18,6 +18,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/fake_native.dart';
+import 'helpers/finders.dart';
 import 'helpers/harness.dart';
 
 Widget app(FakeNative native, {required bool connected}) => ProviderScope(
@@ -191,7 +192,7 @@ void main() {
     // Back from the Plan tab returns to Home.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Hi, Amegh'), findsWidgets);
+    expect(pageTitle('Home'), findsOneWidget);
   });
 
   for (final scale in [1.0, 2.0]) {
@@ -353,7 +354,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Press back again to exit'), findsNothing);
       expect(exits, isEmpty);
-      expect(find.text('Hi, Amegh'), findsWidgets);
+      expect(pageTitle('Home'), findsOneWidget);
     });
 
     testWidgets('while locked, back leaves at once instead of asking', (
@@ -412,7 +413,7 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.text('Bank apps'), findsNothing);
-        expect(find.text('Hi, Amegh'), findsWidgets);
+        expect(pageTitle('Home'), findsOneWidget);
         expect(find.text('Press back again to exit'), findsNothing);
         expect(exits, isEmpty);
       },
@@ -442,7 +443,7 @@ void main() {
       // Back on a tab root other than Home goes to Home, no prompt.
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Hi, Amegh'), findsWidgets);
+      expect(pageTitle('Home'), findsOneWidget);
       expect(find.text('Press back again to exit'), findsNothing);
       expect(exits, isEmpty);
     });

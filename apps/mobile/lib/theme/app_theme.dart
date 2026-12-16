@@ -14,8 +14,9 @@ const kHeroFamily = 'BricolageGrotesqueDisplay';
 /// JetBrains Mono, Regular only: the raw text of a bank message and nothing else.
 const kMonoFamily = 'JetBrainsMono';
 
-/// The money sizes. Every figure is tabular so widths never jitter. Weights are
-/// 600 (500 at `small`), never bolder. Use `moneyFor(context, MoneySize.row)`.
+/// The money sizes. Every figure is tabular so widths never jitter. Weight 600 only on the three page figures
+/// (home, hero, display) and on `large`, which is Bricolage and has no Medium file (500 would fall back to 600
+/// anyway); 500 below that; never bolder. Use `moneyFor(context, MoneySize.row)`.
 enum MoneySize {
   /// Home hero only (the one exception to "page figures top out at 48").
   home(56, kHeroFamily, FontWeight.w600, -1.4, 1.05),
@@ -30,10 +31,10 @@ enum MoneySize {
   large(28, kDisplayFamily, FontWeight.w600, -0.6, 1.15),
 
   /// Card face balance, month sheet, keypad.
-  medium(20, kTextFamily, FontWeight.w600, -0.2, 1.2),
+  medium(20, kTextFamily, FontWeight.w500, -0.2, 1.2),
 
-  /// Every row amount: the same size as a row title, heavier.
-  row(15, kTextFamily, FontWeight.w600, 0, 1.2),
+  /// Every row amount: the same size as a row title, one step heavier than the row title's 400.
+  row(15, kTextFamily, FontWeight.w500, 0, 1.2),
 
   /// Day totals, field hints.
   small(13, kTextFamily, FontWeight.w500, 0, 1.2);
@@ -127,7 +128,7 @@ ThemeData buildTheme(Brightness brightness) {
   );
 
   // One scale (docs/guidelines/design.md section 4, mobile): 34 / 24 / 20 / 17 / 16 / 15 / 13 / 12.
-  // Bricolage only at 24 and up. Tracking 0 at 17 and below. Weights 400, 500, 600; 700 only on the page title.
+  // Bricolage only at 24 and up. Tracking 0 at 17 and below. Weights 400, 500, 600; 600 only on the page title and the three page figures. headlineSmall stays 600: it is Bricolage, which ships no Medium file.
   final t = base.textTheme;
   TextStyle? s(
     TextStyle? x,
@@ -145,7 +146,7 @@ ThemeData buildTheme(Brightness brightness) {
     letterSpacing: tracking,
     height: height,
   );
-  final pageTitle = s(t.displaySmall, 34, 1.1, FontWeight.w700, c.ink, tracking: -0.8, display: true);
+  final pageTitle = s(t.displaySmall, 34, 1.1, FontWeight.w600, c.ink, tracking: -0.4, display: true);
   final text = t.copyWith(
     // displayLarge, displayMedium, headlineLarge and headlineMedium are never used: copies of the page title,
     // so a stray use never shows a Material default.
@@ -155,13 +156,13 @@ ThemeData buildTheme(Brightness brightness) {
     headlineLarge: pageTitle,
     headlineMedium: pageTitle,
     headlineSmall: s(t.headlineSmall, 24, 1.2, FontWeight.w600, c.ink, tracking: -0.3, display: true),
-    titleLarge: s(t.titleLarge, 20, 1.25, FontWeight.w600, c.ink, tracking: -0.2),
-    titleMedium: s(t.titleMedium, 17, 1.3, FontWeight.w600, c.ink),
+    titleLarge: s(t.titleLarge, 20, 1.25, FontWeight.w500, c.ink, tracking: -0.2),
+    titleMedium: s(t.titleMedium, 17, 1.3, FontWeight.w500, c.ink),
     titleSmall: s(t.titleSmall, 15, 1.3, FontWeight.w500, c.ink),
     bodyLarge: s(t.bodyLarge, 16, 1.45, FontWeight.w400, c.ink),
     bodyMedium: s(t.bodyMedium, 15, 1.45, FontWeight.w400, c.ink2),
     bodySmall: s(t.bodySmall, 13, 1.4, FontWeight.w400, c.ink3),
-    labelLarge: s(t.labelLarge, 16, 1.25, FontWeight.w600, c.ink),
+    labelLarge: s(t.labelLarge, 16, 1.25, FontWeight.w500, c.ink),
     labelMedium: s(t.labelMedium, 13, 1.3, FontWeight.w500, c.ink2),
     labelSmall: s(t.labelSmall, 12, 1.3, FontWeight.w500, c.ink3),
   );

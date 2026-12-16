@@ -186,9 +186,10 @@ class GroupedSection extends StatelessWidget {
   final String? footer;
   final double dividerIndent;
 
-  /// The header line's style (`labelMedium`, w600, ink2). A skeleton for this header measures the same style.
+  /// The group label's style: the theme's `labelMedium` (13/500) in ink2, sentence case. A skeleton for this header
+  /// measures the same style. [DayHeader] uses it too.
   static TextStyle? headerStyle(BuildContext context) =>
-      Theme.of(context).textTheme.labelMedium?.copyWith(color: context.colors.ink2, fontWeight: FontWeight.w600);
+      Theme.of(context).textTheme.labelMedium?.copyWith(color: context.colors.ink2);
 
   @override
   Widget build(BuildContext context) {

@@ -48,4 +48,4 @@ Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save 
 States audit (`AsyncView` for the month, Retry);
 Trace budgets (`/api/budgets`, category ids, restore by id); ticket 89 (Budgets redesign); ticket 92 (sheets redesign); ticket 39 (Budgets).
 - No layout shift while loading: the list waits until the plan and the categories have settled (so it shows once, grouped or flat, never regrouped); a month swipe keeps the old month, dimmed (`AsyncView(keepPrevious: true)`, the old list keeps its own month); `_Loading` is the real hero and tile laid out invisibly (`SizedSkeleton`) with bars drawn over them. Tests: `test/no_shift_money_test.dart` (keys `budgetsHero`, `budgetsHeroGap`).
-- Type: the hero figure is `MoneySize.display` (40; a page figure is never smaller than the 34 title), row amounts `MoneySize.row`, bucket "left" line w600. No hand-set sizes or w700.
+- Type: the hero figure is `MoneySize.display` (40; a page figure is never smaller than the 34 title), row amounts `MoneySize.row`, bucket "left" line w500. No hand-set sizes or w700.

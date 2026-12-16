@@ -111,6 +111,8 @@ Four reviewers each took one group of screens and opened every picture of it. I 
 ### Typography
 
 #### T1. Weight carries the hierarchy, so nothing leads (High)
+
+**Fixed on develop, 2026-12-16:** the page title is 34/600; `titleLarge`, `titleMedium`, `labelLarge`, `MoneySize.medium` and `row` are 500; `home`, `hero` and `display` stay 600. Bricolage has no 500 file, so `headlineSmall` (24) and `MoneySize.large` (28) stay 600. The Bold font files are gone, since nothing renders 700. Hand-set w600 is kept only for selected states, unread titles, dialog confirms and tiny fills.
 **What:** 600 is the default weight across the scale:
 - `titleLarge` 20/600, `titleMedium` 17/600 and `headlineSmall` 24/600
 - `labelLarge` 16/600, which every link uses
@@ -143,6 +145,8 @@ A row's amount (15/600, coloured) outweighs the row's title (15/500). The eye fi
 Result: 600 only on the page title and the screen's main figure, and 500 everywhere else that needs emphasis. Body text stays 400. Update `test/typography_test.dart`, which pins the weights.
 
 #### T2. Four styles for one heading level (High)
+
+**Fixed on develop, 2026-12-16:** there are now two roles. The section title (`SectionHeader`, 20/500) is used on Home, Plan ("Money" became "Tools"), Weekly recap, Trends and the Accounts wallet. The group label (`labelMedium` 13/500 ink2) is used by `GroupedSection` headers and the day headers in Transactions and Review. `test/heading_roles_test.dart` checks both.
 **What:** a heading above a group of content is drawn four ways:
 | Where | Widget | Style |
 | --- | --- | --- |
@@ -162,6 +166,8 @@ Moving from Home to Accounts, the same kind of heading shrinks from 20 sp black 
 Write the rule into `docs/guidelines/design.md` section 4 and use `SectionHeader` and `GroupedSection` only.
 
 #### T3. The page title: a greeting, too heavy, and twice as big at 2x (High)
+
+**Fixed on develop, 2026-12-16:** Home's title is "Home". Large titles grow at most 1.3x (`largeTitleCap`); a long word scales down rather than splitting. Tests: `test/large_title_test.dart`, and title finders scoped with `pageTitle()`. Still open: at 2x a section title (20 sp, so 40 sp) reaches about the same size as the capped page title (about 44 sp), and "Latest transactions" wraps. Consider capping section titles at about 1.6x.
 **What:**
 - **Greeting:** Home's title is "Hi, Amegh" (`home_screen.dart:160`).
 - **Weight:** the title is Bricolage 34/700 with −0.8 tracking.

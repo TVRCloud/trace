@@ -42,7 +42,7 @@ List<(int, String)> amberTextUses(String source) {
 }
 
 /// The type scale (docs/guidelines/design.md section 4, mobile). One scale: tracking 0 at 17 and below, a 12 floor,
-/// weights 400, 500, 600, and 700 only on the page title.
+/// weights 400, 500, 600; 600 is rationed (page title, page figures).
 void main() {
   group('hand-set type outside the theme', () {
     final files = [
@@ -102,14 +102,14 @@ void main() {
   group('text theme', () {
     // role: (size, height, weight, tracking)
     const table = <String, (double, double, FontWeight, double)>{
-      'displaySmall': (34, 1.1, FontWeight.w700, -0.8),
+      'displaySmall': (34, 1.1, FontWeight.w600, -0.4),
       'headlineSmall': (24, 1.2, FontWeight.w600, -0.3),
-      'titleLarge': (20, 1.25, FontWeight.w600, -0.2),
-      'titleMedium': (17, 1.3, FontWeight.w600, 0),
+      'titleLarge': (20, 1.25, FontWeight.w500, -0.2),
+      'titleMedium': (17, 1.3, FontWeight.w500, 0),
       'titleSmall': (15, 1.3, FontWeight.w500, 0),
       'bodyLarge': (16, 1.45, FontWeight.w400, 0),
       'bodyMedium': (15, 1.45, FontWeight.w400, 0),
-      'labelLarge': (16, 1.25, FontWeight.w600, 0),
+      'labelLarge': (16, 1.25, FontWeight.w500, 0),
       'labelMedium': (13, 1.3, FontWeight.w500, 0),
       'bodySmall': (13, 1.4, FontWeight.w400, 0),
       'labelSmall': (12, 1.3, FontWeight.w500, 0),
@@ -169,19 +169,20 @@ void main() {
         }
       });
 
-      test('${b.name}: every role at 700 is Bricolage (Inter has no Bold file)', () {
+      test('${b.name}: no role is at 700 (Bricolage Bold is no longer bundled)', () {
         for (final e in all.entries) {
-          if (e.value!.fontWeight!.value >= 700) {
-            expect(e.value!.fontFamily, anyOf(kDisplayFamily, kHeroFamily), reason: e.key);
-          }
+          expect(e.value!.fontWeight!.value, lessThan(700), reason: e.key);
         }
       });
 
-      test('${b.name}: 700 only on the page title', () {
+      // Weight is hierarchy: 600 only on the page title (and its three unused copies) and headlineSmall, which is
+      // Bricolage and ships no Medium file, so a 500 would fall back to 600 anyway.
+      test('${b.name}: w600 only on the page title and headlineSmall', () {
+        const allowed = {
+          'displayLarge', 'displayMedium', 'displaySmall', 'headlineLarge', 'headlineMedium', 'headlineSmall',
+        };
         for (final e in all.entries) {
-          if (e.value!.fontWeight == FontWeight.w700) {
-            expect(e.key, anyOf('displayLarge', 'displayMedium', 'displaySmall', 'headlineLarge', 'headlineMedium'));
-          }
+          if (e.value!.fontWeight == FontWeight.w600) expect(allowed, contains(e.key), reason: e.key);
         }
       });
     }
@@ -193,8 +194,8 @@ void main() {
       MoneySize.hero: (48.0, FontWeight.w600, -1.2),
       MoneySize.display: (40.0, FontWeight.w600, -1.0),
       MoneySize.large: (28.0, FontWeight.w600, -0.6),
-      MoneySize.medium: (20.0, FontWeight.w600, -0.2),
-      MoneySize.row: (15.0, FontWeight.w600, 0.0),
+      MoneySize.medium: (20.0, FontWeight.w500, -0.2),
+      MoneySize.row: (15.0, FontWeight.w500, 0.0),
       MoneySize.small: (13.0, FontWeight.w500, 0.0),
     };
 
@@ -205,6 +206,13 @@ void main() {
         expect(e.key.size, size, reason: e.key.name);
         expect(e.key.weight, weight, reason: e.key.name);
         expect(e.key.tracking, tracking, reason: e.key.name);
+      }
+    });
+
+    test('w600 only on home, hero, display (and large: Bricolage, no Medium file)', () {
+      const heavy = {MoneySize.home, MoneySize.hero, MoneySize.display, MoneySize.large};
+      for (final m in MoneySize.values) {
+        expect(m.weight == FontWeight.w600, heavy.contains(m), reason: m.name);
       }
     });
 

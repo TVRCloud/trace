@@ -32,10 +32,10 @@ Future<void> _loadFonts() async {
     for (final f in ['Regular', 'Medium', 'SemiBold']) 'assets/fonts/Inter-$f.ttf',
   ]);
   await family('BricolageGrotesque', [
-    for (final f in ['SemiBold', 'Bold']) 'assets/fonts/BricolageGrotesque-$f.ttf',
+    for (final f in ['SemiBold']) 'assets/fonts/BricolageGrotesque-$f.ttf',
   ]);
   await family('BricolageGrotesqueDisplay', [
-    for (final f in ['SemiBold', 'Bold']) 'assets/fonts/BricolageGrotesqueDisplay-$f.ttf',
+    for (final f in ['SemiBold']) 'assets/fonts/BricolageGrotesqueDisplay-$f.ttf',
   ]);
 }
 

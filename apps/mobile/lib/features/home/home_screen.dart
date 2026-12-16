@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/models.dart';
 import '../../core/credit_lines.dart';
-import '../../core/auth/session.dart';
 import '../../core/home.dart';
 import '../../core/offline/connectivity.dart';
 import '../../core/platform_capabilities.dart';
@@ -54,7 +53,6 @@ class HomeScreen extends ConsumerWidget {
     final latest = home.whenData((d) => d.latest.take(_latestShown).toList());
     final accountNames = {for (final a in home.value?.summary.accounts ?? const <Account>[]) a.id: a.name};
     final categories = home.value?.categories ?? const <Category>[];
-    final first = ref.watch(signedInUserProvider)?.name.trim().split(RegExp(r'\s+')).first;
 
     final stale = ref.watch(homeStaleProvider);
     // Why the numbers are the saved copy: no connection (the last request could not reach the server) or the server.
@@ -157,7 +155,7 @@ class HomeScreen extends ConsumerWidget {
     return LargeTitleScaffold(
       showProfile: true,
       eager: true,
-      title: first == null || first.isEmpty ? 'Hi there' : 'Hi, $first',
+      title: 'Home',
       onRefresh: () => _refresh(ref),
       maxContentWidth: twoColumns ? AppLayout.contentTwoColumn : null,
       children: [

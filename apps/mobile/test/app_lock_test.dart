@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/fake_native.dart';
+import 'helpers/finders.dart';
 import 'helpers/harness.dart';
 
 class FakeAuth implements AppAuth {
@@ -117,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(auth.asked, 1, reason: 'asks by itself');
     expect(find.byType(LockScreen), findsNothing, reason: 'success unlocked it');
-    expect(find.text('Hi, Amegh'), findsWidgets);
+    expect(pageTitle('Home'), findsOneWidget);
   });
 
   testWidgets('dismissing the prompt keeps it locked, and Unlock asks again', (tester) async {

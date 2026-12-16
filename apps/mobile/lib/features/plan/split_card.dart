@@ -147,7 +147,7 @@ class _BucketBar extends StatelessWidget {
           alignment: WrapAlignment.spaceBetween,
           spacing: AppSpace.s,
           children: [
-            Text(name, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+            Text(name, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
             Text(amount, style: t.bodyMedium?.copyWith(color: c.ink2, fontFeatures: const [FontFeature.tabularFigures()])),
           ],
         ),

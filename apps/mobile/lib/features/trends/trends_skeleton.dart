@@ -85,7 +85,6 @@ class TrendsSkeleton extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: AppSpace.l),
           const _TablesBody(),
         ],
       ),
@@ -106,10 +105,7 @@ class TrendsTablesSkeleton extends StatelessWidget {
 class _TablesBody extends StatelessWidget {
   const _TablesBody();
 
-  Widget _title(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpace.xs, 0, AppSpace.xs, AppSpace.s),
-    child: SkeletonText(style: Theme.of(context).textTheme.titleMedium, widths: const [0.3]),
-  );
+  Widget _title(BuildContext context) => const SkeletonSectionHeader();
 
   Widget _card(BuildContext context, {required List<Widget> rows, Widget? head}) => DecoratedBox(
     decoration: BoxDecoration(color: context.colors.card, borderRadius: BorderRadius.circular(AppRadii.row)),
@@ -209,7 +205,6 @@ class _TablesBody extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: AppSpace.l),
         _title(context),
         _card(
           context,

@@ -15,6 +15,7 @@ import 'package:trace_money/router.dart';
 import 'package:trace_money/shared/screen_error.dart';
 
 import 'helpers/fake_native.dart';
+import 'helpers/finders.dart';
 import 'helpers/fixtures.dart';
 import 'helpers/harness.dart';
 
@@ -47,7 +48,7 @@ final _routes = <_Route>[
   _Route('/sign-in', () => find.byType(AuthScreen), signedIn: false),
   _Route('/sign-up', () => find.byType(AuthScreen), signedIn: false),
   // Tabs (a StatefulShellRoute branch each).
-  _Route('/home', () => _text('Hi, Amegh')),
+  _Route('/home', () => pageTitle('Home')),
   _Route('/activity', () => _text('Transactions')),
   _Route('/plan', () => _text('Plan')),
   _Route('/accounts', () => _text('Accounts')),

@@ -63,7 +63,7 @@ class KindSwitch extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: AnimatedDefaultTextStyle(
                     duration: Motion.of(context, Motion.fast),
-                    style: t.labelLarge!.copyWith(color: label(k, on), fontWeight: FontWeight.w600),
+                    style: t.labelLarge!.copyWith(color: label(k, on)),
                     child: Text(text),
                   ),
                 ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'rows.dart';
 import 'section_widgets.dart';
 
 String relativeTime(DateTime t, {DateTime? now}) {
@@ -56,12 +56,11 @@ class DayHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final style = t.labelLarge?.copyWith(color: context.colors.ink2);
+    final style = GroupedSection.headerStyle(context);
     final title = Semantics(header: true, child: Text(label, style: style));
     final note = trailing == null
         ? null
-        : Text(trailing!, style: moneyFor(context, MoneySize.small, color: context.colors.ink2));
+        : Text(trailing!, style: style?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]));
     return Padding(
       padding: EdgeInsets.fromLTRB(AppSpace.gutter, topPad, AppSpace.gutter, AppSpace.s),
       child: action != null && stackSectionAction(context)
