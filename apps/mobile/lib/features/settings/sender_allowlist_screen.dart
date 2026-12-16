@@ -109,7 +109,8 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
         leading: Center(
           child: RoundIconButton(tooltip: 'Cancel', icon: Icons.close_rounded, onPressed: () => context.pop()),
         ),
-        title: const Text('Extra SMS senders'),
+        // A fixed-height app bar: at large text the title shrinks to fit instead of truncating.
+        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Extra SMS senders')),
         actions: [
           SheetAction('Done', strong: true, onPressed: _items == null ? null : _save),
           const SizedBox(width: AppSpace.s),

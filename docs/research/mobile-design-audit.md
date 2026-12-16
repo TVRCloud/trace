@@ -68,6 +68,8 @@ Four reviewers each took one group of screens and opened every picture of it. I 
 ## Critical
 
 ### C1. Amber text fails contrast (3.99:1)
+
+**Fixed on develop, 2026-12-16:** new `amberText` token (light `#935800`: 5.77:1 on card, 5.24 on bg, 4.79 on card2; dark `#FFB547`). The receipt waiting line and Weekly recap's "left" text use it. `test/contrast_test.dart` checks it, and `test/typography_test.dart` fails on amber used as a text colour, including across lines.
 - **What:** the amber token `#B86E00` on a white card measures **3.99:1**. It is used as 13 sp text for the "waiting" line on the transaction receipt (`lib/features/activity/ledger_receipt_parts.dart:85`).
 - **Why:** `accessibility.md` and `color.md › Inclusive color` say text up to 17 pt needs 4.5:1. `test/contrast_test.dart` doesn't cover `amber` used as text.
 - **Fix:** use `onWarningSurface` (`#6B4A00`) for text, or a darker amber. `#9A5C00` on white is 5.38:1. Keep `amber` for icons and bars only. Add amber-as-text to the contrast test, or ban `color: c.amber` on `Text`.
@@ -85,6 +87,8 @@ Four reviewers each took one group of screens and opened every picture of it. I 
   - **Tests:** add a test for both paths. This is a data-loss bug, so it goes before any design work.
 
 ### C3. Single-word titles split mid-word at 2x text
+
+**Fixed on develop, 2026-12-16:** `SheetHeader` measures the title. When it doesn't fit between the actions, the actions get their own row and the title its own row below, wrapping only at word breaks. Both action slots are equal width, so a lone Cancel keeps the title centred. `DayHeader` stacks its action under the date above 1.3x. The "Extra SMS senders" bar title scales down instead of truncating. Tests: `test/sheet_header_test.dart`, `test/day_header_test.dart`.
 - **What:** `SheetHeader` (`lib/shared/sheets.dart:220-279`) gives the title only the width left between its two actions and allows 2 lines, with no guard for a single long word. `DayHeader` (`lib/shared/widgets/time_labels.dart`) does the same next to "Confirm all". Seen in:
   - "Filter / s" (filters sheet)
   - "Categ / ory" (category filter)
@@ -96,6 +100,8 @@ Four reviewers each took one group of screens and opened every picture of it. I 
 - **Fix:** one change in `SheetHeader`. When the title doesn't fit on one line, put the actions on their own row and the title on a full-width row under them, left-aligned. For `DayHeader`, stack "Confirm all" under the date above 1.3x, the way `SectionHeader` already does (`stackSectionAction`). Always reserve a trailing slot as wide as the leading one, so a header with only "Cancel" stays centred at 1x.
 
 ### C4. At 2x text, New entry's keypad covers the fields
+
+**Fixed on develop, 2026-12-16:** above 1.3x the keypad sits in the scroll under the amount, in a fixed slot so nothing remounts, and only the primary button stays pinned. Keypad digits and the Spent / Received / Moved labels are capped at 1.3x, and the switch is always one row. On the bill sheet the repeat unit becomes a dropdown above 1.3x. Budget and bill sheets get bottom room. At 1x nothing changes. Tests in `manual_transaction_test.dart`, `recurring_test.dart` and `budgets_test.dart`; the phone check is qa-matrix row 334.
 - **What:** at 2x text the keypad stays pinned and leaves about 10 dp of scroll room between it and the amount panel. Category, payee and From/To can't be seen and can only be reached by scrolling blind (`sheet_add_spent|received|moved|edit_light_2x`). The Spent / Received / Moved switch also wraps, with "Moved" alone on a second row. Budget and bill sheets show the same problem: the pinned button covers "Carry over…" and the repeat picker.
 - **Why:** `typography.md › Consider adjusting your layout at large font sizes`; `layout.md › Adaptability`: functions stay reachable at every size.
 - **Fix:** above 1.3x, stop pinning the keypad. Put it in the scroll, or show it only while the amount field has focus, and keep only the primary button pinned. Cap the keypad digits and the kind-switch labels at 1.3x (`MediaQuery.withClampedTextScaling`): they're short and stay readable. Add bottom padding equal to the pinned bar on every sheet with a pinned action.

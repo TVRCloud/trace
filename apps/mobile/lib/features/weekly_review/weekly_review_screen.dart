@@ -541,7 +541,7 @@ class _BudgetRow extends StatelessWidget {
     final c = context.colors;
     final b = budget;
     final used = b.limit <= 0 ? 1.0 : b.spent / b.limit;
-    final tone = b.over ? c.expense : c.amber;
+    final tone = b.over ? c.expense : c.amberText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

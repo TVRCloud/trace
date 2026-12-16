@@ -15,6 +15,7 @@ Tokens live in `lib/shared/motion.dart` (`Motion.fast` 150, `base` 300, `slow` 5
 
 ## Rules and gotchas
 - `tokens.dart` is the only file allowed to contain `Color(0x...)` (`test/design_system_test.dart`).
+- `amber` (3.99:1 on white) is for icons, dots and bars only; text uses `amberText` (light #935800, dark #FFB547), checked on bg, card and card2. `test/typography_test.dart` bans `copyWith(color: c.amber`.
 - Text colours must keep 4.5:1 contrast in both themes (`test/contrast_test.dart`); ink2 and ink3 stay at least 1.25:1 apart (light ink3 is #686870).
 - No hand-set `fontSize:`, `letterSpacing:` or w700/w800 outside this folder; `test/typography_test.dart` pins the scale, the 12 floor and the `MoneySize` table and scans all of `lib` (not `*.g.dart`; only avatar initials and the card-art wordmark are allowlisted).
 - Fonts: Inter Regular/Medium/SemiBold (no Bold: nothing renders Inter at w700, `test/typography_test.dart`), Bricolage SemiBold and Bold, JetBrains Mono Regular only.

@@ -193,6 +193,16 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
     final date = DateFormat('d MMM y');
     final n = _everyN ?? 1;
     final s = widget.series;
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    String unitLabel(String u) {
+      final word = switch (u) {
+        'day' => 'Day',
+        'week' => 'Week',
+        'month' => 'Month',
+        _ => 'Year',
+      };
+      return n == 1 ? word : '${word}s';
+    }
 
     return SafeArea(
       top: false,
@@ -209,11 +219,12 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
           Flexible(
             child: ScrollFade(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   AppSpace.gutter,
                   AppSpace.s,
                   AppSpace.gutter,
-                  AppSpace.m,
+                  // The scroll fades into the pinned bar: leave room so the last control clears the fade.
+                  large ? AppSpace.xl : AppSpace.m,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -337,22 +348,32 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                     ),
                     _fieldError('every'),
                     const SizedBox(height: AppSpace.s),
-                    SegmentedPills<String>(
-                      values: recurringUnits,
-                      labelOf: (u) {
-                        final word = switch (u) {
-                          'day' => 'Day',
-                          'week' => 'Week',
-                          'month' => 'Month',
-                          _ => 'Year',
-                        };
-                        return n == 1 ? word : '${word}s';
-                      },
-                      selected: _unit,
-                      onChanged: (u) {
-                        if (!_busy) setState(() => _unit = u);
-                      },
-                    ),
+                    // Four pills stack into a clipped column above 1.3x text: one dropdown there.
+                    if (large)
+                      Semantics(
+                        label: 'Repeat unit',
+                        child: DropdownButtonFormField<String>(
+                          key: const Key('recurringUnit'),
+                          initialValue: _unit,
+                          isExpanded: true,
+                          decoration: const InputDecoration(),
+                          items: [for (final u in recurringUnits) DropdownMenuItem(value: u, child: Text(unitLabel(u)))],
+                          onChanged: _busy
+                              ? null
+                              : (u) {
+                                  if (u != null) setState(() => _unit = u);
+                                },
+                        ),
+                      )
+                    else
+                      SegmentedPills<String>(
+                        values: recurringUnits,
+                        labelOf: unitLabel,
+                        selected: _unit,
+                        onChanged: (u) {
+                          if (!_busy) setState(() => _unit = u);
+                        },
+                      ),
                     const SizedBox(height: AppSpace.m),
                     GroupedSection(
                       dividerIndent: AppSpace.gutter,
@@ -424,7 +445,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               AppSpace.gutter,
               AppSpace.s,
               AppSpace.gutter,

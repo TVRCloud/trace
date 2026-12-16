@@ -6,7 +6,13 @@ import 'package:trace_money/theme/app_theme.dart';
 
 import 'helpers/fonts.dart';
 
-Future<void> pumpHeader(WidgetTester tester, String title, double scale, {double width = 360}) async {
+Future<void> pumpHeader(
+  WidgetTester tester,
+  String title,
+  double scale, {
+  double width = 360,
+  bool trailing = true,
+}) async {
   tester.view.physicalSize = Size(width, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -24,7 +30,7 @@ Future<void> pumpHeader(WidgetTester tester, String title, double scale, {double
             key: const Key('header'),
             title: title,
             leading: SheetAction('Cancel', onPressed: () {}),
-            trailing: SheetAction('Save', onPressed: () {}, strong: true),
+            trailing: trailing ? SheetAction('Save', onPressed: () {}, strong: true) : null,
           ),
         ),
       ),
@@ -64,5 +70,53 @@ void main() {
     final a = tester.getSize(find.byKey(const Key('header'))).height;
     await tester.pump(const Duration(seconds: 1));
     expect(tester.getSize(find.byKey(const Key('header'))).height, a);
+  });
+
+  // A word is never split: every glyph run of the title stays on one line.
+  void expectNoSplitWord(WidgetTester tester, String title) {
+    final render = tester.renderObject<RenderParagraph>(find.text(title));
+    final lines = render.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: title.length));
+    final words = title.split(' ');
+    var at = 0;
+    for (final w in words) {
+      final boxes = render.getBoxesForSelection(TextSelection(baseOffset: at, extentOffset: at + w.length));
+      expect(boxes.map((b) => b.top.round()).toSet().length, 1, reason: '"$w" split over lines');
+      at += w.length + 1;
+    }
+    expect(lines, isNotEmpty);
+    expect(render.didExceedMaxLines, isFalse);
+  }
+
+  for (final word in ['Filters', 'Category', 'Order']) {
+    testWidgets('"$word" at 2x is not split mid-word', (tester) async {
+      await pumpHeader(tester, word, 2.0);
+      expectNoSplitWord(tester, word);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a long title with both actions at 2x wraps on word breaks, below the actions', (tester) async {
+    await pumpHeader(tester, 'Finish setup \u00b7 2 of 5', 2.0);
+    expectNoSplitWord(tester, 'Finish setup \u00b7 2 of 5');
+    final title = tester.getTopLeft(find.text('Finish setup \u00b7 2 of 5'));
+    expect(title.dy, greaterThanOrEqualTo(tester.getBottomLeft(find.text('Cancel')).dy));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a word wider than the row is scaled down, not split', (tester) async {
+    await pumpHeader(tester, 'Internationalisation', 2.0, width: 300);
+    expectNoSplitWord(tester, 'Internationalisation');
+    final fitted = find.ancestor(of: find.text('Internationalisation'), matching: find.byType(FittedBox));
+    expect(tester.getRect(fitted).right, lessThanOrEqualTo(300));
+  });
+
+  testWidgets('with only a leading action the title is centred at 1x', (tester) async {
+    await pumpHeader(tester, 'Daily amount', 1.0, trailing: false);
+    expect(tester.getCenter(find.text('Daily amount')).dx, closeTo(180, 1));
+  });
+
+  testWidgets('with only a leading action at 2x the title is not split', (tester) async {
+    await pumpHeader(tester, 'My own daily amount', 2.0, trailing: false);
+    expectNoSplitWord(tester, 'My own daily amount');
   });
 }

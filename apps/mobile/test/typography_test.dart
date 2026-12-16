@@ -17,6 +17,30 @@ const _allowedFontSize = {
   'lib/features/home/account_card_art.dart': 'card network wordmark drawn as a picture (VISA, RuPay) at its own size',
 };
 
+/// Every `copyWith(` or `TextStyle(` whose own argument list (nested calls ignored) sets `color:` to `amber`, as
+/// (line, call text). Spans lines; `//` comments are dropped first.
+List<(int, String)> amberTextUses(String source) {
+  final src = source.replaceAllMapped(RegExp(r'//[^\n]*'), (m) => ' ' * m.group(0)!.length);
+  final out = <(int, String)>[];
+  final color = RegExp(r'\bcolor:\s*[\w.]*\bamber\b');
+  for (final open in RegExp(r'(copyWith|TextStyle)\(').allMatches(src)) {
+    var depth = 1;
+    var i = open.end;
+    final own = StringBuffer();
+    while (i < src.length && depth > 0) {
+      final ch = src[i];
+      if (ch == '(') depth++;
+      if (ch == ')') depth--;
+      if (depth == 1 && ch != ')') own.write(ch);
+      i++;
+    }
+    if (color.hasMatch(own.toString())) {
+      out.add((src.substring(0, open.start).split('\n').length, src.substring(open.start, i).replaceAll(RegExp(r'\s+'), ' ')));
+    }
+  }
+  return out;
+}
+
 /// The type scale (docs/guidelines/design.md section 4, mobile). One scale: tracking 0 at 17 and below, a 12 floor,
 /// weights 400, 500, 600, and 700 only on the page title.
 void main() {
@@ -48,6 +72,26 @@ void main() {
 
     test('no letterSpacing:', () {
       expect(find((l, p) => l.contains('letterSpacing:')), isEmpty);
+    });
+
+    // `amber` is 3.99:1 on white: icons, dots and bars only. Words use `amberText` (test/contrast_test.dart).
+    test('no amber as a text colour (use amberText)', () {
+      final out = <String>[];
+      for (final f in files) {
+        for (final hit in amberTextUses(f.readAsStringSync())) {
+          out.add('${f.path}:${hit.$1}: ${hit.$2}');
+        }
+      }
+      expect(out, isEmpty);
+    });
+
+    test('the amber scan sees multi-line uses and lets amberText pass', () {
+      expect(amberTextUses('final a = base.copyWith(\n  color: c.amber,\n);'), hasLength(1));
+      expect(amberTextUses('const b = TextStyle(height: f(1), color: c.amber);'), hasLength(1));
+      expect(amberTextUses('final c = t.copyWith(\n  fontWeight: FontWeight.w600,\n  color: colors.amber);'), hasLength(1));
+      expect(amberTextUses('final d = t.copyWith(color: c.amberText);'), isEmpty);
+      expect(amberTextUses('final e = Icon(Icons.add, color: c.amber);'), isEmpty);
+      expect(amberTextUses('// t.copyWith(color: c.amber)'), isEmpty);
     });
 
     test('no FontWeight.w700 or w800', () {

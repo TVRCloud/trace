@@ -115,7 +115,7 @@ Rules:
   2. A figure is never smaller than the heading above it: page figures are 40 or more, figures in cards 20 or more, and a row amount equals its row title in size and is heavier.
   3. Weights 400, 500 and 600. 700 only on the page title. No 800.
   4. Floor 12 sp. The one exception is a drawn wordmark hidden from TalkBack (the card network name on an account card, about 9 sp).
-  5. Survive 200% text: headings and sheet titles wrap to 2 lines, rows wrap or stack, hero figures scale down in a `FittedBox`. Only decorative pictures hidden from TalkBack (avatar initials, drawn card wordmarks) may ignore the text size.
+  5. Survive 200% text: headings wrap, and a sheet title (`SheetHeader`) that no longer fits on one line between its actions moves to its own full-width row under them, left-aligned, never split mid-word; a day header (`DayHeader`) stacks its action under the date, rows wrap or stack, hero figures scale down in a `FittedBox`. Only decorative pictures hidden from TalkBack (avatar initials, drawn card wordmarks) may ignore the text size.
   6. Tabular figures for every money figure and changing count.
   7. `ink`, `ink2`, `ink3` are visibly different (at least 1.25:1 between ink2 and ink3) and each passes 4.5:1 on `bg`, `card`, `card2` and the hero stops (`test/contrast_test.dart`).
   8. Sentence case. No uppercase labels, no italic emphasis, no tracked small text.
