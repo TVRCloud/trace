@@ -330,6 +330,7 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
   - Single-choice tabs and segments: every one (dock, side rail, `SegmentedPills`, `KindSwitch`, `TypeSwitch`, `ActivityKindSwitch`) uses the gliding pill from `apps/mobile/lib/shared/glide_pill.dart` (`GlideSegments`): the selected fill is ONE pill that glides on the spring, stretches a little mid-travel and can be dragged with a haptic tick per segment (the choice changes on release). Never swap the fill between segments and never fade it; labels stay put and only change colour or weight. A new tab or segment control reuses it. No glide on first build; instant under `Motion.reduced`.
   - Tabs: the page switches at once, no fade, no slide (`TabStack`); only the dock pill glides from the old tab to the new one on its spring (the old app and iOS do the same). All tabs stay alive; no Opacity or Transform around a page, ever.
   - Rows and buttons: the native ink ripple over a soft highlight (the theme's `splashFactory`), and `Pressable` scales cards and buttons on touch-down, so a tap answers on the first frame.
+  - Tabs and segments (everything on `GlideSegments`, the dock, the rail and the collapsed pill): no ripple, press or hover tint (`NoSplash`, transparent colours); the gliding pill is the only press feedback, and keyboard focus keeps a faint `focusColor` ring.
 - **Behaviour:**
   - Respond on touch-down: buttons scale to about 0.97.
   - Entrances fade and rise slightly. Figures grow or count to their value, and bars grow from the baseline, left to right.

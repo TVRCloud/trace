@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trace_money/features/activity/activity_controls.dart';
 import 'package:trace_money/features/activity/txn_kind_switch.dart';
 import 'package:trace_money/features/activity/txn_sheet_parts.dart';
+import 'package:trace_money/shared/dock/collapsed_pill.dart';
+import 'package:trace_money/shared/dock/dock_tab.dart';
+import 'package:trace_money/shared/dock/dock_tab_button.dart';
 import 'package:trace_money/shared/dock/side_rail.dart';
 import 'package:trace_money/shared/glide_pill.dart';
 import 'package:trace_money/shared/widgets/pills.dart';
@@ -134,6 +137,89 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byKey(GlideSegments.pillKey), findsNothing);
       expect(find.text('Seg 0'), findsOneWidget);
+    });
+  });
+
+  group('the gliding pill is the only press feedback', () {
+    // No ripple, press tint or hover tint on a segment: an InkWell inside the control must be silent.
+    void expectSilent(WidgetTester tester, Finder within) {
+      final inks = find.descendant(of: within, matching: find.byType(InkResponse));
+      for (final w in tester.widgetList<InkResponse>(inks)) {
+        expect(w.splashFactory, NoSplash.splashFactory);
+        expect(w.splashColor, Colors.transparent);
+        expect(w.highlightColor, Colors.transparent);
+        expect(w.hoverColor, Colors.transparent);
+      }
+    }
+
+    Future<void> tapAndCheck(WidgetTester tester, Widget Function(int, ValueChanged<int>) build, Finder target, Finder within) async {
+      await tester.pumpWidget(_Host(build));
+      await tester.tap(target);
+      await tester.pump(const Duration(milliseconds: 50));
+      expectSilent(tester, within);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('dock tab button', (tester) async {
+      tester.view.physicalSize = const Size(800, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tapAndCheck(tester, (i, set) => SideRail(index: i, reviewCount: 0, onSelect: set), find.byTooltip('Plan'), find.byType(DockTabButton));
+      expect(find.descendant(of: find.byType(DockTabButton), matching: find.byType(InkWell)), findsWidgets);
+    });
+
+    testWidgets('segment controls', (tester) async {
+      await tapAndCheck(
+        tester,
+        (i, set) => SegmentedPills<int>(values: const [0, 1, 2], labelOf: (v) => 'Seg $v', selected: i, onChanged: set),
+        find.text('Seg 2'),
+        find.byType(SegmentedPills<int>),
+      );
+      const kinds = ['expense', 'income', 'transfer'];
+      await tapAndCheck(tester, (i, set) => KindSwitch(kind: kinds[i], onChanged: (k) => set(kinds.indexOf(k))), find.text('Moved'), find.byType(KindSwitch));
+      await tapAndCheck(tester, (i, set) => TypeSwitch(income: i == 1, onChanged: (v) => set(v ? 1 : 0)), find.text('Credit'), find.byType(TypeSwitch));
+      await tapAndCheck(
+        tester,
+        (i, set) => ActivityKindSwitch(selected: ActivitySeg.values[i], onChanged: (v) => set(v.index)),
+        find.text('Income'),
+        find.byType(ActivityKindSwitch),
+      );
+    });
+
+    testWidgets('collapsed pill is silent too', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Scaffold(
+            body: SizedBox(
+              width: 200,
+              height: 48,
+              child: CollapsedPill(tab: dockTabs.first, reviewCount: 0, onTap: () {}),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(CollapsedPill));
+      await tester.pump(const Duration(milliseconds: 50));
+      expectSilent(tester, find.byType(CollapsedPill));
+    });
+
+    testWidgets('keyboard focus still shows on a dock tab', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Scaffold(
+            body: SizedBox(
+              width: 80,
+              height: 56,
+              child: DockTabButton(label: 'Home', icon: Icons.home, selected: false, semantics: 'Home', onTap: () {}),
+            ),
+          ),
+        ),
+      );
+      final ink = tester.widget<InkWell>(find.byType(InkWell));
+      expect(ink.focusColor, isNotNull);
+      expect(ink.focusColor, isNot(Colors.transparent));
     });
   });
 }

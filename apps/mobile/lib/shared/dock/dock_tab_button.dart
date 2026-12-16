@@ -57,6 +57,12 @@ class DockTabButton extends StatelessWidget {
             shape: const StadiumBorder(),
             child: InkWell(
               customBorder: const StadiumBorder(),
+              // No ripple, press or hover tint: the gliding pill is the feedback. Keyboard focus keeps a faint ring.
+              splashFactory: NoSplash.splashFactory,
+              splashColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              hoverColor: Colors.transparent,
+              focusColor: c.ink.withValues(alpha: 0.12),
               onTap: onTap,
               child: Center(
                 child: showLabel
