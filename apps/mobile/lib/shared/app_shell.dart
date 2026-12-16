@@ -63,7 +63,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
     if (widget.shell.currentIndex != 0) {
       Haptics.select();
-      _dock.expand();
+      _dock.reset();
       widget.shell.goBranch(0);
       return;
     }
@@ -99,7 +99,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     void select(int i) {
       if (i != shell.currentIndex) Haptics.tab();
-      _dock.expand();
+      _dock.reset();
       // Re-tapping the active tab pops it back to its root.
       shell.goBranch(i, initialLocation: i == shell.currentIndex);
     }
@@ -168,7 +168,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                           reviewCount: count,
                           collapsed: collapsed && !reduced,
                           onSelect: select,
-                          onExpand: _dock.expand,
+                          onExpand: _dock.reset,
                         ),
                       ),
                     ),

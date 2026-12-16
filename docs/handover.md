@@ -18,7 +18,7 @@ None in flight. v0.36.0 shipped 2026-12-16 (PR #79, APK `trace-0.36.0-42.apk`; P
 ### Next: Android design audit, fixes left (status 2026-12-16)
 Source: `docs/research/mobile-design-audit.md` (ids below match it). Done and shipped in v0.36.0: C1 to C4, T1 to T3. Left, in the report's order; groups 1 and 2 give the biggest visible change for the least work. Code by Sonnet agents; after each group redraw the goldens (`flutter test --tags goldens --update-goldens`) and the audit pictures (`tool/shots/audit_shots_test.dart`), look at them, review, commit.
 
-1. **Shared widgets** (one fix each, many screens):
+1. **Shared widgets: done on develop 2026-12-16** (P1 partly: dock icons, Home trend arrow, rationale bullets, category chips, Credit cards ring, Trends axis labels and account card height still to scale). Also done: the dock (tab switch slides with the lens via `TabFlow`; collapse only on user scrolls, timer after scroll end, end-of-list block, `reset()` on tab change), qa-matrix row 335. Was:
    - P2: `ListRow` subtitles cut to one line at 1x (`rows.dart:355`); allow 2 lines.
    - P3: grouped sections invisible on sheets in light (white on white); `card2` for groups on sheets.
    - P8: `AppSizes.tapTarget` 44 (iOS) to 48 (Android).
@@ -60,7 +60,7 @@ Source: `docs/research/mobile-design-audit.md` (ids below match it). Done and sh
 - **Review shows the message for booked payments** (f4bc9c2): created acks and created re-reads keep the encrypted text until the item is finished, 30 days at most (ADR 0027 amendment 2026-12-16). Gap: confirming from Activity or the web does not forget the text (no capture id on `LedgerTransaction`); the 30-day limit wipes it.
 - **One Trace in Recents after an update** (f4bc9c2, 6abda01): MainActivity `singleTask`, `taskAffinity=""` kept against task hijacking (minSdk 26). Phone check: `apps/mobile/docs/updates.md` row U11.
 - **HDFC card UPI names the payee's UPI id** (acb499a): merchant `*8224@ybl`; "At NA" stays empty. Parser v9 (TS, Kotlin, golden). Kept Review messages already read as money do not gain it on re-read (`isBetterRead` ignores a merchant alone).
-- **Smoother opens on Android**: motion tokens in `lib/shared/motion.dart` (open 350, close 220, M3 emphasized curves), Android page transition `lib/theme/page_transitions.dart` (predictive-back fade-forwards, 350 ms), tab switches fade in 150 ms (`lib/shared/branch_fade.dart`), ink ripple on rows, dialogs fade and grow (`showAppDialog`), menus on tokens; all off under reduce motion. design.md section 11. Not done: `android:enableOnBackInvokedCallback` (predictive-back peek; needs PopScope checks).
+- **Smoother opens on Android**: motion tokens in `lib/shared/motion.dart` (open 350, close 220, M3 emphasized curves), Android page transition `lib/theme/page_transitions.dart` (predictive-back fade-forwards, 350 ms), tab switches slide the way the dock lens travels (`lib/shared/tab_flow.dart`, replaced the 150 ms fade of v0.35.0), ink ripple on rows, dialogs fade and grow (`showAppDialog`), menus on tokens; all off under reduce motion. design.md section 11. Not done: `android:enableOnBackInvokedCallback` (predictive-back peek; needs PopScope checks).
 - Owner checks on the phone: Recents after the update (U11), a booked SMS shows its text in Review, an HDFC card UPI payment shows the UPI id, the feel of opens and tab switches (and that "Remove animations" or battery saver is off).
 
 ### Shipped in v0.34.0

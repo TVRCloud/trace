@@ -118,6 +118,12 @@ Rules:
   3b. The page title is capped at 1.3x text scale (`LargeTitleScaffold`), so content grows more than the title.
   4. Floor 12 sp. The one exception is a drawn wordmark hidden from TalkBack (the card network name on an account card, about 9 sp).
   5. Survive 200% text: headings wrap, and a sheet title (`SheetHeader`) that no longer fits on one line between its actions moves to its own full-width row under them, left-aligned, never split mid-word; a day header (`DayHeader`) stacks its action under the date, rows wrap or stack, hero figures scale down in a `FittedBox`. Only decorative pictures hidden from TalkBack (avatar initials, drawn card wordmarks) may ignore the text size.
+  6. **Mobile icons, tokens and discs grow with the text** (audit P1): a meaningful glyph, row token, chevron, status icon, ring or numbered disc is sized with `scaledIconSize(context, base, max: 1.6)` (`lib/shared/scale.dart`, built on `MediaQuery.textScalerOf`), so it is exactly `base` at 100% and at most 1.6x. A ring or disc that holds text grows with it (`LiveRing` fits its figure in a `FittedBox`); never let a number spill out of its circle.
+  7. **Mobile list rows show their words** (audit P2): `ListRow` titles and subtitles take two lines at every size (unlimited from 1.3x text); never cut a subtitle to one line. An action a row needs shown (Check capture's fix) is the row's `value`, not a second subtitle line.
+  8. **A group on a sheet has an edge** (audit P3): in light the sheet is white like a card, so a `GroupedSection` or receipt group inside `showAppSheet` is `card2` (set once by `SheetSurfaceScope`); dark is unchanged.
+  9. **Mobile touch targets are 48 dp** (audit P8, `AppSizes.tapTarget`, Android's minimum).
+  10. **Mobile dialogs** (audit P10): built with `AppAlertDialog` (24 dp padding that does not shrink at 200% text) and `showAppDialog`. Cancel and "Not now" are ink; the action the dialog asks for is ink and semi-bold; an action that loses something is the expense red and semi-bold (`dialogActionStyle`). The ember is not used in dialogs.
+  11. **Reversible actions never ask first** (audit P5): delete a transaction acts at once with an Undo snackbar. A permanent loss (Delete account) asks, with a red primary button (`ProgressButton(destructive: true)`), and its explanation is in ink with only the loss ("cannot be undone") emphasised.
   6. Tabular figures for every money figure and changing count.
   7. `ink`, `ink2`, `ink3` are visibly different (at least 1.25:1 between ink2 and ink3) and each passes 4.5:1 on `bg`, `card`, `card2` and the hero stops (`test/contrast_test.dart`).
   8. Sentence case. No uppercase labels, no italic emphasis, no tracked small text.
@@ -307,14 +313,14 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
 ## 11. Motion
 
 - **Tokens (mobile, `apps/mobile/lib/shared/motion.dart`, the only source):**
-  - Durations: `fast` 150 ms (press, fade, a menu or dialog leaving, a tab fading in), `base` 300 ms (in-place change, a menu or dialog arriving), `slow` 520 ms, `open` 350 ms (a sheet or page arriving), `close` 220 ms (a sheet leaving: quicker than arriving).
+  - Durations: `fast` 150 ms (press, fade, a menu or dialog leaving, a tab changing), `base` 300 ms (in-place change, a menu or dialog arriving), `slow` 520 ms, `open` 350 ms (a sheet or page arriving), `close` 220 ms (a sheet leaving: quicker than arriving).
   - Curves: `enter` (Material 3 emphasized decelerate) for anything arriving, `exit` (emphasized accelerate) for anything leaving, `settle` (no overshoot) for change in place, `spring` only after a flick. No literal `Duration(milliseconds: ...)` for an open or close; every duration goes through `Motion.of(context, ...)`.
 - **What opens how (mobile):**
   - Page push: Material 3 fade-forwards (Android 14+ look) plus the system predictive back, `lib/theme/page_transitions.dart`, 350 ms. Chosen over iOS slide because it is what Android users expect, it keeps the old page in view (no hard cut) and moves little (cheap, no layout shift).
   - Bottom sheet (`showAppSheet`): slides up on `enter` over `open`, leaves on `exit` over `close`, drag handle on top.
   - Dialog (`showAppDialog`, never `showDialog`): fades and grows from 90% on `enter` over `base`, leaves with a `fast` fade.
   - Menu (`showAppMenu`): fades and grows out of the button's corner on `enter` over `base`, leaves over `fast`.
-  - Tabs: the page that becomes current fades in over `fast` (`BranchFade`, opacity only, all tabs stay alive).
+  - Tabs: a shared-axis slide in the direction the dock lens travels (`TabFlow`): the new page enters from the side of its tab, the old one leaves the other way, 28 dp and a fade over `base` on `enter`, both visible. All tabs stay alive; no Opacity or Transform around a page at rest; instant under reduced motion.
   - Rows and buttons: the native ink ripple over a soft highlight (the theme's `splashFactory`), and `Pressable` scales cards and buttons on touch-down, so a tap answers on the first frame.
 - **Behaviour:**
   - Respond on touch-down: buttons scale to about 0.97.

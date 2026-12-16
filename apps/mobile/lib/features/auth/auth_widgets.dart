@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/auth/auth_look.dart';
 import '../../shared/brand_mark.dart';
 import '../../shared/motion.dart';
+import '../../shared/scale.dart';
 import '../../theme/tokens.dart';
 import 'sign_up_steps.dart';
 
@@ -167,7 +168,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
                       onTap: () => setState(() => _visible = !_visible),
                       child: SizedBox.square(
                         dimension: 48,
-                        child: Icon(_visible ? LucideIcons.eyeOff : LucideIcons.eye, size: 20, color: c.ink2),
+                        child: Icon(_visible ? LucideIcons.eyeOff : LucideIcons.eye, size: scaledIconSize(context, 20), color: c.ink2),
                       ),
                     ),
                   ),

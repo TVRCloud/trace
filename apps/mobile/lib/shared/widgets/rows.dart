@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../motion.dart';
+import '../scale.dart';
+import '../sheet_surface.dart';
 import '../top_bar.dart';
 import 'time_labels.dart';
 
@@ -179,12 +181,13 @@ class GroupedSection extends StatelessWidget {
     this.header,
     required this.children,
     this.footer,
-    this.dividerIndent = ListRow.textInset,
+    this.dividerIndent,
   });
   final String? header;
   final List<Widget> children;
   final String? footer;
-  final double dividerIndent;
+  /// Where the hairlines start; null is where [ListRow] text starts at the current text size.
+  final double? dividerIndent;
 
   /// The group label's style: the theme's `labelMedium` (13/500) in ink2, sentence case. A skeleton for this header
   /// measures the same style. [DayHeader] uses it too.
@@ -207,9 +210,14 @@ class GroupedSection extends StatelessWidget {
             ),
           ),
         Card(
+          // On a sheet in light the white card would vanish into the white sheet: [SheetSurfaceScope] asks for card2.
+          color: SheetSurfaceScope.groupColor(context),
           child: Column(
             children: [
-              for (final (i, w) in children.indexed) ...[if (i > 0) Divider(indent: dividerIndent), w],
+              for (final (i, w) in children.indexed) ...[
+                if (i > 0) Divider(indent: dividerIndent ?? ListRow.textInsetOf(context)),
+                w,
+              ],
             ],
           ),
         ),
@@ -233,21 +241,30 @@ class RowIcon extends StatelessWidget {
   /// Shown instead of [icon] (e.g. an app's initial).
   final String? letter;
 
+  /// The token at 100% text; [sizeOf] grows it with the text size.
   static const size = 32.0;
+
+  /// The token's diameter at the current text size: [size] at 100%, up to 1.6x.
+  static double sizeOf(BuildContext context) => scaledIconSize(context, size);
 
   @override
   Widget build(BuildContext context) {
     final light = context.brightness == Brightness.light;
     final glyph = light ? Color.lerp(color, context.colors.ink, 0.28)! : color;
+    final box = sizeOf(context);
     return ExcludeSemantics(
       child: Container(
-        width: size,
-        height: size,
+        width: box,
+        height: box,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: color.withValues(alpha: light ? 0.16 : 0.2), shape: BoxShape.circle),
         child: letter != null
-            ? Text(letter!, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: glyph, fontWeight: FontWeight.w600, height: 1))
-            : Icon(icon, size: 17, color: glyph),
+            // The letter is text, so the text scaler already grows it; a box sized from the same scale holds it.
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(letter!, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: glyph, fontWeight: FontWeight.w600, height: 1)),
+              )
+            : Icon(icon, size: scaledIconSize(context, 17), color: glyph),
       ),
     );
   }
@@ -295,6 +312,9 @@ class ListRow extends StatelessWidget {
 
   /// Where title text starts when [leading] is a [RowIcon]: 16 + 30 + 14.
   static const textInset = AppSpace.gutter + RowIcon.size + 14;
+
+  /// [textInset] at the current text size (the [RowIcon] grows with it).
+  static double textInsetOf(BuildContext context) => AppSpace.gutter + RowIcon.sizeOf(context) + 14;
   static const minHeight = 52.0;
 
   @override
@@ -302,6 +322,8 @@ class ListRow extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    // Title and subtitle take two lines at every size (a cut line hides the useful half); [large] lets them run on.
+    final titleLines = large ? null : 2;
     final titleStyle = t.bodyLarge?.copyWith(fontWeight: FontWeight.w500, color: destructive ? c.expense : c.ink);
     final centred = destructive && leading == null && !chevron && trailing == null && value == null;
 
@@ -311,7 +333,7 @@ class ListRow extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (warn) ...[
-                Icon(Icons.error_rounded, size: 17, color: RowColors.amber),
+                Icon(Icons.error_rounded, size: scaledIconSize(context, 17), color: RowColors.amber),
                 const SizedBox(width: AppSpace.xs),
               ],
               Flexible(
@@ -336,7 +358,7 @@ class ListRow extends StatelessWidget {
           title,
           style: titleStyle,
           textAlign: centred ? TextAlign.center : null,
-          maxLines: large ? null : 1,
+          maxLines: titleLines,
           overflow: large ? null : TextOverflow.ellipsis,
         ),
         if (subtitle != null)
@@ -346,14 +368,14 @@ class ListRow extends StatelessWidget {
               children: [
                 // With no value, the alert glyph marks the subtitle instead.
                 if (warn && value == null) ...[
-                  Icon(Icons.error_rounded, size: 14, color: RowColors.amber),
+                  Icon(Icons.error_rounded, size: scaledIconSize(context, 14), color: RowColors.amber),
                   const SizedBox(width: AppSpace.xs),
                 ],
                 Flexible(
                   child: Text(
                     subtitle!,
                     style: warn && value == null ? t.bodySmall?.copyWith(color: c.onWarningSurface) : t.bodySmall,
-                    maxLines: large ? null : 1,
+                    maxLines: titleLines,
                     overflow: large ? null : TextOverflow.ellipsis,
                   ),
                 ),
@@ -379,7 +401,7 @@ class ListRow extends StatelessWidget {
             if (trailing != null) ...[const SizedBox(width: AppSpace.s), trailing!],
             if (chevron) ...[
               const SizedBox(width: AppSpace.xs),
-              Icon(Icons.chevron_right_rounded, color: c.ink3, size: 22),
+              Icon(Icons.chevron_right_rounded, color: c.ink3, size: scaledIconSize(context, 22)),
             ],
           ],
         ),

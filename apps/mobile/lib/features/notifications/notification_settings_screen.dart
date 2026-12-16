@@ -122,15 +122,20 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
   Future<bool> _explain() async {
     final ok = await showAppDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog.adaptive(
+      builder: (ctx) => AppAlertDialog(
         title: const Text('Turn on phone notifications?'),
         content: const Text(
           'Trace will tell you about bills due, budgets and payments to review, even when the app is closed. '
           'Android asks you to allow notifications next. Amounts stay out of them unless you turn on Show amounts.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Not now')),
           TextButton(
+            style: dialogActionStyle(ctx, DialogAction.quiet),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Not now'),
+          ),
+          TextButton(
+            style: dialogActionStyle(ctx, DialogAction.primary),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Continue'),
           ),

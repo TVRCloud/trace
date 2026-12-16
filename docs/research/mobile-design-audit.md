@@ -351,6 +351,7 @@ Indigo and blue appear nowhere else in the Graphite palette. `CLAUDE.md` for the
 Each pattern is one fix in a shared widget or token, and it clears many of the screen findings in Part 3.
 
 ### P1. Icons, rings and discs stay small while the text doubles (High)
+**Fixed on develop, 2026-12-16:** Added `scaledIconSize` (`lib/shared/scale.dart`, 1.6x cap) and used it for `RowIcon` (token and glyph), row, receipt and Budgets status chevrons and icons, `TileIcon`, the battery discs, Bank apps letters, `LiveRing` (figure fitted inside), the sign-in eye, status pills and inline error icons. Left for later groups: dock icons, Home trend arrow, rationale bullets, category chips, Credit cards ring, Trends axis, account card height.
 - **Icons:**
   - `RowIcon` 32/17 and row chevrons 22 (`rows.dart:235,249,381`)
   - receipt chevrons 16 (`ledger_receipt_parts.dart:133`)
@@ -374,6 +375,7 @@ Each pattern is one fix in a shared widget or token, and it clears many of the s
 **Fix:** one helper, `scaledIcon(context, base, max: 1.6)`, built on `MediaQuery.textScalerOf(context)` (as `RoundIconButton.iconSizeOf` already does, `rows.dart:24`). Use it in `RowIcon`, the chevrons, `TileIcon`, the status icons, the rings and the discs. Above 1.3x, size rings and discs from the scaled text, or replace the ring with text ("36% used"). Account cards grow with the text and allow 2 lines for the name.
 
 ### P2. List subtitles cut to one line at normal size (High)
+**Fixed on develop, 2026-12-16:** `ListRow` title and subtitle take 2 lines at every size; Check capture's fix action is the row value; settings skeleton rows count up to 2 lines.
 `ListRow` sets `maxLines: large ? null : 1` (`rows.dart:355`). Below 1.3x, every subtitle loses its useful half:
 - the notification-kind descriptions ("The day before and on the day, f…")
 - "Blocked in Android settings. Tap to …"
@@ -388,6 +390,7 @@ Each pattern is one fix in a shared widget or token, and it clears many of the s
 **Fix:** let subtitles take 2 lines at every size (`subtitleMaxLines: 2` by default), and let titles take 2 lines.
 
 ### P3. In light theme, grouped sections on sheets are invisible (High)
+**Fixed on develop, 2026-12-16:** `SheetSurfaceScope` (set by `showAppSheet`) makes `GroupedSection` and the receipt group `card2` in light; dark unchanged.
 In light, `GroupedSection`'s white card sits on the white sheet, so the group has no edge. Dark draws it. Seen on:
 - the receipt and Review payment
 - Couldn't match, the month sheet, the bank picker
@@ -416,6 +419,7 @@ In light, `GroupedSection`'s white card sits on the white sheet, so the group ha
 - **Status values:** say what they mean ("Battery saver limits Trace"), not a bare "On".
 
 ### P5. Destructive actions confirmed the wrong way round (High)
+**Fixed on develop, 2026-12-16:** Delete transaction has no dialog (Undo snackbar only); Delete account's button is red (`ProgressButton(destructive: true)`) and its paragraph is ink with only "cannot be undone" in red. The sign-out paths in C2 were fixed earlier.
 - **Reversible actions that ask first:** Delete transaction asks first even though it offers Undo, which breaks the repo's own rule in `lib/shared/CLAUDE.md`.
 - **Permanent actions that don't ask:** the sign-out paths in C2 delete with no confirmation.
 - **Weak styling:** Delete account's final button is the default black, while its explanation paragraph is all red.
@@ -457,6 +461,7 @@ In light, `GroupedSection`'s white card sits on the white sheet, so the group ha
 - **"Done":** trailing on every sheet.
 
 ### P8. Tap targets sized for iOS (Medium)
+**Fixed on develop, 2026-12-16:** `AppSizes.tapTarget` is 48.
 `AppSizes.tapTarget = 44` (`tokens.dart:437`) is Apple's minimum. Android's is 48 dp. It sets the size of icon chips, colour swatches and button minimums.
 
 **Fix:** 48.
@@ -474,6 +479,7 @@ In light, `GroupedSection`'s white card sits on the white sheet, so the group ha
 - **Glyphs:** the real category icon, or a letter fallback, and `accountIcon(type)` for accounts.
 
 ### P10. Dialogs (Medium)
+**Fixed on develop, 2026-12-16:** `AppAlertDialog` keeps 24 dp padding at 2x; Cancel and Not now are ink, primaries ink w600, losses red w600 (`dialogActionStyle`); `dialogTheme.actionsPadding` 24.
 - **Cancel's colour:** every dialog colours Cancel in the ember. In dark, "Cancel" (`#F0A86A`) and "Sign out" (`#FF7B6E`) are near-identical warm tones.
 - **Padding at 2x:** `AlertDialog` cuts its own padding from 24 to about 8 dp, so the text runs to the edge.
 - **No clear primary:** "Not now" and "Continue" look the same on the notifications prompt.

@@ -14,6 +14,7 @@ Tokens live in `lib/shared/motion.dart` (`Motion.fast` 150, `base` 300, `slow` 5
 - Used by every screen through the theme; no providers, no network. `lib/app.dart` picks the brightness from `themeModeProvider`.
 
 ## Rules and gotchas
+- Dialogs: `dialogTheme` cannot hold title or content padding (Flutter shrinks it to 1/3 at 2x), so use `AppAlertDialog`; Cancel is ink (`dialogActionStyle`), never the ember.
 - `tokens.dart` is the only file allowed to contain `Color(0x...)` (`test/design_system_test.dart`).
 - `amber` (3.99:1 on white) is for icons, dots and bars only; text uses `amberText` (light #935800, dark #FFB547), checked on bg, card and card2. `test/typography_test.dart` bans `copyWith(color: c.amber`.
 - Text colours must keep 4.5:1 contrast in both themes (`test/contrast_test.dart`); ink2 and ink3 stay at least 1.25:1 apart (light ink3 is #686870).
@@ -28,6 +29,7 @@ Tokens live in `lib/shared/motion.dart` (`Motion.fast` 150, `base` 300, `slow` 5
 - `docs/qa-matrix.md` rows 18, 24, 59.
 
 ## Last changed
+Design audit group 1: `AppSizes.tapTarget` 48, `dialogTheme` `actionsPadding` 24 (the title and content padding is fixed by `AppAlertDialog`, `lib/shared/dialogs.dart`: Flutter scales those itself);
 Typography step 1 (one scale and `MoneySize`, light ink3 #686870, JetBrains Mono Regular only);
 Phone dock tokens (`AppLayout.dockHeight`, `dockGap`, `dockBottom`, `dockPad`, `dockCollapsed`; `AppSpace.tabBarClearance` now derives from them, `lib/shared/dock/`);
 Ticket 55 (the hero card follows the theme: per-theme hero roles in `AppColors`, `AppShadows.hero`; `AppGradients.hero`, `heroInk`, `AppFixed.grain` removed);

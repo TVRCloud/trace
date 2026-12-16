@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
+import '../../shared/scale.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
@@ -45,7 +46,9 @@ class BatteryScreen extends ConsumerWidget {
     final status = ref.watch(captureStatusProvider).value;
     final t = Theme.of(context).textTheme;
     final c = context.colors;
-    const stepInset = AppSpace.gutter + 26 + 14;
+    // The numbered disc grows with the text so two digits stay inside it; the hairlines start where the step text does.
+    final disc = scaledIconSize(context, 26);
+    final stepInset = AppSpace.gutter + disc + 14;
     return Scaffold(
       appBar: AppBar(
         leadingWidth: 68,
@@ -90,8 +93,8 @@ class BatteryScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
-                            width: 26,
-                            height: 26,
+                            width: disc,
+                            height: disc,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle),
                             child: Text(

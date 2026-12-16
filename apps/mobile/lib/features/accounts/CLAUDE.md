@@ -45,6 +45,7 @@ Purpose: the Accounts tab (third tab, `/accounts`). Net worth on the hero card, 
 - (Ticket 56) `account_sheet_draft.dart`: the sheet keeps an encrypted draft (`account.new`, `account.edit.<id>`) and offers "Restore unsaved entry?"; `reopenAccountDraft` reopens a refused pending save (`pendingId` removes it once saved).
 
 ## Last changed
+Design audit group 1: the add row's token follows `RowIcon.sizeOf`;
 Design audit T1 and T2: the wallet heading is a `SectionHeader`; "Add an account", the available line and the net-worth change line use the theme weight (500), not w600;
 No layout shift while loading (`test/no_shift_money_test.dart`: slots keyed `accountsOwn`, `accountsCards`, `accountsWalletHeader`, `accountsDetailGap`);
 ADR 0036 (Counts as savings switch);

@@ -7,6 +7,7 @@ import '../core/money.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'motion.dart';
+import 'scale.dart';
 
 /// Where a save button is: waiting for a tap, sending, or sent.
 enum SavePhase { idle, busy, done }
@@ -22,6 +23,7 @@ class ProgressButton extends StatelessWidget {
     required this.phase,
     required this.onPressed,
     this.doneLabel = 'Saved',
+    this.destructive = false,
   });
   final String label;
   final SavePhase phase;
@@ -30,18 +32,21 @@ class ProgressButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String doneLabel;
 
+  /// The expense red instead of the primary black: the button of a permanent loss (Delete account).
+  final bool destructive;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final settled = phase != SavePhase.idle;
     return FilledButton(
       onPressed: phase == SavePhase.idle ? onPressed : null,
-      style: settled
-          ? FilledButton.styleFrom(
-              disabledBackgroundColor: c.primary,
-              disabledForegroundColor: c.onPrimary,
-            )
-          : null,
+      style: FilledButton.styleFrom(
+        backgroundColor: destructive ? c.expense : null,
+        foregroundColor: destructive ? c.onPrimary : null,
+        disabledBackgroundColor: settled ? (destructive ? c.expense : c.primary) : (destructive ? c.expense.withValues(alpha: 0.35) : null),
+        disabledForegroundColor: settled ? c.onPrimary : (destructive ? c.onPrimary.withValues(alpha: 0.7) : null),
+      ),
       child: AnimatedSwitcher(
         duration: Motion.of(context, Motion.base),
         switchInCurve: Motion.settle,
@@ -205,9 +210,11 @@ class LiveRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    // The ring grows with the text so a figure like "80%" stays inside it; the figure shrinks only as a last resort.
+    final box = scaledIconSize(context, size);
     return SizedBox(
-      width: size,
-      height: size,
+      width: box,
+      height: box,
       child: CustomPaint(
         painter: _LiveRingPainter(
           value.clamp(0.0, 1.0),
@@ -215,7 +222,7 @@ class LiveRing extends StatelessWidget {
           c.ink.withValues(alpha: 0.09),
           stroke,
         ),
-        child: Center(child: child),
+        child: Center(child: child == null ? null : FittedBox(fit: BoxFit.scaleDown, child: child)),
       ),
     );
   }

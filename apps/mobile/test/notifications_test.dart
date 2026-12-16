@@ -457,7 +457,11 @@ void main() {
       await _open(t, _app(api, start: '/settings/notifications'));
       await t.tap(find.descendant(of: find.byKey(const Key('switch-bill_due')), matching: find.byType(Switch)));
       await t.pumpAndSettle();
-      await t.tap(find.descendant(of: find.byKey(const Key('switch-weekly_recap')), matching: find.byType(Switch)));
+      // Rows are a little taller now (two-line subtitles, 48 dp targets): the second switch can be below the fold.
+      final recap = find.descendant(of: find.byKey(const Key('switch-weekly_recap')), matching: find.byType(Switch));
+      await t.ensureVisible(recap);
+      await t.pumpAndSettle();
+      await t.tap(recap);
       await t.pumpAndSettle();
       expect(api.calls, ['update:bill_due=false@1000', 'update:weekly_recap=false@2000']);
       expect(t.widget<Switch>(find.descendant(of: find.byKey(const Key('switch-bill_due')), matching: find.byType(Switch))).value, isFalse);

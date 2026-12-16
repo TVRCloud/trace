@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/auth/auth_api.dart';
 import 'package:trace_money/features/settings/delete_account_sheet.dart';
+import 'package:trace_money/theme/tokens.dart';
 
 import 'helpers/fake_native.dart';
 import 'helpers/harness.dart';
@@ -71,6 +72,22 @@ void main() {
   });
 
   group('DeleteAccountSheet', () {
+    testWidgets('the final button is red and only "cannot be undone" is emphasised (P5)', (tester) async {
+      usePhone(tester);
+      await tester.pumpWidget(_sheet((_) async {}));
+      await tester.pumpAndSettle();
+      final c = tester.element(find.byType(FilledButton)).colors;
+      expect(tester.widget<FilledButton>(find.byType(FilledButton)).style!.backgroundColor!.resolve({}), c.expense);
+      final para = tester.widget<RichText>(find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().startsWith('This deletes your accounts')));
+      final spans = <TextSpan>[];
+      para.text.visitChildren((s) {
+        if (s is TextSpan && s.style?.color == c.expense) spans.add(s);
+        return true;
+      });
+      expect(spans.map((s) => s.text), ['cannot be undone']);
+      expect(para.text.style?.color, c.ink);
+    });
+
     testWidgets('button needs the password and the word DELETE', (tester) async {
       usePhone(tester);
       await tester.pumpWidget(_sheet((_) async {}));

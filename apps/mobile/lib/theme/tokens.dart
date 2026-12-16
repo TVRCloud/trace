@@ -441,8 +441,8 @@ abstract final class CardArt {
 
 /// Fixed dimensions shared by many screens. Change here, every screen follows.
 abstract final class AppSizes {
-  /// Minimum touch target (Apple HIG / Material).
-  static const double tapTarget = 44;
+  /// Minimum touch target: Android's 48 dp (iOS's 44 is too small here).
+  static const double tapTarget = 48;
 
   /// The Transactions header's control row (kind switch, Search, Filters), 48 so every control is a full tap target. Fixed in every state so the list never
   /// moves; it grows only with the text size (`activityControlHeight`).

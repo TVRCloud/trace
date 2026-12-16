@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
@@ -11,23 +13,79 @@ import 'motion.dart';
 Future<bool> confirmDestructive(BuildContext context, {required String title, required String body, required String action}) async {
   final result = await showAppDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog.adaptive(
+    builder: (ctx) => AppAlertDialog(
       title: Text(title),
       content: Text(body),
       actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
         TextButton(
-          style: TextButton.styleFrom(foregroundColor: ctx.colors.expense),
+          style: dialogActionStyle(ctx, DialogAction.quiet),
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          style: dialogActionStyle(ctx, DialogAction.destructive),
           onPressed: () {
             Haptics.warn();
             Navigator.of(ctx).pop(true);
           },
-          child: Text(action, style: const TextStyle(fontWeight: FontWeight.w600)),
+          child: Text(action),
         ),
       ],
     ),
   );
   return result ?? false;
+}
+
+/// What a dialog button does, which decides how it is drawn. The ember is for today and the one primary action of a
+/// screen, so a dialog's buttons are ink (and red for a loss): Cancel and the primary differ by weight, not hue.
+enum DialogAction {
+  /// Cancel, Not now, Discard-the-dialog: ink, regular weight.
+  quiet,
+
+  /// The action the dialog is asking for (Continue, Send, Try again): ink, semi-bold.
+  primary,
+
+  /// An action that loses something: the expense red, semi-bold.
+  destructive,
+}
+
+/// The style for a dialog's [TextButton] of the given [kind] (see [DialogAction]).
+ButtonStyle dialogActionStyle(BuildContext context, DialogAction kind) {
+  final c = context.colors;
+  final label = Theme.of(context).textTheme.labelLarge;
+  return TextButton.styleFrom(
+    foregroundColor: kind == DialogAction.destructive ? c.expense : c.ink,
+    textStyle: kind == DialogAction.quiet ? label : label?.copyWith(fontWeight: FontWeight.w600),
+  );
+}
+
+/// `AlertDialog` whose 24 dp padding does not shrink with the text size. Flutter multiplies a dialog's left, right and
+/// title-top padding by 1 down to 1/3 as the text goes from 100% to 200%, so at 200% the words ran to the dialog's
+/// edge (about 8 dp). The padding is divided by that same factor here, so the result is always 24. Use it for every
+/// dialog; the theme's `dialogTheme` carries the rest (colour, shape, 24 dp action padding).
+class AppAlertDialog extends StatelessWidget {
+  const AppAlertDialog({super.key, this.title, this.content, this.actions});
+  final Widget? title;
+  final Widget? content;
+  final List<Widget>? actions;
+
+  /// The factor `AlertDialog` applies to its padding at the current text size (1 at 100%, 1/3 at 200% and up).
+  static double flutterPaddingFactor(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    return lerpDouble(1, 1 / 3, scale.clamp(1.0, 2.0) - 1)!;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final side = AppSpace.l / flutterPaddingFactor(context);
+    return AlertDialog.adaptive(
+      titlePadding: EdgeInsets.fromLTRB(side, side, side, content == null ? AppSpace.l - 4 : 0),
+      contentPadding: EdgeInsets.fromLTRB(side, title == null ? side : AppSpace.gutter, side, AppSpace.l),
+      title: title,
+      content: content,
+      actions: actions,
+    );
+  }
 }
 
 /// The one way to open a dialog: fades in while growing from 90% on the emphasized decelerate ([Motion.base]), and

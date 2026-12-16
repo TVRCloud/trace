@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../haptics.dart';
 import '../motion.dart';
+import '../scale.dart';
 
 /// Icon + text pill. Never colour alone.
 class StatusPill extends StatelessWidget {
@@ -31,7 +32,7 @@ class StatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: iconColor),
+          Icon(icon, size: scaledIconSize(context, 14), color: iconColor),
           const SizedBox(width: 5),
           Flexible(
             child: Text(

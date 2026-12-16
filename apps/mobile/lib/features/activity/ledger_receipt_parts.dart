@@ -6,6 +6,8 @@ import '../../core/api/models.dart';
 import '../../core/money.dart';
 import '../../core/receipt_text.dart';
 import '../../shared/haptics.dart';
+import '../../shared/scale.dart';
+import '../../shared/sheet_surface.dart';
 import '../../shared/widgets/tiles.dart';
 import '../../theme/app_theme.dart' show MoneySize, moneyFor;
 import '../../theme/tokens.dart';
@@ -100,6 +102,8 @@ class ReceiptGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
+    // On a sheet in light the white card would vanish into the white sheet (SheetSurfaceScope).
+    color: SheetSurfaceScope.groupColor(context),
     margin: EdgeInsets.zero,
     clipBehavior: Clip.antiAlias,
     child: Column(
@@ -130,7 +134,7 @@ class ReceiptRow extends StatelessWidget {
     final c = context.colors;
     final value = child ?? Text(text!, style: t.bodyLarge);
     final labelText = Text(label, style: t.bodyMedium?.copyWith(color: c.ink2));
-    final chevron = onTap == null ? null : Icon(LucideIcons.chevronRight, size: 16, color: c.ink3);
+    final chevron = onTap == null ? null : Icon(LucideIcons.chevronRight, size: scaledIconSize(context, 16), color: c.ink3);
     final body = Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
       child: _large(context)

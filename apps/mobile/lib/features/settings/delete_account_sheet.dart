@@ -112,10 +112,21 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'This deletes your accounts, transactions, budgets, recurring bills, captured payments and '
-                      'settings. It happens at once and cannot be undone.',
-                      style: t.bodyMedium?.copyWith(color: c.expense),
+                    // In ink, with only the loss itself emphasised: a whole red paragraph reads as an error.
+                    Text.rich(
+                      TextSpan(
+                        text:
+                            'This deletes your accounts, transactions, budgets, recurring bills, captured payments and '
+                            'settings. It happens at once and ',
+                        children: [
+                          TextSpan(
+                            text: 'cannot be undone',
+                            style: TextStyle(color: c.expense, fontWeight: FontWeight.w600),
+                          ),
+                          const TextSpan(text: '.'),
+                        ],
+                      ),
+                      style: t.bodyMedium?.copyWith(color: c.ink),
                     ),
                     const SizedBox(height: AppSpace.l),
                     TextField(
@@ -160,6 +171,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
                     ProgressButton(
                       label: 'Delete account',
                       doneLabel: 'Deleted',
+                      destructive: true,
                       phase: _phase,
                       onPressed: _armed ? _submit : null,
                     ),

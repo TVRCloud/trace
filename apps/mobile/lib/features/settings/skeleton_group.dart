@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/scale.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
@@ -13,7 +14,7 @@ class SkeletonRowSpec {
     this.value,
     this.trailingWidth = 0,
     this.chevron = false,
-    this.iconSize = RowIcon.size,
+    this.iconSize,
     this.hasIcon = true,
   });
   final String title;
@@ -25,7 +26,9 @@ class SkeletonRowSpec {
   /// The width of a trailing control (a Switch is [SkeletonRowSpec.switchWidth]).
   final double trailingWidth;
   final bool chevron;
-  final double iconSize;
+
+  /// The leading token's fixed diameter (null: a `RowIcon`, which grows with the text).
+  final double? iconSize;
   final bool hasIcon;
 
   static const switchWidth = 60.0;
@@ -81,13 +84,18 @@ class SkeletonSettingsRow extends StatelessWidget {
                     return w < 180 ? w : 180.0;
                   })();
             final trailing =
-                (spec.trailingWidth > 0 ? AppSpace.s + spec.trailingWidth : 0) + (spec.chevron ? AppSpace.xs + 22 : 0);
-            final side = (spec.hasIcon ? spec.iconSize + 14 : 0) + trailing + (!large && spec.value != null ? AppSpace.m + valueWidth : 0);
+                (spec.trailingWidth > 0 ? AppSpace.s + spec.trailingWidth : 0) + (spec.chevron ? AppSpace.xs + scaledIconSize(context, 22) : 0);
+            final icon = spec.iconSize ?? RowIcon.sizeOf(context);
+            final side = (spec.hasIcon ? icon + 14 : 0) + trailing + (!large && spec.value != null ? AppSpace.m + valueWidth : 0);
             final width = box.maxWidth - side;
-            int lines(String s, TextStyle? st) => large ? _lineCount(context, s, st, width) : 1;
+            // Two lines at every size below the large-text threshold, like ListRow, and unlimited above it.
+            int lines(String s, TextStyle? st) {
+              final n = _lineCount(context, s, st, width);
+              return large ? n : (n > 2 ? 2 : n);
+            }
             return Row(
               children: [
-                if (spec.hasIcon) ...[SkeletonBox(height: spec.iconSize, circle: true), const SizedBox(width: 14)],
+                if (spec.hasIcon) ...[SkeletonBox(height: icon, circle: true), const SizedBox(width: 14)],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,7 +124,7 @@ class SkeletonSettingsRow extends StatelessWidget {
                   const SizedBox(width: AppSpace.s),
                   SizedBox(width: spec.trailingWidth, height: spec.trailingWidth == SkeletonRowSpec.switchWidth ? SkeletonRowSpec.switchHeight : 0),
                 ],
-                if (spec.chevron) const SizedBox(width: AppSpace.xs + 22),
+                if (spec.chevron) SizedBox(width: AppSpace.xs + scaledIconSize(context, 22)),
               ],
             );
           },
@@ -164,7 +172,7 @@ class SkeletonGroupedSection extends StatelessWidget {
           child: Column(
             children: [
               for (final (i, r) in rows.indexed) ...[
-                if (i > 0) Divider(indent: r.hasIcon ? ListRow.textInset : AppSpace.gutter),
+                if (i > 0) Divider(indent: r.hasIcon ? AppSpace.gutter + (r.iconSize ?? RowIcon.sizeOf(context)) + 14 : AppSpace.gutter),
                 SkeletonSettingsRow(r),
               ],
             ],

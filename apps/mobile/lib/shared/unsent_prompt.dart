@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/providers.dart';
-import '../theme/tokens.dart';
 import 'dialogs.dart';
 import 'haptics.dart';
 
@@ -35,13 +34,17 @@ Future<bool> resolveUnsent(
   while (waiting > 0) {
     final choice = await showAppDialog<_UnsentChoice>(
       context: context,
-      builder: (ctx) => AlertDialog.adaptive(
+      builder: (ctx) => AppAlertDialog(
         title: Text(waiting == 1 ? '1 capture not sent yet' : '$waiting captures not sent yet'),
         content: Text('$body\n\nSend ${waiting == 1 ? 'it' : 'them'} first, or discard ${waiting == 1 ? 'it' : 'them'}.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(_UnsentChoice.cancel), child: const Text('Cancel')),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: ctx.colors.expense),
+            style: dialogActionStyle(ctx, DialogAction.quiet),
+            onPressed: () => Navigator.of(ctx).pop(_UnsentChoice.cancel),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            style: dialogActionStyle(ctx, DialogAction.destructive),
             onPressed: () {
               Haptics.warn();
               Navigator.of(ctx).pop(_UnsentChoice.discard);
@@ -49,8 +52,9 @@ Future<bool> resolveUnsent(
             child: const Text('Discard'),
           ),
           TextButton(
+            style: dialogActionStyle(ctx, DialogAction.primary),
             onPressed: () => Navigator.of(ctx).pop(_UnsentChoice.sendNow),
-            child: const Text('Send now', style: TextStyle(fontWeight: FontWeight.w600)),
+            child: const Text('Send now'),
           ),
         ],
       ),
