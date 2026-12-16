@@ -356,7 +356,7 @@ class NotificationRow extends StatelessWidget {
                                   detail,
                                   style: t.bodyMedium?.copyWith(
                                     color: c.ink,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     fontFeatures: const [FontFeature.tabularFigures()],
                                   ),
                                 ),

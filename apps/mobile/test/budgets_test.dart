@@ -1,3 +1,4 @@
+import 'package:trace_money/shared/sheet_kit.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -550,6 +551,15 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
     }
+
+    testWidgets('2x: Carry over is reachable above the pinned button', (tester) async {
+      await open(tester, scale: 2);
+      final f = find.text('Carry over what is left');
+      await tester.scrollUntilVisible(f, 80, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+      expect(f.hitTestable(), findsOneWidget);
+      expect(tester.getRect(f).bottom, lessThanOrEqualTo(tester.getTopLeft(find.byType(ProgressButton)).dy));
+    });
 
     testWidgets(
       'a new budget needs a category and a positive limit, and says what is wrong',

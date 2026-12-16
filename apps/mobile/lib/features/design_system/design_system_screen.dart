@@ -344,6 +344,7 @@ class _Colours extends StatelessWidget {
       ('income', c.income),
       ('expense', c.expense),
       ('amber', c.amber),
+      ('amber text', c.amberText),
       ('warning', c.warningSurface),
     ];
     final rows = <(String, Color)>[

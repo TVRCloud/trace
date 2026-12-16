@@ -5,6 +5,7 @@ import '../../core/api/trends_api.dart';
 import '../../core/api/models.dart' show Category;
 import '../../core/categories.dart' show categoryById;
 import '../../shared/sheets.dart';
+import '../../shared/widgets/section_widgets.dart';
 import '../../theme/tokens.dart';
 import '../plan/plan_look.dart';
 import 'trends_text.dart';
@@ -33,13 +34,7 @@ class CategoryTable extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.xs, 0, AppSpace.xs, AppSpace.s),
-          child: Semantics(
-            header: true,
-            child: Text('By category', style: t.titleMedium?.copyWith(color: c.ink2)),
-          ),
-        ),
+        const SectionHeader('By category'),
         if (rows.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),

@@ -33,7 +33,6 @@ class KindSwitch extends StatelessWidget {
     final light = context.brightness == Brightness.light;
     final shown = showLend ? kinds : kinds.sublist(0, 3);
     final index = shown.indexOf(kind).clamp(0, shown.length - 1);
-    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     // Text on the thumb: graphite and ember are too faint as text on white, so those use ink and link.
     Color label(String k, bool on) => !on
         ? c.ink2
@@ -64,7 +63,7 @@ class KindSwitch extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: AnimatedDefaultTextStyle(
                     duration: Motion.of(context, Motion.fast),
-                    style: t.labelLarge!.copyWith(color: label(k, on), fontWeight: FontWeight.w600),
+                    style: t.labelLarge!.copyWith(color: label(k, on)),
                     child: Text(text),
                   ),
                 ),
@@ -82,41 +81,11 @@ class KindSwitch extends StatelessWidget {
       _ => seg(k, 'Spent'),
     };
 
-    final thumbFill = Color.alphaBlend(tint.withValues(alpha: light ? 0.14 : 0.2), light ? c.card : c.card2);
-    // At large text four labels do not fit one row: two rows of two, the chosen one filled, no sliding thumb.
-    if (large) {
-      return Semantics(
-        container: true,
-        label: 'Type',
-        child: Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(color: light ? c.card2 : c.bg, borderRadius: BorderRadius.circular(AppRadii.lg)),
-          child: Column(
-            children: [
-              for (var r = 0; r < shown.length; r += 2)
-                Row(
-                  children: [
-                    for (final k in shown.skip(r).take(2))
-                      Expanded(
-                        child: AnimatedContainer(
-                          duration: Motion.of(context, Motion.base),
-                          curve: Motion.settle,
-                          decoration: BoxDecoration(
-                            color: kind == k ? thumbFill : Colors.transparent,
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                          ),
-                          child: segFor(k),
-                        ),
-                      ),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Semantics(
+    // Labels are short and the switch is a fixed-height control: cap them at 1.3x so it stays one row of equal
+    // segments at any system text size.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Semantics(
       container: true,
       label: 'Type',
       child: Container(
@@ -152,6 +121,7 @@ class KindSwitch extends StatelessWidget {
             Row(children: [for (final k in shown) Expanded(child: segFor(k))]),
           ],
         ),
+      ),
       ),
     );
   }

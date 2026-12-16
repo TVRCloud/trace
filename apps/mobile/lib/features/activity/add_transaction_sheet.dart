@@ -150,7 +150,21 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     }
     // The text keyboard and the keypad never share the screen.
     _noteFocus.addListener(() {
-      if (_noteFocus.hasFocus && _keypad) setState(() => _keypad = false);
+      if (_noteFocus.hasFocus && _keypad) {
+        setState(() => _keypad = false);
+        // The scroll keypad above the note (large text) collapses: keep the focused field in view afterwards.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final ctx = _noteFocus.context;
+          if (mounted && ctx != null && ctx.mounted) {
+            Scrollable.ensureVisible(
+              ctx,
+              duration: Motion.of(context, Motion.base),
+              curve: Motion.settle,
+              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+            );
+          }
+        });
+      }
     });
   }
 
@@ -198,6 +212,10 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     final amount = _amount;
     final invalid = raw.isNotEmpty && amount == null;
     final amountLabel = amount == null ? 'Amount, not set' : 'Amount, ${spokenPaise(amount)}';
+
+    // Above 1.3x text a pinned keypad would leave the scroll about 10 dp: it moves into the scroll under the amount
+    // panel and only the primary button stays pinned. At 1x it is pinned as before (no layout shift).
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
 
     final section = _transfer
         ? Column(
@@ -250,7 +268,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                 duration: Motion.of(context, Motion.base),
                 curve: Motion.settle,
                 alignment: Alignment.topCenter,
-                child: _keypad
+                child: _keypad && !large
                     ? AmountKeypad(onKey: _pressKey, enabled: !_busy)
                     : const SizedBox(width: double.infinity),
               ),
@@ -355,6 +373,17 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                       ),
                     ),
                   ),
+                ),
+                // One fixed slot, so the children after it keep their place (and state) when the keypad comes and goes.
+                _GrowIn(
+                  child: large && _keypad
+                      ? Column(
+                          children: [
+                            const SizedBox(height: AppSpace.m),
+                            AmountKeypad(key: const Key('scrollKeypad'), onKey: _pressKey, enabled: !_busy),
+                          ],
+                        )
+                      : const SizedBox(width: double.infinity),
                 ),
                 const SizedBox(height: AppSpace.m),
                 KindSwitch(kind: _kind, enabled: !_busy, onChanged: _setKind),

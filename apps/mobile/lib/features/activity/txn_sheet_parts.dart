@@ -58,7 +58,7 @@ class TypeSwitch extends StatelessWidget {
                         const SizedBox(width: 6),
                         AnimatedDefaultTextStyle(
                           duration: Motion.of(context, Motion.fast),
-                          style: t.labelLarge!.copyWith(color: on ? tint : c.ink2, fontWeight: FontWeight.w600),
+                          style: t.labelLarge!.copyWith(color: on ? tint : c.ink2),
                           child: Text(label),
                         ),
                       ],

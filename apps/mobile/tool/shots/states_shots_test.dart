@@ -40,13 +40,13 @@ Future<void> _loadFonts() async {
   final pub = '${Platform.environment['HOME']}/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.0/assets';
   await family('packages/lucide_icons_flutter/Lucide', ['$pub/lucide.ttf']);
   await family('Inter', [
-    for (final f in ['Regular', 'Medium', 'SemiBold', 'Bold']) 'assets/fonts/Inter-$f.ttf',
+    for (final f in ['Regular', 'Medium', 'SemiBold']) 'assets/fonts/Inter-$f.ttf',
   ]);
   await family('BricolageGrotesque', [
-    for (final f in ['SemiBold', 'Bold']) 'assets/fonts/BricolageGrotesque-$f.ttf',
+    for (final f in ['SemiBold']) 'assets/fonts/BricolageGrotesque-$f.ttf',
   ]);
   await family('BricolageGrotesqueDisplay', [
-    for (final f in ['SemiBold', 'Bold']) 'assets/fonts/BricolageGrotesqueDisplay-$f.ttf',
+    for (final f in ['SemiBold']) 'assets/fonts/BricolageGrotesqueDisplay-$f.ttf',
   ]);
 }
 

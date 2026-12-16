@@ -1,3 +1,5 @@
+import 'package:trace_money/shared/sheet_kit.dart';
+import 'package:trace_money/shared/widgets/pills.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -879,5 +881,34 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('2x: repeat unit is a dropdown and the last control is reachable', (tester) async {
+      await pump(tester, scale: 2);
+      expect(find.byKey(const Key('recurringUnit')), findsOneWidget);
+      final last = find.byKey(const Key('recurringAutoPost'));
+      for (final f in [find.byKey(const Key('recurringUnit')), last]) {
+        await tester.scrollUntilVisible(f, 80, scrollable: find.byType(Scrollable).first);
+        await tester.pumpAndSettle();
+        expect(f.hitTestable(), findsOneWidget);
+        expect(tester.getRect(f).bottom, lessThanOrEqualTo(tester.getTopLeft(find.byType(ProgressButton)).dy));
+      }
+      await tester.ensureVisible(find.byKey(const Key('recurringUnit')));
+      await tester.pumpAndSettle();
+      final unit = find.byKey(const Key('recurringUnit'));
+      expect(tester.state<FormFieldState<String>>(unit).value, 'month');
+      await tester.tap(unit);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Week').last);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.state<FormFieldState<String>>(unit).value, 'week');
+      expect(find.descendant(of: unit, matching: find.text('Week')), findsOneWidget);
+    });
+
+    testWidgets('1x: the repeat unit stays the pill switch', (tester) async {
+      await pump(tester);
+      expect(find.byKey(const Key('recurringUnit')), findsNothing);
+      expect(find.byType(SegmentedPills<String>), findsOneWidget);
+    });
   });
 }

@@ -30,6 +30,7 @@ import 'package:trace_money/core/offline/save_runner.dart';
 import 'package:trace_money/core/offline/write_recorder.dart';
 import 'package:trace_money/core/private_files.dart';
 import 'package:trace_money/core/prefs.dart';
+import 'package:trace_money/core/push.dart';
 import 'package:trace_money/core/providers.dart';
 
 import 'helpers/fake_native.dart';
@@ -331,6 +332,235 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining("don't match"), findsOneWidget);
       expect(outcome.value, isNull);
+    });
+
+    /// Polls (real time, then a pump) until [done] holds or 5 s pass; the test's expects then report what is missing.
+    Future<void> waitUntil(WidgetTester tester, bool Function() done) async {
+      final end = DateTime.now().add(const Duration(seconds: 5));
+      while (!done() && DateTime.now().isBefore(end)) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    /// The sheet over a phone with one entry waiting and an unsent draft; [owner] false leaves the list unowned.
+    Future<
+      ({
+        MemoryOfflineNative offline,
+        SharedPreferences prefs,
+        ProviderContainer c,
+        ScriptAdapter adapter,
+      })
+    >
+    openWithSaves(
+      WidgetTester tester, {
+      bool owner = true,
+      PushService Function(Ref ref)? push,
+    }) async {
+      usePhone(tester);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final offline = MemoryOfflineNative();
+      final adapter = ScriptAdapter([ans(201, {})]);
+      await tester.pumpWidget(
+        harness(
+          brightness: Brightness.light,
+          native: FakeNative(),
+          extra: [
+            offlineNativeProvider.overrideWithValue(offline),
+            prefsProvider.overrideWithValue(prefs),
+            sessionProvider.overrideWith(() => Session(true)),
+            reviewApiProvider.overrideWithValue(apiOver(adapter)),
+            authApiProvider.overrideWithValue(_SameUserAuth()),
+            privateFilesWiperProvider.overrideWith(
+              (ref) =>
+                  () async => const WipeResult(),
+            ),
+            if (push != null) pushServiceProvider.overrideWith(push),
+          ],
+          screen: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showReauthSheet(context, notFresh: false),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final c = ProviderScope.containerOf(tester.element(find.text('open')));
+      await tester.runAsync(() async {
+        await c
+            .read(pendingWritesProvider.notifier)
+            .add(
+              kind: 'transaction',
+              label: 'Lunch',
+              writes: [
+                const RecordedWrite(
+                  method: 'POST',
+                  path: '/api/transactions',
+                  body: {'id': 't1', 'amount': 100},
+                ),
+              ],
+              draft: {'amount': '1'},
+            );
+        await c.read(draftStoreProvider).saveNow(newTransactionDraft, {
+          'amount': '9',
+        });
+        if (!owner) {
+          // A remembered person with no id: the sheet has an email to sign in with but no owner is known.
+          c
+              .read(signedInUserProvider.notifier)
+              .set(
+                const SignedInUser(
+                  id: '',
+                  name: '',
+                  email: 'a@example.com',
+                  role: 'user',
+                ),
+              );
+          await prefs.remove(listOwnerKey);
+        }
+      });
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      return (offline: offline, prefs: prefs, c: c, adapter: adapter);
+    }
+
+    testWidgets(
+      'Sign out instead keeps the waiting entries and drafts, encrypted, for the same person',
+      (tester) async {
+        final r = await openWithSaves(tester);
+        await tester.tap(find.byKey(const Key('reauthSignOut')));
+        await waitUntil(tester, () => !r.c.read(sessionProvider));
+        await tester.pumpAndSettle();
+        expect(r.c.read(sessionProvider), isFalse);
+        expect(
+          r.offline.pending,
+          isNotNull,
+          reason: 'still in the encrypted file',
+        );
+        expect(r.prefs.getString('pref.savesOwner.v1'), 'u1');
+        expect(
+          r.prefs.getString(listOwnerKey),
+          'u1',
+          reason: 'the list owner is kept',
+        );
+        expect(r.c.read(draftStoreProvider).has(newTransactionDraft), isTrue);
+        expect(r.c.read(sessionNoticeProvider), sessionEndedWithSavesNotice);
+      },
+    );
+
+    testWidgets(
+      'Sign out instead tears push down locally, before the session goes, and keeps the entries',
+      (tester) async {
+        late _RecordingPush push;
+        final r = await openWithSaves(
+          tester,
+          push: (ref) => push = _RecordingPush(ref),
+        );
+        await tester.tap(find.byKey(const Key('reauthSignOut')));
+        await waitUntil(tester, () => !r.c.read(sessionProvider));
+        await tester.pumpAndSettle();
+        expect(push.calls, [(tellServer: false, sessionWasOn: true)]);
+        expect(r.offline.pending, isNotNull);
+      },
+    );
+
+    /// Signs in with no owner known, so the "send waiting entries" question comes up.
+    Future<void> askToSend(WidgetTester tester) async {
+      await tester.enterText(
+        find.byKey(const Key('reauthPassword')),
+        'pw-123456789',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Sign in'));
+      // The busy button spins until the question is answered, so no pumpAndSettle here.
+      await waitUntil(
+        tester,
+        () => find.byKey(const Key('confirmSendSaves')).evaluate().isNotEmpty,
+      );
+    }
+
+    testWidgets(
+      'the send-or-delete question says the entries will be deleted and a tap outside does not answer it',
+      (tester) async {
+        final r = await openWithSaves(tester, owner: false);
+        await askToSend(tester);
+        expect(find.byKey(const Key('confirmSendSaves')), findsOneWidget);
+        expect(
+          find.text('Send 1 waiting entry to this account?'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining(
+            "delete them. Deleted entries can't be brought back.",
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Delete them'), findsOneWidget);
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(
+          find.byKey(const Key('confirmSendSaves')),
+          findsOneWidget,
+          reason: 'the barrier does not dismiss it',
+        );
+        expect(r.offline.pending, isNotNull);
+      },
+    );
+
+    testWidgets(
+      'the system back does not answer the send-or-delete question either',
+      (tester) async {
+        final r = await openWithSaves(tester, owner: false);
+        await askToSend(tester);
+        expect(find.byKey(const Key('confirmSendSaves')), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(
+          find.byKey(const Key('confirmSendSaves')),
+          findsOneWidget,
+          reason: 'back is ignored',
+        );
+        expect(r.offline.pending, isNotNull);
+        expect(r.c.read(pendingWritesProvider), isNotEmpty);
+      },
+    );
+
+    testWidgets('Delete them wipes the waiting entries', (tester) async {
+      final r = await openWithSaves(tester, owner: false);
+      await askToSend(tester);
+      await tester.tap(find.byKey(const Key('confirmSendNo')));
+      await waitUntil(tester, () => r.offline.pending == null);
+      await tester.pumpAndSettle();
+      expect(r.offline.pending, isNull);
+      expect(r.c.read(pendingWritesProvider), isEmpty);
+      expect(r.adapter.requests.where((q) => q.o.method == 'POST'), isEmpty);
+    });
+
+    testWidgets('Send keeps the waiting entries and sends them', (
+      tester,
+    ) async {
+      final r = await openWithSaves(tester, owner: false);
+      await askToSend(tester);
+      await tester.tap(find.byKey(const Key('confirmSendYes')));
+      await waitUntil(
+        tester,
+        () => r.adapter.requests.any((q) => q.o.method == 'POST'),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        r.adapter.requests.where((q) => q.o.method == 'POST'),
+        hasLength(1),
+      );
     });
 
     testWidgets('fits at 200% text', (tester) async {
@@ -1018,5 +1248,22 @@ class _SlowEncryptNative extends FakeNative {
   Future<String> encryptCache(String plain) async {
     await gate.future;
     return super.encryptCache(plain);
+  }
+}
+
+/// Records the sign-out teardown instead of touching native push.
+class _RecordingPush extends PushService {
+  _RecordingPush(this.ref) : super(ref);
+
+  final Ref ref;
+
+  final calls = <({bool tellServer, bool sessionWasOn})>[];
+
+  @override
+  Future<void> teardownForSignOut({required bool tellServer}) async {
+    calls.add((
+      tellServer: tellServer,
+      sessionWasOn: ref.read(sessionProvider),
+    ));
   }
 }

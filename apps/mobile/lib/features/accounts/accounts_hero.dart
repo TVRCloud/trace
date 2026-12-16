@@ -262,7 +262,7 @@ class _Change extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Up ₹12,300 (4.2%) in 3 months',
-                    style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                    style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
                   ),
                 ),
               ],
@@ -290,7 +290,7 @@ class _Change extends StatelessWidget {
           Expanded(
             child: Text(
               changeText(w, range, hidden: hidden),
-              style: t.bodyMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
+              style: t.bodyMedium?.copyWith(color: color, fontWeight: FontWeight.w500),
             ),
           ),
         ],

@@ -56,14 +56,10 @@ flutter:
       fonts:
         - asset: assets/fonts/BricolageGrotesque-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/BricolageGrotesque-Bold.ttf
-          weight: 700
     - family: BricolageGrotesqueDisplay
       fonts:
         - asset: assets/fonts/BricolageGrotesqueDisplay-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/BricolageGrotesqueDisplay-Bold.ttf
-          weight: 700
     - family: JetBrainsMono
       fonts:
         - asset: assets/fonts/JetBrainsMono-Regular.ttf

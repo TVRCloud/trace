@@ -25,6 +25,7 @@ import '../../shared/large_title_scaffold.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart';
 import '../../shared/window_class.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -202,7 +203,7 @@ class _WalletState extends ConsumerState<_Wallet> {
 
     final hero = staggered(0, _hero(active));
     final wallet = <Widget>[
-      staggered(4, const _Header('Accounts', key: accountsWalletHeaderKey)),
+      staggered(4, const SectionHeader('Accounts', key: accountsWalletHeaderKey)),
       staggered(
         4,
         WalletPager(
@@ -516,29 +517,6 @@ Widget _layout({
   );
 }
 
-/// A section title in the grouped-list style, for content that is not a list.
-class _Header extends StatelessWidget {
-  const _Header(this.text, {super.key});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.gutter,
-        AppSpace.l,
-        AppSpace.gutter,
-        AppSpace.s,
-      ),
-      child: Semantics(
-        header: true,
-        child: Text(text, style: t.titleSmall?.copyWith(color: context.colors.ink2)),
-      ),
-    );
-  }
-}
-
 /// One account in "Money you have" or "Cards": a round token tinted by its kind, the name, what the name
 /// does not say (kind and last four), and the figure on the right. A card or loan says what its figure is ("₹262 owed",
 /// "₹12,190 in credit", "Nothing owed"); a bank account below zero shows its minus in the expense colour with a small
@@ -709,7 +687,7 @@ class _AddRow extends StatelessWidget {
                     label,
                     style: t.bodyLarge?.copyWith(
                       color: c.link,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -772,7 +750,7 @@ class _Loading extends StatelessWidget {
           ),
         ],
         wallet: const [
-          _Header('Accounts', key: accountsWalletHeaderKey),
+          SectionHeader('Accounts', key: accountsWalletHeaderKey),
           WalletPagerSkeleton(),
           SizedBox(key: accountsDetailGapKey, height: AppSpace.s),
           WalletDetailSkeleton(),

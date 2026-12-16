@@ -28,6 +28,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.income,
     required this.expense,
     required this.amber,
+    required this.amberText,
     required this.glassBorder,
     required this.warningSurface,
     required this.onWarningSurface,
@@ -82,6 +83,9 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Gold accent, hero touchpoints only (balance figure accent, active tab).
   final Color amber;
+
+  /// Amber for text: [amber] is 3.99:1 on white, so words use this darker step (4.5:1 on bg, card and card2).
+  final Color amberText;
   final Color glassBorder;
 
   /// Neutral-warm surface for "lower priority, verify" banners. Always paired
@@ -155,6 +159,7 @@ class AppColors extends ThemeExtension<AppColors> {
     income: Color(0xFF12723F),
     expense: Color(0xFFC0352A),
     amber: Color(0xFFB86E00),
+    amberText: Color(0xFF935800),
     glassBorder: Color(0x99FFFFFF),
     warningSurface: Color(0xFFFFF1DC),
     onWarningSurface: Color(0xFF6B4A00),
@@ -197,6 +202,7 @@ class AppColors extends ThemeExtension<AppColors> {
     income: Color(0xFF3DD68C),
     expense: Color(0xFFFF7B6E),
     amber: Color(0xFFFFB547),
+    amberText: Color(0xFFFFB547),
     glassBorder: Color(0x1AFFFFFF),
     warningSurface: Color(0xFF2A2312),
     onWarningSurface: Color(0xFFFFD98A),
@@ -240,6 +246,7 @@ class AppColors extends ThemeExtension<AppColors> {
     income: income,
     expense: expense,
     amber: amber,
+    amberText: amberText,
     glassBorder: glassBorder,
     warningSurface: warningSurface,
     onWarningSurface: onWarningSurface,
@@ -303,6 +310,7 @@ class AppColors extends ThemeExtension<AppColors> {
       income: l(income, other.income),
       expense: l(expense, other.expense),
       amber: l(amber, other.amber),
+      amberText: l(amberText, other.amberText),
       glassBorder: l(glassBorder, other.glassBorder),
       warningSurface: l(warningSurface, other.warningSurface),
       onWarningSurface: l(onWarningSurface, other.onWarningSurface),

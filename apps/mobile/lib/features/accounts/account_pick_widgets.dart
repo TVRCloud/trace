@@ -127,7 +127,6 @@ class AccountPickPill extends StatelessWidget {
                 label,
                 style: t.labelLarge?.copyWith(
                   color: selected ? c.link : c.ink,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

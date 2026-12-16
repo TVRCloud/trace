@@ -116,7 +116,6 @@ class AccountCard extends StatelessWidget {
                                     hidden ? '•••• ••••' : '•••• $last',
                                     style: t.labelSmall?.copyWith(
                                       color: ink.withValues(alpha: 0.85),
-                                      fontWeight: FontWeight.w600,
                                       fontFeatures: const [FontFeature.tabularFigures()],
                                     ),
                                   ),

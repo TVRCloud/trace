@@ -18,6 +18,7 @@ Purpose: debug-only living style guide that renders the real tokens and shared w
 - `test/design_system_test.dart` (no raw colour literals outside `tokens.dart`; renders at 1x and 2x text in both themes).
 
 ## Last changed
+Design audit C1: the colour list shows `amberText` (amber for text);
 The New entry button demo imports `lib/shared/dock/new_entry_button.dart` (the phone dock moved it out of `app_shell.dart`);
 States audit (state demos);
 Ticket 55 (the hero card demo reads the hero ink through the theme);

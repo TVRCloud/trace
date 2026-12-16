@@ -1,6 +1,7 @@
 import 'package:trace_money/shared/large_title_scaffold.dart';
 import 'package:trace_money/shared/premium.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_native.dart';
@@ -53,7 +54,8 @@ void main() {
         1,
         reason: 'a user at 1x is not shrunk below 1x',
       );
-      expect(largeTitleScale(longest: 4000, maxWidth: 320, userScale: 1.1), 1.1);
+      expect(largeTitleScale(longest: 4000, maxWidth: 320, userScale: 1.1), largeTitleFloor);
+      expect(largeTitleScale(longest: 4000, maxWidth: 320, userScale: 0.9), 0.9);
     });
   });
 
@@ -81,8 +83,28 @@ void main() {
         expect(size.height, lessThan(style.fontSize! * 2 * 1.6), reason: title);
         expect(size.width, lessThanOrEqualTo(room(t)), reason: title);
         expect(scaler!.scale(1), greaterThanOrEqualTo(largeTitleFloor), reason: title);
-        expect(scaler.scale(1), lessThan(2), reason: title);
+        expect(scaler.scale(1), lessThanOrEqualTo(largeTitleCap), reason: title);
         expect(t.takeException(), isNull, reason: title);
+      }
+    });
+
+    testWidgets('at 200% text the title is really drawn at 1.3x, and a long word still does not split', (t) async {
+      usePhone(t);
+      double drawn(String title) => t.renderObject<RenderParagraph>(find.descendant(of: largeFinder(title), matching: find.byType(RichText))).textScaler.scale(1);
+
+      await t.pumpWidget(titled('Home', scale: 2));
+      await t.pumpAndSettle();
+      expect(drawn('Home'), closeTo(largeTitleCap, 1e-9), reason: 'a short title is capped at 1.3x, not 2x');
+
+      // The test font is as wide as it is high, so these 8-letter words do not fit at 1.3x but do at 1x.
+      for (final title in ['Accounts', 'Settings', 'Receipts']) {
+        await t.pumpWidget(titled(title, scale: 2));
+        await t.pumpAndSettle();
+        expect(drawn(title), lessThan(largeTitleCap), reason: '$title is shrunk to keep the word whole');
+        expect(drawn(title), lessThanOrEqualTo(largeTitleCap + 1e-9), reason: '$title is never above 1.3x');
+        final para = t.renderObject<RenderParagraph>(find.descendant(of: largeFinder(title), matching: find.byType(RichText)));
+        expect(para.size.height, lessThan(para.preferredLineHeight * 1.5), reason: '$title stays whole on one line');
+        expect(t.getSize(largeFinder(title)).width, lessThanOrEqualTo(room(t)), reason: title);
       }
     });
 

@@ -6,9 +6,16 @@ Last updated: 2026-12-15
 
 ## Current task
 
-Shipping v0.35.0 (owner said "ship it after the smoothness is done", 2026-12-16): ship PR from develop; after merge check Release, Android APK and Deploy, then record the release. Owner merges (or says "merge").
+Shipping v0.36.0 (owner said "ship now", 2026-12-16): ship PR from develop; after merge check Release, Android APK and Deploy, then record the release. Owner merges (or says "merge").
 
-### On develop since v0.34.0 (goes out in this ship)
+### On develop since v0.35.0 (goes out in this ship)
+- **Android design audit** (`docs/research/mobile-design-audit.md`; every route and sheet drawn by `tool/shots/audit_shots_test.dart`). Rating Needs work. Fixed so far: C1 to C4 and T1 to T3. Next in the report order: P2, P3, P8, P10 and P5 (shared widgets), then K1 to K4 (colour), T4 to T7, then per screen.
+- **C2, sign in again keeps waiting entries** (0f8c6c71): "Sign out instead" uses `keepSaves: true` and tears push down locally. The send-or-delete dialog answers only by its buttons. qa-matrix row 333.
+- **C1, C3, C4** (24c908d5): the `amberText` token; `SheetHeader` and `DayHeader` stack instead of splitting words; at large text the New entry keypad sits in the scroll and the bill repeat unit is a dropdown. qa-matrix row 334.
+- **T1 to T3** (f16448dc): 600 only on the page title and the main figure; two heading roles (section title 20/500, group label 13/500 ink2); Home title "Home"; large titles capped at 1.3x; Bold font files removed.
+- Open: at 2x a section title nearly matches the capped page title. The web minor dependency updates (vite, @hookform/resolvers, @types/react, oxlint, typescript-eslint) were left for the next web ship.
+
+### Shipped in v0.35.0
 - **Workflow names by stage** (6e8648b, shipped without a release in PR #77): `Pre-check:`, `PR:`, `Ship:`; main ruleset requires `Pre-check: web, API and SMS parser`.
 - **Review shows the message for booked payments** (f4bc9c2): created acks and created re-reads keep the encrypted text until the item is finished, 30 days at most (ADR 0027 amendment 2026-12-16). Gap: confirming from Activity or the web does not forget the text (no capture id on `LedgerTransaction`); the 30-day limit wipes it.
 - **One Trace in Recents after an update** (f4bc9c2, 6abda01): MainActivity `singleTask`, `taskAffinity=""` kept against task hijacking (minSdk 26). Phone check: `apps/mobile/docs/updates.md` row U11.

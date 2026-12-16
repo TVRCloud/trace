@@ -413,7 +413,7 @@ class HomeHero extends StatelessWidget {
   final big = moneyFor(context, MoneySize.home, color: c.heroInk);
   final quiet = t.bodyMedium?.copyWith(color: c.heroInk2, height: 1);
   final small = t.bodySmall?.copyWith(color: c.heroInk2);
-  final strong = t.titleSmall?.copyWith(color: c.heroInk, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]);
+  final strong = t.titleSmall?.copyWith(color: c.heroInk, fontFeatures: const [FontFeature.tabularFigures()]);
   return (labelStyle: labelStyle, big: big, quiet: quiet, small: small, strong: strong);
 }
 
@@ -514,7 +514,7 @@ class HomeHeroSkeleton extends StatelessWidget {
                           children: [
                             _SampleLines(
                               'Plan your month',
-                              style: t.titleSmall?.copyWith(fontWeight: FontWeight.w600, color: c.link),
+                              style: t.titleSmall?.copyWith(color: c.link),
                             ),
                             _SampleLines(
                               'See what you can spend each day',

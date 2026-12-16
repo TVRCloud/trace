@@ -17,8 +17,32 @@ const _allowedFontSize = {
   'lib/features/home/account_card_art.dart': 'card network wordmark drawn as a picture (VISA, RuPay) at its own size',
 };
 
+/// Every `copyWith(` or `TextStyle(` whose own argument list (nested calls ignored) sets `color:` to `amber`, as
+/// (line, call text). Spans lines; `//` comments are dropped first.
+List<(int, String)> amberTextUses(String source) {
+  final src = source.replaceAllMapped(RegExp(r'//[^\n]*'), (m) => ' ' * m.group(0)!.length);
+  final out = <(int, String)>[];
+  final color = RegExp(r'\bcolor:\s*[\w.]*\bamber\b');
+  for (final open in RegExp(r'(copyWith|TextStyle)\(').allMatches(src)) {
+    var depth = 1;
+    var i = open.end;
+    final own = StringBuffer();
+    while (i < src.length && depth > 0) {
+      final ch = src[i];
+      if (ch == '(') depth++;
+      if (ch == ')') depth--;
+      if (depth == 1 && ch != ')') own.write(ch);
+      i++;
+    }
+    if (color.hasMatch(own.toString())) {
+      out.add((src.substring(0, open.start).split('\n').length, src.substring(open.start, i).replaceAll(RegExp(r'\s+'), ' ')));
+    }
+  }
+  return out;
+}
+
 /// The type scale (docs/guidelines/design.md section 4, mobile). One scale: tracking 0 at 17 and below, a 12 floor,
-/// weights 400, 500, 600, and 700 only on the page title.
+/// weights 400, 500, 600; 600 is rationed (page title, page figures).
 void main() {
   group('hand-set type outside the theme', () {
     final files = [
@@ -50,6 +74,26 @@ void main() {
       expect(find((l, p) => l.contains('letterSpacing:')), isEmpty);
     });
 
+    // `amber` is 3.99:1 on white: icons, dots and bars only. Words use `amberText` (test/contrast_test.dart).
+    test('no amber as a text colour (use amberText)', () {
+      final out = <String>[];
+      for (final f in files) {
+        for (final hit in amberTextUses(f.readAsStringSync())) {
+          out.add('${f.path}:${hit.$1}: ${hit.$2}');
+        }
+      }
+      expect(out, isEmpty);
+    });
+
+    test('the amber scan sees multi-line uses and lets amberText pass', () {
+      expect(amberTextUses('final a = base.copyWith(\n  color: c.amber,\n);'), hasLength(1));
+      expect(amberTextUses('const b = TextStyle(height: f(1), color: c.amber);'), hasLength(1));
+      expect(amberTextUses('final c = t.copyWith(\n  fontWeight: FontWeight.w600,\n  color: colors.amber);'), hasLength(1));
+      expect(amberTextUses('final d = t.copyWith(color: c.amberText);'), isEmpty);
+      expect(amberTextUses('final e = Icon(Icons.add, color: c.amber);'), isEmpty);
+      expect(amberTextUses('// t.copyWith(color: c.amber)'), isEmpty);
+    });
+
     test('no FontWeight.w700 or w800', () {
       expect(find((l, p) => l.contains('FontWeight.w700') || l.contains('FontWeight.w800')), isEmpty);
     });
@@ -58,14 +102,14 @@ void main() {
   group('text theme', () {
     // role: (size, height, weight, tracking)
     const table = <String, (double, double, FontWeight, double)>{
-      'displaySmall': (34, 1.1, FontWeight.w700, -0.8),
+      'displaySmall': (34, 1.1, FontWeight.w600, -0.4),
       'headlineSmall': (24, 1.2, FontWeight.w600, -0.3),
-      'titleLarge': (20, 1.25, FontWeight.w600, -0.2),
-      'titleMedium': (17, 1.3, FontWeight.w600, 0),
+      'titleLarge': (20, 1.25, FontWeight.w500, -0.2),
+      'titleMedium': (17, 1.3, FontWeight.w500, 0),
       'titleSmall': (15, 1.3, FontWeight.w500, 0),
       'bodyLarge': (16, 1.45, FontWeight.w400, 0),
       'bodyMedium': (15, 1.45, FontWeight.w400, 0),
-      'labelLarge': (16, 1.25, FontWeight.w600, 0),
+      'labelLarge': (16, 1.25, FontWeight.w500, 0),
       'labelMedium': (13, 1.3, FontWeight.w500, 0),
       'bodySmall': (13, 1.4, FontWeight.w400, 0),
       'labelSmall': (12, 1.3, FontWeight.w500, 0),
@@ -125,19 +169,20 @@ void main() {
         }
       });
 
-      test('${b.name}: every role at 700 is Bricolage (Inter has no Bold file)', () {
+      test('${b.name}: no role is at 700 (Bricolage Bold is no longer bundled)', () {
         for (final e in all.entries) {
-          if (e.value!.fontWeight!.value >= 700) {
-            expect(e.value!.fontFamily, anyOf(kDisplayFamily, kHeroFamily), reason: e.key);
-          }
+          expect(e.value!.fontWeight!.value, lessThan(700), reason: e.key);
         }
       });
 
-      test('${b.name}: 700 only on the page title', () {
+      // Weight is hierarchy: 600 only on the page title (and its three unused copies) and headlineSmall, which is
+      // Bricolage and ships no Medium file, so a 500 would fall back to 600 anyway.
+      test('${b.name}: w600 only on the page title and headlineSmall', () {
+        const allowed = {
+          'displayLarge', 'displayMedium', 'displaySmall', 'headlineLarge', 'headlineMedium', 'headlineSmall',
+        };
         for (final e in all.entries) {
-          if (e.value!.fontWeight == FontWeight.w700) {
-            expect(e.key, anyOf('displayLarge', 'displayMedium', 'displaySmall', 'headlineLarge', 'headlineMedium'));
-          }
+          if (e.value!.fontWeight == FontWeight.w600) expect(allowed, contains(e.key), reason: e.key);
         }
       });
     }
@@ -149,8 +194,8 @@ void main() {
       MoneySize.hero: (48.0, FontWeight.w600, -1.2),
       MoneySize.display: (40.0, FontWeight.w600, -1.0),
       MoneySize.large: (28.0, FontWeight.w600, -0.6),
-      MoneySize.medium: (20.0, FontWeight.w600, -0.2),
-      MoneySize.row: (15.0, FontWeight.w600, 0.0),
+      MoneySize.medium: (20.0, FontWeight.w500, -0.2),
+      MoneySize.row: (15.0, FontWeight.w500, 0.0),
       MoneySize.small: (13.0, FontWeight.w500, 0.0),
     };
 
@@ -161,6 +206,13 @@ void main() {
         expect(e.key.size, size, reason: e.key.name);
         expect(e.key.weight, weight, reason: e.key.name);
         expect(e.key.tracking, tracking, reason: e.key.name);
+      }
+    });
+
+    test('w600 only on home, hero, display (and large: Bricolage, no Medium file)', () {
+      const heavy = {MoneySize.home, MoneySize.hero, MoneySize.display, MoneySize.large};
+      for (final m in MoneySize.values) {
+        expect(m.weight == FontWeight.w600, heavy.contains(m), reason: m.name);
       }
     });
 

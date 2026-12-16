@@ -77,10 +77,14 @@ class AmountKeypad extends StatelessWidget {
       );
     }
 
-    return Column(
-      children: [
-        for (final r in _rows) Row(children: [for (final k in r) Expanded(child: key(k))]),
-      ],
+    // Digits are short: cap them at 1.3x so the pad keeps its height at any system text size.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Column(
+        children: [
+          for (final r in _rows) Row(children: [for (final k in r) Expanded(child: key(k))]),
+        ],
+      ),
     );
   }
 }

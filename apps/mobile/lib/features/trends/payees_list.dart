@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api/trends_api.dart';
+import '../../shared/widgets/section_widgets.dart';
 import '../../theme/tokens.dart';
 import '../plan/plan_look.dart';
 import 'trends_text.dart';
@@ -19,13 +20,7 @@ class PayeesList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.xs, 0, AppSpace.xs, AppSpace.s),
-          child: Semantics(
-            header: true,
-            child: Text('Top payees', style: t.titleMedium?.copyWith(color: c.ink2)),
-          ),
-        ),
+        const SectionHeader('Top payees'),
         if (payees.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),

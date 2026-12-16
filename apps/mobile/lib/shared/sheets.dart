@@ -239,46 +239,105 @@ class SheetHeader extends StatelessWidget {
     return math.max(64, width + 32);
   }
 
+  static double _width(BuildContext context, String text, TextStyle? style, TextScaler scaler) {
+    final p = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final width = p.width;
+    p.dispose();
+    return width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.headlineSmall;
     final scaler = MediaQuery.textScalerOf(context);
-    final dir = Directionality.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
       child: LayoutBuilder(
         builder: (context, box) {
-          // The title is headlineSmall (24) and may wrap to 2 lines. Its height is measured at the width it really
-          // gets (the row, less the two action slots, centred, and the toolbar's 16 dp spacing on each side), so it
-          // is never clipped. It depends only on title, width and text size, so it never changes while open.
+          // Both slots are as wide as the wider action, so the title is centred. If the title does not fit on one
+          // line between them (large text), the actions get their own row and the title its own full-width row
+          // below, left-aligned, wrapping at word breaks. A word wider than the row is scaled down, never split.
+          // The layout depends only on title, width and text size, so it never changes while open.
           final side = math.max(_slot(context, leading, scaler), _slot(context, trailing, scaler));
-          final room = math.max(1.0, box.maxWidth - 2 * side - 2 * NavigationToolbar.kMiddleSpacing);
-          final p = TextPainter(
-            text: TextSpan(text: title, style: style),
-            textDirection: dir,
-            textAlign: TextAlign.center,
-            textScaler: scaler,
-            maxLines: 2,
-            ellipsis: '\u2026',
-          )..layout(maxWidth: room);
-          final height = math.max(48.0, p.height.ceilToDouble() + 8);
-          p.dispose();
-          return SizedBox(
-            height: height,
-            child: NavigationToolbar(
-              leading: leading,
-              trailing: trailing,
-              middle: Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: style,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
+          const pad = NavigationToolbar.kMiddleSpacing;
+          final room = box.maxWidth - 2 * side - 2 * pad;
+          if (_width(context, title, style, scaler) <= room) {
+            return SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: side,
+                    child: Align(alignment: AlignmentDirectional.centerStart, child: leading),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: pad),
+                      child: Semantics(
+                        header: true,
+                        child: Text(title, style: style, maxLines: 1, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: side,
+                    child: Align(alignment: AlignmentDirectional.centerEnd, child: trailing),
+                  ),
+                ],
+              ),
+            );
+          }
+          final full = box.maxWidth - 2 * AppSpace.m;
+          final longestWord = title
+              .split(RegExp(r'\s+'))
+              .fold<double>(0, (m, w) => math.max(m, _width(context, w, style, scaler)));
+          final text = Text(title, style: style, textAlign: TextAlign.start);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (leading != null || trailing != null)
+                SizedBox(
+                  height: 48,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    // Each action may shrink a little rather than overflow when two long labels meet.
+                    children: [
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: leading ?? const SizedBox.shrink(),
+                        ),
+                      ),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: trailing ?? const SizedBox.shrink(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpace.m, 0, AppSpace.m, AppSpace.s),
+                child: Semantics(
+                  header: true,
+                  child: longestWord > full
+                      ? FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(title, style: style, maxLines: 1, softWrap: false),
+                        )
+                      : text,
                 ),
               ),
-            ),
+            ],
           );
         },
       ),

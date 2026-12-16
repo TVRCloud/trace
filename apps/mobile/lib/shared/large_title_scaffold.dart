@@ -237,7 +237,7 @@ class _Bar extends StatelessWidget {
                           opacity: p,
                           // Capped at 1.3x like the large title's floor, one line, ellipsis: it never wraps into the buttons.
                           child: MediaQuery.withClampedTextScaling(
-                            maxScaleFactor: largeTitleFloor,
+                            maxScaleFactor: largeTitleCap,
                             child: Text(
                               title,
                               style: t.titleMedium,
@@ -279,11 +279,20 @@ bool _wrapsAnywhere(String word) => word.runes.any(
       (r >= 0xAC00 && r <= 0xD7AF), // Hangul
 );
 
-/// The lowest text scale the large title is shrunk to (a floor: below it the word wraps instead).
-const largeTitleFloor = 1.3;
+/// Key of the large title's [Text], so a test can tell the page title from the dock label and the collapsed pill.
+@visibleForTesting
+const largeTitleKey = ValueKey('large-title');
+
+/// The most the large title (and the collapsed bar title) grows with the user's text size, so the content grows more
+/// than the title.
+const largeTitleCap = 1.3;
+
+/// The lowest text scale the large title is shrunk to to keep a long word whole (a floor: below it the word wraps).
+const largeTitleFloor = 1.0;
 
 /// The scale for the large title, or null to leave the text as it is. [longest] is the width of the longest
-/// unbreakable word at the user's text size, [maxWidth] the room, [userScale] the user's size as a factor. It is
+/// unbreakable word at the user's text size (already capped at [largeTitleCap]), [maxWidth] the room, [userScale]
+/// that capped size as a factor. It is
 /// null when the word fits, and never below [largeTitleFloor] (or below the user's own size when that is already
 /// smaller): a word that still does not fit then wraps inside the word rather than becoming unreadably small.
 @visibleForTesting
@@ -295,15 +304,19 @@ double? largeTitleScale({required double longest, required double maxWidth, requ
 }
 
 /// The large title. It wraps between words, but a single long word ("Investments", "Subscriptions") at 200% text
-/// is wider than the page and would break in the middle of the word, so the text is scaled down just enough that its
-/// longest word fits on one line, down to [largeTitleFloor]. A title in a script with no spaces wraps as it is.
+/// is wider than the page and would break in the middle of the word, so the text is capped at [largeTitleCap] and,
+/// if its longest word is still too wide, scaled down just enough to fit on one line, down to [largeTitleFloor]. A title in a script with no spaces wraps as it is.
 class _LargeTitle extends StatelessWidget {
   const _LargeTitle({required this.title, required this.style});
   final String title;
   final TextStyle style;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      // Capped at 1.3x ([largeTitleCap]; the scaler below is the capped one, so the fit starts from it) so the content grows more than the title (the same cap as the collapsed bar title).
+      MediaQuery.withClampedTextScaling(maxScaleFactor: largeTitleCap, child: Builder(builder: _fitted));
+
+  Widget _fitted(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
     final fontSize = style.fontSize ?? 14;
     return LayoutBuilder(
@@ -323,6 +336,7 @@ class _LargeTitle extends StatelessWidget {
         final fit = largeTitleScale(longest: longest, maxWidth: box.maxWidth, userScale: userScale);
         return Text(
           title,
+          key: largeTitleKey,
           style: style,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,

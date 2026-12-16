@@ -284,7 +284,7 @@ class WalletDetail extends StatelessWidget {
                       : '${money(summary.available)} available',
                   style: t.bodySmall?.copyWith(
                     color: summary.lineOwed > limit ? c.expense : c.ink2,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],

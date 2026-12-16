@@ -76,7 +76,6 @@ extension _AccountFormFields on _AccountFormState {
   }
 
   Widget _heading(String text) {
-    final t = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.xs,
@@ -84,7 +83,7 @@ extension _AccountFormFields on _AccountFormState {
         AppSpace.xs,
         AppSpace.s,
       ),
-      child: Semantics(header: true, child: Text(text, style: t.titleSmall)),
+      child: Semantics(header: true, child: Text(text, style: GroupedSection.headerStyle(context))),
     );
   }
 

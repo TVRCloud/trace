@@ -12,6 +12,9 @@ import 'package:trace_money/core/api/transactions_api.dart';
 import 'package:trace_money/core/api/uuid.dart';
 import 'package:trace_money/core/dates.dart';
 import 'package:trace_money/features/activity/txn_kind_switch.dart';
+import 'package:trace_money/features/activity/txn_category_grid.dart';
+import 'package:trace_money/features/activity/txn_entry_panel.dart';
+import 'package:trace_money/features/activity/txn_submit_button.dart';
 import 'package:trace_money/features/activity/activity_screen.dart';
 import 'package:trace_money/features/activity/add_transaction_flow.dart';
 import 'package:trace_money/features/activity/add_transaction_sheet.dart';
@@ -907,5 +910,63 @@ void main() {
         }
       }
     }
+  });
+
+  group('large text (C4)', () {
+    Future<void> open(WidgetTester tester, double scale, {LedgerTransaction? edit}) async {
+      usePhone(tester, logical: const Size(360, 780));
+      await tester.pumpWidget(
+        harness(
+          screen: Scaffold(body: AddTransactionSheet(edit: edit)),
+          brightness: Brightness.light,
+          textScale: scale,
+          native: FakeNative(),
+          extra: [transactionsApiProvider.overrideWithValue(_FakeTx())],
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> reachable(WidgetTester tester, Finder f) async {
+      await tester.scrollUntilVisible(f, 80, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(f.hitTestable(), findsOneWidget);
+      final bar = tester.getTopLeft(find.byType(SheetPrimaryButton)).dy;
+      expect(tester.getRect(f).bottom, lessThanOrEqualTo(bar + 0.5), reason: 'not under the pinned button');
+    }
+
+    testWidgets('2x: keypad is in the scroll, category grid and payee are reachable', (tester) async {
+      await open(tester, 2);
+      expect(find.byKey(const Key('scrollKeypad')), findsOneWidget);
+      await reachable(tester, find.byType(CategoryGrid));
+      await reachable(tester, find.byKey(const Key('entryPayee')));
+    });
+
+    testWidgets('2x: From and To are reachable on Moved', (tester) async {
+      await open(tester, 2);
+      await tester.scrollUntilVisible(find.text('Moved'), 80, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Moved'));
+      await tester.pumpAndSettle();
+      await reachable(tester, find.byType(TransferEnds));
+    });
+
+    testWidgets('2x: the kind switch stays on one row', (tester) async {
+      await open(tester, 2);
+      await tester.scrollUntilVisible(find.text('Moved'), 80, scrollable: find.byType(Scrollable).first);
+      final ys = [for (final w in ['Spent', 'Received', 'Moved']) tester.getCenter(find.text(w)).dy.round()];
+      expect(ys.toSet().length, 1, reason: 'one row: $ys');
+    });
+
+    testWidgets('2x: edit sheet reaches the payee field', (tester) async {
+      await open(tester, 2, edit: txnRow('l3'));
+      await reachable(tester, find.byKey(const Key('entryPayee')));
+    });
+
+    testWidgets('1x: the keypad is pinned, not in the scroll', (tester) async {
+      await open(tester, 1);
+      expect(find.byType(AmountKeypad), findsOneWidget);
+      expect(find.byKey(const Key('scrollKeypad')), findsNothing);
+      expect(find.descendant(of: find.byType(Scrollable).first, matching: find.byType(AmountKeypad)), findsNothing);
+    });
   });
 }

@@ -86,15 +86,15 @@ Rules:
 
 | Role | Font | Size / height | Weight | Tracking | Colour | Used for |
 |---|---|---|---|---|---|---|
-| `displaySmall` | Bricolage | 34 / 1.1 | 700 | -0.8 | ink | Page title (one per screen), auth and onboarding titles |
-| `headlineSmall` | Bricolage | 24 / 1.2 | 600 | -0.3 | ink | Sheet and dialog title (2 lines), Settings name, Lock |
-| `titleLarge` | Inter | 20 / 1.25 | 600 | -0.2 | ink | Section header, error and empty title |
-| `titleMedium` | Inter | 17 / 1.3 | 600 | 0 | ink | Card title, collapsed bar title, sub-section |
+| `displaySmall` | Bricolage | 34 / 1.1 | 600 | -0.4 | ink | Page title (one per screen), auth and onboarding titles. Home's is "Home", like the dock |
+| `headlineSmall` | Bricolage | 24 / 1.2 | 600 (Bricolage has no Medium file) | -0.3 | ink | Sheet and dialog title (2 lines), Settings name, Lock |
+| `titleLarge` | Inter | 20 / 1.25 | 500 | -0.2 | ink | Section title (`SectionHeader`), error and empty title |
+| `titleMedium` | Inter | 17 / 1.3 | 500 | 0 | ink | Card title, collapsed bar title, sub-section |
 | `titleSmall` | Inter | 15 / 1.3 | 500 | 0 | ink | Row title |
 | `bodyLarge` | Inter | 16 / 1.45 | 400 | 0 | ink | Inputs, intro paragraphs, sheet body |
 | `bodyMedium` | Inter | 15 / 1.45 | 400 | 0 | ink2 | Body, secondary line |
-| `labelLarge` | Inter | 16 / 1.25 | 600 | 0 | ink | Buttons, toast, action links |
-| `labelMedium` | Inter | 13 / 1.3 | 500 | 0 | ink2 | Chips, segmented pills, field labels, group headers (600) |
+| `labelLarge` | Inter | 16 / 1.25 | 500 | 0 | ink | Buttons, toast, action links |
+| `labelMedium` | Inter | 13 / 1.3 | 500 | 0 | ink2 | Chips, segmented pills, field labels, group label (`GroupedSection` header, `DayHeader`) |
 | `bodySmall` | Inter | 13 / 1.4 | 400 | 0 | ink3 | Row subtitle, meta, footers, raw message text (JetBrains Mono Regular) |
 | `labelSmall` | Inter | 12 / 1.3 | 500 | 0 | ink3 | The floor: badges, chart ticks, dock labels |
 
@@ -105,17 +105,19 @@ Rules:
 | `home` | 56 | Bricolage Display | 600 | -1.4 | Home hero only |
 | `hero` | 48 | Bricolage Display | 600 | -1.2 | Plan hero, net worth, amount field in sheets |
 | `display` | 40 | Bricolage Display | 600 | -1.0 | Page figures (Plan, Budgets, card detail, recap, receipt) |
-| `large` | 28 | Bricolage | 600 | -0.6 | Figures in cards and sheets |
-| `medium` | 20 | Inter | 600 | -0.2 | Card balance, month sheet, keypad |
-| `row` | 15 | Inter | 600 | 0 | Every row amount |
+| `large` | 28 | Bricolage | 600 (no Medium file) | -0.6 | Figures in cards and sheets |
+| `medium` | 20 | Inter | 500 | -0.2 | Card balance, month sheet, keypad |
+| `row` | 15 | Inter | 500 | 0 | Every row amount |
 | `small` | 13 | Inter | 500 | 0 | Day totals, field hints |
 
 - **Rules (mobile):**
   1. One page title per screen (`LargeTitleScaffold` or `DetailScaffold`). No other text reaches 34 except money.
-  2. A figure is never smaller than the heading above it: page figures are 40 or more, figures in cards 20 or more, and a row amount equals its row title in size and is heavier.
-  3. Weights 400, 500 and 600. 700 only on the page title. No 800.
+  2. A figure is never smaller than the heading above it: page figures are 40 or more, figures in cards 20 or more, and a row amount equals its row title in size and weight (it is told apart by its position, tabular figures and colour).
+  3. Weight is hierarchy, so it is rationed. 500 is the working weight (headings, links, buttons, row titles, amounts). 600 only on the page title and the page figures (`MoneySize` home, hero, display); the exceptions are `headlineSmall` and `MoneySize.large` (Bricolage ships no Medium file), a selected segment or pill, an unread title and a dialog's confirming action. No 700 or 800 (Bricolage Bold is no longer bundled).
+  3a. Two heading roles, no third. The **section title** is `titleLarge` (20/500 ink) via `SectionHeader`, for a block of content on a dashboard screen (Home, Plan, Weekly recap, Trends): 24 above, 8 below. The **group label** is `labelMedium` (13/500 ink2, sentence case), 24 above and 8 below, only directly above an inset grouped list (`GroupedSection` header: Accounts, Settings, sheets) and as the day header in Transactions and Review (`DayHeader`, the day total right-aligned in the same style). A card's own title is `titleMedium`; a row title `titleSmall`. Nothing else is set as a heading, and a skeleton measures the same style.
+  3b. The page title is capped at 1.3x text scale (`LargeTitleScaffold`), so content grows more than the title.
   4. Floor 12 sp. The one exception is a drawn wordmark hidden from TalkBack (the card network name on an account card, about 9 sp).
-  5. Survive 200% text: headings and sheet titles wrap to 2 lines, rows wrap or stack, hero figures scale down in a `FittedBox`. Only decorative pictures hidden from TalkBack (avatar initials, drawn card wordmarks) may ignore the text size.
+  5. Survive 200% text: headings wrap, and a sheet title (`SheetHeader`) that no longer fits on one line between its actions moves to its own full-width row under them, left-aligned, never split mid-word; a day header (`DayHeader`) stacks its action under the date, rows wrap or stack, hero figures scale down in a `FittedBox`. Only decorative pictures hidden from TalkBack (avatar initials, drawn card wordmarks) may ignore the text size.
   6. Tabular figures for every money figure and changing count.
   7. `ink`, `ink2`, `ink3` are visibly different (at least 1.25:1 between ink2 and ink3) and each passes 4.5:1 on `bg`, `card`, `card2` and the hero stops (`test/contrast_test.dart`).
   8. Sentence case. No uppercase labels, no italic emphasis, no tracked small text.

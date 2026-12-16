@@ -10,7 +10,7 @@ extension _PlanSetupPages on _PlanSetupSheetState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(header: true, child: Text(text, style: t.titleSmall)),
+          Semantics(header: true, child: Text(text, style: GroupedSection.headerStyle(context))),
           if (caption != null) ...[
             const SizedBox(height: 2),
             Text(caption, style: t.bodySmall?.copyWith(color: context.colors.ink2)),

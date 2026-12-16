@@ -47,7 +47,6 @@ class PlanSetupChip extends StatelessWidget {
                 label,
                 style: t.labelLarge?.copyWith(
                   color: on ? c.bg : c.ink,
-                  fontWeight: FontWeight.w600,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),

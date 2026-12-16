@@ -118,7 +118,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
             ),
           ),
           if (shown.hasHistory) ...[
-            const SizedBox(height: AppSpace.l),
+            // The section titles carry their own 24 dp above.
             region(
               const TrendsTablesSkeleton(),
               (t) => _Tables(trends: t, hidden: hidden, categories: categories),
@@ -168,7 +168,6 @@ class _Content extends StatelessWidget {
     children: [
       _Summary(trends: trends, picked: picked, hidden: hidden, onSelect: onSelect),
       if (trends.hasHistory) ...[
-        const SizedBox(height: AppSpace.l),
         _Tables(trends: trends, hidden: hidden, categories: categories),
       ],
     ],
@@ -186,7 +185,6 @@ class _Tables extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       CategoryTable(trends: trends, categories: categories, hidden: hidden),
-      const SizedBox(height: AppSpace.l),
       PayeesList(payees: trends.payees, hidden: hidden),
     ],
   );

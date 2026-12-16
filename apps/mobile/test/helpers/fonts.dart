@@ -20,9 +20,9 @@ Future<void> loadRealFonts() async {
   await family('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
   await family('packages/lucide_icons_flutter/Lucide', ['${_packageDir('lucide_icons_flutter')}/assets/lucide.ttf']);
   await family('Inter', [for (final f in ['Regular', 'Medium', 'SemiBold']) 'assets/fonts/Inter-$f.ttf']);
-  await family('BricolageGrotesque', [for (final f in ['SemiBold', 'Bold']) 'assets/fonts/BricolageGrotesque-$f.ttf']);
+  await family('BricolageGrotesque', [for (final f in ['SemiBold']) 'assets/fonts/BricolageGrotesque-$f.ttf']);
   await family('BricolageGrotesqueDisplay', [
-    for (final f in ['SemiBold', 'Bold']) 'assets/fonts/BricolageGrotesqueDisplay-$f.ttf',
+    for (final f in ['SemiBold']) 'assets/fonts/BricolageGrotesqueDisplay-$f.ttf',
   ]);
 }
 

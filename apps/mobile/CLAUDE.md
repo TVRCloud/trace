@@ -34,7 +34,7 @@ The app started as the old Flutter app, so none of it is trusted just because it
 @docs/feature-map.md
 
 ## Design system
-- **Any UI or design work starts by loading the `frontend-design` and `apple-design` skills**, aiming for Apple craft with a CRED-like finish and real micro-interactions. Stock Material look is not accepted. Follow "Money screens: the direction" in `docs/design-system.md`, build from `lib/shared/premium.dart`, and before calling it done render it (`FLUTTER_ROOT=$(dirname $(dirname $(which flutter))) flutter test tool/shots/shots_test.dart --update-goldens`) and look at the PNGs in light and dark and at 200% text. Agents and forks doing UI get the same instruction.
+- **Any UI or design work starts by loading the `frontend-design` and `apple-design` skills**, aiming for Apple craft with a CRED-like finish and real micro-interactions. Stock Material look is not accepted. Follow "Money screens: the direction" in `docs/design-system.md`, build from `lib/shared/premium.dart`, and before calling it done render it (`FLUTTER_ROOT=$(dirname $(dirname $(which flutter))) flutter test tool/shots/audit_shots_test.dart --update-goldens` draws every route and sheet into `build/shots/audit/`; the other `tool/shots/*_test.dart` draw states, the dock and tablet layouts) and look at the PNGs in light and dark and at 200% text. Agents and forks doing UI get the same instruction.
 - Colours, spacing, radii and sizes come from `lib/theme/tokens.dart` and the theme. No raw `Color(0x...)` anywhere else (a test fails the build). Rules and the component list are in `docs/design-system.md`.
 - Text colours must keep 4.5:1 contrast in both themes (`test/contrast_test.dart`).
 - Layouts must survive 200% text. Screens are tested at 1x and 2x.

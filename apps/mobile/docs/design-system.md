@@ -53,8 +53,8 @@ After a change: open the Design system screen in light and dark, then run
    `moneyFor(context, MoneySize.x)` for amounts (tabular figures always). No
    hand-set `fontSize:`, `letterSpacing:` or w700/w800 outside `lib/theme`
    (`test/typography_test.dart`). Tracking only from 20 up (display sizes
-   tighten); 17 and below is 0. Weights 400, 500, 600; 700 is the page title
-   only. Floor 12 sp. The scale is in `docs/guidelines/design.md` section 4.
+   tighten); 17 and below is 0. Weights 400, 500, 600; 600 is the page title
+   and the page figures only (plus selected states), never 700. Floor 12 sp. The scale is in `docs/guidelines/design.md` section 4.
 4. **Touch targets are at least `AppSizes.tapTarget` (44)**; a field or picker
    trigger (account and bank pickers, filter pills, entry chips) at least
    `AppSizes.fieldTarget` (48).
@@ -130,7 +130,7 @@ only for links and small highlights. Apple's craft in how it moves and reads.
   count to their value, bars grow in left to right and can be scrubbed with a haptic tick per day, a segment thumb
   slides, a month or tab change follows the direction of travel. Springs have no overshoot unless a flick caused them.
   Everything collapses under "remove animations".
-- **Type:** one scale, 34 / 24 / 20 / 17 / 16 / 15 / 13 / 12. Bricolage Grotesque for the page title (34, 700) and sheet titles (24) and figures from 28 (its optical-size 96 cut, slightly narrow, from 40pt), Inter for everything else (section titles 20 included); `MoneySize` (home 56, hero 48, display 40, large 28, medium 20, row 15, small 13), all tabular, all 600 (`small` 500); page figures are never smaller than the 34 title. Sentence case, no all-caps labels, no numbered markers.
+- **Type:** one scale, 34 / 24 / 20 / 17 / 16 / 15 / 13 / 12. Bricolage Grotesque for the page title (34, 600) and sheet titles (24) and figures from 28 (its optical-size 96 cut, slightly narrow, from 40pt), Inter for everything else (section titles 20 included); `MoneySize` (home 56, hero 48, display 40, large 28, medium 20, row 15, small 13), all tabular, 600 only on home, hero and display (and `large`, Bricolage has no Medium file), 500 below; page figures are never smaller than the 34 title. Sentence case, no all-caps labels, no numbered markers.
 - **Copy:** say what the person gets ("₹230 less than by now last week"), not what the system does.
 
 ## Home screen widgets

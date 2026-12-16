@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'rows.dart';
+import 'section_widgets.dart';
 
 String relativeTime(DateTime t, {DateTime? now}) {
   final n = now ?? DateTime.now();
@@ -55,25 +56,34 @@ class DayHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final style = t.labelLarge?.copyWith(color: context.colors.ink2);
+    final style = GroupedSection.headerStyle(context);
+    final title = Semantics(header: true, child: Text(label, style: style));
+    final note = trailing == null
+        ? null
+        : Text(trailing!, style: style?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]));
     return Padding(
       padding: EdgeInsets.fromLTRB(AppSpace.gutter, topPad, AppSpace.gutter, AppSpace.s),
-      child: Row(
-        // Both ends may wrap at large text instead of overflowing the row.
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Flexible(
-            child: Semantics(header: true, child: Text(label, style: style)),
-          ),
-          if (trailing != null)
-            Text(
-              trailing!,
-              style: moneyFor(context, MoneySize.small, color: context.colors.ink2),
+      child: action != null && stackSectionAction(context)
+          // Large text: the action goes under the date, at its start, so neither word is split.
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [Flexible(child: title), ?note],
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  // the action's TextButton pads its label by AppSpace.s; pull it back so the label lines up with the date.
+                  child: Transform.translate(offset: const Offset(-AppSpace.s, 0), child: action!),
+                ),
+              ],
+            )
+          : Row(
+              // Both ends may wrap at large text instead of overflowing the row.
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [Flexible(child: title), ?note, if (action != null) Flexible(child: action!)],
             ),
-          if (action != null) Flexible(child: action!),
-        ],
-      ),
     );
   }
 }

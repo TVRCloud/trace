@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart' show MoneySize, moneyFor;
 import '../theme/tokens.dart';
 import 'motion.dart';
-import 'widgets/rows.dart' show ListRow, RowIcon;
+import 'widgets/rows.dart' show GroupedSection, ListRow, RowIcon;
 import 'widgets/section_widgets.dart' show stackSectionAction;
 
 /// Loading placeholders shaped like the content they stand in for (`docs/guidelines/states.md`, Loading).
@@ -341,7 +341,7 @@ class SkeletonSectionHeader extends StatelessWidget {
   }
 }
 
-/// The skeleton of a `DayHeader` (padding 16 / [topPad] / 16 / 8, labelLarge line). Pass the same [topPad] as the real
+/// The skeleton of a `DayHeader` (padding 16 / [topPad] / 16 / 8, group label line). Pass the same [topPad] as the real
 /// header: the first day under an info line uses `AppSpace.s`.
 class SkeletonDayHeader extends StatelessWidget {
   const SkeletonDayHeader({super.key, this.topPad = AppSpace.l});
@@ -351,7 +351,7 @@ class SkeletonDayHeader extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(AppSpace.gutter, topPad, AppSpace.gutter, AppSpace.s),
     child: SkeletonText(
-      style: Theme.of(context).textTheme.labelLarge,
+      style: GroupedSection.headerStyle(context),
       widths: const [0.3],
     ),
   );

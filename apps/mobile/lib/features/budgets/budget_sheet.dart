@@ -461,7 +461,13 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
           Flexible(
             child: ScrollFade(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.m),
+                padding: EdgeInsets.fromLTRB(
+                  AppSpace.gutter,
+                  AppSpace.s,
+                  AppSpace.gutter,
+                  // The scroll fades into the pinned bar: leave room so the last control clears the fade.
+                  MediaQuery.textScalerOf(context).scale(1) > 1.3 ? AppSpace.xl : AppSpace.m,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

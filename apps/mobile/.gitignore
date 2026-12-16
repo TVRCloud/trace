@@ -67,3 +67,6 @@ local.properties
 
 # Python (scripts/mock_backend.py)
 __pycache__/
+
+# Golden test diffs written on failure
+test/goldens/failures/

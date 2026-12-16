@@ -68,6 +68,7 @@ Purpose: Settings (route `/settings`, opened by the avatar at the end of every t
 - `test/no_shift_lists_test.dart` (Settings, Categories, Extra SMS senders, Bank apps, Unmatched messages, Check capture).
 
 ## Last changed
+Design audit C3: the Extra SMS senders bar title scales down (`FittedBox`) instead of truncating at large text;
 ADR 0037 wave 2.5 (six groups, Bank messages screen, spend limits moved, Server and Design system debug-only);
 ADR 0036 (Plan group, bucket on the category sheet);
 Resend cooldown on Verify your email (60 s or Retry-After countdown, kept per email in prefs);

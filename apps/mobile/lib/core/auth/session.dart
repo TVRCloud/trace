@@ -197,7 +197,7 @@ Future<void> completeSignIn(ProviderContainer container, SignIn result) async {
 /// writes, drafts, the screen they were on) and the new cookie is stored in place, without rebuilding the API client,
 /// so the call that failed can be sent again. Someone else signing in is a new account: [completeSignIn] wipes.
 /// The owner is the remembered user, else the owner stamped with the saves. With no owner at all and saves waiting
-/// (or not readable), nothing is assumed: [confirmSend] asks "Send N waiting saves to this account?" (N null while the
+/// (or not readable), nothing is assumed: [confirmSend] asks "Send N waiting entries to this account?" (N null while the
 /// list is unread); without an answer of yes the saves go like another person's.
 /// Returns true when it was the same person.
 Future<bool> reauthenticate(

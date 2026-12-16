@@ -82,7 +82,7 @@ class ReceiptHero extends StatelessWidget {
                   children: [
                     Icon(LucideIcons.circleDashed, size: 14, color: c.amber),
                     const SizedBox(width: AppSpace.xs),
-                    Flexible(child: Text(waitingText, style: sub?.copyWith(color: c.amber))),
+                    Flexible(child: Text(waitingText, style: sub?.copyWith(color: c.amberText))),
                   ],
                 ),
             ],

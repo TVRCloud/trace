@@ -30,6 +30,9 @@ void main() {
       // Dark primary on the lifted card is a link-sized accent: held to 3:1
       // (see below), because white-on-primary buttons need it dark enough.
       if (name == 'light') 'primary on card': (c.primary, c.card),
+      'amberText on bg': (c.amberText, c.bg),
+      'amberText on card': (c.amberText, c.card),
+      'amberText on card2': (c.amberText, c.card2),
       'income on card': (c.income, c.card),
       'expense on card': (c.expense, c.card),
       'income on bg': (c.income, c.bg),

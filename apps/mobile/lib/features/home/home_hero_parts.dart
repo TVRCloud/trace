@@ -191,7 +191,7 @@ class PlanRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Plan your month', style: t.titleSmall?.copyWith(color: c.link, fontWeight: FontWeight.w600)),
+                      Text('Plan your month', style: t.titleSmall?.copyWith(color: c.link)),
                       Text('See what you can spend each day', style: t.bodySmall?.copyWith(color: c.heroInk2)),
                     ],
                   ),
