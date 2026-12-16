@@ -6,7 +6,14 @@ Last updated: 2026-12-15
 
 ## Current task
 
-None in flight. v0.35.0 shipped 2026-12-16 (PR #78, APK `trace-0.35.0-41.apk`; Pre-check, Release, Android APK and Deploy green). Next: the owner checks the phone (updates.md U11, qa-matrix 328 to 332). Android design audit written: `docs/research/mobile-design-audit.md` (every screen and sheet; 4 Critical, all fixed on develop (C2 row 333, C4 row 334); T1 to T3, the hierarchy, also fixed on develop; next in the report order: the shared-widget patterns P2, P3, P8, P10, P5, then colour K1 to K4).
+Shipping v0.36.0 (owner said "ship now", 2026-12-16): ship PR from develop; after merge check Release, Android APK and Deploy, then record the release. Owner merges (or says "merge").
+
+### On develop since v0.35.0 (goes out in this ship)
+- **Android design audit** (`docs/research/mobile-design-audit.md`; every route and sheet drawn by `tool/shots/audit_shots_test.dart`). Rating Needs work. Fixed so far: C1 to C4 and T1 to T3. Next in the report order: P2, P3, P8, P10 and P5 (shared widgets), then K1 to K4 (colour), T4 to T7, then per screen.
+- **C2, sign in again keeps waiting entries** (0f8c6c71): "Sign out instead" uses `keepSaves: true` and tears push down locally. The send-or-delete dialog answers only by its buttons. qa-matrix row 333.
+- **C1, C3, C4** (24c908d5): the `amberText` token; `SheetHeader` and `DayHeader` stack instead of splitting words; at large text the New entry keypad sits in the scroll and the bill repeat unit is a dropdown. qa-matrix row 334.
+- **T1 to T3** (f16448dc): 600 only on the page title and the main figure; two heading roles (section title 20/500, group label 13/500 ink2); Home title "Home"; large titles capped at 1.3x; Bold font files removed.
+- Open: at 2x a section title nearly matches the capped page title. The web minor dependency updates (vite, @hookform/resolvers, @types/react, oxlint, typescript-eslint) were left for the next web ship.
 
 ### Shipped in v0.35.0
 - **Workflow names by stage** (6e8648b, shipped without a release in PR #77): `Pre-check:`, `PR:`, `Ship:`; main ruleset requires `Pre-check: web, API and SMS parser`.
