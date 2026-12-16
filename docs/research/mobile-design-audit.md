@@ -73,6 +73,8 @@ Four reviewers each took one group of screens and opened every picture of it. I 
 - **Fix:** use `onWarningSurface` (`#6B4A00`) for text, or a darker amber. `#9A5C00` on white is 5.38:1. Keep `amber` for icons and bars only. Add amber-as-text to the contrast test, or ban `color: c.amber` on `Text`.
 
 ### C2. "Sign out instead" deletes waiting entries while saying they are kept
+
+**Fixed on develop, 2026-12-16:** "Sign out instead" keeps the entries (`keepSaves: true`) and deletes this phone's push token. The send-or-delete dialog answers only by its buttons: a tap outside and the system back both do nothing. "Delete them" is red and says deleted entries can't be brought back. Covered by tests in `test/offline_saves_test.dart`; the phone check is qa-matrix row 333.
 - **What:**
   - **Sign in again sheet:** it tells the person "Your changes are kept." (`reauth_sheet.dart:17,19`). But its "Sign out instead" calls `endSession(container, …, tellServer: false)` with no `keepSaves` (`reauth_sheet.dart:133`). `keepSaves` defaults to false (`lib/core/auth/session.dart:253`), so entries still waiting to send are wiped with no warning.
   - **"Send waiting saves" dialog:** shown when another account signs in, its "Don't send" and a tap outside (`barrierDismissible` defaults to true) both lead to the wipe. The dialog never says that.

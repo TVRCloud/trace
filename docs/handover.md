@@ -6,7 +6,7 @@ Last updated: 2026-12-15
 
 ## Current task
 
-None in flight. v0.35.0 shipped 2026-12-16 (PR #78, APK `trace-0.35.0-41.apk`; Pre-check, Release, Android APK and Deploy green). Next: the owner checks the phone (updates.md U11, qa-matrix 328 to 332). Android design audit written: `docs/research/mobile-design-audit.md` (every screen and sheet; 4 Critical, C2 data loss on sign in again first; fixes not started, owner to pick).
+None in flight. v0.35.0 shipped 2026-12-16 (PR #78, APK `trace-0.35.0-41.apk`; Pre-check, Release, Android APK and Deploy green). Next: the owner checks the phone (updates.md U11, qa-matrix 328 to 332). Android design audit written: `docs/research/mobile-design-audit.md` (every screen and sheet; 4 Critical; C2 data loss on sign in again fixed on develop, qa-matrix row 333; next in the report order: C1 amber contrast, then C3 and C4 at 2x text).
 
 ### Shipped in v0.35.0
 - **Workflow names by stage** (6e8648b, shipped without a release in PR #77): `Pre-check:`, `PR:`, `Ship:`; main ruleset requires `Pre-check: web, API and SMS parser`.

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_error.dart';
 import '../../core/auth/reauth.dart';
 import '../../core/auth/session.dart';
+import '../../core/push.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheet_kit.dart';
@@ -78,33 +79,50 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
             mounted &&
             (await showAppDialog<bool>(
                   context: context,
-                  builder: (ctx) => AlertDialog(
-                    key: const Key('confirmSendSaves'),
-                    title: Text(
-                      count == null
-                          ? 'Send waiting saves to this account?'
-                          : 'Send $count waiting ${count == 1 ? 'save' : 'saves'} to this account?',
+                  // Only a button answers: neither a tap outside nor the system back may delete the entries.
+                  barrierDismissible: false,
+                  builder: (ctx) => PopScope(
+                    canPop: false,
+                    child: AlertDialog(
+                      key: const Key('confirmSendSaves'),
+                      title: Text(
+                        count == null
+                            ? 'Send waiting entries to this account?'
+                            : 'Send $count waiting ${count == 1 ? 'entry' : 'entries'} to this account?',
+                      ),
+                      content: const Text(
+                        "Trace can't tell whose they are. If they aren't yours, delete them. Deleted entries can't be brought back.",
+                      ),
+                      actions: [
+                        TextButton(
+                          key: const Key('confirmSendNo'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: ctx.colors.expense,
+                          ),
+                          onPressed: () {
+                            Haptics.warn();
+                            Navigator.of(ctx).pop(false);
+                          },
+                          child: const Text('Delete them'),
+                        ),
+                        TextButton(
+                          key: const Key('confirmSendYes'),
+                          onPressed: () => Navigator.of(ctx).pop(true),
+                          child: const Text(
+                            'Send',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
                     ),
-                    content: const Text("Trace can't tell whose they are. If they aren't yours, don't send them."),
-                    actions: [
-                      TextButton(
-                        key: const Key('confirmSendNo'),
-                        onPressed: () => Navigator.of(ctx).pop(false),
-                        child: const Text("Don't send"),
-                      ),
-                      TextButton(
-                        key: const Key('confirmSendYes'),
-                        onPressed: () => Navigator.of(ctx).pop(true),
-                        child: const Text('Send'),
-                      ),
-                    ],
                   ),
                 ) ??
                 false),
       );
       Haptics.success();
       if (mounted) {
-        Navigator.of(context).pop(same ? ReauthOutcome.signedIn : ReauthOutcome.signedOut);
+        Navigator.of(context)
+            .pop(same ? ReauthOutcome.signedIn : ReauthOutcome.signedOut);
       }
     } on ApiException catch (e) {
       Haptics.warn();
@@ -131,7 +149,19 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
     final container = ProviderScope.containerOf(context);
     final nav = Navigator.of(context);
     nav.pop(ReauthOutcome.signedOut);
-    await endSession(container, notice: sessionEndedNotice, tellServer: false);
+    // The person chose to sign out, so this phone stops getting the account's notifications (token deleted here; the
+    // session is gone or not fresh, so the server is not asked). Before endSession clears the session flag.
+    await container
+        .read(pushServiceProvider)
+        .teardownForSignOut(tellServer: false);
+    // The entries and drafts waiting stay, encrypted, for the same person to send after signing in again (the sheet
+    // promises "Your changes are kept."); only the person's own Profile sign-out wipes them.
+    await endSession(
+      container,
+      notice: sessionEndedNotice,
+      tellServer: false,
+      keepSaves: true,
+    );
   }
 
   @override
