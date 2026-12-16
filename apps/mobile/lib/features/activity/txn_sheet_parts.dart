@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/money.dart';
+import '../../shared/glide_pill.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../theme/app_theme.dart';
@@ -16,7 +17,7 @@ Color txnTint(BuildContext context, bool income) => income ? context.colors.inco
 /// tints, near black on the brighter dark ones (both pass 4.5:1).
 Color onTxnTint(BuildContext context) => context.brightness == Brightness.light ? AppFixed.white : AppFixed.nearBlack;
 
-/// Debit or Credit as a pill with a thumb that slides to the choice and
+/// Debit or Credit as a pill with a thumb that glides ([GlideSegments], draggable) to the choice and
 /// takes its colour. Touch-down responds; the thumb never overshoots.
 class TypeSwitch extends StatelessWidget {
   const TypeSwitch({super.key, required this.income, required this.onChanged, this.enabled = true});
@@ -28,11 +29,11 @@ class TypeSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final tint = txnTint(context, income);
     final light = context.brightness == Brightness.light;
 
-    Widget seg(bool isIncome, String label, IconData icon) {
+    Widget seg(bool isIncome, String label, IconData icon, bool shownIncome) {
       final on = income == isIncome;
+      final lit = shownIncome == isIncome;
       return Expanded(
         child: Semantics(
           button: true,
@@ -54,11 +55,11 @@ class TypeSwitch extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        ExcludeSemantics(child: Icon(icon, size: 16, color: on ? tint : c.ink2)),
+                        ExcludeSemantics(child: Icon(icon, size: 16, color: lit ? txnTint(context, shownIncome) : c.ink2)),
                         const SizedBox(width: 6),
                         AnimatedDefaultTextStyle(
                           duration: Motion.of(context, Motion.fast),
-                          style: t.labelLarge!.copyWith(color: on ? tint : c.ink2),
+                          style: t.labelLarge!.copyWith(color: lit ? txnTint(context, shownIncome) : c.ink2),
                           child: Text(label),
                         ),
                       ],
@@ -78,37 +79,29 @@ class TypeSwitch extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(color: light ? c.card2 : c.bg, borderRadius: BorderRadius.circular(AppRadii.pill)),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: AnimatedAlign(
-                alignment: income ? Alignment.centerRight : Alignment.centerLeft,
-                duration: Motion.of(context, Motion.base),
-                curve: Motion.settle,
-                child: FractionallySizedBox(
-                  widthFactor: 0.5,
-                  heightFactor: 1,
-                  child: TweenAnimationBuilder<Color?>(
-                    tween: ColorTween(end: tint),
-                    duration: Motion.of(context, Motion.base),
-                    builder: (_, col, _) => DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Color.alphaBlend(
-                          (col ?? tint).withValues(alpha: light ? 0.14 : 0.2),
-                          light ? c.card : c.card2,
-                        ),
-                        borderRadius: BorderRadius.circular(AppRadii.pill),
-                        boxShadow: AppShadows.sm(context.brightness),
-                      ),
-                    ),
-                  ),
+        child: GlideSegments(
+          count: 2,
+          index: income ? 1 : 0,
+          scrub: enabled,
+          onSelect: (i) => onChanged(i == 1),
+          // Tinted from the segment under the pill, like the lit label, so the two always match (also while scrubbing).
+          pillBuilder: (context, at) {
+            final tint = txnTint(context, at == 1);
+            return TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: tint),
+              duration: Motion.of(context, Motion.base),
+              builder: (_, col, _) => DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend((col ?? tint).withValues(alpha: light ? 0.14 : 0.2), light ? c.card : c.card2),
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  boxShadow: AppShadows.sm(context.brightness),
                 ),
               ),
-            ),
-            Row(
-              children: [seg(false, 'Debit', LucideIcons.arrowUpRight), seg(true, 'Credit', LucideIcons.arrowDownLeft)],
-            ),
-          ],
+            );
+          },
+          builder: (context, at) => Row(
+            children: [seg(false, 'Debit', LucideIcons.arrowUpRight, at == 1), seg(true, 'Credit', LucideIcons.arrowDownLeft, at == 1)],
+          ),
         ),
       ),
     );

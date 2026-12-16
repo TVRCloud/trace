@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../shared/glide_pill.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../theme/tokens.dart';
@@ -41,7 +42,7 @@ double activityInfoHeight(BuildContext context) {
 
 Color _track(AppColors c) => Color.alphaBlend(c.card2, c.bg);
 
-/// All / Spent / Income / Moved on a soft track; the selected one is a raised card that slides.
+/// All / Spent / Income / Moved on a soft track; the selected one is a raised card that glides ([GlideSegments], draggable).
 class ActivityKindSwitch extends StatelessWidget {
   const ActivityKindSwitch({super.key, required this.selected, required this.onChanged, this.enabled = true});
   final ActivitySeg selected;
@@ -61,61 +62,53 @@ class ActivityKindSwitch extends StatelessWidget {
         key: const Key('kindSwitch'),
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(color: _track(c), borderRadius: BorderRadius.circular(AppRadii.pill)),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: AnimatedAlign(
-                duration: Motion.of(context, Motion.base),
-                curve: Motion.settle,
-                alignment: Alignment(-1 + 2 * index / (n - 1), 0),
-                child: FractionallySizedBox(
-                  widthFactor: 1 / n,
-                  heightFactor: 1,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: light ? c.card : AppFixed.segmentThumbDark,
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                      boxShadow: AppShadows.sm(context.brightness),
-                    ),
-                  ),
-                ),
-              ),
+        child: GlideSegments(
+          count: n,
+          index: index,
+          scrub: enabled,
+          onSelect: (i) => onChanged(ActivitySeg.values[i]),
+          pill: DecoratedBox(
+            decoration: BoxDecoration(
+              color: light ? c.card : AppFixed.segmentThumbDark,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              boxShadow: AppShadows.sm(context.brightness),
             ),
-            Row(
-              children: [
-                for (final v in ActivitySeg.values)
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: v == selected,
-                      enabled: enabled,
-                      label: v.label,
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: !enabled || v == selected
-                            ? null
-                            : () {
-                                Haptics.select();
-                                onChanged(v);
-                              },
-                        child: Center(
-                          child: Text(
-                            v.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.labelLarge?.copyWith(
-                              color: v == selected ? c.ink : c.ink2,
-                              fontWeight: v == selected ? FontWeight.w600 : FontWeight.w500,
-                            ),
+          ),
+          builder: (context, shown) => Row(
+            children: [
+              for (final v in ActivitySeg.values)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: v == selected,
+                    enabled: enabled,
+                    label: v.label,
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: !enabled || v == selected
+                          ? null
+                          : () {
+                              Haptics.select();
+                              onChanged(v);
+                            },
+                      child: Center(
+                        child: AnimatedDefaultTextStyle(
+                          duration: Motion.of(context, Motion.fast),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.labelLarge!.copyWith(
+                            color: v.index == shown ? c.ink : c.ink2,
+                            fontWeight: v.index == shown ? FontWeight.w600 : FontWeight.w500,
                           ),
+                          child: Text(v.label),
                         ),
                       ),
                     ),
                   ),
-              ],
-            ),
-          ],
+                ),
+            ],
+          ),
         ),
       ),
     );

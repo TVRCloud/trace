@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
+import '../glide_pill.dart';
 import '../haptics.dart';
 import '../motion.dart';
 import '../scale.dart';
@@ -151,7 +152,9 @@ class HeroSurfaceScope extends InheritedWidget {
   bool updateShouldNotify(HeroSurfaceScope old) => false;
 }
 
-/// iOS segmented control: capsule track, raised thumb on the selection.
+/// iOS segmented control: capsule track, raised thumb on the selection. The thumb is the shared gliding pill
+/// ([GlideSegments]): it glides to the new choice, can be dragged along the row, and the choice changes on release.
+/// At large text the segments wrap onto several rows and each draws its own thumb (a pill cannot glide across rows).
 class SegmentedPills<T> extends StatelessWidget {
   const SegmentedPills({
     super.key,
@@ -182,16 +185,17 @@ class SegmentedPills<T> extends StatelessWidget {
       boxShadow: AppShadows.sm(context.brightness),
     );
 
-    Widget seg(T v, {bool drawThumb = false}) {
-      final on = v == selected;
+    Widget seg(T v, {bool drawThumb = false, int? lit}) {
+      // [lit]: the segment under the thumb while scrubbing, so its label lights up before the release.
+      final on = lit == null ? v == selected : values.indexOf(v) == lit;
       final n = countOf?.call(v);
       return Semantics(
         button: true,
-        selected: on,
+        selected: v == selected,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
-            if (on) return;
+            if (v == selected) return;
             Haptics.select();
             onChanged(v);
           },
@@ -199,7 +203,7 @@ class SegmentedPills<T> extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 40),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             alignment: Alignment.center,
-            decoration: drawThumb && on ? thumb : null,
+            decoration: drawThumb && v == selected ? thumb : null,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -240,23 +244,15 @@ class SegmentedPills<T> extends StatelessWidget {
       ),
       child: large
           ? Wrap(alignment: WrapAlignment.center, children: [for (final v in values) seg(v, drawThumb: true)])
-          // Thumb slides under the labels with a soft spring.
-          : Stack(
-              children: [
-                Positioned.fill(
-                  child: AnimatedAlign(
-                    alignment: Alignment(values.length == 1 ? 0 : -1 + 2 * index / (values.length - 1), 0),
-                    duration: Motion.of(context, Motion.base),
-                    curve: Motion.settle,
-                    child: FractionallySizedBox(
-                      widthFactor: 1 / values.length,
-                      heightFactor: 1,
-                      child: DecoratedBox(decoration: thumb),
-                    ),
-                  ),
-                ),
-                Row(children: [for (final v in values) Expanded(child: seg(v))]),
-              ],
+          : index < 0
+          // Nothing selected (a value not in the list): no pill, every label quiet.
+          ? Row(children: [for (final v in values) Expanded(child: seg(v))])
+          : GlideSegments(
+              count: values.length,
+              index: index,
+              onSelect: (i) => onChanged(values[i]),
+              pill: DecoratedBox(decoration: thumb),
+              builder: (context, shown) => Row(children: [for (final v in values) Expanded(child: seg(v, lit: shown))]),
             ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trace_money/shared/dock/dock_tab.dart';
+import 'package:trace_money/shared/glide_pill.dart';
 import 'package:trace_money/shared/dock/dock_tab_button.dart';
 import 'package:trace_money/theme/tokens.dart';
 
@@ -249,7 +250,7 @@ void main() {
 
     testWidgets('the lens glides between the tabs on the same dock', (tester) async {
       await _boot(tester);
-      final dock = tester.state(find.byKey(const Key('tabBar')));
+      final dock = tester.state(find.descendant(of: _tabs, matching: find.byType(GlideSegments)));
       final start = lensX(tester);
       await tester.tap(find.descendant(of: _tabs, matching: find.byTooltip('Transactions')));
       await tester.pump(const Duration(milliseconds: 16));
@@ -262,7 +263,7 @@ void main() {
       expect(mid, lessThan(end), reason: 'still gliding at 100 ms');
       final tabW = tester.getSize(find.descendant(of: _tabs, matching: find.byType(DockTabButton)).first).width;
       expect(end - start, closeTo(tabW, 1));
-      expect(tester.state(find.byKey(const Key('tabBar'))), same(dock), reason: 'same State, same controller');
+      expect(tester.state(find.descendant(of: _tabs, matching: find.byType(GlideSegments))), same(dock), reason: 'same State, same controller');
     });
   });
 }

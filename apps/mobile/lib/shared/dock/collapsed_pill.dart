@@ -66,6 +66,12 @@ class CollapsedPill extends StatelessWidget {
         message: 'Show tabs',
         child: InkWell(
           customBorder: const StadiumBorder(),
+          // No ink fill while the dock morphs: only the morph moves. Keyboard focus keeps a faint ring.
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          focusColor: c.ink.withValues(alpha: 0.12),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: _pad),
