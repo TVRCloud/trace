@@ -62,7 +62,7 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
           labelOf: (v) => v == Brightness.light ? 'Light' : 'Dark',
           onChanged: (v) => setState(() => _preview = v),
         ),
-        const SectionHeader('Hero card'),
+        SectionHeader('Hero card (solid, no wash)', actionLabel: 'See all', onAction: () {}),
         HeroCard(
           child: Builder(
             builder: (context) => Column(
@@ -170,17 +170,17 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
       header: 'Grouped section',
       footer: 'Footer text explains the group above it.',
       children: [
-        const ListRow(leading: RowIcon(Icons.sms_rounded, color: RowColors.green), title: 'Title only'),
+        const ListRow(leading: RowIcon(Icons.sms_rounded), title: 'Title only (neutral token)'),
         ListRow(
-          leading: const RowIcon(Icons.account_balance_rounded, color: RowColors.blue),
+          leading: const RowIcon(Icons.account_balance_rounded),
           title: 'Value and chevron',
           value: '3',
           chevron: true,
           onTap: () {},
         ),
         const ListRow(
-          leading: RowIcon(Icons.battery_charging_full_rounded, color: RowColors.amber),
-          title: 'Warning',
+          leading: RowIcon.tinted(Icons.error_rounded, color: RowColors.amber),
+          title: 'Warning (meaningful colour)',
           subtitle: 'Needs attention',
           warn: true,
         ),

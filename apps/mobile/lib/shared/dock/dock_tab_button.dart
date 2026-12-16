@@ -34,7 +34,8 @@ class DockTabButton extends StatelessWidget {
       child: Badge(
       isLabelVisible: badge != null,
       label: badge == null ? null : Pop(value: badge!, child: Text(badge!)),
-      backgroundColor: c.expense,
+      backgroundColor: c.ink,
+      textColor: c.onPrimary,
       offset: const Offset(6, -3),
       child: AnimatedSwitcher(
         duration: Motion.of(context, Motion.fast),

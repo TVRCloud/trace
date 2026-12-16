@@ -170,7 +170,8 @@ class _CheckCaptureScreenState extends ConsumerState<CheckCaptureScreen> {
         children: [
           InlineMessage(
             key: const Key('checkMessage'),
-            warn: failedRequired > 0 || failedOptional > 0,
+            // Only a required problem keeps the warning look; "could be better" is a plain note.
+            warn: failedRequired > 0,
             icon: failedRequired > 0 ? Icons.error_outline_rounded : (failedOptional > 0 ? Icons.info_outline_rounded : Icons.check_circle_outline_rounded),
             message: '$headline. This checks the phone and the server; it reads no messages.',
           ),
@@ -179,14 +180,19 @@ class _CheckCaptureScreenState extends ConsumerState<CheckCaptureScreen> {
             children: [
               for (final c in checks)
                 ListRow(
-                  leading: RowIcon(c.ok ? Icons.check_rounded : Icons.error_rounded, color: c.ok ? RowColors.green : RowColors.amber),
+                  // Passed: green. Required and failing: the warning look. Optional and failing: neutral.
+                  leading: c.ok
+                      ? RowIcon.tinted(Icons.check_rounded, color: RowColors.green)
+                      : (c.required
+                            ? RowIcon.tinted(Icons.error_rounded, color: RowColors.amber)
+                            : const RowIcon(Icons.info_outline_rounded)),
                   title: c.title,
-                  subtitle: c.detail,
+                  subtitle: !c.ok && !c.required ? 'Could be better. ${c.detail}' : c.detail,
                   // The fix is the row's value, so the action always shows (it was cut off as a second subtitle line).
                   value: !c.ok ? c.fixLabel : null,
-                  warn: !c.ok,
+                  warn: !c.ok && c.required,
                   // Pass or fail is in the icon and the words, not colour alone.
-                  semanticsLabel: '${c.title}, ${c.ok ? 'OK' : 'needs attention'}. ${c.detail}${!c.ok && c.fixLabel != null ? ' ${c.fixLabel}.' : ''}',
+                  semanticsLabel: '${c.title}, ${c.ok ? 'OK' : (c.required ? 'needs attention' : 'could be better')}. ${c.detail}${!c.ok && c.fixLabel != null ? ' ${c.fixLabel}.' : ''}',
                   chevron: !c.ok && c.fixLabel != null,
                   onTap: !c.ok && c.fixLabel != null && !_sending ? () => _fix(c) : null,
                 ),

@@ -186,7 +186,7 @@ class _TxnFieldsState extends State<TxnFields> {
                   children: [
                     for (final c in live)
                       ListRow(
-                        leading: RowIcon(categoryStyle(c.name).icon, color: categoryStyle(c.name).color),
+                        leading: RowIcon(categoryStyle(c.name).icon, color: categoryStyle(c.name).color, meaningful: true),
                         title: c.name,
                         trailing: SizedBox(
                           width: 24,

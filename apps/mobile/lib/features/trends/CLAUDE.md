@@ -3,7 +3,7 @@ Purpose: a pushed page (`/plan/trends`, root navigator over the Plan tab, opened
 
 ## Files
 - trends_screen.dart: `TrendsScreen` (`DetailScaffold`): 6 / 12 months `SegmentedPills`, the "Months start on the 25th" note (only when not the 1st), the chart card (range and "so far, N days left", the summary line, chart, legend); the title and summary (`_Heading`) hold the tallest month's height each (measured with `TextPainter`) so picking a month never shifts the page at large text, and `TrendsSkeleton` counts the same two (title with the "so far" note, summary with the savings rate), then the category table and top payees. Keeps the last answer (`_shown`) so picking another month leaves the chart on screen while the table region (an `AsyncView`) loads. States: skeleton, empty ("Trends fill in after your first month." with New entry), one period ("Next month you'll see how it compares."), error with Retry (`AsyncView`), an older server ("Update the server").
-- trends_chart.dart: `TrendsChart` (tap or drag selects, haptic tick per bar; x labels as text clamped to 120% and scaled to fit), `TrendsPainter` (stacked rects from the baseline: needs, wants, not sorted, saved; income tick; the selected bar lit in bucket colours (`bucketColor`) with an outline, the others neutral steps of `heroBar`; `semanticsBuilder` gives one button node per bar with its spoken summary), `TrendsLegend`.
+- trends_chart.dart: `TrendsChart` (tap or drag selects, haptic tick per bar; x labels as text clamped to 120% and scaled to fit), `TrendsPainter` (stacked rects from the baseline: needs, not sorted, wants, saved; income tick; the selected bar lit in bucket colours (`bucketColor(c, ...)`: needs ink, wants ember, saved green) with an outline, the others neutral steps of `heroBar`; `semanticsBuilder` gives one button node per bar with its spoken summary), `TrendsLegend`.
 - trends_geometry.dart: `layoutTrendBars`, `TrendLayout.hit`, `trendMax`: pure geometry (one scale for income and stacks, negative parts floor at 0, bars 3 to 48 wide), tested without a canvas.
 - trends_text.dart: every sentence (range, summary, spoken bar and chart, change in words, "usual (N months)"), all take `hidden`.
 - category_table.dart: `CategoryTable` (name, figure, usual, change in words, no red; refunds "-₹200 (refunds)"; a tap opens a sheet with the category's months), payees_list.dart: `PayeesList` (not tappable: Transactions has no payee-and-period filter).
@@ -26,6 +26,8 @@ Purpose: a pushed page (`/plan/trends`, root navigator over the Plan tab, opened
 - `test/no_shift_lists_test.dart` (first load, range switch, month pick).
 
 ## Last changed
+Review fixes: stack order is needs, not sorted, wants, saved (not sorted never touches saved); 2 dp card gap between parts; legend follows that order and adds "Colours show the selected month".
+Design audit K4: bucket colours follow `bucketColor(c, bucket)` (needs ink, wants ember, saved green); past months stay neutral.
 Design audit T2: "By category" and "Top payees" are `SectionHeader`s (the extra spacers are gone; the skeleton uses `SkeletonSectionHeader`);
 Wave 3a: first version.
 - Type: x ticks are `labelSmall` (12), the selected tick w600. Title and summary hold the tallest period's height, so a pick never moves the page.

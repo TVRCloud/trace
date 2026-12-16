@@ -31,7 +31,7 @@ change here changes the real screens and the style guide together.
 | I want to... | Edit | What follows |
 | --- | --- | --- |
 | Change a colour role (text, surface, income, expense, primary) | `lib/theme/tokens.dart` `AppColors.light` / `.dark` | whole app, both themes, style guide |
-| Change a row / category / avatar / account-card colour | `RowColors`, `AppGradients` in `tokens.dart` | every row, tile, card using it |
+| Change a category / account-card colour (row icons are neutral) | `RowColors` (deprecated for chips), `AppGradients` in `tokens.dart` | every row, tile, card using it |
 | Change spacing, corner radius, shadows, tap target, button height | `AppSpace`, `AppRadii`, `AppShadows`, `AppSizes` in `tokens.dart` | everywhere they are used |
 | Change fonts, sizes, tracking, leading | `lib/theme/app_theme.dart` (`textTheme`, `MoneySize`, `moneyFor`) | all text |
 | Change a button, field, chip, dialog, sheet, snackbar look | `buildTheme` in `app_theme.dart` | every instance (the app uses the stock widgets, themed) |
@@ -114,17 +114,17 @@ only for links and small highlights. Apple's craft in how it moves and reads.
   other than Home goes to Home; on Home it asks once before exit. Each tab is 1/4 of the capsule (about 48 dp at 320
   wide, where "Transactions" shrinks to fit); labels stop growing at 130% text.
 - **One hero card per screen.** `HeroCard` is the bold element, and it follows the theme. Light: a raised white card
-  (`heroSurface` #FFFFFF to `heroSurface2` #FBFBF9 top to bottom), a 1px hairline (`heroLine`, ink at 9%) and a small
-  neutral shadow (`AppShadows.hero`). Dark: one lifted step above `card` (#202023 to #18181A) with a 1px top highlight
-  (white at 8%) and no shadow. No glow or grain (ticket #55): the richness is the content. Two cards wear a quiet two-stop wash (`HeroCard(tint:)`, `HeroTint`; 160deg, the first stop held to 40% in light, 35% in dark): Home is a warm ember wash (light #FFFFFF to #FDE6D6, dark #1C1C20 to #3A2418, links `heroHomeLink` #A64F1A / #F0A06B) and Plan a sea-green wash (light #FFFFFF to #D8EFEC, dark #1C1C20 to #12322F, links `heroPlanLink` #0F6B63 / #6FD1C4). Inside a tint `link` is the tint's link (`AppColors.onHeroTint`); Accounts, Settings and the tour stay `HeroTint.neutral`. `heroInk2` is #4A4A50 light / #C0C0C6 dark so it holds 7:1 on every stop (`test/contrast_test.dart`). It holds the one hero
+  (`heroSurface` #FFFFFF, solid), a 1px hairline (`heroLine`, ink at 9%) and a small
+  neutral shadow (`AppShadows.hero`). Dark: one lifted step above `card` (#202023, solid) with a 1px top highlight
+  (white at 8%) and no shadow. No glow or grain (ticket #55): the richness is the content. The hero card is one solid surface: the Home and Plan washes were retired (audit K2); `HeroCard(tint:)` and `HeroTint` remain only so screens compile and change nothing, and `heroHome*` / `heroPlan*` Start and End equal `heroSurface`.
   figure (Left to spend today or spent this week on Home, net worth, the Settings card), set large in Bricolage; the day bars are a neutral step
   (`heroBar`, 3:1 on the surface) with the ember accent (`hero`) only on today or the picked day. Its text uses
   `heroInk` and `heroInk2` (7:1 on every stop), handed to its contents as `ink` / `ink2` (`AppColors.onHeroCard`).
   Everything else is quiet: `Card`, `GroupedSection`, `Slab`.
 - **Primary is monochrome.** Off-white on dark, black on light: the New entry button, primary buttons, switches when
-  on. The warm ember (`link`, `hero`) is the only colour that is not data: links, the review count, small glows.
-- **Surfaces are quiet.** Cards one tone above the page, a hairline edge in dark, row icons as round tinted tokens.
-  `Slab` keeps its lit rim and a faint corner glow in a state colour. One level only, never a slab on a hero card.
+  on. The warm ember (`link`, `hero`) is the only colour that is not data, and it means only today and the one primary action per screen. Section links are ink with a chevron; the review count is an ink badge.
+- **Surfaces are quiet.** Cards one tone above the page, a hairline edge in dark, row icons as round neutral tokens (`card2`, `ink2` glyph; `RowIcon.tinted` only where the colour means something).
+  `Slab` keeps its lit rim; its corner glow is opt-in (`glow: true`). One level only, never a slab on a hero card.
 - **Progress is drawn, not written.** `ProgressRing`, `GlowBar` and the hero's day bars sweep or grow to the value,
   with the number beside them. Words and an icon still carry the state (never colour alone).
 - **Pushed screens use `DetailScaffold`** (large title, blurred bar, round back button), never `Scaffold` + `AppBar`.
@@ -163,8 +163,8 @@ Chosen for Analytics (`lib/features/analytics/`), reusable for any later chart.
 | --- | --- | --- |
 | Colour roles | `AppColors` (theme extension, `context.colors`) | Graphite palette: dark is a near-black page, grey cards, warm off-white ink and an off-white `primary`; light is a soft grey page, white cards and a black `primary`; `link` and `hero` are the warm ember accent. |
 | Row and category colours | `RowColors` | One solid fill per row icon / category. |
-| Fixed colours | `AppFixed` | Ink on saturated fills, brand glow. Do not change with theme. |
-| Gradients | `AppGradients`, `AppColors.brand` | Avatars; account cards by type and network (`account`, `network`: dark metals and jewel tones, no blue, white text at 4.5:1 on both ends); The hero card's colours are `AppColors` roles (`heroSurface`, `heroSurface2`, `heroInk`, `heroInk2`, `heroLine`, `heroBar`, and `heroHome*` / `heroPlan*` Start, End, Link for the two washes), per theme; `AppFixed.graphite`, `glowEmber` and `glowSlate` are only for the always-dark sign-in backdrop and the tour's page light, never the hero card. The brand gradient is spent only on onboarding, splash and the brand tile. `AppColors.hero` is the warm gold accent (corner glows, rings on the money screens), `AppFixed.glowGold` the light on the Home hero. |
+| Fixed colours | `AppFixed` | Ink on saturated fills (`glowViolet` is unused now: the brand mark is flat). Do not change with theme. |
+| Gradients | `AppGradients`, `AppColors.brand` | Account cards by type and network (`account`, `network`: dark metals and jewel tones, no blue, white text at 4.5:1 on both ends); The hero card's colours are `AppColors` roles (`heroSurface`, `heroSurface2`, `heroInk`, `heroInk2`, `heroLine`, `heroBar`, and `heroHome*` / `heroPlan*` Start, End, Link for the two washes), per theme; `AppFixed.graphite`, `glowEmber` and `glowSlate` are only for the always-dark sign-in backdrop and the tour's page light, never the hero card. The brand gradient is spent only on onboarding, splash and the brand tile. `AppColors.hero` is the warm gold accent (corner glows, rings on the money screens), `AppFixed.glowGold` the light on the Home hero. |
 | Window width | `AppBreakpoints`, `AppLayout`, `WindowClass` (`lib/shared/window_class.dart`) | Compact under 600, medium 600 to 840, expanded 840 and up (by window width, never by device). Column caps 640 and 720 (1040 for a two-column page such as Home, a 400 wide details pane on Activity), form sheet 560, rail 76 wide with 64 tall tabs. See "Wide screens". |
 | Spacing | `AppSpace` | xs 4, s 8, m 12, gutter 16, l 24, xl 32, tab-bar clearance. |
 | Radius | `AppRadii` | sm 12, md 18, row 22, lg 26, xl 32, pill. |
@@ -206,7 +206,7 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `NotificationBell` | `notification_bell.dart` | The bell in the trailing capsule of each tab root; ember dot from `hasUnreadProvider`; opens `/notifications` |
 | `ProfileButton`, `ProfileAvatar` | `profile_button.dart` | The quiet graphite initial (36 visible, 48 target, `quiet: true`) inside the trailing `TopBarCapsule` of each tab root (`LargeTitleScaffold(showProfile: true)`), opening Settings; `ProfileAvatar` without `quiet` is the gradient disc, kept only for the Settings card |
 | `TopBarCapsule`, `TopBarAction`, `TopBarScope`, `TopBarGlass` | `top_bar.dart` | Direction A "Grouped trailing" (owner pick). Tab root: one glass capsule on the right holding the bell (`NotificationBell`, `notification_bell.dart`: Lucide bell, 48 target, ember `hero` dot while unread, TalkBack "Notifications" / "Notifications, unread") then the avatar (ADR 0038, D3). Pushed page: round back button (glass at rest) and one labelled pill (`TopBarAction`, "+ Add"), so back never looks like an action. When the bar collapses (`TopBarScope.progress`) controls drop their glass (rule 8) and the pill folds to a bare icon; the compact title is centred, one line, capped at 1.3x |
-| `GroupedSection`, `ListRow`, `RowIcon` | `widgets/rows.dart` | Settings, pickers and fact lists (grouped list, sentence-case headers, round tinted row tokens) |
+| `GroupedSection`, `ListRow`, `RowIcon` | `widgets/rows.dart` | Settings, pickers and fact lists (grouped list, sentence-case headers, round neutral row tokens) |
 | `TxnRow`, `AppTile`, `CategoryTile`, `TileIcon`, `InitialsAvatar` | `widgets/rows.dart`, `widgets/tiles.dart` | Transaction and capture rows, leading tiles |
 | `AmountText(money:)`, `moneyFor`, `MoneySize` | `widgets/section_widgets.dart`, `theme/app_theme.dart` | Every money figure |
 | `SegmentedPills`, `AccountPill`, `RoundIconButton` | `widgets/pills.dart`, `widgets/rows.dart` | Filters, pickers, back and nav-bar icons (glyph 22, 26 at 200% text; target 48, 52 at 200%; glass fades out in a collapsing bar). On the dark hero card (`HeroSurfaceScope`, set by `HeroCard`) the segmented track sinks to the page tone `bg` with the hero hairline, since `card` is 1.04:1 against the hero surface (`test/contrast_test.dart`) |
@@ -224,8 +224,8 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `SheetSurfaceScope` | `sheet_surface.dart` | Set by `showAppSheet`; groups read it for `card2` in light |
 | `LiquidGlass` | `liquid_glass.dart` | Translucent material |
 | `Pressable`, `Entrance`, `BlurSwitcher`, `Pop`, `Spinning` | `motion.dart` | Touch feedback and entrance/transition motion |
-| `HeroCard` | `premium.dart` | The one bold surface per screen (Home hero with the ember `HeroTint.home`, Plan's hero with the sea-green `HeroTint.plan`, Accounts net worth and Settings card neutral): follows the theme (raised white card with a hairline and small shadow in light; a lifted step with a top highlight in dark), no glow or grain; its contents read the hero ink through `AppColors.onHeroCard`; `HeroCard.decoration` gives a small drawn piece the same surface |
-| `Slab`, `ProgressRing`, `GlowBar`, `DetailScaffold`, `ConfettiBurst`, `HeroFigure`, `AuroraBackdrop` | `premium.dart` | Money screens (Plan, Accounts, Budgets, Goals): raised surface with a lit rim and optional glow, animated ring and bar with a glow, the pushed-screen header, one-shot confetti, hero figure that counts up, slow colour backdrop. Slab never sits on another slab. |
+| `HeroCard` | `premium.dart` | The one bold surface per screen (Home, Plan, Accounts net worth and the Settings card, all the same solid surface; `HeroTint` changes nothing): follows the theme (raised white card with a hairline and small shadow in light; a lifted step with a top highlight in dark), no glow or grain; its contents read the hero ink through `AppColors.onHeroCard`; `HeroCard.decoration` gives a small drawn piece the same surface |
+| `Slab`, `ProgressRing`, `GlowBar`, `DetailScaffold`, `ConfettiBurst`, `HeroFigure`, `AuroraBackdrop` | `premium.dart` | Money screens (Plan, Accounts, Budgets, Goals): raised surface with a lit rim (corner glow opt-in), animated ring and flat bar, the pushed-screen header, one-shot confetti, hero figure that counts up, slow colour backdrop. Slab never sits on another slab. |
 | `ProgressButton`, `HeroAmountField`, `LiveRing`, `EasedRing`, `ScrollFade` | `sheet_kit.dart` | Form sheets: save button that shows a spinner then a check, the amount typed as a big figure, a ring that follows a slider 1:1 or eases to a tapped value, a scroll body that fades into the pinned button. |
 | `Haptics` | `haptics.dart` | Select (tick), success and tab (click), warn and threshold (heavy click). Played by the vibrator through `HapticsChannel.kt`, because Flutter's view-based haptics are silent on many phones; falls back to them if the native call fails |
 | `BrandMark` | `brand_mark.dart` | Logo mark for splash and onboarding |

@@ -22,6 +22,7 @@ Purpose: a pushed page (`/weekly-review`, from the Weekly recap tile on the Plan
 - `test/no_shift_lists_test.dart` (the slot holds still when settings arrive late; a week change keeps the page).
 
 ## Last changed
+Design audit K2: hero card is solid (no corner wash).
 Design audit C1: a budget's "left" text uses `amberText` (amber was 3.99:1 on white);
 ADR 0036 (the split line);
 States audit (`AsyncView`; arrows usable on error; Go to the week before on an empty past week).

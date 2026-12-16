@@ -231,15 +231,25 @@ class GroupedSection extends StatelessWidget {
   }
 }
 
-/// A round token tinted with the row's colour and its glyph in that colour (deepened a touch in light so it reads on
-/// white): the leading icon of a [ListRow]. One colour per row, from [RowColors].
+/// The leading icon of a [ListRow]: a round neutral token (`card2` fill, `ink2` glyph, both themes). Chrome icons carry no
+/// colour of their own (design.md, colour rules), so [color] is ignored unless [meaningful] is true (or the token is built
+/// with [RowIcon.tinted]): use that only where the colour says something, an income or expense mark, a colour the person
+/// chose for a category, or a warning / error status. One colour per row.
 class RowIcon extends StatelessWidget {
-  const RowIcon(this.icon, {super.key, this.color = RowColors.graphite, this.letter});
+  const RowIcon(this.icon, {super.key, this.color = RowColors.graphite, this.letter, this.meaningful = false});
+
+  /// A token whose colour carries meaning (income or expense, a person's own category colour, warning or error).
+  const RowIcon.tinted(this.icon, {super.key, required this.color, this.letter}) : meaningful = true;
   final IconData? icon;
+
+  /// The meaningful colour; ignored while [meaningful] is false.
   final Color color;
 
   /// Shown instead of [icon] (e.g. an app's initial).
   final String? letter;
+
+  /// Draw [color] (a tint behind the glyph) instead of the neutral token.
+  final bool meaningful;
 
   /// The token at 100% text; [sizeOf] grows it with the text size.
   static const size = 32.0;
@@ -250,14 +260,16 @@ class RowIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final light = context.brightness == Brightness.light;
-    final glyph = light ? Color.lerp(color, context.colors.ink, 0.28)! : color;
+    final c = context.colors;
+    final glyph = !meaningful ? c.ink2 : (light ? Color.lerp(color, c.ink, 0.28)! : color);
+    final fill = !meaningful ? c.card2 : color.withValues(alpha: light ? 0.16 : 0.2);
     final box = sizeOf(context);
     return ExcludeSemantics(
       child: Container(
         width: box,
         height: box,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: color.withValues(alpha: light ? 0.16 : 0.2), shape: BoxShape.circle),
+        decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
         child: letter != null
             // The letter is text, so the text scaler already grows it; a box sized from the same scale holds it.
             ? FittedBox(

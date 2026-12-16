@@ -16,6 +16,7 @@ import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/features/settings/categories_screen.dart';
 import 'package:trace_money/features/settings/preference_rows.dart';
 import 'package:flutter/material.dart';
+import 'package:trace_money/shared/widgets/rows.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -541,6 +542,8 @@ void main() {
               )
               .first,
         );
+        // Reversible, so not red (red is money out and permanent deletes).
+        expect(tester.widget<ListRow>(find.widgetWithText(ListRow, 'Archive category')).destructive, isFalse);
         await tester.tap(find.text('Archive category'));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));

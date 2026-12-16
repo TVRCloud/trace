@@ -98,10 +98,10 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color hero;
   final Color onHero;
 
-  /// The hero card ([HeroCard]): it follows the theme. Light: a raised white card with a tiny tonal step toward the
-  /// page ([heroSurface] to [heroSurface2], top to bottom), a hairline ([heroLine], ink at 9%) and a small neutral
-  /// shadow. Dark: one lifted step above [card] with a top hairline highlight ([heroLine], white at 8%) and no shadow.
-  /// No glow, no grain. Mirrors `packages/ui-tokens` (`heroSurface` ... `heroBar`).
+  /// The hero card ([HeroCard]): it follows the theme and is one solid surface (no wash, no gradient). Light: a raised
+  /// white card with a hairline ([heroLine], ink at 9%) and a small neutral shadow. Dark: one lifted step above [card]
+  /// with a top hairline highlight ([heroLine], white at 8%) and no shadow. No glow, no grain. [heroSurface2] equals
+  /// [heroSurface] (kept so older checks of "both stops" still hold).
   final Color heroSurface;
   final Color heroSurface2;
 
@@ -113,10 +113,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Day bars that are not today or the picked day: a neutral step at 3:1 on the surface.
   final Color heroBar;
 
-  /// The two tinted hero cards ([HeroTint]): Home a warm ember wash, Plan a sea-green wash. Each runs from its Start
-  /// (the card's own surface) to its End at 160deg, the Start held to 40% of the way in light and 35% in dark. The
-  /// Link is the accent text on that card (it replaces [link] inside it) and holds 4.5:1 on both stops; [heroInk2]
-  /// holds 7:1 on every stop. No glow, no grain. Mirrors `packages/ui-tokens`.
+  /// Retired washes ([HeroTint]): Start and End now equal the solid hero surface, so a screen that still passes a tint
+  /// gets the plain card. [heroPlanLink] is ink; [heroHomeLink] the ember. Kept only until the feature screens stop
+  /// reading them; do not add new uses. [heroHomeEnd] is the card's colour (the today dot's ring).
   final Color heroHomeStart;
   final Color heroHomeEnd;
   final Color heroHomeLink;
@@ -166,17 +165,17 @@ class AppColors extends ThemeExtension<AppColors> {
     hero: Color(0xFFD9773A),
     onHero: Color(0xFF111113),
     heroSurface: Color(0xFFFFFFFF),
-    heroSurface2: Color(0xFFFBFBF9),
+    heroSurface2: Color(0xFFFFFFFF),
     heroInk: Color(0xFF111113),
     heroInk2: Color(0xFF4A4A50),
     heroLine: Color(0x17111113),
     heroBar: Color(0xFF8E8E93),
     heroHomeStart: Color(0xFFFFFFFF),
-    heroHomeEnd: Color(0xFFFDE6D6),
+    heroHomeEnd: Color(0xFFFFFFFF),
     heroHomeLink: Color(0xFFA64F1A),
     heroPlanStart: Color(0xFFFFFFFF),
-    heroPlanEnd: Color(0xFFD8EFEC),
-    heroPlanLink: Color(0xFF0F6B63),
+    heroPlanEnd: Color(0xFFFFFFFF),
+    heroPlanLink: Color(0xFF111113),
     heroHomeBar: Color(0xFF7F7F85),
     heroHomeToday: Color(0xFFC4631F),
     heroPlanBar: Color(0xFF7F7F85),
@@ -209,17 +208,17 @@ class AppColors extends ThemeExtension<AppColors> {
     hero: Color(0xFFE58A4B),
     onHero: Color(0xFF111113),
     heroSurface: Color(0xFF202023),
-    heroSurface2: Color(0xFF18181A),
+    heroSurface2: Color(0xFF202023),
     heroInk: Color(0xFFF2F1EE),
     heroInk2: Color(0xFFC0C0C6),
     heroLine: Color(0x14FFFFFF),
     heroBar: Color(0xFF6E6E74),
-    heroHomeStart: Color(0xFF1C1C20),
-    heroHomeEnd: Color(0xFF3A2418),
+    heroHomeStart: Color(0xFF202023),
+    heroHomeEnd: Color(0xFF202023),
     heroHomeLink: Color(0xFFF0A06B),
-    heroPlanStart: Color(0xFF1C1C20),
-    heroPlanEnd: Color(0xFF12322F),
-    heroPlanLink: Color(0xFF6FD1C4),
+    heroPlanStart: Color(0xFF202023),
+    heroPlanEnd: Color(0xFF202023),
+    heroPlanLink: Color(0xFFF2F1EE),
     heroHomeBar: Color(0xFF808086),
     heroHomeToday: Color(0xFFE58A4B),
     heroPlanBar: Color(0xFF808086),
@@ -274,19 +273,11 @@ class AppColors extends ThemeExtension<AppColors> {
   /// The roles as the hero card draws them: its own ink for text, the rest unchanged.
   AppColors get onHeroCard => copyWith(ink: heroInk, ink2: heroInk2);
 
-  /// The hero card's surface for [tint]: the gradient's two stops.
-  (Color, Color) heroStops(HeroTint tint) => switch (tint) {
-    HeroTint.home => (heroHomeStart, heroHomeEnd),
-    HeroTint.plan => (heroPlanStart, heroPlanEnd),
-    HeroTint.neutral => (heroSurface, heroSurface2),
-  };
+  /// The hero card's surface (a tint no longer changes it): both stops are [heroSurface].
+  (Color, Color) heroStops(HeroTint tint) => (heroSurface, heroSurface);
 
-  /// [onHeroCard] on a card of [tint]: the accent text colour ([link]) is the tint's own.
-  AppColors onHeroTint(HeroTint tint) => switch (tint) {
-    HeroTint.home => onHeroCard.copyWith(link: heroHomeLink),
-    HeroTint.plan => onHeroCard.copyWith(link: heroPlanLink),
-    HeroTint.neutral => onHeroCard,
-  };
+  /// [onHeroCard] whatever the [tint]: the accent text colour is the page's own [link].
+  AppColors onHeroTint(HeroTint tint) => onHeroCard;
 
   @override
   AppColors lerp(ThemeExtension<AppColors>? other, double t) {
@@ -352,10 +343,12 @@ abstract final class AppRadii {
   static const double pill = 999;
 }
 
-/// Solid fills behind white glyphs in list row icons (the iOS Settings
-/// pattern). Deep enough for a white glyph in both themes; one per row.
-/// Kept slightly richer than a muted pastel so each reads against the
-/// deepened dark-mode background.
+/// Ten iOS system hues, once the tints of every list-row icon.
+///
+/// Deprecated for chips: [RowIcon] and [TileIcon] are neutral (`card2` fill, `ink2` glyph) and ignore a colour unless
+/// they are marked meaningful (income or expense, a category colour the person chose, warning or error status). Do not
+/// pass a [RowColors] hue to chrome icons; features still reference it until they are cleaned up, then it goes
+/// (audit K1).
 abstract final class RowColors {
   static const green = Color(0xFF34C759);
   static const amber = Color(0xFFFF9500);

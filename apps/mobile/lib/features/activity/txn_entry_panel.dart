@@ -9,20 +9,17 @@ import '../../shared/motion.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
 
-/// The amount panel at the top of the New entry sheet. A quiet surface with the faintest wash of the kind's colour
-/// from the top, the account and date on top, the big figure, the currency strip, and under a hairline the note ("What
-/// was it for?"). Changing the kind recolours it in one smooth step.
+/// The amount panel at the top of the New entry sheet. A neutral surface (the kind's colour lives only on the selected
+/// segment of the switch), the account and date on top, the big figure, the currency strip, and under a hairline the
+/// note ("What was it for?").
 class EntryPanel extends StatelessWidget {
   const EntryPanel({
     super.key,
-    required this.tint,
     required this.top,
     required this.figure,
     required this.note,
     this.under,
   });
-  final Color tint;
-
   /// Above the figure: where the money sits and when (account and date chips; the date alone for a transfer).
   final Widget top;
   final Widget figure;
@@ -37,29 +34,13 @@ class EntryPanel extends StatelessWidget {
     final c = context.colors;
     final light = context.brightness == Brightness.light;
     final base = light ? c.bg : c.card2;
-    return TweenAnimationBuilder<Color?>(
-      tween: ColorTween(end: tint),
-      duration: Motion.of(context, Motion.slow),
-      curve: Motion.settle,
-      builder: (_, col, child) {
-        final tone = col ?? tint;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadii.lg),
-            // The panel holds the amount and the note field, so it is drawn as a field (3:1 outline).
-            border: Border.all(color: c.fieldBorder),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color.alphaBlend(tone.withValues(alpha: light ? 0.04 : 0.07), base),
-                base,
-              ],
-            ),
-          ),
-          child: child,
-        );
-      },
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        // The panel holds the amount and the note field, so it is drawn as a field (3:1 outline).
+        border: Border.all(color: c.fieldBorder),
+        color: base,
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(inset, AppSpace.m, AppSpace.gutter, AppSpace.xs),
         child: Column(

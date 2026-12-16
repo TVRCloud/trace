@@ -25,7 +25,7 @@ Source: `docs/research/mobile-design-audit.md` (ids below match it). Done and sh
    - P10: dialogs colour Cancel in the ember (in dark it matches Sign out); padding drops to about 8 dp at 2x. `dialogTheme` with fixed 24 dp padding, Cancel in ink.
    - P5: delete transaction confirms and also offers Undo (drop the dialog); Delete account's final button is black (make it red).
    - P1: icons, rings and discs don't grow at 2x (battery step numbers, Bank apps letters and "80 / %" overflow); one `scaledIcon` helper.
-2. **Colour** (unslop):
+2. **Colour: done on develop 2026-12-16** (neutral chips with a `meaningful` flag, solid hero, no glows or washes, ink links with chevrons, bucket colours Needs ink / Wants ember / Saved green on the selected month only, Sign out and Archive not red, Check capture optional problems neutral; left: `ProgressRing` soft glow, the web mirror in `packages/ui-tokens` still has the washes). Was:
    - K1: `RowColors`, 10 hard-coded iOS hues on icon chips, 169 uses; neutral chips.
    - K2: peach, teal and red washes, gradient avatars, brand-mark violet glow, budget glow pulse.
    - K3: the ember on every link; links in ink, ember only for today and one primary action.

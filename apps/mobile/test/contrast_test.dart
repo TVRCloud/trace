@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:trace_money/features/accounts/accounts_hero.dart';
 import 'package:trace_money/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,4 +139,27 @@ void main() {
   test('dark: primary on card still meets 3:1', () {
     expect(contrast(AppColors.dark.primary, AppColors.dark.card), greaterThanOrEqualTo(3));
   });
+
+  // The split bar's "have" parts are ink at lower alphas: each must still be 3:1 on the hero surface.
+  for (final (name, c) in [('light', AppColors.light), ('dark', AppColors.dark)]) {
+    for (final kind in [SplitKind.cash, SplitKind.savings, SplitKind.investments, SplitKind.other]) {
+      testWidgets('$name: split colour ${kind.name} is at least 3:1 on the hero surface', (tester) async {
+        late Color part;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(extensions: [c]),
+            home: Builder(
+              builder: (context) {
+                part = splitColor(context, kind);
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+        final shown = Color.alphaBlend(part, c.heroSurface);
+        final r = contrast(shown, c.heroSurface);
+        expect(r, greaterThanOrEqualTo(3), reason: '${kind.name} is ${r.toStringAsFixed(2)}:1');
+      });
+    }
+  }
 }

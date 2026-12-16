@@ -89,7 +89,7 @@ class MonthTrack extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: c.heroHomeToday,
                         borderRadius: BorderRadius.circular(2),
-                        boxShadow: [BoxShadow(color: c.heroHomeEnd, spreadRadius: 2)],
+                        boxShadow: [BoxShadow(color: c.card, spreadRadius: 2)],
                       ),
                     ),
                   ),
@@ -169,8 +169,8 @@ class PlanRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    // A well on the wash: a lighter step in light (white at 50%, so the ember link keeps 4.5:1), ink at 5% in dark.
-    final inset = context.brightness == Brightness.dark ? c.heroInk.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.5);
+    // A quiet well on the card: one graphite step in both themes (no wash behind it).
+    final inset = c.card2;
     return Semantics(
       button: true,
       container: true,
@@ -191,7 +191,7 @@ class PlanRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Plan your month', style: t.titleSmall?.copyWith(color: c.link)),
+                      Text('Plan your month', style: t.titleSmall?.copyWith(color: c.ink)),
                       Text('See what you can spend each day', style: t.bodySmall?.copyWith(color: c.heroInk2)),
                     ],
                   ),

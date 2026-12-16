@@ -211,7 +211,7 @@ class _VerifyEmailRowState extends ConsumerState<VerifyEmailRow> {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: AppSpace.xs),
-            child: RowIcon(Icons.mark_email_unread_rounded, color: RowColors.amber),
+            child: RowIcon.tinted(Icons.mark_email_unread_rounded, color: RowColors.amber),
           ),
           const SizedBox(width: 14),
           Expanded(

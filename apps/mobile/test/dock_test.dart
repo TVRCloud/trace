@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trace_money/shared/dock/dock_tab.dart';
+import 'package:trace_money/theme/tokens.dart';
 
 import 'app_test.dart' show app;
 import 'helpers/fake_native.dart';
@@ -128,6 +129,20 @@ void main() {
       expect(_pill, findsOneWidget);
       expect(find.descendant(of: _pill, matching: find.text('Transactions')), findsOneWidget);
       expect(find.descendant(of: _pill, matching: find.text('5')), findsOneWidget);
+    });
+
+    testWidgets('the review badge is ink with onPrimary text, never expense red (P4)', (tester) async {
+      await _boot(tester, size: _tiny);
+      await tester.tap(find.descendant(of: _tabs, matching: find.byTooltip('Transactions')));
+      await tester.pumpAndSettle();
+      final c = Theme.of(tester.element(_tabs)).extension<AppColors>()!;
+      final badge = tester.widget<Badge>(find.descendant(of: _tabs, matching: find.byType(Badge)).first);
+      expect(badge.backgroundColor, c.ink);
+      expect(badge.textColor, c.onPrimary);
+      await _scrollDown(tester, 250);
+      final pill = tester.widget<Badge>(find.descendant(of: _pill, matching: find.byType(Badge)).first);
+      expect(pill.backgroundColor, c.ink);
+      expect(pill.backgroundColor, isNot(c.expense));
     });
 
     testWidgets('another tab selected: a dot, no count', (tester) async {

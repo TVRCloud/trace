@@ -328,7 +328,6 @@ class _LeftHero extends StatelessWidget {
       ],
     );
     return Slab(
-      tint: tone,
       radius: AppRadii.xl,
       padding: const EdgeInsets.all(AppSpace.l - 4),
       onTap: () => context.push('/plan/budgets'),
@@ -365,7 +364,6 @@ class _WorthHero extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final n = worth.count;
     return Slab(
-      tint: c.hero,
       radius: AppRadii.xl,
       padding: const EdgeInsets.all(AppSpace.l - 4),
       onTap: () => context.go('/accounts'),
@@ -397,7 +395,6 @@ class _InviteHero extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     return Slab(
-      tint: c.hero,
       radius: AppRadii.xl,
       padding: const EdgeInsets.all(AppSpace.l - 4),
       onTap: () => context.push('/plan/budgets'),
@@ -675,7 +672,6 @@ class _Tile extends ConsumerWidget {
     );
 
     return Slab(
-      tint: loading ? null : (l.tone ?? (l.figure != null || l.figureText != null ? entry.color : null)),
       padding: const EdgeInsets.all(AppSpace.m + 2),
       onTap: () => context.push(entry.route!),
       semanticLabel: '$semantic. Opens ${entry.title.toLowerCase()}',

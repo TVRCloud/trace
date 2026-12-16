@@ -239,6 +239,8 @@ The first is simpler and suits a calm app.
 ### Colour and chrome (unslop)
 
 #### K1. Ten hard-coded iOS hues on icon chips (High)
+
+**Fixed on develop, 2026-12-16 (shared part):** `RowIcon` and `TileIcon` are neutral (`card2` fill, `ink2` glyph, both themes) and ignore a colour unless `meaningful: true` (or `RowIcon.tinted`). `RowColors` is marked deprecated for chips but not deleted: feature files still pass it, and the few that should be meaningful (income or expense, a person's category colour, warning or error) need `meaningful: true` from the features pass. Tests: `test/quiet_colour_test.dart`.
 **What:** `RowColors` in `tokens.dart:352` holds Apple's iOS system colours as fixed hex values (`#34C759`, `#FF9500`, `#007AFF`, `#5856D6` and others), and has 169 uses. In Settings every row icon has a different colour: purple, red, green, pink, teal, blue (`profile_light_1x.png`). Accounts uses purple for cards and indigo for "Change the order". Budgets uses purple, blue and orange.
 
 **Why:**
@@ -252,6 +254,10 @@ The first is simpler and suits a calm app.
 - **The palette:** delete `RowColors` except the category palette, rename that `CategoryColors`, and make the design-system test ban `RowColors` in rows.
 
 #### K2. Coloured washes, gradient avatars and glows on surfaces (High)
+
+**Fixed on develop, 2026-12-16 (features part):** budget slab washes and the glow pulse (swell and buzz stay), the Plan tiles' washes, the Weekly recap corner wash, the Home "Plan your month" title (ink, ember chevron) and Review sender avatars (quiet disc) are done; unused `Slab(tint:)` args dropped.
+
+**Fixed on develop, 2026-12-16 (shared part):** `HeroCard` is a solid `heroSurface` (the `heroHome*` and `heroPlan*` stops equal it, so `HeroTint` changes nothing); `ProfileAvatar` and `InitialsAvatar` are quiet discs; the brand mark has no glow; `GlowBar` is a flat fill; the `Slab` corner glow needs `glow: true`. Still open in features: budget row radial washes and glow pulse, the Weekly recap peach corner wash, Review sender avatars, `Slab(tint:)` callers that should drop it, and the web washes in `packages/ui-tokens`.
 **What:**
 - **Hero washes:** the Home hero card fades to peach (`heroHomeEnd #FDE6D6`), the Plan hero to teal (`#D8EFEC`), and the Weekly recap card has a peach corner wash.
 - **Budget rows:** red and amber radial washes in their corners. The Budgets tile on Plan has a green wash.
@@ -272,6 +278,8 @@ The two hero tints (peach on Home, teal on Plan) also give two screens two diffe
 - **Glows:** remove the budget glow pulse and the brand-mark glow.
 
 #### K3. The ember is spent on every link (Medium)
+
+**Fixed on develop, 2026-12-16 (shared part):** `SectionHeader` action is ink at 500 with a trailing chevron-right that scales with the text, and the theme's `TextButton` default is ink. `link` stays available for the one primary action. Features that set `c.link` on their own links still need the pass.
 **What:** orange 16/600 links appear on almost every card: See all (×2 on Home), Plan your month, Add an account, Add a card, Change split, Edit budgets, Sort these, Confirm all, Add. Plan alone has five orange text actions.
 
 **Why:** unslop Color pass: one accent, used rarely, for the primary action, the selection or the one number that matters. `color.md › Best practices`, one colour one meaning: the ember means "today" in the chart and "tap me" everywhere else.
@@ -279,6 +287,8 @@ The two hero tints (peach on Home, teal on Plan) also give two screens two diffe
 **Fix:** text links in ink at 500 with a trailing chevron where they navigate ("See all ›"). Keep the ember for the one primary action per screen and the today mark. "Confirm all" on Review is that screen's primary action and can keep it.
 
 #### K4. Chart colours outside the palette (Medium)
+
+**Fixed on develop, 2026-12-16:** `bucketColor(c, bucket)` is needs ink, wants ember, saved green on Plan, Trends and Budgets; the net-worth bar is ink steps with owed in a quieter red.
 **What:**
 - **Plan's split card and Trends:** Needs indigo `#5B5BD6`, Wants orange, Saved green.
 - **Accounts' net-worth bar:** Cash and bank blue, Owed red.
@@ -401,6 +411,10 @@ In light, `GroupedSection`'s white card sits on the white sheet, so the group ha
 **Fix:** on sheets, groups use `card2` (or `bg`) in light. One token for "group on sheet", set in `GroupedSection` when it sits inside a sheet.
 
 ### P4. Red, orange and amber each mean several things (High)
+
+**Fixed on develop, 2026-12-16 (features part):** Sign out ink, Archive category and account not red, recurring kind switch neutral, Battery wording, Check capture optional problems neutral ("Could be better"), New entry panel neutral.
+
+**Fixed on develop, 2026-12-16 (shared part):** the dock Review badge (dock and collapsed pill) is ink with `onPrimary` text. The rest (amber, Sign out, "On" status) is in features.
 - **Red:** money out, the review badge on the dock, Sign out (reversible), Archive (reversible), Delete account (permanent), and the selected "Spent" segment.
 - **Orange ember:** "today", every link, Cancel in every dialog, and the "Plan your month" title on an ember wash.
 - **Amber `#FF9500`:** the Wants bucket and the budget near-limit warning, so "Wants" reads as a warning.

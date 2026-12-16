@@ -75,7 +75,7 @@ class CollapsedPill extends StatelessWidget {
                 Badge(
                   isLabelVisible: count == null && waiting,
                   smallSize: 8,
-                  backgroundColor: c.expense,
+                  backgroundColor: c.ink,
                   child: Icon(tab.selected, size: _icon, color: c.ink),
                 ),
                 const SizedBox(width: _gap),
@@ -93,7 +93,7 @@ class CollapsedPill extends StatelessWidget {
                   const SizedBox(width: _gap),
                   MediaQuery.withClampedTextScaling(
                     maxScaleFactor: 1.3,
-                    child: Badge(label: Text(count), backgroundColor: c.expense),
+                    child: Badge(label: Text(count), backgroundColor: c.ink, textColor: c.onPrimary),
                   ),
                 ],
               ],

@@ -430,7 +430,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
       ),
       PushRowState.blocked => ListRow(
         key: const Key('push-master'),
-        leading: const RowIcon(LucideIcons.bellOff, color: RowColors.red),
+        leading: const RowIcon.tinted(LucideIcons.bellOff, color: RowColors.red),
         title: 'Phone notifications',
         subtitle: 'Blocked in Android settings. Tap to open them.',
         warn: true,

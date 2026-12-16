@@ -93,6 +93,7 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     final t = Theme.of(context).textTheme;
     final change = withUsual ? changeWords(row.change, hidden: hidden) : null;
     final figure = categoryFigure(row.spent, hidden: hidden);
@@ -122,7 +123,7 @@ class _Row extends StatelessWidget {
                   child: Container(
                     width: 10,
                     height: 10,
-                    decoration: BoxDecoration(color: bucketColor(Bucket.parse(row.bucket)), shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: bucketColor(c, Bucket.parse(row.bucket)), shape: BoxShape.circle),
                   ),
                 ),
                 Expanded(
@@ -172,7 +173,7 @@ class _HistorySheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final color = bucketColor(Bucket.parse(row.bucket));
+    final color = bucketColor(c, Bucket.parse(row.bucket));
     final n = periods.length < row.history.length ? periods.length : row.history.length;
     final top = row.history.take(n).fold<int>(1, (m, v) => v > m ? v : m);
     return SafeArea(

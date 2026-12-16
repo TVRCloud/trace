@@ -21,6 +21,7 @@ import 'package:trace_money/features/activity/add_transaction_sheet.dart';
 import 'package:trace_money/features/activity/ledger_detail_sheet.dart';
 import 'package:trace_money/features/home/home_screen.dart';
 import 'package:trace_money/shared/widgets/keypad.dart';
+import 'package:trace_money/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -587,6 +588,11 @@ void main() {
         expect(find.text('₹40'), findsOneWidget, reason: 'amount still there');
         expect(tx.tries, hasLength(4), reason: 'the first try and three retries');
         expect(tx.tries.toSet(), hasLength(1));
+
+        final link = tester.widget<TextButton>(find.byKey(const Key('saveWhenBack')));
+        final ctx = tester.element(find.byKey(const Key('saveWhenBack')));
+        expect(link.style?.foregroundColor?.resolve({}), ctx.colors.link, reason: 'the offline primary action is ember');
+        expect(link.style?.textStyle?.resolve({})?.fontWeight, FontWeight.w600);
 
         final c = ProviderScope.containerOf(tester.element(find.byType(ActivityScreen)));
         await tester.tap(find.byKey(const Key('saveWhenBack')));

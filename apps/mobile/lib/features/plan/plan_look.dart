@@ -4,13 +4,13 @@ import '../../core/api/plan_api.dart';
 import '../../core/money.dart';
 import '../../theme/tokens.dart';
 
-/// A bucket's colour (the web's row colour keys): needs indigo, wants amber, savings green, not sorted graphite.
-/// Always drawn with the bucket's words beside it, never colour alone.
-Color bucketColor(Bucket? b) => switch (b) {
-  Bucket.need => RowColors.indigo,
-  Bucket.want => RowColors.amber,
-  Bucket.savings => RowColors.green,
-  null => RowColors.graphite,
+/// A bucket's colour (graphite palette): needs ink (the bulk), wants ember (the series people manage), savings income
+/// green, not sorted a quiet ink step. Always drawn with the bucket's words beside it, never colour alone.
+Color bucketColor(AppColors c, Bucket? b) => switch (b) {
+  Bucket.need => c.ink,
+  Bucket.want => c.hero,
+  Bucket.savings => c.income,
+  null => c.ink3,
 };
 
 /// A whole-rupee plan figure, or dots under Hide balance.

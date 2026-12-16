@@ -4,11 +4,11 @@ import '../../core/category_style.dart';
 import '../../theme/tokens.dart';
 import '../scale.dart';
 
-/// Round tinted badge behind a leading icon (list rows, status tiles).
-/// [tint] null draws the neutral card-2 fill. [brand] draws the brand
-/// gradient with a white glyph, reserved for account icons.
+/// Badge behind a leading icon (list rows, status tiles): neutral `card2` fill with an `ink2` glyph. [tint] and [brand]
+/// are drawn only when [meaningful] is true (colour that says something: status, income or expense); otherwise they are
+/// ignored so chrome stays quiet.
 class TileIcon extends StatelessWidget {
-  const TileIcon(this.icon, {super.key, this.tint, this.size = 40, this.square = false, this.brand = false});
+  const TileIcon(this.icon, {super.key, this.tint, this.size = 40, this.square = false, this.brand = false, this.meaningful = false});
   final IconData icon;
   final Color? tint;
   final double size;
@@ -19,18 +19,23 @@ class TileIcon extends StatelessWidget {
   /// Brand gradient fill instead of a flat tint.
   final bool brand;
 
+  /// Draw [tint] / [brand] instead of the neutral tile.
+  final bool meaningful;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     // The tile and its glyph grow with the text size (up to 1.6x); 100% text draws [size] exactly.
     final size = scaledIconSize(context, this.size);
+    final brand = meaningful && this.brand;
+    final tint = meaningful ? this.tint : null;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: square ? BoxShape.rectangle : BoxShape.circle,
         borderRadius: square ? BorderRadius.circular(size * 0.3) : null,
-        color: brand ? null : (tint == null ? c.card2 : tint!.withValues(alpha: 0.14)),
+        color: brand ? null : (tint == null ? c.card2 : tint.withValues(alpha: 0.14)),
         gradient: brand ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: c.brand) : null,
       ),
       child: Icon(icon, size: size * 0.48, color: brand ? c.onHero : (tint ?? c.ink2)),
@@ -75,8 +80,8 @@ class CategoryTile extends StatelessWidget {
   }
 }
 
-/// Initials avatar: a soft gradient picked from the name (stable per
-/// merchant, like Contacts), or a [tint] fill (e.g. income rows).
+/// Initials avatar: a quiet `card2` disc with an `ink2` initial, or a [tint] fill when the colour means something (e.g.
+/// income rows). No gradient: colour is not picked from the name.
 class InitialsAvatar extends StatelessWidget {
   const InitialsAvatar({super.key, required this.name, this.size = 40, this.tint});
   final String name;
@@ -92,7 +97,7 @@ class InitialsAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final light = context.brightness == Brightness.light;
-    final pair = AppGradients.avatars[name.codeUnits.fold(0, (a, b) => a + b) % AppGradients.avatars.length];
+    final c = context.colors;
     return ExcludeSemantics(
       child: Container(
         width: size,
@@ -100,17 +105,14 @@ class InitialsAvatar extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: tint?.withValues(alpha: light ? 0.14 : 0.2),
-          gradient: tint != null
-              ? null
-              : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: pair),
+          color: tint == null ? c.card2 : tint!.withValues(alpha: light ? 0.14 : 0.2),
         ),
         // Sized to the circle, not the text setting: it is decorative and
         // hidden from TalkBack, and scaling it would overflow the circle.
         child: Text(
           initialsOf(name),
           textScaler: TextScaler.noScaling,
-          style: TextStyle(fontWeight: FontWeight.w600, fontSize: size * 0.38, color: tint ?? Colors.white, height: 1),
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: size * 0.38, color: tint ?? c.ink2, height: 1),
         ),
       ),
     );

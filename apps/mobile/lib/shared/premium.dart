@@ -13,8 +13,8 @@ import 'widgets/pills.dart';
 import 'widgets/rows.dart';
 
 /// The raised surface of the money screens. A card with a lit top edge (a
-/// one-pixel rim that catches light at the top-left), an optional soft glow
-/// of [tint] bleeding in from the corner, and a press that answers on
+/// one-pixel rim that catches light at the top-left), an opt-in soft glow
+/// of [tint] bleeding in from the corner (off unless [glow] is true), and a press that answers on
 /// touch-down. Use it instead of a stock `Card` for anything that carries a
 /// figure. Never stack one on another.
 class Slab extends StatelessWidget {
@@ -24,6 +24,7 @@ class Slab extends StatelessWidget {
     this.onTap,
     this.padding = const EdgeInsets.all(AppSpace.gutter),
     this.tint,
+    this.glow = false,
     this.radius = AppRadii.lg,
     this.semanticLabel,
     this.haptic = true,
@@ -32,8 +33,12 @@ class Slab extends StatelessWidget {
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
 
-  /// Colour of the glow in the top-right corner. Null for a plain slab.
+  /// Colour of the corner glow. Drawn only when [glow] is true; a [tint] alone leaves the slab plain (colour only
+  /// where it means something, audit K2).
   final Color? tint;
+
+  /// Draw the [tint] glow in the top-right corner. Off by default.
+  final bool glow;
   final double radius;
 
   /// Spoken description when the slab is tappable; the children are hidden
@@ -65,7 +70,7 @@ class Slab extends StatelessWidget {
           clipper: ShapeBorderClipper(shape: shape),
           child: Stack(
             children: [
-              if (tint != null)
+              if (glow && tint != null)
                 Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
@@ -237,7 +242,7 @@ class _RingPainter extends CustomPainter {
       old.value != value || old.color != color || old.track != track || old.stroke != stroke;
 }
 
-/// A bar that grows to [value] (0 to 1) with a glow under the fill and
+/// A bar that grows to [value] (0 to 1), a flat fill with no glow, and
 /// optional tick [marks] (an alert level). Rounded at both ends.
 class GlowBar extends StatelessWidget {
   const GlowBar({
@@ -293,10 +298,7 @@ class GlowBar extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(height),
-                          gradient: LinearGradient(colors: [color.withValues(alpha: 0.7), color]),
-                          boxShadow: [
-                            BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 10, offset: const Offset(0, 2)),
-                          ],
+                          color: color,
                         ),
                       ),
                     ),
@@ -591,7 +593,7 @@ class _Aurora extends CustomPainter {
 /// The hero card: the one bold surface of a screen (the Overview and Accounts heroes, the Profile card). It follows the
 /// theme. Light: a raised white card with a tiny tonal step toward the page, a hairline and a small neutral shadow.
 /// Dark: one lifted step above `card` with a 1px top highlight and no shadow (dark separates by tone). No glow or
-/// grain (a [HeroTint] adds a quiet two-stop wash): the figure, set large in Bricolage, and the day bars carry it. Whatever sits on it reads [AppColors] with
+/// grain: the figure, set large in Bricolage, and the day bars carry it. Whatever sits on it reads [AppColors] with
 /// the hero ink ([AppColors.onHeroCard]). Never put a [Slab] or another hero card on it.
 class HeroCard extends StatelessWidget {
   const HeroCard({
@@ -607,23 +609,8 @@ class HeroCard extends StatelessWidget {
   final VoidCallback? onTap;
   final String? semanticLabel;
 
-  /// The wash: Home's warm ember, Plan's sea green, or none (Accounts, Profile, the tour). A tint runs its two stops
-  /// at 160deg, the first held for 40% of the way in light and 35% in dark; its accent text colour is the tint's own.
+  /// Retired: the hero card is one solid surface, so a tint changes nothing (audit K2). Kept so screens compile; drop it.
   final HeroTint tint;
-
-  static LinearGradient _gradient(AppColors c, Brightness b, HeroTint tint) {
-    final (start, end) = c.heroStops(tint);
-    if (tint == HeroTint.neutral) {
-      return LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [start, end]);
-    }
-    // CSS 160deg: toward the bottom, a little to the right.
-    return LinearGradient(
-      begin: const Alignment(-0.34, -0.94),
-      end: const Alignment(0.34, 0.94),
-      colors: [start, start, end],
-      stops: [0, b == Brightness.light ? 0.4 : 0.35, 1],
-    );
-  }
 
   /// Wraps a control that sits on a tappable page (a switch, the day bars): a touch that starts on it never presses
   /// the page in. Both tap recognisers report a touch-down before the arena decides, so without this the page sank
@@ -631,16 +618,12 @@ class HeroCard extends StatelessWidget {
   static Widget control({required Widget child}) => _Claim(child: child);
 
   /// The hero surface for a small drawn piece that is not a whole card (the tour's lock tile, the sign-in sheet's
-  /// picture): the same two stops, hairline and shadow as the card.
+  /// picture): the same solid surface, hairline and shadow as the card.
   static ShapeDecoration decoration(BuildContext context, {required OutlinedBorder shape}) {
     final c = context.colors;
     return ShapeDecoration(
       shape: shape.copyWith(side: BorderSide(color: c.heroLine)),
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [c.heroSurface, c.heroSurface2],
-      ),
+      color: c.heroSurface,
       shadows: AppShadows.hero(context.brightness),
     );
   }
@@ -653,7 +636,7 @@ class HeroCard extends StatelessWidget {
     Widget body = DecoratedBox(
       decoration: ShapeDecoration(
         shape: shape,
-        gradient: _gradient(c, context.brightness, tint),
+        color: c.heroSurface,
         shadows: AppShadows.hero(context.brightness),
       ),
       child: CustomPaint(
@@ -663,7 +646,7 @@ class HeroCard extends StatelessWidget {
           topOnly: context.brightness == Brightness.dark,
         ),
         child: Theme(
-          data: theme.copyWith(extensions: [c.onHeroTint(tint)]),
+          data: theme.copyWith(extensions: [c.onHeroCard]),
           child: DefaultTextStyle.merge(
             style: TextStyle(color: c.heroInk),
             // The card's own animations (count-up, bars, press) repaint inside this boundary.

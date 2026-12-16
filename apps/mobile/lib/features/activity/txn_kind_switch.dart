@@ -8,11 +8,15 @@ import 'txn_sheet_parts.dart';
 /// graphite, ember). Touch-down responds; the thumb never overshoots. [kind] is `expense`, `income`, `transfer` or
 /// `lend`. Lent is not a ledger write: the sheet hands it to the loan form. Set [showLend] false to offer three.
 class KindSwitch extends StatelessWidget {
-  const KindSwitch({super.key, required this.kind, required this.onChanged, this.enabled = true, this.showLend = false});
+  const KindSwitch({super.key, required this.kind, required this.onChanged, this.enabled = true, this.showLend = false, this.neutral = false});
   final String kind;
   final ValueChanged<String> onChanged;
   final bool enabled;
   final bool showLend;
+
+  /// The selected segment stays graphite (ink label) instead of the kind's colour: for sheets where the kind is a plain
+  /// choice, not a money direction.
+  final bool neutral;
 
   static const kinds = ['expense', 'income', 'transfer', 'lend'];
 
@@ -29,13 +33,15 @@ class KindSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final tint = tintOf(context, kind);
+    final tint = neutral ? c.ink : tintOf(context, kind);
     final light = context.brightness == Brightness.light;
     final shown = showLend ? kinds : kinds.sublist(0, 3);
     final index = shown.indexOf(kind).clamp(0, shown.length - 1);
     // Text on the thumb: graphite and ember are too faint as text on white, so those use ink and link.
     Color label(String k, bool on) => !on
         ? c.ink2
+        : neutral
+        ? c.ink
         : switch (k) {
             'transfer' => c.ink,
             'lend' => c.link,

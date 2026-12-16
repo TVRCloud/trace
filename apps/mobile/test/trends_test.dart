@@ -194,16 +194,16 @@ void main() {
     final periods = Trends.fromJson(trendsJson()).periods;
     const size = Size(300, 160);
 
-    test('equal columns, bars stand on the baseline and stack needs, wants, not sorted, saved', () {
+    test('equal columns, bars stand on the baseline and stack needs, not sorted, wants, saved', () {
       final l = layoutTrendBars(size: size, periods: periods, topPad: 0);
       expect(l.bars, hasLength(6));
       expect(l.bars.first.slot, const Rect.fromLTRB(0, 0, 50, 160));
       expect(l.bars.last.slot.right, 300);
       for (final b in l.bars) {
         expect(b.needs.bottom, l.baseline);
-        expect(b.wants.bottom, b.needs.top);
-        expect(b.unsorted.bottom, b.wants.top);
-        expect(b.saved.bottom, b.unsorted.top);
+        expect(b.unsorted.bottom, b.needs.top);
+        expect(b.wants.bottom, b.unsorted.top);
+        expect(b.saved.bottom, b.wants.top);
         expect(b.bar.top, b.saved.top);
         expect(b.bar.width, lessThanOrEqualTo(48));
         expect(b.bar.center.dx, closeTo(b.slot.center.dx, 0.001));
@@ -327,6 +327,7 @@ void main() {
       expect(find.text('Swiggy'), findsOneWidget);
       expect(find.text('14 payments'), findsOneWidget);
       expect(find.text('Months start on the 1st'), findsNothing);
+      expect(find.text('Colours show the selected month'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

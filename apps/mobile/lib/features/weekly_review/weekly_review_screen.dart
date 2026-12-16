@@ -419,7 +419,6 @@ class _Hero extends StatelessWidget {
     final label = r.running ? 'Spent so far this week' : 'Spent in the week';
     final diff = r.spent - r.previousSpent;
     return Slab(
-      tint: c.hero,
       radius: AppRadii.xl,
       padding: const EdgeInsets.all(AppSpace.l - 4),
       child: Column(
@@ -485,7 +484,7 @@ class _CategoryRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            RowIcon(style.icon, color: style.color),
+            RowIcon(style.icon, color: style.color, meaningful: true),
             const SizedBox(width: AppSpace.m),
             Expanded(
               child: Text(

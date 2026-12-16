@@ -601,7 +601,7 @@ class _AccountRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                RowIcon(accountRowIcon(a), color: accountRowColor(a)),
+                RowIcon(accountRowIcon(a), color: accountRowColor(a), meaningful: true),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -678,16 +678,16 @@ class _AddRow extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: c.link.withValues(alpha: 0.5)),
+                    border: Border.all(color: c.line),
                   ),
-                  child: Icon(LucideIcons.plus, size: scaledIconSize(context, 16), color: c.link),
+                  child: Icon(LucideIcons.plus, size: scaledIconSize(context, 16), color: c.ink2),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     label,
                     style: t.bodyLarge?.copyWith(
-                      color: c.link,
+                      color: c.ink,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
