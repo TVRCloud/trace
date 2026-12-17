@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,7 @@ import 'package:trace_money/features/home/needs_you.dart';
 import 'package:trace_money/features/settings/settings_screen.dart';
 import 'package:trace_money/shared/reserved_slot.dart';
 import 'package:trace_money/shared/sized_skeleton.dart';
+import 'package:trace_money/theme/tokens.dart';
 
 import 'helpers/fake_native.dart';
 import 'helpers/fixtures.dart';
@@ -231,8 +233,114 @@ void main() {
       expect(w.overflow, isNot(TextOverflow.ellipsis));
       final para = t.renderObject<RenderParagraph>(text);
       expect(para.didExceedMaxLines, isFalse);
-      final slot = t.getSize(find.byKey(const Key('homeStatusSlot'))).height;
-      expect(slot, greaterThanOrEqualTo(t.getSize(text).height));
+      // The status line is under the latest list; the hero sits directly under the title.
+      final line = t.getTopLeft(find.byKey(const Key('homeStatusLine'))).dy;
+      expect(line, greaterThan(t.getBottomLeft(find.byKey(const Key('homeLatest'))).dy));
+      expect(t.getSize(find.byKey(const Key('homeStatusLine'))).height, greaterThanOrEqualTo(t.getSize(text).height));
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('at the end of the page the stale Retry is fully visible above the dock at ${scale}x text', (t) async {
+        usePhone(t, logical: const Size(360, 800));
+        await t.pumpWidget(
+          harness(
+            screen: const HomeScreen(),
+            brightness: Brightness.light,
+            textScale: scale,
+            extra: [homeProvider.overrideWith(_CachedHome.new)],
+          ),
+        );
+        await t.pumpAndSettle();
+        ProviderScope.containerOf(t.element(find.byType(HomeScreen))).read(homeStaleProvider.notifier).set(true);
+        await t.pumpAndSettle();
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -6000));
+        await t.pumpAndSettle();
+        final retry = find.widgetWithText(TextButton, 'Retry');
+        expect(retry, findsOneWidget);
+        final rect = t.getRect(retry);
+        expect(rect.top, greaterThanOrEqualTo(0));
+        expect(rect.bottom, lessThanOrEqualTo(800 - AppSpace.tabBarClearance));
+      });
+
+      testWidgets('stale to fresh at the end of the page moves the hero only by the extra lines (${scale}x text)', (t) async {
+        usePhone(t, logical: const Size(360, 800));
+        await t.pumpWidget(
+          harness(
+            screen: const HomeScreen(),
+            brightness: Brightness.light,
+            textScale: scale,
+            extra: [homeProvider.overrideWith(_CachedHome.new)],
+          ),
+        );
+        await t.pumpAndSettle();
+        final c = ProviderScope.containerOf(t.element(find.byType(HomeScreen)));
+        c.read(homeStaleProvider.notifier).set(true);
+        await t.pumpAndSettle();
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -6000));
+        await t.pumpAndSettle();
+        final before = t.getTopLeft(find.byKey(const Key('homeHero'))).dy;
+        final staleH = t.getSize(find.byKey(const Key('homeStatusLine'))).height;
+        c.read(homeStaleProvider.notifier).set(false);
+        c.read(homeUpdatedProvider.notifier).set(DateTime.now());
+        await t.pumpAndSettle();
+        final freshH = t.getSize(find.byKey(const Key('homeStatusLine'))).height;
+        // The foot keeps the room of its tallest normal state (24 + Retry's 48 at 1x), so only stale wording that
+        // needs more lines than that (the test font is wide; 200% text) may shrink it, and then by exactly that much.
+        expect(freshH, greaterThanOrEqualTo(AppSpace.l + 48));
+        final shift = t.getTopLeft(find.byKey(const Key('homeHero'))).dy - before;
+        expect(shift, closeTo(staleH > freshH ? staleH - freshH : 0, 0.5));
+      });
+    }
+
+    testWidgets('a failed refresh is announced once, not on every rebuild', (t) async {
+      usePhone(t, logical: const Size(360, 800));
+      final sent = <String>[];
+      t.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (m) async {
+        if (m is Map && m['type'] == 'announce') sent.add((m['data'] as Map)['message'] as String);
+        return null;
+      });
+      addTearDown(() => t.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, null));
+      await t.pumpWidget(
+        harness(
+          screen: const HomeScreen(),
+          brightness: Brightness.light,
+          extra: [homeProvider.overrideWith(_CachedHome.new)],
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(sent, isEmpty);
+      final c = ProviderScope.containerOf(t.element(find.byType(HomeScreen)));
+      c.read(homeStaleProvider.notifier).set(true);
+      await t.pumpAndSettle();
+      c.read(homeUpdatedProvider.notifier).set(DateTime.now());
+      await t.pumpAndSettle();
+      final failures = sent.where((m) => m.contains("Couldn't refresh") || m.contains("You're offline")).toList();
+      expect(failures, hasLength(1));
+    });
+
+    testWidgets('fresh Home: "Updated" is below Latest and nothing sits between the title and the hero', (t) async {
+      usePhone(t, logical: const Size(360, 2800));
+      await t.pumpWidget(
+        harness(
+          screen: const HomeScreen(),
+          brightness: Brightness.light,
+          extra: [homeProvider.overrideWith(_CachedHome.new)],
+        ),
+      );
+      await t.pumpAndSettle();
+      ProviderScope.containerOf(t.element(find.byType(HomeScreen))).read(homeUpdatedProvider.notifier).set(DateTime.now());
+      await t.pumpAndSettle();
+      final updated = find.textContaining('Updated ');
+      expect(updated, findsOneWidget);
+      expect(find.byKey(const Key('homeStatusLine')), findsOneWidget);
+      expect(
+        t.getTopLeft(updated).dy,
+        greaterThan(t.getBottomLeft(find.byKey(const Key('homeLatest'))).dy),
+        reason: 'the line is at the foot',
+      );
+      final title = t.getBottomLeft(find.text('Home').first).dy;
+      final hero = t.getTopLeft(find.byKey(const Key('homeHero'))).dy;
+      expect(hero - title, lessThan(AppSpace.l + 8), reason: 'the hero follows the title, no status slot between');
     });
   });
 
