@@ -45,6 +45,7 @@ Purpose: first tab, labelled Home (the page title is "Home", matching the dock; 
 - On an expanded window (840 and up) the screen builds two lists, `left` (hero, Needs you) and `right` (latest transactions), side by side in a column widened to `AppLayout.contentTwoColumn`; on every other width they are one column in the same order as before. The banners stay full width above.
 
 ## Last changed
+Design audit T4/T7: the account card face and its TalkBack label read `balanceText` / `cardBalance` (whole rupees, "₹4,500 owed", same string as Accounts); the month sheet, capture log and category rows use `cardBalance` and `rowTitleStyle` (16 sp).
 Design audit K2/P4: "Plan your month" title in ink, chevron ember, well is card2.
 Home hero "Month pace" (track with pace tick, week footer, corner eye, Plan your month row);
 ADR 0037 wave 2.5 (calm Home: one hero, Needs you, latest 5; `OverviewHero`, `SpendLimitCard`, `LeftToSpendCard`, `DueThisWeekCard`, spending and capture rows removed; widgets keep the same `homeProvider` data);

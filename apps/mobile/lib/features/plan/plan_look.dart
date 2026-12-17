@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../core/api/plan_api.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../theme/tokens.dart';
 
 /// A bucket's colour (graphite palette): needs ink (the bulk), wants ember (the series people manage), savings income
@@ -14,7 +15,7 @@ Color bucketColor(AppColors c, Bucket? b) => switch (b) {
 };
 
 /// A whole-rupee plan figure, or dots under Hide balance.
-String planMoney(int paise, bool hidden) => hidden ? hiddenMoney() : formatRupees(paise);
+String planMoney(int paise, bool hidden) => hidden ? hiddenMoney() : formatWhole(paise);
 
 /// [planMoney] for TalkBack: whole rupees in words, or "hidden".
-String planSpoken(int paise, bool hidden) => hidden ? 'hidden' : spokenPaise(roundHalfAway(paise, 100) * 100);
+String planSpoken(int paise, bool hidden) => hidden ? 'hidden' : spokenWhole(paise);

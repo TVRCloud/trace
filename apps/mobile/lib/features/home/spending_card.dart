@@ -127,7 +127,7 @@ class _Row extends StatelessWidget {
           children: [
             tile,
             const SizedBox(width: AppSpace.m),
-            Expanded(child: Text(label, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            Expanded(child: Text(label, style: rowTitleStyle(context), maxLines: 1, overflow: TextOverflow.ellipsis)),
             const SizedBox(width: AppSpace.m),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: _amountMaxWidth),

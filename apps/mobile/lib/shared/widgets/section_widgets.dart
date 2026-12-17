@@ -61,6 +61,13 @@ class SectionCard extends StatelessWidget {
 /// the full width and never breaks inside a word.
 const double kStackedHeaderScale = 1.3;
 
+/// A [SectionHeader] title (and its skeleton) grows with the person's text size only up to this scale, so at 200%
+/// the 20 sp title (40 sp unclamped) stays well under the page title (34 sp, capped at 1.3x, about 44) (audit T4 to T8).
+const double kSectionTitleCap = 1.6;
+
+/// [child] with the text scale held to [kSectionTitleCap].
+Widget capSectionTitle(Widget child) => MediaQuery.withClampedTextScaling(maxScaleFactor: kSectionTitleCap, child: child);
+
 /// Whether a [SectionHeader] with an action stacks it under the title at the current text scale.
 bool stackSectionAction(BuildContext context) => MediaQuery.textScalerOf(context).scale(20) / 20 > kStackedHeaderScale;
 
@@ -81,7 +88,7 @@ class SectionHeader extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(title, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
+            child: capSectionTitle(Text(title, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis)),
           ),
         ),
         ?trailing,
@@ -137,7 +144,7 @@ class SectionHeader extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text(title, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    child: capSectionTitle(Text(title, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis)),
                   ),
                 ),
                 ?trailing,

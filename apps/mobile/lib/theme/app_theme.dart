@@ -19,22 +19,22 @@ const kMonoFamily = 'JetBrainsMono';
 /// anyway); 500 below that; never bolder. Use `moneyFor(context, MoneySize.row)`.
 enum MoneySize {
   /// Home hero only (the one exception to "page figures top out at 48").
-  home(56, kHeroFamily, FontWeight.w600, -1.4, 1.05),
+  home(56, kHeroFamily, FontWeight.w600, -0.5, 1.05),
 
   /// Plan hero, Accounts net worth, the amount field in sheets.
-  hero(48, kHeroFamily, FontWeight.w600, -1.2, 1.05),
+  hero(48, kHeroFamily, FontWeight.w600, -0.4, 1.05),
 
   /// Page figures: Plan month, Budgets, card detail, Weekly recap, receipt. Never smaller than the 34 page title.
-  display(40, kHeroFamily, FontWeight.w600, -1.0, 1.05),
+  display(40, kHeroFamily, FontWeight.w600, -0.2, 1.05),
 
   /// Figures inside cards and sheets.
-  large(28, kDisplayFamily, FontWeight.w600, -0.6, 1.15),
+  large(28, kDisplayFamily, FontWeight.w600, -0.2, 1.15),
 
   /// Card face balance, month sheet, keypad.
-  medium(20, kTextFamily, FontWeight.w500, -0.2, 1.2),
+  medium(20, kTextFamily, FontWeight.w500, 0, 1.2),
 
-  /// Every row amount: the same size as a row title, one step heavier than the row title's 400.
-  row(15, kTextFamily, FontWeight.w500, 0, 1.2),
+  /// Every row amount: the same size as a row title ([rowTitleStyle], 16), at the same 500.
+  row(16, kTextFamily, FontWeight.w500, 0, 1.2),
 
   /// Day totals, field hints.
   small(13, kTextFamily, FontWeight.w500, 0, 1.2);
@@ -56,6 +56,11 @@ enum MoneySize {
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 }
+
+/// The title of a row in a list (a ledger or recurring row, a capture or category line): 16 sp at 500, the same as
+/// [ListRow]'s title, so every row reads one size (audit T7). Subtitles stay `bodySmall`.
+TextStyle? rowTitleStyle(BuildContext context, {Color? color}) =>
+    Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500, height: 1.3, color: color);
 
 /// Money text: `moneyFor(context, MoneySize.row, color: c.income)`. Tabular figures always,
 /// default colour ink, weight from the [MoneySize] unless `weight` is given.

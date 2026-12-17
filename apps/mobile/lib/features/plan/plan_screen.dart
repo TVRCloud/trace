@@ -9,6 +9,7 @@ import '../../core/plan.dart';
 import '../../core/api/plan_api.dart' show MoneyPlan, PlanBasis;
 import '../../core/api/recurring_api.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../core/providers.dart';
 import '../../core/recurring.dart';
 import '../../shared/premium.dart';
@@ -250,7 +251,7 @@ Widget _ringLabel(BuildContext context, String text, TextStyle? style) => MediaQ
   ),
 );
 
-String _money(int paise, bool hidden) => hidden ? '••••' : formatRupees(paise);
+String _money(int paise, bool hidden) => hidden ? '••••' : formatWhole(paise);
 
 /// What is left to spend this month, the one loud thing on the page.
 class _Hero extends ConsumerWidget {
@@ -318,9 +319,9 @@ class _LeftHero extends StatelessWidget {
         Text(label, style: t.bodyMedium),
         const SizedBox(height: AppSpace.xs),
         HeroFigure(
-          text: _money(shown, hidden),
+          text: hidden ? '••••' : formatLimit(shown),
           paise: hidden ? null : shown,
-          format: formatRupees,
+          format: countingWhole(shown),
           style: moneyFor(context, MoneySize.display, color: over ? c.expense : c.ink),
         ),
         const SizedBox(height: AppSpace.s),
@@ -332,7 +333,7 @@ class _LeftHero extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpace.l - 4),
       onTap: () => context.push('/plan/budgets'),
       semanticLabel:
-          '$label, ${hidden ? 'hidden' : spokenPaise(shown)}, $detail, ${totals.percentSpoken} used. Opens budgets',
+          '$label, ${hidden ? 'hidden' : spokenShown(shown)}, $detail, ${totals.percentSpoken} used. Opens budgets',
       child: _bigText(context)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -573,7 +574,7 @@ class _Tile extends ConsumerWidget {
             ringLabel: tot.percentLabel,
             tone: tone,
             spoken:
-                '${tot.percentSpoken} used, ${hidden ? 'hidden' : '${spokenPaise(tot.left.abs())} ${tot.over ? 'over' : 'left'}'}',
+                '${tot.percentSpoken} used, ${hidden ? 'hidden' : '${spokenShown(tot.left.abs())} ${tot.over ? 'over' : 'left'}'}',
           ),
           false,
         );
@@ -636,7 +637,7 @@ class _Tile extends ConsumerWidget {
       figure = HeroFigure(
         text: l.figureText ?? '',
         paise: l.figure,
-        format: formatRupees,
+        format: countingWhole(l.figure ?? 0),
         style: moneyFor(context, MoneySize.large),
       );
     } else {

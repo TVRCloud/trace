@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart' show MoneySize, moneyFor;
+import '../theme/app_theme.dart' show MoneySize, moneyFor, rowTitleStyle;
 import '../theme/tokens.dart';
 import 'motion.dart';
 import 'widgets/rows.dart' show GroupedSection, ListRow, RowIcon;
-import 'widgets/section_widgets.dart' show stackSectionAction;
+import 'widgets/section_widgets.dart' show capSectionTitle, stackSectionAction;
 
 /// Loading placeholders shaped like the content they stand in for (`docs/guidelines/states.md`, Loading).
 ///
@@ -281,7 +281,7 @@ class SkeletonLedgerRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                SkeletonText(style: t.titleSmall, widths: [i.isEven ? 0.62 : 0.48]),
+                SkeletonText(style: rowTitleStyle(context), widths: [i.isEven ? 0.62 : 0.48]),
                 const SizedBox(height: 2),
                 SkeletonText(style: t.bodySmall, widths: [i.isEven ? 0.38 : 0.44]),
                 if (stacked) ...[const SizedBox(height: 4), amount],
@@ -321,7 +321,7 @@ class SkeletonSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final line = SkeletonText(style: Theme.of(context).textTheme.titleLarge, widths: const [0.4]);
+    final line = capSectionTitle(SkeletonText(style: Theme.of(context).textTheme.titleLarge, widths: const [0.4]));
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, AppSpace.l, 0, AppSpace.s),
       // Same rule as the real header: past the stacking scale the action sits under the title.

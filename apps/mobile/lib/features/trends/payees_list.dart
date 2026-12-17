@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api/trends_api.dart';
 import '../../shared/widgets/section_widgets.dart';
+import '../../theme/app_theme.dart' show rowTitleStyle;
 import '../../theme/tokens.dart';
 import '../plan/plan_look.dart';
 import 'trends_text.dart';
@@ -46,14 +47,14 @@ class PayeesList extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(p.name, style: t.titleSmall),
+                                  Text(p.name, style: rowTitleStyle(context)),
                                   Text(paymentsLabel(p.count), style: t.bodySmall),
                                 ],
                               ),
                             ),
                             const SizedBox(width: AppSpace.m),
                             Flexible(
-                              child: Text(planMoney(p.amount, hidden), style: t.titleSmall, textAlign: TextAlign.end),
+                              child: Text(planMoney(p.amount, hidden), style: rowTitleStyle(context), textAlign: TextAlign.end),
                             ),
                           ],
                         ),

@@ -57,11 +57,21 @@ void main() {
     }
   }
 
-  // ink2 and ink3 must read as two steps, not one (typography plan, rule 7).
+  // ink, ink2 and ink3 must read as three steps (audit T6). ink3 is at the 4.5:1 floor on card2 in both themes, so the
+  // room comes from ink2 moving away from it: light ink2 #48484E (1.64:1 from ink3, 2.08:1 from ink), dark ink2
+  // #B8B8BE (1.61:1 from ink3, 1.75:1 from ink). It was 1.34 and 1.31 before.
   for (final (name, c) in [('light', AppColors.light), ('dark', AppColors.dark)]) {
-    test('$name: ink2 and ink3 are at least 1.25:1 apart', () {
+    test('$name: ink2 and ink3 are at least 1.6:1 apart, and ink and ink2 at least 1.7:1', () {
       final r = contrast(c.ink2, c.ink3);
-      expect(r, greaterThanOrEqualTo(1.25), reason: 'ink2 vs ink3 is ${r.toStringAsFixed(2)}:1');
+      expect(r, greaterThanOrEqualTo(1.6), reason: 'ink2 vs ink3 is ${r.toStringAsFixed(2)}:1');
+      final r2 = contrast(c.ink, c.ink2);
+      expect(r2, greaterThanOrEqualTo(1.7), reason: 'ink vs ink2 is ${r2.toStringAsFixed(2)}:1');
+    });
+    test('$name: ink2 is 4.5:1 on card2 and ink3 holds 4.5:1 on bg, card and card2', () {
+      expect(contrast(c.ink2, c.card2), greaterThanOrEqualTo(4.5));
+      for (final s in [c.bg, c.card, c.card2]) {
+        expect(contrast(c.ink3, s), greaterThanOrEqualTo(4.5));
+      }
     });
   }
 

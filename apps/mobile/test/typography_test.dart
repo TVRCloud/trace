@@ -190,12 +190,12 @@ void main() {
 
   group('MoneySize', () {
     const sizes = {
-      MoneySize.home: (56.0, FontWeight.w600, -1.4),
-      MoneySize.hero: (48.0, FontWeight.w600, -1.2),
-      MoneySize.display: (40.0, FontWeight.w600, -1.0),
-      MoneySize.large: (28.0, FontWeight.w600, -0.6),
-      MoneySize.medium: (20.0, FontWeight.w500, -0.2),
-      MoneySize.row: (15.0, FontWeight.w500, 0.0),
+      MoneySize.home: (56.0, FontWeight.w600, -0.5),
+      MoneySize.hero: (48.0, FontWeight.w600, -0.4),
+      MoneySize.display: (40.0, FontWeight.w600, -0.2),
+      MoneySize.large: (28.0, FontWeight.w600, -0.2),
+      MoneySize.medium: (20.0, FontWeight.w500, 0.0),
+      MoneySize.row: (16.0, FontWeight.w500, 0.0),
       MoneySize.small: (13.0, FontWeight.w500, 0.0),
     };
 
@@ -240,8 +240,10 @@ void main() {
       expect(MoneySize.display.size, greaterThanOrEqualTo(title));
     });
 
-    test('a row amount is the size of a row title', () {
-      expect(MoneySize.row.size, buildTheme(Brightness.light).textTheme.titleSmall!.fontSize);
+    test('a row amount is the size and weight of a row title (audit T7)', () {
+      final theme = buildTheme(Brightness.light).textTheme;
+      expect(MoneySize.row.size, theme.bodyLarge!.fontSize);
+      expect(MoneySize.row.size, 16);
     });
   });
 }

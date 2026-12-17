@@ -147,8 +147,8 @@ void main() {
     );
     await t.pumpAndSettle();
     // 5,000 of 30,000 on the live card alone: 17% used, 25,000 available (not 7,500 with the archived card).
-    expect(find.textContaining('₹25,000.00 available'), findsOneWidget);
-    expect(find.textContaining('₹22,500.00 available'), findsNothing);
+    expect(find.textContaining('₹25,000 available'), findsOneWidget);
+    expect(find.textContaining('₹22,500 available'), findsNothing);
   });
 
   group('Needs you', () {

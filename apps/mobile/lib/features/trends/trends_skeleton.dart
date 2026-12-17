@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/skeleton.dart';
+import '../../theme/app_theme.dart' show rowTitleStyle;
 import '../../theme/tokens.dart';
 import 'trends_chart.dart';
 
@@ -137,7 +138,7 @@ class _TablesBody extends StatelessWidget {
         final inner = box.maxWidth - AppSpace.gutter * 2;
         final room = inner - lead - AppSpace.m;
         final natural = [
-          _textWidth(context, rightTop, t.titleSmall),
+          _textWidth(context, rightTop, rowTitleStyle(context)),
           if (rightBottom != null) _textWidth(context, rightBottom, t.bodySmall),
         ].reduce((a, b) => a > b ? a : b);
         // The real row shares the room equally between its two flexible columns (Expanded and Flexible).
@@ -155,7 +156,7 @@ class _TablesBody extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _sampleBars(context, leftTop, t.titleSmall, left, 0.6),
+                      _sampleBars(context, leftTop, rowTitleStyle(context), left, 0.6),
                       _sampleBars(context, leftBottom, t.bodySmall, left, 0.5),
                     ],
                   ),
@@ -166,7 +167,7 @@ class _TablesBody extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      _sampleBars(context, rightTop, t.titleSmall, right, 1),
+                      _sampleBars(context, rightTop, rowTitleStyle(context), right, 1),
                       if (rightBottom != null) _sampleBars(context, rightBottom, t.bodySmall, right, 1),
                     ],
                   ),
@@ -181,17 +182,12 @@ class _TablesBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _title(context),
         _card(
           context,
-          head: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.m, AppSpace.gutter, 0),
-            child: Align(alignment: Alignment.centerRight, child: SkeletonText(style: t.bodySmall, widths: const [0.3])),
-          ),
           rows: [
             for (var i = 0; i < 5; i++)
               _row(

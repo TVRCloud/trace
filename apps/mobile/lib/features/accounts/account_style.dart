@@ -6,7 +6,7 @@ import '../../core/api/models.dart';
 import '../../core/credit_lines.dart';
 import '../../core/category_style.dart' show rowColorOf;
 import '../../core/labels.dart';
-import '../../core/money.dart' show roundHalfAway;
+import '../../core/money_display.dart' show wholeOrSmall;
 import '../../theme/tokens.dart';
 
 /// The colours an account can wear: Trace's eight swatches by key (the same keys the web stores), drawn from
@@ -67,9 +67,9 @@ bool accountOwes(Account a) => a.isCredit;
 /// A non-card account under zero (an overdraft): drawn signed in the expense colour with a "Below zero" line.
 bool accountBelowZero(Account a) => !a.isCredit && a.balance < 0;
 
-/// What a card row shows as owed, whole rupees in paise (0 for a card in credit or settled): the Credit cards row adds
+/// What a card row shows as owed, [wholeOrSmall] in paise (0 for a card in credit or settled): the Credit cards row adds
 /// these, so its total is the sum of the rows.
-int cardOwedShown(int balance) => balance < 0 ? roundHalfAway(-balance, 100) * 100 : 0;
+int cardOwedShown(int balance) => balance < 0 ? wholeOrSmall(-balance) : 0;
 
 /// The "Credit cards" row total: what each credit line shows as owed, every line counted once (cards on one line net
 /// their balances, ADR 0028; a line in credit counts 0). Pass the live accounts.

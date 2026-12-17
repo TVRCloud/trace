@@ -43,6 +43,7 @@ Purpose: monthly budgets by category on the phone: a month ring with the money l
 - (Ticket 56) The sheet keeps an encrypted draft (`budget.new.<year>-<month>`, `budget.edit.<id>`) with "Restore unsaved entry?"; `reopenBudgetDraft` reopens a refused pending save in its month.
 
 ## Last changed
+Whole-rupee rule (`wholeOrSmall`): an over-limit under ₹0.50 reads "Over by ₹0.40", never ₹0; "left" and "over" are the shown limit minus the shown spent (`shownLeft`, ring hero and tiles).
 Design audit K2: no red/amber corner washes and no glow on an over-limit tile (swell and buzz only); bucket header dots use `bucketColor(c, ...)`.
 Design audit group 1: the warn-at ring and status icons scale with the text (`LiveRing`, `scaledIconSize`);
 Percent labels (`lib/core/percent.dart`: floor under the limit, ceil over, "<1%");

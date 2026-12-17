@@ -36,6 +36,7 @@ Purpose: the Plan tab (`/plan`, a `StatefulShellRoute` branch, third in the bar;
 - `test/money_plan_test.dart` (models, words, breakdown, Plan screen states and 1x/2x light/dark, Overview card, the setup sheet's writes), `test/plan_test.dart`, `test/recurring_test.dart`, `test/wide_screens_test.dart`, `test/app_test.dart`.
 
 ## Last changed
+Whole-rupee rule (`wholeOrSmall`): `BudgetTotals.left` / `over` come from the shown planned and spent (`shownLeft`); an overspend under ₹0.50 keeps its paise (hero, tile, TalkBack); `planMoney` / `planSpoken` use `formatWhole` / `spokenWhole`.
 Review fixes: trends stack puts not sorted below wants, so Saved green never sits on the grey (the split card is one bar per bucket, no stack to reorder).
 Design audit K2/K3/K4: no Slab washes; bucket colours needs ink, wants ember, saved green; ink chevron links (`InkLink`); "How this is worked out" in ink.
 ADR 0036 v1 (Left to spend hero, breakdown, split card, budgets by bucket, month-end card, the "Plan your month" sheet, month bar).

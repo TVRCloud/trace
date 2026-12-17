@@ -234,8 +234,9 @@ extension _AccountFormFields on _AccountFormState {
     String? line;
     if (after != null) {
       final owed = -after;
-      final figure = owed >= 0 ? '${formatLimit(owed)} owed' : '${formatLimit(-owed)} in credit';
-      line = limit == null || shared ? figure : '$figure · ${formatLimit((limit - owed).clamp(0, limit))} available';
+      // The same figure the row shows (`cardBalance`), so the sheet and the row read alike.
+      final figure = cardBalance(after).text;
+      line = limit == null || shared ? figure : '$figure · ${formatWhole((limit - owed).clamp(0, limit))} available';
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

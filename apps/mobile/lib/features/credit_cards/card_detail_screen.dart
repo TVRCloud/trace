@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/accounts.dart';
 import '../../core/credit_cards.dart';
-import '../../core/money.dart';
 import '../../core/money_display.dart';
 import '../../core/providers.dart';
 import '../../shared/motion.dart';
@@ -23,7 +22,7 @@ import '../../shared/sized_skeleton.dart';
 import 'credit_cards_screen.dart' show SkeletonPill, sampleCardSummary;
 import 'due_labels.dart';
 
-String _money(int paise, bool hidden) => hidden ? '••••' : formatPaise(paise);
+String _money(int paise, bool hidden) => hidden ? '••••' : formatWhole(paise);
 
 /// One credit card: its face, what is owed and when it is due, the limit used and the billing and due days. Change
 /// the card (limit, days, digits) from Edit card.
@@ -286,7 +285,7 @@ class _Dues extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     // One figure helper for every card figure (`lib/core/money_display.dart`): a plain amount and what it is.
-    final shown = cardFigure(card.balance, whole: false);
+    final shown = cardBalance(card.balance);
     final soon = card.hasOwed && (card.daysUntilDue ?? 99) <= 5;
     final tone = shown.state != CardFigureState.owed ? c.income : (soon ? c.amber : c.hero);
     final heading = switch (shown.state) {
@@ -302,13 +301,13 @@ class _Dues extends StatelessWidget {
         HeroFigure(
           text: hidden ? '••••' : shown.amount,
           paise: hidden ? null : card.balance.abs(),
-          format: formatPaise,
+          format: formatWhole,
           style: moneyFor(context, MoneySize.display, color: c.ink),
         ),
         if (card.shared) ...[
           const SizedBox(height: AppSpace.xs),
           Text(
-            hidden ? 'This card: amount hidden' : 'This card: ${cardFigure(card.ownBalance, whole: false).text}',
+            hidden ? 'This card: amount hidden' : 'This card: ${cardBalance(card.ownBalance).text}',
             style: t.bodySmall,
           ),
         ],

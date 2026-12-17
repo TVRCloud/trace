@@ -36,6 +36,7 @@ Purpose: a pushed page (`/plan/recurring`, titled Bills; from the Plan tile and 
 - `test/no_shift_lists_test.dart` (bill rows and the category grid skeleton match the real ones; the list lands without a shift at 1x and 2x text).
 
 ## Last changed
+Design audit T7: row title is `rowTitleStyle` (16 sp), amount `MoneySize.row` 16.
 Design audit P4: the kind switch is neutral (`KindSwitch(neutral: true)`).
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032); `blocked` on the row
 States audit (`AsyncView`, skeleton region, Retry).

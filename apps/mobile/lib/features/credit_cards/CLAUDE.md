@@ -32,6 +32,8 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 - `docs/qa-matrix.md` rows 101 and 114.
 
 ## Last changed
+Whole-rupee rule (`wholeOrSmall`): a card owed or in credit under ₹0.50 is never settled (settled only at a raw 0), so the heading, the figure and the due pill agree; list and detail figures use `formatWhole`.
+Design audit T4: the detail's figure, "This card", limit and available are whole rupees (`cardBalance`, `formatWhole`).
 Owed follows the line, cards without details are their own line (2026-12-15);
 Card figures and percent labels (`cardFigure`, "<1%", over-limit labels not clamped; the detail says "In credit" for a card paid beyond its bill);
 States audit (`AsyncView` on the list and the detail: no skeleton flash when the accounts reload; Back to cards on a missing card);

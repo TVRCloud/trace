@@ -45,6 +45,8 @@ Purpose: the Accounts tab (third tab, `/accounts`). Net worth on the hero card, 
 - (Ticket 56) `account_sheet_draft.dart`: the sheet keeps an encrypted draft (`account.new`, `account.edit.<id>`) and offers "Restore unsaved entry?"; `reopenAccountDraft` reopens a refused pending save (`pendingId` removes it once saved).
 
 ## Last changed
+Whole-rupee rule (`wholeOrSmall`): a card owing under ₹0.50 is not "Nothing owed" (`cardOwedShown`, the Credit cards total); an overdraft under ₹1 keeps its sign ("−₹0.20"); net worth (`netWorthShown`) and the legend parts (`splitFromAccounts`) are sums of each account's shown figure; TalkBack says what is shown (`spokenShown`, `spokenWhole`); the account sheet preview reads like the row (`cardBalance(...).text`).
+Design audit T4: rows, wallet and card detail figures are whole rupees through `cardBalance` / `balanceAmount` (no flags per screen).
 Review fixes: split steps are ink at 1, 0.78, 0.62, 0.5 (each 3:1 or better on the card) with a 2 dp gap between parts.
 Design audit K3/K4: split bar in ink steps with a quieter red for owed; add rows and wallet Transfer/Edit in ink, Archive in ink2.
 Design audit group 1: the add row's token follows `RowIcon.sizeOf`;

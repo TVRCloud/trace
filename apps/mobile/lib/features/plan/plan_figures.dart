@@ -1,3 +1,4 @@
+import '../../core/money_display.dart';
 import '../../core/api/models.dart';
 import '../../core/api/budgets_api.dart';
 import '../../core/percent.dart';
@@ -8,8 +9,10 @@ class BudgetTotals {
   final int planned;
   final int spent;
 
-  int get left => planned - spent;
-  bool get over => spent > planned;
+  /// Left as the screen shows it: the planned figure shown minus the spent figure shown (`shownLeft`); negative is over.
+  /// Draw it with `formatLimit` / `spokenPaise` (it is already a shown figure).
+  int get left => shownLeft(planned, spent);
+  bool get over => left < 0;
 
   /// 0.0 to 1.0, for the ring. Past the limit it stays full.
   double get used => planned <= 0 ? 0 : (spent / planned).clamp(0.0, 1.0);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart' show rowTitleStyle;
 import '../../theme/tokens.dart';
 import '../motion.dart';
 import '../scale.dart';
@@ -137,7 +138,7 @@ class TxnRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text.rich(
-                highlightMatches(title, highlight ?? '', style: t.titleSmall),
+                highlightMatches(title, highlight ?? '', style: rowTitleStyle(context)),
                 maxLines: stacked ? null : 1,
                 overflow: stacked ? null : TextOverflow.ellipsis,
               ),

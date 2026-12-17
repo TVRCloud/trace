@@ -109,12 +109,12 @@ Rules:
 
 | `MoneySize` | sp | Font | Weight | Tracking | Where |
 |---|---|---|---|---|---|
-| `home` | 56 | Bricolage Display | 600 | -1.4 | Home hero only |
-| `hero` | 48 | Bricolage Display | 600 | -1.2 | Plan hero, net worth, amount field in sheets |
-| `display` | 40 | Bricolage Display | 600 | -1.0 | Page figures (Plan, Budgets, card detail, recap, receipt) |
-| `large` | 28 | Bricolage | 600 (no Medium file) | -0.6 | Figures in cards and sheets |
-| `medium` | 20 | Inter | 500 | -0.2 | Card balance, month sheet, keypad |
-| `row` | 15 | Inter | 500 | 0 | Every row amount |
+| `home` | 56 | Bricolage Display | 600 | -0.5 | Home hero only |
+| `hero` | 48 | Bricolage Display | 600 | -0.4 | Plan hero, net worth, amount field in sheets |
+| `display` | 40 | Bricolage Display | 600 | -0.2 | Page figures (Plan, Budgets, card detail, recap, receipt) |
+| `large` | 28 | Bricolage | 600 (no Medium file) | -0.2 | Figures in cards and sheets |
+| `medium` | 20 | Inter | 500 | 0 | Card balance, month sheet, keypad |
+| `row` | 16 | Inter | 500 | 0 | Every row amount (same size and weight as a row title, 16/500) |
 | `small` | 13 | Inter | 500 | 0 | Day totals, field hints |
 
 - **Rules (mobile):**
@@ -132,7 +132,7 @@ Rules:
   10. **Mobile dialogs** (audit P10): built with `AppAlertDialog` (24 dp padding that does not shrink at 200% text) and `showAppDialog`. Cancel and "Not now" are ink; the action the dialog asks for is ink and semi-bold; an action that loses something is the expense red and semi-bold (`dialogActionStyle`). The ember is not used in dialogs.
   11. **Reversible actions never ask first** (audit P5): delete a transaction acts at once with an Undo snackbar. A permanent loss (Delete account) asks, with a red primary button (`ProgressButton(destructive: true)`), and its explanation is in ink with only the loss ("cannot be undone") emphasised.
   6. Tabular figures for every money figure and changing count.
-  7. `ink`, `ink2`, `ink3` are visibly different (at least 1.25:1 between ink2 and ink3) and each passes 4.5:1 on `bg`, `card`, `card2` and the hero stops (`test/contrast_test.dart`).
+  7. `ink`, `ink2`, `ink3` are visibly different (at least 1.6:1 between ink2 and ink3, 1.7:1 between ink and ink2; ink3 is held at the 4.5:1 floor on `card2`, so ink2 moves away from it) and each passes 4.5:1 on `bg`, `card`, `card2` and the hero stops (`test/contrast_test.dart`).
   8. Sentence case. No uppercase labels, no italic emphasis, no tracked small text.
   9. No hand-set `fontSize:`, `letterSpacing:` or w700/w800 outside `lib/theme` (`test/typography_test.dart`).
 - Sentence case everywhere; no all-caps labels. Keep line length readable: paragraphs at most about 60ch (`max-w-[60ch]`).
@@ -364,6 +364,8 @@ Every data view and flow designs its empty, loading, error, offline, slow-networ
   - Show money as ₹ with Indian digit grouping (₹1,23,450): `Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })`, through one shared formatter: `formatMoney` in `@trace/shared/money` (`whole: true` for hero figures). Negatives use the U+2212 minus ("−₹250"), never "−₹0"; don't add a sign by hand to a value that can be negative.
   - **Never add a sign by hand** ("−" + amount, "+" + amount): a payment's figure is `signedAmount(type, amount)` ("−₹250.00" expense, "+₹250.00" income, a transfer unsigned, a zero unsigned). A day's net is `signedAmount` of its direction, an account's balance `signedMoney`.
   - **Paise or whole:** one payment in a row (transactions, bills, biggest payments, review) shows paise ("₹349.00", `formatMoney`); totals, tiles, heroes, plan lines and budgets show whole rupees (`formatWhole`). Never a local `const money = ...` helper.
+  - **Mobile applies the same rule through one helper** (`balanceText`, `cardBalance`, `balanceAmount` in `lib/core/money_display.dart`): a balance reads the same on Home, Accounts, the pickers and Review. The web still shows a bank account's balance with paise on the Accounts rows (`account-row.tsx`) and a card's on the account detail; mobile does not.
+  - **Under ₹1 and figures that add up (Android app, `wholeOrSmall` in `apps/mobile/lib/core/money_display.dart`):** a figure rounds to whole rupees, except a non-zero value that would round to ₹0 keeps its paise ("₹0.40", "−₹0.20"), so nothing non-zero reads ₹0, loses its sign or reads settled (a card is settled only at a raw 0). A screen that shows parts and a result (net worth and its legend, a budget's spent, limit and left) rounds each part first and derives the result from the shown parts, so the line adds up; TalkBack says the same figure the screen shows.
   - A credit card's balance never shows a sign: `cardFigure` / `cardFigureText` in `@trace/shared/money-display` give "₹22,601 owed", "₹500 in credit" or "₹0". Other accounts use `signedMoney`. `packages/shared/src/money-golden.json` pins every case for web and Android.
   - Dates are day-first.
 - Errors don't blame: "That email and password don't match", not "Invalid credentials".

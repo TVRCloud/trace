@@ -7,6 +7,7 @@ import '../../core/api/models.dart';
 import '../../core/accounts_trend.dart';
 import '../../core/credit_lines.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/widgets/pills.dart';
@@ -40,13 +41,14 @@ List<SplitPart> _parts(Map<SplitKind, int> sums) => [
 
 /// The split from the live accounts, by type only: a card's debt is owed (a line in credit counts as other money, as the web's `netWorthOf`), a bank
 /// account below zero lowers its own part, so the parts still add up to the sum of every balance. The owed part is
-/// the sum of what the card rows owe.
+/// the sum of what the card rows owe. Every account (a credit line counts once) is rounded first with [wholeOrSmall],
+/// the figure its row shows, and each part is the sum of those shown values, so the legend adds up to [netWorthShown].
 List<SplitPart> splitFromAccounts(List<Account> active) {
   final sums = <SplitKind, int>{};
   void add(SplitKind k, int v) => sums[k] = (sums[k] ?? 0) + v;
   // Cards on one credit line net their balances (ADR 0028): the line owes, or is in credit, once.
   for (final b in lineBalances(active).values) {
-    add(b < 0 ? SplitKind.owed : SplitKind.other, b < 0 ? -b : b);
+    add(b < 0 ? SplitKind.owed : SplitKind.other, wholeOrSmall(b.abs()));
   }
   for (final a in active) {
     if (a.isCredit) continue;
@@ -54,9 +56,22 @@ List<SplitPart> splitFromAccounts(List<Account> active) {
       'savings' => SplitKind.savings,
       'investment' => SplitKind.investments,
       _ => SplitKind.cash,
-    }, a.balance);
+    }, wholeOrSmall(a.balance));
   }
   return _parts(sums);
+}
+
+/// Net worth as the rows show it: the sum of every account's shown figure ([wholeOrSmall]; a credit line once, signed),
+/// not one rounding of the raw total, so the hero equals what the rows and the legend add up to.
+int netWorthShown(List<Account> active) {
+  var net = 0;
+  for (final b in lineBalances(active).values) {
+    net += b < 0 ? -wholeOrSmall(-b) : wholeOrSmall(b);
+  }
+  for (final a in active) {
+    if (!a.isCredit) net += wholeOrSmall(a.balance);
+  }
+  return net;
 }
 
 /// The Accounts hero, on the ledger page: what you own minus what you owe,
@@ -98,7 +113,7 @@ class AccountsHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = trend;
-    final label = hidden ? 'Net worth hidden' : 'Net worth ${spokenPaise(net)}';
+    final label = hidden ? 'Net worth hidden' : 'Net worth ${spokenShown(net)}';
     final change = w == null ? null : speakBaseSign(changeText(w, range, hidden: hidden));
     return HeroCard(
       onTap: onTap,
@@ -152,7 +167,7 @@ class _Body extends StatelessWidget {
     final figure = ExcludeSemantics(
       child: SizedBox(
         height: big.fontSize! * 1.12 * scale.clamp(1.0, 1.5),
-        child: HeroFigure(text: mask, paise: hidden ? null : net, format: formatRupees, style: big),
+        child: HeroFigure(text: mask, paise: hidden ? null : net, format: (v) => v == net ? formatLimit(net) : formatWhole(v), style: big),
       ),
     );
 
@@ -505,7 +520,7 @@ class _Legend extends StatelessWidget {
           children: [
             for (final p in parts)
               Semantics(
-                label: '${p.kind.label}, ${hidden ? 'amount hidden' : spokenPaise(p.amount)}',
+                label: '${p.kind.label}, ${hidden ? 'amount hidden' : spokenShown(p.amount)}',
                 excludeSemantics: true,
                 child: SizedBox(
                   width: cell,
@@ -527,7 +542,7 @@ class _Legend extends StatelessWidget {
                           children: [
                             Text(p.kind.label, style: t.bodySmall?.copyWith(color: c.ink2)),
                             Text(
-                              hidden ? '••••' : formatRupees(p.amount),
+                              hidden ? '••••' : formatLimit(p.amount),
                               style: moneyFor(context, MoneySize.row),
                             ),
                           ],

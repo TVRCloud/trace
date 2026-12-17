@@ -178,6 +178,20 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a budget over by under ₹0.50 keeps its paise; TalkBack reads the figures shown', (tester) async {
+      final handle = tester.ensureSemantics();
+      final json = weeklyJson(spent: 120040);
+      json['budgetsNearLimit'] = [
+        {'categoryId': 'cat-food', 'spent': 100040, 'limit': 100000, 'over': true},
+      ];
+      await pump(tester, (_) async => WeeklyReview.fromJson(json));
+      expect(find.text('₹0.40 over'), findsOneWidget, reason: 'never "₹0 over"');
+      expect(find.text('₹1,000 of ₹1,000'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('budget, 1,000 rupees of 1,000 rupees, over')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('1,200 rupees')), findsWidgets, reason: 'the spent figure is read whole, as shown');
+      handle.dispose();
+    });
+
     testWidgets('opens at the week it was given, and the running week without one', (tester) async {
       final asked = <String?>[];
       await pump(tester, (w) async {

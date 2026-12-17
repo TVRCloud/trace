@@ -13,6 +13,7 @@ import '../../core/plan_text.dart' show bucketOf;
 import '../../core/budgets.dart';
 import '../../core/category_style.dart';
 import '../../core/money.dart';
+import '../../core/money_display.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
@@ -450,13 +451,15 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
-    final left = planned - spent;
+    final rawLeft = planned - spent;
+    // What the lines show: left = the planned figure shown minus the spent figure shown (`shownLeft`).
+    final left = shownLeft(planned, spent);
     final level = monthLevel(planned, spent);
     final color = budgetColor(context, level);
-    String money(int p) => hidden ? '••••' : formatRupees(p);
+    String money(int p) => hidden ? '••••' : formatWhole(p);
     final days = daysLeftIn(month, zonedNowOf(context));
-    final pace = left > 0 && days != null
-        ? 'About ${money(left ~/ days)} a day for ${days == 1 ? 'the last day' : '$days more days'}'
+    final pace = rawLeft > 0 && days != null
+        ? 'About ${money(rawLeft ~/ days)} a day for ${days == 1 ? 'the last day' : '$days more days'}'
         : null;
     final label = left >= 0 ? 'Left this month' : 'Over this month';
     final figure = moneyFor(context, MoneySize.display,
@@ -497,7 +500,7 @@ class _Hero extends StatelessWidget {
                                   key: const ValueKey('count'),
                                   paise: left.abs(),
                                   style: figure,
-                                  format: formatRupees,
+                                  format: countingWhole(left.abs()),
                                 ),
                         ),
                         const SizedBox(height: 2),
@@ -543,8 +546,11 @@ class _BudgetTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
-    String money(int p) => hidden ? '••••' : formatRupees(p);
+    String money(int p) => hidden ? '••••' : formatWhole(p);
+    // The left or over figure is built from the shown limit and spent, so the line adds up on screen.
+    String shown(int p) => hidden ? '••••' : formatLimit(p);
     final b = budget;
+    final left = shownLeft(b.limit, b.spent);
     final over = b.level == BudgetLevel.over;
     final name = categoryLabel(b.category);
     final color = budgetColor(context, b.level);
@@ -559,7 +565,7 @@ class _BudgetTile extends StatelessWidget {
     };
     final summary =
         '$name, ${money(b.spent)} spent of ${money(b.limit)}, '
-        '${over ? 'over by ${money(-b.left)}' : '${money(b.left)} left'}'
+        '${over ? 'over by ${shown(-left)}' : '${shown(left)} left'}'
         '${b.active ? '' : ', paused'}';
     return _OverPulse(
       active: over,
@@ -625,8 +631,8 @@ class _BudgetTile extends StatelessWidget {
                     ),
                     Text(
                       over
-                          ? 'Over by ${money(-b.left)}'
-                          : '${money(b.left)} left',
+                          ? 'Over by ${shown(-left)}'
+                          : '${shown(left)} left',
                       style: t.bodyMedium?.copyWith(
                         color: over ? c.expense : c.ink,
                         fontWeight: FontWeight.w500,
