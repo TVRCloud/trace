@@ -27,7 +27,7 @@ class AuthLayout extends StatelessWidget {
   }
 
   Widget _dark(BuildContext context) {
-    const gutter = EdgeInsets.symmetric(horizontal: AppSpace.gutter + 4);
+    const gutter = EdgeInsets.symmetric(horizontal: AppSpace.l);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -93,7 +93,7 @@ class AuthLayout extends StatelessWidget {
                       ),
                     ),
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(AppSpace.gutter + 4, AppSpace.m, AppSpace.gutter + 4, AppSpace.m + bottomInset),
+                      padding: EdgeInsets.fromLTRB(AppSpace.l, AppSpace.m, AppSpace.l, AppSpace.m + bottomInset),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: AppLayout.sheetMaxWidth),

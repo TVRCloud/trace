@@ -416,7 +416,7 @@ class _Hero extends StatelessWidget {
     final diff = r.spent - r.previousSpent;
     return Slab(
       radius: AppRadii.xl,
-      padding: const EdgeInsets.all(AppSpace.l - 4),
+      padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.l, AppSpace.l, AppSpace.gutter),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

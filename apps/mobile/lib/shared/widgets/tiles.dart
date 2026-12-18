@@ -8,12 +8,12 @@ import '../scale.dart';
 /// are drawn only when [meaningful] is true (colour that says something: status, income or expense); otherwise they are
 /// ignored so chrome stays quiet.
 class TileIcon extends StatelessWidget {
-  const TileIcon(this.icon, {super.key, this.tint, this.size = 40, this.square = false, this.brand = false, this.meaningful = false});
+  const TileIcon(this.icon, {super.key, this.tint, this.size = AppSizes.tile, this.square = false, this.brand = false, this.meaningful = false});
   final IconData icon;
   final Color? tint;
   final double size;
 
-  /// Rounded square (settings rows, tiles) instead of a circle.
+  /// Rounded square instead of a circle. Kept for compatibility: money and settings rows are round (audit S3).
   final bool square;
 
   /// Brand gradient fill instead of a flat tint.
@@ -43,14 +43,14 @@ class TileIcon extends StatelessWidget {
   }
 }
 
-/// Squircle with the category's glyph on a soft tint of its own colour
+/// Round tile with the category's glyph on a soft tint of its own colour
 /// (Apple Wallet / Health style). Decorative: the row's text names the
 /// category, so it is hidden from TalkBack.
 class CategoryTile extends StatelessWidget {
-  const CategoryTile({super.key, required this.category, this.size = 44, this.icon, this.color}) : styled = null;
+  const CategoryTile({super.key, required this.category, this.size = AppSizes.tile, this.icon, this.color}) : styled = null;
 
   /// A tile for a stored Trace category (null: the neutral tile, as for a transfer).
-  CategoryTile.of(Category? category, {super.key, this.size = 44, this.icon, this.color})
+  CategoryTile.of(Category? category, {super.key, this.size = AppSizes.tile, this.icon, this.color})
       : category = category?.name ?? '',
         styled = categoryStyleOf(category);
   final String category;
@@ -71,7 +71,7 @@ class CategoryTile extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size * 0.32),
+          shape: BoxShape.circle,
           color: tone.withValues(alpha: light ? 0.14 : 0.2),
         ),
         child: Icon(icon ?? st.icon, size: size * 0.5, color: tone),
@@ -83,7 +83,7 @@ class CategoryTile extends StatelessWidget {
 /// Initials avatar: a quiet `card2` disc with an `ink2` initial, or a [tint] fill when the colour means something (e.g.
 /// income rows). No gradient: colour is not picked from the name.
 class InitialsAvatar extends StatelessWidget {
-  const InitialsAvatar({super.key, required this.name, this.size = 40, this.tint});
+  const InitialsAvatar({super.key, required this.name, this.size = AppSizes.tile, this.tint});
   final String name;
   final double size;
   final Color? tint;

@@ -33,8 +33,9 @@ class SkeletonRowSpec {
 
   static const switchWidth = 60.0;
 
-  /// The height a Switch gives its row (measured against the real row at 1x and 2x text).
-  static const switchHeight = 48.0;
+  /// The height a shrink-wrapped Material 3 Switch gives its row (`kMinInteractiveDimension - 8`); `ListRow` shrink-wraps its
+  /// Switch, so the row is then [ListRow.minHeight].
+  static const switchHeight = 40.0;
 }
 
 int _lineCount(BuildContext context, String text, TextStyle? style, double width) {
@@ -59,7 +60,7 @@ double _textWidth(BuildContext context, String text, TextStyle? style) {
   return w;
 }
 
-/// A `ListRow` while it loads, laid out like the real one: padding 16 / 8, the token, [ListRow.minHeight], a single
+/// A `ListRow` while it loads, laid out like the real one: padding 16 / 8 (16 / 4 on a switch row), the token, [ListRow.minHeightFor], a single
 /// line of title and subtitle (wrapping only at large text, like the row), the value on the right (under the title at
 /// large text) and the trailing control or chevron.
 class SkeletonSettingsRow extends StatelessWidget {
@@ -72,9 +73,12 @@ class SkeletonSettingsRow extends StatelessWidget {
     final title = t.bodyLarge?.copyWith(fontWeight: FontWeight.w500);
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: ListRow.minHeight),
+      constraints: BoxConstraints(minHeight: ListRow.minHeightFor(subtitle: spec.subtitle != null)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpace.gutter,
+          vertical: spec.trailingWidth == SkeletonRowSpec.switchWidth ? AppSpace.xs : AppSpace.s,
+        ),
         child: LayoutBuilder(
           builder: (context, box) {
             final valueWidth = spec.value == null
@@ -86,7 +90,7 @@ class SkeletonSettingsRow extends StatelessWidget {
             final trailing =
                 (spec.trailingWidth > 0 ? AppSpace.s + spec.trailingWidth : 0) + (spec.chevron ? AppSpace.xs + scaledIconSize(context, 22) : 0);
             final icon = spec.iconSize ?? RowIcon.sizeOf(context);
-            final side = (spec.hasIcon ? icon + 14 : 0) + trailing + (!large && spec.value != null ? AppSpace.m + valueWidth : 0);
+            final side = (spec.hasIcon ? icon + AppSpace.m : 0) + trailing + (!large && spec.value != null ? AppSpace.m + valueWidth : 0);
             final width = box.maxWidth - side;
             // Two lines at every size below the large-text threshold, like ListRow, and unlimited above it.
             int lines(String s, TextStyle? st) {
@@ -95,7 +99,7 @@ class SkeletonSettingsRow extends StatelessWidget {
             }
             return Row(
               children: [
-                if (spec.hasIcon) ...[SkeletonBox(height: icon, circle: true), const SizedBox(width: 14)],
+                if (spec.hasIcon) ...[SkeletonBox(height: icon, circle: true), const SizedBox(width: AppSpace.m)],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +176,7 @@ class SkeletonGroupedSection extends StatelessWidget {
           child: Column(
             children: [
               for (final (i, r) in rows.indexed) ...[
-                if (i > 0) Divider(indent: r.hasIcon ? AppSpace.gutter + (r.iconSize ?? RowIcon.sizeOf(context)) + 14 : AppSpace.gutter),
+                if (i > 0) Divider(indent: r.hasIcon ? AppSpace.gutter + (r.iconSize ?? RowIcon.sizeOf(context)) + AppSpace.m : AppSpace.gutter),
                 SkeletonSettingsRow(r),
               ],
             ],

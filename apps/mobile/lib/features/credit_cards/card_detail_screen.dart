@@ -234,7 +234,7 @@ class _DetailSkeleton extends StatelessWidget {
               sample: _Dues(card: sample, hidden: false),
               skeleton: Slab(
                 radius: AppRadii.xl,
-                padding: const EdgeInsets.all(AppSpace.l - 4),
+                padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.l, AppSpace.l, AppSpace.gutter),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -243,7 +243,7 @@ class _DetailSkeleton extends StatelessWidget {
                     SkeletonText(style: moneyFor(context, MoneySize.display), widths: const [0.5]),
                     const SizedBox(height: AppSpace.s),
                     const Align(alignment: Alignment.centerLeft, child: SkeletonPill()),
-                    const SizedBox(height: AppSpace.l - 4),
+                    const SizedBox(height: AppSpace.gutter),
                     const Divider(height: 1),
                     const SizedBox(height: AppSpace.m),
                     Wrap(spacing: AppSpace.l, runSpacing: AppSpace.m, children: [fact, fact]),
@@ -324,12 +324,12 @@ class _Dues extends StatelessWidget {
     return Slab(
       tint: tone,
       radius: AppRadii.xl,
-      padding: const EdgeInsets.all(AppSpace.l - 4),
+      padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.l, AppSpace.l, AppSpace.gutter),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           figure,
-          const SizedBox(height: AppSpace.l - 4),
+          const SizedBox(height: AppSpace.gutter),
           Divider(height: 1, color: c.line2),
           const SizedBox(height: AppSpace.m),
           Wrap(

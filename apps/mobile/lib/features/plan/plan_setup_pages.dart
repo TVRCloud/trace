@@ -3,22 +3,11 @@
 part of 'plan_setup_sheet.dart';
 
 extension _PlanSetupPages on _PlanSetupSheetState {
-  Widget _heading(String text, {String? caption}) {
-    final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpace.l, bottom: AppSpace.s),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(header: true, child: Text(text, style: GroupedSection.headerStyle(context))),
-          if (caption != null) ...[
-            const SizedBox(height: 2),
-            Text(caption, style: t.bodySmall?.copyWith(color: context.colors.ink2)),
-          ],
-        ],
-      ),
-    );
-  }
+  /// A field heading with the gap above it; over a bare field or chips, so it sits on the field's edge.
+  Widget _heading(String text, {String? caption}) => Padding(
+    padding: const EdgeInsets.only(top: AppSpace.l),
+    child: FieldHeading(text, caption: caption),
+  );
 
   Widget _main(List<Category> categories, List<Account> accounts) {
     final c = context.colors;

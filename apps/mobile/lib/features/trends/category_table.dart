@@ -37,10 +37,7 @@ class CategoryTable extends StatelessWidget {
       children: [
         const SectionHeader('By category'),
         if (rows.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-            child: Text('Nothing spent in this period.', style: t.bodyMedium),
-          )
+          Text('Nothing spent in this period.', style: t.bodyMedium)
         else
           DecoratedBox(
             decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(AppRadii.row)),

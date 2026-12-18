@@ -392,7 +392,7 @@ class _WalletState extends ConsumerState<_Wallet> {
                   minHeight: AppSpace.xl + AppSpace.m,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
                   child: Row(
                     children: [
                       Expanded(
@@ -602,7 +602,7 @@ class _AccountRow extends StatelessWidget {
             child: Row(
               children: [
                 RowIcon(accountRowIcon(a), color: accountRowColor(a), meaningful: true),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpace.m),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -682,7 +682,7 @@ class _AddRow extends StatelessWidget {
                   ),
                   child: Icon(LucideIcons.plus, size: scaledIconSize(context, 16), color: c.ink2),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpace.m),
                 Expanded(
                   child: Text(
                     label,
@@ -827,7 +827,7 @@ class _SkeletonAccountRow extends StatelessWidget {
         child: Row(
           children: [
             SkeletonBox(height: RowIcon.sizeOf(context), circle: true),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpace.m),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

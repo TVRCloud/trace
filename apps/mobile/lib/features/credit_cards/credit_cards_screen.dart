@@ -76,7 +76,7 @@ class _Loaded extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Entrance(child: CardsHero(summary: summary, hidden: hidden)),
-        const SizedBox(key: cardsHeroGapKey, height: AppSpace.l),
+        const SizedBox(key: cardsHeroGapKey, height: AppSpace.m),
         for (final (i, c) in cards.indexed)
           Padding(
             key: i == 1 ? cardsSecondTileKey : null,
@@ -162,7 +162,7 @@ class CardsHero extends StatelessWidget {
     return Slab(
       tint: tone,
       radius: AppRadii.xl,
-      padding: const EdgeInsets.all(AppSpace.l - 4),
+      padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.l, AppSpace.l, AppSpace.gutter),
       semanticLabel:
           '$label, ${hidden ? 'hidden' : spokenPaise(due)}. $detail. ${summary.usedSpoken} of limit used',
       child: _big(context)
@@ -421,7 +421,7 @@ class CardsSkeleton extends StatelessWidget {
             sample: CardsHero(summary: CreditSummary([sampleCardSummary(context, wide: true)]), hidden: false),
             skeleton: Slab(
               radius: AppRadii.xl,
-              padding: const EdgeInsets.all(AppSpace.l - 4),
+              padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.l, AppSpace.l, AppSpace.gutter),
               child: _big(context)
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -433,7 +433,7 @@ class CardsSkeleton extends StatelessWidget {
                     ),
             ),
           ),
-          const SizedBox(key: cardsHeroGapKey, height: AppSpace.l),
+          const SizedBox(key: cardsHeroGapKey, height: AppSpace.m),
           tile(0),
           tile(1),
         ],

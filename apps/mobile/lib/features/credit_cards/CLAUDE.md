@@ -32,6 +32,7 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 - `docs/qa-matrix.md` rows 101 and 114.
 
 ## Last changed
+Spacing group 1 (S4, S7): Cards hero and the card detail dues card pad 24/24/24/16 (the `HeroCard` rule); hero to first card 12 (`AppSpace.m`), skeleton too.
 Whole-rupee rule (`wholeOrSmall`): a card owed or in credit under ₹0.50 is never settled (settled only at a raw 0), so the heading, the figure and the due pill agree; list and detail figures use `formatWhole`.
 Design audit T4: the detail's figure, "This card", limit and available are whole rupees (`cardBalance`, `formatWhole`).
 Owed follows the line, cards without details are their own line (2026-12-15);

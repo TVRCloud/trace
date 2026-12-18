@@ -69,7 +69,7 @@ class _CaptureLogState extends State<CaptureLog> {
                   animate: !reduceMotion && _landing.contains(e.id),
                   onLanded: () => _landing.remove(e.id),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
+                    padding: EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: TxnRow.verticalPadding),
                     child: CaptureLogRow(entry: e),
                   ),
                 ),
@@ -156,8 +156,8 @@ class CaptureLogRow extends StatelessWidget {
   const CaptureLogRow({super.key, required this.entry});
   final OutboxEntry entry;
 
-  /// Row text starts at 16 + 40 + 12.
-  static const dividerIndent = AppSpace.gutter + 40 + 12;
+  /// Row text starts at 16 + 44 + 12 (a money row, like `LedgerRow`).
+  static const dividerIndent = TxnRow.dividerIndent;
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +194,7 @@ class CaptureLogRow extends StatelessWidget {
       excludeSemantics: true,
       child: Row(
         children: [
-          TileIcon(channelIcon(channel), tint: amount == null ? null : (isCredit ? c.income : c.expense), size: 40, meaningful: amount != null),
+          TileIcon(channelIcon(channel), tint: amount == null ? null : (isCredit ? c.income : c.expense), meaningful: amount != null),
           const SizedBox(width: AppSpace.m),
           Expanded(
             child: Column(

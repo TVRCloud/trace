@@ -48,7 +48,7 @@ class BatteryScreen extends ConsumerWidget {
     final c = context.colors;
     // The numbered disc grows with the text so two digits stay inside it; the hairlines start where the step text does.
     final disc = scaledIconSize(context, 26);
-    final stepInset = AppSpace.gutter + disc + 14;
+    final stepInset = AppSpace.gutter + disc + AppSpace.m;
     return Scaffold(
       appBar: AppBar(
         leadingWidth: 68,
@@ -102,7 +102,7 @@ class BatteryScreen extends ConsumerWidget {
                               style: t.labelMedium?.copyWith(color: c.onPrimary, fontWeight: FontWeight.w600),
                             ),
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: AppSpace.m),
                           Expanded(child: Text(step, style: t.bodyLarge)),
                         ],
                       ),

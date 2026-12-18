@@ -53,7 +53,6 @@ class PlanLeftHero extends StatelessWidget {
     ].join('. ');
     return HeroCard(
       tint: HeroTint.plan,
-      padding: const EdgeInsets.fromLTRB(AppSpace.l - 4, AppSpace.l - 4, AppSpace.l - 4, AppSpace.s),
       onTap: () => showPlanBreakdown(context, month: month),
       semanticLabel: '$spoken. Shows how this is worked out',
       child: Column(
@@ -155,7 +154,6 @@ class PlanInviteHero extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return HeroCard(
       tint: HeroTint.plan,
-      padding: const EdgeInsets.all(AppSpace.l - 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

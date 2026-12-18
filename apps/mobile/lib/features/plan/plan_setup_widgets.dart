@@ -139,7 +139,7 @@ class PlanSetupNavRow extends StatelessWidget {
           },
           child: Container(
             constraints: const BoxConstraints(minHeight: AppSizes.fieldTarget),
-            padding: const EdgeInsets.all(AppSpace.gutter - 2),
+            padding: const EdgeInsets.all(AppSpace.gutter),
             decoration: BoxDecoration(color: c.card2, borderRadius: BorderRadius.circular(AppRadii.row)),
             child: Row(
               children: [

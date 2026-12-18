@@ -137,7 +137,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   height: 56,
                   child: Row(
                     children: [
-                      const SizedBox(width: AppSpace.gutter + 4),
+                      const SizedBox(width: AppSpace.l),
                       const BrandMark(size: 30, shadow: false),
                       const Spacer(),
                       AnimatedOpacity(
@@ -600,7 +600,7 @@ class _InsightVisual extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             for (final cat in const ['groceries', 'shopping', 'food']) ...[
-              CategoryTile(category: cat, size: 40),
+              CategoryTile(category: cat),
               const SizedBox(width: AppSpace.s),
             ],
             DecoratedBox(

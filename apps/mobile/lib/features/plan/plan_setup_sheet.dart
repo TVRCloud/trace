@@ -25,6 +25,7 @@ import '../../shared/sheets.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart' show FieldHeading;
 import '../../shared/widgets/states.dart';
 import '../../theme/tokens.dart';
 import '../settings/preference_rows.dart' show spendLimitRow;

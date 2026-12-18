@@ -61,29 +61,43 @@ class DayHeader extends StatelessWidget {
     final note = trailing == null
         ? null
         : Text(trailing!, style: style?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]));
-    return Padding(
-      padding: EdgeInsets.fromLTRB(AppSpace.gutter, topPad, AppSpace.gutter, AppSpace.s),
-      child: action != null && stackSectionAction(context)
-          // Large text: the action goes under the date, at its start, so neither word is split.
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [Flexible(child: title), ?note],
-                ),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  // the action's TextButton pads its label by AppSpace.s; pull it back so the label lines up with the date.
-                  child: Transform.translate(offset: const Offset(-AppSpace.s, 0), child: action!),
-                ),
-              ],
-            )
-          : Row(
-              // Both ends may wrap at large text instead of overflowing the row.
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [Flexible(child: title), ?note, if (action != null) Flexible(child: action!)],
-            ),
+    final padding = EdgeInsets.fromLTRB(AppSpace.gutter, topPad, AppSpace.gutter, AppSpace.s);
+    if (action == null) {
+      return Padding(
+        padding: padding,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [Flexible(child: title), ?note],
+        ),
+      );
+    }
+    // [TapTargetLink]: the action is laid out at the date's height and keeps a 48 dp box for touch and TalkBack.
+    final link = TapTargetLink(layoutHeight: stackSectionAction(context) ? SectionHeader.linkLineHeight(context) : 0, child: action!);
+    return TouchSlop(
+      child: Padding(
+        padding: padding,
+        child: stackSectionAction(context)
+            // Large text: the action goes under the date, at its start, so neither word is split.
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [Flexible(child: title), ?note],
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    // the action's TextButton pads its label by AppSpace.s; pull it back so the label lines up with the date.
+                    child: Transform.translate(offset: const Offset(-AppSpace.s, 0), child: link),
+                  ),
+                ],
+              )
+            : Row(
+                // Both ends may wrap at large text instead of overflowing the row.
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [Flexible(child: title), ?note, Flexible(child: link)],
+              ),
+      ),
     );
   }
 }

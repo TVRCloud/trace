@@ -68,6 +68,7 @@ Purpose: Settings (route `/settings`, opened by the avatar at the end of every t
 - `test/no_shift_lists_test.dart` (Settings, Categories, Extra SMS senders, Bank apps, Unmatched messages, Check capture).
 
 ## Last changed
+Spacing group 1 (S3, S4): icon gaps 12 (battery, verify email, rationale); Check capture cards pad 16; Categories field headings use `FieldHeading`; `SkeletonRowSpec.switchHeight` 40 (M3 shrink-wrapped Switch) and subtitle rows use `ListRow.minHeightFor(subtitle: true)`.
 Design audit P4: Sign out is ink (Delete account stays red); Archive category is not red; Battery screen says "Battery saver limits Trace"; Check capture: optional problems are neutral with "Could be better".
 Design audit group 1: Delete account's button is red and its paragraph ink with only "cannot be undone" red; battery step discs and Bank apps letters scale with the text; Check capture shows its fix as the row value;
 Design audit C3: the Extra SMS senders bar title scales down (`FittedBox`) instead of truncating at large text;

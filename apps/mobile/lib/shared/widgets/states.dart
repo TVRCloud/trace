@@ -17,17 +17,16 @@ class Skeleton extends StatelessWidget {
 }
 
 /// Loading placeholder shaped like a list of transaction rows (avatar, two text lines, an amount), so the real rows
-/// land where the placeholder was and nothing jumps. [standalone] draws one tile per row (Review), otherwise one
+/// land where the placeholder was and nothing jumps. One
 /// grouped card with dividers (Home, Activity). Delegates to [SkeletonLedgerRow], which is measured against
 /// `LedgerRow` at every text scale.
 class SkeletonRows extends StatelessWidget {
-  const SkeletonRows({super.key, this.count = 3, this.standalone = false});
+  const SkeletonRows({super.key, this.count = 3});
   final int count;
-  final bool standalone;
 
   @override
   Widget build(BuildContext context) =>
-      SkeletonRegion(child: SkeletonLedgerRow(count: count, standalone: standalone));
+      SkeletonRegion(child: SkeletonLedgerRow(count: count));
 }
 
 /// Friendly empty state: icon, title, one line, optional action.

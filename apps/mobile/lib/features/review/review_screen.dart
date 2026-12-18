@@ -370,7 +370,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               action: n == 0 && open >= 2
                   ? TextButton(
                       onPressed: () => _confirmMany(needs.where((t) => !_pending.contains(t.id)).toList()),
-                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: AppSpace.s)),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                       child: Text(
                         'Confirm all',
                         style: Theme.of(context).textTheme.labelLarge

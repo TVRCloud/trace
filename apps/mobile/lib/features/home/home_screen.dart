@@ -288,11 +288,11 @@ class _AccountTiles extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SizedBox(
-      height: AccountCard.heightOf(context) + 12,
+      // The cards' shadow paints below this box (the list does not clip), so the next section's 32 is the whole gap.
+      height: AccountCard.heightOf(context),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
-        padding: const EdgeInsets.only(bottom: 12),
         itemCount: accounts.length,
         separatorBuilder: (_, _) => const SizedBox(width: AppSpace.m),
         itemBuilder: (_, i) => Entrance(
@@ -320,7 +320,7 @@ class _AccountTilesSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: AccountCard.heightOf(context) + 12,
+    height: AccountCard.heightOf(context),
     child: Align(
       alignment: Alignment.topLeft,
       child: SkeletonRegion(

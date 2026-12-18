@@ -103,7 +103,7 @@ class _InboxSkeleton extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SkeletonBox(height: RowIcon.sizeOf(context), circle: true),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: AppSpace.m),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,7 +334,7 @@ class NotificationRow extends StatelessWidget {
                             ),
                         ],
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: AppSpace.m),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

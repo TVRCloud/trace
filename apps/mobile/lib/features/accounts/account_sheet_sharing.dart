@@ -75,13 +75,13 @@ extension _AccountFormSharing on _AccountFormState {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.s, AppSpace.xs, 0),
+            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, 0),
             child: Text(why, style: t.bodySmall?.copyWith(color: c.ink2)),
           ),
           if (on && _institution == null)
             Padding(
               key: const Key('shareBankHint'),
-              padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.xs, AppSpace.xs, 0),
+              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.xs, AppSpace.gutter, 0),
               child: Text('Pick the bank to see only its cards.', style: t.bodySmall?.copyWith(color: c.ink2)),
             ),
           error(),
@@ -158,7 +158,7 @@ extension _AccountFormSharing on _AccountFormState {
     final c = context.colors;
     final shown = accountColorOf(_color) ?? accountTypeColor(_type);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.l, AppSpace.xs, AppSpace.s),
+      padding: const EdgeInsets.fromLTRB(0, AppSpace.l, 0, AppSpace.s),
       child: Wrap(
         key: const Key('colourRow'),
         crossAxisAlignment: WrapCrossAlignment.center,

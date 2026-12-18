@@ -219,7 +219,7 @@ class _CheckCaptureScreenState extends ConsumerState<CheckCaptureScreen> {
                     borderRadius: BorderRadius.circular(AppRadii.md),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(AppSpace.gutter),
                     child: SkeletonText(style: Theme.of(context).textTheme.bodyMedium, widths: const [1, 1, 0.5]),
                   ),
                 ),

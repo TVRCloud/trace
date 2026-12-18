@@ -213,7 +213,7 @@ class _VerifyEmailRowState extends ConsumerState<VerifyEmailRow> {
             padding: EdgeInsets.only(top: AppSpace.xs),
             child: RowIcon.tinted(Icons.mark_email_unread_rounded, color: RowColors.amber),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpace.m),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

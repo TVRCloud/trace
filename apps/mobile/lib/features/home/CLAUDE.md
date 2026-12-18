@@ -45,6 +45,7 @@ Purpose: first tab, labelled Home (the page title is "Home", matching the dock; 
 - On an expanded window (840 and up) the screen builds two lists, `left` (hero, Needs you) and `right` (latest transactions), side by side in a column widened to `AppLayout.contentTwoColumn`; on every other width they are one column in the same order as before. The banners stay full width above.
 
 ## Last changed
+Spacing group 1 (S1, S3): the account strip lost its 12 dp shadow pad (the list doesn't clip, so the gap to Latest transactions is the 32 section gap); the capture log rows use `TxnRow.verticalPadding` / `TxnRow.dividerIndent` and a 44 chip (no import from activity).
 Status line moved from above the hero to the foot of Home (`homeStatusSlot` removed, key `homeStatusLine`, min height at the foot, one-time stale announcement; not a no-shift key, it moves with the content above).
 Design audit T4/T7: the account card face and its TalkBack label read `balanceText` / `cardBalance` (whole rupees, "₹4,500 owed", same string as Accounts); the month sheet, capture log and category rows use `cardBalance` and `rowTitleStyle` (16 sp).
 Design audit K2/P4: "Plan your month" title in ink, chevron ember, well is card2.
