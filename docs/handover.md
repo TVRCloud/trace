@@ -6,7 +6,7 @@ Last updated: 2026-12-18
 
 ## Current task
 
-**Ship v0.37.2 open (2026-12-18):** PR develop to main with the Home status line at the foot and spacing groups 1 and 2. Merge only on the owner's "merge" with CI green. Next after it: spacing group 3 (Home).
+None in flight. **v0.37.2 shipped 2026-12-18** (PR #84 merged at dae798d7, APK `trace-0.37.2-47.apk`; Release, Deploy and Android APK green): Home status line at the foot, spacing groups 1 and 2. Next: spacing group 3 (Home: Needs you as money rows, hero bars, hero padding, inner radius 12), then 4 (sheets), 5 (large text, plus turning the 7 skipped overflow checks in `test/wide_screens_test.dart` back on), 6 (small items); phone checks qa-matrix 337 to 339. Before that:
 
 **Done on develop 2026-12-18, not shipped: spacing fix group 2, page top** (S5): tab roots put the bell and avatar capsule on the large-title row (no empty 52 dp bar; title width reserves the capsule; small title fades in over the second half of the collapse; refresh offset at the real content top), pushed pages 12 dp from the back button to the title glyphs (scales with the title up to 1.3x), 16 from the title to content, pushed pages end 24 above the bottom (no dock clearance), TalkBack reads Back, then the page action, then the title on pushed pages; Check capture and Keep capture running are pushed large-title pages with `PinnedActionBar`; Settings, Bank messages and Unmatched paddings; wide Transactions pane level with the title row; qa-matrix row 339. Left: Plan month stepper reads about 32 under the title (stepper row itself is tall), Bills first header about 36.
 
