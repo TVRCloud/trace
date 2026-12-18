@@ -40,3 +40,5 @@ Ticket 192 (`AppLayout.detailPane`);
 Ticket 184 (`AppLayout.contentTwoColumn`);
 Ticket 182 (`AppBreakpoints`, `AppLayout`);
 PR for ticket 168 (Munshi tokens, since removed); PR for ticket 103 (card palette, `AppColors.hero` is now a warm gold accent); PR #35 (toast and link tokens, theme audit); PR #28 (gradients and card art); PR #13 (AA contrast fix).
+
+Spacing group 6 (S10): `AppSpace.tabBarClearance` = dock height + dock bottom + `AppSpace.l` (112): the last card ends a full group gap above the dock. `switchTheme` draws `fieldBorder` (3:1 on bg, card, card2) as the off track outline, none when on, so an off switch shows on a `card2` group; tested in `test/contrast_test.dart`.

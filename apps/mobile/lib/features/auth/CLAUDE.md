@@ -37,3 +37,5 @@ Ticket 55 (the sheet look's spend card follows the theme; the backdrop keeps its
 Expo to Flutter move (Trace API sign-in replaces the old URL and API key Connect screen).
 
 Type: auth titles are the theme roles (`displaySmall` on the dark look, `headlineSmall` on the sheet look) with no size override; field labels `labelMedium`, errors `bodySmall`; the picture's mock figure is `MoneySize.large`.
+
+Sheets (spacing group 4): Sign in again has a Cancel on the left (same outcome as a swipe down: dismissed), disabled while busy.

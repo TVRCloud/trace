@@ -82,9 +82,9 @@ class LargeTitleScaffold extends StatefulWidget {
   static double titleBelow(double scale) => AppSpace.gutter - _descent * scale;
 
   /// A tab root's title shares its row with the 48 high capsule, which hangs below the title's baseline. The first
-  /// content keeps [AppSpace.m] under the whole row (capsule included), so the hero never touches the capsule
-  /// (owner, phone check 2026-12-18: 4 dp read as cramped).
-  static double tabRootTitleBelow(double scale) => AppSpace.m;
+  /// content keeps [AppSpace.gutter] under the whole row (capsule included), the same 16 as every other page top, so
+  /// nothing touches the capsule (owner, phone checks 2026-12-18: 4 dp, then 12, read as cramped).
+  static double tabRootTitleBelow(double scale) => AppSpace.gutter;
 
   /// Scroll distance over which the large title hands over to the bar.
   static const _handover = 44.0;

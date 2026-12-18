@@ -323,6 +323,27 @@ void main() {
       expect(outcome.value, ReauthOutcome.signedIn);
     });
 
+    testWidgets('while signing in, Back and Cancel do not close the sheet; afterwards Cancel dismisses it', (tester) async {
+      final (_, auth, outcome) = await open(tester);
+      auth.gate = Completer<void>();
+      await tester.enterText(find.byKey(const Key('reauthPassword')), 'pw-123456789');
+      await tester.pump();
+      await tester.tap(find.text('Sign in'));
+      await tester.pump();
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Sign in again'), findsOneWidget, reason: 'Back is held while a sign-in is in flight');
+      expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Cancel')).onPressed, isNull);
+      auth.error = const ApiException(code: 'INVALID_EMAIL_OR_PASSWORD', message: '', status: 401);
+      auth.gate!.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in again'), findsNothing);
+      expect(outcome.value, ReauthOutcome.dismissed);
+    });
+
     testWidgets('a wrong password says so and keeps the sheet', (tester) async {
       final (_, auth, outcome) = await open(tester);
       auth.error = const ApiException(code: 'INVALID_EMAIL_OR_PASSWORD', message: '', status: 401);
@@ -1208,9 +1229,13 @@ class _SameUserAuth extends AuthApi {
   int signIns = 0;
   ApiException? error;
 
+  /// When set, a sign-in waits for it (a request in flight).
+  Completer<void>? gate;
+
   @override
   Future<SignIn> signIn({required String email, required String password}) async {
     signIns++;
+    if (gate != null) await gate!.future;
     if (error != null) throw error!;
     return (
       user: const SignedInUser(id: 'u1', name: 'Amegh', email: 'a@example.com', role: 'user'),

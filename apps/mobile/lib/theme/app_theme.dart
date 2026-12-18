@@ -332,7 +332,11 @@ ThemeData buildTheme(Brightness brightness) {
     dividerTheme: DividerThemeData(color: c.line2, space: 1, thickness: 0.8),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.ink2),
     switchTheme: SwitchThemeData(
-      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      // Off draws [fieldBorder] (3:1 on bg, card and card2) so the track shows on a card2 group, where its fill is the
+      // group's own tone (audit S10); on has no outline.
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? Colors.transparent : c.fieldBorder,
+      ),
       // On is the primary pair (off-white track and a dark thumb in dark, the reverse in light); off is quiet.
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.onPrimary : c.ink3),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.primary : c.card2),

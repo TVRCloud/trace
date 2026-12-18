@@ -133,7 +133,11 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
         .toList()
       ..sort((a, b) => a.kind == b.kind ? a.sortOrder.compareTo(b.sortOrder) : a.kind.compareTo(b.kind));
 
-    Widget chips(List<Widget> items) => Wrap(spacing: AppSpace.s, runSpacing: AppSpace.s, children: items);
+    // A chip is 36 high inside a 48 dp touch target, so rows already sit 12 apart with no run spacing (8 on top of it
+    // read as 20); the 48 dp target stays.
+    // Past 1.3x text a chip outgrows its 48 dp target, so rows would touch: 8 between them then.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    Widget chips(List<Widget> items) => Wrap(spacing: AppSpace.s, runSpacing: large ? AppSpace.s : 0, children: items);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -144,21 +148,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
             FilterSection.dates => 'Dates',
             FilterSection.categories => 'Category',
           },
-          leading: SheetAction(
-            'Reset',
-            onPressed: empty
-                ? null
-                : () => setState(() {
-                    if (every) _account = null;
-                    if (cats) {
-                      _category = null;
-                    }
-                    if (dates) {
-                      _from = null;
-                      _to = null;
-                    }
-                  }),
-          ),
+          leading: SheetAction('Cancel', onPressed: () => Navigator.of(context).pop()),
           trailing: SheetAction(
             'Apply',
             strong: true,
@@ -173,7 +163,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
             shrinkWrap: true,
             padding: EdgeInsets.fromLTRB(
               AppSpace.gutter,
-              AppSpace.s,
+              0,
               AppSpace.gutter,
               AppSpace.l + MediaQuery.paddingOf(context).bottom,
             ),
@@ -256,6 +246,24 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                   },
                 ),
               ],
+              // Reset is not a way out, so it lives with the filters it clears, not in the header's dismiss slot.
+              const SizedBox(height: AppSpace.l),
+              Center(
+                child: TextButton(
+                  key: const Key('filterReset'),
+                  onPressed: empty
+                      ? null
+                      : () => setState(() {
+                          if (every) _account = null;
+                          if (cats) _category = null;
+                          if (dates) {
+                            _from = null;
+                            _to = null;
+                          }
+                        }),
+                  child: const Text('Reset filters'),
+                ),
+              ),
             ],
           ),
         ),

@@ -62,21 +62,23 @@ class FinishSetupSheet extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SheetHeader(
-          title: steps.isEmpty ? 'Finish setup' : 'Finish setup · $done of ${steps.length}',
+          title: 'Finish setup',
           leading: SheetAction('Close', onPressed: () => Navigator.of(context).pop()),
-          trailing: SheetAction(
-            'Hide',
-            onPressed: () {
-              ref.read(checklistDoneProvider.notifier).set(true);
-              Navigator.of(context).pop();
-            },
-          ),
         ),
         Flexible(
           child: ListView(
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.l),
             children: [
+              if (steps.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.s),
+                  child: Text(
+                    '$done of ${steps.length} done',
+                    key: const Key('finishSetupCount'),
+                    style: GroupedSection.headerStyle(context),
+                  ),
+                ),
               GroupedSection(
                 children: [
                   for (final s in steps)
@@ -99,6 +101,21 @@ class FinishSetupSheet extends ConsumerWidget {
                     ),
                 ],
               ),
+              // Hide is a choice about the Home row, not a way out, so it sits under the steps, not in the header. Gone
+              // when there is nothing to hide (no steps) or the list is already hidden.
+              if (steps.isNotEmpty && !ref.watch(checklistDoneProvider)) ...[
+              const SizedBox(height: AppSpace.m),
+              Center(
+                child: TextButton(
+                  key: const Key('finishSetupHide'),
+                  onPressed: () {
+                    ref.read(checklistDoneProvider.notifier).set(true);
+                    Navigator.of(context).pop();
+                  },
+                  child: const Text('Hide this list from Home'),
+                ),
+              ),
+              ],
             ],
           ),
         ),

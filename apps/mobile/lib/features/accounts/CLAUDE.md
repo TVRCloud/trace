@@ -61,3 +61,5 @@ States audit (`AsyncView` keeps the accounts through a failed refresh; skeleton 
 Ticket 55 (hero follows the theme; sparkline in the hero ink with the accent only on the end dot; split colours match the web);
 Trace conversion (ADR 0024): the real `/api/accounts` (six types, card details, match digits, archive, delete when unused, reorder, net worth deltas).
 - Type: net worth `MoneySize.hero`, row and group amounts `MoneySize.row`, owed preview `MoneySize.small`; selected pick tiles w600.
+
+Sheets (spacing group 4): the account sheet's card preview is exactly the lifted card (glow bleeds, no clip) and starts 16 under the header, 24 before Name; fields 12 apart, a FieldHeading block 24 after the last control; the colour row has 24 above and none below.

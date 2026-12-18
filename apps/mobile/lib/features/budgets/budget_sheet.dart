@@ -463,7 +463,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
                   AppSpace.gutter,
-                  AppSpace.s,
+                  0,
                   AppSpace.gutter,
                   // The scroll fades into the pinned bar: leave room so the last control clears the fade.
                   MediaQuery.textScalerOf(context).scale(1) > 1.3 ? AppSpace.xl : AppSpace.m,

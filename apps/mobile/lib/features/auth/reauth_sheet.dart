@@ -28,6 +28,9 @@ Future<ReauthOutcome> showReauthSheet(
   final outcome = await showAppSheet<ReauthOutcome>(
     context,
     detents: false,
+    // No drag-down: a swipe mid sign-in would close it with the cookie maybe stored. Cancel, Back and the scrim
+    // close it, and the sheet itself blocks them while a sign-in is in flight.
+    guardDiscard: true,
     builder: (_) => ReauthSheet(notFresh: notFresh),
   );
   return outcome ?? ReauthOutcome.dismissed;
@@ -165,18 +168,24 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
     final tt = Theme.of(context).textTheme;
     final email = ref.watch(signedInUserProvider)?.email ?? '';
     final busy = _phase != SavePhase.idle;
-    return Padding(
+    return PopScope(
+      canPop: !busy,
+      child: Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetHeader(title: 'Sign in again'),
+            SheetHeader(
+              title: 'Sign in again',
+              // Same way out as Back or the scrim: the outcome is "dismissed".
+              leading: SheetAction('Cancel', onPressed: busy ? null : () => Navigator.of(context).maybePop()),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.gutter,
-                AppSpace.xs,
+                0,
                 AppSpace.gutter,
                 AppSpace.l,
               ),
@@ -239,6 +248,7 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

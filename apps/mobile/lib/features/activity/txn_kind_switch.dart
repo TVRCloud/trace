@@ -96,7 +96,8 @@ class KindSwitch extends StatelessWidget {
       container: true,
       label: 'Type',
       child: Container(
-        padding: const EdgeInsets.all(3),
+        // 4 round 48 dp segments: the switch is as tall as a field (AppSizes.button, 56).
+        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(color: light ? c.card2 : c.bg, borderRadius: BorderRadius.circular(AppRadii.pill)),
         child: GlideSegments(
           count: shown.length,

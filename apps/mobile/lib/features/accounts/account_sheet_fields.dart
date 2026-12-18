@@ -25,8 +25,10 @@ extension _AccountFormFields on _AccountFormState {
     const lift = 1.2;
     return ExcludeSemantics(
       child: SizedBox(
-        height: AccountCard.heightOf(context) * lift + AppSpace.xl,
+        // Exactly the lifted card: it starts 16 under the header like any first content, and the glow bleeds out.
+        height: AccountCard.heightOf(context) * lift,
         child: Stack(
+          clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
             // The chosen colour spills out behind the card as a glow.
@@ -244,7 +246,7 @@ extension _AccountFormFields on _AccountFormState {
               child: Text(line, key: const Key('owedPreview'), style: moneyFor(context, MoneySize.small, color: c.ink2)),
             ),
           ),
-        const SizedBox(height: AppSpace.s),
+        if (!moved) const SizedBox(height: AppSpace.m),
         if (!moved)
           GroupedSection(
             children: [

@@ -108,7 +108,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
             ),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.m),
+                padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.m),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

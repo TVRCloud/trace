@@ -221,7 +221,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
                   AppSpace.gutter,
-                  AppSpace.s,
+                  0,
                   AppSpace.gutter,
                   // The scroll fades into the pinned bar: leave room so the last control clears the fade.
                   large ? AppSpace.xl : AppSpace.m,

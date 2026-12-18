@@ -218,13 +218,18 @@ class SheetGrabber extends StatelessWidget {
   );
 }
 
-/// Sheet nav bar: optional text action on each side, title centred.
-/// Cancel/dismiss goes left, the confirming action (Done, Save) right.
+/// Sheet nav bar: optional text action on each side, title centred, 48 high, then [gap] (16) before the content, so no
+/// sheet pads its own first row. Dismiss (Cancel, Close) goes left, the confirming action (Done, Save, Apply) right; a
+/// sheet whose only exit is Done keeps it right with nothing left. Use [SheetAction] for both slots so the title
+/// centres (any other widget reserves 96 dp a side).
 class SheetHeader extends StatelessWidget {
   const SheetHeader({super.key, required this.title, this.leading, this.trailing});
   final String title;
   final Widget? leading;
   final Widget? trailing;
+
+  /// Space between the header and the first content, the same on every sheet.
+  static const gap = AppSpace.gutter;
 
   // Room an action takes beside the title: a [SheetAction] by its label (TextButton padding 16 + 16, 64 at least),
   // anything else a safe 96.
@@ -254,10 +259,35 @@ class SheetHeader extends StatelessWidget {
     return width;
   }
 
+  static int _lines(BuildContext context, String text, TextStyle? style, TextScaler scaler, double room) {
+    final p = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+    )..layout(maxWidth: room);
+    final n = p.computeLineMetrics().length;
+    p.dispose();
+    return n;
+  }
+
+  static double _longest(BuildContext context, String text, TextStyle? style, TextScaler scaler) =>
+      text.split(RegExp(r'\s+')).fold<double>(0, (m, w) => math.max(m, _width(context, w, style, scaler)));
+
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.headlineSmall;
     final scaler = MediaQuery.textScalerOf(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _bar(context, style, scaler),
+        const SizedBox(height: gap),
+      ],
+    );
+  }
+
+  Widget _bar(BuildContext context, TextStyle? style, TextScaler scaler) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
       child: LayoutBuilder(
@@ -285,6 +315,32 @@ class SheetHeader extends StatelessWidget {
                         header: true,
                         child: Text(title, style: style, maxLines: 1, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis),
                       ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: side,
+                    child: Align(alignment: AlignmentDirectional.centerEnd, child: trailing),
+                  ),
+                ],
+              ),
+            );
+          }
+          // Up to 1.3x text a title that wraps to two lines stays between the actions, centred, instead of dropping
+          // under them (the row grows past 48 for the second line).
+          if (scaler.scale(1) <= 1.3 && _lines(context, title, style, scaler, room) <= 2 && _longest(context, title, style, scaler) <= room) {
+            return ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: side,
+                    child: Align(alignment: AlignmentDirectional.centerStart, child: leading),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: pad, vertical: AppSpace.xs),
+                      child: Semantics(header: true, child: Text(title, style: style, textAlign: TextAlign.center)),
                     ),
                   ),
                   SizedBox(
@@ -328,7 +384,7 @@ class SheetHeader extends StatelessWidget {
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpace.m, 0, AppSpace.m, AppSpace.s),
+                padding: const EdgeInsets.fromLTRB(AppSpace.m, 0, AppSpace.m, 0),
                 child: Semantics(
                   header: true,
                   child: longestWord > full
@@ -409,11 +465,12 @@ class PinnedActionBar extends StatelessWidget {
           stops: const [0, 0.25],
         ),
       ),
+      // 16 under the buttons, or the gesture bar's inset when that is more (not both added).
       child: SafeArea(
         top: false,
-        minimum: const EdgeInsets.only(bottom: AppSpace.m),
+        minimum: const EdgeInsets.only(bottom: AppSpace.gutter),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.m, AppSpace.gutter, 0),
+          padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.gutter, AppSpace.gutter, 0),
           child: Column(
             // As a page's bottom bar it gets the whole page height to grow into: take only the buttons'.
             mainAxisSize: MainAxisSize.min,

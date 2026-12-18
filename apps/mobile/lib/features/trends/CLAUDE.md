@@ -35,3 +35,5 @@ Wave 3a: first version.
 - Type: x ticks are `labelSmall` (12), the selected tick w600. Title and summary hold the tallest period's height, so a pick never moves the page.
 
 Group 5 (large text): category and payee rows follow the trailing rule: figures at most 40% of the row up to 1.3x text, under the name past it, so a name is never split; `trends_skeleton.dart` rows mirror it.
+
+Sheets (spacing group 4): the category history sheet drops its own spacer under `SheetHeader` (the header owns the 16).

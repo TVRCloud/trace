@@ -135,14 +135,18 @@ action or long status can sit under the text at every size (`ListRow(valueBelow:
 one-word values (emails, hosts) ellipsize on one line, and a host in running text wraps only after a dot
 (`wrapAtDots`, letters either side of the dot, so `2.5` and `v1.2.3` are left alone).
 
+**Dock clearance.** Under a tab's content: dock height 62 + dock bottom 26 + `AppSpace.l` 24 (`AppSpace.tabBarClearance`, 112), so the last card ends a full group gap above the dock. **Switches.** The off track has the `fieldBorder` outline (3:1 on bg, card and card2) so it shows on a `card2` group; on has none. **Colour swatches** are 4 x 2 at 48 dp. A month stepper (Plan, Budgets) is a 48 row with glyphs and label in its upper half.
+
+**Sheets.** One `SheetHeader`: 48 high, dismiss (Cancel, Close) left, title centred, confirm (Done, Save, Apply) right, then 16 (`SheetHeader.gap`, `AppSpace.gutter`) before the first content, so a sheet body never pads its own top (the receipt sheet's 48 bar of Close and icon buttons has the same 16). A sheet whose only exit is Done keeps it on the right. A title that wraps to two lines stays centred between the actions up to 1.3x text; past that the actions get their own row above it. An action that is not a way out (Reset filters, Hide this list) is a text button inside the content, not a header slot. The pinned action has 16 above, 16 below plus the safe area (`PinnedActionBar`). Chip rows are 8 apart across; a chip is 36 high in a 48 dp target, so rows add no run spacing. Form controls are 56 (`AppSizes.button`): fields, the kind switch. In the account sheet fields are 12 apart and a `FieldHeading` block opens 24 below the last control.
+
 **Header rule.** `SectionHeader` sits at x = 16 (left 0 inside the page gutter), 32 above, 8 below, and its row is the
 title line height whether or not it has a "See all" link: the link is shrink-wrapped and keeps a 48 dp touch area
-that takes no layout space. A header directly under a page title passes `top: AppSpace.gutter`. Small group labels
+that takes no layout space. Stacked under the title (past 1.3x text) its label starts at the title's x. A header directly under a page title passes `top: AppSpace.gutter`. Small group labels
 (`GroupedSection`, `DayHeader`) stay at card edge + 16 (x = 32).
 
 **Page top.** A tab root (Home, Transactions, Plan, Accounts) has no bar row of its own: the large title starts under
 the status bar and the trailing glass capsule (bell + avatar) sits on the same row, centred on it, at the 16 gutter. The
-capsule does not move when the bar collapses; the title wraps in the width left beside it. The first content sits 12 (`AppSpace.m`) under the whole row, capsule included. A pushed page keeps the 52 bar
+capsule does not move when the bar collapses; the title wraps in the width left beside it. The first content sits 16 (`AppSpace.gutter`) under the whole row, capsule included. A pushed page keeps the 52 bar
 row with the round back button and its title starts 12 (`AppSpace.m`) under the back button's bottom edge. On every page the
 title's baseline is 16 (`AppSpace.gutter`) from the first content, so a first `SectionHeader` passes `top: AppSpace.gutter`
 and no screen adds its own spacer or padding under the title. A page reached by push from another page (Check capture, Keep

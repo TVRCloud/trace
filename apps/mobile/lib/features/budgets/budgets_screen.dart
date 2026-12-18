@@ -22,7 +22,6 @@ import '../../shared/premium.dart';
 import '../../shared/top_bar.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
-import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
 import '../../shared/widgets/tiles.dart';
 import '../../theme/app_theme.dart';
@@ -127,7 +126,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       },
       children: [
         _MonthBar(month: month, onGo: (d) => _swipe.currentState?.go(d)),
-        const SizedBox(height: AppSpace.m),
+        // The label sits in the bar's upper half, so the 48 row already leaves the hero about 16 under it (audit S10).
         MonthSwipe(
           key: _swipe,
           onShift: ref.read(budgetsMonthProvider.notifier).shift,
@@ -179,35 +178,41 @@ class _MonthBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        RoundIconButton(
-          tooltip: 'Previous month',
-          icon: Icons.chevron_left_rounded,
-          onPressed: () => onGo(-1),
-        ),
-        Expanded(
-          child: Semantics(
-            header: true,
-            liveRegion: true,
-            child: AnimatedSwitcher(
-              duration: Motion.of(context, Motion.base),
-              switchInCurve: Motion.out,
-              child: Text(
-                monthTitle(month),
-                key: ValueKey(month),
-                textAlign: TextAlign.center,
-                style: t.titleMedium,
+    // As Plan's `PlanMonthBar`: the row is 48 (the chevrons keep 48 dp targets) but the label and glyphs sit in its upper
+    // half, so the label reads [AppSpace.gutter] under the title, not 32 (audit S10).
+    const high = Alignment(0, -0.5);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
+      child: Row(
+        children: [
+          IconButton(
+            alignment: high,
+            tooltip: 'Previous month',
+            onPressed: () => onGo(-1),
+            icon: const Icon(LucideIcons.chevronLeft),
+          ),
+          Expanded(
+            child: Align(
+              alignment: high,
+              child: Semantics(
+                header: true,
+                liveRegion: true,
+                child: AnimatedSwitcher(
+                  duration: Motion.of(context, Motion.base),
+                  switchInCurve: Motion.out,
+                  child: Text(monthTitle(month), key: ValueKey(month), textAlign: TextAlign.center, style: t.titleMedium),
+                ),
               ),
             ),
           ),
-        ),
-        RoundIconButton(
-          tooltip: 'Next month',
-          icon: Icons.chevron_right_rounded,
-          onPressed: () => onGo(1),
-        ),
-      ],
+          IconButton(
+            alignment: high,
+            tooltip: 'Next month',
+            onPressed: () => onGo(1),
+            icon: const Icon(LucideIcons.chevronRight),
+          ),
+        ],
+      ),
     );
   }
 }

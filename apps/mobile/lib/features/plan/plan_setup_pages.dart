@@ -29,7 +29,7 @@ extension _PlanSetupPages on _PlanSetupSheetState {
     ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
+      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.l),
       children: [
         _heading('Take-home pay a month'),
         Center(
@@ -166,7 +166,7 @@ extension _PlanSetupPages on _PlanSetupSheetState {
     final live = pickableCategories(categories, 'expense');
     final missing = missingPlanDefaults(categories);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
+      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.l),
       children: [
         Text(
           'Needs are what you must pay, wants are choices, savings is money put away. Not sorted counts as spent '
@@ -218,7 +218,7 @@ extension _PlanSetupPages on _PlanSetupSheetState {
     final c = context.colors;
     final list = savingsCandidates(accounts);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
+      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.l),
       children: [
         if (list.isEmpty)
           EmptyState(

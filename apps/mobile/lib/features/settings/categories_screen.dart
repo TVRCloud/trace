@@ -438,41 +438,51 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
                   ),
                   const SizedBox(height: AppSpace.l),
                     const FieldHeading('Colour'),
-                  Wrap(
-                    children: [
-                      for (final w in accountSwatches)
-                        Semantics(
-                          button: true,
-                          selected: _color == w.key,
-                          label: w.name,
-                          excludeSemantics: true,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: _busy
-                                ? null
-                                : () {
-                                    Haptics.select();
-                                    setState(() => _color = w.key);
-                                    _touched();
-                                  },
-                            child: SizedBox(
-                              width: AppSizes.tapTarget,
-                              height: AppSizes.tapTarget,
-                              child: Center(
-                                child: Container(
-                                  width: _color == w.key ? 36 : 28,
-                                  height: _color == w.key ? 36 : 28,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: w.color,
-                                    border: Border.all(color: _color == w.key ? cc.ink : Colors.transparent, width: 2.5),
+                  // Eight swatches as 4 x 2 on 48 dp targets with the icon grid's 8 gaps, from the start edge: seven fit a
+                  // 320 dp row, which left one on a row alone (audit S10).
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SizedBox(
+                      width: 4 * AppSizes.tapTarget + 3 * AppSpace.s,
+                      child: Wrap(
+                        spacing: AppSpace.s,
+                        runSpacing: AppSpace.s,
+                        children: [
+                          for (final w in accountSwatches)
+                            Semantics(
+                              button: true,
+                              selected: _color == w.key,
+                              label: w.name,
+                              excludeSemantics: true,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _busy
+                                    ? null
+                                    : () {
+                                        Haptics.select();
+                                        setState(() => _color = w.key);
+                                        _touched();
+                                      },
+                                child: SizedBox(
+                                  width: AppSizes.tapTarget,
+                                  height: AppSizes.tapTarget,
+                                  child: Center(
+                                    child: Container(
+                                      width: _color == w.key ? 36 : 28,
+                                      height: _color == w.key ? 36 : 28,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: w.color,
+                                        border: Border.all(color: _color == w.key ? cc.ink : Colors.transparent, width: 2.5),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                    ],
+                        ],
+                      ),
+                    ),
                   ),
                   if (_editing) ...[
                     const SizedBox(height: AppSpace.l),

@@ -106,6 +106,7 @@ class SectionHeader extends StatelessWidget {
         ?trailing,
       ],
     );
+    final stacked = stackSectionAction(context);
     final action = actionLabel == null
         ? null
         // Capped so a long label never squeezes the title to nothing.
@@ -117,7 +118,11 @@ class SectionHeader extends StatelessWidget {
               // [TapTargetLink] lays the link out at the title's height and gives it a 48 dp box for touch and TalkBack.
               style: TextButton.styleFrom(
                 foregroundColor: context.colors.ink,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s),
+                // Stacked under the title the label starts at the title's own x (no left padding); beside it the
+                // padding keeps the chevron off the page edge. The 48 dp touch box is [TapTargetLink]'s either way.
+                padding: stacked
+                    ? const EdgeInsets.only(right: AppSpace.s)
+                    : const EdgeInsets.symmetric(horizontal: AppSpace.s),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
@@ -147,7 +152,6 @@ class SectionHeader extends StatelessWidget {
           );
     final padding = EdgeInsets.fromLTRB(0, top, 0, AppSpace.s);
     if (action == null) return Padding(padding: padding, child: titleRow);
-    final stacked = stackSectionAction(context);
     // Beside the title the link takes no height of its own (the row is the title); under it, one link line.
     final link = TapTargetLink(
       layoutHeight: stacked ? linkLineHeight(context) : 0,

@@ -71,3 +71,5 @@ PR for the Home spending card fix; PR for bug 120 (limit changes apply from toda
 - Latest loads `SkeletonLedgerRow(count: _latestShown)`; the Accounts skeleton header is `SkeletonSectionHeader(action: true)` (Home's loading state uses it directly).
 - `NeedsYou` shows nothing until settings, bills and (where it captures) capture status have answered, and sits AFTER Latest in one column (owner order was before it) so its late rows push nothing. Two columns keep it under the hero.
 - Keys for the test: `homeStatusLine`, `homeHero`, `homeAccountsKey`, `homeLatest`. Test: `test/no_shift_home_activity_test.dart`.
+
+Sheets (spacing group 4): Finish setup has Close left and a "Hide this list from Home" button (key `finishSetupHide`) under the steps, the count is a line above them (`finishSetupCount`), not in the title; the month sheet keeps Done right only. Body padding top is 0 (the header owns the 16).

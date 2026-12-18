@@ -25,7 +25,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('need-setup')));
     await tester.pumpAndSettle();
     expect(find.text('Turn on capture'), findsOneWidget);
-    await tester.tap(find.text('Hide'));
+    await tester.tap(find.text('Hide this list from Home'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Finish setup'), findsNothing);
     final c = ProviderScope.containerOf(

@@ -187,7 +187,6 @@ class _HistorySheet extends StatelessWidget {
           children: [
             const Center(child: SheetGrabber()),
             SheetHeader(title: name),
-            const SizedBox(height: AppSpace.s),
             if (n == 0) Text('No months to show yet.', style: t.bodyMedium),
             for (var i = 0; i < n; i++)
               Semantics(

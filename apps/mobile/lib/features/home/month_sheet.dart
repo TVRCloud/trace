@@ -68,7 +68,7 @@ class MonthSheet extends StatelessWidget {
             shrinkWrap: true,
             padding: EdgeInsets.fromLTRB(
               AppSpace.gutter,
-              AppSpace.s,
+              0,
               AppSpace.gutter,
               AppSpace.l + MediaQuery.paddingOf(context).bottom,
             ),

@@ -173,7 +173,7 @@ class _PlanSetupSheetState extends ConsumerState<PlanSetupSheet> {
           header,
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(AppSpace.gutter),
+              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.gutter),
               children: [
                 if (failed != null)
                   InlineError(

@@ -87,3 +87,7 @@ PR for ticket 65 (Household row, Disconnect drops shared data and the invite cod
 - Type: no hand-set sizes. Skeleton group headers measure `GroupedSection.headerStyle(context)` (the real header), not `titleSmall`; the Share button uses plain `labelLarge`.
 
 Group 5 (large text): Check capture rows and the Keep capture running status use `ListRow(valueBelow: true)` (the action sits under the text); hosts in Check capture details use `wrapAtDots`; Settings Email and Server values ellipsize on one line at every size (TalkBack reads them whole).
+
+Spacing group 6 (S10): Categories form colour swatches are 4 x 2 rows (`MainAxisAlignment.spaceBetween`, 48 dp boxes, 28/36 dp dots), never seven and one.
+
+Sheets (spacing group 4): Weekly limit, My own daily amount and Delete account start their body at padding top 0 under the header's 16.

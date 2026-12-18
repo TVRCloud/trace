@@ -46,6 +46,13 @@ void main() {
     expect(action.height, greaterThanOrEqualTo(48));
   });
 
+  testWidgets('stacked under the title at 200%, "See all" starts at the title\'s left edge and stays a 48 dp target', (t) async {
+    await _pump(t, SectionHeader('Accounts', actionLabel: 'See all', onAction: () {}), 2.0);
+    expect(t.getRect(find.text('See all')).left, closeTo(t.getRect(find.text('Accounts')).left, 0.5));
+    expect(t.getRect(find.byType(TextButton)).height, greaterThanOrEqualTo(48));
+    expect(t.getRect(find.byType(TextButton)).width, greaterThanOrEqualTo(48));
+  });
+
   testWidgets('the "See all" link keeps a 48 dp touch area without making the row taller', (t) async {
     var taps = 0;
     await _pump(t, SectionHeader('Accounts', actionLabel: 'See all', onAction: () => taps++), 1.0);

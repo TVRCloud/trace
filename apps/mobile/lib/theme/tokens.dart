@@ -473,8 +473,8 @@ abstract final class AppSpace {
   static const double rowGap = 8;
 
   /// Room under content (on top of the bottom safe area) so the floating dock never covers it: its height, the gap
-  /// under it and a little air.
-  static const double tabBarClearance = AppLayout.dockHeight + AppLayout.dockBottom + 16;
+  /// under it and one group gap (24), so the last card ends a full gap above the dock (audit S10).
+  static const double tabBarClearance = AppLayout.dockHeight + AppLayout.dockBottom + AppSpace.l;
 }
 
 /// Window width classes (Material 3 window size classes). Layout follows the width of the window, never the kind of

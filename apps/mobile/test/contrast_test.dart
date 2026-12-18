@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:trace_money/features/accounts/accounts_hero.dart';
+import 'package:trace_money/theme/app_theme.dart';
 import 'package:trace_money/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -171,5 +172,20 @@ void main() {
         expect(r, greaterThanOrEqualTo(3), reason: '${kind.name} is ${r.toStringAsFixed(2)}:1');
       });
     }
+  }
+
+  // Audit S10: the off track has the group's own fill on a card2 group, so its outline is what shows. The theme draws
+  // fieldBorder (3:1 on bg, card and card2, tested above) for off and nothing for on.
+  for (final (name, b) in [('light', Brightness.light), ('dark', Brightness.dark)]) {
+    test('$name: switch off track is outlined with fieldBorder, on track is not', () {
+      final theme = buildTheme(b);
+      final c = theme.extension<AppColors>()!;
+      final outline = theme.switchTheme.trackOutlineColor!;
+      expect(outline.resolve(<WidgetState>{}), c.fieldBorder);
+      expect(outline.resolve({WidgetState.selected}), Colors.transparent);
+      for (final s in [c.card, c.card2]) {
+        expect(contrast(c.fieldBorder, s), greaterThanOrEqualTo(3));
+      }
+    });
   }
 }

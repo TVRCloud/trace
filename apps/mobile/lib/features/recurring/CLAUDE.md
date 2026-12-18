@@ -44,3 +44,5 @@ States audit (`AsyncView`, skeleton region, Retry).
 - Type: row amounts `MoneySize.row` (also the hidden mask and the skeleton).
 
 Group 5 (large text): `RecurringRow` puts the amount on the name's line up to 1.3x text and under the name past it, never scaled down (one size per list, through `TrailingShareRow` at 40% of the row; a wider amount drops under the name); the schedule and mode lines run the full text width. `SkeletonBillRow` mirrors both layouts.
+
+Sheets (spacing group 4): the sheet body starts at padding top 0 under the header's 16.

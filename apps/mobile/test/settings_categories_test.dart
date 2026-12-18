@@ -562,6 +562,31 @@ void main() {
       },
     );
 
+    testWidgets('the eight colour swatches sit 4 x 2 on 48 dp targets, none alone on a row', (tester) async {
+      await open(tester);
+      await tester.tap(find.byTooltip('Add category'));
+      await tester.pumpAndSettle();
+      final names = ['Blue', 'Green', 'Indigo', 'Teal', 'Orange', 'Red', 'Purple', 'Pink'];
+      await tester.ensureVisible(find.bySemanticsLabel('Pink'));
+      await tester.pumpAndSettle();
+      final rects = [
+        for (final n in names)
+          tester.getRect(find.descendant(of: find.bySemanticsLabel(n), matching: find.byType(SizedBox)).first),
+      ];
+      for (final r in rects) {
+        expect(r.width, greaterThanOrEqualTo(48));
+        expect(r.height, greaterThanOrEqualTo(48));
+      }
+      for (var i = 1; i < 4; i++) {
+        expect(rects[i].top, closeTo(rects[0].top, 0.5), reason: 'first row');
+        expect(rects[i + 4].top, closeTo(rects[4].top, 0.5), reason: 'second row');
+      }
+      expect(rects[4].top - rects[0].bottom, greaterThanOrEqualTo(8), reason: 'row gap');
+      expect(rects[1].left - rects[0].right, greaterThanOrEqualTo(8), reason: 'column gap');
+      final view = tester.view.physicalSize / tester.view.devicePixelRatio;
+      expect(rects.last.bottom, lessThanOrEqualTo(view.height), reason: 'both rows on screen');
+    });
+
     for (final (b, scale) in variants) {
       testWidgets('fits at ${scale}x text in ${b.name}', (tester) async {
         await open(tester, b: b, scale: scale);

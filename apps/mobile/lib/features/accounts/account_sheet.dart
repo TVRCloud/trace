@@ -337,13 +337,13 @@ class _AccountFormState extends ConsumerState<AccountForm> {
             body: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.gutter,
-                AppSpace.s,
+                0,
                 AppSpace.gutter,
                 AppSpace.l,
               ),
               children: [
                 _preview(),
-                const SizedBox(height: AppSpace.s),
+                const SizedBox(height: AppSpace.l),
                 if (_archived)
                   const InlineMessage(
                     message: 'This account is archived. It keeps its history. Restore it to use it again.',

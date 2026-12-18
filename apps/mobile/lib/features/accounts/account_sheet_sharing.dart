@@ -158,7 +158,8 @@ extension _AccountFormSharing on _AccountFormState {
     final c = context.colors;
     final shown = accountColorOf(_color) ?? accountTypeColor(_type);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0, AppSpace.l, 0, AppSpace.s),
+      // 24 above like any block; the 48 dp Change button already holds 12 below the text, and the next heading adds its 24.
+      padding: const EdgeInsets.only(top: AppSpace.l),
       child: Wrap(
         key: const Key('colourRow'),
         crossAxisAlignment: WrapCrossAlignment.center,
