@@ -98,6 +98,14 @@ class _Row extends StatelessWidget {
       if (usual != null) '$usualBasis ${planSpoken(row.average!, hidden)}',
       ?changeWords(withUsual ? row.change : null, hidden: hidden),
     ].join(', ');
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final figures = Column(
+      crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+      children: [
+        Text(figure, style: rowTitleStyle(context), textAlign: stacked ? TextAlign.start : TextAlign.end),
+        if (usual != null) Text(usual, style: t.bodySmall, textAlign: stacked ? TextAlign.start : TextAlign.end),
+      ],
+    );
     return Semantics(
       button: true,
       label: '$spoken. Shows each month',
@@ -109,7 +117,8 @@ class _Row extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
-            child: Row(
+            child: LayoutBuilder(
+              builder: (context, box) => Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
@@ -126,20 +135,19 @@ class _Row extends StatelessWidget {
                     children: [
                       Text(name, style: rowTitleStyle(context)),
                       if (change != null) Text(change, style: t.bodySmall),
+                      // The one trailing rule (as TxnRow): past 1.3x text the figures drop under the name, so a long
+                      // category name is never squeezed into a split word.
+                      if (stacked) ...[const SizedBox(height: 2), figures],
                     ],
                   ),
                 ),
-                const SizedBox(width: AppSpace.m),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(figure, style: rowTitleStyle(context), textAlign: TextAlign.end),
-                      if (usual != null) Text(usual, style: t.bodySmall, textAlign: TextAlign.end),
-                    ],
-                  ),
-                ),
+                if (!stacked) ...[
+                  const SizedBox(width: AppSpace.m),
+                  // At most 40% of the row, so the name keeps the rest.
+                  ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4), child: figures),
+                ],
               ],
+              ),
             ),
           ),
         ),

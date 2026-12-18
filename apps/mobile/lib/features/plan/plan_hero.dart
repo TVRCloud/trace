@@ -190,11 +190,15 @@ class PlanMonthBar extends StatelessWidget {
     final now = zonedNowOf(context);
     final current = month.year == now.year && month.month == now.month;
     final label = '${_names[month.month - 1]} ${month.year}';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s),
+    // The row is 48 (the chevrons keep their 48 dp targets), but the label and the glyphs sit in its upper half, so the
+    // first line reads [AppSpace.gutter] under the title like other first content (a centred label read about 32).
+    const high = Alignment(0, -0.5);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
       child: Row(
         children: [
           IconButton(
+            alignment: high,
             tooltip: 'Previous month',
             onPressed: () {
               Haptics.select();
@@ -203,15 +207,19 @@ class PlanMonthBar extends StatelessWidget {
             icon: const Icon(LucideIcons.chevronLeft),
           ),
           Expanded(
-            child: Semantics(
-              liveRegion: true,
-              child: AnimatedSwitcher(
-                duration: Motion.of(context, Motion.fast),
-                child: Text(label, key: ValueKey(label), style: t.titleMedium, textAlign: TextAlign.center),
+            child: Align(
+              alignment: high,
+              child: Semantics(
+                liveRegion: true,
+                child: AnimatedSwitcher(
+                  duration: Motion.of(context, Motion.fast),
+                  child: Text(label, key: ValueKey(label), style: t.titleMedium, textAlign: TextAlign.center),
+                ),
               ),
             ),
           ),
           IconButton(
+            alignment: high,
             tooltip: 'Next month',
             onPressed: current
                 ? null

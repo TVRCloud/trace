@@ -6,6 +6,7 @@ import '../scale.dart';
 import '../sheet_surface.dart';
 import '../top_bar.dart';
 import 'time_labels.dart';
+import 'trailing_share_row.dart';
 
 /// Circular icon button on a card-coloured disc (nav bar actions).
 class RoundIconButton extends StatelessWidget {
@@ -53,6 +54,11 @@ class RoundIconButton extends StatelessWidget {
     );
   }
 }
+
+/// [text] that may wrap after the dots inside a host or address ("money.example.com" breaks after "money." and "example."),
+/// so a long host never splits in the middle of a word. Zero-width, so nothing shows at rest; pass the plain text to
+/// TalkBack (`semanticsLabel`) when the row speaks for itself.
+String wrapAtDots(String text) => text.replaceAllMapped(RegExp(r'(?<=[A-Za-z])\.(?=[A-Za-z])'), (m) => '.\u200B');
 
 /// A standalone rounded row tile (the reference lists: one card per row).
 class AppTile extends StatelessWidget {
@@ -313,12 +319,17 @@ class ListRow extends StatelessWidget {
     this.onTap,
     this.semanticsLabel,
     this.tabularValue = false,
+    this.valueBelow = false,
   });
 
   final String title;
   final Widget? leading;
   final String? subtitle;
   final String? value;
+
+  /// Put [value] under the title (and subtitle) at every text size, as it already is past 1.3x text: for a long value or an
+  /// action ("Check again") that would squeeze the text column.
+  final bool valueBelow;
 
   /// Draw [value] with tabular figures (money in a list, so the digits line up row to row).
   final bool tabularValue;
@@ -335,6 +346,10 @@ class ListRow extends StatelessWidget {
   /// [textInset] at the current text size (the [RowIcon] grows with it).
   static double textInsetOf(BuildContext context) => AppSpace.gutter + RowIcon.sizeOf(context) + AppSpace.m;
 
+  /// The most of the row a trailing value may take at normal text sizes (the one trailing rule, as in [TxnRow]; past 1.3x
+  /// text the value stacks under the title instead).
+  static const trailingShare = 0.4;
+
   /// A one-line row is 52 high, a row with a subtitle 64 (see [minHeightFor]).
   static const minHeight = 52.0;
   static const twoLineHeight = 64.0;
@@ -350,6 +365,7 @@ class ListRow extends StatelessWidget {
     // Title and subtitle take two lines at every size (a cut line hides the useful half); [large] lets them run on.
     final titleLines = large ? null : 2;
     final titleStyle = t.bodyLarge?.copyWith(fontWeight: FontWeight.w500, color: destructive ? c.expense : c.ink);
+    final stackValue = large || valueBelow;
     final centred = destructive && leading == null && !chevron && trailing == null && value == null;
 
     final valueWidget = value == null
@@ -364,8 +380,9 @@ class ListRow extends StatelessWidget {
               Flexible(
                 child: Text(
                   value!,
-                  maxLines: large ? null : 1,
-                  overflow: large ? null : TextOverflow.ellipsis,
+                  // One word (an email, a host) is never split across lines: it ellipsizes, TalkBack still reads it all.
+                  maxLines: large && value!.contains(' ') ? null : 1,
+                  overflow: large && value!.contains(' ') ? null : TextOverflow.ellipsis,
                   style: t.bodyLarge?.copyWith(
                     color: warn ? c.onWarningSurface : c.ink3,
                     fontFeatures: tabularValue ? const [FontFeature.tabularFigures()] : null,
@@ -407,7 +424,7 @@ class ListRow extends StatelessWidget {
               ],
             ),
           ),
-        if (large && valueWidget != null) Padding(padding: const EdgeInsets.only(top: 2), child: valueWidget),
+        if (stackValue && valueWidget != null) Padding(padding: const EdgeInsets.only(top: 2), child: valueWidget),
       ],
     );
 
@@ -418,25 +435,40 @@ class ListRow extends StatelessWidget {
         ? trailing
         : Theme(data: Theme.of(context).copyWith(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap), child: toggle);
     final tap = onTap ?? (toggle?.onChanged == null ? null : () => toggle!.onChanged!(!toggle.value));
+    final hasSide = (!stackValue && valueWidget != null) || shrunk != null || chevron;
     final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeightFor(subtitle: subtitle != null)),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: toggle == null ? AppSpace.s : AppSpace.xs),
-        child: Row(
-          children: [
-            if (leading != null) ...[leading!, const SizedBox(width: AppSpace.m)],
-            Expanded(child: titleBlock),
-            if (!large && valueWidget != null) ...[
-              const SizedBox(width: AppSpace.m),
-              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 180), child: valueWidget),
-            ],
-            if (shrunk != null) ...[const SizedBox(width: AppSpace.s), shrunk],
-            if (chevron) ...[
-              const SizedBox(width: AppSpace.xs),
-              Icon(Icons.chevron_right_rounded, color: c.ink3, size: scaledIconSize(context, 22)),
-            ],
-          ],
-        ),
+        // The value, switch and chevron together take at most [trailingShare] of the row (never a fixed width, so a
+        // narrow window cannot overflow), and the title keeps the rest.
+        child: hasSide
+            ? TrailingShareRow(
+                share: trailingShare,
+                main: Row(
+                  children: [
+                    if (leading != null) ...[leading!, const SizedBox(width: AppSpace.m)],
+                    Expanded(child: titleBlock),
+                  ],
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!stackValue && valueWidget != null) ...[const SizedBox(width: AppSpace.m), Flexible(child: valueWidget)],
+                    if (shrunk != null) ...[const SizedBox(width: AppSpace.s), shrunk],
+                    if (chevron) ...[
+                      const SizedBox(width: AppSpace.xs),
+                      Icon(Icons.chevron_right_rounded, color: c.ink3, size: scaledIconSize(context, 22)),
+                    ],
+                  ],
+                ),
+              )
+            : Row(
+                children: [
+                  if (leading != null) ...[leading!, const SizedBox(width: AppSpace.m)],
+                  Expanded(child: titleBlock),
+                ],
+              ),
       ),
     );
 

@@ -341,6 +341,22 @@ void main() {
       expect(find.byIcon(Icons.chevron_right), findsNothing);
     });
 
+    testWidgets('a tap on the right of the figure row opens the card, not the eye', (tester) async {
+      usePhone(tester);
+      var opened = 0;
+      var toggled = 0;
+      await tester.pumpWidget(
+        harness(screen: Scaffold(body: heroUnderTest(heroOv(), onTap: () => opened++, onToggle: () => toggled++)), brightness: Brightness.light),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      final card = tester.getRect(find.byType(HomeHero));
+      final eye = tester.getRect(find.byTooltip('Hide amounts'));
+      // The right edge of the figure row, just under the eye's 48 box.
+      await tester.tapAt(Offset(card.right - 28, eye.bottom + 2));
+      expect(opened, 1);
+      expect(toggled, 0);
+    });
+
     testWidgets('Hide balance blanks every figure, keeps the track, and crosses the eye', (tester) async {
       usePhone(tester);
       final handle = tester.ensureSemantics();

@@ -42,3 +42,5 @@ Design audit P4: the kind switch is neutral (`KindSwitch(neutral: true)`).
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032); `blocked` on the row
 States audit (`AsyncView`, skeleton region, Retry).
 - Type: row amounts `MoneySize.row` (also the hidden mask and the skeleton).
+
+Group 5 (large text): `RecurringRow` puts the amount on the name's line up to 1.3x text and under the name past it, never scaled down (one size per list, through `TrailingShareRow` at 40% of the row; a wider amount drops under the name); the schedule and mode lines run the full text width. `SkeletonBillRow` mirrors both layouts.

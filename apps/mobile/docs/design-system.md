@@ -127,6 +127,14 @@ row toggles it; the `Switch` keeps the toggled state for TalkBack). Money rows (
 Weekly recap, Needs you) use a 44 chip (`CategoryTile`, `TileIcon`, `InitialsAvatar` default `AppSizes.tile`) with a 12 gap, text at
 card edge + 72, 64 high with two lines (vertical padding 10 around the 44 chip).
 
+**One trailing rule (large text).** A trailing part (amount, value, action) takes at most 40% of the row up to 1.3x
+text (`ListRow.trailingShare`, in `ListRow`, Bills and Trends rows through `TrailingShareRow`, which also answers
+intrinsic sizes) and stacks under the text past 1.3x, as `TxnRow` does. Amounts in one list keep one size (no scaling
+down); an amount wider than its 40% (a Bills amount in the hundreds of crores) drops under the name at its own size. An
+action or long status can sit under the text at every size (`ListRow(valueBelow: true)`). Nothing splits a word:
+one-word values (emails, hosts) ellipsize on one line, and a host in running text wraps only after a dot
+(`wrapAtDots`, letters either side of the dot, so `2.5` and `v1.2.3` are left alone).
+
 **Header rule.** `SectionHeader` sits at x = 16 (left 0 inside the page gutter), 32 above, 8 below, and its row is the
 title line height whether or not it has a "See all" link: the link is shrink-wrapped and keeps a 48 dp touch area
 that takes no layout space. A header directly under a page title passes `top: AppSpace.gutter`. Small group labels

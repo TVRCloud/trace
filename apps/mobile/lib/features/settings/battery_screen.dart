@@ -72,6 +72,7 @@ class BatteryScreen extends ConsumerWidget {
                     leading: const RowIcon(Icons.battery_charging_full_rounded),
                     title: status.batteryOptimizationIgnored ? 'Battery saver does not limit Trace' : 'Battery saver limits Trace',
                     value: status.batteryOptimizationIgnored ? 'Not limited' : 'May delay uploads',
+                    valueBelow: true,
                   ),
                 ],
               ),

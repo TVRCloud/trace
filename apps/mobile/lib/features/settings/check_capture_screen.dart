@@ -186,9 +186,10 @@ class _CheckCaptureScreenState extends ConsumerState<CheckCaptureScreen> {
                             ? RowIcon.tinted(Icons.error_rounded, color: RowColors.amber)
                             : const RowIcon(Icons.info_outline_rounded)),
                   title: c.title,
-                  subtitle: !c.ok && !c.required ? 'Could be better. ${c.detail}' : c.detail,
+                  subtitle: wrapAtDots(!c.ok && !c.required ? 'Could be better. ${c.detail}' : c.detail),
                   // The fix is the row's value, so the action always shows (it was cut off as a second subtitle line).
                   value: !c.ok ? c.fixLabel : null,
+                  valueBelow: true,
                   warn: !c.ok && c.required,
                   // Pass or fail is in the icon and the words, not colour alone.
                   semanticsLabel: '${c.title}, ${c.ok ? 'OK' : (c.required ? 'needs attention' : 'could be better')}. ${c.detail}${!c.ok && c.fixLabel != null ? ' ${c.fixLabel}.' : ''}',

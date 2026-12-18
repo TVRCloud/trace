@@ -18,6 +18,7 @@ import '../../core/update.dart';
 import '../../theme/tokens.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
+import '../../shared/widgets/tiles.dart';
 import '../../core/update_models.dart' show formatBytes;
 import '../update/update_sheet.dart';
 import 'finish_setup_sheet.dart';
@@ -281,11 +282,18 @@ class _NeedsYouState extends ConsumerState<NeedsYou> {
       children: [
         const SectionHeader('Needs you'),
         GroupedSection(
+          // Money-row style, as Latest transactions below: 44 chip, text at card edge + 72.
+          dividerIndent: TxnRow.dividerIndent,
           children: [
             for (final n in items)
               ListRow(
                 key: ValueKey('need-${n.kind.name}'),
-                leading: RowIcon(n.icon, color: n.color),
+                // Neutral chip, except where something is wrong or due (session, capture, bills): the warning ink on its own tint.
+                leading: ExcludeSemantics(
+                  child: n.warn || n.kind == NeedKind.bills
+                      ? TileIcon(n.icon, tint: context.colors.onWarningSurface, meaningful: true)
+                      : TileIcon(n.icon),
+                ),
                 title: n.title,
                 subtitle: n.subtitle,
                 warn: n.warn,
