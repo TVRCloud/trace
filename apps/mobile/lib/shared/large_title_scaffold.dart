@@ -67,7 +67,6 @@ class LargeTitleScaffold extends StatefulWidget {
   /// [largeTitleCap]), so the gaps below are written in glyphs, as the eye reads them, at any size.
   static const _capInset = 5.0;
   static const _descent = 7.0;
-  static const _lineBox = 34 * 1.1;
 
   /// The title's own text scale: the user's, capped like the title itself.
   static double titleScale(BuildContext context) =>
@@ -82,9 +81,10 @@ class LargeTitleScaffold extends StatefulWidget {
   /// Under the title: its baseline to the first content is [AppSpace.gutter] on every page.
   static double titleBelow(double scale) => AppSpace.gutter - _descent * scale;
 
-  /// A tab root's title is centred in the 48 high capsule row, which already adds a little under it.
-  static double tabRootTitleBelow(double scale) =>
-      math.max(0.0, titleBelow(scale) - math.max(0.0, (TopBarCapsule.height - _lineBox * scale) / 2));
+  /// A tab root's title shares its row with the 48 high capsule, which hangs below the title's baseline. The first
+  /// content keeps [AppSpace.m] under the whole row (capsule included), so the hero never touches the capsule
+  /// (owner, phone check 2026-12-18: 4 dp read as cramped).
+  static double tabRootTitleBelow(double scale) => AppSpace.m;
 
   /// Scroll distance over which the large title hands over to the bar.
   static const _handover = 44.0;

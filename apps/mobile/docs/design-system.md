@@ -134,7 +134,7 @@ that takes no layout space. A header directly under a page title passes `top: Ap
 
 **Page top.** A tab root (Home, Transactions, Plan, Accounts) has no bar row of its own: the large title starts under
 the status bar and the trailing glass capsule (bell + avatar) sits on the same row, centred on it, at the 16 gutter. The
-capsule does not move when the bar collapses; the title wraps in the width left beside it. A pushed page keeps the 52 bar
+capsule does not move when the bar collapses; the title wraps in the width left beside it. The first content sits 12 (`AppSpace.m`) under the whole row, capsule included. A pushed page keeps the 52 bar
 row with the round back button and its title starts 12 (`AppSpace.m`) under the back button's bottom edge. On every page the
 title's baseline is 16 (`AppSpace.gutter`) from the first content, so a first `SectionHeader` passes `top: AppSpace.gutter`
 and no screen adds its own spacer or padding under the title. A page reached by push from another page (Check capture, Keep
