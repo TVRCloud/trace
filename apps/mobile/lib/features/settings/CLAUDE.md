@@ -68,6 +68,8 @@ Purpose: Settings (route `/settings`, opened by the avatar at the end of every t
 - `test/no_shift_lists_test.dart` (Settings, Categories, Extra SMS senders, Bank apps, Unmatched messages, Check capture).
 
 ## Last changed
+Spacing group 2 (S5): Check capture and Keep capture running are pushed pages (`DetailScaffold`: round back, large title, `PinnedActionBar` at the foot), no close X; Settings profile card sits 16 under the title; Bank messages status line has no extra padding (16 under the title, 24 to the Capture label); Unmatched messages intro and buttons use the page gutter once (x = 16). Close X stays on the rationale screens, Bank apps and Extra SMS senders.
+Spacing group 1 (S3, S4): icon gaps 12 (battery, verify email, rationale); Check capture cards pad 16; Categories field headings use `FieldHeading`; `SkeletonRowSpec.switchHeight` 40 (M3 shrink-wrapped Switch) and subtitle rows use `ListRow.minHeightFor(subtitle: true)`.
 Design audit P4: Sign out is ink (Delete account stays red); Archive category is not red; Battery screen says "Battery saver limits Trace"; Check capture: optional problems are neutral with "Could be better".
 Design audit group 1: Delete account's button is red and its paragraph ink with only "cannot be undone" red; battery step discs and Bank apps letters scale with the text; Check capture shows its fix as the row value;
 Design audit C3: the Extra SMS senders bar title scales down (`FittedBox`) instead of truncating at large text;

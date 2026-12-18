@@ -419,9 +419,7 @@ class _ProfileHeader extends ConsumerWidget {
         ),
       ],
     );
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpace.s),
-      child: HeroCard(
+    return HeroCard(
         child: MergeSemantics(
           child: Flex(
             // Under big text the avatar sits above the name, so the name and email keep the full width.
@@ -434,7 +432,6 @@ class _ProfileHeader extends ConsumerWidget {
             ],
           ),
         ),
-      ),
     );
   }
 }

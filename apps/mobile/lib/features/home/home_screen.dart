@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -160,18 +161,6 @@ class HomeScreen extends ConsumerWidget {
       maxContentWidth: twoColumns ? AppLayout.contentTwoColumn : null,
       children: [
         const UpdatedToast(),
-        // One slot from the first frame for "Updated", "Showing saved numbers" and the stale line: they swap their text
-        // in place, so none of them pushes the hero.
-        KeyedSubtree(
-          key: const Key('homeStatusSlot'),
-          child: _StatusLine(
-            stale: stale && home.hasValue,
-            offline: offline,
-            updated: updated,
-            showUpdated: home.hasValue && updated != null,
-            onRetry: () => ref.read(homeProvider.notifier).refresh(),
-          ),
-        ),
         if (twoColumns)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,15 +177,27 @@ class HomeScreen extends ConsumerWidget {
         // Needs you is last: it fills in after its own inputs settle (capture, bills, settings), and under Latest it
         // pushes nothing when it does.
         else ...[hero, ...strip, ...recent, ?needs],
+        // The status sits under everything, so its text can change size without moving anything above it.
+        KeyedSubtree(
+          key: const Key('homeStatusLine'),
+          child: _StatusLine(
+            stale: stale && home.hasValue,
+            offline: offline,
+            updated: updated,
+            showUpdated: home.hasValue && updated != null,
+            onRetry: () => ref.read(homeProvider.notifier).refresh(),
+          ),
+        ),
       ],
     );
   }
 }
 
-/// Home's one line above the hero, always laid out (two lines tall, at least 48: the Retry button's height) so its text can change
-/// without moving anything: empty until the numbers are known, then "Updated 2 min ago"; when a refresh failed, why
-/// the numbers are the saved copy, with Retry.
-class _StatusLine extends StatelessWidget {
+/// Home's one quiet line at the foot of the page: "Updated 2 min ago" once the numbers are known; when a refresh
+/// failed, why the numbers are the saved copy, with Retry. It keeps the height of its tallest normal state (a line, or
+/// Retry's 48 dp, under the `AppSpace.l` gap), so a scrolled-to-the-end page does not clamp and jump when the text
+/// changes. The foot is off screen, so a refresh that fails is announced to TalkBack once.
+class _StatusLine extends StatefulWidget {
   const _StatusLine({
     required this.stale,
     required this.offline,
@@ -211,51 +212,68 @@ class _StatusLine extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
+  State<_StatusLine> createState() => _StatusLineState();
+}
+
+class _StatusLineState extends State<_StatusLine> {
+  String get _staleText => homeStaleText(offline: widget.offline, updated: widget.updated);
+
+  @override
+  void didUpdateWidget(_StatusLine old) {
+    super.didUpdateWidget(old);
+    // Only the false-to-true change, never a rebuild while it stays stale.
+    if (widget.stale && !old.stale) {
+      SemanticsService.sendAnnouncement(View.of(context), _staleText, Directionality.of(context));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final style = Theme.of(context).textTheme.bodySmall;
+    final stale = widget.stale;
     final text = stale
-        ? homeStaleText(offline: offline, updated: updated)
-        : showUpdated
-        ? 'Updated ${relativeTime(updated!)}'
+        ? _staleText
+        : widget.showUpdated
+        ? 'Updated ${relativeTime(widget.updated!)}'
         : '';
-    // Room for two lines of the stale text (48 at normal text), so a failed refresh swaps the line in place. The text
-    // is never cut: if it needs more lines (200% text, the longer server wording), the slot grows with it, once, when the
-    // status text itself changes.
+    // At large text the text takes the full width with Retry under it, so the wording wraps in few lines.
     final stacked = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3;
-    final room = (skeletonLineHeight(context, style) * 2).clamp(48.0, double.infinity);
+    final lineHeight = skeletonLineHeight(context, style);
+    // Tallest normal state: one line beside a 48 dp Retry, or one line over Retry when stacked.
+    final room = AppSpace.l + (stacked ? lineHeight + 48 : lineHeight.clamp(48.0, double.infinity));
+    final retry = TextButton(onPressed: widget.onRetry, child: const Text('Retry'));
     final line = Row(
       crossAxisAlignment: stacked && stale ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         if (stale) ...[
-          Icon(offline ? Icons.cloud_off_outlined : Icons.sync_problem_rounded, size: 18, color: c.ink2),
+          Icon(widget.offline ? Icons.cloud_off_outlined : Icons.sync_problem_rounded, size: 18, color: c.ink2),
           const SizedBox(width: AppSpace.s),
         ],
         Expanded(
-          child: Semantics(
-            liveRegion: stale,
-            child: Text(text, style: stale ? style?.copyWith(color: c.ink2) : style),
+          child: Text(
+            text,
+            textAlign: stale ? TextAlign.start : TextAlign.center,
+            style: style?.copyWith(color: stale ? c.ink2 : c.ink3),
           ),
         ),
-        if (stale && !stacked) TextButton(onPressed: onRetry, child: const Text('Retry')),
+        if (stale && !stacked) retry,
       ],
     );
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: room),
-      // At large text the text takes the full width with Retry under it, so the wording wraps in few lines.
-      child: stacked && stale
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                line,
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton(onPressed: onRetry, child: const Text('Retry')),
-                ),
-              ],
-            )
-          : line,
+      child: text.isEmpty
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.only(top: AppSpace.l),
+              child: stacked && stale
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [line, Align(alignment: AlignmentDirectional.centerEnd, child: retry)],
+                    )
+                  : line,
+            ),
     );
   }
 }
@@ -270,11 +288,11 @@ class _AccountTiles extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SizedBox(
-      height: AccountCard.heightOf(context) + 12,
+      // The cards' shadow paints below this box (the list does not clip), so the next section's 32 is the whole gap.
+      height: AccountCard.heightOf(context),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
-        padding: const EdgeInsets.only(bottom: 12),
         itemCount: accounts.length,
         separatorBuilder: (_, _) => const SizedBox(width: AppSpace.m),
         itemBuilder: (_, i) => Entrance(
@@ -302,7 +320,7 @@ class _AccountTilesSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: AccountCard.heightOf(context) + 12,
+    height: AccountCard.heightOf(context),
     child: Align(
       alignment: Alignment.topLeft,
       child: SkeletonRegion(

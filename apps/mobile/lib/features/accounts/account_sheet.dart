@@ -30,6 +30,7 @@ import '../../shared/restore_draft_notice.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart' show FieldHeading;
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../activity/txn_submit_button.dart';

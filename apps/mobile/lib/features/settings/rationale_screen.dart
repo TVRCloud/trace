@@ -147,7 +147,7 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
             ),
             const SizedBox(height: AppSpace.l),
             GroupedSection(
-              dividerIndent: AppSpace.gutter + 24 + 14,
+              dividerIndent: AppSpace.gutter + 24 + AppSpace.m,
               children: [
                 for (final (icon, text) in points)
                   Padding(
@@ -156,7 +156,7 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(icon, size: 24, color: c.ink2),
-                        const SizedBox(width: 14),
+                        const SizedBox(width: AppSpace.m),
                         Expanded(child: Text(text, style: t.bodyLarge)),
                       ],
                     ),

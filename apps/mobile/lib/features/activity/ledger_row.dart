@@ -48,7 +48,7 @@ class LedgerRow extends StatelessWidget {
   final PendingStatus? pending;
 
   /// Row text starts at 16 + 44 + 12.
-  static const dividerIndent = AppSpace.gutter + 44 + 12;
+  static const dividerIndent = TxnRow.dividerIndent;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +74,7 @@ class LedgerRow extends StatelessWidget {
         : AmountText(paise: txn.amount, isCredit: credit, counterparty: title);
 
     final row = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: TxnRow.verticalPadding),
       child: TxnRow(
         leading: transfer
             ? const LedgerToken(icon: Icons.swap_horiz_rounded)

@@ -30,7 +30,7 @@ class RoundIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final glyph = iconSizeOf(context);
-    // 48 at rest, 52 once the glyph has grown: the target grows with it.
+    // 44 at rest, 48 once the glyph has grown to 26 (the Material tap target is never under 48 either way).
     final box = glyph + 22;
     return Badge(
       isLabelVisible: badge,
@@ -61,7 +61,7 @@ class AppTile extends StatelessWidget {
     required this.child,
     this.onTap,
     this.onLongPress,
-    this.padding = const EdgeInsets.all(14),
+    this.padding = const EdgeInsets.all(AppSpace.gutter),
     this.color,
   });
   final Widget child;
@@ -94,7 +94,7 @@ class AppTile extends StatelessWidget {
   }
 }
 
-/// Row content: leading avatar/icon, bold title, grey status line, amount on
+/// Money row (chip 44 = [AppSizes.tile], gap 12, 64 high with two lines): leading avatar/icon, bold title, grey status line, amount on
 /// the right. The amount drops under the title at large text sizes.
 class TxnRow extends StatelessWidget {
   const TxnRow({
@@ -123,6 +123,12 @@ class TxnRow extends StatelessWidget {
   /// Extra lines under the subtitle (chips, reasons).
   final List<Widget> extra;
 
+  /// Vertical padding that makes a row with the 44 chip [ListRow.twoLineHeight] (64) high.
+  static const verticalPadding = (ListRow.twoLineHeight - AppSizes.tile) / 2;
+
+  /// Where the row's text starts: padding 16 + the 44 chip + the 12 gap. The divider of a money row starts here.
+  static const dividerIndent = AppSpace.gutter + AppSizes.tile + AppSpace.m;
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -132,7 +138,7 @@ class TxnRow extends StatelessWidget {
       crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         leading,
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.m),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,7 +259,7 @@ class RowIcon extends StatelessWidget {
   final bool meaningful;
 
   /// The token at 100% text; [sizeOf] grows it with the text size.
-  static const size = 32.0;
+  static const size = AppSizes.tileSm;
 
   /// The token's diameter at the current text size: [size] at 100%, up to 1.6x.
   static double sizeOf(BuildContext context) => scaledIconSize(context, size);
@@ -323,12 +329,18 @@ class ListRow extends StatelessWidget {
   final VoidCallback? onTap;
   final String? semanticsLabel;
 
-  /// Where title text starts when [leading] is a [RowIcon]: 16 + 30 + 14.
-  static const textInset = AppSpace.gutter + RowIcon.size + 14;
+  /// Where title text starts when [leading] is a [RowIcon]: 16 + 36 + 12 = 64 from the card edge.
+  static const textInset = AppSpace.gutter + RowIcon.size + AppSpace.m;
 
   /// [textInset] at the current text size (the [RowIcon] grows with it).
-  static double textInsetOf(BuildContext context) => AppSpace.gutter + RowIcon.sizeOf(context) + 14;
+  static double textInsetOf(BuildContext context) => AppSpace.gutter + RowIcon.sizeOf(context) + AppSpace.m;
+
+  /// A one-line row is 52 high, a row with a subtitle 64 (see [minHeightFor]).
   static const minHeight = 52.0;
+  static const twoLineHeight = 64.0;
+
+  /// The row's minimum height: [twoLineHeight] with a subtitle, else [minHeight].
+  static double minHeightFor({required bool subtitle}) => subtitle ? twoLineHeight : minHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -399,19 +411,26 @@ class ListRow extends StatelessWidget {
       ],
     );
 
+    // A Switch keeps its 48 dp touch height otherwise, which made a switch row 64: it shrink-wraps, and the whole row is
+    // the touch target instead (the Switch still carries the toggled state for TalkBack).
+    final toggle = trailing is Switch ? trailing as Switch : null;
+    final shrunk = toggle == null
+        ? trailing
+        : Theme(data: Theme.of(context).copyWith(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap), child: toggle);
+    final tap = onTap ?? (toggle?.onChanged == null ? null : () => toggle!.onChanged!(!toggle.value));
     final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: minHeight),
+      constraints: BoxConstraints(minHeight: minHeightFor(subtitle: subtitle != null)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s),
+        padding: EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: toggle == null ? AppSpace.s : AppSpace.xs),
         child: Row(
           children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 14)],
+            if (leading != null) ...[leading!, const SizedBox(width: AppSpace.m)],
             Expanded(child: titleBlock),
             if (!large && valueWidget != null) ...[
               const SizedBox(width: AppSpace.m),
               ConstrainedBox(constraints: const BoxConstraints(maxWidth: 180), child: valueWidget),
             ],
-            if (trailing != null) ...[const SizedBox(width: AppSpace.s), trailing!],
+            if (shrunk != null) ...[const SizedBox(width: AppSpace.s), shrunk],
             if (chevron) ...[
               const SizedBox(width: AppSpace.xs),
               Icon(Icons.chevron_right_rounded, color: c.ink3, size: scaledIconSize(context, 22)),
@@ -421,10 +440,20 @@ class ListRow extends StatelessWidget {
       ),
     );
 
-    return Semantics(
-      button: onTap != null,
-      label: semanticsLabel,
-      child: onTap == null ? row : InkWell(onTap: onTap, child: row),
-    );
+    final tappable = tap == null ? row : InkWell(onTap: tap, excludeFromSemantics: onTap == null, child: row);
+    // A switch row with no tap of its own is ONE node for TalkBack: the label, the toggled state and the toggle action
+    // (the Switch inside is hidden, so it never reads as a second control).
+    if (toggle != null && onTap == null) {
+      return Semantics(
+        container: true,
+        excludeSemantics: true,
+        label: semanticsLabel ?? [title, ?subtitle].join(', '),
+        toggled: toggle.value,
+        enabled: tap != null,
+        onTap: tap,
+        child: tappable,
+      );
+    }
+    return Semantics(button: onTap != null, label: semanticsLabel, child: tappable);
   }
 }

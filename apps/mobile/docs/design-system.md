@@ -101,6 +101,51 @@ After a change: open the Design system screen in light and dark, then run
 11. **Icons and discs grow with the text** (`scaledIconSize`, up to 1.6x); a group on a
     sheet is `card2` in light (`SheetSurfaceScope`); list rows take two lines.
 
+## Spacing and rhythm
+
+Rule in one line: **32 between sections, 8 from a heading to what it heads, 12 between siblings, 16 inside a card**,
+and nothing in between those numbers. All values are `AppSpace` / `AppSizes` tokens (audit: `docs/research/mobile-spacing-audit.md`).
+
+| Relationship | Value | Token |
+| --- | --- | --- |
+| Page side margin (compact pages) | 16 | `AppSpace.gutter` |
+| Full-screen flows (auth, tour) side margin | 24 | `AppSpace.l` |
+| Between sections (card bottom to next section title) | 32 | `AppSpace.xl` (`SectionHeader.top`) |
+| Section title to its content | 8 | `AppSpace.s` |
+| Group label to its card / group to next label | 8 / 24 | `AppSpace.s` / `AppSpace.l` |
+| Sibling cards in a section | 12 | `AppSpace.m` |
+| Standalone rows | 8 | `AppSpace.rowGap` |
+| Card and group inner padding (`SectionCard`, `AppTile`, `Slab`, messages) | 16 | `AppSpace.gutter` |
+| Hero card inner padding (`HeroCard` default, no per-screen override) | 24, bottom 16 | `AppSpace.l` / `AppSpace.gutter` |
+| Settings row (`ListRow`): chip / gap / height | 36 / 12 / 52 (64 with a subtitle) | `AppSizes.tileSm` / `AppSpace.m` |
+| Money row (`TxnRow`): chip / gap / height | 44 / 12 / 64 | `AppSizes.tile` / `AppSpace.m` |
+| Form control height | 56 | `AppSizes.button` |
+
+**Row kinds.** Two, each with one size, both round. Settings, facts and pickers use `ListRow` with a `RowIcon` (36):
+text starts at card edge + 64 (`ListRow.textInset`), a switch row is also 52 (the switch shrink-wraps and the whole
+row toggles it; the `Switch` keeps the toggled state for TalkBack). Money rows (`TxnRow`, Bills, Budgets, Review,
+Weekly recap, Needs you) use a 44 chip (`CategoryTile`, `TileIcon`, `InitialsAvatar` default `AppSizes.tile`) with a 12 gap, text at
+card edge + 72, 64 high with two lines (vertical padding 10 around the 44 chip).
+
+**Header rule.** `SectionHeader` sits at x = 16 (left 0 inside the page gutter), 32 above, 8 below, and its row is the
+title line height whether or not it has a "See all" link: the link is shrink-wrapped and keeps a 48 dp touch area
+that takes no layout space. A header directly under a page title passes `top: AppSpace.gutter`. Small group labels
+(`GroupedSection`, `DayHeader`) stay at card edge + 16 (x = 32).
+
+**Page top.** A tab root (Home, Transactions, Plan, Accounts) has no bar row of its own: the large title starts under
+the status bar and the trailing glass capsule (bell + avatar) sits on the same row, centred on it, at the 16 gutter. The
+capsule does not move when the bar collapses; the title wraps in the width left beside it. A pushed page keeps the 52 bar
+row with the round back button and its title starts 12 (`AppSpace.m`) under the back button's bottom edge. On every page the
+title's baseline is 16 (`AppSpace.gutter`) from the first content, so a first `SectionHeader` passes `top: AppSpace.gutter`
+and no screen adds its own spacer or padding under the title. A page reached by push from another page (Check capture, Keep
+capture running) uses this pushed layout; the close X is only for modal flows (rationale screens, pickers with Done).
+The room under a pushed page's content is `AppSpace.l` (no dock there). The side margin is the page's own: a child never adds a second gutter inside it.
+
+**Field headings.** One widget, `FieldHeading(label, {caption, inGroup})` in `section_widgets.dart`, for headings over
+fields on sheets and forms: `labelMedium` 13/500 ink2, `AppSpace.s` below. `inGroup: false` starts at the field's own edge
+(x = 16 on a page); `inGroup: true` is inset 16 like a `GroupedSection` label (x = 32). No per-sheet `_heading`
+helpers and no `+4` nudges.
+
 ## Money screens: the direction
 
 "Graphite" (ticket 196, on the layout of ticket 194). Calm and neutral, close to the owner's reference screens in

@@ -30,7 +30,7 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 
 - A card bill is `POST .../resolve` with `{ type: "transfer", accountId: <bank>, toAccountId: <card> }` and no `categoryId`; it has its own transaction id and Idempotency-Key, so switching after a failed try never replays the other body. `InboxCapture.suggestedToAccountId` is optional (an older server leaves it out).
 - The balance preview says "goes down by ₹500.00": the words carry the direction, so the amount has no sign; the balance line reads a card through `balanceText`.
-- No layout shift while loading: the skeleton is the real `SegmentedPills` (the switch), a `SkeletonDayHeader` and `ReviewTileSkeleton`s (`review_widgets.dart`: an `AppTile` with the 40 avatar, title, status line, amount and the source chip line, the amount dropping under at large text), as tall as `ReviewTxnTile`. The switch has key `reviewSwitch`.
+- No layout shift while loading: the skeleton is the real `SegmentedPills` (the switch), a `SkeletonDayHeader` and `ReviewTileSkeleton`s (`review_widgets.dart`: an `AppTile` with the 44 avatar (16 padding, 12 gap), title, status line, amount and the source chip line, the amount dropping under at large text), as tall as `ReviewTxnTile`. The switch has key `reviewSwitch`.
 
 ## Tests
 - `test/api_client_test.dart` (review group), `test/ui_polish_test.dart` (swipe to confirm), `test/screens_test.dart`, `test/hardening_ui_test.dart`, the preview cases in `test/review_test.dart`.

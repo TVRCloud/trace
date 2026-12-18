@@ -107,7 +107,7 @@ class ReviewTxnTile extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       child: TxnRow(
-        leading: InitialsAvatar(name: title, size: 40, tint: context.colors.ink2),
+        leading: InitialsAvatar(name: title, tint: context.colors.ink2),
         title: title,
         subtitle: [accountName ?? 'Unknown account', DateFormat('HH:mm').format(item.occurredAt.toLocal())].join(' · '),
         trailing: AmountText(paise: item.amount, isCredit: credit, counterparty: title),
@@ -135,7 +135,7 @@ class CaptureTile extends StatelessWidget {
     return AppTile(
       onTap: onTap,
       child: TxnRow(
-        leading: TileIcon(Icons.help_outline, tint: c.onWarningSurface, size: 40, meaningful: true),
+        leading: TileIcon(Icons.help_outline, tint: c.onWarningSurface, meaningful: true),
         title: who,
         subtitle: DateFormat('HH:mm').format(capture.receivedAt.toLocal()),
         trailing: capture.amount == null
@@ -152,7 +152,7 @@ class CaptureTile extends StatelessWidget {
   }
 }
 
-/// The skeleton of a [ReviewTxnTile]: an `AppTile` (14 padding) with a 40 avatar, title, status line, the amount (under
+/// The skeleton of a [ReviewTxnTile]: an `AppTile` (16 padding) with a 44 avatar, title, status line, the amount (under
 /// the status line at large text) and the source chip line, so the loaded tiles land where these were. [count] tiles
 /// with the screen's row gap after each.
 class ReviewTileSkeleton extends StatelessWidget {
@@ -173,12 +173,12 @@ class ReviewTileSkeleton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(color: context.colors.card, borderRadius: BorderRadius.circular(AppRadii.row)),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(AppSpace.gutter),
           child: Row(
             crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.center,
             children: [
-              const SkeletonBox(height: 40, circle: true),
-              const SizedBox(width: 12),
+              const SkeletonBox(height: AppSizes.tile, circle: true),
+              const SizedBox(width: AppSpace.m),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

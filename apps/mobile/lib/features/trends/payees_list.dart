@@ -23,10 +23,7 @@ class PayeesList extends StatelessWidget {
       children: [
         const SectionHeader('Top payees'),
         if (payees.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-            child: Text('No payees in this period.', style: t.bodyMedium),
-          )
+          Text('No payees in this period.', style: t.bodyMedium)
         else
           DecoratedBox(
             decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(AppRadii.row)),

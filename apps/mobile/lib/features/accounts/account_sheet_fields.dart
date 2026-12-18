@@ -75,17 +75,11 @@ extension _AccountFormFields on _AccountFormState {
     );
   }
 
-  Widget _heading(String text) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.xs,
-        AppSpace.l,
-        AppSpace.xs,
-        AppSpace.s,
-      ),
-      child: Semantics(header: true, child: Text(text, style: GroupedSection.headerStyle(context))),
-    );
-  }
+  /// A field heading with the gap above it; over a bare field, so it sits on the field's edge.
+  Widget _heading(String text) => Padding(
+    padding: const EdgeInsets.only(top: AppSpace.l),
+    child: FieldHeading(text),
+  );
 
   /// The six account types as tiles; a selected tile lifts and takes the
   /// type's colour. An existing account's type is fixed, so only it shows.
@@ -244,7 +238,7 @@ extension _AccountFormFields on _AccountFormState {
         field,
         if (line != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.s, AppSpace.xs, 0),
+            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, 0),
             child: Semantics(
               liveRegion: true,
               child: Text(line, key: const Key('owedPreview'), style: moneyFor(context, MoneySize.small, color: c.ink2)),
@@ -294,7 +288,7 @@ extension _AccountFormFields on _AccountFormState {
           ),
         if (!shared && _useAvailable)
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.s, AppSpace.xs, 0),
+            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, 0),
             child: Text('We work out what you owe: the credit limit minus what is available.', style: t.bodySmall?.copyWith(color: c.ink2)),
           ),
       ],

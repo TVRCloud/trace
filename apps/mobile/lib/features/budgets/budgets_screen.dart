@@ -244,7 +244,7 @@ class _Loading extends StatelessWidget {
           children: [
             Row(
               children: [
-                const SkeletonBox(height: 40, circle: true),
+                const SkeletonBox(height: AppSizes.tile, circle: true),
                 const SizedBox(width: AppSpace.m),
                 Expanded(
                   child: Column(
@@ -581,7 +581,7 @@ class _BudgetTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    CategoryTile(category: b.category, size: 40),
+                    CategoryTile(category: b.category),
                     const SizedBox(width: AppSpace.m),
                     Expanded(
                       child: Column(

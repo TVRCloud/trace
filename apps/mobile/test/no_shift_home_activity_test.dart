@@ -35,7 +35,8 @@ class _CachedHome extends HomeNotifier {
   FutureOr<HomeData> build() => HomeData.fromJson(homeJson());
 }
 
-const _homeKeys = [Key('homeStatusSlot'), Key('homeHero'), homeAccountsKey, Key('homeLatest')];
+// The status line is the foot: it moves with the content above it by design, so it is not a key here.
+const _homeKeys = [Key('homeHero'), homeAccountsKey, Key('homeLatest')];
 
 Widget _home(double scale, {List<Override> extra = const []}) => harness(
   screen: const HomeScreen(),
@@ -79,7 +80,7 @@ void main() {
         }
       });
 
-      testWidgets('cached start: the Updated line fills a slot that was already there', (t) async {
+      testWidgets('cached start: the Updated line at the foot moves nothing above it', (t) async {
         usePhone(t, logical: const Size(360, 2800));
         await expectNoShift(
           t,
@@ -94,7 +95,7 @@ void main() {
         );
       });
 
-      testWidgets('refresh: the Updated line lands in place', (t) async {
+      testWidgets('refresh: the Updated line fills the foot and nothing above moves', (t) async {
         usePhone(t, logical: const Size(360, 2800));
         await expectNoShift(
           t,
@@ -104,8 +105,8 @@ void main() {
             final c = _container(t, HomeScreen);
             c.read(homeUpdatedProvider.notifier).set(DateTime.now());
             await t.pump();
-            // The stale wording is never cut, so it may grow the slot when the status text itself changes
-            // (`test/load_fixes_test.dart`); only the "Updated" step is held still here.
+            // The foot keeps the height of its tallest normal state, so this step moves nothing; a stale text that
+            // needs more lines (200% text) only grows the foot below the content (`test/load_fixes_test.dart`).
             expect(c.read(homeStaleProvider), isFalse);
           },
           textScale: scale,

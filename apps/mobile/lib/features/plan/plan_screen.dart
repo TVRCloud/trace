@@ -330,7 +330,7 @@ class _LeftHero extends StatelessWidget {
     );
     return Slab(
       radius: AppRadii.xl,
-      padding: const EdgeInsets.all(AppSpace.l - 4),
+      padding: const EdgeInsets.all(AppSpace.gutter),
       onTap: () => context.push('/plan/budgets'),
       semanticLabel:
           '$label, ${hidden ? 'hidden' : spokenShown(shown)}, $detail, ${totals.percentSpoken} used. Opens budgets',
@@ -366,7 +366,7 @@ class _WorthHero extends StatelessWidget {
     final n = worth.count;
     return Slab(
       radius: AppRadii.xl,
-      padding: const EdgeInsets.all(AppSpace.l - 4),
+      padding: const EdgeInsets.all(AppSpace.gutter),
       onTap: () => context.go('/accounts'),
       semanticLabel: 'Across your accounts, ${hidden ? 'hidden' : spokenPaise(worth.total)}. Opens accounts',
       child: Column(
@@ -397,7 +397,7 @@ class _InviteHero extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Slab(
       radius: AppRadii.xl,
-      padding: const EdgeInsets.all(AppSpace.l - 4),
+      padding: const EdgeInsets.all(AppSpace.gutter),
       onTap: () => context.push('/plan/budgets'),
       semanticLabel: 'Set a monthly budget. Opens budgets',
       child: Row(
@@ -508,7 +508,7 @@ class _Tiles extends StatelessWidget {
       if (rows.isNotEmpty) rows.add(const SizedBox(height: AppSpace.m));
       rows.add(
         pair.length == 1
-            ? staggered(firstIndex + i, _Tile(entry: pair[0], wide: true))
+            ? staggered(firstIndex + i, _Tile(entry: pair[0], wide: !_bigText(context)))
             : IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -673,7 +673,7 @@ class _Tile extends ConsumerWidget {
     );
 
     return Slab(
-      padding: const EdgeInsets.all(AppSpace.m + 2),
+      padding: const EdgeInsets.all(AppSpace.gutter),
       onTap: () => context.push(entry.route!),
       semanticLabel: '$semantic. Opens ${entry.title.toLowerCase()}',
       child: wide

@@ -41,8 +41,40 @@ void main() {
     // The action sits under the title, still a 48 dp target.
     final title = t.getRect(find.text('Accounts'));
     final action = t.getRect(find.byType(TextButton));
-    expect(action.top, greaterThanOrEqualTo(title.bottom - 1));
+    expect(t.getRect(find.text('See all')).top, greaterThanOrEqualTo(title.bottom - 1));
+    // The link line is under the title; its box is still a full 48 dp target.
     expect(action.height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('the "See all" link keeps a 48 dp touch area without making the row taller', (t) async {
+    var taps = 0;
+    await _pump(t, SectionHeader('Accounts', actionLabel: 'See all', onAction: () => taps++), 1.0);
+    final withLink = t.getSize(find.byKey(const Key('subject'))).height;
+    await _pump(t, const SectionHeader('Accounts'), 1.0);
+    expect(withLink, closeTo(t.getSize(find.byKey(const Key('subject'))).height, 0.5));
+    await _pump(t, SectionHeader('Accounts', actionLabel: 'See all', onAction: () => taps++), 1.0);
+    final r = t.getRect(find.byType(TextButton));
+    expect(r.height, closeTo(48, 0.5));
+    // Above and below the title line, inside the 48 dp box, outside the row's own height.
+    await t.tapAt(Offset(r.center.dx, r.top + 2));
+    expect(taps, 1, reason: 'top edge');
+    await t.tapAt(Offset(r.center.dx, r.bottom - 6));
+    expect(taps, 2, reason: 'bottom edge');
+  });
+
+  testWidgets('the "See all" link is at least 48 dp tall to TalkBack, beside and under the title', (t) async {
+    final handle = t.ensureSemantics();
+    for (final scale in [1.0, 2.0]) {
+      // Content under the header: a scroll view clips semantics to what it holds.
+      await _pump(
+        t,
+        Column(children: [SectionHeader('Accounts', actionLabel: 'See all', onAction: () {}), const SizedBox(height: 100)]),
+        scale,
+      );
+      final node = t.getSemantics(find.bySemanticsLabel('See all'));
+      expect(node.rect.height, greaterThanOrEqualTo(48), reason: 'at ${scale}x');
+    }
+    handle.dispose();
   });
 
   for (final scale in [1.0, 2.0]) {

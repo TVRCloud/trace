@@ -28,7 +28,7 @@ class InlineMessage extends StatelessWidget {
       container: true,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpace.gutter),
         decoration: BoxDecoration(
           color: warn ? c.warningSurface : Color.alphaBlend(c.card2, c.bg),
           borderRadius: BorderRadius.circular(AppRadii.md),
@@ -82,7 +82,7 @@ class _RawTextBlockState extends State<RawTextBlock> {
     final canReveal = raw != null && widget.mask && maskSensitiveDigits(raw) != raw;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpace.gutter),
       decoration: BoxDecoration(
         color: Color.alphaBlend(c.card2, c.bg),
         borderRadius: BorderRadius.circular(AppRadii.sm),

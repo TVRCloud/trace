@@ -126,7 +126,7 @@ void main() {
         );
         expect(t.takeException(), isNull);
         final icon = t.getSize(find.byType(RowIcon).first);
-        expect(icon.width, scale == 1 ? 32 : closeTo(32 * 1.6, 0.01));
+        expect(icon.width, scale == 1 ? RowIcon.size : closeTo(RowIcon.size * 1.6, 0.01));
         expect(icon.width, icon.height);
         final letter = t.getRect(find.text('W'));
         final disc = t.getRect(find.byType(RowIcon).first);
@@ -134,7 +134,7 @@ void main() {
         final chevron = t.widget<Icon>(find.byIcon(Icons.chevron_right_rounded).first);
         expect(chevron.size, scale == 1 ? 22 : closeTo(22 * 1.6, 0.01));
         // The hairline of a group starts where the text does.
-        expect(ListRow.textInsetOf(t.element(find.byType(RowIcon).first)), 16 + icon.width + 14);
+        expect(ListRow.textInsetOf(t.element(find.byType(RowIcon).first)), 16 + icon.width + 12);
       });
 
       testWidgets('P1: the battery step numbers stay in their discs', (t) async {

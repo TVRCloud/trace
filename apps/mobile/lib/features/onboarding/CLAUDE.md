@@ -17,6 +17,7 @@ Purpose: three-page welcome tour shown once before sign-in.
 - `test/onboarding_test.dart` (the capture page shows only where capture exists, no OTP wording without it; the visuals overflow under the test font, so layout is checked on rendered screens, not here).
 
 ## Last changed
+Spacing group 1: side margin 24 (`AppSpace.l`); category tile at the default 44.
 Ticket 55 (the lock tile is on the hero surface, no ember glow; the hero card follows the theme);
 Ticket 196 (Graphite colours on the hero card);
 Ticket 194 (Ledger restyle: lamplight, left-set titles, the payment on a hero card, no brand gradient);

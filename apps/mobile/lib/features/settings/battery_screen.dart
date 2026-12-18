@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
+import '../../shared/premium.dart';
 import '../../shared/scale.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/rows.dart';
@@ -48,25 +48,19 @@ class BatteryScreen extends ConsumerWidget {
     final c = context.colors;
     // The numbered disc grows with the text so two digits stay inside it; the hairlines start where the step text does.
     final disc = scaledIconSize(context, 26);
-    final stepInset = AppSpace.gutter + disc + 14;
-    return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 68,
-        leading: Center(
-          child: RoundIconButton(tooltip: 'Close', icon: Icons.close_rounded, onPressed: () => context.pop()),
-        ),
-        title: const Text('Keep capture running'),
-      ),
-      body: PinnedActions(
+    final stepInset = AppSpace.gutter + disc + AppSpace.m;
+    // Reached by push from Bank messages, so it is a pushed page: round back and a large title.
+    return DetailScaffold(
+      title: 'Keep capture running',
+      bottomBar: PinnedActionBar(
         actions: [
           FilledButton(
             onPressed: () => ref.read(captureNativeProvider).openBatteryOptimizationSettings(),
             child: const Text('Open battery settings'),
           ),
         ],
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
-          children: [
+      ),
+      children: [
             if (status != null)
               GroupedSection(
                 footer:
@@ -102,16 +96,14 @@ class BatteryScreen extends ConsumerWidget {
                               style: t.labelMedium?.copyWith(color: c.onPrimary, fontWeight: FontWeight.w600),
                             ),
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: AppSpace.m),
                           Expanded(child: Text(step, style: t.bodyLarge)),
                         ],
                       ),
                     ),
                 ],
               ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }

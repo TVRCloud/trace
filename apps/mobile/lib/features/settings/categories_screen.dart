@@ -20,6 +20,7 @@ import 'skeleton_group.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/pills.dart';
 import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart' show FieldHeading;
 import '../../shared/widgets/states.dart';
 import '../../shared/widgets/tiles.dart';
 import '../../theme/tokens.dart';
@@ -310,11 +311,6 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
     );
   }
 
-  Widget _heading(String text) => Padding(
-    padding: const EdgeInsets.only(top: AppSpace.l, bottom: AppSpace.s),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-  );
-
   @override
   Widget build(BuildContext context) {
     final cc = context.colors;
@@ -371,7 +367,8 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
                     decoration: const InputDecoration(labelText: 'Name', counterText: ''),
                   ),
                   if (!_editing) ...[
-                    _heading('Kind'),
+                    const SizedBox(height: AppSpace.l),
+                    const FieldHeading('Kind'),
                     SegmentedPills<String>(
                       values: const ['expense', 'income'],
                       labelOf: (k) => k == 'expense' ? 'Spending' : 'Income',
@@ -380,7 +377,8 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
                     ),
                   ],
                   if (_kind == 'expense') ...[
-                    _heading('Counts as'),
+                    const SizedBox(height: AppSpace.l),
+                    const FieldHeading('Counts as'),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: BucketPicker(
@@ -404,7 +402,8 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
                       ),
                     ),
                   ],
-                  _heading('Icon'),
+                  const SizedBox(height: AppSpace.l),
+                    const FieldHeading('Icon'),
                   Wrap(
                     spacing: AppSpace.s,
                     runSpacing: AppSpace.s,
@@ -437,7 +436,8 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
                         ),
                     ],
                   ),
-                  _heading('Colour'),
+                  const SizedBox(height: AppSpace.l),
+                    const FieldHeading('Colour'),
                   Wrap(
                     children: [
                       for (final w in accountSwatches)

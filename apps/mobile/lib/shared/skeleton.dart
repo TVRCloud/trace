@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart' show MoneySize, moneyFor, rowTitleStyle;
 import '../theme/tokens.dart';
 import 'motion.dart';
-import 'widgets/rows.dart' show GroupedSection, ListRow, RowIcon;
+import 'scale.dart' show scaledIconSize;
+import 'widgets/rows.dart' show GroupedSection, ListRow, RowIcon, TxnRow;
 import 'widgets/section_widgets.dart' show capSectionTitle, stackSectionAction;
 
 /// Loading placeholders shaped like the content they stand in for (`docs/guidelines/states.md`, Loading).
@@ -205,12 +206,12 @@ class SkeletonListRow extends StatelessWidget {
     // Like ListRow: at large text the value drops under the title instead of sitting on the right.
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     Widget row(int i) => ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: ListRow.minHeight),
+      constraints: BoxConstraints(minHeight: ListRow.minHeightFor(subtitle: subtitle)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s),
         child: Row(
           children: [
-            if (icon) ...[SkeletonBox(height: RowIcon.sizeOf(context), circle: true), const SizedBox(width: 14)],
+            if (icon) ...[SkeletonBox(height: RowIcon.sizeOf(context), circle: true), const SizedBox(width: AppSpace.m)],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,13 +250,12 @@ class SkeletonListRow extends StatelessWidget {
 
 /// The skeleton of a `LedgerRow` (a transaction: 44 token, name, status line, amount), with `TxnRow`'s gaps and
 /// padding, and the amount dropping under the status line at large text like the real row. [count] rows in one
-/// grouped card, or one tile per row with [standalone] (Review).
+/// grouped card.
 class SkeletonLedgerRow extends StatelessWidget {
-  const SkeletonLedgerRow({super.key, this.count = 1, this.standalone = false, this.card = true});
+  const SkeletonLedgerRow({super.key, this.count = 1, this.card = true});
   final int count;
-  final bool standalone;
 
-  /// False draws the rows bare (inside a card the caller already has). Ignored when [standalone].
+  /// False draws the rows bare (inside a card the caller already has).
   final bool card;
 
   @override
@@ -267,15 +267,12 @@ class SkeletonLedgerRow extends StatelessWidget {
       child: SkeletonText(style: moneyFor(context, MoneySize.row), widths: const [1]),
     );
     Widget row(int i) => Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: standalone ? AppSpace.m + 2 : AppSpace.gutter,
-        vertical: standalone ? 14 : AppSpace.m,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: TxnRow.verticalPadding),
       child: Row(
         crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
           const SkeletonBox(height: AppSizes.tile, circle: true),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.m),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,51 +289,44 @@ class SkeletonLedgerRow extends StatelessWidget {
         ],
       ),
     );
-    if (standalone) {
-      Widget tile(Widget child) => DecoratedBox(
-        decoration: BoxDecoration(color: context.colors.card, borderRadius: BorderRadius.circular(AppRadii.row)),
-        child: child,
-      );
-      return Column(
-        children: [
-          for (var i = 0; i < count; i++) ...[if (i > 0) const SizedBox(height: AppSpace.rowGap), tile(row(i))],
-        ],
-      );
-    }
     return _skeletonRows(
       context: context,
       count: count,
       card: card,
-      dividerIndent: AppSpace.gutter + AppSizes.tile + 12,
+      dividerIndent: TxnRow.dividerIndent,
       row: row,
     );
   }
 }
 
-/// The skeleton of a `SectionHeader` (padding 4 / 24 / 0 / 8, titleLarge line). [action] reserves the 48 dp "See all"
-/// button's height when the real header has one.
+/// The skeleton of a `SectionHeader` (padding 0 / [top] 32 / 0 / 8, titleLarge line). The link never changes the real
+/// row's height, so [action] only matters past the stacking scale, where the link sits under the title.
 class SkeletonSectionHeader extends StatelessWidget {
-  const SkeletonSectionHeader({super.key, this.action = false});
+  const SkeletonSectionHeader({super.key, this.action = false, this.top = AppSpace.xl});
   final bool action;
+
+  /// Same as `SectionHeader.top`.
+  final double top;
 
   @override
   Widget build(BuildContext context) {
-    final line = capSectionTitle(SkeletonText(style: Theme.of(context).textTheme.titleLarge, widths: const [0.4]));
+    final t = Theme.of(context).textTheme;
+    final line = capSectionTitle(SkeletonText(style: t.titleLarge, widths: const [0.4]));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, AppSpace.l, 0, AppSpace.s),
+      padding: EdgeInsets.fromLTRB(0, top, 0, AppSpace.s),
       // Same rule as the real header: past the stacking scale the action sits under the title.
       child: action && stackSectionAction(context)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 line,
-                const SizedBox(height: kMinInteractiveDimension),
+                ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: scaledIconSize(context, 16)),
+                  child: SkeletonText(style: t.labelLarge, widths: const [0.3]),
+                ),
               ],
             )
-          : ConstrainedBox(
-              constraints: BoxConstraints(minHeight: action ? kMinInteractiveDimension : 0),
-              child: Row(children: [Expanded(child: line)]),
-            ),
+          : Row(children: [Expanded(child: line)]),
     );
   }
 }
