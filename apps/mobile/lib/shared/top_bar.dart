@@ -59,6 +59,10 @@ class TopBarCapsule extends StatelessWidget {
 
   static const height = 48.0;
 
+  /// The bell and the avatar are 48 wide each (`NotificationBell.hit`, `ProfileButton.hit`): the title row keeps this
+  /// much free beside the title.
+  static const width = 96.0;
+
   @override
   Widget build(BuildContext context) {
     return TopBarGlass(

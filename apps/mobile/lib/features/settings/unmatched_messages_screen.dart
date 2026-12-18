@@ -75,7 +75,8 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
       },
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.m),
+          // The page already has its 16 side margin: no second one.
+          padding: const EdgeInsets.only(bottom: AppSpace.m),
           child: Text(
             'Bank messages Trace has no format for yet. They stay on this phone, are never uploaded, and go after 90 days. '
             'Share sends a copy with balances, account digits, reference numbers and codes hidden.',
@@ -92,10 +93,8 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
             children: [
               GroupedSection(header: '${items.length} ${items.length == 1 ? 'message' : 'messages'}', children: [for (final m in items) _Row(m)]),
               const SizedBox(height: AppSpace.m),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-                // Side by side; stacked full width at large text so neither label is cut.
-                child: MediaQuery.textScalerOf(context).scale(1) > 1.3
+              // Side by side; stacked full width at large text so neither label is cut.
+              MediaQuery.textScalerOf(context).scale(1) > 1.3
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -113,11 +112,10 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
                           OutlinedButton(onPressed: () => _clear(context, ref), child: const Text('Clear')),
                         ],
                       ),
-              ),
             ],
           ),
           AsyncError() => Padding(
-            padding: const EdgeInsets.all(AppSpace.gutter),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.gutter),
             child: InlineMessage(
               message: "Couldn't read the log on this phone.",
               icon: Icons.error_outline,

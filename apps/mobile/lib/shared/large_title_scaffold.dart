@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
@@ -57,6 +58,34 @@ class LargeTitleScaffold extends StatefulWidget {
 
   static const barHeight = 52.0;
 
+  /// A tab root has no bar row of its own: the capsule sits on the title row, which starts this far under the status
+  /// bar so the 48 high capsule is centred in the 52 the collapsed bar takes (it does not move as the bar collapses).
+  static const capsuleInset = (barHeight - TopBarCapsule.height) / 2;
+
+  /// The 34 sp title's line box (height 1.1) puts the cap top [_capInset] under its top edge and the baseline
+  /// [_descent] above its bottom edge, at 1x text. Both grow with the title's own text scale (capped at
+  /// [largeTitleCap]), so the gaps below are written in glyphs, as the eye reads them, at any size.
+  static const _capInset = 5.0;
+  static const _descent = 7.0;
+  static const _lineBox = 34 * 1.1;
+
+  /// The title's own text scale: the user's, capped like the title itself.
+  static double titleScale(BuildContext context) =>
+      math.min(MediaQuery.textScalerOf(context).scale(34) / 34, largeTitleCap);
+
+  /// A pushed page's title starts so its capital letters sit [AppSpace.m] under the back button's bottom edge.
+  /// The back button is 48 high ([kMinInteractiveDimension]; its glass fills the target) and sits at the top of the
+  /// bar's 52, so its bottom edge is 4 above the title's line box.
+  static double pushedTitleGap(double scale) =>
+      math.max(0.0, AppSpace.m - (barHeight - kMinInteractiveDimension) - _capInset * scale);
+
+  /// Under the title: its baseline to the first content is [AppSpace.gutter] on every page.
+  static double titleBelow(double scale) => AppSpace.gutter - _descent * scale;
+
+  /// A tab root's title is centred in the 48 high capsule row, which already adds a little under it.
+  static double tabRootTitleBelow(double scale) =>
+      math.max(0.0, titleBelow(scale) - math.max(0.0, (TopBarCapsule.height - _lineBox * scale) / 2));
+
   /// Scroll distance over which the large title hands over to the bar.
   static const _handover = 44.0;
 
@@ -85,12 +114,20 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
     final t = Theme.of(context).textTheme;
     final top = MediaQuery.paddingOf(context).top;
     final barExtent = top + LargeTitleScaffold.barHeight;
+    // A tab root's capsule shares the title's row, so the page starts right under the status bar.
+    final onTitleRow = widget.showProfile;
+    final pageTop = onTitleRow ? top + LargeTitleScaffold.capsuleInset : barExtent;
+    final titleScale = LargeTitleScaffold.titleScale(context);
 
     final windowClass = windowClassOf(context);
     final insets = MediaQuery.paddingOf(context);
     // The floating dock has icons only, so its height does not follow the text size. A wide window has a side rail
     // instead and needs no more than a little room.
-    final clearance = windowClass.hasRail
+    // A pushed page (over the root navigator) has neither: a section gap, and the phone's bottom inset unless a
+    // bottom bar already sits above it.
+    final clearance = !onTitleRow
+        ? AppSpace.l + (widget.bottomBar == null ? MediaQuery.viewPaddingOf(context).bottom : 0)
+        : windowClass.hasRail
         ? AppLayout.bottomRoom + insets.bottom
         : AppSpace.tabBarClearance + MediaQuery.viewPaddingOf(context).bottom;
 
@@ -102,6 +139,11 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
         final side = math.max(AppSpace.gutter, (room - (widget.maxContentWidth ?? windowClass.contentMaxWidth)) / 2);
         final left = side + insets.left;
         final right = side + insets.right;
+        // Room the capsule takes on the title row: the bar draws it at this scaffold's own right edge (a list column
+        // beside a detail pane is its own scaffold), so only the part of it that reaches into the column is reserved.
+        // [actions] (Accounts' round add button) sit before the capsule, a round button and a gap each.
+        final controls = TopBarCapsule.width + widget.actions.length * (kMinInteractiveDimension + AppSpace.s);
+        final reserve = onTitleRow ? math.max(0.0, AppSpace.gutter + insets.right + controls + AppSpace.s - right) : 0.0;
         final content =
             widget.slivers ??
             [
@@ -119,13 +161,28 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
           controller: widget.controller,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(child: SizedBox(height: barExtent)),
+            SliverToBoxAdapter(child: SizedBox(height: pageTop)),
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(left, 0, right, AppSpace.s),
-                child: Semantics(
-                  header: true,
-                  child: _LargeTitle(title: widget.title, style: t.displaySmall!),
+                padding: EdgeInsets.fromLTRB(
+                  left,
+                  onTitleRow ? 0 : LargeTitleScaffold.pushedTitleGap(titleScale),
+                  right + reserve,
+                  onTitleRow
+                      ? LargeTitleScaffold.tabRootTitleBelow(titleScale)
+                      : LargeTitleScaffold.titleBelow(titleScale),
+                ),
+                // On a tab root the row is as tall as the capsule and the title is centred on it; a title that
+                // wraps starts at the top, level with the capsule's first line.
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: onTitleRow ? TopBarCapsule.height : 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      header: true,
+                      child: _LargeTitle(title: widget.title, style: t.displaySmall!),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -135,7 +192,7 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
       },
     );
     if (widget.onRefresh != null) {
-      scroll = RefreshIndicator(onRefresh: widget.onRefresh!, edgeOffset: barExtent, child: scroll);
+      scroll = RefreshIndicator(onRefresh: widget.onRefresh!, edgeOffset: pageTop, child: scroll);
     }
 
     // No AppBar here, so set the status bar icons ourselves.
@@ -146,13 +203,22 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
         bottomNavigationBar: widget.bottomBar,
         body: Stack(
           children: [
-            NotificationListener<ScrollNotification>(onNotification: _onScroll, child: scroll),
+            // Reading order: a pushed page reads Back first (Android's "navigate up"), then the title and the page; a tab
+            // root has no Back and reads its title first, then the bell and the avatar.
+            Semantics(
+              container: true,
+              sortKey: OrdinalSortKey(widget.leading == null ? 0 : 1),
+              child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: scroll),
+            ),
             Positioned(
               top: 0,
               left: 0,
               right: 0,
               height: barExtent,
-              child: _Bar(
+              child: Semantics(
+                container: true,
+                sortKey: OrdinalSortKey(widget.leading == null ? 1 : 0),
+                child: _Bar(
                 progress: _progress,
                 title: widget.title,
                 leading: widget.leading,
@@ -162,6 +228,8 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
                   if (widget.showProfile) const TopBarCapsule(children: [NotificationBell(), ProfileButton()]),
                 ],
                 top: top,
+                onTitleRow: widget.showProfile,
+                ),
               ),
             ),
           ],
@@ -178,12 +246,14 @@ class _Bar extends StatelessWidget {
     required this.leading,
     required this.actions,
     required this.top,
+    required this.onTitleRow,
   });
   final ValueNotifier<double> progress;
   final String title;
   final Widget? leading;
   final List<Widget> actions;
   final double top;
+  final bool onTitleRow;
 
   @override
   Widget build(BuildContext context) {
@@ -222,11 +292,16 @@ class _Bar extends StatelessWidget {
               child: TopBarScope(
                 progress: p,
                 child: NavigationToolbar(
+                // Back is read before the page's action (sort keys 0 and 1 inside the bar).
                 leading: leading == null
                     ? null
-                    : Padding(
-                        padding: EdgeInsets.only(left: AppSpace.gutter + MediaQuery.paddingOf(context).left),
-                        child: leading,
+                    : Semantics(
+                        container: true,
+                        sortKey: const OrdinalSortKey(0),
+                        child: Padding(
+                          padding: EdgeInsets.only(left: AppSpace.gutter + MediaQuery.paddingOf(context).left),
+                          child: leading,
+                        ),
                       ),
                 // Compact title only exists once the large one has scrolled
                 // away, so there is never a duplicate for tests or TalkBack.
@@ -234,7 +309,9 @@ class _Bar extends StatelessWidget {
                     ? null
                     : ExcludeSemantics(
                         child: Opacity(
-                          opacity: p,
+                          // A tab root's large title starts inside the bar band, so the small one waits until it has
+                          // mostly left.
+                          opacity: onTitleRow ? (2 * p - 1).clamp(0.0, 1.0) : p,
                           // Capped at 1.3x like the large title's floor, one line, ellipsis: it never wraps into the buttons.
                           child: MediaQuery.withClampedTextScaling(
                             maxScaleFactor: largeTitleCap,
@@ -250,7 +327,10 @@ class _Bar extends StatelessWidget {
                       ),
                 trailing: actions.isEmpty
                     ? null
-                    : Padding(
+                    : Semantics(
+                        container: true,
+                        sortKey: const OrdinalSortKey(1),
+                        child: Padding(
                         padding: EdgeInsets.only(right: AppSpace.gutter + MediaQuery.paddingOf(context).right),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -258,6 +338,7 @@ class _Bar extends StatelessWidget {
                             for (final (i, a) in actions.indexed) ...[if (i > 0) const SizedBox(width: AppSpace.s), a],
                           ],
                         ),
+                      ),
                       ),
                 ),
               ),

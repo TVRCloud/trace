@@ -381,37 +381,49 @@ class PinnedActions extends StatelessWidget {
   final bool inSheet;
 
   @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(child: body),
+      PinnedActionBar(actions: actions, inSheet: inSheet),
+    ],
+  );
+}
+
+/// The bottom part of [PinnedActions] on its own, for a page that scrolls above it (a `DetailScaffold`'s `bottomBar`).
+class PinnedActionBar extends StatelessWidget {
+  const PinnedActionBar({super.key, required this.actions, this.inSheet = false});
+  final List<Widget> actions;
+  final bool inSheet;
+
+  @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final theme = Theme.of(context);
     final fill = inSheet ? (theme.bottomSheetTheme.backgroundColor ?? c.bg) : theme.scaffoldBackgroundColor;
-    return Column(
-      children: [
-        Expanded(child: body),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [fill.withValues(alpha: 0), fill],
-              stops: const [0, 0.25],
-            ),
-          ),
-          child: SafeArea(
-            top: false,
-            minimum: const EdgeInsets.only(bottom: AppSpace.m),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.m, AppSpace.gutter, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, a) in actions.indexed) ...[if (i > 0) const SizedBox(height: AppSpace.s), a],
-                ],
-              ),
-            ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [fill.withValues(alpha: 0), fill],
+          stops: const [0, 0.25],
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: AppSpace.m),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.m, AppSpace.gutter, 0),
+          child: Column(
+            // As a page's bottom bar it gets the whole page height to grow into: take only the buttons'.
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, a) in actions.indexed) ...[if (i > 0) const SizedBox(height: AppSpace.s), a],
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

@@ -30,7 +30,7 @@ class RoundIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final glyph = iconSizeOf(context);
-    // 48 at rest, 52 once the glyph has grown: the target grows with it.
+    // 44 at rest, 48 once the glyph has grown to 26 (the Material tap target is never under 48 either way).
     final box = glyph + 22;
     return Badge(
       isLabelVisible: badge,

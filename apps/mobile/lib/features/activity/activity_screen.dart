@@ -237,10 +237,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(child: list),
-        // Fixed beside the scrolling list, under the bar that carries the title.
+        // Fixed beside the scrolling list, level with the title row (the capsule's top).
         Padding(
           padding: EdgeInsets.only(
-            top: insets.top + LargeTitleScaffold.barHeight,
+            top: insets.top + LargeTitleScaffold.capsuleInset,
             right: AppSpace.gutter + insets.right,
             // The sheet inside adds the bottom inset itself.
             bottom: AppLayout.bottomRoom,

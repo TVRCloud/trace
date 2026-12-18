@@ -130,7 +130,8 @@ class BankMessagesScreen extends ConsumerWidget {
       title: 'Bank messages',
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: AppSpace.s, bottom: AppSpace.m),
+          // 16 under the title (the page's own) and 24 to the Capture label (the group's top), no extra here.
+          padding: EdgeInsets.zero,
           child: Row(
             children: [
               Container(

@@ -55,6 +55,7 @@ Purpose: the Transactions tab (`/activity`; search, filters, day totals) with ad
 - (Ticket 56) `pending_rows.dart`: a save waiting on the phone marks its row: an edited row says "Sending…" (key `rowSending`) or "Couldn't save, tap to fix" (key `rowFailed`, opens the save's sheet), and a new entry still waiting is drawn as a row at the top of the unfiltered All list (built from the body that will be sent, not tappable while waiting).
 
 ## Last changed
+Spacing group 2: the wide detail pane starts level with the title row (`insets.top + LargeTitleScaffold.capsuleInset`, was the old 52 dp bar).
 Spacing group 1 (S3): `LedgerRow` is a 64 dp money row (44 chip, 12 gap, `TxnRow.verticalPadding` 10, `TxnRow.dividerIndent`); `SkeletonLedgerRow` follows the same constants.
 KindSwitch, TypeSwitch and ActivityKindSwitch use the shared gliding pill (`shared/glide_pill.dart`): the thumb glides and can be dragged, the kind colour stays on the pill;
 Review fixes: offline "Save when connection is back" is styled as the primary action (ember `link`, w600).

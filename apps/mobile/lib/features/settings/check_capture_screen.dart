@@ -6,6 +6,7 @@ import '../../core/native/capture_native.dart';
 import '../../core/prefs.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
+import '../../shared/premium.dart';
 import '../../shared/sheets.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/messages.dart';
@@ -146,7 +147,7 @@ class _CheckCaptureScreenState extends ConsumerState<CheckCaptureScreen> {
     final reachable = ref.watch(serverReachableProvider);
     final apps = ref.watch(bankAppsCountProvider);
 
-    Widget body;
+    final List<Widget> body;
     if (status.hasValue && creds.hasValue) {
       final checks = computeCaptureChecks(
         status: status.value!,
@@ -165,9 +166,7 @@ class _CheckCaptureScreenState extends ConsumerState<CheckCaptureScreen> {
       final headline = failedRequired > 0
           ? (failedRequired == 1 ? '1 thing stops capture' : '$failedRequired things stop capture')
           : (failedOptional > 0 ? 'Works, but could be more reliable' : 'Capture is working');
-      body = ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
-        children: [
+      body = [
           InlineMessage(
             key: const Key('checkMessage'),
             // Only a required problem keeps the warning look; "could be better" is a plain note.
@@ -198,15 +197,12 @@ class _CheckCaptureScreenState extends ConsumerState<CheckCaptureScreen> {
                 ),
             ],
           ),
-        ],
-      );
+      ];
     } else if (status.hasError || creds.hasError) {
-      body = ErrorState(message: "Couldn't read capture status on this phone.", onRetry: _recheck);
+      body = [ErrorState(message: "Couldn't read capture status on this phone.", onRetry: _recheck)];
     } else {
       // The result's shape: the headline message, then one row per check (a title and a detail line).
-      body = ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
-        children: [
+      body = [
           SkeletonRegion(
             label: 'Checking',
             child: Column(
@@ -228,22 +224,14 @@ class _CheckCaptureScreenState extends ConsumerState<CheckCaptureScreen> {
               ],
             ),
           ),
-        ],
-      );
+      ];
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 68,
-        leading: Center(
-          child: RoundIconButton(tooltip: 'Close', icon: Icons.close_rounded, onPressed: () => context.pop()),
-        ),
-        title: const Text('Check capture'),
-      ),
-      body: PinnedActions(
-        actions: [OutlinedButton(onPressed: _recheck, child: const Text('Check again'))],
-        body: body,
-      ),
+    // Reached by push from Bank messages, so it is a pushed page: round back and a large title.
+    return DetailScaffold(
+      title: 'Check capture',
+      bottomBar: PinnedActionBar(actions: [OutlinedButton(onPressed: _recheck, child: const Text('Check again'))]),
+      children: body,
     );
   }
 }

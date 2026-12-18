@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trace_money/core/notifications.dart';
 import 'package:trace_money/shared/large_title_scaffold.dart';
@@ -7,6 +8,7 @@ import 'package:trace_money/shared/premium.dart';
 import 'package:trace_money/shared/profile_button.dart';
 import 'package:trace_money/shared/top_bar.dart';
 import 'package:trace_money/shared/widgets/rows.dart';
+import 'package:trace_money/theme/tokens.dart';
 
 import 'helpers/fake_native.dart';
 import 'helpers/harness.dart';
@@ -80,6 +82,123 @@ void main() {
     expect(find.descendant(of: find.byType(TopBarCapsule), matching: find.byType(NotificationBell)), findsOneWidget);
     expect(t.widget<ProfileAvatar>(find.byType(ProfileAvatar)).quiet, isTrue);
     expect(t.getSize(find.byType(TopBarCapsule)).height, 48);
+  });
+
+  testWidgets('a tab root has no bar row of its own: the capsule is centred on the title row', (t) async {
+    await t.pumpWidget(
+      harness(
+        screen: const LargeTitleScaffold(title: 'Plan', showProfile: true, children: [SizedBox(height: 40)]),
+        brightness: Brightness.light,
+        native: FakeNative(),
+      ),
+    );
+    await t.pumpAndSettle();
+    final title = t.getRect(find.byKey(largeTitleKey));
+    final capsule = t.getRect(find.byType(TopBarCapsule));
+    // The title starts inside what used to be the empty 52 band, level with the capsule.
+    expect(title.top, lessThan(LargeTitleScaffold.barHeight));
+    expect(capsule.center.dy, closeTo(title.center.dy, 1));
+    expect(capsule.top, LargeTitleScaffold.capsuleInset);
+    expect(capsule.right, 800 - 16);
+    expect(capsule.width, TopBarCapsule.width);
+  });
+
+  testWidgets('a tab root title gives way to the capsule and wraps at 200% text without overflow', (t) async {
+    await t.pumpWidget(
+      harness(
+        screen: const LargeTitleScaffold(title: 'Transactions', showProfile: true, children: [SizedBox(height: 40)]),
+        brightness: Brightness.light,
+        textScale: 2,
+        native: FakeNative(),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(t.getRect(find.byKey(largeTitleKey)).right, lessThanOrEqualTo(t.getRect(find.byType(TopBarCapsule)).left));
+  });
+
+  /// The labels of the semantics tree in the order TalkBack walks it.
+  List<String> readingOrder(WidgetTester t) {
+    final out = <String>[];
+    void walk(SemanticsNode n) {
+      final d = n.getSemanticsData();
+      // A tooltip is the name of an icon button that has no label of its own (Back).
+      final label = d.label.isNotEmpty ? d.label : d.tooltip;
+      if (label.isNotEmpty) out.add(label);
+      for (final c in n.debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder)) {
+        walk(c);
+      }
+    }
+
+    var root = t.getSemantics(find.byKey(largeTitleKey));
+    while (root.parent != null) {
+      root = root.parent!;
+    }
+    walk(root);
+    return out;
+  }
+
+  testWidgets('TalkBack reads a tab root title first, then the bell, then the avatar', (t) async {
+    final handle = t.ensureSemantics();
+    await t.pumpWidget(
+      harness(
+        screen: const LargeTitleScaffold(title: 'Plan', showProfile: true, children: [SizedBox(height: 40)]),
+        brightness: Brightness.light,
+        native: FakeNative(),
+      ),
+    );
+    await t.pumpAndSettle();
+    final order = readingOrder(t).where(const {'Plan', 'Notifications', 'Settings'}.contains).toList();
+    expect(order, ['Plan', 'Notifications', 'Settings']);
+    handle.dispose();
+  });
+
+  testWidgets('TalkBack reads a pushed page Back first, then the title', (t) async {
+    final handle = t.ensureSemantics();
+    await t.pumpWidget(pushed());
+    await t.pumpAndSettle();
+    final order = readingOrder(t).where(const {'Back', 'Budgets', 'Add budget'}.contains).toList();
+    expect(order.first, 'Back');
+    expect(order.indexOf('Back'), lessThan(order.indexOf('Budgets')));
+    handle.dispose();
+  });
+
+  testWidgets('a wide window: the title keeps the whole column, and a list column beside a pane clears the capsule', (t) async {
+    t.view.physicalSize = const Size(1376, 1032);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      harness(
+        screen: const LargeTitleScaffold(title: 'Plan', showProfile: true, children: [SizedBox(height: 40)]),
+        brightness: Brightness.light,
+        native: FakeNative(),
+      ),
+    );
+    await t.pumpAndSettle();
+    // The column is centred and narrower than the window: it stops well short of the capsule, so nothing is reserved.
+    final pad = t.widget<Padding>(find.ancestor(of: find.byKey(largeTitleKey), matching: find.byType(Padding)).first);
+    final inset = pad.padding.resolve(TextDirection.ltr);
+    expect(inset.right, inset.left);
+    expect(inset.right, greaterThan(TopBarCapsule.width + 16));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a pushed page at 1.3x text: the gap under the back button scales with the title', (t) async {
+    await t.pumpWidget(pushed(scale: 1.3));
+    await t.pumpAndSettle();
+    final back = t.getRect(find.descendant(of: find.byType(RoundIconButton), matching: find.byType(IconButton)));
+    final title = t.getRect(find.byKey(largeTitleKey));
+    expect(title.top - back.bottom, closeTo(AppSpace.m - 5 * 1.3, 0.01));
+  });
+
+  testWidgets('a pushed page: its title glyphs sit 12 under the back button', (t) async {
+    await t.pumpWidget(pushed());
+    await t.pumpAndSettle();
+    final back = t.getRect(find.descendant(of: find.byType(RoundIconButton), matching: find.byType(IconButton)));
+    expect(back.height, 48);
+    final title = t.getRect(find.byKey(largeTitleKey));
+    // The line box holds the capitals 5 under its top edge: 7 + 5 = 12.
+    expect(title.top - back.bottom, closeTo(AppSpace.m - 5, 0.01));
   });
 
   Widget tabRoot({bool unread = false, double scale = 1}) => harness(

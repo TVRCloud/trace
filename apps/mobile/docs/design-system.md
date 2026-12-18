@@ -132,6 +132,15 @@ title line height whether or not it has a "See all" link: the link is shrink-wra
 that takes no layout space. A header directly under a page title passes `top: AppSpace.gutter`. Small group labels
 (`GroupedSection`, `DayHeader`) stay at card edge + 16 (x = 32).
 
+**Page top.** A tab root (Home, Transactions, Plan, Accounts) has no bar row of its own: the large title starts under
+the status bar and the trailing glass capsule (bell + avatar) sits on the same row, centred on it, at the 16 gutter. The
+capsule does not move when the bar collapses; the title wraps in the width left beside it. A pushed page keeps the 52 bar
+row with the round back button and its title starts 12 (`AppSpace.m`) under the back button's bottom edge. On every page the
+title's baseline is 16 (`AppSpace.gutter`) from the first content, so a first `SectionHeader` passes `top: AppSpace.gutter`
+and no screen adds its own spacer or padding under the title. A page reached by push from another page (Check capture, Keep
+capture running) uses this pushed layout; the close X is only for modal flows (rationale screens, pickers with Done).
+The room under a pushed page's content is `AppSpace.l` (no dock there). The side margin is the page's own: a child never adds a second gutter inside it.
+
 **Field headings.** One widget, `FieldHeading(label, {caption, inGroup})` in `section_widgets.dart`, for headings over
 fields on sheets and forms: `labelMedium` 13/500 ink2, `AppSpace.s` below. `inGroup: false` starts at the field's own edge
 (x = 16 on a page); `inGroup: true` is inset 16 like a `GroupedSection` label (x = 32). No per-sheet `_heading`
