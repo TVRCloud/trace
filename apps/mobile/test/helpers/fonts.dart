@@ -19,6 +19,8 @@ Future<void> loadRealFonts() async {
       Platform.environment['FLUTTER_ROOT'] ?? File(Platform.resolvedExecutable).parent.parent.parent.parent.parent.path;
   await family('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
   await family('packages/lucide_icons_flutter/Lucide', ['${_packageDir('lucide_icons_flutter')}/assets/lucide.ttf']);
+  // The dock's selected glyphs are the heavier 600 stroke.
+  await family('packages/lucide_icons_flutter/Lucide600', ['${_packageDir('lucide_icons_flutter')}/assets/build_font/LucideVariable-w600.ttf']);
   await family('Inter', [for (final f in ['Regular', 'Medium', 'SemiBold']) 'assets/fonts/Inter-$f.ttf']);
   await family('BricolageGrotesque', [for (final f in ['SemiBold']) 'assets/fonts/BricolageGrotesque-$f.ttf']);
   await family('BricolageGrotesqueDisplay', [

@@ -207,34 +207,8 @@ class _RingPainter extends CustomPainter {
     canvas.drawArc(rect, 0, math.pi * 2, false, base..color = track);
     if (value <= 0.001) return;
     final sweep = math.pi * 2 * value;
-    final shader = SweepGradient(
-      startAngle: 0,
-      endAngle: math.max(sweep, 0.2),
-      colors: [color.withValues(alpha: 0.55), color],
-      transform: const GradientRotation(-math.pi / 2),
-    ).createShader(rect);
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      sweep,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = stroke
-        ..color = color.withValues(alpha: 0.5)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, stroke * 0.9),
-    );
-    // The paint's own alpha multiplies the shader, so the track's faint colour must go.
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      sweep,
-      false,
-      base
-        ..color = Colors.black
-        ..shader = shader,
-    );
+    // A flat arc, no glow and no gradient (audit C1; the design system says no glow or grain): same as [GlowBar].
+    canvas.drawArc(rect, -math.pi / 2, sweep, false, base..color = color);
   }
 
   @override

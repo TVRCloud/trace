@@ -174,6 +174,12 @@ extension _RecurringSheetActions on _RecurringSheetState {
       _fail(issues: problems, message: 'Check the highlighted fields.');
       return;
     }
+    // Validation above already refused a bad amount; this is a guard, not a crash, if the two ever drift apart.
+    final amount = parseRupeesToPaise(_amount.text);
+    if (amount == null) {
+      _fail(issues: {'amount': 'Enter an amount like 250 or 250.50.'}, message: 'Check the highlighted fields.');
+      return;
+    }
     FocusScope.of(context).unfocus();
     if (_editing) {
       final changes = _changes();
@@ -197,7 +203,7 @@ extension _RecurringSheetActions on _RecurringSheetState {
           .create(
             id: _id,
             type: _kind,
-            amount: parseRupeesToPaise(_amount.text)!,
+            amount: amount,
             accountId: _accountId!,
             categoryId: _categoryId,
             toAccountId: _toId,

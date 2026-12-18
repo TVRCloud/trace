@@ -35,6 +35,7 @@ void main() {
       'amberText on bg': (c.amberText, c.bg),
       'amberText on card': (c.amberText, c.card),
       'amberText on card2': (c.amberText, c.card2),
+      'want on card': (c.want, c.card),
       'income on card': (c.income, c.card),
       'expense on card': (c.expense, c.card),
       'income on bg': (c.income, c.bg),
@@ -56,6 +57,19 @@ void main() {
         expect(r, greaterThanOrEqualTo(4.5), reason: '${e.key} is ${r.toStringAsFixed(2)}:1');
       });
     }
+  }
+
+  // The Wants colour (audit H1) draws bars and legend dots as well as text: 3:1 on every surface it sits on, and a hue of
+  // its own (not the ember, green, red or amber). Measured: light 4.92 on card, 4.08 on card2; dark 7.02 and 5.98.
+  for (final (name, c) in [('light', AppColors.light), ('dark', AppColors.dark)]) {
+    test('$name: want holds 3:1 on bg, card and card2 and is not another role colour', () {
+      for (final s in [c.bg, c.card, c.card2]) {
+        expect(contrast(c.want, s), greaterThanOrEqualTo(3), reason: 'want on $s');
+      }
+      for (final other in [c.hero, c.link, c.income, c.expense, c.amber, c.ink, c.ink2, c.ink3]) {
+        expect(c.want, isNot(other));
+      }
+    });
   }
 
   // ink, ink2 and ink3 must read as three steps (audit T6). ink3 is at the 4.5:1 floor on card2 in both themes, so the

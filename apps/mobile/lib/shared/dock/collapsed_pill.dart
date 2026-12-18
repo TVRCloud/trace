@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import 'dock_tab.dart';
 
-/// What the dock shrinks to while the page is being read: the selected tab's filled icon and its name, then the Review
+/// What the dock shrinks to while the page is being read: the selected tab's heavier-stroke icon and its name, then the Review
 /// count when that tab is Transactions, or a small dot on the icon when another tab is selected and payments wait.
 /// Tapping it brings the full bar back. The name grows with the person's text up to 1.3x, then is cut with an
 /// ellipsis; it never makes the dock wider than the room it has.

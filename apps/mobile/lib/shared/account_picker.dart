@@ -274,7 +274,7 @@ class AccountFieldRow extends StatelessWidget {
             ),
             if (onTap != null) ...[
               const SizedBox(width: AppSpace.s),
-              Icon(Icons.chevron_right_rounded, color: c.ink3, size: 22),
+              Icon(LucideIcons.chevronRight, color: c.ink3, size: 22),
             ],
           ],
         ),

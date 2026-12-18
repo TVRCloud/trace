@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons_600.dart';
 
 /// The app's four destinations, defined once (ADR 0037). The branch order in `lib/router.dart` matches this list.
+///
+/// [selected] is the same glyph in the heavier 600 stroke (`LucideIcons600`), so the chosen tab differs by weight as well
+/// as by colour and the gliding pill (Lucide has no filled glyphs).
 typedef DockTab = ({String label, IconData icon, IconData selected});
 
 const dockTabs = <DockTab>[
-  (label: 'Home', icon: Icons.home_outlined, selected: Icons.home_rounded),
-  (label: 'Transactions', icon: Icons.swap_vert_rounded, selected: Icons.swap_vert_rounded),
-  (label: 'Plan', icon: Icons.pie_chart_outline_rounded, selected: Icons.pie_chart_rounded),
-  (label: 'Accounts', icon: Icons.account_balance_wallet_outlined, selected: Icons.account_balance_wallet_rounded),
+  (label: 'Home', icon: LucideIcons.house, selected: LucideIcons600.house),
+  (label: 'Transactions', icon: LucideIcons.arrowUpDown, selected: LucideIcons600.arrowUpDown),
+  (label: 'Plan', icon: LucideIcons.chartPie, selected: LucideIcons600.chartPie),
+  (label: 'Accounts', icon: LucideIcons.wallet, selected: LucideIcons600.wallet),
 ];
 
 /// The tab that carries the Review count.

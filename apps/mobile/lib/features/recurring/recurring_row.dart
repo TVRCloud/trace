@@ -96,7 +96,6 @@ class _RecurringRowState extends State<RecurringRow> {
             isCredit: credit,
             counterparty: name,
             showSign: !s.isTransfer,
-            neutral: s.isTransfer,
           );
     final spoken =
         '$name, ${widget.hidden ? 'amount hidden' : spokenPaise(s.amount)}, $schedule${widget.compact ? '' : ', $mode'}${blocked == null ? '' : ', $blocked'}';

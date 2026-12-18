@@ -497,7 +497,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                                   ),
                                   child: Icon(Icons.donut_large_rounded, color: c.ink3),
                                 )
-                              : CategoryTile(key: ValueKey(category), category: category, size: 56),
+                              : CategoryTile(key: ValueKey(category), category: category, size: 56, scales: false),
                         ),
                         const SizedBox(height: AppSpace.s),
                         Text(
@@ -723,7 +723,7 @@ class _CategoryGrid extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(52 * 0.32 + 3),
                                 border: Border.all(color: s == selected ? c.ink : Colors.transparent, width: 2),
                               ),
-                              child: CategoryTile(category: s, size: 46),
+                              child: CategoryTile(category: s, size: 46, scales: false),
                             ),
                           ),
                           const SizedBox(height: AppSpace.xs),

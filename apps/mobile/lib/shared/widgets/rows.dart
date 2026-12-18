@@ -7,6 +7,7 @@ import '../sheet_surface.dart';
 import '../top_bar.dart';
 import 'time_labels.dart';
 import 'trailing_share_row.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Circular icon button on a card-coloured disc (nav bar actions).
 class RoundIconButton extends StatelessWidget {
@@ -223,8 +224,10 @@ class GroupedSection extends StatelessWidget {
             ),
           ),
         Card(
-          // On a sheet in light the white card would vanish into the white sheet: [SheetSurfaceScope] asks for card2.
+          // On a sheet the card would vanish into the sheet (same tone in both themes): [SheetSurfaceScope] asks for card2
+          // and, in dark, the line hairline.
           color: SheetSurfaceScope.groupColor(context),
+          shape: SheetSurfaceScope.groupShape(context),
           child: Column(
             children: [
               for (final (i, w) in children.indexed) ...[
@@ -374,7 +377,7 @@ class ListRow extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (warn) ...[
-                Icon(Icons.error_rounded, size: scaledIconSize(context, 17), color: RowColors.amber),
+                Icon(LucideIcons.circleAlert, size: scaledIconSize(context, 17), color: c.amberText),
                 const SizedBox(width: AppSpace.xs),
               ],
               Flexible(
@@ -410,7 +413,7 @@ class ListRow extends StatelessWidget {
               children: [
                 // With no value, the alert glyph marks the subtitle instead.
                 if (warn && value == null) ...[
-                  Icon(Icons.error_rounded, size: scaledIconSize(context, 14), color: RowColors.amber),
+                  Icon(LucideIcons.circleAlert, size: scaledIconSize(context, 14), color: c.amberText),
                   const SizedBox(width: AppSpace.xs),
                 ],
                 Flexible(
@@ -458,7 +461,7 @@ class ListRow extends StatelessWidget {
                     if (shrunk != null) ...[const SizedBox(width: AppSpace.s), shrunk],
                     if (chevron) ...[
                       const SizedBox(width: AppSpace.xs),
-                      Icon(Icons.chevron_right_rounded, color: c.ink3, size: scaledIconSize(context, 22)),
+                      Icon(LucideIcons.chevronRight, color: c.ink3, size: scaledIconSize(context, 22)),
                     ],
                   ],
                 ),

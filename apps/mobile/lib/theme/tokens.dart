@@ -29,6 +29,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.expense,
     required this.amber,
     required this.amberText,
+    required this.want,
     required this.glassBorder,
     required this.warningSurface,
     required this.onWarningSurface,
@@ -86,6 +87,11 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Amber for text: [amber] is 3.99:1 on white, so words use this darker step (4.5:1 on bg, card and card2).
   final Color amberText;
+
+  /// The Wants bucket (Plan split bar, Trends bar and legend, Budgets): a slate-violet data colour, so the ember
+  /// [hero] means only today and the primary action (audit H1). Fill and text: 4.92:1 (light) / 7.02:1 (dark) on
+  /// [card], 4.08 / 5.98 on [card2]. Distinct from ink, [income] and [expense].
+  final Color want;
   final Color glassBorder;
 
   /// Neutral-warm surface for "lower priority, verify" banners. Always paired
@@ -159,6 +165,7 @@ class AppColors extends ThemeExtension<AppColors> {
     expense: Color(0xFFC0352A),
     amber: Color(0xFFB86E00),
     amberText: Color(0xFF935800),
+    want: Color(0xFF6C63C9),
     glassBorder: Color(0x99FFFFFF),
     warningSurface: Color(0xFFFFF1DC),
     onWarningSurface: Color(0xFF6B4A00),
@@ -202,6 +209,7 @@ class AppColors extends ThemeExtension<AppColors> {
     expense: Color(0xFFFF7B6E),
     amber: Color(0xFFFFB547),
     amberText: Color(0xFFFFB547),
+    want: Color(0xFFA59CF5),
     glassBorder: Color(0x1AFFFFFF),
     warningSurface: Color(0xFF2A2312),
     onWarningSurface: Color(0xFFFFD98A),
@@ -246,6 +254,7 @@ class AppColors extends ThemeExtension<AppColors> {
     expense: expense,
     amber: amber,
     amberText: amberText,
+    want: want,
     glassBorder: glassBorder,
     warningSurface: warningSurface,
     onWarningSurface: onWarningSurface,
@@ -302,6 +311,7 @@ class AppColors extends ThemeExtension<AppColors> {
       expense: l(expense, other.expense),
       amber: l(amber, other.amber),
       amberText: l(amberText, other.amberText),
+      want: l(want, other.want),
       glassBorder: l(glassBorder, other.glassBorder),
       warningSurface: l(warningSurface, other.warningSurface),
       onWarningSurface: l(onWarningSurface, other.onWarningSurface),

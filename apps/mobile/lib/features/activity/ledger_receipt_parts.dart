@@ -102,8 +102,9 @@ class ReceiptGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    // On a sheet in light the white card would vanish into the white sheet (SheetSurfaceScope).
+    // On a sheet the card would vanish into the sheet (SheetSurfaceScope).
     color: SheetSurfaceScope.groupColor(context),
+    shape: SheetSurfaceScope.groupShape(context),
     margin: EdgeInsets.zero,
     clipBehavior: Clip.antiAlias,
     child: Column(

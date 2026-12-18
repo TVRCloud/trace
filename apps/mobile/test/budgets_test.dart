@@ -614,7 +614,8 @@ void main() {
       final limit = tester.widget<TextField>(
         find.byKey(const ValueKey('budget-limit')),
       );
-      expect(limit.controller!.text, '5000');
+      // The field groups the figure it opens with (audit H20).
+      expect(limit.controller!.text, '5,000');
     });
 
     Future<_Recorder> openWithApi(

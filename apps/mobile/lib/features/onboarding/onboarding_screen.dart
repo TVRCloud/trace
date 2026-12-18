@@ -420,7 +420,7 @@ class _CaptureVisual extends StatelessWidget {
                       final it = Theme.of(context).textTheme;
                       return Row(
                         children: [
-                          const CategoryTile(category: 'food', size: 46),
+                          const CategoryTile(category: 'food', size: 46, scales: false),
                           const SizedBox(width: AppSpace.m),
                           Expanded(
                             child: Column(
@@ -600,7 +600,7 @@ class _InsightVisual extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             for (final cat in const ['groceries', 'shopping', 'food']) ...[
-              CategoryTile(category: cat),
+              CategoryTile(category: cat, scales: false),
               const SizedBox(width: AppSpace.s),
             ],
             DecoratedBox(

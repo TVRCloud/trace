@@ -10,6 +10,9 @@ import 'rows.dart' show GroupedSection;
 /// Signed amount (tabular figures) with a spoken label for TalkBack:
 /// "Debit, 250 rupees, Swiggy". Direction is carried by the sign and the
 /// semantic label, colour is only a supplement.
+///
+/// One rule for every screen (audit H20): a single transaction ([showSign], the default) always carries its sign and
+/// its direction colour (green in, red out); a total or a category sum (`showSign: false`) is ink with no sign.
 class AmountText extends StatelessWidget {
   const AmountText({
     super.key,
@@ -18,17 +21,15 @@ class AmountText extends StatelessWidget {
     this.counterparty,
     this.money = MoneySize.row,
     this.showSign = true,
-    this.neutral = false,
   });
 
   final int paise;
   final bool isCredit;
   final String? counterparty;
   final MoneySize money;
-  final bool showSign;
 
-  /// Ink colour instead of green/red (e.g. balances).
-  final bool neutral;
+  /// True for one transaction: signed and coloured by direction. False for totals: no sign, ink.
+  final bool showSign;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +42,7 @@ class AmountText extends StatelessWidget {
       excludeSemantics: true,
       child: Text(
         text,
-        style: moneyFor(context, money, color: neutral ? c.ink : (isCredit ? c.income : c.expense)),
+        style: moneyFor(context, money, color: !showSign ? c.ink : (isCredit ? c.income : c.expense)),
       ),
     );
   }

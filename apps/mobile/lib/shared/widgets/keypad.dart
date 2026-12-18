@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import '../../core/money.dart' show baseCurrencyCode;
 import '../haptics.dart';
 import '../motion.dart';
+import '../sheet_kit.dart' show AmountGroupingFormatter;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Applies one keypad press to an amount string: digits, one '.', at most
 /// [decimals] decimals (2 for rupees; 0 for yen, so '.' does nothing; 3 for
 /// dinar) and 9 whole digits; '<' deletes.
+///
+/// [current] may be grouped ("1,250"): the commas are ignored, so "1,250" + "5" is "12505" (see [applyKeypadGrouped]).
 String applyKeypad(String current, String key, {int decimals = 2}) {
+  current = current.replaceAll(',', '');
   if (key == '<') return current.isEmpty ? current : current.substring(0, current.length - 1);
   if (key == '.') {
     if (decimals == 0 || current.contains('.')) return current;
@@ -18,6 +24,15 @@ String applyKeypad(String current, String key, {int decimals = 2}) {
   if (dot < 0 && current.replaceAll(RegExp('^0+'), '').length >= 9) return current;
   if (current == '0') return key;
   return '$current$key';
+}
+
+/// [applyKeypad] for a field that shows grouped digits like `HeroAmountField` ("12,505"): a key that is refused
+/// returns [current] untouched, so a caller can still tell "no" from a change with `next != current`.
+String applyKeypadGrouped(String current, String key, {int decimals = 2}) {
+  final plain = current.replaceAll(',', '');
+  final next = applyKeypad(plain, key, decimals: decimals);
+  if (next == plain) return current;
+  return AmountGroupingFormatter.group(next, indian: baseCurrencyCode == 'INR');
 }
 
 /// 3x4 rounded number pad (the reference Pay screen).
@@ -66,7 +81,7 @@ class AmountKeypad extends StatelessWidget {
                   height: 50,
                   child: Center(
                     child: k == '<'
-                        ? Icon(Icons.backspace_outlined, size: 20, color: c.ink)
+                        ? Icon(LucideIcons.delete, size: 20, color: c.ink)
                         : Text(k, style: moneyFor(context, MoneySize.medium)),
                   ),
                 ),

@@ -36,6 +36,7 @@ Purpose: a pushed page (`/plan/recurring`, titled Bills; from the Plan tile and 
 - `test/no_shift_lists_test.dart` (bill rows and the category grid skeleton match the real ones; the list lands without a shift at 1x and 2x text).
 
 ## Last changed
+HIG audit wave 1: save parses the amount once after validation (no `!`); a transfer row's amount is unsigned ink.
 Spacing group 1 (S1): first Bills section header and its skeleton pass `top: AppSpace.gutter` (16 under the page title).
 Design audit T7: row title is `rowTitleStyle` (16 sp), amount `MoneySize.row` 16.
 Design audit P4: the kind switch is neutral (`KindSwitch(neutral: true)`).

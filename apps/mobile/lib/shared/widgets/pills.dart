@@ -4,6 +4,8 @@ import '../glide_pill.dart';
 import '../haptics.dart';
 import '../motion.dart';
 import '../scale.dart';
+import '../segmented_look.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Icon + text pill. Never colour alone.
 class StatusPill extends StatelessWidget {
@@ -59,7 +61,7 @@ class AccountPill extends StatelessWidget {
     super.key,
     required this.label,
     required this.onTap,
-    this.icon = Icons.account_balance_wallet_outlined,
+    this.icon = LucideIcons.wallet,
     this.semanticsHint,
     this.detail,
     this.semanticsLabel,
@@ -126,7 +128,7 @@ class AccountPill extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: AppSpace.xs),
-                          Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: c.ink2),
+                          Icon(LucideIcons.chevronDown, size: 20, color: c.ink2),
                         ],
                       ),
                     ),
@@ -176,14 +178,8 @@ class SegmentedPills<T> extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final index = values.indexOf(selected);
-    final light = context.brightness == Brightness.light;
-    // Light: grey track, white thumb. Dark: the thumb must be the lighter
-    // of the two, so the track drops to the card tone.
-    final thumb = BoxDecoration(
-      color: light ? c.card : AppFixed.segmentThumbDark,
-      borderRadius: BorderRadius.circular(AppRadii.pill),
-      boxShadow: AppShadows.sm(context.brightness),
-    );
+    // The shared look ([SegmentedLook]): grey track, raised thumb; in dark the thumb is the lighter of the two.
+    final thumb = SegmentedLook.thumb(context);
 
     Widget seg(T v, {bool drawThumb = false, int? lit}) {
       // [lit]: the segment under the thumb while scrubbing, so its label lights up before the release.
@@ -231,17 +227,10 @@ class SegmentedPills<T> extends StatelessWidget {
       );
     }
 
-    // Dark on the hero card: the card tone almost matches the lifted hero surface, so the track sinks to the page tone
-    // (a recessed well) with the hero's hairline round it; the thumb then stands clear of it (test/contrast_test.dart).
-    final onHero = !light && HeroSurfaceScope.of(context);
     return Container(
       padding: const EdgeInsets.all(3),
       // Wrapped onto several lines at large text, a pill radius would make an oval: a card radius there.
-      decoration: BoxDecoration(
-        color: light ? c.card2 : (onHero ? c.bg : c.card),
-        border: onHero ? Border.all(color: c.heroLine) : null,
-        borderRadius: BorderRadius.circular(large ? AppRadii.lg : AppRadii.pill),
-      ),
+      decoration: SegmentedLook.trackDecoration(context, wrapped: large),
       child: large
           ? Wrap(alignment: WrapAlignment.center, children: [for (final v in values) seg(v, drawThumb: true)])
           : index < 0

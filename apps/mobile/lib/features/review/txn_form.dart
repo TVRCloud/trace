@@ -209,7 +209,7 @@ class _TxnFieldsState extends State<TxnFields> {
   }
 
   void _key(String k) {
-    final next = applyKeypad(draft.amountCtrl.text, k);
+    final next = applyKeypadGrouped(draft.amountCtrl.text, k);
     if (next != draft.amountCtrl.text) {
       draft.amountCtrl.text = next;
     } else if (k != '<') {

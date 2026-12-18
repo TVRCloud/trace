@@ -38,6 +38,7 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 - `test/no_shift_lists_test.dart` (the switch stays put; the tile skeleton is as tall as `ReviewTxnTile` at 1x and 2x).
 
 ## Last changed
+HIG audit wave 1: the amount keypad uses `applyKeypadGrouped` (keypad output grouped like every amount field, "12,505").
 Design audit T4/T7: the balance line is whole rupees (`balanceText`); the tile skeleton title is `rowTitleStyle`.
 Design audit K2: sender avatars are the quiet ink-tinted disc.
 Card bill payments ("Paid my card bill", a transfer with no category; `suggestedToAccountId`); unsigned preview amounts;

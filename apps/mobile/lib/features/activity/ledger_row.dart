@@ -69,7 +69,7 @@ class LedgerRow extends StatelessWidget {
         ? Semantics(
             label: 'Transfer ${transferPath(accountName, transferToName)}, ${spokenPaise(txn.amount)}',
             excludeSemantics: true,
-            child: AmountText(paise: txn.amount, isCredit: false, showSign: false, neutral: true),
+            child: AmountText(paise: txn.amount, isCredit: false, showSign: false),
           )
         : AmountText(paise: txn.amount, isCredit: credit, counterparty: title);
 

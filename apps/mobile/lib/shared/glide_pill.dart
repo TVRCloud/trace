@@ -5,6 +5,7 @@ import 'package:flutter/physics.dart';
 
 import 'haptics.dart';
 import 'motion.dart';
+import 'segmented_look.dart';
 
 /// The one gliding pill of the app: every single-choice tab or segment control (the dock, the side rail, segmented
 /// switches) draws its selected fill with this, so they all move the same way. The pill is ONE shape that glides from
@@ -31,7 +32,7 @@ class GlideSegments extends StatefulWidget {
     this.axis = Axis.horizontal,
     this.scrub = true,
     this.enabled = true,
-  }) : assert(pill != null || pillBuilder != null, 'give pill or pillBuilder');
+  });
 
   /// Number of equal segments.
   final int count;
@@ -42,7 +43,8 @@ class GlideSegments extends StatefulWidget {
   /// A scrub was released over this segment (not called for taps, and not when it is the current one).
   final ValueChanged<int> onSelect;
 
-  /// The look of the pill; fills the box the glide gives it.
+  /// The look of the pill; fills the box the glide gives it. Leave both this and [pillBuilder] out for the shared
+  /// segmented thumb ([SegmentedLook.thumbPill]): one selected look for every single-choice control (audit H13).
   final Widget? pill;
 
   /// The look of the pill when it depends on the segment shown under it (a tint that follows the lit label): gets the
@@ -206,7 +208,7 @@ class _GlideSegmentsState extends State<GlideSegments> with SingleTickerProvider
         final seg = extent / widget.count;
         final shown = _preview ?? widget.index;
         final content = widget.builder(context, shown);
-        final look = widget.pillBuilder?.call(context, shown) ?? widget.pill!;
+        final look = widget.pillBuilder?.call(context, shown) ?? widget.pill ?? SegmentedLook.thumbPill(context);
         final stack = AnimatedBuilder(
           animation: _pos,
           builder: (context, child) {

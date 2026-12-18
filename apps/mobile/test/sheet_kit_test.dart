@@ -1,5 +1,6 @@
 import 'package:trace_money/shared/sheet_kit.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_native.dart';
@@ -62,7 +63,7 @@ void main() {
         expect(taps, 0);
         await tester.pumpWidget(button(SavePhase.done, () => taps++));
         await tester.pump(const Duration(milliseconds: 400));
-        expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+        expect(find.byIcon(LucideIcons.check), findsOneWidget);
         expect(find.text('Saved'), findsOneWidget);
         await tester.tap(find.byType(FilledButton), warnIfMissed: false);
         expect(taps, 0);
@@ -107,7 +108,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.bySemanticsLabel(RegExp('Monthly limit')), findsOneWidget);
       }
-      expect(c.text, '123456789.50');
+      expect(c.text, '12,34,56,789.50');
     },
   );
 

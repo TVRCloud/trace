@@ -5,6 +5,7 @@ import '../core/telemetry/reporter.dart';
 import '../theme/tokens.dart';
 import 'widgets/states.dart';
 import 'widgets/tiles.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Makes a widget that throws while it builds show [ScreenError] instead of Flutter's red (debug) or grey (release)
 /// box. Called once from `main`. The error itself is reported by the error handler `initTelemetry` installs (it runs
@@ -78,7 +79,7 @@ class ScreenError extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const TileIcon(Icons.error_outline_rounded, size: 56),
+                    const TileIcon(LucideIcons.circleAlert, size: 56),
                     const SizedBox(height: AppSpace.m),
                     Semantics(
                       header: true,
@@ -120,7 +121,7 @@ class ScreenError extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s),
           child: Row(
             children: [
-              Icon(Icons.error_outline_rounded, size: 20, color: c.ink2),
+              Icon(LucideIcons.circleAlert, size: 20, color: c.ink2),
               const SizedBox(width: AppSpace.s),
               Expanded(
                 child: Text(
@@ -157,7 +158,7 @@ class NotFoundScreen extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const TileIcon(Icons.search_off_rounded, size: 56),
+                  const TileIcon(LucideIcons.searchX, size: 56),
                   const SizedBox(height: AppSpace.m),
                   Semantics(
                     header: true,

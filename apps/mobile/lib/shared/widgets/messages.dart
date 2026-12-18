@@ -4,13 +4,14 @@ import '../../core/mask.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../haptics.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Inline status/error line (status lives in the UI, not in alerts).
 class InlineMessage extends StatelessWidget {
   const InlineMessage({
     super.key,
     required this.message,
-    this.icon = Icons.info_outline,
+    this.icon = LucideIcons.info,
     this.warn = false,
     this.action,
   });

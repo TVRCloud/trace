@@ -7,6 +7,7 @@ import '../theme/tokens.dart';
 import 'error_text.dart';
 import 'widgets/messages.dart';
 import 'widgets/states.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// One data region of a screen, in every state (`docs/guidelines/states.md`, Loading, Errors, Slow network):
 ///
@@ -245,7 +246,7 @@ class StaleNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InlineMessage(
     key: const Key('staleNotice'),
-    icon: errorCauseOf(error) == ErrorCause.offline ? Icons.cloud_off_outlined : Icons.sync_problem_rounded,
+    icon: errorCauseOf(error) == ErrorCause.offline ? LucideIcons.cloudOff : LucideIcons.refreshCwOff,
     message: staleText(error),
     action: TextButton(onPressed: onRetry, child: const Text('Retry')),
   );

@@ -24,6 +24,7 @@ import 'package:trace_money/shared/widgets/keypad.dart';
 import 'package:trace_money/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_native.dart';
@@ -729,7 +730,7 @@ void main() {
         await tester.tap(
           find.descendant(
             of: find.byType(AmountKeypad),
-            matching: find.byIcon(Icons.backspace_outlined),
+            matching: find.byIcon(LucideIcons.delete),
           ),
         );
         await tester.pump();
