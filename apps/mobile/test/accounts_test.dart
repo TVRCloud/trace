@@ -1738,7 +1738,11 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('HDFC · •• 4321'), findsOneWidget);
+        expect(find.text('Salary'), findsOneWidget);
+        // The identity is the row's second line, in ink3 (it tells two accounts at one bank apart).
+        final id = find.text(accountIdentityLine(many[2])!);
+        expect(id, findsOneWidget);
+        expect(tester.widget<Text>(id).style?.color, (b == Brightness.dark ? AppColors.dark : AppColors.light).ink3);
         expect(find.bySemanticsLabel('Account, Salary, HDFC Bank, ending 4321. Change'), findsOneWidget);
         expect(tester.getSize(find.byType(AccountFieldRow)).height, greaterThanOrEqualTo(48));
       });

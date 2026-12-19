@@ -71,16 +71,10 @@ class FinishSetupSheet extends ConsumerWidget {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.l),
             children: [
-              if (steps.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpace.s),
-                  child: Text(
-                    '$done of ${steps.length} done',
-                    key: const Key('finishSetupCount'),
-                    style: GroupedSection.headerStyle(context),
-                  ),
-                ),
               GroupedSection(
+                key: const Key('finishSetupCount'),
+                header: steps.isEmpty ? null : '$done of ${steps.length} done',
+                headerTop: 0,
                 children: [
                   for (final s in steps)
                     ListRow(

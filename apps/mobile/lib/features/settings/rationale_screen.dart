@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/native/capture_native.dart';
 import '../../core/providers.dart';
 import '../../shared/sheets.dart';
+import '../../shared/top_bar.dart' show ModalCloseButton;
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
@@ -107,10 +108,8 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
     final c = context.colors;
     return Scaffold(
       appBar: AppBar(
-        leadingWidth: 68,
-        leading: Center(
-          child: RoundIconButton(tooltip: 'Close', icon: LucideIcons.x, onPressed: () => context.pop()),
-        ),
+        leadingWidth: ModalCloseButton.leadingWidth,
+        leading: ModalCloseButton(tooltip: 'Close', onPressed: () => context.pop()),
         title: Text(_sms ? 'Bank SMS capture' : 'Notification capture'),
       ),
       body: PinnedActions(
@@ -125,7 +124,7 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
           FilledButton(onPressed: _busy ? null : _continue, child: const Text('Continue')),
         ],
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
+          padding: EdgeInsets.fromLTRB(AppSpace.gutter, ModalCloseButton.contentTopOf(context), AppSpace.gutter, AppSpace.l),
           children: [
             Center(
               // A neutral disc with an ink glyph: no saturated system hue in the chrome.

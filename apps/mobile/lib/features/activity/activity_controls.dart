@@ -22,24 +22,30 @@ extension ActivitySegX on ActivitySeg {
   };
 }
 
-/// Above this text scale the four-segment switch does not fit and the kind picker takes its place.
+/// Above this text scale the info line takes two lines and shows its figure first. The four-segment switch gives way to
+/// the kind picker on its own when four equal 48 dp segments no longer hold the labels.
 const double activityLargeText = 1.3;
 
 bool activityLargeTextOf(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > activityLargeText;
 
-/// Height of the control row: 48 at normal text, growing with the text size. The same in every state.
+/// Height of the control row: 54 at normal text (a 48 dp segment plus the track's 3 dp either side), growing with the
+/// text size. The same in every state.
 double activityControlHeight(BuildContext context) {
   final label = Theme.of(context).textTheme.labelLarge;
   final line = (label?.fontSize ?? 16) * (label?.height ?? 1.25);
-  return math.max(AppSizes.controlRow, MediaQuery.textScalerOf(context).scale(line) + 24);
+  return math.max(AppSizes.tapTarget + 2 * _trackPad, MediaQuery.textScalerOf(context).scale(line) + 24);
 }
 
-/// Height of the info line: fixed, grows only with the text size. The same in every state. The line is `bodyMedium`.
+/// Height of the info line row: fixed, grows only with the text size. The same in every state. The line is `bodyMedium`.
 double activityInfoHeight(BuildContext context) {
   final body = Theme.of(context).textTheme.bodyMedium;
   final line = (body?.fontSize ?? 15) * (body?.height ?? 1.45);
-  return math.max(AppSizes.infoLine, MediaQuery.textScalerOf(context).scale(line) + 18);
+  // Past 1.3x the text may take two lines (the Search and Filters buttons share the row), so the room grows with it.
+  final lines = activityLargeTextOf(context) ? 2 : 1;
+  return math.max(AppSizes.infoLine, MediaQuery.textScalerOf(context).scale(line) * lines + 18);
 }
+
+const double _trackPad = 3.0;
 
 Color _track(AppColors c) => Color.alphaBlend(c.card2, c.bg);
 
@@ -74,22 +80,20 @@ class ActivityKindSwitch extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     const n = 4;
     final index = ActivitySeg.values.indexOf(selected);
-    final needs = labelWidths(context);
-    final needed = needs.fold<double>(0, (a, b) => a + b) + 2 * minLabelPad * n;
+    final widest = labelWidths(context).reduce(math.max);
     return LayoutBuilder(
       builder: (context, box) {
-        const trackPad = 3.0;
-        final avail = box.maxWidth - 2 * trackPad;
-        // Labels do not fit one line each: the "All ▾" pill takes over (never an ellipsis).
-        if (avail.isFinite && needed > avail) {
+        const trackPad = _trackPad;
+        // Four equal segments across the full width: each must hold its widest label on one line and stay a 48 dp target.
+        final segment = (box.maxWidth - 2 * trackPad) / n;
+        if (segment.isFinite && (segment < AppSizes.tapTarget || widest + 2 * minLabelPad > segment)) {
+          // Very large text or a very narrow phone: the "All ▾" pill takes over (never an ellipsis, never a short target).
           return Align(
             alignment: Alignment.centerLeft,
             child: ActivityKindPill(selected: selected, onChanged: onChanged, enabled: enabled),
           );
         }
-        // Segments are as wide as their label, the spare room shared equally.
-        final extra = avail.isFinite ? (avail - needs.fold<double>(0, (a, b) => a + b)) / n : 2 * minLabelPad;
-        final weights = [for (final w in needs) w + extra];
+        final weights = List<double>.filled(n, 1);
         return Opacity(
           opacity: enabled ? 1 : 0.55,
           child: Container(
@@ -107,7 +111,7 @@ class ActivityKindSwitch extends StatelessWidget {
                 children: [
                   for (final v in ActivitySeg.values)
                     Expanded(
-                      flex: (weights[v.index] * 1000).round(),
+                      flex: 1,
                       child: Semantics(
                         button: true,
                         selected: v == selected,

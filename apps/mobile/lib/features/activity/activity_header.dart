@@ -6,8 +6,9 @@ import '../../shared/motion.dart';
 import '../../theme/tokens.dart';
 import 'activity_controls.dart';
 
-/// The one control row on top of Transactions. Resting it holds the kind switch, Search and Filters; in search mode the
-/// same row cross-fades into a field. Its height is the same in both (and in every other state), so nothing below moves.
+/// The control row on top of Transactions: the full-width kind switch (four equal segments, each at least 48 dp; the
+/// "All ▾" pill where four do not fit). In search mode the same row cross-fades into the search field. Its height is the
+/// same in both (and in every other state), so nothing below moves. Search and Filters sit in [ActivityInfoRow].
 class ActivityControlRow extends StatelessWidget {
   const ActivityControlRow({
     super.key,
@@ -15,9 +16,6 @@ class ActivityControlRow extends StatelessWidget {
     required this.seg,
     required this.onSeg,
     required this.capturesOn,
-    required this.filterCount,
-    required this.onSearch,
-    required this.onFilters,
     required this.controller,
     required this.focusNode,
     required this.onQueryChanged,
@@ -30,9 +28,6 @@ class ActivityControlRow extends StatelessWidget {
   final ActivitySeg seg;
   final ValueChanged<ActivitySeg> onSeg;
   final bool capturesOn;
-  final int filterCount;
-  final VoidCallback onSearch;
-  final VoidCallback onFilters;
   final TextEditingController controller;
   final FocusNode focusNode;
   final ValueChanged<String> onQueryChanged;
@@ -43,37 +38,10 @@ class ActivityControlRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = activityControlHeight(context);
-    final large = activityLargeTextOf(context);
-    final resting = Row(
+    final resting = SizedBox(
       key: const ValueKey('resting'),
-      children: [
-        Expanded(
-          child: large
-              ? Align(
-                  alignment: Alignment.centerLeft,
-                  child: ActivityKindPill(selected: seg, onChanged: onSeg, enabled: !capturesOn),
-                )
-              : ActivityKindSwitch(selected: seg, onChanged: onSeg, enabled: !capturesOn),
-        ),
-        const SizedBox(width: AppSpace.s),
-        ActivityRoundButton(
-          key: const Key('searchButton'),
-          icon: LucideIcons.search,
-          label: 'Search',
-          size: h,
-          onTap: capturesOn ? null : onSearch,
-        ),
-        const SizedBox(width: AppSpace.s),
-        ActivityRoundButton(
-          key: const Key('filtersButton'),
-          icon: LucideIcons.slidersHorizontal,
-          label: filterCount == 0 ? 'Filters' : 'Filters, $filterCount on',
-          size: h,
-          on: filterCount > 0,
-          badge: filterCount,
-          onTap: onFilters,
-        ),
-      ],
+      width: double.infinity,
+      child: ActivityKindSwitch(selected: seg, onChanged: onSeg, enabled: !capturesOn),
     );
     final field = _SearchField(
       key: const ValueKey('searching'),
@@ -100,6 +68,56 @@ class ActivityControlRow extends StatelessWidget {
         ),
         child: searching ? field : resting,
       ),
+    );
+  }
+}
+
+/// The info line with Search and Filters as two 48 dp round buttons at its right end. The text (or the chips) takes the
+/// room left and ellipsizes before the buttons. In search mode Search is dimmed (the field above is the search) and
+/// Filters keeps working, so the row never changes size.
+class ActivityInfoRow extends StatelessWidget {
+  const ActivityInfoRow({
+    super.key,
+    required this.info,
+    required this.searching,
+    required this.capturesOn,
+    required this.filterCount,
+    required this.onSearch,
+    required this.onFilters,
+  });
+
+  /// The [ActivityInfoLine].
+  final Widget info;
+  final bool searching;
+  final bool capturesOn;
+  final int filterCount;
+  final VoidCallback onSearch;
+  final VoidCallback onFilters;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: info),
+        const SizedBox(width: AppSpace.s),
+        ActivityRoundButton(
+          key: const Key('searchButton'),
+          icon: LucideIcons.search,
+          label: 'Search',
+          size: AppSizes.tapTarget,
+          onTap: capturesOn || searching ? null : onSearch,
+        ),
+        const SizedBox(width: AppSpace.s),
+        ActivityRoundButton(
+          key: const Key('filtersButton'),
+          icon: LucideIcons.slidersHorizontal,
+          label: filterCount == 0 ? 'Filters' : 'Filters, $filterCount on',
+          size: AppSizes.tapTarget,
+          on: filterCount > 0,
+          badge: filterCount,
+          onTap: onFilters,
+        ),
+      ],
     );
   }
 }

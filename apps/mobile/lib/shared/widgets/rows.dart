@@ -341,6 +341,8 @@ class ListRow extends StatelessWidget {
     this.semanticsLabel,
     this.tabularValue = false,
     this.valueBelow = false,
+    this.valueColor,
+    this.valueBeforeSubtitle = false,
   });
 
   final String title;
@@ -351,6 +353,14 @@ class ListRow extends StatelessWidget {
   /// Put [value] under the title (and subtitle) at every text size, as it already is past 1.3x text: for a long value or an
   /// action ("Check again") that would squeeze the text column.
   final bool valueBelow;
+
+  /// The value's colour when it is an action, not a fact (a fix link: pass `context.colors.link`, 4.5:1 on a card in both
+  /// themes). Null is ink3; [warn] keeps its own warning colour.
+  final Color? valueColor;
+
+  /// When [value] is stacked under the title (large text or [valueBelow]), put it before the subtitle instead of after
+  /// it: title, value, subtitle (an account field: "Account / Salary / HDFC · •• 4321").
+  final bool valueBeforeSubtitle;
 
   /// Draw [value] with tabular figures (money in a list, so the digits line up row to row).
   final bool tabularValue;
@@ -405,7 +415,7 @@ class ListRow extends StatelessWidget {
                   maxLines: large && value!.contains(' ') ? null : 1,
                   overflow: large && value!.contains(' ') ? null : TextOverflow.ellipsis,
                   style: t.bodyLarge?.copyWith(
-                    color: warn ? c.onWarningSurface : c.ink3,
+                    color: warn ? c.onWarningSurface : (valueColor ?? c.ink3),
                     fontFeatures: tabularValue ? const [FontFeature.tabularFigures()] : null,
                   ),
                 ),
@@ -424,6 +434,8 @@ class ListRow extends StatelessWidget {
           maxLines: titleLines,
           overflow: large ? null : TextOverflow.ellipsis,
         ),
+        if (stackValue && valueBeforeSubtitle && valueWidget != null)
+          Padding(padding: const EdgeInsets.only(top: 2), child: valueWidget),
         if (subtitle != null)
           Padding(
             padding: const EdgeInsets.only(top: 2),
@@ -445,7 +457,8 @@ class ListRow extends StatelessWidget {
               ],
             ),
           ),
-        if (stackValue && valueWidget != null) Padding(padding: const EdgeInsets.only(top: 2), child: valueWidget),
+        if (stackValue && !valueBeforeSubtitle && valueWidget != null)
+          Padding(padding: const EdgeInsets.only(top: 2), child: valueWidget),
       ],
     );
 

@@ -10,6 +10,7 @@ import '../../core/platform_capabilities.dart';
 import '../../core/providers.dart';
 import '../../shared/brand_mark.dart';
 import '../../shared/haptics.dart';
+import '../../shared/inline_link.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/widgets/tiles.dart';
@@ -145,11 +146,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         opacity: last ? 0 : 1,
                         duration: Motion.of(context, Motion.base),
                         child: TextButton(
+                          style: inlineLinkStyle(context, edge: InlineLinkEdge.end, color: c.ink2),
                           onPressed: last ? null : _finish,
-                          child: Text('Skip', style: t.labelLarge?.copyWith(color: c.ink2)),
+                          child: const Text('Skip'),
                         ),
                       ),
-                      const SizedBox(width: AppSpace.s),
+                      const SizedBox(width: AppSpace.l),
                     ],
                   ),
                 ),

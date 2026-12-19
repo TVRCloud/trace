@@ -53,3 +53,4 @@ HIG audit wave 2 (H8, H16): the sheets are "New bill" / "Edit bill" (page is Bil
 HIG audit wave 3 (H8, H12, H19, P7, W1): Dates in rows and the sheet use `shortDay` ("1 Jan", year only when not this year).
 
 HIG audit wave 3 follow-up: a move reads "Moved" (row title, TalkBack, series name); dates pass the settings-zone today into `shortDay`; the unit dropdown draws a Lucide chevron.
+Spacing re-audit (R11, R28, R18): first Bills header and skeleton pass `top: 0` (page leaves 16); 12 dp between the Repeats-every box and the period switch; the period switch is `SegmentedPills(form: true)`.

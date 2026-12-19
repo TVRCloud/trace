@@ -204,10 +204,11 @@ class _CheckCaptureScreenState extends ConsumerState<CheckCaptureScreen> {
                             : const RowIcon(LucideIcons.info)),
                   title: c.title,
                   subtitle: wrapAtDots(!c.ok && !c.required ? 'Could be better. ${c.detail}' : c.detail),
-                  // One action look for every fix: the link colour with a chevron, never the warning amber or a grey value.
-                  trailing: !c.ok && c.fixLabel != null
-                      ? Flexible(child: Text(c.fixLabel!, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.link)))
-                      : null,
+                  // The fix is the row's value under the words (never beside them, where it squeezed the detail line to a
+                  // cut): the same chevron marks every fix as a tap.
+                  value: !c.ok ? c.fixLabel : null,
+                  valueBelow: true,
+                  valueColor: context.colors.link,
                   // Pass or fail is in the icon and the words, not colour alone.
                   semanticsLabel: '${c.title}, ${c.ok ? 'OK' : (c.required ? 'needs attention' : 'could be better')}. ${c.detail}${!c.ok && c.fixLabel != null ? ' ${c.fixLabel}.' : ''}',
                   chevron: !c.ok && c.fixLabel != null,

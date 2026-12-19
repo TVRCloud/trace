@@ -224,9 +224,10 @@ class AccountPickRow extends StatelessWidget {
   }
 }
 
-/// The trigger for an account in a form sheet (recurring, review): what the field is ([label]), then the account
-/// the same way the picker shows it, its colour, name and "HDFC · •• 4321", with a chevron. [account] null shows
-/// [placeholder]. At large text everything stacks and wraps instead of cutting.
+/// The trigger for an account in a form sheet (recurring, review): a [ListRow] like Category and Date next to it,
+/// [label] on the left, the account's name and a chevron on the right (no icon: no row beside it has one), and
+/// "HDFC · •• 4321" under the label in the subtitle style (`bodySmall`, ink3), which tells two accounts at one bank apart. [account] null shows
+/// [placeholder]. One node for TalkBack. At large text the value drops under the label (label, name, identity) instead of cutting.
 class AccountFieldRow extends StatelessWidget {
   const AccountFieldRow({
     super.key,
@@ -242,57 +243,38 @@ class AccountFieldRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final c = context.colors;
     final a = account;
-    final line = a == null ? null : accountIdentityLine(a);
     final spokenId = a == null ? null : accountIdentitySpoken(a);
-    final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: ListRow.minHeight),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s),
-        child: Row(
-          children: [
-            RowIcon(
-              a == null ? LucideIcons.wallet : accountIcon(a.type),
-              color: a == null ? RowColors.graphite : accountRowColor(a),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(label, style: t.bodySmall),
-                  Text(
-                    a?.name ?? placeholder,
-                    style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w500, color: a == null ? c.ink3 : c.ink),
-                  ),
-                  if (line != null) Text(line, style: t.bodySmall?.copyWith(color: c.ink2)),
-                ],
-              ),
-            ),
-            if (onTap != null) ...[
-              const SizedBox(width: AppSpace.s),
-              Icon(LucideIcons.chevronRight, color: c.ink3, size: 22),
-            ],
-          ],
-        ),
-      ),
+    final line = a == null ? null : accountIdentityLine(a);
+    final row = ListRow(
+      title: label,
+      subtitle: line,
+      value: a?.name ?? placeholder,
+      // The chosen account reads as a value in ink; "Choose" stays quiet. Stacked at large text: label, name, identity.
+      valueColor: a == null ? null : context.colors.ink,
+      valueBeforeSubtitle: true,
+      chevron: onTap != null,
+      onTap: onTap == null
+          ? null
+          : () {
+              Haptics.select();
+              onTap!();
+            },
     );
+    // One node for TalkBack: the label with the bank and last four spoken in full (the row draws "HDFC · •• 4321").
     return Semantics(
       button: onTap != null,
-      label: a == null ? '$label, not set. Choose' : '$label, ${a.name}${spokenId == null ? '' : ', $spokenId'}. Change',
       excludeSemantics: true,
-      child: onTap == null
-          ? row
-          : InkWell(
-              onTap: () {
-                Haptics.select();
-                onTap!();
-              },
-              child: row,
-            ),
+      label: a == null
+          ? '$label, not set. Choose'
+          : '$label, ${a.name}${spokenId == null ? '' : ', $spokenId'}. Change',
+      onTap: onTap == null
+          ? null
+          : () {
+              Haptics.select();
+              onTap!();
+            },
+      child: row,
     );
   }
 }

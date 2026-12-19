@@ -12,6 +12,8 @@ import '../../core/api/models.dart';
 import '../../core/categories.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart';
 import '../../theme/tokens.dart';
 import '../../core/dates.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -114,7 +116,6 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     final now = ref.watch(zonedNowProvider);
     final preset = presetOf(_from, _to, now);
     final custom = _from != null && _to != null && preset == null;
@@ -166,8 +167,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
             ),
             children: [
               if (every) ...[
-                Text('Account', style: t.titleSmall),
-                const SizedBox(height: AppSpace.s),
+                const FieldHeading('Account'),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: AccountPill(
@@ -184,8 +184,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                 const SizedBox(height: AppSpace.l),
               ],
               if (dates) ...[
-                Text('Date', style: t.titleSmall),
-                const SizedBox(height: AppSpace.s),
+                const FieldHeading('Date'),
                 chips([
                   for (final p in DatePreset.values)
                     ChoiceChip(
@@ -209,8 +208,8 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
               ],
               if (dates && cats) const SizedBox(height: AppSpace.l),
               if (cats) ...[
-                Text('Category', style: t.titleSmall),
-                const SizedBox(height: AppSpace.s),
+                // On the Category sheet the title already says it.
+                if (every) const FieldHeading('Category'),
                 chips([
                   ChoiceChip(
                     label: const Text('All'),
@@ -227,20 +226,23 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                 ]),
               ],
               if (canCapture) ...[
-                const SizedBox(height: AppSpace.l),
-                Text('Capture log', style: t.titleSmall),
-                const SizedBox(height: AppSpace.s),
-                ListTile(
-                  key: const Key('capturesRow'),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Show the capture log'),
-                  subtitle: const Text("Bank messages this phone captured, not your transactions"),
-                  trailing: const Icon(LucideIcons.chevronRight),
-                  onTap: () {
-                    Haptics.select();
-                    ref.read(activityTabProvider.notifier).set(ActivityTab.captures);
-                    Navigator.of(context).pop(_result);
-                  },
+                // The heading is a FieldHeading like Account, Date and Category, so they share one left edge.
+                if (every || dates || cats) const SizedBox(height: AppSpace.l),
+                const FieldHeading('Capture log'),
+                GroupedSection(
+                  children: [
+                    ListRow(
+                      key: const Key('capturesRow'),
+                      title: 'Show the capture log',
+                      subtitle: 'Bank messages this phone captured, not your transactions',
+                      chevron: true,
+                      onTap: () {
+                        Haptics.select();
+                        ref.read(activityTabProvider.notifier).set(ActivityTab.captures);
+                        Navigator.of(context).pop(_result);
+                      },
+                    ),
+                  ],
                 ),
               ],
               // Reset is not a way out, so it lives with the filters it clears, not in the header's dismiss slot.

@@ -26,6 +26,7 @@ Purpose: the inbox and its switches (ADR 0038, releases 1 and 2: the inbox and A
 - `test/no_shift_lists_test.dart` (the inbox card height and the bar action; the settings sections).
 
 ## Last changed
+Spacing re-audit group D (2026-12-19): Notification settings first group `headerTop: 0` (skeleton too); "Budget near its limit" subtitle is "When a budget reaches your warning level".
 HIG audit wave 2 (2026-12-19): the ••• menu has "Mark as read" (while unread) above Delete, so it holds more than one destructive item (H12).
 Spacing group 1 (S3): icon to text gap 12 (`AppSpace.m`, was 14).
 Design audit group 2: the push-blocked row keeps its warning colour (`meaningful: true`); other chips are neutral;

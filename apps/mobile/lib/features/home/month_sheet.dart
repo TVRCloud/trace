@@ -74,20 +74,17 @@ class MonthSheet extends StatelessWidget {
               AppSpace.l + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpace.gutter),
-                  // Wraps to a second line at large text sizes.
-                  child: Wrap(
-                    spacing: AppSpace.l,
-                    runSpacing: AppSpace.m,
-                    children: [
-                      stat('Received', s.income, c.income),
-                      stat('Spent', s.expense, c.expense),
-                      stat('Net', s.net, null),
-                    ],
-                  ),
-                ),
+              // No card round the figures: on the sheet's own white it was invisible in light and its padding read as a
+              // 51 dp gap under the header (re-audit R14). The header gives the 16.
+              // Wraps to a second line at large text sizes.
+              Wrap(
+                spacing: AppSpace.l,
+                runSpacing: AppSpace.m,
+                children: [
+                  stat('Received', s.income, c.income),
+                  stat('Spent', s.expense, c.expense),
+                  stat('Net', s.net, null),
+                ],
               ),
               if (byCategory.isNotEmpty) ...[
                 const SectionHeader('Where it went'),

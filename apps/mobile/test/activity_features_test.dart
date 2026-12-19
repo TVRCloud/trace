@@ -306,6 +306,11 @@ void main() {
       await tester.tap(find.byKey(const Key('filtersButton')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('capturesRow')));
+      // Every heading in the sheet shares one left edge.
+      final edge = tester.getTopLeft(find.text('Account')).dx;
+      for (final h in ['Date', 'Category', 'Capture log']) {
+        expect(tester.getTopLeft(find.text(h)).dx, edge, reason: h);
+      }
       await tester.tap(find.byKey(const Key('capturesRow')));
       await tester.pumpAndSettle();
       expect(find.text('Capture log on this phone'), findsOneWidget);

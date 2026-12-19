@@ -210,7 +210,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final sw = find.descendant(
-        of: find.widgetWithText(ListRow, 'Accept any bank-style sender'),
+        of: find.widgetWithText(ListRow, 'Any bank-style sender'),
         matching: find.byType(Switch),
       );
       expect(tester.widget<Switch>(sw).value, isFalse);

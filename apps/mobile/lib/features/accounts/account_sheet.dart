@@ -497,6 +497,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                     decoration: const InputDecoration(
                       labelText: 'Last 4 digits in bank messages',
                       helperText: 'Optional. Up to 10, like 1234, 5678. Matches captured messages to this account',
+                      helperMaxLines: 3,
                     ),
                   ),
                 ],

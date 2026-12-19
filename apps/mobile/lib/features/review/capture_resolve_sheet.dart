@@ -20,6 +20,7 @@ import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart';
 import '../../theme/tokens.dart';
 import 'message_preview.dart';
 import 'review_widgets.dart';
@@ -253,7 +254,6 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
             icon: LucideIcons.arrowLeftRight,
           ),
         ],
-        const SizedBox(height: AppSpace.m),
         GroupedSection(
           header: 'From your phone',
           children: [
@@ -261,7 +261,8 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
           ],
         ),
         MessagePreview(captureId: cap.id),
-        const SizedBox(height: AppSpace.gutter),
+        // 16 above the switch group; 24 above the heading when the heading follows the message directly.
+        SizedBox(height: billOffered ? AppSpace.gutter : AppSpace.l),
         if (billOffered) ...[
           GroupedSection(
             footer: bill ? 'Recorded as a transfer from your bank to the card, so it is not counted as spending.' : null,
@@ -297,13 +298,9 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.s),
+          const SizedBox(height: AppSpace.l),
         ],
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-          child: Text(bill ? 'Card bill payment' : 'Add as transaction', style: tt.titleSmall),
-        ),
-        const SizedBox(height: AppSpace.s),
+        FieldHeading(bill ? 'Card bill payment' : 'Add as transaction', inGroup: true),
         TxnFields(
           draft: _draft,
           accounts: accounts,

@@ -131,7 +131,7 @@ card edge + 72, 64 high with two lines (vertical padding 10 around the 44 chip).
 text (`ListRow.trailingShare`, in `ListRow`, Bills and Trends rows through `TrailingShareRow`, which also answers
 intrinsic sizes) and stacks under the text past 1.3x, as `TxnRow` does. Amounts in one list keep one size (no scaling
 down); an amount wider than its 40% (a Bills amount in the hundreds of crores) drops under the name at its own size. An
-action or long status can sit under the text at every size (`ListRow(valueBelow: true)`). Nothing splits a word:
+action or long status can sit under the text at every size (`ListRow(valueBelow: true)`); a value that is an action (a fix link) takes `valueColor: context.colors.link` (4.5:1 on a card in both themes), any other value is ink3. Nothing splits a word:
 one-word values (emails, hosts) ellipsize on one line, and a host in running text wraps only after a dot
 (`wrapAtDots`, letters either side of the dot, so `2.5` and `v1.2.3` are left alone).
 
@@ -141,7 +141,7 @@ one-word values (emails, hosts) ellipsize on one line, and a host in running tex
 
 **Header rule.** `SectionHeader` sits at x = 16 (left 0 inside the page gutter), 32 above, 8 below, and its row is the
 title line height whether or not it has a "See all" link: the link is shrink-wrapped and keeps a 48 dp touch area
-that takes no layout space. Stacked under the title (past 1.3x text) its label starts at the title's x. A header directly under a page title passes `top: AppSpace.gutter`. Small group labels
+that takes no layout space. Stacked under the title (past 1.3x text) its label starts at the title's x. A header directly under a page title passes `top: 0` (the page already leaves the title's 16, see Page top); `BucketHeader` (Budgets) follows the same rule: title at the 16 edge, the bucket dot after the name (sized with `scaledIconSize`), 32 between sections. Small group labels
 (`GroupedSection`, `DayHeader`) stay at card edge + 16 (x = 32).
 
 **Page top.** A tab root (Home, Transactions, Plan, Accounts) has no bar row of its own: the large title starts under
@@ -159,7 +159,9 @@ page keeps the 52 bar row with the round back button and its title's capital let
 reached by push from another page (Check capture, Keep capture running) uses this pushed layout. A modal page with an
 AppBar and a close X (rationale screens, Bank apps, Extra SMS senders) uses `ModalCloseButton`: the X on the 16 gutter
 (`leadingWidth: ModalCloseButton.leadingWidth`) and the body starting `ModalCloseButton.contentTopOf(context)` under the bar, so the
-first content is 16 below the glass. The room under a pushed page's content is `AppSpace.l` (no dock there). The side margin is the page's own: a child never adds a second gutter inside it.
+first content is 16 below the glass.
+**Transactions top.** One control row: the full-width four-segment kind switch (All / Spent / Received / Moved, each segment at least 48 dp wide, the row 54 dp: a 48 dp segment plus the track's 3 dp either side, growing with text; "All ▾" pill only where four do not fit). In search mode the row cross-fades into the search field at the same height. Under it the info row (`ActivityInfoRow`) holds the month or results line, the filter chips and two 48 dp buttons, Search and Filters (count badge); the first day header sits `AppSpace.s` under it. Nothing below moves between the states.
+**Sheet content-high.** The category sheet (`detents: false`) is as tall as its content, a scrolling list over a `PinnedActionBar`; its Kind and "Counts as" controls are 56 dp segmented controls (`SegmentedPills(form: true)`, `BucketPicker` with `SegmentedLook`, each bucket's colour as a dot before its label: Need ink, Want `c.want`, Savings green) and its icon and colour grids spread edge to edge. The room under a pushed page's content is `AppSpace.l` (no dock there). The side margin is the page's own: a child never adds a second gutter inside it.
 
 **Group labels.** `GroupedSection` puts `headerTop` (default 24, `AppSpace.l`, the gap between groups) above its label and
 8 below. A caller never adds its own spacer before a labelled group; a first group under a page title passes

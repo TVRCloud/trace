@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/dates.dart' show shortDay;
 import '../../theme/tokens.dart';
+import '../inline_link.dart';
 import 'rows.dart';
 import 'section_widgets.dart';
 
@@ -48,8 +49,14 @@ class DayHeader extends StatelessWidget {
   /// Space above the label (less for the first day, under Transactions' info line).
   final double topPad;
 
-  /// A text action on the right (e.g. "Confirm all" on the first day).
+  /// A text action on the right (e.g. "Confirm all" on the first day), a `TextButton` styled with
+  /// `inlineLinkStyle(context, edge: DayHeader.actionEdge(context))`: its last letter on the day totals' column beside
+  /// the date, its first letter on the date's start when it drops under it at large text.
   final Widget? action;
+
+  /// The [InlineLinkEdge] an [action] should use at the current text size.
+  static InlineLinkEdge actionEdge(BuildContext context) =>
+      stackSectionAction(context) ? InlineLinkEdge.start : InlineLinkEdge.end;
 
   /// Right-aligned note, e.g. the day's net amount.
   final String? trailing;
@@ -87,8 +94,9 @@ class DayHeader extends StatelessWidget {
                   ),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    // the action's TextButton pads its label by AppSpace.s; pull it back so the label lines up with the date.
-                    child: Transform.translate(offset: const Offset(-AppSpace.s, 0), child: link),
+                    // The action's own style decides where its text starts: [actionEdge] gives the start edge here
+                    // (no padding before the label), so the label lines up with the date for any inline link.
+                    child: link,
                   ),
                 ],
               )

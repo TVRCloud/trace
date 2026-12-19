@@ -7,6 +7,7 @@ import '../../core/money.dart';
 import '../../core/month_pace.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/scale.dart' show scaledIconSize;
 import '../../shared/skeleton.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -258,12 +259,17 @@ class HomeHero extends StatelessWidget {
     );
 
     final compare = text.line;
-    Widget cmpIcon(({bool less})? n, {double size = 14}) => n == null
-        ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.only(right: AppSpace.xs),
-            child: Icon(n.less ? LucideIcons.arrowDownRight : LucideIcons.arrowUpRight, size: size, color: n.less ? c.income : c.expense),
-          );
+    // The arrow sits beside the first line of a wrapped comparison (spacing re-audit R24): top-aligned, nudged so its
+    // centre is on that line's centre; it grows with the text up to 1.6x like the glyphs around it.
+    Widget cmpIcon(({bool less})? n, TextStyle? lineStyle) {
+      if (n == null) return const SizedBox.shrink();
+      final size = scaledIconSize(context, 14);
+      final line = MediaQuery.textScalerOf(context).scale(lineStyle?.fontSize ?? 14) * (lineStyle?.height ?? 1.3);
+      return Padding(
+        padding: EdgeInsets.only(right: AppSpace.xs, top: ((line - size) / 2).clamp(0.0, 24.0)),
+        child: Icon(n.less ? LucideIcons.arrowDownRight : LucideIcons.arrowUpRight, size: size, color: n.less ? c.income : c.expense),
+      );
+    }
 
     // Everything but the eye and the "Plan your month" row is one TalkBack sentence.
     final summaryBlock = Semantics(
@@ -291,7 +297,7 @@ class HomeHero extends StatelessWidget {
                 child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: figure()),
               ),
               const SizedBox(width: AppSpace.s),
-              Icon(LucideIcons.chevronRight, size: 18, color: c.heroInk2),
+              Icon(LucideIcons.chevronRight, size: scaledIconSize(context, 18), color: c.heroInk2),
             ],
           ),
           if (hasPlan) ...[
@@ -341,8 +347,9 @@ class HomeHero extends StatelessWidget {
                     ),
                     Row(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        cmpIcon(text.weekNote),
+                        cmpIcon(text.weekNote, small),
                         Flexible(child: Text(text.weekLine ?? '', style: small)),
                       ],
                     ),
@@ -354,8 +361,9 @@ class HomeHero extends StatelessWidget {
             if (compare != null) ...[
               const SizedBox(height: AppSpace.s),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  cmpIcon(text.note),
+                  cmpIcon(text.note, quiet?.copyWith(height: 1.3)),
                   Flexible(child: Text(compare, style: quiet?.copyWith(height: 1.3))),
                 ],
               ),
@@ -477,11 +485,11 @@ class HomeHeroSkeleton extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSpace.s),
-                    const SizedBox(width: 18, height: 18),
+                    SizedBox.square(dimension: scaledIconSize(context, 18)),
                   ],
                 ),
                 const SizedBox(height: AppSpace.s),
-                _SampleLines('₹260 less than this time last week', style: quiet?.copyWith(height: 1.3), indent: 18),
+                _SampleLines('₹260 less than this time last week', style: quiet?.copyWith(height: 1.3), indent: scaledIconSize(context, 14) + AppSpace.xs),
                 const SizedBox(height: AppSpace.gutter),
                 _WeekBarsSkeleton(),
               ],

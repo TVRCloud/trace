@@ -334,6 +334,7 @@ class _TxnFieldsState extends State<TxnFields> {
               Semantics(
                 label: 'Type',
                 child: SegmentedPills<String>(
+                  form: true,
                   values: const ['expense', 'income'],
                   labelOf: (v) => v == 'expense' ? 'Spent' : 'Received',
                   selected: draft.type,

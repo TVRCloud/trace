@@ -23,6 +23,7 @@ import '../../shared/widgets/pills.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
 import '../../shared/widgets/time_labels.dart';
+import '../../shared/inline_link.dart';
 import '../../theme/tokens.dart';
 import 'capture_resolve_sheet.dart';
 import 'review_widgets.dart';
@@ -403,16 +404,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               action: n == 0 && open >= 2
                   ? TextButton(
                       onPressed: () => _confirmMany(needs.where((t) => !_pending.contains(t.id)).toList()),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(
-                        'Confirm all',
-                        style: Theme.of(context).textTheme.labelLarge
-                            ?.copyWith(color: context.colors.link),
-                      ),
+                      // The last letter sits on the column the day totals end on.
+                      style: inlineLinkStyle(context, edge: DayHeader.actionEdge(context), color: context.colors.link),
+                      child: const Text('Confirm all'),
                     )
                   : null,
             ),

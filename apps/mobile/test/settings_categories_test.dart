@@ -420,8 +420,9 @@ void main() {
       WidgetTester tester, {
       Brightness b = Brightness.light,
       double scale = 1,
+      double width = 400,
     }) async {
-      usePhone(tester, logical: const Size(400, 1400));
+      usePhone(tester, logical: Size(width, 1400));
       final fake = _FakeCategories([
         ...categoriesFixture,
         const Category(
@@ -587,6 +588,42 @@ void main() {
       final view = tester.view.physicalSize / tester.view.devicePixelRatio;
       expect(rects.last.bottom, lessThanOrEqualTo(view.height), reason: 'both rows on screen');
     });
+
+    for (final width in [320.0, 360.0, 390.0, 600.0]) {
+      testWidgets('the icon grid has no lone item on a row at $width dp, and the swatches sit under its first columns', (tester) async {
+        await open(tester, width: width);
+        await tester.tap(find.byTooltip('Add category'));
+        await tester.pumpAndSettle();
+        // Rows by y; ensureVisible scrolls, so group by the offset from the first item seen at the same scroll.
+        await tester.ensureVisible(find.bySemanticsLabel(categoryIconKeys.first).first);
+        await tester.pumpAndSettle();
+        final first = find.descendant(of: find.bySemanticsLabel(categoryIconKeys.first).first, matching: find.byType(Container)).first;
+        final firstTop = tester.getRect(first).top;
+        final rows = <double, List<double>>{};
+        for (final key in categoryIconKeys) {
+          final f = find.descendant(of: find.bySemanticsLabel(key).first, matching: find.byType(Container)).first;
+          final r = tester.getRect(f);
+          // Same scroll offset for all rows: the sheet scrolls only by what ensureVisible needs, so compare relative y.
+          rows.putIfAbsent(((r.top - firstTop) / 56).round() * 56.0, () => []).add(r.left);
+        }
+        for (final e in rows.entries) {
+          expect(e.value.length, greaterThan(1), reason: 'row ${e.key} has a lone icon at $width dp');
+        }
+        expect(rows.values.map((r) => r.length).toSet().length, lessThanOrEqualTo(2));
+        if (width == 360 || width == 390) {
+          expect(rows.length, 5, reason: '5 x 5');
+          expect(rows.values.first.length, 5);
+        }
+        // Swatches: the first four columns of the icon grid.
+        final cols = (rows.values.first..sort());
+        await tester.ensureVisible(find.bySemanticsLabel('Pink'));
+        await tester.pumpAndSettle();
+        final swatch = tester.getRect(find.descendant(of: find.bySemanticsLabel('Blue'), matching: find.byType(SizedBox)).first).left;
+        final icon0 = tester.getRect(find.descendant(of: find.bySemanticsLabel(categoryIconKeys.first).first, matching: find.byType(Container)).first).left;
+        expect(swatch, closeTo(icon0, 0.5), reason: 'first swatch under the first icon column');
+        expect(cols.length, greaterThanOrEqualTo(4));
+      });
+    }
 
     for (final (b, scale) in variants) {
       testWidgets('fits at ${scale}x text in ${b.name}', (tester) async {

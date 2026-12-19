@@ -680,7 +680,9 @@ class _Well extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) => Card2GroupScope.wrap(
+    context,
+    DecoratedBox(
     decoration: ShapeDecoration(
       color: SheetSurfaceScope.groupColor(context) ?? context.colors.card2,
       shape: SheetSurfaceScope.groupShape(context) ?? RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.row)),
@@ -689,6 +691,7 @@ class _Well extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.gutter, AppSpace.gutter, AppSpace.xs),
       child: child,
     ),
+  ),
   );
 }
 

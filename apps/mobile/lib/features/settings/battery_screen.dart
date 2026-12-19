@@ -17,7 +17,7 @@ List<String> oemSteps(String manufacturer) {
     return const [
       'Settings > Apps > Manage apps > Trace > Autostart: turn on.',
       'Same screen > Battery saver: choose "No restrictions".',
-      'In Recents, pull down on Trace to lock it.',
+      'Recents: pull Trace down to lock it.',
     ];
   }
   if (m.contains('samsung')) {

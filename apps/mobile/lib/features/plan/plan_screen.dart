@@ -231,7 +231,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       children: [
         ..._top(context),
         ...sections,
-        const SizedBox(key: planEndKey, height: AppSpace.l),
+        // Zero height: `tabBarClearance` already leaves the dock gap (re-audit R23); the key stays for the shift test.
+        const SizedBox(key: planEndKey),
       ],
     );
   }
@@ -652,7 +653,9 @@ class _Tile extends ConsumerWidget {
         : (l.caption ?? (l.figure == null && l.figureText == null ? entry.subtitle : null));
     final semantic = loading ? '${entry.title}, loading' : '${entry.title}, ${l.spoken ?? entry.subtitle}';
 
+    // Icon and ring share one top, so the icons in a row of tiles line up (re-audit R29).
     final head = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         RowIcon(entry.icon, color: entry.color),
         const Spacer(),

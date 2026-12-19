@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/api/overview_api.dart' show OverviewDay;
 import '../../core/month_pace.dart';
 import '../../shared/motion.dart';
+import '../../shared/scale.dart' show scaledIconSize;
 import '../../theme/tokens.dart';
 
 /// "Plan your month" goes to the Plan tab.
@@ -33,7 +34,7 @@ class HeroEye extends StatelessWidget {
       icon: AnimatedSwitcher(
         duration: Motion.of(context, Motion.fast),
         transitionBuilder: (w, a) => FadeTransition(opacity: a, child: w),
-        child: Icon(hidden ? LucideIcons.eyeOff : LucideIcons.eye, key: ValueKey(hidden), size: 18, color: c.heroInk2),
+        child: Icon(hidden ? LucideIcons.eyeOff : LucideIcons.eye, key: ValueKey(hidden), size: scaledIconSize(context, 18), color: c.heroInk2),
       ),
     );
   }
@@ -199,7 +200,7 @@ class PlanRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpace.s),
-                Icon(LucideIcons.chevronRight, size: 16, color: c.link),
+                Icon(LucideIcons.chevronRight, size: scaledIconSize(context, 16), color: c.link),
               ],
             ),
           ),

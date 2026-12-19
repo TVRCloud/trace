@@ -349,7 +349,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                       ],
                     ),
                     _fieldError('every'),
-                    const SizedBox(height: AppSpace.s),
+                    const SizedBox(height: AppSpace.m),
                     // Four pills stack into a clipped column above 1.3x text: one dropdown there.
                     if (large)
                       Semantics(
@@ -370,6 +370,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                       )
                     else
                       SegmentedPills<String>(
+                        form: true,
                         values: recurringUnits,
                         labelOf: unitLabel,
                         selected: _unit,

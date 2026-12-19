@@ -263,7 +263,6 @@ class _TxnReviewSheetState extends ConsumerState<TxnReviewSheet> {
                   ),
                 ],
                 if (t.capture case final cap?) ...[
-                  const SizedBox(height: AppSpace.l),
                   GroupedSection(
                     header: 'From your phone',
                     children: [

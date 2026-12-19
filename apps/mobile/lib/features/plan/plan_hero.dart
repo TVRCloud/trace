@@ -8,6 +8,7 @@ import '../../core/plan_text.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/scale.dart' show scaledIconSize;
 import '../../shared/widgets/rows.dart' show RoundIconButton;
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -85,7 +86,7 @@ class PlanLeftHero extends StatelessWidget {
               children: [
                 Flexible(child: Text('How this is worked out', style: t.labelLarge?.copyWith(color: c.ink, fontWeight: FontWeight.w500))),
                 const SizedBox(width: 2),
-                Icon(LucideIcons.chevronRight, size: 16, color: c.ink),
+                Icon(LucideIcons.chevronRight, size: scaledIconSize(context, 16), color: c.ink),
               ],
             ),
           ),
@@ -119,7 +120,7 @@ class RoughLine extends StatelessWidget {
         ),
         const SizedBox(width: AppSpace.s),
         Expanded(child: Text(text, style: t.bodySmall?.copyWith(color: c.ink2))),
-        if (to != ConfidenceTarget.none) Icon(LucideIcons.chevronRight, size: 16, color: c.ink3),
+        if (to != ConfidenceTarget.none) Icon(LucideIcons.chevronRight, size: scaledIconSize(context, 16), color: c.ink3),
       ],
     );
     if (to == ConfidenceTarget.none) return line;
@@ -192,7 +193,10 @@ class PlanMonthBar extends StatelessWidget {
     final current = month.year == now.year && month.month == now.month;
     final label = '${_names[month.month - 1]} ${month.year}';
     // Round buttons, as Weekly recap (audit L2): 44 to 48 dp discs, the label between them.
-    return Row(
+    // 12 under the buttons, the sibling gap: the round buttons' edge sat on the hero card's top edge (re-audit R3).
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.m),
+      child: Row(
       children: [
         RoundIconButton(
           icon: LucideIcons.chevronLeft,
@@ -222,6 +226,7 @@ class PlanMonthBar extends StatelessWidget {
                 },
         ),
       ],
+      ),
     );
   }
 }

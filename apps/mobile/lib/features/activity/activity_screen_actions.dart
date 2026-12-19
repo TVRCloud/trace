@@ -169,10 +169,9 @@ extension _ActivityScreenActions on _ActivityScreenState {
     String money(int paise) => hidden ? hiddenMoney() : formatRupees(paise);
     if (m == null) return '$month so far';
     if (_transfers) return 'Latest first';
-    // At large text the figure goes first so the ellipsis never cuts it.
-    final large = activityLargeTextOf(context);
-    final (figure, word) = tab == ActivityTab.income ? (money(m.income), 'in') : (money(m.spent), 'spent');
-    return large ? '$figure $word · $month' : '$month so far · $figure $word';
+    // The figure always goes first, so when the line is short the ellipsis cuts the month, never the figure.
+    final (figure, word) = tab == ActivityTab.income ? (money(m.income), 'received') : (money(m.spent), 'spent');
+    return '$figure $word in $month';
   }
 
   Future<void> _refresh(ActivityTab tab) async {

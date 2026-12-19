@@ -127,17 +127,16 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
             onEarlier: () => _step(value.from, -1),
           ),
         ),
-        const SizedBox(height: AppSpace.m),
+        // A section gap (32); the row names itself, so no label repeats it (R27).
+        const SizedBox(height: AppSpace.xl),
         // The settings arrive on their own: the section holds its height from the first frame.
         ReservedSlot(
           key: const Key('weeklyLimitSlot'),
           placeholder: const GroupedSection(
-            header: 'Weekly limit',
             children: [SkeletonListRow(card: false, subtitle: false)],
           ),
           child: switch (ref.watch(settingsProvider).value) {
             final settings? => GroupedSection(
-              header: 'Weekly limit',
               children: [
                 spendLimitRow(
                   context,
@@ -436,16 +435,28 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: AppSpace.s),
           // Ink with a small arrow, like Home: green is money in and red is a limit passed, so "less" or "more" than last
           // week is only a comparison (audit H2).
-          Row(
-            children: [
-              Icon(
-                diff > 0 ? LucideIcons.trendingUp : (diff < 0 ? LucideIcons.trendingDown : LucideIcons.minus),
-                size: scaledIconSize(context, 16),
-                color: c.ink2,
-              ),
-              const SizedBox(width: AppSpace.xs),
-              Expanded(child: Text(weekChangeText(r, money: money), style: t.bodyMedium?.copyWith(color: c.ink))),
-            ],
+          // The arrow sits beside the first line when the sentence wraps (top-aligned, centred on that line, as Home's).
+          Builder(
+            builder: (context) {
+              final line = t.bodyMedium?.copyWith(color: c.ink);
+              final size = scaledIconSize(context, 16);
+              final lineHeight = MediaQuery.textScalerOf(context).scale(line?.fontSize ?? 14) * (line?.height ?? 1.3);
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: ((lineHeight - size) / 2).clamp(0.0, 24.0)),
+                    child: Icon(
+                      diff > 0 ? LucideIcons.trendingUp : (diff < 0 ? LucideIcons.trendingDown : LucideIcons.minus),
+                      size: size,
+                      color: c.ink2,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.xs),
+                  Expanded(child: Text(weekChangeText(r, money: money), style: line)),
+                ],
+              );
+            },
           ),
           const SizedBox(height: AppSpace.m),
           Wrap(

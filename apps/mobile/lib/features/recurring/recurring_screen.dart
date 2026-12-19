@@ -102,7 +102,7 @@ class _Loading extends StatelessWidget {
       children: [
         // Same pieces as the loaded list: a section header, then a grouped card of bill rows (the shape of "Coming up";
         // a due row also has its Add and Skip bar, which `SkeletonBillRow(actions: true)` draws).
-        const SkeletonSectionHeader(top: AppSpace.gutter),
+        const SkeletonSectionHeader(top: 0),
         GroupedSection(
           dividerIndent: RecurringRow.dividerIndent,
           children: const [
@@ -140,8 +140,8 @@ class _Groups extends StatelessWidget {
       bool actions = false,
     }) {
       if (items.isEmpty) return const SizedBox.shrink();
-      // The first header sits right under the page title: 16, not the 32 between sections.
-      final top = first ? AppSpace.gutter : AppSpace.xl;
+      // The page already leaves 16 under the title: a first header adds none, the rest keep the 32 between sections.
+      final top = first ? 0.0 : AppSpace.xl;
       first = false;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

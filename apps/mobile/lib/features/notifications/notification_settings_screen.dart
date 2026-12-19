@@ -33,7 +33,7 @@ const _kinds = <({String kind, String title, String subtitle, IconData icon, Col
   (
     kind: 'budget_near',
     title: 'Budget near its limit',
-    subtitle: 'When a budget reaches the percent you chose to be warned at',
+    subtitle: 'When a budget reaches your warning level',
     icon: LucideIcons.chartPie,
     color: RowColors.amber,
   ),
@@ -299,6 +299,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
               children: [
                 // The same sections as the loaded screen, with its own words (rows, switches, footers).
                 const SkeletonGroupedSection(
+                  headerTop: 0,
                   headerText: 'On this phone',
                   rows: [
                     SkeletonRowSpec(
@@ -449,6 +450,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
       ),
     };
     return GroupedSection(
+      headerTop: 0,
       header: 'On this phone',
       footer: row == PushRowState.unavailable
           ? 'Alerts still show up in the bell at the top of each tab.'

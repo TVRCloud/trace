@@ -127,7 +127,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       },
       children: [
         _MonthBar(month: month, onGo: (d) => _swipe.currentState?.go(d)),
-        // The label sits in the bar's upper half, so the 48 row already leaves the hero about 16 under it (audit S10).
+        // The 48 dp buttons fill the bar row: 12 (siblings) before the hero or the first section, in every branch (R3).
+        const SizedBox(height: AppSpace.m),
         MonthSwipe(
           key: _swipe,
           onShift: ref.read(budgetsMonthProvider.notifier).shift,
@@ -393,8 +394,9 @@ class _Budgets extends StatelessWidget {
         ],
         for (final g in groups) ...[
           if (grouped) ...[
-            if (n > 0) const SizedBox(height: AppSpace.s),
             BucketHeader(
+              // 32 like any section: under the hero the 12 gap above already counts; with no hero the bar's 12 is the gap.
+              top: n > 0 ? AppSpace.xl : (active.isNotEmpty ? AppSpace.xl - AppSpace.m : 0),
               bucket: g.bucket,
               limitsInBucket: g.budgets.where((b) => b.active).fold<int>(0, (s, b) => s + b.limit),
               count: g.budgets.length,
@@ -471,7 +473,10 @@ class _Hero extends StatelessWidget {
                 size: _ring,
                 stroke: _stroke,
                 child: SizedBox(
-                  width: _ring - 2 * _stroke - 20,
+                  // Inside the ring with 12 dp to spare on each side (and an inscribed height), so text at 200% scales down
+                  // instead of touching the stroke (R25).
+                  width: _ring - 2 * _stroke - 2 * AppSpace.m,
+                  height: 76,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Column(

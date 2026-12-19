@@ -38,8 +38,9 @@ Future<T?> showAppSheet<T>(
     useSafeArea: true,
     // Above the floating tab bar, which lives in the shell's Scaffold.
     useRootNavigator: true,
-    // The sheet's own drag would close it without asking; the detent sheet
-    // below still drags, and closes at its minimum only when clean.
+    // The sheet's own drag would close it without asking. A guarded detent sheet drags through its
+    // DraggableScrollableSheet and closes at its minimum only when clean; a guarded content-high sheet drags through
+    // [_GuardedDrag], which closes when clean and asks "Discard changes?" when dirty.
     enableDrag: !guardDiscard,
     // Slides up on the Material 3 emphasized decelerate, leaves quicker on the accelerate.
     sheetAnimationStyle: AnimationStyle(
@@ -59,13 +60,16 @@ Future<T?> showAppSheet<T>(
 
       Widget body;
       if (!detents) {
-        body = Column(
+        final column = Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const SheetGrabber(),
             Flexible(child: content(ctx)),
           ],
         );
+        body = guardDiscard
+            ? _GuardedDrag(sheetContext: ctx, dirty: dirty, message: discardMessage, child: column)
+            : column;
       } else {
         // Near full height on a phone, a little shorter on a wide window (a tall narrow slab looks wrong there), and the
         // whole height on a phone on its side, where every pixel is needed.
@@ -148,6 +152,63 @@ Future<T?> showAppSheet<T>(
     dirty.dispose();
     extent.dispose();
   });
+}
+
+/// Swipe down on a guarded content-high sheet (no detents): the sheet follows the finger; past a quarter of its height
+/// or a quick flick it closes when clean, and asks "Discard changes?" when dirty (it springs back while asking, and
+/// stays if kept). Content that scrolls keeps its own vertical drag; the grabber, header and any still area drag the sheet.
+class _GuardedDrag extends StatefulWidget {
+  const _GuardedDrag({required this.sheetContext, required this.dirty, required this.message, required this.child});
+  final BuildContext sheetContext;
+  final ValueNotifier<bool> dirty;
+  final String message;
+  final Widget child;
+
+  @override
+  State<_GuardedDrag> createState() => _GuardedDragState();
+}
+
+class _GuardedDragState extends State<_GuardedDrag> {
+  double _dy = 0;
+  bool _dragging = false;
+
+  void _end(DragEndDetails d) {
+    final height = context.size?.height ?? 0;
+    final far = _dy > height * 0.25 || (d.primaryVelocity ?? 0) > 700;
+    if (!far) {
+      setState(() {
+        _dragging = false;
+        _dy = 0;
+      });
+      return;
+    }
+    if (!widget.dirty.value) {
+      Navigator.of(widget.sheetContext).pop();
+      return;
+    }
+    setState(() {
+      _dragging = false;
+      _dy = 0;
+    });
+    _askDiscard(widget.sheetContext, widget.dirty, widget.message);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onVerticalDragStart: (_) => setState(() => _dragging = true),
+    onVerticalDragUpdate: (d) => setState(() => _dy = math.max(0, _dy + d.delta.dy)),
+    onVerticalDragEnd: _end,
+    onVerticalDragCancel: () => setState(() {
+      _dragging = false;
+      _dy = 0;
+    }),
+    child: AnimatedContainer(
+      duration: _dragging ? Duration.zero : Motion.of(context, Motion.base),
+      curve: Motion.settle,
+      transform: Matrix4.translationValues(0, _dy, 0),
+      child: widget.child,
+    ),
+  );
 }
 
 void _restore(BuildContext context, DraggableScrollableController extent, double size) {

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
+import '../../shared/top_bar.dart' show ModalCloseButton;
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
@@ -132,10 +133,8 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
     final c = context.colors;
     return Scaffold(
       appBar: AppBar(
-        leadingWidth: 68,
-        leading: Center(
-          child: RoundIconButton(tooltip: 'Cancel', icon: LucideIcons.x, onPressed: () => context.pop()),
-        ),
+        leadingWidth: ModalCloseButton.leadingWidth,
+        leading: ModalCloseButton(tooltip: 'Cancel', onPressed: () => context.pop()),
         // A fixed-height app bar: at large text the title shrinks to fit instead of truncating.
         title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Extra SMS senders')),
         actions: [
@@ -145,7 +144,7 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
       ),
       body: _items == null
           ? ListView(
-              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
+              padding: EdgeInsets.fromLTRB(AppSpace.gutter, ModalCloseButton.contentTopOf(context), AppSpace.gutter, AppSpace.xl),
               children: [
                 // The loaded list's shape: the field, the "any sender" section, the senders section.
                 SkeletonRegion(
@@ -161,8 +160,8 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
                         ),
                       ),
                       SkeletonGroupedSection(
-                        headerText: 'Any bank-style sender',
-                        rows: [SkeletonRowSpec('Accept any bank-style sender', trailingWidth: SkeletonRowSpec.switchWidth)],
+                        headerText: 'Unlisted senders',
+                        rows: [SkeletonRowSpec('Any bank-style sender', trailingWidth: SkeletonRowSpec.switchWidth)],
                         footer:
                             'Off: only known banks and payment apps, plus the senders you add below. On: any header shaped like '
                             'XX-NAME is read too. Anyone can fake a header, so leave this off unless a bank of yours is missed.',
@@ -181,7 +180,7 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
               ],
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
+              padding: EdgeInsets.fromLTRB(AppSpace.gutter, ModalCloseButton.contentTopOf(context), AppSpace.gutter, AppSpace.xl),
               children: [
                 TextField(
                   controller: _ctrl,
@@ -198,14 +197,14 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
                   onSubmitted: (_) => _add(),
                 ),
                 GroupedSection(
-                  header: 'Any bank-style sender',
+                  header: 'Unlisted senders',
                   footer:
                       'Off: only known banks and payment apps, plus the senders you add below. On: any header shaped like '
                       'XX-NAME is read too. Anyone can fake a header, so leave this off unless a bank of yours is missed.',
                   children: [
                     ListRow(
                       leading: const RowIcon(LucideIcons.shieldCheck, color: RowColors.amber),
-                      title: 'Accept any bank-style sender',
+                      title: 'Any bank-style sender',
                       trailing: Switch(value: _generic, onChanged: (v) => setState(() => _generic = v)),
                     ),
                   ],

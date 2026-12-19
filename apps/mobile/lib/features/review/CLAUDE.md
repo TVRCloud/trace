@@ -38,6 +38,7 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 - `test/no_shift_lists_test.dart` (the switch stays put; the tile skeleton is as tall as `ReviewTxnTile` at 1x and 2x).
 
 ## Last changed
+Spacing re-audit group B (R5, R9, R12, R18): "Confirm all" uses `inlineLinkStyle(edge: end)`; the extra spacers above "From your phone" are gone in both sheets; the capture-resolve heading is `FieldHeading(inGroup: true)` with 24 above; the Spent / Received pills in `TxnFields` are `SegmentedPills(form: true)` (56). R22: the Account row is `AccountFieldRow`: label, name in ink, chevron, and the "HDFC · •• 4321" identity under the label in ink3 (it tells two accounts at one bank apart).
 HIG audit wave 2 (H8, H10): the Review type pills say Spent / Received and the payee field is "Paid to" ("From" for money in); Undo window 15 s, no timeout under accessible navigation.
 HIG audit wave 1: the amount keypad uses `applyKeypadGrouped` (keypad output grouped like every amount field, "12,505").
 Design audit T4/T7: the balance line is whole rupees (`balanceText`); the tile skeleton title is `rowTitleStyle`.

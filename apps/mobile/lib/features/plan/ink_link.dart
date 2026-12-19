@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../shared/inline_link.dart';
+import '../../shared/scale.dart' show scaledIconSize;
 import '../../theme/tokens.dart';
 
 /// A quiet navigating link on Plan: ink at 500 with a trailing chevron. The ember is for the screen's one primary
@@ -15,17 +17,14 @@ class InkLink extends StatelessWidget {
     final c = context.colors;
     return TextButton(
       onPressed: onPressed,
-      style: TextButton.styleFrom(
-        foregroundColor: c.ink,
-        minimumSize: const Size(AppSizes.fieldTarget, AppSizes.fieldTarget),
-        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
-      ),
+      // First letter on the card's text column, 48 dp target (re-audit R9); the chevron stays.
+      style: inlineLinkStyle(context, edge: InlineLinkEdge.start),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(child: Text(label)),
           const SizedBox(width: 2),
-          Icon(LucideIcons.chevronRight, size: 16, color: c.ink),
+          Icon(LucideIcons.chevronRight, size: scaledIconSize(context, 16), color: c.ink),
         ],
       ),
     );

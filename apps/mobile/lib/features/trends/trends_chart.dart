@@ -274,14 +274,21 @@ class TrendsLegend extends StatelessWidget {
       ('Saved', bucketColor(c, Bucket.savings)),
       ('Received', null),
     ];
+    // Six entries read as two balanced rows (3 + 3), never one word alone on a second row (R26); each row still wraps.
+    final rows = items.length > 4
+        ? [items.sublist(0, (items.length + 1) ~/ 2), items.sublist((items.length + 1) ~/ 2)]
+        : [items];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: AppSpace.m,
-          runSpacing: AppSpace.xs,
-          children: [for (final (label, color) in items) _LegendItem(label: label, color: color)],
-        ),
+        for (final (i, row) in rows.indexed) ...[
+          if (i > 0) const SizedBox(height: AppSpace.xs),
+          Wrap(
+            spacing: AppSpace.m,
+            runSpacing: AppSpace.xs,
+            children: [for (final (label, color) in row) _LegendItem(label: label, color: color)],
+          ),
+        ],
       ],
     );
   }

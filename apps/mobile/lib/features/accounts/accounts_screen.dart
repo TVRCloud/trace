@@ -218,7 +218,8 @@ class _WalletState extends ConsumerState<_Wallet> {
           onArchive: _archive,
         ),
       ),
-      const SizedBox(key: accountsDetailGapKey, height: AppSpace.s),
+      // The dots (two or more accounts) already leave 8 under themselves; a lone card gets the 8 here.
+      SizedBox(key: accountsDetailGapKey, height: active.length > 1 ? 0 : AppSpace.s),
       staggered(
         5,
         AnimatedSize(
@@ -755,7 +756,7 @@ class _Loading extends StatelessWidget {
         wallet: const [
           SectionHeader('Wallet', key: accountsWalletHeaderKey),
           WalletPagerSkeleton(),
-          SizedBox(key: accountsDetailGapKey, height: AppSpace.s),
+          SizedBox(key: accountsDetailGapKey, height: 0),
           WalletDetailSkeleton(),
         ],
       ),

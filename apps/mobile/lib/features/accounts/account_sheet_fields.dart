@@ -2,6 +2,10 @@
 // Part of the account sheet's State: it calls setState from an extension on that State.
 part of 'account_sheet.dart';
 
+/// Where a field's helper text starts inside the field's column (the theme's field padding); the owed summary under
+/// the opening field uses the same value so the two read as one block.
+const double _helperInset = AppSpace.gutter + 4;
+
 extension _AccountFormFields on _AccountFormState {
   /// The colour the person picked (or the saved one on an edit); null while a new account is still on its type's own
   /// metal. The stored colour of a new account is chosen for them (`autoColourFor`) but is only drawn on the Accounts
@@ -246,7 +250,7 @@ extension _AccountFormFields on _AccountFormState {
         field,
         if (line != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, 0),
+            padding: const EdgeInsets.fromLTRB(_helperInset, AppSpace.s, _helperInset, 0),
             child: Semantics(
               liveRegion: true,
               child: Text(line, key: const Key('owedPreview'), style: moneyFor(context, MoneySize.small, color: c.ink2)),

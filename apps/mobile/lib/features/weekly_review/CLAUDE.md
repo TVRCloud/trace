@@ -36,3 +36,4 @@ HIG audit wave 2 (H2, H12, H25): "less/more than the week before" is ink with a 
 HIG audit wave 3 (H8, H12, H19, P7, W1): "Received" (was Came in), week range "2 Nov – 8 Nov" (was "2 Nov to 8 Nov"), payment dates use `shortDay` (no weekday), empty week "No spending or money received in this week."
 
 HIG audit wave 3 follow-up: payment rows keep the weekday ("Mon 3 Nov"); the range uses the settings-zone today.
+Spacing re-audit (R27): the Weekly limit row has no group label (the row names itself) and sits 32 under the recap.

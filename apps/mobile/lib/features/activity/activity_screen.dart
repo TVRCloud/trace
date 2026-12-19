@@ -152,15 +152,12 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           ActivityReviewNudge(count: toReview, onTap: () => context.push('/review')),
           const SizedBox(height: AppSpace.m),
         ],
-        // The header is always one control row and one info line, of fixed heights: only their contents change.
+        // The header is always one control row and one info row (line + Search and Filters), of fixed heights: only their contents change.
         ActivityControlRow(
           searching: _searching && !captures,
           seg: _segOf(tab),
           onSeg: _pickSeg,
           capturesOn: captures,
-          filterCount: filterCount,
-          onSearch: _openSearch,
-          onFilters: () => _openFilters(FilterSection.all),
           controller: _search,
           focusNode: _searchFocus,
           onQueryChanged: (v) {
@@ -172,7 +169,13 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           onClose: _closeSearch,
         ),
         const SizedBox(height: AppSpace.s),
-        ActivityInfoLine(
+        ActivityInfoRow(
+          searching: _searching && !captures,
+          capturesOn: captures,
+          filterCount: filterCount,
+          onSearch: _openSearch,
+          onFilters: () => _openFilters(FilterSection.all),
+          info: ActivityInfoLine(
           capturesOn: captures,
           searching: _searching,
           query: _search.text,
@@ -188,6 +191,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           onClearFilters: () => _setFilter(
             (f) => f.copyWith(accountId: () => null, categoryId: () => null, dateFrom: () => null, dateTo: () => null),
           ),
+        ),
         ),
         if (captures) const SizedBox(height: AppSpace.s),
         // The skipped line and the log arrive together: while either is still loading the one skeleton stands in,

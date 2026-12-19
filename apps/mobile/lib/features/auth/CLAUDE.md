@@ -28,6 +28,7 @@ Purpose: sign-in and sign-up screens (email and password, Better Auth) in two lo
 - A start-up session check or 401 tick that finds the session dead signs out but keeps waiting entries and drafts for the same person (`endSession(keepSaves: true)`, `sessionEndedWithSavesNotice`); another person's sign-in wipes them.
 
 ## Last changed
+Spacing re-audit R9: "Forgot password?" uses `inlineLinkStyle(edge: end)` (ends on the field column); "Forget waiting entries" uses the start edge.
 HIG audit wave 2 (H6, P7): both looks draw `fieldBorder` on fields (3:1 over the backdrop and the ember glow), the empty step-bar segment is `fieldBorder` too; the reauth password has the same show/hide eye as sign-in; Lucide icons.
 Spacing group 1: full-screen side margin 24 (`AppSpace.l`, was gutter + 4).
 Checked for the glide: auth has no tab or segment switch (sign in and create account swap through a text button; `_Segment` is the sign-up step progress bar), so nothing to convert;

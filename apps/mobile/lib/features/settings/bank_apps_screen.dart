@@ -7,6 +7,7 @@ import '../../core/native/capture_native.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
+import '../../shared/top_bar.dart' show ModalCloseButton;
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
@@ -39,10 +40,8 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
     final apps = ref.watch(installedAppsProvider);
     return Scaffold(
       appBar: AppBar(
-        leadingWidth: 68,
-        leading: Center(
-          child: RoundIconButton(tooltip: 'Cancel', icon: LucideIcons.x, onPressed: () => context.pop()),
-        ),
+        leadingWidth: ModalCloseButton.leadingWidth,
+        leading: ModalCloseButton(tooltip: 'Cancel', onPressed: () => context.pop()),
         title: const Text('Bank apps'),
         actions: [
           SheetAction('Done', strong: true, onPressed: _selected == null || _saving ? null : _save),
@@ -52,7 +51,7 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
       body: switch (apps) {
         AsyncData(:final value) => _list(value),
         AsyncError() => Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(AppSpace.gutter, ModalCloseButton.contentTopOf(context), AppSpace.gutter, AppSpace.gutter),
           child: InlineMessage(
             warn: true,
             message: "Couldn't list the apps on this phone.",
@@ -60,7 +59,7 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
           ),
         ),
         _ => ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
+          padding: EdgeInsets.fromLTRB(AppSpace.gutter, ModalCloseButton.contentTopOf(context), AppSpace.gutter, AppSpace.xl),
           children: [
             // The loaded list's shape: the search field, then the apps with their package line and a check slot.
             SkeletonRegion(
@@ -106,7 +105,7 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
     final c = context.colors;
     const palette = [RowColors.blue, RowColors.green, RowColors.indigo, RowColors.teal, RowColors.amber, RowColors.red];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
+      padding: EdgeInsets.fromLTRB(AppSpace.gutter, ModalCloseButton.contentTopOf(context), AppSpace.gutter, AppSpace.xl),
       children: [
         TextField(
           decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search), hintText: 'Search apps'),
