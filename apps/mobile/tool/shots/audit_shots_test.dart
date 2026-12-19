@@ -20,22 +20,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trace_money/app.dart';
 import 'package:trace_money/core/accounts.dart';
-import 'package:trace_money/core/api/models.dart' show Category;
-import 'package:trace_money/core/api/plan_api.dart';
+import 'package:trace_money/core/api/models.dart' show Account, Category;
 import 'package:trace_money/core/api/recurring_api.dart';
-import 'package:trace_money/core/api/review_models.dart';
-import 'package:trace_money/core/api/trends_api.dart';
-import 'package:trace_money/core/api/weekly_review_api.dart';
-import 'package:trace_money/core/budgets.dart';
 import 'package:trace_money/core/notifications.dart' show notificationsApiProvider;
 import 'package:trace_money/core/offload.dart';
-import 'package:trace_money/core/plan.dart';
 import 'package:trace_money/core/platform_capabilities.dart';
 import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/core/recurring.dart';
 import 'package:trace_money/core/update.dart';
 import 'package:trace_money/core/update_models.dart';
-import 'package:trace_money/core/weekly_review.dart';
 import 'package:trace_money/features/accounts/account_order_sheet.dart';
 import 'package:trace_money/features/accounts/account_sheet.dart';
 import 'package:trace_money/features/accounts/institution_picker.dart';
@@ -55,16 +48,12 @@ import 'package:trace_money/features/settings/categories_screen.dart';
 import 'package:trace_money/features/settings/delete_account_sheet.dart';
 import 'package:trace_money/features/settings/spend_limit_sheet.dart';
 import 'package:trace_money/features/update/update_sheet.dart';
-import 'package:trace_money/features/trends/trends_provider.dart';
 import 'package:trace_money/router.dart';
 import 'package:trace_money/shared/account_picker.dart';
 import 'package:trace_money/shared/dialogs.dart';
 import 'package:trace_money/shared/menu.dart';
 import 'package:trace_money/shared/screen_error.dart';
 import 'package:trace_money/shared/sheets.dart';
-import 'package:trace_money/core/api/models.dart' show Summary;
-import 'package:trace_money/core/api/overview_api.dart';
-import 'package:trace_money/core/spend_trend.dart';
 
 import '../../test/budgets_test.dart' as budgets;
 import '../../test/credit_cards_test.dart' as cards;
@@ -72,12 +61,10 @@ import '../../test/helpers/fake_native.dart';
 import '../../test/helpers/fake_notifications.dart';
 import '../../test/helpers/fixtures.dart';
 import '../../test/helpers/fonts.dart';
+import 'shots_data.dart';
 import '../../test/helpers/harness.dart';
 import '../../test/ledger_receipt_test.dart' as receipt;
-import '../../test/money_plan_test.dart' as money_plan;
 import '../../test/recurring_test.dart' as recurring;
-import '../../test/trends_test.dart' as trends;
-import '../../test/weekly_review_test.dart' as weekly;
 
 const _out = '../../build/shots/audit';
 
@@ -88,68 +75,47 @@ final _problems = <String>[];
 // ---------------------------------------------------------------------------------------------------------------------
 // Data shared by routes and sheets.
 
-List<Override> _data() {
-  final spend = SpendTrend.fromOverview(Overview.fromJson(overviewJson()));
-  return [
-    spendTrendProvider.overrideWith((ref) async => spend),
-    planProvider.overrideWith((ref, month) async => MoneyPlan.fromJson(_planJson())),
-    managedAccountsProvider.overrideWith((ref) async => [...accountsFixture, cards.card()]),
-    budgetsProvider.overrideWith(
-      (ref, month) async => [
-        budgets.budgetOf(budgets.row('1', 'food', limit: 500000, spent: 120000)),
-        budgets.budgetOf(budgets.row('2', 'transport', limit: 300000, spent: 260000)),
-        budgets.budgetOf(budgets.row('3', 'shopping', limit: 400000, spent: 530000)),
-      ],
-    ),
-    recurringProvider.overrideWith(
-      (ref) async => [
-        RecurringSeries.fromJson(recurring.seriesJson('r1', nextDue: recurring.day(1), payee: 'Netflix')),
-        RecurringSeries.fromJson(recurring.seriesJson('r2', nextDue: recurring.day(6), payee: 'Rent', amount: 1500000)),
-        RecurringSeries.fromJson(
-          recurring.seriesJson('r3', nextDue: recurring.day(12), payee: 'Salary', amount: 8000000, type: 'income', autoPost: true),
-        ),
-        RecurringSeries.fromJson(recurring.seriesJson('r4', nextDue: recurring.day(20), payee: 'Gym', paused: true)),
-      ],
-    ),
-    trendsProvider.overrideWith((ref, q) async => Trends.fromJson(trends.trendsJson(months: q.months, selected: q.period))),
-    weeklyReviewProvider.overrideWith((ref, week) async => WeeklyReview.fromJson(weekly.weeklyJson())),
-    notificationsApiProvider.overrideWithValue(
-      FakeNotificationsApi(
-        unread: true,
-        pages: [
-          [
-            notificationJson(id: 'n1', title: 'Rent is due tomorrow'),
-            notificationJson(id: 'n2', kind: 'budget_near', title: 'Food budget at 80%', body: '10 days left.', link: '/plan', data: {'spent': 400000, 'limit': 500000}),
-            notificationJson(id: 'n3', kind: 'review_digest', title: '3 payments to check', body: "Trace wasn't sure about these.", link: '/review', data: null, readAt: 1),
-          ],
-        ],
-      ),
-    ),
-  ];
-}
-
-Object? _planJson() {
-  return money_plan.planJson();
-}
+List<Override> _data() => shotsData();
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Routes.
 
+/// Which data a route is drawn with: the standard month, Home with nothing to act on, Home for a brand new person, or
+/// long lists (to look at the end of a scrolling page).
+enum _Scenario { normal, needsEmpty, noAccounts, longLists }
+
 class _Route {
-  const _Route(this.path, {this.pushed = false, this.signedIn = true, this.seenTour = true});
+  const _Route(
+    this.path, {
+    this.pushed = false,
+    this.signedIn = true,
+    this.seenTour = true,
+    this.height = 2400,
+    this.scenario = _Scenario.normal,
+    this.suffix = '',
+  });
   final String path;
   final bool pushed;
   final bool signedIn;
   final bool seenTour;
 
-  String get file => path.replaceAll('/', '_');
+  /// The canvas height at 1x text (twice that at 2x): short for the pages a phone shows in one screen.
+  final double height;
+  final _Scenario scenario;
+
+  /// Added to the picture name for a variant of the same route.
+  final String suffix;
+
+  String get file => path.replaceAll('/', '_') + suffix;
 }
 
 const _routes = <_Route>[
-  _Route('/welcome', signedIn: false, seenTour: false),
-  _Route('/sign-in', signedIn: false),
-  _Route('/sign-up', signedIn: false),
+  _Route('/welcome', signedIn: false, seenTour: false, height: 844),
+  _Route('/sign-in', signedIn: false, height: 844),
+  _Route('/sign-up', signedIn: false, height: 844),
   _Route('/home'),
+  _Route('/home', scenario: _Scenario.needsEmpty, suffix: '_needs_empty'),
+  _Route('/home', scenario: _Scenario.noAccounts, suffix: '_accounts_empty'),
   _Route('/activity'),
   _Route('/plan'),
   _Route('/accounts'),
@@ -176,19 +142,34 @@ const _routes = <_Route>[
 ];
 
 Widget _app(_Route r) => ProviderScope(
-  overrides: [
+  overrides: shotsMerge([
     ...defaultOverrides(
       FakeNative(connected: r.signedIn),
       defaultTrend: false,
       defaultPlan: false,
       defaultRecurring: false,
       defaultNotifications: false,
+      fetcher: r.scenario == _Scenario.longLists ? longFetch : null,
+      home: switch (r.scenario) {
+        _Scenario.needsEmpty => shotsHome(reviewCount: 0),
+        _Scenario.noAccounts => shotsHome(reviewCount: 0, noAccounts: true, noTransactions: true),
+        _ => shotsHome(),
+      },
     ),
     sessionProvider.overrideWith(() => Session(r.signedIn)),
     onboardingDoneProvider.overrideWith(() => OnboardingDone(r.seenTour)),
     ..._data(),
+    if (r.scenario == _Scenario.needsEmpty || r.scenario == _Scenario.noAccounts) ...[
+      reviewInboxProvider.overrideWith((ref) async => shotsEmptyInbox),
+      recurringProvider.overrideWith((ref) async => <RecurringSeries>[]),
+      notificationsApiProvider.overrideWithValue(FakeNotificationsApi()),
+    ],
+    if (r.scenario == _Scenario.noAccounts) ...[
+      accountsProvider.overrideWith((ref) async => <Account>[]),
+      managedAccountsProvider.overrideWith((ref) async => <Account>[]),
+    ],
     platformCapabilitiesProvider.overrideWithValue(const PlatformCapabilities()),
-  ],
+  ]),
   retry: (_, _) => null,
   child: const TraceApp(),
 );
@@ -224,7 +205,8 @@ class _FixedUpdate extends AppUpdate {
   UpdateState build() => initial;
 }
 
-final _inbox = Inbox.fromJson(inboxJson());
+final _inbox = shotsInbox;
+final _thisMonth = DateTime(DateTime.now().year, DateTime.now().month);
 final _release = AppRelease(
   version: '1.1.0',
   build: 99,
@@ -237,8 +219,9 @@ final _release = AppRelease(
 );
 
 class _Sheet {
-  const _Sheet(this.name, this.open, {this.extra = const []});
+  const _Sheet(this.name, this.open, {this.extra = const [], this.height = 1000});
   final String name;
+  final double height;
   final void Function(BuildContext) open;
   final List<Override> extra;
 }
@@ -286,8 +269,8 @@ final _sheets = <_Sheet>[
   _Sheet('account_order', (c) => showAccountOrderSheet(c, accountsFixture)),
   _Sheet('institution_picker', (c) => showInstitutionPicker(c, selectedId: null)),
   _Sheet('account_picker', (c) => showAccountPicker(c, accounts: accountsFixture, selectedId: accountsFixture.first.id, allowAll: true)),
-  _Sheet('budget_new', (c) => showBudgetSheet(c, month: DateTime(2026, 11))),
-  _Sheet('budget_edit', (c) => showBudgetSheet(c, month: DateTime(2026, 11), budget: budgets.budgetOf(budgets.row('1', 'food', limit: 500000, spent: 120000)))),
+  _Sheet('budget_new', (c) => showBudgetSheet(c, month: _thisMonth)),
+  _Sheet('budget_edit', (c) => showBudgetSheet(c, month: _thisMonth, budget: budgets.budgetOf(budgets.row('1', 'food', limit: 500000, spent: 120000)))),
   _Sheet('recurring_new', (c) => showRecurringSheet(c)),
   _Sheet('recurring_edit', (c) => showRecurringSheet(c, series: RecurringSeries.fromJson(recurring.seriesJson('r1', nextDue: recurring.day(3))))),
   _Sheet('plan_setup', (c) => showPlanSetup(c)),
@@ -296,8 +279,8 @@ final _sheets = <_Sheet>[
     'month',
     (c) => showMonthSheet(
       c,
-      summary: Summary(accounts: [...accountsFixture, cards.card()]),
-      byCategory: const [(category: 'Rent', total: 1500000), (category: 'Food', total: 845050), (category: 'Shopping', total: 329000)],
+      summary: shotsSummary(),
+      byCategory: shotsByCategory,
       hidden: false,
     ),
   ),
@@ -320,8 +303,14 @@ final _sheets = <_Sheet>[
   _Sheet('category_new', (c) => showCategorySheet(c)),
   _Sheet(
     'category_edit',
-    (c) => showCategorySheet(c, category: Category(id: 'cat-food', kind: 'expense', name: 'Food', icon: 'utensils', color: 'orange', bucket: 'need')),
+    (c) => showCategorySheet(c, category: Category(id: 'cat-food', kind: 'expense', name: 'Food', icon: 'utensils', color: 'amber', bucket: 'want')),
   ),
+  _Sheet(
+    'category_edit_tall',
+    (c) => showCategorySheet(c, category: Category(id: 'cat-food', kind: 'expense', name: 'Food', icon: 'utensils', color: 'amber', bucket: 'want')),
+    height: 1700,
+  ),
+  _Sheet('category_new_tall', (c) => showCategorySheet(c), height: 1700),
   // Confirm dialogs.
   _Sheet(
     'dialog_sign_out',
@@ -338,7 +327,6 @@ final _sheets = <_Sheet>[
     'dialog_discard',
     (c) => confirmDestructive(c, title: 'Discard changes?', body: 'Your changes to this entry will be lost.', action: 'Discard'),
   ),
-  _Sheet('dialog_delete_txn', (c) => confirmDestructive(c, title: 'Delete this transaction?', body: 'You can undo this right after.', action: 'Delete')),
   _Sheet(
     'dialog_push_explain',
     (c) => showAppDialog<bool>(
@@ -409,16 +397,17 @@ void main() {
       testWidgets(name, (tester) async {
         try {
           tester.view.devicePixelRatio = 1;
-          tester.view.physicalSize = Size(390, scale > 1 ? 4800 : 2400);
+          tester.view.physicalSize = Size(390, scale > 1 ? r.height * 2 : r.height);
           addTearDown(tester.view.reset);
           tester.platformDispatcher.platformBrightnessTestValue = b;
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           addTearDown(tester.platformDispatcher.clearAllTestValues);
           await tester.pumpWidget(_app(r));
-          // The tour loops an animation forever: let it play for a moment instead of settling.
+          // The tour loops an animation forever, so it never settles. Its first page repeats every 3.6 s and is
+          // fully drawn (text, pulse, row) from 2.7 s to 3.3 s: play it to 3.0 s and take the picture there.
           Future<void> settle() => r.seenTour
               ? tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 10))
-              : tester.pump(const Duration(seconds: 1));
+              : tester.pump(const Duration(milliseconds: 1500));
           await settle();
           if (r.pushed) {
             _router(tester).push(r.path);
@@ -437,6 +426,45 @@ void main() {
     }
   }
 
+  // Scroll end: a phone-sized window (390 x 844) with long lists, scrolled to the very end, so the clearance between the
+  // last row and the dock can be measured. Home (accounts, bills, 5 latest) and Transactions (36 rows).
+  const endRoutes = [
+    _Route('/home', scenario: _Scenario.longLists, suffix: '_scroll_end'),
+    _Route('/activity', scenario: _Scenario.longLists, suffix: '_scroll_end'),
+    _Route('/plan', scenario: _Scenario.longLists, suffix: '_scroll_end'),
+    _Route('/accounts', scenario: _Scenario.longLists, suffix: '_scroll_end'),
+  ];
+  for (final r in endRoutes) {
+    for (final (b, scale) in routeVariants) {
+      final name = 'scrollend_${r.file.replaceFirst(RegExp(r'^_'), '')}_${b.name}_${scale.toInt()}x';
+      testWidgets(name, (tester) async {
+        try {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(390, 844);
+          addTearDown(tester.view.reset);
+          tester.platformDispatcher.platformBrightnessTestValue = b;
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearAllTestValues);
+          await tester.pumpWidget(_app(r));
+          Future<void> settle() =>
+              tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 10));
+          await settle();
+          _router(tester).go(r.path);
+          await settle();
+          for (var i = 0; i < 12; i++) {
+            await tester.drag(find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical).first, const Offset(0, -3000), warnIfMissed: false);
+            await settle();
+          }
+          final e = tester.takeException();
+          if (e != null) _problems.add('$name: ${e.toString().split('\n').first}');
+          await expectLater(find.byType(MaterialApp), matchesGoldenFile('$_out/$name.png'));
+        } catch (e) {
+          _record(name, e);
+        }
+      });
+    }
+  }
+
   // Sheets: light 1x, dark 1x, light 2x.
   for (final s in _sheets) {
     for (final (b, scale) in routeVariants) {
@@ -444,7 +472,7 @@ void main() {
       testWidgets(name, (tester) async {
         try {
           tester.view.devicePixelRatio = 1;
-          tester.view.physicalSize = const Size(390, 1000);
+          tester.view.physicalSize = Size(390, s.height);
           addTearDown(tester.view.reset);
           await tester.pumpWidget(
             harness(
