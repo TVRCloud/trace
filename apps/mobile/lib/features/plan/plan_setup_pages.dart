@@ -141,7 +141,7 @@ extension _PlanSetupPages on _PlanSetupSheetState {
               context,
               ref,
               rowKey: const Key('dailyLimit'),
-              icon: Icons.today_rounded,
+              icon: LucideIcons.calendarCheck,
               title: 'Daily amount',
               hint: 'What you aim to spend in a day',
               key: 'dailyLimit',
@@ -222,7 +222,7 @@ extension _PlanSetupPages on _PlanSetupSheetState {
       children: [
         if (list.isEmpty)
           EmptyState(
-            icon: Icons.savings_outlined,
+            icon: LucideIcons.piggyBank,
             title: 'No savings accounts yet',
             message: 'Add a savings or investment account in Accounts, then switch it on here.',
           )

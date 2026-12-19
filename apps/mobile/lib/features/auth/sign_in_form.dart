@@ -132,7 +132,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
                     child: TextButton(
                       key: const Key('forget-waiting-saves'),
                       onPressed: () => forgetKeptSaves(ProviderScope.containerOf(context)),
-                      child: const Text('Forget waiting saves'),
+                      child: const Text('Forget waiting entries'),
                     ),
                   ),
                 AuthTextField(

@@ -121,7 +121,7 @@ void main() {
     test('week helpers', () {
       expect(shiftWeek('2026-11-02', -1), '2026-10-26');
       expect(shiftWeek('2026-12-28', 1), '2027-01-04');
-      expect(weekRangeLabel('2026-11-02', '2026-11-08'), '2 Nov to 8 Nov');
+      expect(weekRangeLabel('2026-11-02', '2026-11-08'), '2 Nov – 8 Nov');
       String m(int p) => '$p';
       final r = WeeklyReview.fromJson(weeklyJson());
       expect(weekChangeText(r, money: m), '30000 less than the week before');
@@ -170,7 +170,7 @@ void main() {
       tester,
     ) async {
       await pump(tester, (_) async => WeeklyReview.fromJson(weeklyJson()));
-      expect(find.text('2 Nov to 8 Nov'), findsOneWidget);
+      expect(find.text('2 Nov – 8 Nov'), findsOneWidget);
       expect(find.textContaining('less than the week before'), findsOneWidget);
       expect(find.text('Top categories'), findsOneWidget);
       expect(find.text('Swiggy'), findsOneWidget);

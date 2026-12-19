@@ -178,7 +178,7 @@ void main() {
     testWidgets('a transfer shows From and To rows, no sign and no Category', (tester) async {
       await pump(tester, txn(type: 'transfer', amount: 100000, toAccountId: 'acc2', payee: null, source: 'manual'));
       final t = texts(tester);
-      expect(t, containsAll(['Transfer', '₹1,000.00', 'From', 'To', 'HDFC •• 4321', 'ICICI Credit Card']));
+      expect(t, containsAll(['Moved', '₹1,000.00', 'From', 'To', 'HDFC •• 4321', 'ICICI Credit Card']));
       expect(t, isNot(contains('Category')));
       expect(t, isNot(contains('Between your accounts')));
     });

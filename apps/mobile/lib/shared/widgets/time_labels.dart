@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import '../../core/dates.dart' show shortDay;
 import '../../theme/tokens.dart';
 import 'rows.dart';
 import 'section_widgets.dart';
@@ -11,10 +11,10 @@ String relativeTime(DateTime t, {DateTime? now}) {
   if (d.inMinutes < 60) return '${d.inMinutes} min ago';
   if (d.inHours < 24) return '${d.inHours} h ago';
   if (d.inDays < 7) return '${d.inDays} d ago';
-  return '${t.day}/${t.month}/${t.year}';
+  return shortDay(t.toLocal(), now: n);
 }
 
-/// "Today" / "Yesterday" / "19 November" (year added when not this year).
+/// "Today" / "Yesterday" / "19 Nov" (year added when not this year): the app's one day format, see `shortDay`.
 String dayLabel(DateTime t, {DateTime? now}) {
   final n = now ?? DateTime.now();
   final local = t.toLocal();
@@ -23,7 +23,7 @@ String dayLabel(DateTime t, {DateTime? now}) {
   final diff = today.difference(day).inDays;
   if (diff == 0) return 'Today';
   if (diff == 1) return 'Yesterday';
-  return DateFormat(local.year == n.year ? 'd MMMM' : 'd MMMM y').format(local);
+  return shortDay(local, now: n);
 }
 
 /// Groups [items] (already newest first) into consecutive day buckets.

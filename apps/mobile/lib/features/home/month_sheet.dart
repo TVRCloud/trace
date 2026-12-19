@@ -82,7 +82,7 @@ class MonthSheet extends StatelessWidget {
                     spacing: AppSpace.l,
                     runSpacing: AppSpace.m,
                     children: [
-                      stat('Income', s.income, c.income),
+                      stat('Received', s.income, c.income),
                       stat('Spent', s.expense, c.expense),
                       stat('Net', s.net, null),
                     ],

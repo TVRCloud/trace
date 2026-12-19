@@ -91,14 +91,14 @@ class HomeHeroText {
     }
   }
 
-  /// The comparison with last week: "₹260 less than last week" (the [by] text says how: "last week" or "by now last
+  /// The comparison with last week: "₹260 less than last week" (the [by] text says how: "last week" or "this time last
   /// week"), with the edge cases (nothing spent, the same) worded plainly.
   static (String, ({bool less})?) weekCompare(Overview o, {required bool hidden, required String by}) {
     final before = o.week.previousSpent;
     final spent = o.week.spent;
     final diff = spent - before;
     if (spent == 0 && before == 0) return ('Nothing spent yet this week', null);
-    if (before == 0) return ('Nothing was spent by now last week', null);
+    if (before == 0) return ('Nothing was spent this time last week', null);
     if (diff == 0) return ('Same as $by', null);
     final less = diff < 0;
     final amount = hidden ? (less ? 'Less' : 'More') : '${formatRupees(diff.abs())} ${less ? 'less' : 'more'}';
@@ -108,7 +108,7 @@ class HomeHeroText {
   static HomeHeroText of(Overview o, {required bool hidden}) {
     final plan = o.plan;
     if (plan == null) {
-      final (line, note) = weekCompare(o, hidden: hidden, by: 'by now last week');
+      final (line, note) = weekCompare(o, hidden: hidden, by: 'this time last week');
       final daily = o.limits.daily;
       final todayLine = daily == null
           ? null
@@ -481,7 +481,7 @@ class HomeHeroSkeleton extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpace.s),
-                _SampleLines('₹260 less than by now last week', style: quiet?.copyWith(height: 1.3), indent: 18),
+                _SampleLines('₹260 less than this time last week', style: quiet?.copyWith(height: 1.3), indent: 18),
                 const SizedBox(height: AppSpace.gutter),
                 _WeekBarsSkeleton(),
               ],

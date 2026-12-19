@@ -88,3 +88,7 @@ Web routes under `/api/integrations/`:
 ## Last changed
 Ticket 56 (per-try timeouts, recorded writes, base header, re-auth retry, request id everywhere, `updatedAt` and `blocked` on the models);
 Ticket 66 (Account Aggregator calls); Ticket 65 (household sharing calls); Ticket 64 (holdings calls); Ticket 63 (tax calls; `LedgerTransaction.deductible`); Ticket 55 (sinking funds and savings rate calls); PR for ticket 38 (accounts calls); PR #28 (account models); PR #22 (changes and events calls).
+
+HIG audit wave 3 (P7): `recurring_api.dart` `shortDate` goes through `shortDay` (core/dates.dart).
+
+HIG audit wave 3 follow-up: `shortDay` takes `weekday` and `year`; `dayRangeText` puts the year on both ends when the ends differ in year or are outside the current year.

@@ -49,3 +49,7 @@ Group 5 (large text): `RecurringRow` puts the amount on the name's line up to 1.
 Sheets (spacing group 4): the sheet body starts at padding top 0 under the header's 16.
 
 HIG audit wave 2 (H8, H16): the sheets are "New bill" / "Edit bill" (page is Bills); "Add" / "Save" is disabled until amount, account and category (or To account for a move) are set, with one reserved helper line above it (`recurringMissing`); the finer checks (repeat 1 to 365, end date, a different To account) still show under their field on tap. Lucide icons replace Material `Icons.*`.
+
+HIG audit wave 3 (H8, H12, H19, P7, W1): Dates in rows and the sheet use `shortDay` ("1 Jan", year only when not this year).
+
+HIG audit wave 3 follow-up: a move reads "Moved" (row title, TalkBack, series name); dates pass the settings-zone today into `shortDay`; the unit dropdown draws a Lucide chevron.

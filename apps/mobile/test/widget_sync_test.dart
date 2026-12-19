@@ -280,8 +280,8 @@ void main() {
     test('a transfer is titled Transfer, a row without a merchant falls back to its category, long titles are cut', () {
       final d = recent(_homeWithLatest());
       final transfer = d.rows.firstWhere((r) => r.kind == 'transfer');
-      expect(transfer.title, 'Transfer');
-      expect(transfer.category, 'Transfer');
+      expect(transfer.title, 'Moved');
+      expect(transfer.category, 'Moved');
       expect(d.rows[2].title.length, lessThanOrEqualTo(40));
       final blank = HomeData.fromJson({
         ...homeJson(),

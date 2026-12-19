@@ -600,7 +600,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('New entry'), findsNothing);
         expect(find.text(queuedText), findsOneWidget);
-        expect(c.read(pendingWritesProvider).single.label, 'Expense ₹40.00');
+        expect(c.read(pendingWritesProvider).single.label, 'Spent ₹40.00');
         expect(c.read(pendingWritesProvider).single.draft?['amount'], '40');
       },
     );
@@ -614,8 +614,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(
-        find.byIcon(Icons.check),
-        findsNothing,
+        find.byIcon(LucideIcons.check),
+        findsOneWidget,
         reason: 'the check is a Lucide icon',
       );
       expect(

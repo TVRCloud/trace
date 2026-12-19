@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/models.dart' show Category;
@@ -28,13 +27,12 @@ import '../../core/dates.dart';
 import '../../core/currencies.dart' show settingsProvider;
 import '../settings/preference_rows.dart' show spendLimitRow;
 
-/// "3 Nov to 9 Nov" for a week's first and last day.
-String weekRangeLabel(String from, String to) {
+/// "3 Nov \u2013 9 Nov" for a week's first and last day.
+String weekRangeLabel(String from, String to, {DateTime? now}) {
   final f = DateTime.tryParse(from);
   final t = DateTime.tryParse(to);
   if (f == null || t == null) return '$from to $to';
-  final d = DateFormat('d MMM');
-  return '${d.format(f)} to ${d.format(t)}';
+  return dayRangeText(f, t, now: now);
 }
 
 /// The first day of the week before or after the week starting [from] ([weeks] is -1 or 1), as YYYY-MM-DD.
@@ -110,8 +108,8 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
         _WeekBar(
           key: const Key('weekBar'),
           label: r != null
-              ? weekRangeLabel(r.from, r.to)
-              : (_week == null ? 'This week' : 'Week of ${DateFormat('d MMM').format(DateTime.parse(_week!))}'),
+              ? weekRangeLabel(r.from, r.to, now: zonedNowOf(context))
+              : (_week == null ? 'This week' : 'Week of ${shortDay(DateTime.parse(_week!), now: zonedNowOf(context))}'),
           onPrevious: () => _step(at, -1),
           onNext: running ? null : () => _step(at, 1),
         ),
@@ -258,7 +256,7 @@ class _Body extends StatelessWidget {
           title: r.running ? 'Nothing this week yet' : 'Nothing this week',
           message: r.running
               ? 'Payments you add or capture show up here.'
-              : 'No payments or income in this week.',
+              : 'No spending or money received in this week.',
           // A past week with nothing in it: the way out is the week before it (states.md, "Nothing in this period").
           action: r.running
               ? null
@@ -334,7 +332,7 @@ class _Body extends StatelessWidget {
                       size: RowIcon.size,
                     ),
                     title: p.payee.isEmpty ? _name(p.categoryId) : p.payee,
-                    subtitle: _paymentSubtitle(p),
+                    subtitle: _paymentSubtitle(p, zonedNowOf(context)),
                     value: _money(p.amount),
                   ),
               ],
@@ -391,9 +389,9 @@ class _Body extends StatelessWidget {
     );
   }
 
-  String? _paymentSubtitle(WeeklyPayment p) {
+  String? _paymentSubtitle(WeeklyPayment p, DateTime now) {
     final d = DateTime.tryParse(p.localDate);
-    final day = d == null ? null : DateFormat('EEE d MMM').format(d);
+    final day = d == null ? null : shortDay(d, now: now, weekday: true);
     final cat = p.payee.isEmpty ? null : _name(p.categoryId);
     final parts = [?day, ?cat];
     return parts.isEmpty ? null : parts.join(' · ');
@@ -454,7 +452,7 @@ class _Hero extends StatelessWidget {
             spacing: AppSpace.s,
             runSpacing: 2,
             children: [
-              Text('Came in', style: t.bodyMedium?.copyWith(color: c.ink2)),
+              Text('Received', style: t.bodyMedium?.copyWith(color: c.ink2)),
               Text(money(r.income), style: t.titleSmall),
             ],
           ),

@@ -128,7 +128,7 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner> {
           icon: LucideIcons.cloudUpload,
           text: waiting.length == 1
               ? 'Sending… ${waiting.first.label}'
-              : 'Sending ${waiting.length} saves…',
+              : 'Sending ${waiting.length} entries…',
         ),
       for (final f in failed)
         _Line(

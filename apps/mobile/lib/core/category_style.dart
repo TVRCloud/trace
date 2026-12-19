@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/tokens.dart';
 import 'api/models.dart';
@@ -12,26 +13,26 @@ class CategoryStyle {
   final Color color;
 }
 
-const _fallback = CategoryStyle(Icons.receipt_long_rounded, RowColors.graphite);
+const _fallback = CategoryStyle(LucideIcons.receiptText, RowColors.graphite);
 
 const _styles = <String, CategoryStyle>{
-  'food': CategoryStyle(Icons.restaurant_rounded, RowColors.amber),
-  'dining': CategoryStyle(Icons.restaurant_rounded, RowColors.amber),
-  'groceries': CategoryStyle(Icons.shopping_basket_rounded, RowColors.green),
-  'shopping': CategoryStyle(Icons.shopping_bag_rounded, RowColors.purple),
-  'transport': CategoryStyle(Icons.directions_car_rounded, RowColors.blue),
-  'fuel': CategoryStyle(Icons.local_gas_station_rounded, RowColors.blue),
-  'travel': CategoryStyle(Icons.flight_rounded, RowColors.teal),
-  'entertainment': CategoryStyle(Icons.movie_rounded, RowColors.pink),
-  'subscriptions': CategoryStyle(Icons.autorenew_rounded, RowColors.pink),
-  'bills': CategoryStyle(Icons.receipt_rounded, RowColors.yellow),
-  'utilities': CategoryStyle(Icons.bolt_rounded, RowColors.yellow),
-  'rent': CategoryStyle(Icons.home_rounded, RowColors.indigo),
-  'health': CategoryStyle(Icons.favorite_rounded, RowColors.red),
-  'education': CategoryStyle(Icons.school_rounded, RowColors.indigo),
-  'salary': CategoryStyle(Icons.arrow_downward_rounded, RowColors.green),
-  'income': CategoryStyle(Icons.arrow_downward_rounded, RowColors.green),
-  'transfer': CategoryStyle(Icons.swap_horiz_rounded, RowColors.graphite),
+  'food': CategoryStyle(LucideIcons.utensilsCrossed, RowColors.amber),
+  'dining': CategoryStyle(LucideIcons.utensilsCrossed, RowColors.amber),
+  'groceries': CategoryStyle(LucideIcons.shoppingBasket, RowColors.green),
+  'shopping': CategoryStyle(LucideIcons.shoppingBag, RowColors.purple),
+  'transport': CategoryStyle(LucideIcons.car, RowColors.blue),
+  'fuel': CategoryStyle(LucideIcons.fuel, RowColors.blue),
+  'travel': CategoryStyle(LucideIcons.plane, RowColors.teal),
+  'entertainment': CategoryStyle(LucideIcons.clapperboard, RowColors.pink),
+  'subscriptions': CategoryStyle(LucideIcons.repeat, RowColors.pink),
+  'bills': CategoryStyle(LucideIcons.receipt, RowColors.yellow),
+  'utilities': CategoryStyle(LucideIcons.zap, RowColors.yellow),
+  'rent': CategoryStyle(LucideIcons.house, RowColors.indigo),
+  'health': CategoryStyle(LucideIcons.heartPulse, RowColors.red),
+  'education': CategoryStyle(LucideIcons.graduationCap, RowColors.indigo),
+  'salary': CategoryStyle(LucideIcons.arrowDownLeft, RowColors.green),
+  'income': CategoryStyle(LucideIcons.arrowDownLeft, RowColors.green),
+  'transfer': CategoryStyle(LucideIcons.arrowLeftRight, RowColors.graphite),
 };
 
 CategoryStyle categoryStyle(String category) =>
@@ -59,32 +60,32 @@ Color rowColorOf(String? key) => switch (key) {
 
 /// The glyph a category icon key (Trace `CATEGORY_ICONS`) is drawn as.
 IconData categoryIconOf(String? key) => switch (key) {
-  'utensils' => Icons.restaurant_rounded,
-  'basket' => Icons.shopping_basket_rounded,
-  'bag' => Icons.shopping_bag_rounded,
-  'car' => Icons.directions_car_rounded,
-  'fuel' => Icons.local_gas_station_rounded,
-  'plane' => Icons.flight_rounded,
-  'film' => Icons.movie_rounded,
-  'repeat' => Icons.autorenew_rounded,
-  'receipt' => Icons.receipt_rounded,
-  'zap' => Icons.bolt_rounded,
-  'home' => Icons.home_rounded,
-  'heart' => Icons.favorite_rounded,
-  'school' => Icons.school_rounded,
-  'gift' => Icons.card_giftcard_rounded,
-  'shirt' => Icons.checkroom_rounded,
-  'phone' => Icons.smartphone_rounded,
-  'paw' => Icons.pets_rounded,
-  'dumbbell' => Icons.fitness_center_rounded,
-  'coffee' => Icons.coffee_rounded,
-  'baby' => Icons.child_care_rounded,
-  'briefcase' => Icons.work_rounded,
-  'arrow-down' => Icons.arrow_downward_rounded,
+  'utensils' => LucideIcons.utensilsCrossed,
+  'basket' => LucideIcons.shoppingBasket,
+  'bag' => LucideIcons.shoppingBag,
+  'car' => LucideIcons.car,
+  'fuel' => LucideIcons.fuel,
+  'plane' => LucideIcons.plane,
+  'film' => LucideIcons.clapperboard,
+  'repeat' => LucideIcons.repeat,
+  'receipt' => LucideIcons.receipt,
+  'zap' => LucideIcons.zap,
+  'home' => LucideIcons.house,
+  'heart' => LucideIcons.heartPulse,
+  'school' => LucideIcons.graduationCap,
+  'gift' => LucideIcons.gift,
+  'shirt' => LucideIcons.shirt,
+  'phone' => LucideIcons.smartphone,
+  'paw' => LucideIcons.pawPrint,
+  'dumbbell' => LucideIcons.dumbbell,
+  'coffee' => LucideIcons.coffee,
+  'baby' => LucideIcons.baby,
+  'briefcase' => LucideIcons.briefcaseBusiness,
+  'arrow-down' => LucideIcons.arrowDownLeft,
   // ADR 0036's Investments and EMI defaults.
-  'piggy-bank' => Icons.savings_rounded,
-  'landmark' => Icons.account_balance_rounded,
-  _ => Icons.sell_rounded,
+  'piggy-bank' => LucideIcons.piggyBank,
+  'landmark' => LucideIcons.landmark,
+  _ => LucideIcons.tag,
 };
 
 /// Icon and colour of a stored category; null (a transfer, or the list not loaded) is the neutral tile.

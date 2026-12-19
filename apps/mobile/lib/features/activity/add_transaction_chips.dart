@@ -58,7 +58,7 @@ extension _AddTransactionChips on _AddTransactionSheetState {
         );
       }(),
       AsyncError() => InlineMessage(
-        icon: Icons.cloud_off_outlined,
+        icon: LucideIcons.cloudOff,
         message: "Couldn't load categories.",
         action: TextButton(onPressed: () => ref.invalidate(categoriesProvider), child: const Text('Try again')),
       ),

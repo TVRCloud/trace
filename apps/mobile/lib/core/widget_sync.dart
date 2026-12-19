@@ -34,7 +34,7 @@ WidgetRecentData buildRecentData(
   required bool hidden,
 }) {
   String title(LedgerTransaction t) {
-    if (t.type == 'transfer') return 'Transfer';
+    if (t.type == 'transfer') return 'Moved';
     final d = t.description.trim();
     final text = d.isNotEmpty ? d : categoryLabel(_categoryOf(home, t));
     return text.length > 40 ? text.substring(0, 40) : text;
@@ -46,7 +46,7 @@ WidgetRecentData buildRecentData(
         WidgetRecentRow(
           title: title(t),
           category: t.type == 'transfer'
-              ? 'Transfer'
+              ? 'Moved'
               : categoryLabel(_categoryOf(home, t)),
           dayKey: _dayKey(t.date),
           amountMinor: t.amount.abs(),

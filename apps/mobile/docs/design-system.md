@@ -325,3 +325,20 @@ masked by the hide-balance toggle. Icons come from `lucide_icons_flutter`
 
 Product behaviour (what a screen does) is in `docs/architecture.md`. The
 security and Play documentation is in `docs/security.md` and `docs/play/`.
+
+## Words, dates and icons (HIG audit wave 3)
+
+| Meaning | Word | Never |
+| --- | --- | --- |
+| Money out | Spent (rows "Spent · HDFC"), button "Add spending" | Debit, Paid, Expense |
+| Money in | Received, button "Add money in" | Credit, Income, Came in |
+| Between accounts | Moved, button "Move money" | Transfer (as a kind) |
+| Who a payment went to | "Paid to" (money in: "From"); the Trends list is "Top places you paid" | Merchant, Payee |
+| Repeating payments | Bills (sheets "New bill" / "Edit bill") | Recurring |
+| Writes waiting to send | entries ("Send 2 entries that are waiting to this account?") | saves |
+
+Category kind headers in Settings > Categories stay "Spending" / "Income" (they name a kind of category, not a flow of money).
+
+**One date format:** `shortDay` in `lib/core/dates.dart`: "19 Nov", the year only when it is not this year ("19 Nov 2025"); ranges `dayRangeText` "1 Nov \u2013 8 Nov". `dayLabel` and `relativeTime` in `shared/widgets/time_labels.dart` use it and add Today / Yesterday and "5 min ago". Never write `DateFormat('d MMM')` or `d/M/y` by hand. Month names ("November") are not days and stay as they are.
+
+**Lucide only:** no Material `Icons.*` anywhere in `lib/` (`test/lucide_only_test.dart` fails the build). Category icon keys (`utensils`, `basket`, ...) are unchanged and map to the same Lucide glyphs as the web (`categoryIconOf` in `lib/core/category_style.dart`).

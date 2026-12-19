@@ -197,7 +197,7 @@ class _SearchField extends StatelessWidget {
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: onClear,
-                          child: SizedBox(width: height, height: height, child: Icon(Icons.cancel_rounded, size: 20, color: c.ink2)),
+                          child: SizedBox(width: height, height: height, child: Icon(LucideIcons.circleX, size: 20, color: c.ink2)),
                         ),
                       ),
                     ),

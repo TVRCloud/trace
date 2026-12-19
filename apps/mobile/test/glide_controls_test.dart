@@ -11,6 +11,8 @@ import 'package:trace_money/shared/glide_pill.dart';
 import 'package:trace_money/shared/widgets/pills.dart';
 import 'package:trace_money/theme/app_theme.dart';
 
+import 'helpers/fonts.dart';
+
 /// Every tab or segment control draws its selection with the one gliding pill: after a tap, 100 ms in, the pill sits
 /// between the old and the new segment (not swapped, not faded), and it settles on the new one.
 class _Host extends StatefulWidget {
@@ -52,6 +54,7 @@ Future<void> _glides(WidgetTester tester, Widget Function(int, ValueChanged<int>
 }
 
 void main() {
+  setUpAll(loadRealFonts);
   testWidgets('SegmentedPills glides', (tester) async {
     await _glides(
       tester,
@@ -73,7 +76,7 @@ void main() {
     await _glides(
       tester,
       (i, set) => ActivityKindSwitch(selected: ActivitySeg.values[i], onChanged: (v) => set(v.index)),
-      find.text('Income'),
+      find.text('Received'),
     );
   });
 
@@ -162,7 +165,7 @@ void main() {
       await tapAndCheck(
         tester,
         (i, set) => ActivityKindSwitch(selected: ActivitySeg.values[i], onChanged: (v) => set(v.index)),
-        find.text('Income'),
+        find.text('Received'),
         find.byType(ActivityKindSwitch),
       );
     });

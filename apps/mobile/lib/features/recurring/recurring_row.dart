@@ -17,11 +17,11 @@ import '../activity/ledger_row.dart' show LedgerToken;
 String autoPostLabel(RecurringSeries s) =>
     s.autoPost ? 'Adds itself' : 'Waits for you';
 
-/// The name a series goes by: payee, else note, else the category's name ("Transfer" for a move).
+/// The name a series goes by: payee, else note, else the category's name ("Moved" for a move).
 String seriesName(RecurringSeries s, List<Category> categories) {
   final own = s.label;
   if (own != null) return own;
-  if (s.isTransfer) return 'Transfer';
+  if (s.isTransfer) return 'Moved';
   return categoryById(categories, s.categoryId)?.name ?? 'Bill';
 }
 

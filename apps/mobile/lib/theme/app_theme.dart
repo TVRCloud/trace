@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'page_transitions.dart';
 import 'tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const kTextFamily = 'Inter';
 
@@ -77,7 +78,7 @@ class _RoundBack extends StatelessWidget {
       width: 36,
       height: 36,
       decoration: BoxDecoration(shape: BoxShape.circle, color: c.card, boxShadow: AppShadows.sm(context.brightness)),
-      child: Icon(Icons.chevron_left_rounded, size: 26, color: c.ink),
+      child: Icon(LucideIcons.chevronLeft, size: 26, color: c.ink),
     );
   }
 }

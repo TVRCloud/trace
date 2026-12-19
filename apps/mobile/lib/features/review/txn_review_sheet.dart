@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/dates.dart' show zonedNowOf;
 import '../../core/offline/save_runner.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/idempotency.dart';
@@ -26,6 +27,7 @@ import '../../theme/tokens.dart';
 import 'message_preview.dart';
 import 'review_widgets.dart';
 import 'txn_form.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// What the sheet did, for the list to report inline.
 enum ReviewSheetResult { confirmed, corrected, voided }
@@ -209,7 +211,7 @@ class _TxnReviewSheetState extends ConsumerState<TxnReviewSheet> {
         ? FilledButton(onPressed: canSave ? _save : null, child: const Text('Save and confirm'))
         : FilledButton.icon(
             onPressed: _busy ? null : _confirm,
-            icon: const Icon(Icons.check_rounded),
+            icon: const Icon(LucideIcons.check),
             label: const Text('Looks right'),
           );
 
@@ -223,7 +225,7 @@ class _TxnReviewSheetState extends ConsumerState<TxnReviewSheet> {
           child: PinnedActions(
             inSheet: true,
             actions: [
-              if (_error != null) InlineMessage(message: _error!, icon: Icons.error_outline, warn: true),
+              if (_error != null) InlineMessage(message: _error!, icon: LucideIcons.circleAlert, warn: true),
               if (edited && _draft.categoryId == null)
                 Text('Pick a category to save the change.', textAlign: TextAlign.center, style: tt.bodySmall),
               primary,
@@ -267,7 +269,7 @@ class _TxnReviewSheetState extends ConsumerState<TxnReviewSheet> {
                     children: [
                       ListRow(
                         title: [channelShort(cap.channel), ?cap.sender].join(' · '),
-                        value: formatWhen(cap.receivedAt),
+                        value: formatWhen(cap.receivedAt, now: zonedNowOf(context)),
                       ),
                     ],
                   ),

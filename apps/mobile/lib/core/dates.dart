@@ -1,5 +1,7 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import 'currencies.dart' show settingsProvider;
 
@@ -178,4 +180,24 @@ DateTime zonedNowOf(BuildContext context) {
   } on StateError {
     return zonedNow(fallbackTimeZone);
   }
+}
+
+/// The one way a calendar day is written: "19 Nov", with the year when it is not the year of [now] ("19 Nov 2025").
+/// Day headers, receipts, bills, notifications, weekly recap and filters all go through here (design system, P7).
+/// [now] is the person's today (pass `zonedNowOf(context)` or the `zonedNowProvider` value); without it the phone's
+/// clock. [weekday] adds the short weekday ("Mon 3 Nov") where one week is on screen.
+String shortDay(DateTime d, {DateTime? now, bool weekday = false, bool? year}) {
+  final n = now ?? clock.now();
+  final withYear = year ?? d.year != n.year;
+  return DateFormat('${weekday ? 'EEE ' : ''}d MMM${withYear ? ' y' : ''}').format(d);
+}
+
+/// "1 Nov \u2013 8 Nov", or one day when both ends are the same day. When the ends fall in different years, or either
+/// is outside the current year, both carry the year ("28 Dec 2025 \u2013 3 Jan 2026").
+String dayRangeText(DateTime from, DateTime to, {DateTime? now}) {
+  final n = now ?? clock.now();
+  final sameDay = from.year == to.year && from.month == to.month && from.day == to.day;
+  if (sameDay) return shortDay(from, now: n);
+  final withYear = from.year != to.year || from.year != n.year;
+  return '${shortDay(from, now: n, year: withYear)} \u2013 ${shortDay(to, now: n, year: withYear)}';
 }

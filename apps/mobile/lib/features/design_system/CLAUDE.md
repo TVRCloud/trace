@@ -26,3 +26,5 @@ States audit (state demos);
 Ticket 55 (the hero card demo reads the hero ink through the theme);
 Ticket 196 (Graphite colours on the hero card);
 Ticket 194 (Ledger page, ProfileAvatar and NewEntryButton demos); Ticket 182 (a Wide screens section shows the window classes and widths); PR #13 (introduced in `099706c`); PR #28 (account card demos).
+
+HIG audit wave 3 (H8, H12, H19, P7, W1): Debug screen uses `LucideIcons.*` only.

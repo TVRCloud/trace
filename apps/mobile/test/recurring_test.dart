@@ -448,7 +448,7 @@ void main() {
           ],
         );
         expect(find.text('Adds itself'), findsOneWidget);
-        expect(find.text('Transfer'), findsOneWidget);
+        expect(find.text('Moved'), findsOneWidget);
       },
     );
 

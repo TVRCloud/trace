@@ -319,7 +319,7 @@ class WalletDetail extends StatelessWidget {
                   style: TextButton.styleFrom(foregroundColor: c.ink),
                   onPressed: onTransfer,
                   icon: const Icon(LucideIcons.arrowLeftRight, size: 16),
-                  label: const Text('Transfer'),
+                  label: const Text('Move money'),
                 ),
               TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: c.ink),

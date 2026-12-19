@@ -140,7 +140,7 @@ extension _ActivityScreenActions on _ActivityScreenState {
       if (f.accountId != null)
         ActivityInfoChip(
           label: account?.name ?? 'Account',
-          icon: account == null ? Icons.account_balance_wallet_outlined : accountIcon(account.type),
+          icon: account == null ? LucideIcons.wallet : accountIcon(account.type),
           removeLabel: 'Remove ${account?.name ?? 'account'} filter',
           onRemove: () => _setFilter((f) => f.copyWith(accountId: () => null)),
         ),
@@ -153,7 +153,7 @@ extension _ActivityScreenActions on _ActivityScreenState {
         ),
       if (from != null && to != null)
         ActivityInfoChip(
-          label: presetOf(from, to, ref.read(zonedNowProvider))?.label ?? describeRange(from, to),
+          label: presetOf(from, to, ref.read(zonedNowProvider))?.label ?? describeRange(from, to, now: ref.read(zonedNowProvider)),
           icon: LucideIcons.calendarDays,
           removeLabel: 'Remove date filter',
           onRemove: () => _setFilter((f) => f.copyWith(dateFrom: () => null, dateTo: () => null)),

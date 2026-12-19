@@ -25,7 +25,7 @@ Purpose: sign-in and sign-up screens (email and password, Better Auth) in two lo
 ## Tests
 - `test/verify_email_test.dart` (Forgot password? in both looks, light and dark, 200% text, 48dp, semantics, no browser).
 - `test/auth_logic_test.dart` (cookie parsing, steps, errors, look), `test/auth_screen_test.dart` (both looks: validation, wrong password, success, sign-up steps, 200% text).
-- A start-up session check or 401 tick that finds the session dead signs out but keeps waiting saves and drafts for the same person (`endSession(keepSaves: true)`, `sessionEndedWithSavesNotice`); another person's sign-in wipes them.
+- A start-up session check or 401 tick that finds the session dead signs out but keeps waiting entries and drafts for the same person (`endSession(keepSaves: true)`, `sessionEndedWithSavesNotice`); another person's sign-in wipes them.
 
 ## Last changed
 HIG audit wave 2 (H6, P7): both looks draw `fieldBorder` on fields (3:1 over the backdrop and the ember glow), the empty step-bar segment is `fieldBorder` too; the reauth password has the same show/hide eye as sign-in; Lucide icons.
@@ -40,3 +40,5 @@ Expo to Flutter move (Trace API sign-in replaces the old URL and API key Connect
 Type: auth titles are the theme roles (`displaySmall` on the dark look, `headlineSmall` on the sheet look) with no size override; field labels `labelMedium`, errors `bodySmall`; the picture's mock figure is `MoneySize.large`.
 
 Sheets (spacing group 4): Sign in again has a Cancel on the left (same outcome as a swipe down: dismissed), disabled while busy.
+
+HIG audit wave 3 (H8, H12, H19, P7, W1): "Forget waiting entries" (was saves); the session notice says "waiting entries".

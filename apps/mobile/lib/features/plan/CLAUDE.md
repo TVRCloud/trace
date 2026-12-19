@@ -47,3 +47,5 @@ States audit (hero error with Retry instead of the invite; tiles say Couldn't lo
 - Type: month and net worth `MoneySize.display`, hero `hero`, tile figures and breakdown headline `large`, breakdown rows `row`; ring labels tabular (`labelLarge` 500; `labelSmall` at 600 as the ring's one emphasis); the tile group heading is a `SectionHeader` ("Tools"); chips 600 selected, never 700.
 
 Sheets (spacing group 4): How this is worked out has Done on the right and a centred title (two lines at 1x); Plan your month bodies start at padding top 0; the bucket row (`plan_setup_widgets.dart`) is 56 (`AppSizes.button`).
+
+HIG audit wave 3 (H8, H12, H19, P7, W1): Material `Icons.*` in the setup pages and sheet are `LucideIcons.*`. `plan_text.dart` untouched (pinned to the web).

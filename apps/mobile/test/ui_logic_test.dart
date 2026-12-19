@@ -36,8 +36,8 @@ void main() {
     test('Today, Yesterday, then dates (year only when different)', () {
       expect(dayLabel(DateTime(2026, 9, 30, 1), now: now), 'Today');
       expect(dayLabel(DateTime(2026, 9, 29, 23), now: now), 'Yesterday');
-      expect(dayLabel(DateTime(2026, 9, 19), now: now), '19 September');
-      expect(dayLabel(DateTime(2025, 11, 19), now: now), '19 November 2025');
+      expect(dayLabel(DateTime(2026, 9, 19), now: now), '19 Sep');
+      expect(dayLabel(DateTime(2025, 11, 19), now: now), '19 Nov 2025');
     });
 
     test('consecutive items share a bucket', () {
@@ -48,7 +48,7 @@ void main() {
         DateTime(2026, 9, 1),
       ];
       final g = groupByDay(dates, (d) => d, now: now);
-      expect(g.map((x) => x.label), ['Today', 'Yesterday', '1 September']);
+      expect(g.map((x) => x.label), ['Today', 'Yesterday', '1 Sep']);
       expect(g.first.items.length, 2);
     });
   });

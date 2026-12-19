@@ -194,11 +194,11 @@ void main() {
       expect(t.weekLine, 'Less than last week');
     });
 
-    test('without a plan: the week against by now last week, with a Today line when a daily amount is set', () {
+    test('without a plan: the week against this time last week, with a Today line when a daily amount is set', () {
       final t = HomeHeroText.of(heroOv(plan: false), hidden: false);
       expect(t.label, 'Spent this week');
       expect(t.figure, 154000);
-      expect(t.line, '₹260 less than by now last week');
+      expect(t.line, '₹260 less than this time last week');
       expect(t.note?.less, isTrue);
       expect(t.hasMonth, isFalse);
       expect(t.todayLine, isNull);
@@ -216,8 +216,8 @@ void main() {
     });
 
     test('week edge cases are worded plainly', () {
-      expect(HomeHeroText.of(heroOv(plan: false, weekPrev: 0), hidden: false).line, 'Nothing was spent by now last week');
-      expect(HomeHeroText.of(heroOv(plan: false, weekPrev: 154000), hidden: false).line, 'Same as by now last week');
+      expect(HomeHeroText.of(heroOv(plan: false, weekPrev: 0), hidden: false).line, 'Nothing was spent this time last week');
+      expect(HomeHeroText.of(heroOv(plan: false, weekPrev: 154000), hidden: false).line, 'Same as this time last week');
     });
   });
 
@@ -299,7 +299,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       expect(find.text('Spent this week'), findsOneWidget);
       expect(find.text('₹1,540'), findsOneWidget);
-      expect(find.text('₹260 less than by now last week'), findsOneWidget);
+      expect(find.text('₹260 less than this time last week'), findsOneWidget);
       expect(find.byKey(const ValueKey('week-bar-2026-12-18')), findsOneWidget);
       expect(find.byKey(const ValueKey('week-bar-2026-12-20')), findsOneWidget);
       expect(find.text('See what you can spend each day'), findsOneWidget);

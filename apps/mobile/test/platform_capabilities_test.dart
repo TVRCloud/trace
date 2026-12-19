@@ -9,10 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/fonts.dart';
 import 'helpers/fake_native.dart';
 import 'helpers/harness.dart';
 
 void main() {
+  setUpAll(loadRealFonts);
   group('PlatformCapabilities', () {
     test('Android gets everything', () {
       final c = PlatformCapabilities.forPlatform(TargetPlatform.android);

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_quick_add_label">Quick add</string>
-    <string name="widget_quick_add_description">Three buttons that open the add form: expense, income or transfer. Shows no amounts.</string>
-    <string name="widget_qa_expense">Expense</string>
-    <string name="widget_qa_income">Income</string>
-    <string name="widget_qa_transfer">Transfer</string>
-    <string name="widget_qa_expense_description">Add an expense</string>
-    <string name="widget_qa_income_description">Add income</string>
+    <string name="widget_quick_add_description">Three buttons that open the add form: spending, money in or a move. Shows no amounts.</string>
+    <string name="widget_qa_expense">Spent</string>
+    <string name="widget_qa_income">Received</string>
+    <string name="widget_qa_transfer">Moved</string>
+    <string name="widget_qa_expense_description">Add spending</string>
+    <string name="widget_qa_income_description">Add money in</string>
     <string name="widget_qa_transfer_description">Move money between accounts</string>
     <string name="widget_qa_connect">Not connected. Tap to connect</string>
 
@@ -20,7 +20,7 @@
     <string name="widget_recent_sample_1_sub">Food · Today</string>
     <string name="widget_recent_sample_1_amount">-₹450.00</string>
     <string name="widget_recent_sample_2">Salary</string>
-    <string name="widget_recent_sample_2_sub">Income · Yesterday</string>
+    <string name="widget_recent_sample_2_sub">Received · Yesterday</string>
     <string name="widget_recent_sample_2_amount">+₹85,000.00</string>
     <string name="widget_recent_sample_3">Metro card</string>
     <string name="widget_recent_sample_3_sub">Transport · Mon</string>

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
@@ -190,7 +189,6 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
     }
     final account = accounts.where((a) => a.id == _accountId).firstOrNull;
     final toAccount = accounts.where((a) => a.id == _toId).firstOrNull;
-    final date = DateFormat('d MMM y');
     final n = _everyN ?? 1;
     final s = widget.series;
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
@@ -360,6 +358,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                           key: const Key('recurringUnit'),
                           initialValue: _unit,
                           isExpanded: true,
+                          icon: const Icon(LucideIcons.chevronDown, size: 18),
                           decoration: const InputDecoration(),
                           items: [for (final u in recurringUnits) DropdownMenuItem(value: u, child: Text(unitLabel(u)))],
                           onChanged: _busy
@@ -388,7 +387,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                             LucideIcons.calendar,
                             color: RowColors.indigo,
                           ),
-                          value: date.format(_start),
+                          value: shortDay(_start, now: zonedNowOf(context)),
                           chevron: true,
                           onTap: _busy ? null : _pickStart,
                         ),
@@ -398,7 +397,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                             LucideIcons.calendarX,
                             color: RowColors.graphite,
                           ),
-                          value: _end == null ? 'Never' : date.format(_end!),
+                          value: _end == null ? 'Never' : shortDay(_end!, now: zonedNowOf(context)),
                           chevron: true,
                           onTap: _busy ? null : _pickEnd,
                         ),

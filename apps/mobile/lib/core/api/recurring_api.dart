@@ -1,7 +1,6 @@
 // Recurring transactions and bills (`/api/recurring`, issue #41, ADR 0029). Plain Dart. Amounts are integer paise;
 // dates are YYYY-MM-DD local days. The server does the schedule maths; the app only groups and words what it sends.
-import 'package:intl/intl.dart';
-
+import '../dates.dart' show shortDay;
 import 'api_error.dart';
 import 'review_api.dart';
 import 'transactions_api.dart' show localDateOf;
@@ -157,8 +156,7 @@ String shortDate(String date, {required String today}) {
   final d = DateTime.tryParse(date);
   if (d == null) return date;
   final t = DateTime.tryParse(today);
-  return DateFormat(t != null && t.year != d.year ? 'd MMM y' : 'd MMM')
-      .format(d);
+  return shortDay(d, now: t ?? d);
 }
 
 /// The day [days] after [date] (YYYY-MM-DD), done in UTC so a time zone never moves it.

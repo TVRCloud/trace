@@ -48,3 +48,7 @@ States audit (failure told after leaving Review; errorText; skeleton region; Ret
 Trace Review (ADR 0025): the new inbox, confirm, correct as a transaction edit, remove with Undo, resolve and discard; refund matching, correction reasons and the original-message peek removed.
 
 Type: row amounts `MoneySize.row`, the edit form's amount `MoneySize.hero` (600), "Confirm all" `labelLarge` in link colour; no hand-set sizes or w700/w800.
+
+HIG audit wave 3 (H8, H12, H19, P7, W1): Source chip reads "From a notification" (was "Notification · verify"); the date row and "received at" use `shortDay`; every `Icons.*` is `LucideIcons.*`.
+
+HIG audit wave 3 follow-up: capture time and date field use the settings-zone today.

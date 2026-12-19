@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +11,7 @@ import 'package:trace_money/features/activity/ledger_row.dart';
 import 'package:trace_money/shared/widgets/time_labels.dart';
 
 import 'helpers/fixtures.dart';
+import 'helpers/fonts.dart';
 import 'helpers/harness.dart';
 
 Future<ProviderContainer> pumpAct(
@@ -41,7 +43,29 @@ ActivityState _state(List<LedgerTransaction> items, {String? next}) =>
     ActivityState(items: items, nextCursor: next, loading: false);
 
 void main() {
+  setUpAll(loadRealFonts);
   final txns = [for (final m in ledgerJson()) LedgerTransaction.fromJson(m)];
+
+  for (final width in [360.0, 390.0]) {
+    testWidgets('the four kind labels each fit on one line at 1x on a $width dp phone (never ellipsized)', (tester) async {
+      usePhone(tester, logical: Size(width, 900));
+      await tester.pumpWidget(harness(screen: const ActivityScreen(), brightness: Brightness.light));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('kindSwitch')), findsOneWidget, reason: 'the switch, not the All pill');
+      final track = tester.getRect(find.byKey(const Key('kindSwitch')));
+      var right = track.left;
+      for (final label in ['All', 'Spent', 'Received', 'Moved']) {
+        final f = find.descendant(of: find.byKey(const Key('kindSwitch')), matching: find.text(label));
+        final para = tester.renderObject<RenderParagraph>(f);
+        expect(para.didExceedMaxLines, isFalse, reason: label);
+        final box = tester.getRect(f);
+        expect(box.left, greaterThanOrEqualTo(track.left), reason: '$label inside the track');
+        expect(box.right, lessThanOrEqualTo(track.right), reason: '$label inside the track');
+        expect(box.left, greaterThanOrEqualTo(right - 0.5), reason: '$label does not overlap the one before');
+        right = box.right;
+      }
+    });
+  }
 
   for (final scale in [1.0, 2.0]) {
     testWidgets('no layout shift: the header and the first day header (where the list starts) sit still in every state (text x$scale)', (tester) async {

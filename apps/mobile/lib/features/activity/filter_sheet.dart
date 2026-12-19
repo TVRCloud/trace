@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/account_identity.dart';
 import '../../core/category_style.dart';
@@ -15,6 +14,7 @@ import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../theme/tokens.dart';
 import '../../core/dates.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -40,11 +40,8 @@ extension DatePresetX on DatePreset {
   }
 }
 
-/// "5 Oct - 12 Oct", or a single day.
-String describeRange(DateTime from, DateTime to) {
-  final f = DateFormat('d MMM');
-  return _day(from) == _day(to) ? f.format(from) : '${f.format(from)} – ${f.format(to)}';
-}
+/// "5 Oct \u2013 12 Oct", or a single day.
+String describeRange(DateTime from, DateTime to, {DateTime? now}) => dayRangeText(from, to, now: now);
 
 /// Which preset the range equals, if any.
 DatePreset? presetOf(DateTime? from, DateTime? to, [DateTime? now]) {
@@ -175,7 +172,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                   alignment: Alignment.centerLeft,
                   child: AccountPill(
                     key: const Key('accountFilter'),
-                    icon: account == null ? Icons.account_balance_wallet_outlined : accountIcon(account.type),
+                    icon: account == null ? LucideIcons.wallet : accountIcon(account.type),
                     label: _account == null ? 'All accounts' : (account?.name ?? 'Account'),
                     // Which account it is, as the picker shows it: "HDFC · •• 4321".
                     detail: account == null ? null : accountIdentityLine(account),
@@ -203,8 +200,8 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                       },
                     ),
                   ChoiceChip(
-                    avatar: const Icon(Icons.calendar_month_rounded, size: 18),
-                    label: Text(custom ? describeRange(_from!, _to!) : 'Pick dates'),
+                    avatar: const Icon(LucideIcons.calendarDays, size: 18),
+                    label: Text(custom ? describeRange(_from!, _to!, now: zonedNowOf(context)) : 'Pick dates'),
                     selected: custom,
                     onSelected: (_) => _custom(),
                   ),
@@ -238,7 +235,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Show the capture log'),
                   subtitle: const Text("Bank messages this phone captured, not your transactions"),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const Icon(LucideIcons.chevronRight),
                   onTap: () {
                     Haptics.select();
                     ref.read(activityTabProvider.notifier).set(ActivityTab.captures);

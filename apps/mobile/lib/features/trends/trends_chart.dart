@@ -272,7 +272,7 @@ class TrendsLegend extends StatelessWidget {
       ] else
         ('Spent', bucketColor(c, null)),
       ('Saved', bucketColor(c, Bucket.savings)),
-      ('Came in', null),
+      ('Received', null),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

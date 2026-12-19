@@ -79,3 +79,9 @@ Trace conversion (ADR 0016, issue 20): the real `/api/transactions` with keyset 
 - Type: no hand-set sizes. The header uses `labelLarge` (selected 600, others 500); the info line is `bodyMedium` with chip text in `labelMedium` (`activityInfoHeight` reads the theme's `bodyMedium`, no `infoFontSize`); the filter badge is `labelSmall` 600 that scales with text (a min-size pill that grows, no `TextScaler.noScaling`); row amounts `MoneySize.row`, receipt figure `MoneySize.display`, entry sheet amount `MoneySize.hero`; selected labels in the entry sheet are 600.
 
 Sheets (spacing group 4): Filters has Cancel left and Apply right; Reset is a "Reset filters" button (key `filterReset`) under the filters; chips add no run spacing (36 high in a 48 dp target); the receipt sheet's 48 bar has 16 below it (`SheetHeader.gap`); the kind switch is 56 high.
+
+HIG audit wave 3 (H8, H12, H19, P7, W1): Activity segment reads Received (All / Spent / Received / Moved), the queued-save label reads "Spent ₹250 at Swiggy" / "Received ₹250 from Salary" / "Moved ₹250", row status line Spent / Received / Moved; day headers, the filter range ("5 Oct – 12 Oct") and the date field use `shortDay` / `dayRangeText` ("19 Nov", year only when not this year); every `Icons.*` is `LucideIcons.*`.
+
+HIG audit wave 3 follow-up: a move reads "Moved" in row titles and TalkBack; weekly payment rows keep the weekday ("Mon 3 Nov", `shortDay(weekday: true)`); dates use the settings-zone today.
+
+HIG audit wave 3 follow-up 2: `ActivityKindSwitch` sizes its segments to their labels (`GlideSegments(weights:)`, measured with the text scaler; the pill glides between the measured edges) so "Received" is never cut at 1x on 360 or 390 dp; when the four labels cannot each fit on one line (large text, a narrow window) the "All ▾" pill takes over, never an ellipsis. Tests: `activity_header_test.dart` (labels on one line at 360 and 390).

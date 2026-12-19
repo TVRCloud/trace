@@ -39,3 +39,5 @@ Group 5 (large text): category and payee rows follow the trailing rule: figures 
 Sheets (spacing group 4): the category history sheet drops its own spacer under `SheetHeader` (the header owns the 16).
 
 HIG audit wave 2 (H1, H12, H18): past months are one total bar in `heroBar` (3:1 on the card, no stack); only the selected month stacks in the bucket colours, Wants in `c.want`; the "Colours show the selected month" line is gone (the legend stays for the selected bar); By category rows lead with the category's own `CategoryTile` (no bucket dot) and the months sheet draws the selected month in the category's own colour.
+
+HIG audit wave 3 (H8, H12, H19, P7, W1): Legend, summary line and TalkBack say Received (was Came in); the payee list is "Top places you paid" ("No payments in this period.").

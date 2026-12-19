@@ -9,11 +9,12 @@ import '../../theme/app_theme.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
 import '../../theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// The row's name: the payee, else the note, else the category's name ("Transfer" for a move).
+/// The row's name: the payee, else the note, else the category's name ("Moved" for a move).
 String ledgerTitle(LedgerTransaction t, {Category? category}) {
   if (t.description.isNotEmpty) return t.description;
-  return t.type == 'transfer' ? 'Transfer' : (category?.name ?? 'Transaction');
+  return t.type == 'transfer' ? 'Moved' : (category?.name ?? 'Transaction');
 }
 
 /// "HDFC to Wallet": the two ends of a transfer, in words so a screen reader
@@ -60,14 +61,14 @@ class LedgerRow extends StatelessWidget {
     final amount = hidden
         ? Semantics(
             label: transfer
-                ? 'Transfer ${transferPath(accountName, transferToName)}, amount hidden'
+                ? 'Moved ${transferPath(accountName, transferToName)}, amount hidden'
                 : '${credit ? 'Received' : 'Spent'}, amount hidden, $title',
             excludeSemantics: true,
             child: Text(hiddenMoney(), style: moneyFor(context, MoneySize.row, color: transfer ? c.ink : (credit ? c.income : c.expense))),
           )
         : transfer
         ? Semantics(
-            label: 'Transfer ${transferPath(accountName, transferToName)}, ${spokenPaise(txn.amount)}',
+            label: 'Moved ${transferPath(accountName, transferToName)}, ${spokenPaise(txn.amount)}',
             excludeSemantics: true,
             child: AmountText(paise: txn.amount, isCredit: false, showSign: false),
           )
@@ -77,17 +78,17 @@ class LedgerRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: TxnRow.verticalPadding),
       child: TxnRow(
         leading: transfer
-            ? const LedgerToken(icon: Icons.swap_horiz_rounded)
+            ? const LedgerToken(icon: LucideIcons.arrowLeftRight)
             : LedgerToken(
                 category: category,
-                icon: credit ? Icons.arrow_downward_rounded : null,
+                icon: credit ? LucideIcons.arrowDownLeft : null,
                 color: credit ? c.income : null,
               ),
         title: title,
         highlight: highlight,
         subtitle: transfer
-            // The title already says "Transfer" when there is no note.
-            ? (title == 'Transfer'
+            // The title already says "Moved" when there is no note.
+            ? (title == 'Moved'
                   ? transferPath(accountName, transferToName)
                   : '$status · ${transferPath(accountName, transferToName)}')
             : (accountName == null ? status : '$status · $accountName'),
@@ -104,7 +105,7 @@ class LedgerRow extends StatelessWidget {
                 children: [
                   ExcludeSemantics(
                     child: Icon(
-                      pending == PendingStatus.failed ? Icons.error_outline : Icons.schedule_send_outlined,
+                      pending == PendingStatus.failed ? LucideIcons.circleAlert : LucideIcons.clockArrowUp,
                       size: 14,
                       color: pending == PendingStatus.failed ? c.expense : c.ink2,
                     ),

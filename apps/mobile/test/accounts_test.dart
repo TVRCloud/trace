@@ -24,6 +24,7 @@ import 'package:trace_money/features/home/account_card.dart';
 import 'package:trace_money/shared/account_picker.dart';
 import 'package:trace_money/theme/tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -772,7 +773,7 @@ void main() {
         reason: 'nothing moved yet',
       );
       await tester.timedDrag(
-        find.byIcon(Icons.drag_handle_rounded).first,
+        find.byIcon(LucideIcons.gripVertical).first,
         const Offset(0, 140),
         const Duration(milliseconds: 500),
       );

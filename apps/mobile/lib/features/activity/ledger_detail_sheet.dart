@@ -330,7 +330,7 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
                 ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpace.m),
-                InlineMessage(message: _error!, icon: Icons.error_outline, warn: true),
+                InlineMessage(message: _error!, icon: LucideIcons.circleAlert, warn: true),
               ],
               if (waiting) ...[
                 const SizedBox(height: AppSpace.gutter),

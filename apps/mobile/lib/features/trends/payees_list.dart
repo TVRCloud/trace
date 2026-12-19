@@ -22,9 +22,9 @@ class PayeesList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader('Top payees'),
+        const SectionHeader('Top places you paid'),
         if (payees.isEmpty)
-          Text('No payees in this period.', style: t.bodyMedium)
+          Text('No payments in this period.', style: t.bodyMedium)
         else
           DecoratedBox(
             decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(AppRadii.row)),

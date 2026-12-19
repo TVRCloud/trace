@@ -90,4 +90,22 @@ void main() {
       expect(c.read(zonedNowProvider).hour, 0);
     });
   });
+
+  group('one day format (P7): "19 Nov", the year only when it is not this one', () {
+    final now = DateTime(2026, 12, 19);
+    test('shortDay', () {
+      expect(shortDay(DateTime(2026, 11, 19), now: now), '19 Nov');
+      expect(shortDay(DateTime(2025, 11, 19), now: now), '19 Nov 2025');
+    });
+    test('dayRangeText joins with an en dash and collapses one day', () {
+      expect(dayRangeText(DateTime(2026, 11, 1), DateTime(2026, 11, 8), now: now), '1 Nov \u2013 8 Nov');
+      expect(dayRangeText(DateTime(2026, 11, 3), DateTime(2026, 11, 3), now: now), '3 Nov');
+      expect(dayRangeText(DateTime(2025, 12, 30), DateTime(2026, 1, 5), now: now), '30 Dec 2025 \u2013 5 Jan 2026');
+      expect(dayRangeText(DateTime(2025, 12, 28), DateTime(2026, 1, 3), now: now), '28 Dec 2025 \u2013 3 Jan 2026');
+      expect(dayRangeText(DateTime(2025, 3, 1), DateTime(2025, 3, 8), now: now), '1 Mar 2025 \u2013 8 Mar 2025');
+    });
+    test('weekday option', () {
+      expect(shortDay(DateTime(2026, 11, 3), now: now, weekday: true), 'Tue 3 Nov');
+    });
+  });
 }

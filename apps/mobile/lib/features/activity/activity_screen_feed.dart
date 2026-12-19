@@ -83,7 +83,7 @@ extension _ActivityScreenFeed on _ActivityScreenState {
           message: 'Write one in with New entry. Bank messages this phone captures land here too.',
           action: FilledButton.icon(
             onPressed: () => addTransactionFlow(context, kind: kind),
-            icon: const Icon(Icons.add_rounded, size: 20),
+            icon: const Icon(LucideIcons.plus, size: 20),
             label: const Text('New entry'),
           ),
         ),
@@ -154,7 +154,7 @@ extension _ActivityScreenFeed on _ActivityScreenState {
           padding: const EdgeInsets.only(top: AppSpace.m),
           child: InlineMessage(
             key: const Key('loadMoreError'),
-            icon: errorCauseOf(feed.error) == ErrorCause.offline ? Icons.cloud_off_outlined : Icons.sync_problem_rounded,
+            icon: errorCauseOf(feed.error) == ErrorCause.offline ? LucideIcons.cloudOff : LucideIcons.refreshCwOff,
             message: "Couldn't load more transactions. ${errorText(feed.error)}",
             action: TextButton(onPressed: _retryMore, child: const Text('Retry')),
           ),

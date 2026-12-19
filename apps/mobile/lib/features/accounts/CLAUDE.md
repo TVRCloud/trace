@@ -64,3 +64,7 @@ Trace conversion (ADR 0024): the real `/api/accounts` (six types, card details, 
 - Type: net worth `MoneySize.hero`, row and group amounts `MoneySize.row`, owed preview `MoneySize.small`; selected pick tiles w600.
 
 Sheets (spacing group 4): the account sheet's card preview is exactly the lifted card (glow bleeds, no clip) and starts 16 under the header, 24 before Name; fields 12 apart, a FieldHeading block 24 after the last control; the colour row has 24 above and none below.
+
+HIG audit wave 3 (H8, H12, H19, P7, W1): Material `Icons.*` are `LucideIcons.*` (order sheet, account sheet).
+
+HIG audit wave 3 follow-up: Wallet detail button reads "Move money" (was Transfer).

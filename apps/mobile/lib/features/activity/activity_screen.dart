@@ -254,7 +254,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 borderRadius: BorderRadius.circular(AppRadii.xl),
                 child: selected == null
                     ? const EmptyState(
-                        icon: Icons.receipt_long_outlined,
+                        icon: LucideIcons.receiptText,
                         title: 'Pick a transaction',
                         message: 'Its details show here.',
                       )

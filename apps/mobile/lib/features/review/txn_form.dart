@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoDatePicker, CupertinoDateP
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/dates.dart' show shortDay, zonedNowOf;
 import '../../core/api/models.dart';
 import '../../core/category_style.dart';
 import '../../core/money.dart';
@@ -14,6 +15,7 @@ import '../../shared/widgets/pills.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Editable values shared by "Fix this" and "Add as transaction".
 class TxnDraft extends ChangeNotifier {
@@ -190,7 +192,7 @@ class _TxnFieldsState extends State<TxnFields> {
                         title: c.name,
                         trailing: SizedBox(
                           width: 24,
-                          child: c.id == draft.categoryId ? const Icon(Icons.check_rounded, size: 22) : null,
+                          child: c.id == draft.categoryId ? const Icon(LucideIcons.check, size: 22) : null,
                         ),
                         onTap: () {
                           Haptics.select();
@@ -359,7 +361,7 @@ class _TxnFieldsState extends State<TxnFields> {
                   if (widget.showDate)
                     ListRow(
                       title: 'Date',
-                      value: DateFormat('d MMM y').format(draft.date),
+                      value: shortDay(draft.date, now: zonedNowOf(context)),
                       semanticsLabel: 'Date, ${DateFormat.yMMMMd().format(draft.date)}',
                       chevron: true,
                       onTap: enabled ? _pickDate : null,

@@ -21,8 +21,10 @@ import 'package:trace_money/features/settings/settings_screen.dart';
 import 'package:trace_money/theme/app_theme.dart';
 import 'package:trace_money/features/settings/check_capture_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/fonts.dart';
 import 'helpers/fake_native.dart';
 import 'helpers/fixtures.dart';
 import 'helpers/harness.dart';
@@ -114,6 +116,7 @@ FakeNative busyNative() => FakeNative(
 );
 
 void main() {
+  setUpAll(loadRealFonts);
   for (final MapEntry(key: name, value: build) in screens.entries) {
     for (final (brightness, scale) in variants) {
       testWidgets(
@@ -193,7 +196,7 @@ void main() {
         find.bySemanticsLabel(RegExp('Spent, 250 rupees, Swiggy')),
         findsWidgets,
       );
-      expect(find.text('Notification · verify'), findsWidgets);
+      expect(find.text('From a notification'), findsWidgets);
       handle.dispose();
     });
 
@@ -221,7 +224,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Read from a bank SMS'), findsOneWidget);
-      expect(find.byIcon(Icons.verified_outlined), findsOneWidget);
+      expect(find.byIcon(LucideIcons.badgeCheck), findsOneWidget);
 
       await tester.pumpWidget(
         harness(
@@ -236,7 +239,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      expect(find.byIcon(LucideIcons.triangleAlert), findsOneWidget);
     });
 
     testWidgets(
@@ -419,7 +422,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Eva Novak'), findsOneWidget);
       expect(find.text('Multiplex'), findsOneWidget);
-      await tester.tap(find.text('Income'));
+      await tester.tap(find.text('Received'));
       await tester.pumpAndSettle();
       expect(find.text('Eva Novak'), findsOneWidget);
       expect(find.text('Multiplex'), findsNothing);

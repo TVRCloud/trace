@@ -312,7 +312,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
               if (_offline != null)
                 InlineMessage(
                   key: const Key('saveOffline'),
-                  icon: Icons.cloud_off_outlined,
+                  icon: LucideIcons.cloudOff,
                   message: "You're offline. What you typed is still here.",
                   action: TextButton(
                     key: const Key('saveWhenBack'),

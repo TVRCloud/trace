@@ -12,7 +12,7 @@ object WidgetLaunch {
     const val ACTION_QUICK_ADD = "com.trace.app.action.QUICK_ADD"
     const val ACTION_ADD = "add"
 
-    /** The Quick add widget's Income and Transfer buttons, and a Recent activity row or header (opens Activity). */
+    /** The Quick add widget's Received and Moved buttons, and a Recent activity row or header (opens Activity). */
     const val ACTION_ADD_INCOME = "com.trace.app.action.ADD_INCOME"
     const val ACTION_TRANSFER = "com.trace.app.action.TRANSFER"
     const val ACTION_OPEN_ACTIVITY = "com.trace.app.action.OPEN_ACTIVITY"

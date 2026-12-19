@@ -59,7 +59,7 @@ class TrendsSkeleton extends StatelessWidget {
                     const SizedBox(height: AppSpace.xs),
                     _sampleBars(
                       context,
-                      'Came in \u20B995,000 \u00B7 Spent \u20B961,000 \u00B7 Saved \u20B919,000 (20%)',
+                      'Received \u20B995,000 \u00B7 Spent \u20B961,000 \u00B7 Saved \u20B919,000 (20%)',
                       t.bodyMedium,
                       box.maxWidth,
                       0.9,
@@ -102,7 +102,7 @@ class TrendsTablesSkeleton extends StatelessWidget {
       const SkeletonRegion(label: 'Loading this month', child: _TablesBody());
 }
 
-/// "By category" and "Top payees": a title line and a card of rows each, like `CategoryTable` and `PayeesList`.
+/// "By category" and "Top places you paid": a title line and a card of rows each, like `CategoryTable` and `PayeesList`.
 class _TablesBody extends StatelessWidget {
   const _TablesBody();
 

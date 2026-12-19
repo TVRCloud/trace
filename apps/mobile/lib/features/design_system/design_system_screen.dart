@@ -20,6 +20,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../home/account_card.dart';
 import '../home/spending_card.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 final _light = buildTheme(Brightness.light);
 final _dark = buildTheme(Brightness.dark);
@@ -54,7 +55,7 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
   Widget _page(BuildContext context, Brightness b) {
     return LargeTitleScaffold(
       title: 'Design system',
-      leading: RoundIconButton(icon: Icons.chevron_left_rounded, tooltip: 'Back', onPressed: () => context.pop()),
+      leading: RoundIconButton(icon: LucideIcons.chevronLeft, tooltip: 'Back', onPressed: () => context.pop()),
       children: [
         SegmentedPills<Brightness>(
           values: const [Brightness.light, Brightness.dark],
@@ -124,9 +125,9 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
         const SizedBox(height: AppSpace.m),
         Row(
           children: [
-            RoundIconButton(icon: Icons.settings_outlined, tooltip: 'Round icon button', onPressed: () {}),
+            RoundIconButton(icon: LucideIcons.settings, tooltip: 'Round icon button', onPressed: () {}),
             const SizedBox(width: AppSpace.m),
-            RoundIconButton(icon: Icons.notifications_none_rounded, tooltip: 'With badge', onPressed: () {}, badge: true),
+            RoundIconButton(icon: LucideIcons.bell, tooltip: 'With badge', onPressed: () {}, badge: true),
             const Spacer(),
             Switch(value: true, onChanged: (_) {}),
             Switch(value: false, onChanged: (_) {}),
@@ -170,16 +171,16 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
       header: 'Grouped section',
       footer: 'Footer text explains the group above it.',
       children: [
-        const ListRow(leading: RowIcon(Icons.sms_rounded), title: 'Title only (neutral token)'),
+        const ListRow(leading: RowIcon(LucideIcons.messageSquare), title: 'Title only (neutral token)'),
         ListRow(
-          leading: const RowIcon(Icons.account_balance_rounded),
+          leading: const RowIcon(LucideIcons.landmark),
           title: 'Value and chevron',
           value: '3',
           chevron: true,
           onTap: () {},
         ),
         const ListRow(
-          leading: RowIcon.tinted(Icons.error_rounded, color: RowColors.amber),
+          leading: RowIcon.tinted(LucideIcons.circleAlert, color: RowColors.amber),
           title: 'Warning (meaningful colour)',
           subtitle: 'Needs attention',
           warn: true,
@@ -227,20 +228,20 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
       children: [
         const InlineMessage(message: 'Neutral message with an icon.'),
         const SizedBox(height: AppSpace.s),
-        const InlineMessage(message: 'Warning message, always icon plus text.', warn: true, icon: Icons.warning_amber_rounded),
+        const InlineMessage(message: 'Warning message, always icon plus text.', warn: true, icon: LucideIcons.triangleAlert),
         const SizedBox(height: AppSpace.m),
         const Wrap(
           spacing: AppSpace.s,
           runSpacing: AppSpace.s,
           children: [
-            StatusPill(icon: Icons.check_rounded, label: 'Good', tone: PillTone.good),
-            StatusPill(icon: Icons.error_outline_rounded, label: 'Bad', tone: PillTone.bad),
-            StatusPill(icon: Icons.schedule_rounded, label: 'Warn', tone: PillTone.warn),
-            StatusPill(icon: Icons.circle_outlined, label: 'Neutral'),
+            StatusPill(icon: LucideIcons.check, label: 'Good', tone: PillTone.good),
+            StatusPill(icon: LucideIcons.circleAlert, label: 'Bad', tone: PillTone.bad),
+            StatusPill(icon: LucideIcons.clock, label: 'Warn', tone: PillTone.warn),
+            StatusPill(icon: LucideIcons.circle, label: 'Neutral'),
           ],
         ),
         const SizedBox(height: AppSpace.m),
-        const Card(child: EmptyState(icon: Icons.inbox_outlined, title: 'Empty state', message: 'What goes here and why.')),
+        const Card(child: EmptyState(icon: LucideIcons.inbox, title: 'Empty state', message: 'What goes here and why.')),
         const SizedBox(height: AppSpace.m),
         ErrorState(error: const ApiException(code: 'NETWORK', message: ''), subject: 'your accounts', onRetry: () {}),
         const SizedBox(height: AppSpace.m),

@@ -48,7 +48,7 @@ void main() {
     );
     await tester.tap(find.text('Spent this week'));
     await tester.pumpAndSettle();
-    expect(find.text('Income'), findsWidgets);
+    expect(find.text('Received'), findsWidgets);
     expect(find.text('Net'), findsOneWidget);
   });
 

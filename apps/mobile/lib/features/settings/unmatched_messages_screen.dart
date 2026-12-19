@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/dates.dart' show shortDay, zonedNowOf;
 import '../../core/kept_messages.dart';
 import '../../core/labels.dart';
 import '../../core/mask_message.dart';
@@ -143,7 +144,8 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final when = DateFormat('d MMM, HH:mm').format(DateTime.fromMillisecondsSinceEpoch(m.receivedAtMillis));
+    final at = DateTime.fromMillisecondsSinceEpoch(m.receivedAtMillis);
+    final when = '${shortDay(at, now: zonedNowOf(context))}, ${DateFormat('HH:mm').format(at)}';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
       child: Column(

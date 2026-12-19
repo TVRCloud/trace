@@ -45,8 +45,8 @@ void main() {
   test('whenText puts the day first: Today, Yesterday, or the date', () {
     expect(whenText('2026-12-12', at, '2026-12-12', 'Asia/Kolkata'), 'Today, 2:32 pm');
     expect(whenText('2026-12-12', at, '2026-12-13', 'Asia/Kolkata'), 'Yesterday, 2:32 pm');
-    expect(whenText('2026-11-28', at, '2026-12-13', 'Asia/Kolkata'), '28 November, 2:32 pm');
-    expect(whenText('2025-11-28', at, '2026-12-13', 'Asia/Kolkata'), '28 November 2025, 2:32 pm');
+    expect(whenText('2026-11-28', at, '2026-12-13', 'Asia/Kolkata'), '28 Nov, 2:32 pm');
+    expect(whenText('2025-11-28', at, '2026-12-13', 'Asia/Kolkata'), '28 Nov 2025, 2:32 pm');
     expect(whenText('2026-12-12', at, '2026-12-12', 'UTC'), 'Today, 9:02 am');
   });
 

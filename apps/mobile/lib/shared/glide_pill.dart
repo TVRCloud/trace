@@ -13,8 +13,9 @@ import 'segmented_look.dart';
 /// (scrubbed) along the row with rubber banding and a haptic tick per segment; the choice changes on release.
 ///
 /// The caller draws the labels in [builder] (they stay put, the selected one just changes colour) and the pill look in
-/// [pill] (any widget that fills its box). Segments are equal parts of the control's length along [axis]; none of
-/// today's controls needs unequal widths, so there is no measured-width mode yet.
+/// [pill] (any widget that fills its box). Segments are equal parts of the control's length along [axis], unless
+/// [weights] (horizontal only) give them unequal shares; the caller's `builder` must lay its segments out with the
+/// same shares (`Expanded(flex: ...)`), and the pill glides between the measured edges.
 ///
 /// Rules (`docs/guidelines/design.md`, motion): no first-build glide (the pill starts on [index]); a change from outside
 /// glides too; [Motion.reduced] makes every move instant; the pill sits in its own [RepaintBoundary] so a glide
@@ -32,9 +33,13 @@ class GlideSegments extends StatefulWidget {
     this.axis = Axis.horizontal,
     this.scrub = true,
     this.enabled = true,
+    this.weights,
   });
 
-  /// Number of equal segments.
+  /// Relative widths of the segments (horizontal only, `count` entries, all above 0); null means equal parts.
+  final List<double>? weights;
+
+  /// Number of segments.
   final int count;
 
   /// The selected segment.
@@ -112,13 +117,43 @@ class _GlideSegmentsState extends State<GlideSegments> with SingleTickerProvider
 
   int _nearest(double p) => p.round().clamp(0, widget.count - 1);
 
+  /// Segment edges in px (count + 1 entries, left to right in segment order), set at every build.
+  List<double> _edges = const [0, 1];
+
+  /// Where position [p] (fractional, may lie outside 0..count-1) starts along the control; beyond either end it
+  /// continues at the width of the end segment.
+  double _edgeAt(double p) {
+    final n = widget.count;
+    if (p <= 0) return _edges[0] + p * (_edges[1] - _edges[0]);
+    if (p >= n) return _edges[n] + (p - n) * (_edges[n] - _edges[n - 1]);
+    final i = p.floor();
+    return _edges[i] + (p - i) * (_edges[i + 1] - _edges[i]);
+  }
+
+  /// Centre of the pill at position [p].
+  double _centreAt(double p) => (_edgeAt(p) + _edgeAt(p + 1)) / 2;
+
+  /// The position whose pill centre is at [x] (inverse of [_centreAt], which only ever grows).
+  double _posForCentre(double x) {
+    var lo = -3.0, hi = widget.count + 2.0;
+    for (var i = 0; i < 32; i++) {
+      final mid = (lo + hi) / 2;
+      if (_centreAt(mid) < x) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return (lo + hi) / 2;
+  }
+
   /// Right to left: the segments (and the pill) run from the right edge.
   bool _rtl = false;
 
   /// A point along the control, in segment order (mirrored under RTL).
   double _along(Offset o, double seg) {
     if (widget.axis != Axis.horizontal) return o.dy;
-    return _rtl ? seg * widget.count - o.dx : o.dx;
+    return _rtl ? _edges.last - o.dx : o.dx;
   }
 
   /// A velocity along the control, in segment order.
@@ -130,10 +165,10 @@ class _GlideSegmentsState extends State<GlideSegments> with SingleTickerProvider
   void _dragStart(DragStartDetails d, double seg) {
     _pos.stop();
     _from = _pos.value;
-    final centre = (_pos.value + 0.5) * seg;
+    final centre = _centreAt(_pos.value);
     final at = _along(d.localPosition, seg);
     // Grabbing the pill keeps the offset; grabbing elsewhere centres it.
-    _grab = (at - centre).abs() <= seg / 2 ? centre - at : 0;
+    _grab = (at - centre).abs() <= (_edgeAt(_pos.value + 1) - _edgeAt(_pos.value)) / 2 ? centre - at : 0;
     setState(() {
       _dragging = true;
       _preview = _nearest(_pos.value);
@@ -144,7 +179,7 @@ class _GlideSegmentsState extends State<GlideSegments> with SingleTickerProvider
   void _dragUpdate(DragUpdateDetails d, double seg) {
     final max = (widget.count - 1).toDouble();
     // 1:1 inside the control; a little resistance past either end.
-    var p = (_along(d.localPosition, seg) + _grab) / seg - 0.5;
+    var p = _posForCentre(_along(d.localPosition, seg) + _grab);
     if (p < 0) p = -_rubber(-p);
     if (p > max) p = max + _rubber(p - max);
     _pos.value = p;
@@ -205,7 +240,14 @@ class _GlideSegmentsState extends State<GlideSegments> with SingleTickerProvider
     return LayoutBuilder(
       builder: (context, box) {
         final extent = horizontal ? box.maxWidth : box.maxHeight;
+        final w = widget.weights;
+        final weighted = horizontal && w != null && w.length == widget.count && extent.isFinite;
+        final sum = weighted ? w.fold<double>(0, (a, b) => a + b) : 0.0;
         final seg = extent / widget.count;
+        _edges = [
+          for (var i = 0; i <= widget.count; i++)
+            weighted ? extent * w.take(i).fold<double>(0, (a, b) => a + b) / sum : seg * i,
+        ];
         final shown = _preview ?? widget.index;
         final content = widget.builder(context, shown);
         final look = widget.pillBuilder?.call(context, shown) ?? widget.pill ?? SegmentedLook.thumbPill(context);
@@ -225,11 +267,11 @@ class _GlideSegmentsState extends State<GlideSegments> with SingleTickerProvider
             }
             final pill = Positioned(
               key: GlideSegments.pillKey,
-              left: horizontal ? (rtl ? null : p * seg - stretch / 2) : travel * 2,
-              right: horizontal ? (rtl ? p * seg - stretch / 2 : null) : travel * 2,
+              left: horizontal ? (rtl ? null : _edgeAt(p) - stretch / 2) : travel * 2,
+              right: horizontal ? (rtl ? _edgeAt(p) - stretch / 2 : null) : travel * 2,
               top: horizontal ? travel * 2 : p * seg - stretch / 2,
               bottom: horizontal ? travel * 2 : null,
-              width: horizontal ? seg + stretch : null,
+              width: horizontal ? _edgeAt(p + 1) - _edgeAt(p) + stretch : null,
               height: horizontal ? null : seg + stretch,
               child: look,
             );

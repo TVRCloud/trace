@@ -17,7 +17,7 @@ extension ActivitySegX on ActivitySeg {
   String get label => switch (this) {
     ActivitySeg.all => 'All',
     ActivitySeg.spending => 'Spent',
-    ActivitySeg.income => 'Income',
+    ActivitySeg.income => 'Received',
     ActivitySeg.transfers => 'Moved',
   };
 }
@@ -43,12 +43,30 @@ double activityInfoHeight(BuildContext context) {
 
 Color _track(AppColors c) => Color.alphaBlend(c.card2, c.bg);
 
-/// All / Spent / Income / Moved on a soft track; the selected one is a raised card that glides ([GlideSegments], draggable).
+/// All / Spent / Received / Moved on a soft track; the selected one is a raised card that glides ([GlideSegments], draggable).
 class ActivityKindSwitch extends StatelessWidget {
   const ActivityKindSwitch({super.key, required this.selected, required this.onChanged, this.enabled = true});
   final ActivitySeg selected;
   final ValueChanged<ActivitySeg> onChanged;
   final bool enabled;
+
+  /// The width each label needs at the current text size (one line, the selected weight so the bold one still fits).
+  static List<double> labelWidths(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelLarge!.copyWith(fontWeight: FontWeight.w600);
+    final scaler = MediaQuery.textScalerOf(context);
+    return [
+      for (final v in ActivitySeg.values)
+        (TextPainter(
+          text: TextSpan(text: v.label, style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout()).width,
+    ];
+  }
+
+  /// Least room kept either side of a label inside its segment.
+  static const minLabelPad = 2.0;
 
   @override
   Widget build(BuildContext context) {
@@ -56,55 +74,76 @@ class ActivityKindSwitch extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     const n = 4;
     final index = ActivitySeg.values.indexOf(selected);
-    return Opacity(
-      opacity: enabled ? 1 : 0.55,
-      child: Container(
-        key: const Key('kindSwitch'),
-        padding: const EdgeInsets.all(3),
-        decoration: SegmentedLook.trackDecoration(context),
-        child: GlideSegments(
-          count: n,
-          index: index,
-          scrub: enabled,
-          onSelect: (i) => onChanged(ActivitySeg.values[i]),
-          pill: SegmentedLook.thumbPill(context),
-          builder: (context, shown) => Row(
-            children: [
-              for (final v in ActivitySeg.values)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: v == selected,
-                    enabled: enabled,
-                    label: v.label,
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: !enabled || v == selected
-                          ? null
-                          : () {
-                              Haptics.select();
-                              onChanged(v);
-                            },
-                      child: Center(
-                        child: AnimatedDefaultTextStyle(
-                          duration: Motion.of(context, Motion.fast),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.labelLarge!.copyWith(
-                            color: v.index == shown ? c.ink : c.ink2,
-                            fontWeight: v.index == shown ? FontWeight.w600 : FontWeight.w500,
+    final needs = labelWidths(context);
+    final needed = needs.fold<double>(0, (a, b) => a + b) + 2 * minLabelPad * n;
+    return LayoutBuilder(
+      builder: (context, box) {
+        const trackPad = 3.0;
+        final avail = box.maxWidth - 2 * trackPad;
+        // Labels do not fit one line each: the "All ▾" pill takes over (never an ellipsis).
+        if (avail.isFinite && needed > avail) {
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: ActivityKindPill(selected: selected, onChanged: onChanged, enabled: enabled),
+          );
+        }
+        // Segments are as wide as their label, the spare room shared equally.
+        final extra = avail.isFinite ? (avail - needs.fold<double>(0, (a, b) => a + b)) / n : 2 * minLabelPad;
+        final weights = [for (final w in needs) w + extra];
+        return Opacity(
+          opacity: enabled ? 1 : 0.55,
+          child: Container(
+            key: const Key('kindSwitch'),
+            padding: const EdgeInsets.all(trackPad),
+            decoration: SegmentedLook.trackDecoration(context),
+            child: GlideSegments(
+              count: n,
+              index: index,
+              weights: weights,
+              scrub: enabled,
+              onSelect: (i) => onChanged(ActivitySeg.values[i]),
+              pill: SegmentedLook.thumbPill(context),
+              builder: (context, shown) => Row(
+                children: [
+                  for (final v in ActivitySeg.values)
+                    Expanded(
+                      flex: (weights[v.index] * 1000).round(),
+                      child: Semantics(
+                        button: true,
+                        selected: v == selected,
+                        enabled: enabled,
+                        label: v.label,
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: !enabled || v == selected
+                              ? null
+                              : () {
+                                  Haptics.select();
+                                  onChanged(v);
+                                },
+                          child: Center(
+                            child: AnimatedDefaultTextStyle(
+                              duration: Motion.of(context, Motion.fast),
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.visible,
+                              style: t.labelLarge!.copyWith(
+                                color: v.index == shown ? c.ink : c.ink2,
+                                fontWeight: v.index == shown ? FontWeight.w600 : FontWeight.w500,
+                              ),
+                              child: Text(v.label),
+                            ),
                           ),
-                          child: Text(v.label),
                         ),
                       ),
                     ),
-                  ),
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

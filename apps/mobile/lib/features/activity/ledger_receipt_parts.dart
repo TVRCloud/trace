@@ -57,11 +57,11 @@ class ReceiptHero extends StatelessWidget {
       child: Column(
         children: [
           transfer
-              ? CategoryTile.of(null, size: 48, icon: Icons.swap_horiz_rounded)
+              ? CategoryTile.of(null, size: 48, icon: LucideIcons.arrowLeftRight)
               : CategoryTile.of(
                   category,
                   size: 48,
-                  icon: income ? Icons.arrow_downward_rounded : null,
+                  icon: income ? LucideIcons.arrowDownLeft : null,
                   color: income ? c.income : null,
                 ),
           const SizedBox(height: AppSpace.s),

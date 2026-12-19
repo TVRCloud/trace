@@ -27,6 +27,7 @@ import '../../theme/tokens.dart';
 import 'capture_resolve_sheet.dart';
 import 'review_widgets.dart';
 import 'txn_review_sheet.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key});
@@ -289,17 +290,17 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 GroupedSection(
                   children: [
                     ListRow(
-                      leading: const RowIcon(Icons.check_rounded, color: RowColors.green),
+                      leading: const RowIcon(LucideIcons.check, color: RowColors.green),
                       title: 'Confirm',
                       onTap: () => Navigator.of(ctx).pop('confirm'),
                     ),
                     ListRow(
-                      leading: const RowIcon(Icons.edit_rounded, color: RowColors.blue),
+                      leading: const RowIcon(LucideIcons.pencil, color: RowColors.blue),
                       title: 'Check and fix',
                       onTap: () => Navigator.of(ctx).pop('open'),
                     ),
                     ListRow(
-                      leading: const RowIcon(Icons.block_rounded, color: RowColors.red),
+                      leading: const RowIcon(LucideIcons.ban, color: RowColors.red),
                       title: 'Not a transaction',
                       onTap: () => Navigator.of(ctx).pop('remove'),
                     ),
@@ -389,7 +390,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       if (_section == _Section.needsReview) ...[
         if (needs.isEmpty)
           const EmptyState(
-            icon: Icons.done_all_rounded,
+            icon: LucideIcons.checkCheck,
             title: 'All caught up',
             message: 'New captures that need a look show up here.',
           )
@@ -460,7 +461,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ] else ...[
         if (queued.isEmpty)
           const EmptyState(
-            icon: Icons.inbox_outlined,
+            icon: LucideIcons.inbox,
             title: 'Nothing waiting',
             message: "Messages that couldn't be matched to an account show up here.",
           )
@@ -582,15 +583,15 @@ class _SwipeToConfirmState extends State<_SwipeToConfirm> {
             child: right
                 ? field(
                     color: c.income,
-                    icon: Icons.check_rounded,
-                    done: Icons.check_circle_rounded,
+                    icon: LucideIcons.check,
+                    done: LucideIcons.circleCheck,
                     label: 'Confirm',
                     start: true,
                   )
                 : field(
                     color: c.expense,
-                    icon: Icons.block_rounded,
-                    done: Icons.block_rounded,
+                    icon: LucideIcons.ban,
+                    done: LucideIcons.ban,
                     label: 'Not mine',
                     start: false,
                   ),

@@ -16,6 +16,7 @@ import 'package:trace_money/core/providers.dart';
 import 'package:trace_money/features/settings/categories_screen.dart';
 import 'package:trace_money/features/settings/preference_rows.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:trace_money/shared/widgets/rows.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -197,10 +198,10 @@ void main() {
     });
 
     test('icon and colour keys draw as glyphs and row colours; unknown ones fall back', () {
-      expect(categoryIconOf('utensils'), Icons.restaurant_rounded);
-      expect(categoryIconOf('nope'), Icons.sell_rounded);
+      expect(categoryIconOf('utensils'), LucideIcons.utensilsCrossed);
+      expect(categoryIconOf('nope'), LucideIcons.tag);
       expect(rowColorOf('green'), isNot(rowColorOf('red')));
-      expect(categoryStyleOf(null).icon, Icons.receipt_long_rounded);
+      expect(categoryStyleOf(null).icon, LucideIcons.receiptText);
       expect(
         categoryStyleOf(
           const Category(
@@ -211,7 +212,7 @@ void main() {
             color: 'blue',
           ),
         ).icon,
-        Icons.local_gas_station_rounded,
+        LucideIcons.fuel,
       );
     });
   });
