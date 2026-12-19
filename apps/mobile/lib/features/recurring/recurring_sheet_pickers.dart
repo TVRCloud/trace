@@ -112,7 +112,7 @@ extension _RecurringSheetPickers on _RecurringSheetState {
         );
       }(),
       AsyncError() => InlineMessage(
-        icon: Icons.cloud_off_outlined,
+        icon: LucideIcons.cloudOff,
         message: "Couldn't load categories.",
         action: TextButton(
           onPressed: () => ref.invalidate(categoriesProvider),

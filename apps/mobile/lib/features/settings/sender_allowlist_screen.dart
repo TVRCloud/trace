@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -49,8 +50,26 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
     });
   }
 
+  /// The open "Removed" snackbar. Under TalkBack it never times out, and the app's messenger outlives this screen, so
+  /// leaving (Save, or back) closes it: its Undo would do nothing here any more.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _undoBar;
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
   @override
   void dispose() {
+    final bar = _undoBar;
+    final messenger = _messenger;
+    if (bar != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (messenger != null && messenger.mounted) bar.close();
+      });
+    }
     _ctrl.dispose();
     super.dispose();
   }
@@ -76,11 +95,13 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
     if (at < 0) return;
     Haptics.select();
     setState(() => _items!.removeAt(at));
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
+    // 15 s to undo; under TalkBack or switch access (a timed Undo is hard to reach) it stays until used or dismissed (audit H10).
+    final accessible = MediaQuery.accessibleNavigationOf(context);
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    _undoBar = messenger.showSnackBar(
         SnackBar(
-          persist: false,
+          persist: accessible,
+          duration: const Duration(seconds: 15),
           content: Text('Removed $s'),
           action: SnackBarAction(
             label: 'Undo',
@@ -91,13 +112,19 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
           ),
         ),
       );
+    final bar = _undoBar!;
+    bar.closed.then((_) {
+      if (_undoBar == bar) _undoBar = null;
+    });
   }
 
   Future<void> _save() async {
     final native = ref.read(captureNativeProvider);
     await native.setSenderAllowlist(_items!);
     await native.setSenderGenericEnabled(_generic);
-    if (mounted) context.pop();
+    if (!mounted) return;
+    _undoBar?.close();
+    context.pop();
   }
 
   @override
@@ -107,7 +134,7 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
       appBar: AppBar(
         leadingWidth: 68,
         leading: Center(
-          child: RoundIconButton(tooltip: 'Cancel', icon: Icons.close_rounded, onPressed: () => context.pop()),
+          child: RoundIconButton(tooltip: 'Cancel', icon: LucideIcons.x, onPressed: () => context.pop()),
         ),
         // A fixed-height app bar: at large text the title shrinks to fit instead of truncating.
         title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Extra SMS senders')),
@@ -130,7 +157,7 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
                         enabled: false,
                         decoration: InputDecoration(
                           hintText: 'Add a sender, like HDFCBK',
-                          suffixIcon: IconButton(onPressed: null, icon: Icon(Icons.add_circle_rounded)),
+                          suffixIcon: IconButton(onPressed: null, icon: Icon(LucideIcons.circlePlus)),
                         ),
                       ),
                       SkeletonGroupedSection(
@@ -166,7 +193,7 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
                   decoration: InputDecoration(
                     hintText: 'Add a sender, like HDFCBK',
                     errorText: _error,
-                    suffixIcon: IconButton(tooltip: 'Add sender', icon: const Icon(Icons.add_circle_rounded), onPressed: _add),
+                    suffixIcon: IconButton(tooltip: 'Add sender', icon: const Icon(LucideIcons.circlePlus), onPressed: _add),
                   ),
                   onSubmitted: (_) => _add(),
                 ),
@@ -177,14 +204,14 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
                       'XX-NAME is read too. Anyone can fake a header, so leave this off unless a bank of yours is missed.',
                   children: [
                     ListRow(
-                      leading: const RowIcon(Icons.verified_user_rounded, color: RowColors.amber),
+                      leading: const RowIcon(LucideIcons.shieldCheck, color: RowColors.amber),
                       title: 'Accept any bank-style sender',
                       trailing: Switch(value: _generic, onChanged: (v) => setState(() => _generic = v)),
                     ),
                   ],
                 ),
                 if (_items!.isEmpty)
-                  const EmptyState(icon: Icons.sms_outlined, title: 'No extra senders')
+                  const EmptyState(icon: LucideIcons.messageSquare, title: 'No extra senders')
                 else
                   GroupedSection(
                     header: 'Senders',
@@ -201,12 +228,12 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
                             color: c.expense,
                             alignment: AlignmentDirectional.centerEnd,
                             padding: const EdgeInsets.symmetric(horizontal: AppSpace.l),
-                            child: const Icon(Icons.delete_rounded, color: Colors.white),
+                            child: const Icon(LucideIcons.trash2, color: Colors.white),
                           ),
                           child: Semantics(
                             customSemanticsActions: {CustomSemanticsAction(label: 'Remove $s'): () => _remove(s)},
                             child: ListRow(
-                              leading: const RowIcon(Icons.sms_rounded, color: RowColors.teal),
+                              leading: const RowIcon(LucideIcons.messageSquare, color: RowColors.teal),
                               title: s,
                             ),
                           ),

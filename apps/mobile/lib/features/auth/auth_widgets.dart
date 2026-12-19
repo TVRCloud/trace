@@ -92,11 +92,11 @@ class _AuthTextFieldState extends State<AuthTextField> {
     final dark = AuthLookScope.of(context) == AuthLook.dark;
     final hasError = widget.error != null;
     final active = _focused || hasError;
-    // The sheet look sits on the light or dark page, so its outline is the shared field border (3:1, WCAG 1.4.11) and
-    // focus is the ink; the dark look keeps its glass edge and ember focus on the always-dark backdrop.
+    // Both looks draw the shared field border (3:1, WCAG 1.4.11, also over the ember glow); focus is the ink on the
+    // sheet look and the ember on the always-dark backdrop.
     final border = hasError
         ? c.expense
-        : (_focused ? (dark ? c.hero : c.ink) : (dark ? c.glassBorder : c.fieldBorder));
+        : (_focused ? (dark ? c.hero : c.ink) : c.fieldBorder);
     const none = InputBorder.none;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,7 +292,7 @@ class _Segment extends StatelessWidget {
       child: SizedBox(
         height: 3,
         child: ColoredBox(
-          color: c.card2,
+          color: c.fieldBorder,
           child: AnimatedFractionallySizedBox(
             alignment: Alignment.centerLeft,
             widthFactor: done ? 1 : 0,

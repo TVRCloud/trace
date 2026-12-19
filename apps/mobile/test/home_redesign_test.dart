@@ -113,9 +113,11 @@ void main() {
           expect(find.descendant(of: find.byType(HomeScreen), matching: find.text('Accounts')), findsOneWidget);
           expect(find.byType(AccountCard), findsWidgets);
           expect(tester.getTopLeft(find.byType(AccountCard).first).dy, greaterThan(tester.getBottomLeft(hero).dy - 1));
+          // Needs you sits right under the hero, above the accounts strip (audit H7).
+          expect(tester.getTopLeft(find.text('Needs you')).dy, greaterThan(tester.getBottomLeft(hero).dy - 1));
           expect(
             tester.getTopLeft(find.text('Needs you')).dy,
-            greaterThan(tester.getTopLeft(find.byType(AccountCard).first).dy),
+            lessThan(tester.getTopLeft(find.byType(AccountCard).first).dy),
           );
           expect(find.text('Spending'), findsNothing);
           expect(find.text('Capture'), findsNothing);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/models.dart' show Category;
 import '../../core/api/recurring_api.dart';
@@ -21,7 +22,7 @@ String seriesName(RecurringSeries s, List<Category> categories) {
   final own = s.label;
   if (own != null) return own;
   if (s.isTransfer) return 'Transfer';
-  return categoryById(categories, s.categoryId)?.name ?? 'Recurring';
+  return categoryById(categories, s.categoryId)?.name ?? 'Bill';
 }
 
 /// One series inside a [GroupedSection]: category token (a swap icon for a move), name, "Every month · next 1 Jan",
@@ -152,11 +153,11 @@ class _RecurringRowState extends State<RecurringRow> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     s.isTransfer
-                        ? const LedgerToken(icon: Icons.swap_horiz_rounded)
+                        ? const LedgerToken(icon: LucideIcons.arrowLeftRight)
                         : LedgerToken(
                             category: category,
                             icon: credit && category == null
-                                ? Icons.arrow_downward_rounded
+                                ? LucideIcons.arrowDown
                                 : null,
                             color: credit && category == null ? c.income : null,
                           ),
@@ -206,7 +207,7 @@ class _RecurringRowState extends State<RecurringRow> {
                                 children: [
                                   Padding(
                                     padding: const EdgeInsets.only(top: 1, right: AppSpace.xs),
-                                    child: Icon(Icons.error_outline_rounded, size: 14, color: c.expense),
+                                    child: Icon(LucideIcons.circleAlert, size: 14, color: c.expense),
                                   ),
                                   Expanded(
                                     child: Text(blocked, style: t.bodySmall?.copyWith(color: c.expense)),

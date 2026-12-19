@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/models.dart';
@@ -98,7 +99,7 @@ class MonthSheet extends StatelessWidget {
                   children: [
                     for (final a in summary.accounts)
                       ListRow(
-                        leading: const RowIcon(Icons.account_balance_wallet_rounded, color: RowColors.blue),
+                        leading: const RowIcon(LucideIcons.wallet, color: RowColors.blue),
                         title: a.name,
                         value: figure(a),
                       ),

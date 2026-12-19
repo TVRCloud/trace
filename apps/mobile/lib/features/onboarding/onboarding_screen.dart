@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -360,7 +361,7 @@ class _CaptureVisual extends StatelessWidget {
                             width: 26,
                             height: 26,
                             decoration: BoxDecoration(color: RowColors.green, borderRadius: BorderRadius.circular(7)),
-                            child: const Icon(Icons.sms_rounded, size: 16, color: Colors.white),
+                            child: const Icon(LucideIcons.messageSquare, size: 16, color: Colors.white),
                           ),
                           const SizedBox(width: 8),
                           Text(
@@ -402,7 +403,7 @@ class _CaptureVisual extends StatelessWidget {
                   opacity: (1 - fadeOut) * (pulse > 0 ? 1 : 0.35),
                   child: Transform.translate(
                     offset: Offset(0, (pulse - 0.5) * 18),
-                    child: Icon(Icons.south_rounded, size: 30, color: c.hero),
+                    child: Icon(LucideIcons.arrowDown, size: 30, color: c.hero),
                   ),
                 ),
               ),
@@ -496,7 +497,7 @@ class _PrivacyVisual extends StatelessWidget {
                     context,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                   ),
-                  child: Icon(Icons.lock_rounded, size: 46, color: c.hero),
+                  child: Icon(LucideIcons.lock, size: 46, color: c.hero),
                 ),
               ),
             ),
@@ -509,14 +510,14 @@ class _PrivacyVisual extends StatelessWidget {
           runSpacing: 8,
           children: [
             if (captures)
-              chip(Icons.password_rounded, 'OTPs never kept')
+              chip(LucideIcons.keyRound, 'OTPs never kept')
             else
-              chip(Icons.key_rounded, 'Key in secure storage'),
-            chip(Icons.enhanced_encryption_rounded, 'Encrypted on-device'),
+              chip(LucideIcons.key, 'Key in secure storage'),
+            chip(LucideIcons.shieldCheck, 'Encrypted on-device'),
             if (captures)
-              chip(Icons.account_balance_rounded, 'Bank senders only')
+              chip(LucideIcons.landmark, 'Bank senders only')
             else
-              chip(Icons.dns_rounded, 'Your server only'),
+              chip(LucideIcons.server, 'Your server only'),
           ],
         ),
       ],

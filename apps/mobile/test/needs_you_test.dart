@@ -1,6 +1,13 @@
 // Home's "Needs you" rules and the Finish setup steps, as pure functions (the screens are covered in
 // home_redesign_test, screens_test and recurring_test).
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trace_money/core/prefs.dart';
+import 'package:trace_money/features/home/home_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'helpers/fake_native.dart';
+import 'helpers/harness.dart';
 import 'package:trace_money/core/api/recurring_api.dart';
 import 'package:trace_money/core/native/capture_native.dart';
 import 'package:trace_money/core/platform_capabilities.dart';
@@ -166,6 +173,39 @@ void main() {
       expect(steps.last.done, isFalse);
       final all = setupSteps(status: status(), bankApps: 0, checked: true);
       expect(all.every((s) => s.done), isTrue);
+    });
+  });
+
+  group('Needs you under the hero', () {
+    testWidgets('on one column it sits between the hero and the Accounts strip', (tester) async {
+      usePhone(tester, logical: const Size(360, 2800));
+      await tester.pumpWidget(harness(screen: const HomeScreen(), brightness: Brightness.light, native: FakeNative()));
+      await tester.pumpAndSettle();
+      final hero = tester.getBottomLeft(find.byKey(const Key('homeHero'))).dy;
+      final needs = tester.getTopLeft(find.text('Needs you')).dy;
+      final accounts = tester.getTopLeft(find.byKey(const Key('homeAccounts'))).dy;
+      final latest = tester.getTopLeft(find.byKey(const Key('homeLatest'))).dy;
+      expect(needs, greaterThan(hero - 1));
+      expect(needs, lessThan(accounts));
+      expect(accounts, lessThan(latest));
+    });
+
+    testWidgets('the kinds shown are remembered, so the next launch reserves that room', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      usePhone(tester, logical: const Size(360, 2800));
+      await tester.pumpWidget(
+        harness(
+          screen: const HomeScreen(),
+          brightness: Brightness.light,
+          native: FakeNative(),
+          extra: [prefsProvider.overrideWithValue(prefs)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      final c = ProviderScope.containerOf(tester.element(find.byType(HomeScreen)));
+      expect(c.read(needsYouRowsProvider), [NeedKind.review, NeedKind.setup]);
+      expect(prefs.getStringList('home.needsYouKinds.v1'), ['review', 'setup']);
     });
   });
 }

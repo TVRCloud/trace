@@ -69,7 +69,7 @@ class _WalletPagerState extends State<WalletPager> {
   @override
   Widget build(BuildContext context) {
     final list = widget.accounts;
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+    final scale = AccountCard.scaleOf(context);
     return LayoutBuilder(
       builder: (context, box) {
         final pageW = box.maxWidth * _fraction;
@@ -245,6 +245,8 @@ class WalletDetail extends StatelessWidget {
     final barColor = fraction >= 0.7
         ? c.expense
         : (fraction >= 0.3 ? c.amber : c.income);
+    // The band in words as well as in the bar's colour (the same bands as the Credit cards screen's `utilWords`).
+    final band = fraction >= 0.7 ? 'high' : (fraction >= 0.3 ? 'worth a look' : 'fine');
     String money(int p) => hidden ? '••••' : formatRupees(p);
     final due = a.card?.dueDay;
     return Slab(
@@ -266,7 +268,7 @@ class WalletDetail extends StatelessWidget {
               value: summary.barFill,
               color: barColor,
               marks: const [0.3],
-              semanticLabel: '${summary.usedSpoken} of the limit used',
+              semanticLabel: '${summary.usedSpoken} of the limit used, $band',
             ),
             const SizedBox(height: AppSpace.s),
             Wrap(
@@ -275,7 +277,7 @@ class WalletDetail extends StatelessWidget {
               runSpacing: 2,
               children: [
                 Text(
-                  '${summary.usedLabel} of ${money(limit)} used${summary.shared ? ' across ${summary.sharedWith.length + 1} cards' : ''}',
+                  '${summary.usedLabel} of ${money(limit)} used${summary.shared ? ' across ${summary.sharedWith.length + 1} cards' : ''} · $band',
                   style: t.bodySmall,
                 ),
                 Text(
@@ -348,7 +350,7 @@ class WalletPagerSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+    final scale = AccountCard.scaleOf(context);
     return LayoutBuilder(
       builder: (context, box) {
         final cardW = box.maxWidth * _WalletPagerState._fraction - AppSpace.m;

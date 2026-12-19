@@ -61,7 +61,7 @@ class LedgerRow extends StatelessWidget {
         ? Semantics(
             label: transfer
                 ? 'Transfer ${transferPath(accountName, transferToName)}, amount hidden'
-                : '${credit ? 'Credit' : 'Debit'}, amount hidden, $title',
+                : '${credit ? 'Received' : 'Spent'}, amount hidden, $title',
             excludeSemantics: true,
             child: Text(hiddenMoney(), style: moneyFor(context, MoneySize.row, color: transfer ? c.ink : (credit ? c.income : c.expense))),
           )

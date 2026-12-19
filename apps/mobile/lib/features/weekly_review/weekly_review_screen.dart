@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/models.dart' show Category;
 import '../../core/api/weekly_review_api.dart';
@@ -14,11 +15,13 @@ import '../../core/weekly_review.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/reserved_slot.dart';
+import '../../shared/scale.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/tiles.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../core/dates.dart';
@@ -142,7 +145,7 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
                   context,
                   ref,
                   rowKey: const Key('weeklyLimit'),
-                  icon: Icons.date_range_rounded,
+                  icon: LucideIcons.calendarRange,
                   title: 'Weekly limit',
                   hint: 'What you aim to spend in a week',
                   key: 'weeklyLimit',
@@ -176,7 +179,7 @@ class _WeekBar extends StatelessWidget {
     return Row(
       children: [
         RoundIconButton(
-          icon: Icons.chevron_left_rounded,
+          icon: LucideIcons.chevronLeft,
           tooltip: 'Previous week',
           onPressed: onPrevious,
         ),
@@ -193,7 +196,7 @@ class _WeekBar extends StatelessWidget {
           ),
         ),
         RoundIconButton(
-          icon: Icons.chevron_right_rounded,
+          icon: LucideIcons.chevronRight,
           tooltip: 'Next week',
           onPressed: onNext,
         ),
@@ -251,7 +254,7 @@ class _Body extends StatelessWidget {
     if (r.isEmpty) {
       return Card(
         child: EmptyState(
-          icon: Icons.event_note_outlined,
+          icon: LucideIcons.calendarDays,
           title: r.running ? 'Nothing this week yet' : 'Nothing this week',
           message: r.running
               ? 'Payments you add or capture show up here.'
@@ -324,9 +327,11 @@ class _Body extends StatelessWidget {
               children: [
                 for (final p in r.biggest)
                   ListRow(
-                    leading: RowIcon(
-                      _style(p.categoryId).icon,
+                    leading: CategoryTile(
+                      category: _name(p.categoryId),
+                      icon: _style(p.categoryId).icon,
                       color: _style(p.categoryId).color,
+                      size: RowIcon.size,
                     ),
                     title: p.payee.isEmpty ? _name(p.categoryId) : p.payee,
                     subtitle: _paymentSubtitle(p),
@@ -337,7 +342,7 @@ class _Body extends StatelessWidget {
           ),
         ],
         if (days != null) ...[
-          const SectionHeader('Days over your daily limit'),
+          const SectionHeader('Daily limit'),
           Entrance(
             index: 3,
             child: Slab(
@@ -350,10 +355,8 @@ class _Body extends StatelessWidget {
                   Expanded(
                     child: Text(
                       days == 0
-                          ? 'No day went over your daily limit.'
-                          : (days == 1
-                                ? 'day went over your daily limit.'
-                                : 'days went over your daily limit.'),
+                          ? 'No day went over it.'
+                          : (days == 1 ? 'day over it' : 'days over it'),
                       style: t.bodyLarge,
                     ),
                   ),
@@ -433,11 +436,18 @@ class _Hero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpace.s),
-          Text(
-            weekChangeText(r, money: money),
-            style: t.bodyMedium?.copyWith(
-              color: diff > 0 ? c.expense : (diff < 0 ? c.income : c.ink2),
-            ),
+          // Ink with a small arrow, like Home: green is money in and red is a limit passed, so "less" or "more" than last
+          // week is only a comparison (audit H2).
+          Row(
+            children: [
+              Icon(
+                diff > 0 ? LucideIcons.trendingUp : (diff < 0 ? LucideIcons.trendingDown : LucideIcons.minus),
+                size: scaledIconSize(context, 16),
+                color: c.ink2,
+              ),
+              const SizedBox(width: AppSpace.xs),
+              Expanded(child: Text(weekChangeText(r, money: money), style: t.bodyMedium?.copyWith(color: c.ink))),
+            ],
           ),
           const SizedBox(height: AppSpace.m),
           Wrap(
@@ -494,7 +504,7 @@ class _CategoryRow extends StatelessWidget {
             return Row(
               crossAxisAlignment: large ? CrossAxisAlignment.start : CrossAxisAlignment.center,
               children: [
-                RowIcon(style.icon, color: style.color, meaningful: true),
+                CategoryTile(category: name, icon: style.icon, color: style.color, size: RowIcon.size),
                 const SizedBox(width: AppSpace.m),
                 // At large text the figure drops under the name, so a name never breaks mid-word.
                 if (large)

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/native/capture_native.dart';
 import '../../core/prefs.dart';
@@ -84,7 +85,7 @@ class FinishSetupSheet extends ConsumerWidget {
                   for (final s in steps)
                     ListRow(
                       leading: RowIcon(
-                        s.done ? Icons.check_rounded : Icons.circle_outlined,
+                        s.done ? LucideIcons.check : LucideIcons.circle,
                         color: s.done ? RowColors.green : RowColors.graphite,
                       ),
                       title: s.title,
@@ -101,20 +102,24 @@ class FinishSetupSheet extends ConsumerWidget {
                     ),
                 ],
               ),
-              // Hide is a choice about the Home row, not a way out, so it sits under the steps, not in the header. Gone
+              // "Close" only leaves for now; hiding for good is a row at the end of the list, in words (audit H15). Gone
               // when there is nothing to hide (no steps) or the list is already hidden.
               if (steps.isNotEmpty && !ref.watch(checklistDoneProvider)) ...[
-              const SizedBox(height: AppSpace.m),
-              Center(
-                child: TextButton(
-                  key: const Key('finishSetupHide'),
-                  onPressed: () {
-                    ref.read(checklistDoneProvider.notifier).set(true);
-                    Navigator.of(context).pop();
-                  },
-                  child: const Text('Hide this list from Home'),
+                const SizedBox(height: AppSpace.m),
+                GroupedSection(
+                  children: [
+                    ListRow(
+                      key: const Key('finishSetupHide'),
+                      leading: const RowIcon(LucideIcons.eyeOff),
+                      title: "Don't show this again",
+                      subtitle: 'Removes Finish setup from Home',
+                      onTap: () {
+                        ref.read(checklistDoneProvider.notifier).set(true);
+                        Navigator.of(context).pop();
+                      },
+                    ),
+                  ],
                 ),
-              ),
               ],
             ],
           ),

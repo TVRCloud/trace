@@ -17,7 +17,7 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 
 ## Rules and gotchas
 - A confirm or remove that fails after the Undo window is told even when Review was left: the screen keeps the messenger and the `ProviderContainer` from before the window, reloads the inbox and Home through them, and says "Couldn't confirm 2 payments. <reason> They're back in Review.". First load: one `SkeletonRegion`; failure: `ErrorState` by cause with Retry.
-- A swipe does not send at once: the call waits until the Undo snackbar closes (`reviewUndoWindow`, 8 s), so a swipe's Undo needs no server call. A removal from the sheet is sent at once, and its Undo is `restoreCaptured` (`POST /transactions/{id}/restore`).
+- A swipe does not send at once: the call waits until the Undo snackbar closes (`reviewUndoWindow`, 15 s; with accessible navigation on, Undo stays up until used or dismissed), so a swipe's Undo needs no server call. A removal from the sheet is sent at once, and its Undo is `restoreCaptured` (`POST /transactions/{id}/restore`).
 - A swipe commits only past half the row width (`reviewSwipeThreshold = 0.5`).
 - Trace has no idempotency keys: a create carries an id the app made (`resolveCapture` takes a UUIDv7 made once per sheet, so a retry cannot add it twice). Confirm, edit and remove are idempotent by nature.
 - An edit does not confirm by itself: the sheet PATCHes and then confirms. If the confirm fails after the edit, the item stays in the inbox with the new values.
@@ -38,6 +38,7 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 - `test/no_shift_lists_test.dart` (the switch stays put; the tile skeleton is as tall as `ReviewTxnTile` at 1x and 2x).
 
 ## Last changed
+HIG audit wave 2 (H8, H10): the Review type pills say Spent / Received and the payee field is "Paid to" ("From" for money in); Undo window 15 s, no timeout under accessible navigation.
 HIG audit wave 1: the amount keypad uses `applyKeypadGrouped` (keypad output grouped like every amount field, "12,505").
 Design audit T4/T7: the balance line is whole rupees (`balanceText`); the tile skeleton title is `rowTitleStyle`.
 Design audit K2: sender avatars are the quiet ink-tinted disc.

@@ -83,12 +83,17 @@ class _Loaded extends StatelessWidget {
         SizedBox(key: cardDetailDuesKey, child: Entrance(index: 1, child: _Dues(card: card, hidden: hidden))),
         if (!card.configured) ...[
           const SizedBox(height: AppSpace.l),
-          const Entrance(
+          Entrance(
             index: 2,
             child: InlineMessage(
               warn: true,
               icon: LucideIcons.calendarX,
-              message: 'This card has no due day yet. Add it in Edit card to see when it is due.',
+              message: 'This card has no due day yet.',
+              action: TextButton(
+                key: cardDetailAddDueKey,
+                onPressed: () => showAccountSheet(context, account: card.account),
+                child: const Text('Add a due day'),
+              ),
             ),
           ),
         ],
@@ -118,14 +123,14 @@ class _Top extends StatelessWidget {
     final face = SizedBox(
       width: AccountCard.width,
       height: AccountCard.heightOf(context),
-      child: AccountCard(account: account.copyWith(balance: card.balance), hidden: hidden),
+      child: AccountCard(account: account.copyWith(balance: card.balance), hidden: hidden, showBalance: false),
     );
     if (card.creditLimit <= 0) {
       return Align(alignment: Alignment.centerLeft, child: face);
     }
     final ring = ProgressRing(
       value: card.barFill,
-      color: utilTone(context, card.utilization),
+      color: ringTone(context, soon: card.hasOwed && (card.daysUntilDue ?? 99) <= 5),
       size: 60,
       stroke: 7,
       semanticLabel: '${card.usedSpoken} of the limit used',
@@ -196,6 +201,8 @@ class _Top extends StatelessWidget {
 /// Keys of the slots below the top and the dues, the same on the skeleton and the loaded card.
 const cardDetailDuesKey = Key('cardDetailDues');
 const cardDetailEditKey = Key('cardDetailEdit');
+const cardDetailAddDueKey = Key('cardDetailAddDue');
+const cardDetailAddLimitKey = Key('cardDetailAddLimit');
 
 /// Loading shaped like the card: the real top (the face, with the ring at large text) and the real dues slab laid out
 /// invisibly from a typical card, with bars over them, and the Edit card button's room, in the real gaps.
@@ -287,7 +294,7 @@ class _Dues extends StatelessWidget {
     // One figure helper for every card figure (`lib/core/money_display.dart`): a plain amount and what it is.
     final shown = cardBalance(card.balance);
     final soon = card.hasOwed && (card.daysUntilDue ?? 99) <= 5;
-    final tone = shown.state != CardFigureState.owed ? c.income : (soon ? c.amber : c.hero);
+    final tone = shown.state != CardFigureState.owed ? c.income : (soon ? c.amber : c.ink);
     final heading = switch (shown.state) {
       CardFigureState.owed => 'Owed now',
       CardFigureState.inCredit => 'In credit',
@@ -336,7 +343,15 @@ class _Dues extends StatelessWidget {
             spacing: AppSpace.l,
             runSpacing: AppSpace.m,
             children: [
-              _Fact(label: card.shared ? 'Shared limit' : 'Limit', value: card.creditLimit > 0 ? _money(card.creditLimit, hidden) : 'Add the limit on the account'),
+              if (card.creditLimit > 0)
+                _Fact(label: card.shared ? 'Shared limit' : 'Limit', value: _money(card.creditLimit, hidden))
+              else
+                _AddFact(
+                  key: cardDetailAddLimitKey,
+                  label: 'Limit',
+                  action: 'Add a limit',
+                  onTap: () => showAccountSheet(context, account: card.account),
+                ),
               if (card.shared) _Fact(label: 'Shared with', value: card.sharedWith.join(', ')),
               if (bill != null) _Fact(label: card.billTogether ? 'Shared bill day' : 'Bill day', value: 'The ${ordinalDay(bill)}'),
               if (card.dueDay != null) _Fact(label: 'Due day', value: 'The ${ordinalDay(card.dueDay!)}'),
@@ -368,3 +383,28 @@ class _Fact extends StatelessWidget {
   }
 }
 
+
+/// A fact the card does not have yet, as a tappable "Add ..." (never "not set" or "Add it elsewhere" as if it were data).
+class _AddFact extends StatelessWidget {
+  const _AddFact({super.key, required this.label, required this.action, required this.onTap});
+  final String label;
+  final String action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: t.bodySmall),
+        TextButton(
+          onPressed: onTap,
+          style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
+          child: Text(action),
+        ),
+      ],
+    );
+  }
+}

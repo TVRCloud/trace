@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_error.dart';
 import '../../core/api/budgets_api.dart';
@@ -21,6 +22,7 @@ import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/restore_draft_notice.dart';
 import '../../shared/sheet_kit.dart';
+import '../../shared/sheet_surface.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
@@ -294,6 +296,14 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
     super.dispose();
   }
 
+  /// What is missing before the button can be used: one short line, null when the form can be sent (audit H16). A
+  /// category that already has a budget is not offered, so it is the only check left for [_validate] on tap.
+  String? get _missing {
+    if (!_editing && _categoryName.trim().isEmpty) return 'Choose a category to add it.';
+    if (parseRupeesToPaise(_limit.text) == null) return 'Enter a limit to ${_editing ? 'save' : 'add'} it.';
+    return null;
+  }
+
   String? _validate() {
     final category = _categoryName.trim();
     if (!_editing) {
@@ -495,7 +505,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                                     borderRadius: BorderRadius.circular(56 * 0.32),
                                     color: c.ink.withValues(alpha: 0.07),
                                   ),
-                                  child: Icon(Icons.donut_large_rounded, color: c.ink3),
+                                  child: Icon(LucideIcons.chartPie, color: c.ink3),
                                 )
                               : CategoryTile(key: ValueKey(category), category: category, size: 56, scales: false),
                         ),
@@ -605,7 +615,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                               padding: const EdgeInsets.only(top: AppSpace.m),
                               child: Shake(
                                 trigger: _shake,
-                                child: InlineMessage(message: _error!, icon: Icons.error_outline_rounded, warn: true),
+                                child: InlineMessage(message: _error!, icon: LucideIcons.circleAlert, warn: true),
                               ),
                             ),
                     ),
@@ -623,22 +633,28 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                 if (_slow && _busy)
                   const Padding(
                     padding: EdgeInsets.only(bottom: AppSpace.s),
-                    child: InlineMessage(message: 'Weak connection, still saving…', icon: Icons.cloud_queue_outlined),
+                    child: InlineMessage(message: 'Weak connection, still saving…', icon: LucideIcons.cloud),
                   ),
                 if (_offline != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpace.s),
                     child: InlineMessage(
                       key: const Key('saveOffline'),
-                      icon: Icons.cloud_off_outlined,
+                      icon: LucideIcons.cloudOff,
                       message: "You're offline. What you typed is still here.",
                       action: TextButton(onPressed: _queue, child: const Text('Save when connection is back')),
                     ),
                   ),
+                // One line says what is missing; the slot is always two lines tall ([HelperLineSlot]), so the button never jumps.
+                HelperLineSlot(
+                  key: const Key('budgetMissingSlot'),
+                  textKey: const Key('budgetMissing'),
+                  text: _busy || _offline != null ? null : _missing,
+                ),
                 ProgressButton(
                   label: _offline != null ? 'Try again' : (_editing ? 'Save' : 'Add budget'),
                   phase: _phase,
-                  onPressed: _save,
+                  onPressed: _offline == null && _missing != null ? null : _save,
                 ),
                 if (_editing) ...[
                   const SizedBox(height: AppSpace.xs),
@@ -657,15 +673,18 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
   }
 }
 
-/// A recessed panel inside a sheet: the page colour on the sheet colour, so
-/// grouped controls read as one object without a border.
+/// A group inside a sheet in the same surface as the other groups (`card2`, with the hairline in dark: audit H17), so
+/// "Warn me" reads as one object like the rows below it.
 class _Well extends StatelessWidget {
   const _Well({required this.child});
   final Widget child;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(color: context.colors.bg, borderRadius: BorderRadius.circular(AppRadii.row)),
+    decoration: ShapeDecoration(
+      color: SheetSurfaceScope.groupColor(context) ?? context.colors.card2,
+      shape: SheetSurfaceScope.groupShape(context) ?? RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.row)),
+    ),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.gutter, AppSpace.gutter, AppSpace.xs),
       child: child,

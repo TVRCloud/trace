@@ -831,7 +831,7 @@ void main() {
         reason: 'the row and the detail',
       );
       // The same figures as the Credit cards screen (CardSummary): the share used, then what is left.
-      expect(find.text('2% of ₹1,50,000 used'), findsOneWidget);
+      expect(find.text('2% of ₹1,50,000 used · fine'), findsOneWidget);
       expect(find.text('₹1,45,800 available'), findsOneWidget);
       expect(find.text('Bill due on the 25th'), findsOneWidget);
     });
@@ -1278,8 +1278,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<AccountCard>(find.byType(AccountCard)).tint,
-        RowColors.blue,
-        reason: 'the first colour is chosen for a first account',
+        isNull,
+        reason: 'a new account stays on its type\'s own metal until a colour is picked',
       );
       await tester.ensureVisible(find.byKey(const Key('colourChange')));
       await tester.tap(find.byKey(const Key('colourChange')));
@@ -1506,25 +1506,19 @@ void main() {
       expect(find.textContaining('only be archived'), findsOneWidget);
     });
 
-    testWidgets('archive asks first, then archives', (tester) async {
+    testWidgets('archive happens at once, with an Undo that restores', (tester) async {
       final fake = await open(tester, [bank]);
       await tester.tap(find.byType(AccountCard).first);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Archive account'));
       await tester.tap(find.text('Archive account'));
-      await tester.pumpAndSettle();
-      expect(find.text('Archive HDFC Bank?'), findsOneWidget);
-      await tester.tap(find.text('Cancel').last);
-      await tester.pumpAndSettle();
-      expect(fake.calls, isEmpty);
-      await tester.tap(find.text('Archive account'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(TextButton, 'Archive').last,
-        warnIfMissed: false,
-      );
       await closeSheet(tester);
+      expect(find.text('Archive HDFC Bank?'), findsNothing, reason: 'a reversible action does not ask first');
       expect(fake.calls, ['archive:a1']);
+      expect(find.text('Archived HDFC Bank'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(fake.calls, ['archive:a1', 'restore:a1']);
     });
 
     testWidgets('an archived account can be restored, not edited', (

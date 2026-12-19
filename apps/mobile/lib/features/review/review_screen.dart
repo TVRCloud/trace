@@ -40,8 +40,9 @@ enum _Section { needsReview, couldntMatch }
 enum _Act { confirm, remove }
 
 /// How long Undo stays up after a confirm or remove. The change is only sent
-/// when it closes, so this is the whole window to catch an accidental swipe.
-const reviewUndoWindow = Duration(seconds: 8);
+/// when it closes, so this is the whole window to catch an accidental swipe. With accessible navigation on (TalkBack)
+/// there is no window: Undo stays until it is used or dismissed (audit H10).
+const reviewUndoWindow = Duration(seconds: 15);
 
 /// How far a row must be dragged (fraction of its width) before release
 /// commits. Past half-way, so a scroll that drifts sideways doesn't count.
@@ -61,6 +62,36 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   /// Rows removed by a swipe: a dismissed Dismissible must leave the tree at
   /// once, so these skip the collapse animation the check button uses.
   final Set<String> _swiped = {};
+
+  /// Undo snackbars still open for this screen. Under TalkBack they never time out ([_commit] `persist`), so leaving
+  /// Review closes them: closing is what sends the change, and a snackbar of the app's messenger outlives this screen.
+  final Set<ScaffoldFeatureController<SnackBar, SnackBarClosedReason>> _undoBars = {};
+
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
+  @override
+  void dispose() {
+    final open = [..._undoBars];
+    final messenger = _messenger;
+    _undoBars.clear();
+    if (open.isNotEmpty) {
+      // Not while the tree is being torn down: the messenger rebuilds when a snackbar closes.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // The whole app may be going away with this screen (nothing to close, nothing to send).
+        if (messenger == null || !messenger.mounted) return;
+        for (final c in open) {
+          c.close();
+        }
+      });
+    }
+    super.dispose();
+  }
 
   void _reload() {
     ref.invalidate(reviewInboxProvider);
@@ -97,24 +128,25 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final container = ProviderScope.containerOf(context, listen: false);
     final keys = {for (final t in fresh) t.id: _confirmKeys.putIfAbsent('${act.name}:${t.id}', newIdempotencyKey)};
     final messenger = ScaffoldMessenger.of(context);
+    final accessible = MediaQuery.accessibleNavigationOf(context);
     messenger.hideCurrentSnackBar();
     final verb = act == _Act.confirm ? 'Confirmed' : 'Removed';
     final label = fresh.length == 1
         ? '$verb ${fresh.first.title.isNotEmpty ? fresh.first.title : 'payment'}'
         : '$verb ${fresh.length} payments';
-    messenger
-        .showSnackBar(
+    final bar = messenger.showSnackBar(
           SnackBar(
-            // An action normally keeps the snackbar up; this one must time
-            // out, because closing it is what sends the change.
-            persist: false,
+            // An action normally keeps the snackbar up; this one times out (closing it is what sends the change),
+            // except under TalkBack or switch access, where a timed Undo is hard to reach.
+            persist: accessible,
             duration: reviewUndoWindow,
             content: Text(label),
             action: SnackBarAction(label: 'Undo', onPressed: () {}),
           ),
-        )
-        .closed
-        .then((reason) async {
+        );
+    _undoBars.add(bar);
+    bar.closed.then((reason) async {
+          _undoBars.remove(bar);
           if (reason == SnackBarClosedReason.action) {
             Haptics.select();
             if (mounted) {

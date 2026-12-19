@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../shared/glide_pill.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
+import '../../shared/segmented_look.dart';
 import '../../theme/tokens.dart';
 
 /// The four kinds of row the ledger can show.
@@ -53,7 +54,6 @@ class ActivityKindSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final light = context.brightness == Brightness.light;
     const n = 4;
     final index = ActivitySeg.values.indexOf(selected);
     return Opacity(
@@ -61,19 +61,13 @@ class ActivityKindSwitch extends StatelessWidget {
       child: Container(
         key: const Key('kindSwitch'),
         padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: _track(c), borderRadius: BorderRadius.circular(AppRadii.pill)),
+        decoration: SegmentedLook.trackDecoration(context),
         child: GlideSegments(
           count: n,
           index: index,
           scrub: enabled,
           onSelect: (i) => onChanged(ActivitySeg.values[i]),
-          pill: DecoratedBox(
-            decoration: BoxDecoration(
-              color: light ? c.card : AppFixed.segmentThumbDark,
-              borderRadius: BorderRadius.circular(AppRadii.pill),
-              boxShadow: AppShadows.sm(context.brightness),
-            ),
-          ),
+          pill: SegmentedLook.thumbPill(context),
           builder: (context, shown) => Row(
             children: [
               for (final v in ActivitySeg.values)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -62,7 +63,7 @@ class HomeScreen extends ConsumerWidget {
 
     Widget retry(String message, {bool warn = false}) => InlineMessage(
       message: message,
-      icon: Icons.cloud_off_outlined,
+      icon: LucideIcons.cloudOff,
       warn: warn,
       action: TextButton(onPressed: () => ref.read(homeProvider.notifier).refresh(), child: const Text('Retry')),
     );
@@ -104,7 +105,8 @@ class HomeScreen extends ConsumerWidget {
       ],
     ];
 
-    final needs = home.hasValue ? const Entrance(index: 1, child: NeedsYou()) : null;
+    // Held from the first frame (loading too): `NeedsYou` reserves its room until its inputs answer. Not on a failed load.
+    final needs = home.hasError && !home.hasValue ? null : const Entrance(index: 1, child: NeedsYou());
 
     final recent = <Widget>[
       KeyedSubtree(
@@ -121,7 +123,7 @@ class HomeScreen extends ConsumerWidget {
       switch (latest) {
         AsyncData(:final value) when value.isEmpty => Card(
           child: EmptyState(
-            icon: Icons.receipt_long_outlined,
+            icon: LucideIcons.receipt,
             title: 'No transactions yet',
             message: caps.autoCapture ? 'Captured bank messages land here.' : 'Add a transaction to get started.',
           ),
@@ -166,7 +168,7 @@ class HomeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [hero, ...strip, ?needs]),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [hero, ?needs, ...strip]),
               ),
               const SizedBox(width: AppSpace.l),
               Expanded(
@@ -174,9 +176,9 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           )
-        // Needs you is last: it fills in after its own inputs settle (capture, bills, settings), and under Latest it
-        // pushes nothing when it does.
-        else ...[hero, ...strip, ...recent, ?needs],
+        // Needs you sits right under the hero (audit H7). It fills in after its own inputs settle (capture, bills,
+        // settings), so `NeedsYou` holds one row's room from the first frame and nothing below it jumps.
+        else ...[hero, ?needs, ...strip, ...recent],
         // The status sits under everything, so its text can change size without moving anything above it.
         KeyedSubtree(
           key: const Key('homeStatusLine'),
@@ -247,7 +249,7 @@ class _StatusLineState extends State<_StatusLine> {
       crossAxisAlignment: stacked && stale ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         if (stale) ...[
-          Icon(widget.offline ? Icons.cloud_off_outlined : Icons.sync_problem_rounded, size: 18, color: c.ink2),
+          Icon(widget.offline ? LucideIcons.cloudOff : LucideIcons.refreshCcw, size: 18, color: c.ink2),
           const SizedBox(width: AppSpace.s),
         ],
         Expanded(

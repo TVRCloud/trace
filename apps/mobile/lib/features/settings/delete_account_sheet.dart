@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/api/api_error.dart';
@@ -143,7 +144,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
                         labelText: 'Password',
                         suffixIcon: IconButton(
                           tooltip: _visible ? 'Hide password' : 'Show password, it will be visible on screen',
-                          icon: Icon(_visible ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                          icon: Icon(_visible ? LucideIcons.eyeOff : LucideIcons.eye),
                           onPressed: () => setState(() => _visible = !_visible),
                         ),
                       ),

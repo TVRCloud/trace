@@ -55,10 +55,11 @@ Purpose: the Transactions tab (`/activity`; search, filters, day totals) with ad
 - (Ticket 56) `pending_rows.dart`: a save waiting on the phone marks its row: an edited row says "Sending…" (key `rowSending`) or "Couldn't save, tap to fix" (key `rowFailed`, opens the save's sheet), and a new entry still waiting is drawn as a row at the top of the unfiltered All list (built from the body that will be sent, not tappable while waiting).
 
 ## Last changed
+HIG audit wave 2: segmented controls use `SegmentedLook`; Debit/Credit is Spent/Received (`TypeSwitch`, ledger row spoken label); the New entry button says Add spending / Add money in / Move money; the Review count badge on Activity is ink on `card2`.
 HIG audit wave 1: the New entry keypad uses `applyKeypadGrouped`; `LedgerRow` transfer amounts are unsigned ink through `AmountText(showSign: false)`; the receipt group uses `SheetSurfaceScope.groupShape`.
 Spacing group 2: the wide detail pane starts level with the title row (`insets.top + LargeTitleScaffold.capsuleInset`, was the old 52 dp bar).
 Spacing group 1 (S3): `LedgerRow` is a 64 dp money row (44 chip, 12 gap, `TxnRow.verticalPadding` 10, `TxnRow.dividerIndent`); `SkeletonLedgerRow` follows the same constants.
-KindSwitch, TypeSwitch and ActivityKindSwitch use the shared gliding pill (`shared/glide_pill.dart`): the thumb glides and can be dragged, the kind colour stays on the pill;
+KindSwitch, TypeSwitch and ActivityKindSwitch use the shared gliding pill (`shared/glide_pill.dart`): the thumb glides and can be dragged, the thumb is the neutral `SegmentedLook` thumb on a `SegmentedLook` track, the kind colour is only on the label (and the amount);
 Review fixes: offline "Save when connection is back" is styled as the primary action (ember `link`, w600).
 Design audit K2/P4: New entry panel is a neutral surface (no tint, no radial wash); only the selected segment of `KindSwitch` takes the kind's colour; `KindSwitch.neutral` flag.
 Design audit group 1: Delete transaction acts at once with Undo (no dialog); receipt group is `card2` on a sheet in light, chevrons scale (`scaledIconSize`);

@@ -13,6 +13,7 @@ import '../core/review.dart';
 import '../core/spend_trend.dart';
 import '../core/categories.dart';
 import '../core/widget_sync.dart';
+import '../features/home/needs_you.dart' show needsYouRowsProvider;
 
 /// Drops everything the app holds in memory about the account it was signed in to, so nothing of the old account
 /// shows (or is kept) when the phone is disconnected or a different key replaces the old one. Providers that load
@@ -36,6 +37,8 @@ void resetAccountData(ProviderContainer ref) {
   ref.invalidate(homeStaleProvider);
   ref.invalidate(homeUpdatedProvider);
   ref.invalidate(spendTrendProvider);
+  // The rows Needs you showed (its remembered height) belong to the old account too.
+  ref.read(needsYouRowsProvider.notifier).forget();
   // Lists and feeds.
   ref.invalidate(accountsProvider);
   ref.invalidate(reviewInboxProvider);

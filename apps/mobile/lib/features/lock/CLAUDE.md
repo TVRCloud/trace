@@ -19,4 +19,5 @@ Purpose: full-screen cover shown while the optional app lock is active.
 - `docs/qa-matrix.md` rows 46 to 50.
 
 ## Last changed
+HIG audit wave 2: Material icon to Lucide.
 PR #15 (app lock).

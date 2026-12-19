@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_error.dart';
@@ -62,7 +63,7 @@ List<Widget> preferenceRows(BuildContext context, WidgetRef ref) {
           padding: const EdgeInsets.all(AppSpace.m),
           child: InlineMessage(
             warn: true,
-            icon: Icons.cloud_off_outlined,
+            icon: LucideIcons.cloudOff,
             message: "Couldn't load your preferences. ${errorText(async.error)}",
             action: TextButton(onPressed: () => ref.invalidate(settingsProvider), child: const Text('Retry')),
           ),
@@ -129,7 +130,7 @@ List<Widget> preferenceRows(BuildContext context, WidgetRef ref) {
 
   return [
     ListRow(
-      leading: const RowIcon(Icons.currency_exchange_rounded, color: RowColors.teal),
+      leading: const RowIcon(LucideIcons.circleDollarSign, color: RowColors.teal),
       title: 'Currency',
       subtitle: s.currencyLocked ? 'Fixed once you have money in the app' : 'Totals are counted in this currency',
       value: s.baseCurrency,
@@ -147,7 +148,7 @@ List<Widget> preferenceRows(BuildContext context, WidgetRef ref) {
             },
     ),
     ListRow(
-      leading: const RowIcon(Icons.public_rounded, color: RowColors.blue),
+      leading: const RowIcon(LucideIcons.globe, color: RowColors.blue),
       title: 'Time zone',
       value: timeZoneLabel(s.timezone),
       chevron: true,
@@ -164,7 +165,7 @@ List<Widget> preferenceRows(BuildContext context, WidgetRef ref) {
       },
     ),
     ListRow(
-      leading: const RowIcon(Icons.calendar_view_week_rounded, color: RowColors.indigo),
+      leading: const RowIcon(LucideIcons.calendarDays, color: RowColors.indigo),
       title: 'Week starts on',
       value: weekStarts.where((w) => w.value == s.weekStartsOn).firstOrNull?.label ?? 'Monday',
       chevron: true,
@@ -258,7 +259,7 @@ Future<T?> _pick<T>(
                         title: o.label,
                         trailing: SizedBox(
                           width: 24,
-                          child: o.value == selected ? Icon(Icons.check_rounded, color: ctx.colors.ink, size: 22) : null,
+                          child: o.value == selected ? Icon(LucideIcons.check, color: ctx.colors.ink, size: 22) : null,
                         ),
                         onTap: () {
                           Haptics.select();

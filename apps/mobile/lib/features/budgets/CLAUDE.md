@@ -55,6 +55,8 @@ Trace budgets (`/api/budgets`, category ids, restore by id); ticket 89 (Budgets 
 - No layout shift while loading: the list waits until the plan and the categories have settled (so it shows once, grouped or flat, never regrouped); a month swipe keeps the old month, dimmed (`AsyncView(keepPrevious: true)`, the old list keeps its own month); `_Loading` is the real hero and tile laid out invisibly (`SizedSkeleton`) with bars drawn over them. Tests: `test/no_shift_money_test.dart` (keys `budgetsHero`, `budgetsHeroGap`).
 - Type: the hero figure is `MoneySize.display` (40; a page figure is never smaller than the 34 title), row amounts `MoneySize.row`, bucket "left" line w500. No hand-set sizes or w700.
 
-Spacing group 6 (S10): the month stepper is Plan's `PlanMonthBar` treatment (plain `IconButton`s with `Alignment(0, -0.5)` and a 48 dp row, label in its upper half, 48 dp targets and the liveRegion label kept; no glass circles).
+Month stepper (audit L2): Plan's `PlanMonthBar` treatment, two `RoundIconButton`s with the label between (tooltips, liveRegion label kept; Budgets also steps into future months).
 
 Sheets (spacing group 4): the budget sheet body starts at padding top 0 under the header's 16.
+
+HIG audit wave 2 (H2, H14, H16, wave 1 leftovers): a budget that is fine is ink (`budgetColor` ok), never the income green; `BudgetRing` has no glow (flat like `ProgressRing`); the Not sorted caption counts budgets ("3 budgets") instead of repeating the hero; Wants group dot is `c.want`; the budget sheet disables "Add budget" until a category and a limit are set, with one reserved helper line above it (`budgetMissing`: "Choose a category to add it." / "Enter a limit to add it."); the "Warn me" `_Well` is a group on `SheetSurfaceScope`; Lucide icons replace Material `Icons.*`; the status glyph of a near budget is `amberText`.

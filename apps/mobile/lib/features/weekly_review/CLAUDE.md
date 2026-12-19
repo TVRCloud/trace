@@ -30,3 +30,5 @@ Design audit C1: a budget's "left" text uses `amberText` (amber was 3.99:1 on wh
 ADR 0036 (the split line);
 States audit (`AsyncView`; arrows usable on error; Go to the week before on an empty past week).
 - Type: the headline figure is `MoneySize.display`, the days-left figure `MoneySize.large`.
+
+HIG audit wave 2 (H2, H12, H25): "less/more than the week before" is ink with a trend arrow (green is money in, red a limit passed); the section reads "Daily limit" over "2 days over it" (no repeated sentence); category rows and Biggest payments use `CategoryTile` (same tile as every list); Lucide icons replace Material `Icons.*`.

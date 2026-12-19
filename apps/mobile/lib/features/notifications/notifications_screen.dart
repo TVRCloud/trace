@@ -180,6 +180,7 @@ class _List extends ConsumerWidget {
                 now: now,
                 onOpen: () => _open(context, ref, n),
                 onDelete: () => _delete(context, ref, n),
+                onMarkRead: n.unread ? () => _markRead(context, ref, n) : null,
               ),
           ],
         ),
@@ -190,8 +191,8 @@ class _List extends ConsumerWidget {
                 ? InlineMessage(
                     key: const Key('loadMoreError'),
                     icon: errorCauseOf(state.moreError) == ErrorCause.offline
-                        ? Icons.cloud_off_outlined
-                        : Icons.sync_problem_rounded,
+                        ? LucideIcons.cloudOff
+                        : LucideIcons.refreshCwOff,
                     message: "Couldn't load more. ${errorText(state.moreError)}",
                     action: TextButton(
                       onPressed: () => ref.read(notificationsProvider.notifier).loadMore(),
@@ -243,6 +244,14 @@ class _List extends ConsumerWidget {
     }
   }
 
+  Future<void> _markRead(BuildContext context, WidgetRef ref, AppNotification n) async {
+    try {
+      await ref.read(notificationsProvider.notifier).markRead(n.id);
+    } catch (e) {
+      if (context.mounted) _say(context, "Couldn't mark it as read. ${errorText(e)}");
+    }
+  }
+
   Future<void> _delete(BuildContext context, WidgetRef ref, AppNotification n) async {
     try {
       await ref.read(notificationsProvider.notifier).delete(n.id);
@@ -264,7 +273,7 @@ class _List extends ConsumerWidget {
 };
 
 /// One inbox row: the kind's token (an ember dot on it while unread), title, body, the detail line with amounts
-/// ([hidden] masks them, and TalkBack says "amount hidden"), the time, and the ••• menu with Delete.
+/// ([hidden] masks them, and TalkBack says "amount hidden"), the time, and the ••• menu (Mark as read while unread, Delete).
 class NotificationRow extends StatelessWidget {
   const NotificationRow({
     super.key,
@@ -273,12 +282,16 @@ class NotificationRow extends StatelessWidget {
     required this.now,
     required this.onOpen,
     required this.onDelete,
+    this.onMarkRead,
   });
   final AppNotification notification;
   final bool hidden;
   final DateTime now;
   final VoidCallback onOpen;
   final VoidCallback onDelete;
+
+  /// Set only while the row is unread: puts "Mark as read" in the menu so it holds more than Delete.
+  final VoidCallback? onMarkRead;
 
   @override
   Widget build(BuildContext context) {
@@ -378,7 +391,10 @@ class NotificationRow extends StatelessWidget {
           child: AppMenuButton(
             tooltip: 'More',
             semanticLabel: 'Notification actions',
-            items: [AppMenuItem(icon: LucideIcons.trash2, label: 'Delete', destructive: true, onTap: onDelete)],
+            items: [
+              if (onMarkRead != null) AppMenuItem(icon: LucideIcons.check, label: 'Mark as read', onTap: onMarkRead!),
+              AppMenuItem(icon: LucideIcons.trash2, label: 'Delete', destructive: true, onTap: onDelete),
+            ],
           ),
         ),
       ],

@@ -16,6 +16,7 @@ import 'package:trace_money/features/activity/activity_screen.dart';
 import 'package:trace_money/core/auth/auth_api.dart';
 import 'package:trace_money/core/auth/session.dart';
 import 'package:trace_money/features/home/home_screen.dart';
+import 'package:trace_money/features/home/needs_you.dart' show NeedKind, needsYouRowsProvider;
 import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/features/settings/settings_screen.dart';
 import 'package:trace_money/shared/account_reset.dart';
@@ -491,6 +492,8 @@ void main() {
         await tester.pumpAndSettle();
         final c = ProviderScope.containerOf(tester.element(find.text('reset')));
         c.read(searchHistoryProvider.notifier).add('swiggy');
+        c.read(needsYouRowsProvider.notifier).remember([NeedKind.bills, NeedKind.setup]);
+        expect(prefs.getStringList('home.needsYouKinds.v1'), ['bills', 'setup']);
         PaintingBinding.instance.imageCache.putIfAbsent(
           'receipt-key',
           () => _NeverImage(),
@@ -522,6 +525,8 @@ void main() {
           reason: 'typed searches of the old account',
         );
         expect(prefs.getStringList('pref.searches.v1') ?? const [], isEmpty);
+        expect(prefs.getStringList('home.needsYouKinds.v1'), isNull, reason: 'the remembered Needs you rows');
+        expect(c.read(needsYouRowsProvider), [NeedKind.review]);
         expect(
           c.read(outboxTickProvider),
           greaterThan(tick),

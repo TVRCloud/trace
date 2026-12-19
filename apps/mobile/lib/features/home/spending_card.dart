@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/category_style.dart';
 import '../../core/money.dart';
@@ -92,7 +93,7 @@ class SpendingCard extends StatelessWidget {
                 child: SizedBox(
                   width: AppSizes.tileSm,
                   height: AppSizes.tileSm,
-                  child: Icon(Icons.more_horiz_rounded, size: 18, color: c.ink2),
+                  child: Icon(LucideIcons.ellipsis, size: 18, color: c.ink2),
                 ),
               ),
               label: 'Everything else',

@@ -66,7 +66,7 @@ void main() {
   });
 
   testWidgets('TypeSwitch glides', (tester) async {
-    await _glides(tester, (i, set) => TypeSwitch(income: i == 1, onChanged: (v) => set(v ? 1 : 0)), find.text('Credit'));
+    await _glides(tester, (i, set) => TypeSwitch(income: i == 1, onChanged: (v) => set(v ? 1 : 0)), find.text('Received'));
   });
 
   testWidgets('ActivityKindSwitch glides', (tester) async {
@@ -96,38 +96,19 @@ void main() {
       ),
     );
 
-    testWidgets('KindSwitch pill takes the tint of the segment under it while scrubbing', (tester) async {
+    testWidgets('KindSwitch and TypeSwitch thumbs are the neutral shared thumb, whatever the kind (audit H13)', (tester) async {
       await tester.pumpWidget(app(KindSwitch(kind: 'income', onChanged: (_) {})));
       await tester.pumpAndSettle();
       final income = pillColour(tester);
       await tester.pumpWidget(app(KindSwitch(kind: 'expense', onChanged: (_) {})));
       await tester.pumpAndSettle();
-      final expense = pillColour(tester);
-      expect(income, isNot(expense));
-      final g = await tester.startGesture(const Offset(40, 24));
-      await g.moveBy(const Offset(60, 0));
-      await tester.pump();
-      await g.moveBy(const Offset(60, 0));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(pillColour(tester), income, reason: 'Received is under the pill and lit, so the pill is green');
-      await g.up();
-    });
-
-    testWidgets('TypeSwitch pill takes the tint of the segment under it while scrubbing', (tester) async {
+      expect(pillColour(tester), income);
       await tester.pumpWidget(app(TypeSwitch(income: true, onChanged: (_) {})));
       await tester.pumpAndSettle();
-      final income = pillColour(tester);
+      expect(pillColour(tester), income);
       await tester.pumpWidget(app(TypeSwitch(income: false, onChanged: (_) {})));
       await tester.pumpAndSettle();
-      final g = await tester.startGesture(const Offset(40, 24));
-      await g.moveBy(const Offset(100, 0));
-      await tester.pump();
-      await g.moveBy(const Offset(100, 0));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
       expect(pillColour(tester), income);
-      await g.up();
     });
 
     testWidgets('SegmentedPills with nothing selected draws no pill and does not throw', (tester) async {
@@ -177,7 +158,7 @@ void main() {
       );
       const kinds = ['expense', 'income', 'transfer'];
       await tapAndCheck(tester, (i, set) => KindSwitch(kind: kinds[i], onChanged: (k) => set(kinds.indexOf(k))), find.text('Moved'), find.byType(KindSwitch));
-      await tapAndCheck(tester, (i, set) => TypeSwitch(income: i == 1, onChanged: (v) => set(v ? 1 : 0)), find.text('Credit'), find.byType(TypeSwitch));
+      await tapAndCheck(tester, (i, set) => TypeSwitch(income: i == 1, onChanged: (v) => set(v ? 1 : 0)), find.text('Received'), find.byType(TypeSwitch));
       await tapAndCheck(
         tester,
         (i, set) => ActivityKindSwitch(selected: ActivitySeg.values[i], onChanged: (v) => set(v.index)),

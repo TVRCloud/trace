@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/update.dart';
 import '../../core/update_models.dart';
@@ -58,7 +59,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> with WidgetsBindingOb
       case UpdatePhase.idle:
       case UpdatePhase.upToDate:
         body = const EmptyState(
-          icon: Icons.verified_rounded,
+          icon: LucideIcons.badgeCheck,
           title: "You're up to date",
           message: 'This is the newest version.',
         );
@@ -71,10 +72,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> with WidgetsBindingOb
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SheetHeader(
-          title: 'Update',
-          trailing: SheetAction('Done', strong: true, onPressed: () => Navigator.of(context).pop()),
-        ),
+        const SheetHeader(title: 'Update'),
         Flexible(
           child: ListView(
             shrinkWrap: true,
@@ -90,6 +88,13 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> with WidgetsBindingOb
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpace.m),
                   child: Text('Version ${ref.read(currentBuildProvider)}', textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: c.ink3)),
+                ),
+              // One way out per state, never a header Done: the header has no action so it cannot change height
+              // between states at large text. Here nothing else leaves the sheet, so a Close button does.
+              if (s.phase == UpdatePhase.upToDate || s.phase == UpdatePhase.idle || (s.phase == UpdatePhase.failed && r == null))
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpace.s),
+                  child: TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
                 ),
             ],
           ),
@@ -108,7 +113,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> with WidgetsBindingOb
       children: [
         Row(
           children: [
-            const TileIcon(Icons.system_update_rounded, size: 52, square: true, brand: true),
+            const TileIcon(LucideIcons.download, size: 52, square: true, brand: true),
             const SizedBox(width: AppSpace.m),
             Expanded(
               child: Column(
@@ -127,12 +132,12 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> with WidgetsBindingOb
         ],
         const SizedBox(height: AppSpace.l),
         if (s.phase == UpdatePhase.failed && s.message != null) ...[
-          InlineMessage(message: s.message!, icon: Icons.error_outline_rounded, warn: true),
+          InlineMessage(message: s.message!, icon: LucideIcons.circleAlert, warn: true),
           const SizedBox(height: AppSpace.m),
         ],
         if (s.phase == UpdatePhase.needsPermission) ...[
           const InlineMessage(
-            icon: Icons.shield_outlined,
+            icon: LucideIcons.shield,
             message:
                 'Android needs your OK once before this app can install updates. Open settings, switch on '
                 '"Allow from this source", then come back.',
@@ -145,6 +150,14 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> with WidgetsBindingOb
             },
             child: const Text('Open settings'),
           ),
+          const SizedBox(height: AppSpace.s),
+          TextButton(
+            onPressed: () {
+              n.dismiss();
+              Navigator.of(context).pop();
+            },
+            child: const Text('Not now'),
+          ),
         ] else if (downloading) ...[
           Semantics(
             label: 'Downloading, ${(s.progress * 100).round()} percent',
@@ -156,10 +169,10 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> with WidgetsBindingOb
           const SizedBox(height: AppSpace.s),
           Text('Downloading… ${(s.progress * 100).round()}%', textAlign: TextAlign.center, style: t.bodySmall),
           const SizedBox(height: AppSpace.m),
-          OutlinedButton(onPressed: n.cancelDownload, child: const Text('Cancel')),
+          OutlinedButton(onPressed: n.cancelDownload, child: const Text('Cancel download')),
         ] else if (s.phase == UpdatePhase.installing) ...[
           const InlineMessage(
-            icon: Icons.hourglass_top_rounded,
+            icon: LucideIcons.hourglass,
             message: 'Waiting for Android to confirm the install. Your captures and settings are kept.',
           ),
         ] else ...[

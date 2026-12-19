@@ -383,7 +383,7 @@ void main() {
         expect(
           tester
               .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Add expense'),
+                find.widgetWithText(FilledButton, 'Add spending'),
               )
               .onPressed,
           isNull,
@@ -393,7 +393,7 @@ void main() {
         await typeAmount(tester, '125');
         await tester.tap(cat('Food'));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+        await tester.tap(find.widgetWithText(FilledButton, 'Add spending'));
         await closeSheet(tester);
 
         expect(tx.created.single, {
@@ -441,7 +441,7 @@ void main() {
         await tester.tap(cat('Food'));
         await tester.pumpAndSettle();
         final before = DateTime.now().millisecondsSinceEpoch;
-        await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+        await tester.tap(find.widgetWithText(FilledButton, 'Add spending'));
         await closeSheet(tester);
         final after = DateTime.now().millisecondsSinceEpoch;
         expect(tx.days.single, '2031-03-09');
@@ -457,7 +457,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('entryPayee')), 'Swiggy');
       await tester.enterText(find.byKey(const Key('entryNote')), 'Dinner');
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Add spending'));
       await closeSheet(tester);
       expect(tx.created.single['payee'], 'Swiggy');
       expect(tx.created.single['note'], 'Dinner');
@@ -477,7 +477,7 @@ void main() {
       await typeAmount(tester, '5000');
       await tester.tap(cat('Salary'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Add income'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Add money in'));
       await closeSheet(tester);
       expect(tx.created.single['type'], 'income');
       expect(tx.created.single['amount'], 500000);
@@ -538,7 +538,7 @@ void main() {
       await typeAmount(tester, '50');
       await tester.tap(cat('Food'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Add spending'));
       await closeSheet(tester);
       // The round New entry button sits over the toast's right end in this harness, so press the action directly.
       tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
@@ -554,7 +554,7 @@ void main() {
         await tester.tap(cat('Rent'));
         await tester.pumpAndSettle();
         tx.failNext = const ApiException(code: 'NETWORK', message: '');
-        await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+        await tester.tap(find.widgetWithText(FilledButton, 'Add spending'));
         await tester.pump();
         // The first retry waits about a second.
         await tester.pump(const Duration(seconds: 2));
@@ -576,7 +576,7 @@ void main() {
         tx
           ..failNext = const ApiException(code: 'NETWORK', message: '')
           ..failTimes = 99;
-        await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+        await tester.tap(find.widgetWithText(FilledButton, 'Add spending'));
         await tester.pump();
         await tester.pump(const Duration(seconds: 4));
         expect(find.text('Weak connection, still saving…'), findsOneWidget);
@@ -610,7 +610,7 @@ void main() {
       await typeAmount(tester, '9');
       await tester.tap(cat('Food'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Add spending'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(

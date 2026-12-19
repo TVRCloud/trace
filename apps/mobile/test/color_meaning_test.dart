@@ -17,9 +17,9 @@ import 'helpers/harness.dart';
 void main() {
   group('bucketColor', () {
     for (final c in [AppColors.light, AppColors.dark]) {
-      test('needs ink, wants ember, saved income green, not sorted a quiet ink', () {
+      test('needs ink, wants violet, saved income green, not sorted a quiet ink', () {
         expect(bucketColor(c, Bucket.need), c.ink);
-        expect(bucketColor(c, Bucket.want), c.hero);
+        expect(bucketColor(c, Bucket.want), c.want);
         expect(bucketColor(c, Bucket.savings), c.income);
         expect(bucketColor(c, null), c.ink3);
       });
@@ -30,6 +30,12 @@ void main() {
       final all = [for (final b in [...Bucket.values, null]) bucketColor(c, b)];
       for (final hue in [RowColors.indigo, RowColors.amber, RowColors.blue, RowColors.green]) {
         expect(all, isNot(contains(hue)));
+      }
+    });
+
+    test('ember (hero) is never a bucket colour, in either theme (audit H1)', () {
+      for (final c in [AppColors.light, AppColors.dark]) {
+        expect([for (final b in [...Bucket.values, null]) bucketColor(c, b)], isNot(contains(c.hero)));
       }
     });
   });
@@ -64,7 +70,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<InlineMessage>(find.byKey(const Key('checkMessage'))).warn, isFalse);
     expect(find.textContaining('Could be better.'), findsOneWidget);
-    final row = find.widgetWithText(ListRow, 'Android lets it run in the background');
+    final row = find.widgetWithText(ListRow, 'Android may pause capture');
     expect(tester.widget<ListRow>(row).warn, isFalse);
   });
 

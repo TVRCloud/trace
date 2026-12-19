@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -91,16 +92,16 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
     final t = Theme.of(context).textTheme;
     final points = _sms
         ? const [
-            (Icons.filter_alt_outlined, 'Only bank senders (like VM-HDFCBK) that mention an amount are kept.'),
-            (Icons.no_encryption_gmailerrorred_outlined, 'OTPs and verification codes are always dropped.'),
-            (Icons.person_off_outlined, 'Messages from people never leave the phone.'),
-            (Icons.lock_outline, 'Kept messages stay encrypted until your server has them, then are erased.'),
+            (LucideIcons.funnel, 'Only bank senders (like VM-HDFCBK) that mention an amount are kept.'),
+            (LucideIcons.shieldOff, 'OTPs and verification codes are always dropped.'),
+            (LucideIcons.userX, 'Messages from people never leave the phone.'),
+            (LucideIcons.lock, 'Kept messages stay encrypted until your server has them, then are erased.'),
           ]
         : const [
-            (Icons.apps_outlined, 'Only notifications from the bank apps you pick are read.'),
-            (Icons.hourglass_top, 'Each waits 5 minutes for the bank SMS; if it arrives, only the SMS is sent.'),
-            (Icons.no_encryption_gmailerrorred_outlined, 'OTPs are always dropped. Other apps are never read.'),
-            (Icons.warning_amber_rounded, 'Notification values are marked for you to check.'),
+            (LucideIcons.layoutGrid, 'Only notifications from the bank apps you pick are read.'),
+            (LucideIcons.hourglass, 'Each waits 5 minutes for the bank SMS; if it arrives, only the SMS is sent.'),
+            (LucideIcons.shieldOff, 'OTPs are always dropped. Other apps are never read.'),
+            (LucideIcons.triangleAlert, 'Notification values are marked for you to check.'),
           ];
 
     final c = context.colors;
@@ -108,7 +109,7 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
       appBar: AppBar(
         leadingWidth: 68,
         leading: Center(
-          child: RoundIconButton(tooltip: 'Close', icon: Icons.close_rounded, onPressed: () => context.pop()),
+          child: RoundIconButton(tooltip: 'Close', icon: LucideIcons.x, onPressed: () => context.pop()),
         ),
         title: Text(_sms ? 'Bank SMS capture' : 'Notification capture'),
       ),
@@ -127,14 +128,12 @@ class _RationaleScreenState extends ConsumerState<RationaleScreen> with WidgetsB
           padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
           children: [
             Center(
+              // A neutral disc with an ink glyph: no saturated system hue in the chrome.
               child: Container(
                 width: 72,
                 height: 72,
-                decoration: BoxDecoration(
-                  color: _sms ? RowColors.green : RowColors.indigo,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Icon(_sms ? Icons.sms_rounded : Icons.notifications_rounded, size: 38, color: Colors.white),
+                decoration: BoxDecoration(color: c.card2, shape: BoxShape.circle),
+                child: Icon(_sms ? LucideIcons.messageSquare : LucideIcons.bell, size: 34, color: c.ink),
               ),
             ),
             const SizedBox(height: AppSpace.l),

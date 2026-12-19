@@ -78,7 +78,7 @@ Future<bool> reopenRecurringDraft(BuildContext context, PendingWrite item) async
   return true;
 }
 
-/// Add or edit a series: Spent, Received or Moved, the amount, account, category (or To account), payee, "Repeats
+/// Add or edit a bill (a series): Spent, Received or Moved, the amount, account, category (or To account), payee, "Repeats
 /// every N units", a start date, an optional end date and whether it adds itself. Editing also offers Pause or
 /// Resume and Delete (asks first; no undo). Checks like the web before sending; field problems the server finds
 /// show under their field. Needs a connection.
@@ -210,7 +210,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SheetHeader(
-            title: _editing ? 'Edit recurring' : 'New recurring',
+            title: _editing ? 'Edit bill' : 'New bill',
             leading: SheetAction(
               'Cancel',
               onPressed: _busy ? null : () => Navigator.of(context).pop(false),
@@ -249,7 +249,10 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                       inputFormatters: [
                         FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
                       ],
-                      onChanged: (_) => _touch('amount'),
+                      onChanged: (_) {
+                        setState(() {});
+                        _touch('amount');
+                      },
                     ),
                     Center(child: _fieldError('amount')),
                     const SizedBox(height: AppSpace.m),
@@ -434,7 +437,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                                 trigger: _shake,
                                 child: InlineMessage(
                                   message: _error!,
-                                  icon: Icons.error_outline_rounded,
+                                  icon: LucideIcons.circleAlert,
                                   warn: true,
                                 ),
                               ),
@@ -459,22 +462,28 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                 if (_slow && _busy)
                   const Padding(
                     padding: EdgeInsets.only(bottom: AppSpace.s),
-                    child: InlineMessage(message: 'Weak connection, still saving…', icon: Icons.cloud_queue_outlined),
+                    child: InlineMessage(message: 'Weak connection, still saving…', icon: LucideIcons.cloud),
                   ),
                 if (_offline != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpace.s),
                     child: InlineMessage(
                       key: const Key('saveOffline'),
-                      icon: Icons.cloud_off_outlined,
+                      icon: LucideIcons.cloudOff,
                       message: "You're offline. What you typed is still here.",
                       action: TextButton(onPressed: _queue, child: const Text('Save when connection is back')),
                     ),
                   ),
+                // One line says what is missing; the slot is always two lines tall ([HelperLineSlot]), so the button never jumps.
+                HelperLineSlot(
+                  key: const Key('recurringMissingSlot'),
+                  textKey: const Key('recurringMissing'),
+                  text: _busy || _offline != null ? null : _missing,
+                ),
                 ProgressButton(
                   label: _offline != null ? 'Try again' : (_editing ? 'Save' : 'Add'),
                   phase: _phase,
-                  onPressed: _save,
+                  onPressed: _offline == null && _missing != null ? null : _save,
                 ),
                 if (_editing && s != null) ...[
                   const SizedBox(height: AppSpace.xs),

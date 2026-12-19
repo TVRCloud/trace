@@ -94,8 +94,7 @@ void main() {
         find.descendant(of: bar, matching: find.byTooltip('Home')),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('5 payments to review'));
-      await tester.pumpAndSettle();
+      // Needs you sits right under the hero card now, on screen without scrolling.
       await tester.tap(find.text('5 payments to review'));
       await tester.pumpAndSettle();
       expect(find.text('Needs review'), findsOneWidget);

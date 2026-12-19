@@ -8,6 +8,7 @@ import '../../core/plan_text.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/widgets/rows.dart' show RoundIconButton;
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'breakdown_sheet.dart';
@@ -190,47 +191,37 @@ class PlanMonthBar extends StatelessWidget {
     final now = zonedNowOf(context);
     final current = month.year == now.year && month.month == now.month;
     final label = '${_names[month.month - 1]} ${month.year}';
-    // The row is 48 (the chevrons keep their 48 dp targets), but the label and the glyphs sit in its upper half, so the
-    // first line reads [AppSpace.gutter] under the title like other first content (a centred label read about 32).
-    const high = Alignment(0, -0.5);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
-      child: Row(
-        children: [
-          IconButton(
-            alignment: high,
-            tooltip: 'Previous month',
-            onPressed: () {
-              Haptics.select();
-              onShift(-1);
-            },
-            icon: const Icon(LucideIcons.chevronLeft),
-          ),
-          Expanded(
-            child: Align(
-              alignment: high,
-              child: Semantics(
-                liveRegion: true,
-                child: AnimatedSwitcher(
-                  duration: Motion.of(context, Motion.fast),
-                  child: Text(label, key: ValueKey(label), style: t.titleMedium, textAlign: TextAlign.center),
-                ),
-              ),
+    // Round buttons, as Weekly recap (audit L2): 44 to 48 dp discs, the label between them.
+    return Row(
+      children: [
+        RoundIconButton(
+          icon: LucideIcons.chevronLeft,
+          tooltip: 'Previous month',
+          onPressed: () {
+            Haptics.select();
+            onShift(-1);
+          },
+        ),
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: AnimatedSwitcher(
+              duration: Motion.of(context, Motion.fast),
+              child: Text(label, key: ValueKey(label), style: t.titleMedium, textAlign: TextAlign.center),
             ),
           ),
-          IconButton(
-            alignment: high,
-            tooltip: 'Next month',
-            onPressed: current
-                ? null
-                : () {
-                    Haptics.select();
-                    onShift(1);
-                  },
-            icon: const Icon(LucideIcons.chevronRight),
-          ),
-        ],
-      ),
+        ),
+        RoundIconButton(
+          icon: LucideIcons.chevronRight,
+          tooltip: 'Next month',
+          onPressed: current
+              ? null
+              : () {
+                  Haptics.select();
+                  onShift(1);
+                },
+        ),
+      ],
     );
   }
 }

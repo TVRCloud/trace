@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -153,7 +154,7 @@ class BankMessagesScreen extends ConsumerWidget {
                 CaptureChannel.sms,
                 status?.sms,
                 title: 'Bank SMS',
-                icon: Icons.sms_rounded,
+                icon: LucideIcons.messageSquare,
                 color: RowColors.green,
               ),
             if (caps.notificationCapture)
@@ -161,12 +162,12 @@ class BankMessagesScreen extends ConsumerWidget {
                 CaptureChannel.notification,
                 status?.notification,
                 title: 'Bank-app notifications',
-                icon: Icons.notifications_rounded,
+                icon: LucideIcons.bell,
                 color: RowColors.indigo,
               ),
             if (apps != null)
               ListRow(
-                leading: const RowIcon(Icons.account_balance_rounded, color: RowColors.blue),
+                leading: const RowIcon(LucideIcons.landmark, color: RowColors.blue),
                 title: 'Bank apps',
                 value: _count(apps),
                 chevron: true,
@@ -178,16 +179,16 @@ class BankMessagesScreen extends ConsumerWidget {
           header: 'Status',
           children: [
             ListRow(
-              leading: RowIcon(pending == 0 ? Icons.cloud_done_rounded : Icons.cloud_upload_rounded, color: RowColors.blue),
+              leading: RowIcon(pending == 0 ? LucideIcons.cloudCheck : LucideIcons.cloudUpload, color: RowColors.blue),
               title: syncing ? 'Sending…' : (pending == 0 ? 'All sent' : '$pending waiting to send'),
               subtitle: last == null
                   ? 'Not synced yet · tap to send now'
                   : 'Last sync ${relativeTime(DateTime.fromMillisecondsSinceEpoch(last))} · tap to send now',
-              trailing: Spinning(active: syncing, child: const Icon(Icons.sync_rounded, size: 20)),
+              trailing: Spinning(active: syncing, child: const Icon(LucideIcons.refreshCw, size: 20)),
               onTap: syncing ? null : () => _sync(context, ref),
             ),
             ListRow(
-              leading: const RowIcon(Icons.history_rounded, color: RowColors.teal),
+              leading: const RowIcon(LucideIcons.history, color: RowColors.teal),
               title: 'Capture log',
               chevron: true,
               onTap: () {
@@ -202,7 +203,7 @@ class BankMessagesScreen extends ConsumerWidget {
           children: [
             if (senders != null)
               ListRow(
-                leading: const RowIcon(Icons.playlist_add_check_rounded, color: RowColors.teal),
+                leading: const RowIcon(LucideIcons.listChecks, color: RowColors.teal),
                 title: 'Extra SMS senders',
                 value: _count(senders),
                 chevron: true,
@@ -210,13 +211,13 @@ class BankMessagesScreen extends ConsumerWidget {
               ),
             if (caps.smsCapture || caps.notificationCapture)
               ListRow(
-                leading: const RowIcon(Icons.mark_email_unread_rounded, color: RowColors.purple),
+                leading: const RowIcon(LucideIcons.mailWarning, color: RowColors.purple),
                 title: 'Unmatched messages',
                 chevron: true,
                 onTap: () => _open(context, ref, '/settings/unmatched'),
               ),
             ListRow(
-              leading: const RowIcon(Icons.health_and_safety_rounded, color: RowColors.green),
+              leading: const RowIcon(LucideIcons.heartPulse, color: RowColors.green),
               title: 'Check capture',
               value: ref.watch(captureCheckedProvider) ? null : 'Not checked',
               chevron: true,
@@ -224,7 +225,7 @@ class BankMessagesScreen extends ConsumerWidget {
             ),
             if (caps.batteryHelp)
               ListRow(
-                leading: const RowIcon(Icons.battery_charging_full_rounded),
+                leading: const RowIcon(LucideIcons.batteryCharging),
                 title: 'Keep capture running',
                 value: status == null ? null : (status.batteryOptimizationIgnored ? 'On' : 'Set up'),
                 warn: false,

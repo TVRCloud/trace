@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/plan_api.dart';
@@ -49,26 +48,10 @@ class SplitCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Semantics(header: true, child: Text('Needs, wants, savings', style: t.titleSmall)),
-                    Text(
-                      split.label,
-                      style: t.bodySmall?.copyWith(color: c.ink2, fontFeatures: const [FontFeature.tabularFigures()]),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'Change split',
-                onPressed: () => showPlanSetup(context),
-                icon: Icon(LucideIcons.slidersHorizontal, size: 18, color: c.ink2),
-              ),
-            ],
+          Semantics(header: true, child: Text('Needs, wants, savings', style: t.titleSmall)),
+          Text(
+            split.label,
+            style: t.bodySmall?.copyWith(color: c.ink2, fontFeatures: const [FontFeature.tabularFigures()]),
           ),
           const SizedBox(height: AppSpace.xs),
           _BucketBar(bucket: Bucket.need, figures: split.needs, hidden: hidden),
@@ -97,14 +80,14 @@ class SplitCard extends StatelessWidget {
           for (final line in soft) ...[
             const SizedBox(height: AppSpace.s),
             Text(line, style: t.bodySmall?.copyWith(color: c.ink2)),
-            Wrap(
-              spacing: AppSpace.s,
-              children: [
-                InkLink(label: 'Change split', onPressed: () => showPlanSetup(context)),
-                InkLink(label: 'Edit budgets', onPressed: () => context.push('/plan/budgets')),
-              ],
-            ),
           ],
+          // One link in the card (audit H14, C3): the sliders icon said the same, and Edit budgets is the Budgets tile
+          // just below.
+          const SizedBox(height: AppSpace.xs),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: InkLink(label: 'Change split', onPressed: () => showPlanSetup(context)),
+          ),
         ],
       ),
     );

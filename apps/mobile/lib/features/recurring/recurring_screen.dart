@@ -55,7 +55,7 @@ class RecurringScreen extends ConsumerWidget {
         TopBarAction(
           icon: LucideIcons.plus,
           label: 'Add',
-          tooltip: 'Add a bill or recurring entry',
+          tooltip: 'Add a bill',
           onPressed: add,
         ),
       ],
@@ -68,7 +68,7 @@ class RecurringScreen extends ConsumerWidget {
           data: (value) => value.isEmpty
               ? Card(
                   child: EmptyState(
-                    icon: Icons.event_repeat_rounded,
+                    icon: LucideIcons.calendarSync,
                     title: 'Nothing repeats yet',
                     message: 'Add rent, a subscription or a salary, and Trace reminds you or adds it for you.',
                     action: FilledButton(

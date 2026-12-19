@@ -8,7 +8,7 @@ import '../scale.dart';
 import 'rows.dart' show GroupedSection;
 
 /// Signed amount (tabular figures) with a spoken label for TalkBack:
-/// "Debit, 250 rupees, Swiggy". Direction is carried by the sign and the
+/// "Spent, 250 rupees, Swiggy". Direction is carried by the sign and the
 /// semantic label, colour is only a supplement.
 ///
 /// One rule for every screen (audit H20): a single transaction ([showSign], the default) always carries its sign and

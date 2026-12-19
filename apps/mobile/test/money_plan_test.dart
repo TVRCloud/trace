@@ -448,7 +448,7 @@ void main() {
       expect(find.text('Needs'), findsNothing);
     });
 
-    testWidgets('Not sorted has a subtotal line: spent of limit', (tester) async {
+    testWidgets('Not sorted has a caption that counts its budgets', (tester) async {
       usePhone(tester, logical: const Size(390, 2400));
       await tester.pumpWidget(
         budgetsScreen(
@@ -458,8 +458,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Not sorted'), findsOneWidget);
-      // The header's subtotal and the one budget's own slab read the same.
-      expect(find.text('₹1,200 spent of ₹5,000'), findsNWidgets(2));
+      // The hero already says spent of planned: the group's caption counts its budgets instead (audit H14).
+      expect(find.text('1 budget'), findsOneWidget);
+      expect(find.text('₹1,200 spent of ₹5,000'), findsOneWidget);
     });
 
     testWidgets('groups by bucket when the split is on', (tester) async {
@@ -498,6 +499,10 @@ void main() {
       expect(find.textContaining('Rough: 4 payments waiting'), findsOneWidget);
       expect(find.text('How this is worked out'), findsOneWidget);
       expect(find.text('Needs, wants, savings'), findsOneWidget);
+      // One link in the split card (audit H14, C3): no sliders icon saying the same, Edit budgets is the tile below.
+      expect(find.text('Change split'), findsOneWidget);
+      expect(find.byTooltip('Change split'), findsNothing);
+      expect(find.text('Edit budgets'), findsNothing);
       expect(find.text('₹38,900 of ₹44,000'), findsOneWidget);
       expect(find.text('Not sorted ₹1,450'), findsOneWidget);
       expect(find.text('Wants are on pace. ₹5,600 still to save.'), findsOneWidget);

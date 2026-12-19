@@ -328,7 +328,6 @@ void main() {
       expect(find.text('Swiggy'), findsOneWidget);
       expect(find.text('14 payments'), findsOneWidget);
       expect(find.text('Months start on the 1st'), findsNothing);
-      expect(find.text('Colours show the selected month'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

@@ -24,6 +24,7 @@ import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
 import '../../shared/account_picker.dart' show AccountPickRow;
 import '../../shared/dialogs.dart';
+import '../../shared/error_text.dart' show errorText;
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/restore_draft_notice.dart';

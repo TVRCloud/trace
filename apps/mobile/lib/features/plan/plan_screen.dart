@@ -241,6 +241,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
 /// so tiles go one to a row and the hero ring moves above its text.
 bool _bigText(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > 1.3;
 
+/// The Budgets tile's ring. 56, so "100%" at 12 sp (the floor) fits inside at the clamped 120% without the label
+/// scaling down (audit H21).
+const double _tileRing = 56;
+
 /// Text inside a ring: the ring is a fixed size, so its label stops growing
 /// at 120% (the figure beside it keeps the user's size).
 Widget _ringLabel(BuildContext context, String text, TextStyle? style) => MediaQuery.withClampedTextScaling(
@@ -612,13 +616,13 @@ class _Tile extends ConsumerWidget {
     // While the budgets figures load the ring, the figure and the caption are bars at their real sizes, so the tile
     // does not grow when they land.
     final ring = loading && entry.section == PlanSection.budgets
-        ? const SkeletonBox(height: 48, circle: true)
+        ? const SkeletonBox(height: _tileRing, circle: true)
         : l.ring == null
         ? null
         : ProgressRing(
             value: l.ring!,
             color: l.tone ?? entry.color,
-            size: 48,
+            size: _tileRing,
             stroke: 5,
             child: _ringLabel(
               context,

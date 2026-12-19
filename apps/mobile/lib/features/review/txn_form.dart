@@ -333,7 +333,7 @@ class _TxnFieldsState extends State<TxnFields> {
                 label: 'Type',
                 child: SegmentedPills<String>(
                   values: const ['expense', 'income'],
-                  labelOf: (v) => v == 'expense' ? 'Debit' : 'Credit',
+                  labelOf: (v) => v == 'expense' ? 'Spent' : 'Received',
                   selected: draft.type,
                   onChanged: (v) {
                     if (!enabled) return;
@@ -347,7 +347,7 @@ class _TxnFieldsState extends State<TxnFields> {
               GroupedSection(
                 dividerIndent: AppSpace.gutter,
                 children: [
-                  field('Merchant', draft.descriptionCtrl, 'Who was paid'),
+                  field(draft.type == 'income' ? 'From' : 'Paid to', draft.descriptionCtrl, draft.type == 'income' ? 'Who paid you' : 'Who was paid'),
                   ListRow(
                     title: 'Category',
                     value:

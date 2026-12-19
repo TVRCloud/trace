@@ -4,6 +4,7 @@ import '../../core/money.dart';
 import '../../shared/glide_pill.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
+import '../../shared/segmented_look.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'txn_entry_panel.dart';
@@ -17,7 +18,7 @@ Color txnTint(BuildContext context, bool income) => income ? context.colors.inco
 /// tints, near black on the brighter dark ones (both pass 4.5:1).
 Color onTxnTint(BuildContext context) => context.brightness == Brightness.light ? AppFixed.white : AppFixed.nearBlack;
 
-/// Debit or Credit as a pill with a thumb that glides ([GlideSegments], draggable) to the choice and
+/// Spent or Received as a pill with a thumb that glides ([GlideSegments], draggable) to the choice and
 /// takes its colour. Touch-down responds; the thumb never overshoots.
 class TypeSwitch extends StatelessWidget {
   const TypeSwitch({super.key, required this.income, required this.onChanged, this.enabled = true});
@@ -29,7 +30,6 @@ class TypeSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final light = context.brightness == Brightness.light;
 
     Widget seg(bool isIncome, String label, IconData icon, bool shownIncome) {
       final on = income == isIncome;
@@ -78,29 +78,16 @@ class TypeSwitch extends StatelessWidget {
       label: 'Type',
       child: Container(
         padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: light ? c.card2 : c.bg, borderRadius: BorderRadius.circular(AppRadii.pill)),
+        decoration: SegmentedLook.trackDecoration(context),
         child: GlideSegments(
           count: 2,
           index: income ? 1 : 0,
           scrub: enabled,
           onSelect: (i) => onChanged(i == 1),
-          // Tinted from the segment under the pill, like the lit label, so the two always match (also while scrubbing).
-          pillBuilder: (context, at) {
-            final tint = txnTint(context, at == 1);
-            return TweenAnimationBuilder<Color?>(
-              tween: ColorTween(end: tint),
-              duration: Motion.of(context, Motion.base),
-              builder: (_, col, _) => DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Color.alphaBlend((col ?? tint).withValues(alpha: light ? 0.14 : 0.2), light ? c.card : c.card2),
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                  boxShadow: AppShadows.sm(context.brightness),
-                ),
-              ),
-            );
-          },
+          // Same thumb as every segmented control; the kind colour is on the label and icon, not the thumb.
+          pill: SegmentedLook.thumbPill(context),
           builder: (context, at) => Row(
-            children: [seg(false, 'Debit', LucideIcons.arrowUpRight, at == 1), seg(true, 'Credit', LucideIcons.arrowDownLeft, at == 1)],
+            children: [seg(false, 'Spent', LucideIcons.arrowUpRight, at == 1), seg(true, 'Received', LucideIcons.arrowDownLeft, at == 1)],
           ),
         ),
       ),

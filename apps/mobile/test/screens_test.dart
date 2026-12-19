@@ -157,7 +157,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.textContaining('Finish setup, '), findsOneWidget);
-        // The taller hero pushes Needs you below the fold of a small phone.
+        // Needs you is right under the hero; scrolling to it is harmless where it is already visible.
         await tester.ensureVisible(find.byKey(const ValueKey('need-setup')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('need-setup')));
@@ -190,7 +190,7 @@ void main() {
       await tester.pumpAndSettle();
       // The row merges its children into one TalkBack node; the amount phrase is in it.
       expect(
-        find.bySemanticsLabel(RegExp('Debit, 250 rupees, Swiggy')),
+        find.bySemanticsLabel(RegExp('Spent, 250 rupees, Swiggy')),
         findsWidgets,
       );
       expect(find.text('Notification · verify'), findsWidgets);

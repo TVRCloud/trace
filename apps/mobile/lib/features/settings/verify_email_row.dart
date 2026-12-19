@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_error.dart';
 import '../../core/auth/auth_api.dart';
@@ -209,9 +210,9 @@ class _VerifyEmailRowState extends ConsumerState<VerifyEmailRow> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpace.xs),
-            child: RowIcon.tinted(Icons.mark_email_unread_rounded, color: RowColors.amber),
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.xs),
+            child: RowIcon.tinted(LucideIcons.mail, color: c.amberText),
           ),
           const SizedBox(width: AppSpace.m),
           Expanded(
@@ -234,7 +235,7 @@ class _VerifyEmailRowState extends ConsumerState<VerifyEmailRow> {
                       if (problem) ...[
                         Padding(
                           padding: const EdgeInsets.only(top: 1),
-                          child: Icon(Icons.error_rounded, size: 14, color: RowColors.amber),
+                          child: Icon(LucideIcons.circleAlert, size: 14, color: c.amberText),
                         ),
                         const SizedBox(width: AppSpace.xs),
                       ],

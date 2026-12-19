@@ -47,3 +47,5 @@ States audit (`AsyncView`, skeleton region, Retry).
 Group 5 (large text): `RecurringRow` puts the amount on the name's line up to 1.3x text and under the name past it, never scaled down (one size per list, through `TrailingShareRow` at 40% of the row; a wider amount drops under the name); the schedule and mode lines run the full text width. `SkeletonBillRow` mirrors both layouts.
 
 Sheets (spacing group 4): the sheet body starts at padding top 0 under the header's 16.
+
+HIG audit wave 2 (H8, H16): the sheets are "New bill" / "Edit bill" (page is Bills); "Add" / "Save" is disabled until amount, account and category (or To account for a move) are set, with one reserved helper line above it (`recurringMissing`); the finer checks (repeat 1 to 365, end date, a different To account) still show under their field on tap. Lucide icons replace Material `Icons.*`.

@@ -72,6 +72,26 @@ void main() {
     });
   }
 
+  // Spent, Received and Moved labels sit on the segmented thumb (SegmentedLook.thumb: white card in light, the lighter
+  // step segmentThumbDark in dark), which is not the card colour the pairs above use: 4.5:1 on it as well.
+  for (final (name, c, thumb) in [
+    ('light', AppColors.light, AppColors.light.card),
+    ('dark', AppColors.dark, AppFixed.segmentThumbDark),
+  ]) {
+    test('$name: kind labels (income, expense, link, ink, ink2) hold 4.5:1 on the segmented thumb', () {
+      for (final (label, fg) in [
+        ('income', c.income),
+        ('expense', c.expense),
+        ('link', c.link),
+        ('ink', c.ink),
+        ('ink2', c.ink2),
+      ]) {
+        final r = contrast(fg, thumb);
+        expect(r, greaterThanOrEqualTo(4.5), reason: '$label on the thumb is ${r.toStringAsFixed(2)}:1');
+      }
+    });
+  }
+
   // ink, ink2 and ink3 must read as three steps (audit T6). ink3 is at the 4.5:1 floor on card2 in both themes, so the
   // room comes from ink2 moving away from it: light ink2 #48484E (1.64:1 from ink3, 2.08:1 from ink), dark ink2
   // #B8B8BE (1.61:1 from ink3, 1.75:1 from ink). It was 1.34 and 1.31 before.

@@ -14,8 +14,9 @@ import 'trends_text.dart';
 /// Height of the bars' area.
 const trendsChartHeight = 168.0;
 
-/// One stacked bar per period (needs, not sorted, wants, saved from the bottom) with a tick at what came in. The
-/// selected bar is lit in the bucket colours with an outline; the others are neutral steps of one grey. A tap or a
+/// One bar per period with a tick at what came in. The selected bar is stacked (needs, not sorted, wants, saved from the
+/// bottom) in the bucket colours with an outline; the others are one total bar in `heroBar` (3:1 against the card, no
+/// stack), so no colour needs a tap to read (audit H18). A tap or a
 /// drag along the chart selects. Every bar is its own TalkBack node with a spoken summary, and the legend and the
 /// summary under the chart carry the same facts in words, so colour is never the only signal.
 class TrendsChart extends StatelessWidget {
@@ -95,9 +96,6 @@ class TrendsChart extends StatelessWidget {
   }
 }
 
-/// A neutral step of the grey for an unselected bar part (darkest at the bottom), always opaque.
-Color _step(AppColors c, double t) => Color.lerp(c.heroBar, c.card, t)!;
-
 /// The bars, income ticks and baseline.
 class TrendsPainter extends CustomPainter {
   TrendsPainter({
@@ -150,14 +148,22 @@ class TrendsPainter extends CustomPainter {
     for (final b in layout.bars) {
       final lit = b.index == selected;
       final parts = <(Rect, Color)>[
-        (b.needs, lit ? bucketColor(c, Bucket.need) : _step(c, 0)),
-        (b.unsorted, lit ? bucketColor(c, null) : _step(c, 0.28)),
-        (b.wants, lit ? bucketColor(c, Bucket.want) : _step(c, 0.5)),
-        (b.saved, lit ? bucketColor(c, Bucket.savings) : _step(c, 0.68)),
+        (b.needs, bucketColor(c, Bucket.need)),
+        (b.unsorted, bucketColor(c, null)),
+        (b.wants, bucketColor(c, Bucket.want)),
+        (b.saved, bucketColor(c, Bucket.savings)),
       ];
       // Only the topmost part with money gets the rounded data end; the baseline end stays flat.
       final topmost = parts.lastIndexWhere((p) => p.$1.height > 0);
+      final r0 = Radius.circular((b.bar.width / 2).clamp(0, 4).toDouble());
+      if (!lit && b.bar.height > 0) {
+        canvas.drawRRect(
+          RRect.fromRectAndCorners(b.bar, topLeft: r0, topRight: r0),
+          Paint()..color = c.heroBar,
+        );
+      }
       for (final (i, p) in parts.indexed) {
+        if (!lit) break;
         final (rect, color) = p;
         if (rect.height <= 0) continue;
         final r = i == topmost ? Radius.circular((rect.width / 2).clamp(0, 4).toDouble()) : Radius.zero;
@@ -276,9 +282,6 @@ class TrendsLegend extends StatelessWidget {
           runSpacing: AppSpace.xs,
           children: [for (final (label, color) in items) _LegendItem(label: label, color: color)],
         ),
-        const SizedBox(height: AppSpace.xs),
-        // Past months are greys; only the selected month carries the colours.
-        Text('Colours show the selected month', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.ink2)),
       ],
     );
   }

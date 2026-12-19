@@ -117,3 +117,32 @@ class _RawTextBlockState extends State<RawTextBlock> {
     );
   }
 }
+
+/// The helper line above a disabled primary button ("Enter a limit to add it."): its slot is always two lines of the
+/// style at the current text size tall, so the line coming and going, or wrapping, never moves the button under it.
+class HelperLineSlot extends StatelessWidget {
+  const HelperLineSlot({super.key, required this.text, this.textKey});
+
+  /// Empty reserves the room and draws nothing.
+  final String? text;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall!.copyWith(color: context.colors.ink2);
+    final twoLines = MediaQuery.textScalerOf(context).scale(style.fontSize ?? 13) * (style.height ?? 1.3) * 2;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.xs),
+      child: Semantics(
+        liveRegion: true,
+        child: SizedBox(
+          height: twoLines,
+          child: Align(
+            alignment: Alignment.center,
+            child: Text(text == null || text!.isEmpty ? ' ' : text!, key: textKey, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: style),
+          ),
+        ),
+      ),
+    );
+  }
+}

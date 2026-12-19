@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -40,7 +41,7 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
       appBar: AppBar(
         leadingWidth: 68,
         leading: Center(
-          child: RoundIconButton(tooltip: 'Cancel', icon: Icons.close_rounded, onPressed: () => context.pop()),
+          child: RoundIconButton(tooltip: 'Cancel', icon: LucideIcons.x, onPressed: () => context.pop()),
         ),
         title: const Text('Bank apps'),
         actions: [
@@ -69,7 +70,7 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
                 children: [
                   TextField(
                     enabled: false,
-                    decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search apps'),
+                    decoration: InputDecoration(prefixIcon: Icon(LucideIcons.search), hintText: 'Search apps'),
                   ),
                   SkeletonGroupedSection(
                     headerText: '3 selected',
@@ -108,11 +109,11 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
       padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
       children: [
         TextField(
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search apps'),
+          decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search), hintText: 'Search apps'),
           onChanged: (v) => setState(() => _query = v),
         ),
         if (shown.isEmpty)
-          const EmptyState(icon: Icons.search_off_rounded, title: 'No apps match')
+          const EmptyState(icon: LucideIcons.searchX, title: 'No apps match')
         else
           GroupedSection(
             header: '${_selected!.length} selected',
@@ -131,7 +132,7 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
                     subtitle: a.packageName,
                     trailing: SizedBox(
                       width: 24,
-                      child: _selected!.contains(a.packageName) ? Icon(Icons.check_rounded, color: c.ink, size: 22) : null,
+                      child: _selected!.contains(a.packageName) ? Icon(LucideIcons.check, color: c.ink, size: 22) : null,
                     ),
                     onTap: () {
                       Haptics.select();

@@ -274,17 +274,17 @@ class HomeHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // The label's first line sits level with the eye's glyph (top of its 48 target), 24 under the card's top.
-          // The row keeps the eye's 48 so its target never covers the figure row (a tap there opens the card).
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.fieldTarget),
-            child: Align(
-              alignment: AlignmentDirectional.topStart,
-              child: Padding(
-                padding: const EdgeInsets.only(right: AppSpace.xl),
-                child: Text(text.label, style: labelStyle, maxLines: 2, overflow: TextOverflow.ellipsis),
-              ),
+          // The label is 12 above the figure (audit: the label belongs to its figure). The eye's 48 target reaches
+          // down past that into the figure row's empty top-right corner only; the chevron and the figure's digits
+          // sit below it and a tap there still opens the card.
+          Align(
+            alignment: AlignmentDirectional.topStart,
+            child: Padding(
+              padding: const EdgeInsets.only(right: AppSpace.xl),
+              child: Text(text.label, style: labelStyle, maxLines: 2, overflow: TextOverflow.ellipsis),
             ),
           ),
+          const SizedBox(height: AppSpace.m),
           Row(
             children: [
               Expanded(
@@ -437,16 +437,14 @@ class HomeHeroSkeleton extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: AppSizes.fieldTarget),
-                  child: Align(
-                    alignment: AlignmentDirectional.topStart,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: AppSpace.xl),
-                      child: _SampleLines('Spent this week', style: labelStyle, maxLines: 2),
-                    ),
+                Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: AppSpace.xl),
+                    child: _SampleLines('Spent this week', style: labelStyle, maxLines: 2),
                   ),
                 ),
+                const SizedBox(height: AppSpace.m),
                 Row(
                   children: [
                     Expanded(

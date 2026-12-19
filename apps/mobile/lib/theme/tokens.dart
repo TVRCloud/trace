@@ -382,8 +382,8 @@ abstract final class AppFixed {
   static const nearBlack = Color(0xFF0A0A0B);
   static const glowViolet = Color(0xFF9B5CFF);
 
-  /// Dark-mode thumb of the segmented control (lighter than its track).
-  static const segmentThumbDark = Color(0xFF3A3A3F);
+  /// Dark-mode thumb of the segmented control (lighter than its track; dark expense red is 4.6:1 on it, see contrast_test).
+  static const segmentThumbDark = Color(0xFF38383D);
 
   /// The always-dark sign-in look (`AuthBackdrop`): graphite at the top of its backdrop.
   static const graphite = Color(0xFF2B2B2F);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_error.dart';
@@ -7,6 +8,7 @@ import '../../core/auth/session.dart';
 import '../../core/push.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
+import '../../shared/scale.dart';
 import '../../shared/sheet_kit.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
@@ -46,6 +48,7 @@ class ReauthSheet extends ConsumerStatefulWidget {
 
 class _ReauthSheetState extends ConsumerState<ReauthSheet> {
   final _password = TextEditingController();
+  bool _showPassword = false;
   SavePhase _phase = SavePhase.idle;
   String? _error;
 
@@ -214,18 +217,38 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
                     key: const Key('reauthPassword'),
                     controller: _password,
                     enabled: !busy,
-                    obscureText: true,
+                    obscureText: !_showPassword,
                     autofocus: true,
                     autofillHints: const [AutofillHints.password],
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _signIn(),
-                    decoration: const InputDecoration(labelText: 'Password'),
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      // Same eye as sign-in; the button keeps its own 48dp so showing the text moves nothing.
+                      suffixIcon: Semantics(
+                        button: true,
+                        label: _showPassword ? 'Hide password' : 'Show password, it will be visible on screen',
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => _showPassword = !_showPassword),
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: Icon(
+                              _showPassword ? LucideIcons.eyeOff : LucideIcons.eye,
+                              size: scaledIconSize(context, 20),
+                              color: context.colors.ink2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: AppSpace.m),
                     InlineMessage(
                       message: _error!,
-                      icon: Icons.error_outline,
+                      icon: LucideIcons.circleAlert,
                       warn: true,
                     ),
                   ],

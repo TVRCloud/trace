@@ -13,7 +13,7 @@ import 'account_card_art.dart';
 /// contactless and network mark, a banknote, a wallet pass or a portfolio
 /// card. Same size for every type. Sits in a horizontal strip on Home.
 class AccountCard extends StatelessWidget {
-  const AccountCard({super.key, required this.account, required this.hidden, this.onTap, this.tint, this.balance});
+  const AccountCard({super.key, required this.account, required this.hidden, this.onTap, this.tint, this.balance, this.showBalance = true});
   final Account account;
 
   /// The figure to draw instead of the account's own balance: a card on a shared credit line shows the line's
@@ -23,6 +23,9 @@ class AccountCard extends StatelessWidget {
   final bool hidden;
   final VoidCallback? onTap;
 
+  /// False leaves the balance figure off the art (card detail already shows it as its hero); the network mark stays.
+  final bool showBalance;
+
   /// Draws the card in this colour instead of the type's own gradient. Only
   /// the account sheet's preview uses it, to show the colour being picked.
   final Color? tint;
@@ -30,8 +33,11 @@ class AccountCard extends StatelessWidget {
   static const width = AppSizes.accountCardWidth;
   static const height = AppSizes.accountCardHeight;
 
+  /// How much the card grows with the user's text size (up to 2x, the largest Android setting; the title may then take two lines).
+  static double scaleOf(BuildContext context) => MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+
   /// Grows with the user's text size so the name and balance never clip.
-  static double heightOf(BuildContext context) => height * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+  static double heightOf(BuildContext context) => height * scaleOf(context);
 
   /// Screen reader text: what the card is, never the full number.
   String get semanticsLabel {
@@ -46,6 +52,7 @@ class AccountCard extends StatelessWidget {
       CardFace.plain => 'Account',
     };
     final last = face.isPlastic ? account.lastFour : null;
+    if (!showBalance) return '$kind ${account.name}${last == null ? '' : ' ending $last'}';
     final balance = hidden
         ? 'balance hidden'
         : (balanceText(_balance, credit: account.isCredit));
@@ -131,7 +138,7 @@ class AccountCard extends StatelessWidget {
                         const Spacer(),
                         Text(
                           title,
-                          maxLines: 1,
+                          maxLines: scaleOf(context) > 1.3 ? 2 : 1,
                           overflow: TextOverflow.ellipsis,
                           style: t.bodySmall?.copyWith(color: ink.withValues(alpha: 0.78)),
                         ),
@@ -140,7 +147,9 @@ class AccountCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Expanded(
-                              child: FittedBox(
+                              child: !showBalance
+                                  ? const SizedBox.shrink()
+                                  : FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: AlignmentDirectional.centerStart,
                                 child: Text.rich(

@@ -15,6 +15,7 @@ import 'package:trace_money/features/budgets/budgets_screen.dart';
 import 'package:trace_money/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'helpers/fake_native.dart';
 import 'helpers/fixtures.dart';
@@ -574,21 +575,42 @@ void main() {
       expect(tester.getRect(f).bottom, lessThanOrEqualTo(tester.getTopLeft(find.byType(ProgressButton)).dy));
     });
 
+    testWidgets('2x: the Add button does not move as the helper line changes or clears', (tester) async {
+      await open(tester, taken: {'food'}, scale: 2);
+      double top() => tester.getTopLeft(find.byType(ProgressButton)).dy;
+      final first = top();
+      expect(find.text('Choose a category to add it.'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('cat-Groceries')));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a limit to add it.'), findsOneWidget);
+      expect(top(), first, reason: 'a different line');
+      await tester.enterText(find.byKey(const ValueKey('budget-limit')), '5000');
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a limit to add it.'), findsNothing);
+      expect(top(), first, reason: 'the line clears');
+    });
+
     testWidgets(
-      'a new budget needs a category and a positive limit, and says what is wrong',
+      'a new budget disables Add until it has a category and a limit, and says what is missing',
       (tester) async {
         await open(tester, taken: {'food'});
-        await tester.tap(find.text('Add budget'));
-        await tester.pumpAndSettle();
-        expect(find.text('Pick a category'), findsOneWidget);
+        FilledButton button() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Add budget'));
+        expect(button().onPressed, isNull);
+        expect(find.text('Choose a category to add it.'), findsOneWidget);
 
         await tester.tap(find.byKey(const ValueKey('cat-Groceries')));
-        await tester.tap(find.text('Add budget'));
         await tester.pumpAndSettle();
-        expect(
-          find.textContaining('Enter an amount greater than 0'),
-          findsOneWidget,
-        );
+        expect(button().onPressed, isNull);
+        expect(find.text('Enter a limit to add it.'), findsOneWidget);
+
+        await tester.enterText(find.byKey(const ValueKey('budget-limit')), '0');
+        await tester.pump();
+        expect(button().onPressed, isNull, reason: 'a limit of 0 is not a limit');
+
+        await tester.enterText(find.byKey(const ValueKey('budget-limit')), '5000');
+        await tester.pump();
+        expect(button().onPressed, isNotNull);
+        expect(find.text('Enter a limit to add it.'), findsNothing);
       },
     );
 
@@ -757,7 +779,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Edit Food'), findsOneWidget);
       expect(find.text('Food budget deleted'), findsNothing);
-      expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+      expect(find.byIcon(LucideIcons.circleAlert), findsOneWidget);
     });
 
     testWidgets(
@@ -791,6 +813,7 @@ void main() {
           find.byKey(const ValueKey('budget-limit')),
           '2,500.50',
         );
+        await tester.pump();
         await tester.tap(find.text('Add budget'));
         // Not pumpAndSettle: it would run past the beat the check holds for. One switch of the button (Motion.base)
         // is short of that beat (420 ms).
@@ -855,6 +878,7 @@ void main() {
           find.byKey(const ValueKey('budget-limit')),
           '6000',
         );
+        await tester.pump();
         await tester.tap(find.text('Add budget'));
         await tester.pumpAndSettle();
         expect(find.textContaining('already a budget'), findsOneWidget);
@@ -918,6 +942,34 @@ void main() {
       ('light', AppColors.light),
       ('dark', AppColors.dark),
     ]) {
+      test('past-month bars in Trends are 3:1 against the card in $name', () {
+        expect(ratio(colors.heroBar, colors.card), greaterThanOrEqualTo(3.0));
+      });
+
+      test('Wants violet is 3:1 against the card in $name', () {
+        expect(ratio(colors.want, colors.card), greaterThanOrEqualTo(3.0));
+      });
+
+      testWidgets('a budget that is fine is ink, never the income green ($name)', (tester) async {
+        late Color ok;
+        late AppColors seen;
+        await tester.pumpWidget(
+          harness(
+            screen: Builder(
+              builder: (context) {
+                ok = budgetColor(context, BudgetLevel.ok);
+                seen = context.colors;
+                return const SizedBox();
+              },
+            ),
+            brightness: name == 'light' ? Brightness.light : Brightness.dark,
+            native: FakeNative(),
+          ),
+        );
+        expect(ok, seen.ink);
+        expect(ok, isNot(seen.income));
+      });
+
       test('over and near text stays readable in $name', () {
         expect(
           ratio(colors.expense, colors.card),

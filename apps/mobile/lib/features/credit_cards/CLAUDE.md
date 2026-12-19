@@ -19,7 +19,7 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 - Both screens are `AsyncView`s over `creditSummaryProvider`: invalidating the accounts (an edit anywhere) keeps the cards on screen instead of flashing `CardsSkeleton`. Card detail: a card that is gone is "Card not found" with **Back to cards** (pops, or goes to `/accounts/cards` when opened by a link).
 - Owed is the (line) balance below zero (`CardSummary.owed`); a line in credit owes nothing. Utilisation is owed over the limit and can pass 100%.
 - The due date is the next time the due day of the month falls (today counts; a day past the month's end lands on its last day). Trace keeps no statements, so there is no "statement due", minimum payment, overdue state or closed-cycle history: do not invent them.
-- A card with no due day says "Due day not set" and points to Edit card; one with no limit shows no bar.
+- A card with no due day says "Due day not set" in the list and the detail offers a tappable "Add a due day"; one with no limit shows no bar.
 - Rewards (cashback and points rules) are not part of Trace and were removed.
 - Hide balance applies (`balanceHiddenProvider`): amounts show as dots and the spoken labels say "amount hidden".
 - Amber is for icons and fills only; text that carries a state uses the pills, which keep 4.5:1 contrast.
@@ -32,6 +32,7 @@ Purpose: credit card dues and limits. A list of cards with what is owed, when th
 - `docs/qa-matrix.md` rows 101 and 114.
 
 ## Last changed
+Apple audit wave 2 (2026-12-18): H3 utilisation said in words next to the percentage ("36% of ₹1,50,000 used · worth a look · ₹96,000 available", a warning glyph at "high"; `utilWords`, `utilHigh` in `due_labels.dart`, the TalkBack label too); H1 the owed rings are ink (`ringTone`: amber only with a payment due within five days), never the ember accent; P6 a card with no due day shows "Add a due day" and no limit "Add a limit" as tappable buttons on the detail, the list tile says "No limit yet. Open the card to add one."
 Spacing group 1 (S4, S7): Cards hero and the card detail dues card pad 24/24/24/16 (the `HeroCard` rule); hero to first card 12 (`AppSpace.m`), skeleton too.
 Whole-rupee rule (`wholeOrSmall`): a card owed or in credit under ₹0.50 is never settled (settled only at a raw 0), so the heading, the figure and the due pill agree; list and detail figures use `formatWhole`.
 Design audit T4: the detail's figure, "This card", limit and available are whole rupees (`cardBalance`, `formatWhole`).

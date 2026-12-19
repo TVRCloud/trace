@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
@@ -69,7 +70,7 @@ class BatteryScreen extends ConsumerWidget {
                 children: [
                   ListRow(
                     // Optional: capture works without it, so neutral (no amber); the words say what it means.
-                    leading: const RowIcon(Icons.battery_charging_full_rounded),
+                    leading: const RowIcon(LucideIcons.batteryCharging),
                     title: status.batteryOptimizationIgnored ? 'Battery saver does not limit Trace' : 'Battery saver limits Trace',
                     value: status.batteryOptimizationIgnored ? 'Not limited' : 'May delay uploads',
                     valueBelow: true,

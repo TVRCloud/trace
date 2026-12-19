@@ -183,5 +183,5 @@ warning on the confirming tap of a destructive action.
 
 Inter (InterDisplay for titles and figures) throughout with tabular figures for amounts (JetBrains
 Mono only for raw message text). Screens are tested at 200% text; amounts
-carry sign + TalkBack labels ("Debit, 250 rupees, Swiggy"); source banners
+carry sign + TalkBack labels ("Spent, 250 rupees, Swiggy"); source banners
 use icon + text.

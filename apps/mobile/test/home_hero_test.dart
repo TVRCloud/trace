@@ -357,6 +357,21 @@ void main() {
       expect(toggled, 0);
     });
 
+    testWidgets('the label sits close over its figure, and the eye target stays clear of the figure text', (tester) async {
+      usePhone(tester);
+      await tester.pumpWidget(harness(screen: Scaffold(body: heroUnderTest(heroOv())), brightness: Brightness.light));
+      await tester.pump(const Duration(seconds: 2));
+      final label = tester.getRect(find.text('Left to spend today'));
+      final figure = tester.getRect(find.text('₹610'));
+      // The audit measured about 31 dp here (the eye's 48 box sat in the label row); now the label's own height plus 12.
+      expect(figure.top - label.bottom, lessThanOrEqualTo(12.5));
+      final eye = tester.getRect(find.byTooltip('Hide amounts'));
+      expect(eye.height, greaterThanOrEqualTo(48));
+      expect(eye.top, closeTo(label.top - 0, 1.5));
+      // The figure's text starts at the left; the eye is at the far right, so the 48 box never covers any of it.
+      expect(eye.left, greaterThan(figure.right));
+    });
+
     testWidgets('Hide balance blanks every figure, keeps the track, and crosses the eye', (tester) async {
       usePhone(tester);
       final handle = tester.ensureSemantics();

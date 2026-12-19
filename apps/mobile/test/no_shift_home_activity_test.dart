@@ -12,6 +12,7 @@ import 'package:trace_money/core/recurring.dart';
 import 'package:trace_money/features/activity/activity_screen.dart';
 import 'package:trace_money/features/activity/activity_widgets.dart';
 import 'package:trace_money/features/home/home_screen.dart';
+import 'package:trace_money/features/home/needs_you.dart';
 import 'package:trace_money/shared/async_view.dart';
 
 import 'helpers/fake_native.dart';
@@ -35,15 +36,25 @@ class _CachedHome extends HomeNotifier {
   FutureOr<HomeData> build() => HomeData.fromJson(homeJson());
 }
 
+/// A person whose Needs you showed [kinds] last time (remembered on the phone, so the slot under the hero holds that
+/// room while its inputs load).
+class _NeedsRows extends NeedsYouRows {
+  _NeedsRows(this.kinds);
+  final List<NeedKind> kinds;
+
+  @override
+  List<NeedKind> build() => kinds;
+}
+
 // The status line is the foot: it moves with the content above it by design, so it is not a key here.
 const _homeKeys = [Key('homeHero'), homeAccountsKey, Key('homeLatest')];
 
-Widget _home(double scale, {List<Override> extra = const []}) => harness(
+Widget _home(double scale, {List<Override> extra = const [], List<NeedKind> needs = const [NeedKind.review, NeedKind.setup]}) => harness(
   screen: const HomeScreen(),
   brightness: Brightness.light,
   textScale: scale,
   native: FakeNative(),
-  extra: extra,
+  extra: [needsYouRowsProvider.overrideWith(() => _NeedsRows(needs)), ...extra],
 );
 
 ProviderContainer _container(WidgetTester t, Type screen) => ProviderScope.containerOf(t.element(find.byType(screen)));

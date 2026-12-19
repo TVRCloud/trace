@@ -3,9 +3,15 @@
 part of 'account_sheet.dart';
 
 extension _AccountFormFields on _AccountFormState {
-  /// The colour being picked, or the type's own when none is chosen.
+  /// The colour the person picked (or the saved one on an edit); null while a new account is still on its type's own
+  /// metal. The stored colour of a new account is chosen for them (`autoColourFor`) but is only drawn on the Accounts
+  /// rows, never on the card art, so the preview does not show it until it is picked.
+  Color? get _pickedColour => _colorChoice != null || _editing ? accountColorOf(_color) : null;
+
+  /// The glow behind the preview: the picked colour, or the face the card really has (a network's metal, else the type's).
   Color get _glow =>
-      accountColorOf(_color) ?? AppGradients.account(_type).first;
+      _pickedColour ??
+      ((_credit ? AppGradients.network(_network) : null) ?? AppGradients.account(_type)).first;
 
   Widget _preview() {
     final shown = Account(
@@ -67,7 +73,7 @@ extension _AccountFormFields on _AccountFormState {
                 child: AccountCard(
                   account: shown,
                   hidden: false,
-                  tint: _color == null ? null : accountColorOf(_color),
+                  tint: _pickedColour,
                 ),
               ),
             ),
@@ -165,7 +171,7 @@ extension _AccountFormFields on _AccountFormState {
         AccountFieldTrigger(
           key: const Key('bankField'),
           label: 'Bank',
-          value: bank?.name ?? 'Not listed',
+          value: bank?.name ?? 'Add a bank',
           muted: bank == null,
           helper: _bankGuessed ? 'Picked from the name. Tap to change' : null,
           error: _bankError,

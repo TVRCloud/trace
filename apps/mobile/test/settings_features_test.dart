@@ -25,7 +25,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('need-setup')));
     await tester.pumpAndSettle();
     expect(find.text('Turn on capture'), findsOneWidget);
-    await tester.tap(find.text('Hide this list from Home'));
+    await tester.tap(find.text("Don't show this again"));
     await tester.pumpAndSettle();
     expect(find.textContaining('Finish setup'), findsNothing);
     final c = ProviderScope.containerOf(
@@ -83,11 +83,11 @@ void main() {
     expect(prefs.getString('pref.theme.v1'), 'dark');
   });
 
-  testWidgets('Settings: six groups, the limits and capture rows have moved out', (tester) async {
+  testWidgets('Settings: the groups, the limits and capture rows have moved out', (tester) async {
     usePhone(tester, logical: const Size(400, 3000));
     await tester.pumpWidget(harness(screen: const SettingsScreen(), brightness: Brightness.light));
     await tester.pumpAndSettle();
-    for (final here in ['You', 'Plan & money', 'Bank messages', 'Appearance', 'About & account']) {
+    for (final here in ['Plan & money', 'Notifications', 'Bank messages', 'Categories', 'Appearance', 'About & account']) {
       expect(find.text(here, skipOffstage: false), findsWidgets, reason: here);
     }
     for (final gone in ['Daily limit', 'Weekly limit', 'Bank SMS', 'Check capture', 'Take-home pay', 'Preferences']) {

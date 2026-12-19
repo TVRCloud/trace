@@ -306,7 +306,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
               SheetPrimaryButton(
                 label: _offline != null
                     ? 'Try again'
-                    : (_editing ? 'Save changes' : (_transfer ? 'Move money' : (_income ? 'Add income' : 'Add expense'))),
+                    : (_editing ? 'Save changes' : (_transfer ? 'Move money' : (_income ? 'Add money in' : 'Add spending'))),
                 busyLabel: _slow
                     ? 'Weak connection, still saving…'
                     : (_editing ? 'Saving…' : (_transfer ? 'Moving…' : 'Adding…')),

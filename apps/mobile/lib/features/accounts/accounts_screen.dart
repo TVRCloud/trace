@@ -25,6 +25,7 @@ import '../activity/add_transaction_flow.dart';
 import '../../shared/large_title_scaffold.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
+import '../../shared/top_bar.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
 import '../../shared/window_class.dart';
@@ -62,8 +63,9 @@ class AccountsScreen extends ConsumerWidget {
     final accounts = ref.watch(managedAccountsProvider);
     final hidden = ref.watch(balanceHiddenProvider);
     final actions = [
-      RoundIconButton(
+      TopBarAction(
         tooltip: 'Add account',
+        label: 'Add',
         icon: LucideIcons.plus,
         onPressed: () {
           Haptics.select();
@@ -204,7 +206,7 @@ class _WalletState extends ConsumerState<_Wallet> {
 
     final hero = staggered(0, _hero(active));
     final wallet = <Widget>[
-      staggered(4, const SectionHeader('Accounts', key: accountsWalletHeaderKey)),
+      staggered(4, const SectionHeader('Wallet', key: accountsWalletHeaderKey)),
       staggered(
         4,
         WalletPager(
@@ -751,7 +753,7 @@ class _Loading extends StatelessWidget {
           ),
         ],
         wallet: const [
-          SectionHeader('Accounts', key: accountsWalletHeaderKey),
+          SectionHeader('Wallet', key: accountsWalletHeaderKey),
           WalletPagerSkeleton(),
           SizedBox(key: accountsDetailGapKey, height: AppSpace.s),
           WalletDetailSkeleton(),
