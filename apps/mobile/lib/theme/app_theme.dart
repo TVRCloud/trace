@@ -300,7 +300,8 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: c.card,
       // 24 dp all round and not shrunk by the text size; the title and content paddings are fixed by
       // `AppAlertDialog` (Flutter scales those two itself).
-      actionsPadding: const EdgeInsets.fromLTRB(AppSpace.l, 0, AppSpace.l, AppSpace.l),
+      // The end side is 12 short of 24: a [TextButton] pads its label by 12, so the last label ends at 24.
+      actionsPadding: const EdgeInsets.fromLTRB(AppSpace.l, 0, AppSpace.l - AppSpace.dialogActionPad, AppSpace.l),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.lg)),
     ),

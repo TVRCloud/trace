@@ -196,8 +196,14 @@ class GroupedSection extends StatelessWidget {
     required this.children,
     this.footer,
     this.dividerIndent,
+    this.headerTop = AppSpace.l,
   });
   final String? header;
+
+  /// Room above the label (24, the gap between groups). A first group right under a page title passes 0: the page
+  /// already leaves 16 under the title baseline, so the built-in 24 would double it (spacing re-audit R5). A caller
+  /// that wants more room than 24 adds it here, never as its own spacer above the group.
+  final double headerTop;
   final List<Widget> children;
   final String? footer;
   /// Where the hairlines start; null is where [ListRow] text starts at the current text size.
@@ -217,7 +223,7 @@ class GroupedSection extends StatelessWidget {
       children: [
         if (header != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.l, AppSpace.gutter, AppSpace.s),
+            padding: EdgeInsets.fromLTRB(AppSpace.gutter, headerTop, AppSpace.gutter, AppSpace.s),
             child: Semantics(
               header: true,
               child: Text(header!, style: headerStyle(context)),
@@ -228,13 +234,21 @@ class GroupedSection extends StatelessWidget {
           // and, in dark, the line hairline.
           color: SheetSurfaceScope.groupColor(context),
           shape: SheetSurfaceScope.groupShape(context),
-          child: Column(
+          child: Card2GroupScope.wrap(
+            context,
+            Column(
             children: [
               for (final (i, w) in children.indexed) ...[
-                if (i > 0) Divider(indent: dividerIndent ?? ListRow.textInsetOf(context)),
+                // On a sheet the group is `card2`, where the theme's `line2` hairline is about 1.04:1 (invisible): use `line` there.
+                if (i > 0)
+                  Divider(
+                    indent: dividerIndent ?? ListRow.textInsetOf(context),
+                    color: SheetSurfaceScope.of(context) ? c.line : null,
+                  ),
                 w,
               ],
             ],
+            ),
           ),
         ),
         if (footer != null)
@@ -278,7 +292,11 @@ class RowIcon extends StatelessWidget {
     final light = context.brightness == Brightness.light;
     final c = context.colors;
     final glyph = !meaningful ? c.ink2 : (light ? Color.lerp(color, c.ink, 0.28)! : color);
-    final fill = !meaningful ? c.card2 : color.withValues(alpha: light ? 0.16 : 0.2);
+    // In a `card2` group (a group on a sheet, [Card2GroupScope]) the group behind the token is `card2` too, so the neutral disc steps off it: `card` (white) in light,
+    // `bg` (darker than the group) in dark (spacing re-audit R6).
+    final onSheet = Card2GroupScope.of(context);
+    final neutral = onSheet ? (light ? c.card : c.bg) : c.card2;
+    final fill = !meaningful ? neutral : color.withValues(alpha: light ? 0.16 : 0.2);
     final box = sizeOf(context);
     return ExcludeSemantics(
       child: Container(
@@ -442,7 +460,7 @@ class ListRow extends StatelessWidget {
     final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeightFor(subtitle: subtitle != null)),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: toggle == null ? AppSpace.s : AppSpace.xs),
+        padding: EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: toggle == null || subtitle != null ? AppSpace.s : AppSpace.xs),
         // The value, switch and chevron together take at most [trailingShare] of the row (never a fixed width, so a
         // narrow window cannot overflow), and the title keeps the rest.
         child: hasSide

@@ -58,7 +58,7 @@ class AmountKeypad extends StatelessWidget {
         _ => k,
       };
       return Padding(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Semantics(
           button: true,
           label: label,
@@ -97,7 +97,8 @@ class AmountKeypad extends StatelessWidget {
       maxScaleFactor: 1.3,
       child: Column(
         children: [
-          for (final r in _rows) Row(children: [for (final k in r) Expanded(child: key(k))]),
+          // 8 between keys and none outside them: the outer keys sit on the sheet's 16 column like the panel and button.
+          for (final r in _rows) Row(spacing: AppSpace.s, children: [for (final k in r) Expanded(child: key(k))]),
         ],
       ),
     );

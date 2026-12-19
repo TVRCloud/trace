@@ -25,3 +25,19 @@ class SheetSurfaceScope extends InheritedWidget {
   @override
   bool updateShouldNotify(SheetSurfaceScope old) => false;
 }
+
+/// Set around the rows of a group that is drawn on `card2` (a `GroupedSection` or receipt group on a sheet). A neutral
+/// `RowIcon` reads it to step off that tone; a `RowIcon` on a plain sheet card (white, like the sheet) keeps the
+/// ordinary `card2` disc, which shows there.
+class Card2GroupScope extends InheritedWidget {
+  const Card2GroupScope({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<Card2GroupScope>() != null;
+
+  /// [child] marked as inside a `card2` group when the group is one: on a sheet ([SheetSurfaceScope.groupColor]).
+  static Widget wrap(BuildContext context, Widget child) =>
+      SheetSurfaceScope.of(context) ? Card2GroupScope(child: child) : child;
+
+  @override
+  bool updateShouldNotify(Card2GroupScope old) => false;
+}

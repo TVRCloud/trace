@@ -107,10 +107,13 @@ class ReceiptGroup extends StatelessWidget {
     shape: SheetSurfaceScope.groupShape(context),
     margin: EdgeInsets.zero,
     clipBehavior: Clip.antiAlias,
-    child: Column(
-      children: [
-        for (final (i, r) in rows.indexed) ...[if (i > 0) const Divider(indent: AppSpace.gutter), r],
-      ],
+    child: Card2GroupScope.wrap(
+      context,
+      Column(
+        children: [
+          for (final (i, r) in rows.indexed) ...[if (i > 0) const Divider(indent: AppSpace.gutter), r],
+        ],
+      ),
     ),
   );
 }

@@ -165,8 +165,13 @@ class SegmentedPills<T> extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.countOf,
+    this.form = false,
   });
   final List<T> values;
+
+  /// A control inside a form or sheet: as tall as the other form controls ([AppSizes.button], 56) instead of the
+  /// 46 of a page-level filter (Trends months, Review tabs). Same raised thumb either way (spacing re-audit R18).
+  final bool form;
   final String Function(T) labelOf;
   final int? Function(T)? countOf;
   final T selected;
@@ -196,7 +201,7 @@ class SegmentedPills<T> extends StatelessWidget {
             onChanged(v);
           },
           child: Container(
-            constraints: const BoxConstraints(minHeight: 40),
+            constraints: BoxConstraints(minHeight: form ? AppSizes.button - 6 : 40),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             alignment: Alignment.center,
             decoration: drawThumb && v == selected ? thumb : null,

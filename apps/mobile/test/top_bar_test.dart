@@ -188,17 +188,17 @@ void main() {
     await t.pumpAndSettle();
     final back = t.getRect(find.descendant(of: find.byType(RoundIconButton), matching: find.byType(IconButton)));
     final title = t.getRect(find.byKey(largeTitleKey));
-    expect(title.top - back.bottom, closeTo(AppSpace.m - 5 * 1.3, 0.01));
+    expect(title.top - back.bottom, closeTo(AppSpace.gutter - 5 * 1.3, 0.01));
   });
 
-  testWidgets('a pushed page: its title glyphs sit 12 under the back button', (t) async {
+  testWidgets('a pushed page: its title glyphs sit 16 under the back button', (t) async {
     await t.pumpWidget(pushed());
     await t.pumpAndSettle();
     final back = t.getRect(find.descendant(of: find.byType(RoundIconButton), matching: find.byType(IconButton)));
     expect(back.height, 48);
     final title = t.getRect(find.byKey(largeTitleKey));
-    // The line box holds the capitals 5 under its top edge: 7 + 5 = 12.
-    expect(title.top - back.bottom, closeTo(AppSpace.m - 5, 0.01));
+    // The line box holds the capitals 5 under its top edge: 11 under the glass + 5 to the capitals = 16 (the button is centred in the bar, so its glass is its rect).
+    expect(title.top - back.bottom, closeTo(AppSpace.gutter - 5, 0.01));
   });
 
   Widget tabRoot({bool unread = false, double scale = 1}) => harness(

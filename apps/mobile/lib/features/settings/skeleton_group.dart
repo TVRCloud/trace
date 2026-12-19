@@ -81,7 +81,7 @@ class SkeletonSettingsRow extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: AppSpace.gutter,
-          vertical: spec.trailingWidth == SkeletonRowSpec.switchWidth ? AppSpace.xs : AppSpace.s,
+          vertical: spec.trailingWidth == SkeletonRowSpec.switchWidth && spec.subtitle == null ? AppSpace.xs : AppSpace.s,
         ),
         child: LayoutBuilder(
           builder: (context, box) {
@@ -147,9 +147,12 @@ class SkeletonSettingsRow extends StatelessWidget {
 /// `SkeletonRegion`. Settings and its sub-screens build their loading shape from it, so the loaded sections land
 /// where these were.
 class SkeletonGroupedSection extends StatelessWidget {
-  const SkeletonGroupedSection({super.key, required this.rows, this.header = true, this.headerText, this.footer});
+  const SkeletonGroupedSection({super.key, required this.rows, this.header = true, this.headerText, this.footer, this.headerTop = AppSpace.l});
   final List<SkeletonRowSpec> rows;
   final bool header;
+
+  /// Same as [GroupedSection.headerTop].
+  final double headerTop;
 
   /// The real header's words, so a header that wraps at large text takes the same lines (null: one line).
   final String? headerText;
@@ -165,7 +168,7 @@ class SkeletonGroupedSection extends StatelessWidget {
       children: [
         if (header)
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.l, AppSpace.gutter, AppSpace.s),
+            padding: EdgeInsets.fromLTRB(AppSpace.gutter, headerTop, AppSpace.gutter, AppSpace.s),
             child: LayoutBuilder(
               builder: (context, box) => SkeletonText(
                 style: GroupedSection.headerStyle(context),

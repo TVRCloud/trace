@@ -72,19 +72,23 @@ class LargeTitleScaffold extends StatefulWidget {
   static double titleScale(BuildContext context) =>
       math.min(MediaQuery.textScalerOf(context).scale(34) / 34, largeTitleCap);
 
-  /// A pushed page's title starts so its capital letters sit [AppSpace.m] under the back button's bottom edge.
-  /// The back button is 48 high ([kMinInteractiveDimension]; its glass fills the target) and sits at the top of the
-  /// bar's 52, so its bottom edge is 4 above the title's line box.
+  /// The back button (48 high) is centred in the bar's 52, so its glass ends this far above the bar's bottom edge.
+  static const _backInset = (barHeight - kMinInteractiveDimension) / 2;
+
+  /// A pushed page's title starts so its capital letters sit [AppSpace.gutter] (16) under the back button's glass.
+  /// The back button is 48 high ([kMinInteractiveDimension]; its glass fills the target) and is centred in the bar's
+  /// 52, so its glass ends [_backInset] (2) above the title's line box. (Owner, phone checks 2026-12-19:
+  /// "more room at the top"; it was 12 laid out and about 10 seen.)
   static double pushedTitleGap(double scale) =>
-      math.max(0.0, AppSpace.m - (barHeight - kMinInteractiveDimension) - _capInset * scale);
+      math.max(0.0, AppSpace.gutter - _backInset - _capInset * scale);
 
   /// Under the title: its baseline to the first content is [AppSpace.gutter] on every page.
   static double titleBelow(double scale) => AppSpace.gutter - _descent * scale;
 
   /// A tab root's title shares its row with the 48 high capsule, which hangs below the title's baseline. The first
-  /// content keeps [AppSpace.gutter] under the whole row (capsule included), the same 16 as every other page top, so
-  /// nothing touches the capsule (owner, phone checks 2026-12-18: 4 dp, then 12, read as cramped).
-  static double tabRootTitleBelow(double scale) => AppSpace.gutter;
+  /// content keeps [AppSpace.l] (24, a group gap) under the whole row (capsule included), so nothing touches the
+  /// capsule (owner, phone checks: 4 dp, then 12, then 16 read as cramped; 2026-12-19: 24).
+  static double tabRootTitleBelow(double scale) => AppSpace.l;
 
   /// Scroll distance over which the large title hands over to the bar.
   static const _handover = 44.0;
@@ -142,7 +146,15 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
         // Room the capsule takes on the title row: the bar draws it at this scaffold's own right edge (a list column
         // beside a detail pane is its own scaffold), so only the part of it that reaches into the column is reserved.
         // [actions] (Accounts' round add button) sit before the capsule, a round button and a gap each.
-        final controls = TopBarCapsule.width + widget.actions.length * (kMinInteractiveDimension + AppSpace.s);
+        // Each action's real width at this text size (a "+ Add" pill is wider than a round button; see
+        // [TopBarAction.restWidthOf]), so a title never runs under it.
+        // On a tab root the action is a round 48 button ([TopBarScope.onTitleRow]); on a pushed page the labelled pill.
+        final controls =
+            TopBarCapsule.width +
+            [
+              for (final a in widget.actions)
+                (a is TopBarAction && !onTitleRow ? a.restWidthOf(context) : kMinInteractiveDimension) + AppSpace.s,
+            ].fold(0.0, (a, b) => a + b);
         final reserve = onTitleRow ? math.max(0.0, AppSpace.gutter + insets.right + controls + AppSpace.s - right) : 0.0;
         final content =
             widget.slivers ??
@@ -180,7 +192,8 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
                     alignment: Alignment.centerLeft,
                     child: Semantics(
                       header: true,
-                      child: _LargeTitle(title: widget.title, style: t.displaySmall!),
+                      // Beside the capsule (and an action) a long word may shrink to [largeTitleFloorBeside] rather than break.
+                      child: _LargeTitle(title: widget.title, style: t.displaySmall!, floor: reserve > 0 ? largeTitleFloorBeside : largeTitleFloor),
                     ),
                   ),
                 ),
@@ -291,6 +304,7 @@ class _Bar extends StatelessWidget {
               height: LargeTitleScaffold.barHeight,
               child: TopBarScope(
                 progress: p,
+                onTitleRow: onTitleRow,
                 child: NavigationToolbar(
                 // Back is read before the page's action (sort keys 0 and 1 inside the bar).
                 leading: leading == null
@@ -300,7 +314,8 @@ class _Bar extends StatelessWidget {
                         sortKey: const OrdinalSortKey(0),
                         child: Padding(
                           padding: EdgeInsets.only(left: AppSpace.gutter + MediaQuery.paddingOf(context).left),
-                          child: leading,
+                          // Centred in the bar's height (the toolbar would otherwise leave it as tall as the button).
+                          child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: leading),
                         ),
                       ),
                 // Compact title only exists once the large one has scrolled
@@ -371,26 +386,36 @@ const largeTitleCap = 1.3;
 /// The lowest text scale the large title is shrunk to to keep a long word whole (a floor: below it the word wraps).
 const largeTitleFloor = 1.0;
 
+/// The floor beside the title-row controls of a tab root: a long word ("Accounts") may shrink further to stay whole
+/// on a narrow phone (320 dp) instead of breaking inside the word.
+const largeTitleFloorBeside = 0.85;
+
 /// The scale for the large title, or null to leave the text as it is. [longest] is the width of the longest
 /// unbreakable word at the user's text size (already capped at [largeTitleCap]), [maxWidth] the room, [userScale]
 /// that capped size as a factor. It is
 /// null when the word fits, and never below [largeTitleFloor] (or below the user's own size when that is already
 /// smaller): a word that still does not fit then wraps inside the word rather than becoming unreadably small.
 @visibleForTesting
-double? largeTitleScale({required double longest, required double maxWidth, required double userScale}) {
+double? largeTitleScale({
+  required double longest,
+  required double maxWidth,
+  required double userScale,
+  double floor = largeTitleFloor,
+}) {
   if (longest <= 0 || longest <= maxWidth) return null;
   final fitted = userScale * (maxWidth / longest) * 0.99;
-  final floor = math.min(largeTitleFloor, userScale);
-  return math.max(fitted, floor);
+  final lowest = math.min(floor, userScale);
+  return math.max(fitted, lowest);
 }
 
 /// The large title. It wraps between words, but a single long word ("Investments", "Subscriptions") at 200% text
 /// is wider than the page and would break in the middle of the word, so the text is capped at [largeTitleCap] and,
 /// if its longest word is still too wide, scaled down just enough to fit on one line, down to [largeTitleFloor]. A title in a script with no spaces wraps as it is.
 class _LargeTitle extends StatelessWidget {
-  const _LargeTitle({required this.title, required this.style});
+  const _LargeTitle({required this.title, required this.style, this.floor = largeTitleFloor});
   final String title;
   final TextStyle style;
+  final double floor;
 
   @override
   Widget build(BuildContext context) =>
@@ -414,7 +439,7 @@ class _LargeTitle extends StatelessWidget {
           p.dispose();
         }
         final userScale = scaler.scale(fontSize) / fontSize;
-        final fit = largeTitleScale(longest: longest, maxWidth: box.maxWidth, userScale: userScale);
+        final fit = largeTitleScale(longest: longest, maxWidth: box.maxWidth, userScale: userScale, floor: floor);
         return Text(
           title,
           key: largeTitleKey,

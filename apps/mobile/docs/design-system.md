@@ -146,12 +146,35 @@ that takes no layout space. Stacked under the title (past 1.3x text) its label s
 
 **Page top.** A tab root (Home, Transactions, Plan, Accounts) has no bar row of its own: the large title starts under
 the status bar and the trailing glass capsule (bell + avatar) sits on the same row, centred on it, at the 16 gutter. The
-capsule does not move when the bar collapses; the title wraps in the width left beside it. The first content sits 16 (`AppSpace.gutter`) under the whole row, capsule included. A pushed page keeps the 52 bar
-row with the round back button and its title starts 12 (`AppSpace.m`) under the back button's bottom edge. On every page the
-title's baseline is 16 (`AppSpace.gutter`) from the first content, so a first `SectionHeader` passes `top: AppSpace.gutter`
-and no screen adds its own spacer or padding under the title. A page reached by push from another page (Check capture, Keep
-capture running) uses this pushed layout; the close X is only for modal flows (rationale screens, pickers with Done).
-The room under a pushed page's content is `AppSpace.l` (no dock there). The side margin is the page's own: a child never adds a second gutter inside it.
+capsule does not move when the bar collapses; the title wraps in the width left beside the capsule and the title-row
+action. On a tab root that action is a round 48 icon button (Accounts' add; tooltip and TalkBack "Add account"), never the
+labelled pill, so the title has room; a long word may shrink to 0.85x (`largeTitleFloorBeside`) to stay whole at 320 dp,
+and is never split. A pushed page's `TopBarAction` is the labelled pill and its real width is reserved
+(`TopBarAction.restWidthOf`, same style and scale cap as the pill). The first content sits 24
+(`AppSpace.l`, `tabRootTitleBelow`) under the whole row, capsule included (owner 2026-12-19: 16 read as cramped). A pushed
+page keeps the 52 bar row with the round back button and its title's capital letters start 16 (`AppSpace.gutter`,
+`pushedTitleGap`; it scales with the title up to 1.3x) under the back button's glass. On every page the title's baseline is
+16 from the first content, so a first `SectionHeader` or first labelled `GroupedSection` passes `top: 0` /
+`headerTop: 0` (the page already leaves the 16) and no screen adds its own spacer or padding under the title. A page
+reached by push from another page (Check capture, Keep capture running) uses this pushed layout. A modal page with an
+AppBar and a close X (rationale screens, Bank apps, Extra SMS senders) uses `ModalCloseButton`: the X on the 16 gutter
+(`leadingWidth: ModalCloseButton.leadingWidth`) and the body starting `ModalCloseButton.contentTopOf(context)` under the bar, so the
+first content is 16 below the glass. The room under a pushed page's content is `AppSpace.l` (no dock there). The side margin is the page's own: a child never adds a second gutter inside it.
+
+**Group labels.** `GroupedSection` puts `headerTop` (default 24, `AppSpace.l`, the gap between groups) above its label and
+8 below. A caller never adds its own spacer before a labelled group; a first group under a page title passes
+`headerTop: 0`. `SkeletonGroupedSection` takes the same parameter. On a sheet the group is `card2`: its neutral `RowIcon`
+disc steps off it (`card` in light, `bg` in dark) and its hairlines use `line`, not `line2`. A switch row with a subtitle
+has the normal 8 / 8 padding (64 high); only a one-line switch row keeps 4 / 4 (52).
+
+**Inline links.** A link set in running layout (Change split, Confirm all, Forgot password, Skip) uses
+`inlineLinkStyle(context, edge:)` from `lib/shared/inline_link.dart`: no padding on the edge that sits on a text column
+(`start` or `end`), 8 on the other, a 48 dp touch height. Dialog actions are a fixed 12 padded (`dialogActionPad`) with the
+theme's actions padding 12 short of 24 on the end, so the last label ends on the body text's right edge.
+
+**Form segmented control.** `SegmentedPills(form: true)` is 56 (`AppSizes.button`) like the other form controls, with the
+raised thumb; page-level filters (Trends months, Review tabs) stay 46. Keypad keys sit 8 apart with no outer margin, so
+the outer keys are on the sheet's 16 column.
 
 **Field headings.** One widget, `FieldHeading(label, {caption, inGroup})` in `section_widgets.dart`, for headings over
 fields on sheets and forms: `labelMedium` 13/500 ink2, `AppSpace.s` below. `inGroup: false` starts at the field's own edge

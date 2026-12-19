@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/tokens.dart';
 import 'liquid_glass.dart';
@@ -9,8 +13,15 @@ import 'widgets/rows.dart';
 /// blurred material). Controls draw their own glass at rest and drop it as the bar turns to material, so one
 /// translucent surface never sits on another (design-system rule 8). Outside a bar the progress is 0.
 class TopBarScope extends InheritedWidget {
-  const TopBarScope({super.key, required this.progress, required super.child});
+  const TopBarScope({super.key, required this.progress, this.onTitleRow = false, required super.child});
   final double progress;
+
+  /// True in a tab root's bar: its one action is a round icon button (the title row has little room), not the labelled
+  /// pill a pushed page shows.
+  final bool onTitleRow;
+
+  static bool onTitleRowOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TopBarScope>()?.onTitleRow ?? false;
 
   static double progressOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<TopBarScope>()?.progress ?? 0;
@@ -19,7 +30,7 @@ class TopBarScope extends InheritedWidget {
   static bool collapsedOf(BuildContext context) => progressOf(context) > 0.5;
 
   @override
-  bool updateShouldNotify(TopBarScope old) => progress != old.progress;
+  bool updateShouldNotify(TopBarScope old) => progress != old.progress || onTitleRow != old.onTitleRow;
 }
 
 /// The glass behind a bar control, faded out as the bar collapses. [child] sizes it.
@@ -75,7 +86,8 @@ class TopBarCapsule extends StatelessWidget {
 }
 
 /// A screen's one action in a pushed page's bar: a labelled glass pill ("+ Add") at rest, a bare icon once the bar
-/// collapses. Never looks like Back, which is a round icon button.
+/// collapses. Never looks like Back, which is a round icon button. On a tab root's title row (no room beside the title)
+/// it is a round icon button from the start ([TopBarScope.onTitleRow]); [tooltip] is its TalkBack name.
 class TopBarAction extends StatelessWidget {
   const TopBarAction({
     super.key,
@@ -91,9 +103,35 @@ class TopBarAction extends StatelessWidget {
   final String tooltip;
   final VoidCallback? onPressed;
 
+  static const _padX = 14.0;
+  static const _iconSize = 18.0;
+  static const _iconGap = 6.0;
+  static const _minPillHeight = 36.0;
+
+  /// The label's text scale: the user's, capped at 1.3x (the pill never grows past that).
+  static TextScaler _scalerOf(BuildContext context) => MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+
+  static TextStyle? _labelStyle(BuildContext context) =>
+      Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500);
+
+  /// The pill's width at rest (padding + icon + gap + label + padding), measured with the same style and capped scale
+  /// the pill is built with, so a title beside it can reserve exactly that much. A tab root draws a round 48 button
+  /// instead (see [TopBarScope.onTitleRow]); the collapsed bar is 48 too, but the title has scrolled away by then.
+  double restWidthOf(BuildContext context) {
+    final p = TextPainter(
+      text: TextSpan(text: label, style: _labelStyle(context)),
+      textDirection: Directionality.of(context),
+      textScaler: _scalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final w = p.width;
+    p.dispose();
+    return math.max(kMinInteractiveDimension, _padX + _iconSize + _iconGap + w + _padX);
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (TopBarScope.collapsedOf(context)) {
+    if (TopBarScope.collapsedOf(context) || TopBarScope.onTitleRowOf(context)) {
       return RoundIconButton(icon: icon, tooltip: tooltip, onPressed: onPressed);
     }
     final c = context.colors;
@@ -116,23 +154,20 @@ class TopBarAction extends StatelessWidget {
               child: Center(
                 child: TopBarGlass(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 36),
+                    constraints: const BoxConstraints(minHeight: _minPillHeight),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
-                      child: MediaQuery.withClampedTextScaling(
-                        maxScaleFactor: 1.3,
+                      padding: const EdgeInsets.symmetric(horizontal: _padX),
+                      child: MediaQuery(
+                        data: MediaQuery.of(context).copyWith(textScaler: _scalerOf(context)),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(icon, size: 18, color: enabled ? c.ink : c.ink3),
-                            const SizedBox(width: 6),
+                            Icon(icon, size: _iconSize, color: enabled ? c.ink : c.ink3),
+                            const SizedBox(width: _iconGap),
                             Text(
                               label,
                               maxLines: 1,
-                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                color: enabled ? c.ink : c.ink3,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: _labelStyle(context)?.copyWith(color: enabled ? c.ink : c.ink3),
                             ),
                           ],
                         ),
@@ -147,4 +182,33 @@ class TopBarAction extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The close button of a modal page that has an AppBar (Bank apps, Extra SMS senders, the permission rationale): a
+/// round X on the 16 gutter like every other page's top-left control (it used to start at x 10). Use with
+/// `leadingWidth: ModalCloseButton.leadingWidth`, and start the body [ModalCloseButton.contentTopOf] under the bar so
+/// the first content is 16 below the glass.
+class ModalCloseButton extends StatelessWidget {
+  const ModalCloseButton({super.key, required this.onPressed, this.tooltip = 'Close'});
+  final VoidCallback onPressed;
+  final String tooltip;
+
+  /// Gutter + the 48 target + a gap before the title.
+  static const leadingWidth = AppSpace.gutter + kMinInteractiveDimension + AppSpace.s;
+
+  /// Top padding of the body under the bar so the first content is [AppSpace.gutter] below the X glass: the X (48 high)
+  /// is centred in the bar, so the bar already leaves `(toolbarHeight - 48) / 2` under it.
+  static double contentTopOf(BuildContext context) {
+    final bar = Theme.of(context).appBarTheme.toolbarHeight ?? kToolbarHeight;
+    return AppSpace.gutter - math.max(0.0, bar - kMinInteractiveDimension) / 2;
+  }
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(start: AppSpace.gutter),
+      child: RoundIconButton(tooltip: tooltip, icon: LucideIcons.x, onPressed: onPressed),
+    ),
+  );
 }

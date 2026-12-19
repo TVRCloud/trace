@@ -482,6 +482,10 @@ abstract final class AppSpace {
   /// Gap between standalone row tiles.
   static const double rowGap = 8;
 
+  /// Horizontal padding of a dialog's text buttons (fixed, not scaled with the text); the dialog theme's actions
+  /// padding is this much short of 24 on the end side so the last label ends on the body text's edge.
+  static const double dialogActionPad = 12;
+
   /// Room under content (on top of the bottom safe area) so the floating dock never covers it: its height, the gap
   /// under it and one group gap (24), so the last card ends a full gap above the dock (audit S10).
   static const double tabBarClearance = AppLayout.dockHeight + AppLayout.dockBottom + AppSpace.l;
