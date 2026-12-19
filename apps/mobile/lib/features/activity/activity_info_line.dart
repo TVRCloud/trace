@@ -93,7 +93,7 @@ class _ActivityInfoLineState extends State<ActivityInfoLine> {
     Widget text(String s, {Key? key}) => Align(
       key: key ?? ValueKey(s),
       alignment: Alignment.centerLeft,
-      child: Text(s, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+      child: Text(s, maxLines: activityLargeTextOf(context) ? 2 : 1, overflow: TextOverflow.ellipsis, style: style),
     );
     // The chips scroll sideways; a trailing action stays pinned at the right so it is always in reach.
     Widget scroller(String id, List<Widget> kids, {Widget? trailing}) => Row(

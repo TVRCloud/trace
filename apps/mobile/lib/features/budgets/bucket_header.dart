@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api/plan_api.dart';
+import '../../shared/scale.dart';
 import '../../theme/tokens.dart';
 import '../plan/plan_look.dart';
 
@@ -11,19 +12,23 @@ class BucketHeader extends StatelessWidget {
     super.key,
     required this.bucket,
     required this.limitsInBucket,
-    required this.spentInBucket,
+    required this.count,
     required this.plan,
     required this.hidden,
+    this.top = AppSpace.xl,
   });
   final Bucket? bucket;
 
   /// Sum of the active budget limits in this bucket.
   final int limitsInBucket;
 
-  /// Sum of what the active budgets in this bucket have spent (the Not sorted subtotal).
-  final int spentInBucket;
+  /// Budgets in this bucket (the Not sorted caption counts them: the hero above already says spent of planned).
+  final int count;
   final MoneyPlan plan;
   final bool hidden;
+
+  /// Space above: 32 between sections, less right under the hero (its own gap counts).
+  final double top;
 
   String? _subtotal() {
     final split = plan.split;
@@ -41,7 +46,7 @@ class BucketHeader extends StatelessWidget {
       case Bucket.savings:
         return '${planMoney(plan.saved, hidden)} saved';
       case null:
-        return '${planMoney(spentInBucket, hidden)} spent of ${planMoney(inBudgets, hidden)}';
+        return count == 1 ? '1 budget' : '$count budgets';
     }
   }
 
@@ -50,31 +55,28 @@ class BucketHeader extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final sub = _subtotal();
+    // Title at the 16 edge like any section header; the bucket dot follows the name (R10).
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.s, AppSpace.xs, AppSpace.s),
-      child: Row(
+      padding: EdgeInsets.only(top: top, bottom: AppSpace.s),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 5),
-            child: Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: bucketColor(c, bucket), shape: BoxShape.circle),
-            ),
+          Row(
+            children: [
+              Flexible(
+                child: Semantics(header: true, child: Text(bucket?.plural ?? 'Not sorted', style: t.titleSmall)),
+              ),
+              const SizedBox(width: AppSpace.s),
+              Container(
+                width: scaledIconSize(context, 10),
+                height: scaledIconSize(context, 10),
+                decoration: BoxDecoration(color: bucketColor(c, bucket), shape: BoxShape.circle),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpace.s),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(header: true, child: Text(bucket?.plural ?? 'Not sorted', style: t.titleSmall)),
-                if (sub != null) Text(sub, style: t.bodySmall?.copyWith(color: c.ink2)),
-              ],
-            ),
-          ),
+          if (sub != null) Text(sub, style: t.bodySmall?.copyWith(color: c.ink2)),
         ],
       ),
-        );
+    );
   }
 }

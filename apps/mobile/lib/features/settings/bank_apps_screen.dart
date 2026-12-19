@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,6 +7,7 @@ import '../../core/native/capture_native.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
+import '../../shared/top_bar.dart' show ModalCloseButton;
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
@@ -38,10 +40,8 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
     final apps = ref.watch(installedAppsProvider);
     return Scaffold(
       appBar: AppBar(
-        leadingWidth: 68,
-        leading: Center(
-          child: RoundIconButton(tooltip: 'Cancel', icon: Icons.close_rounded, onPressed: () => context.pop()),
-        ),
+        leadingWidth: ModalCloseButton.leadingWidth,
+        leading: ModalCloseButton(tooltip: 'Cancel', onPressed: () => context.pop()),
         title: const Text('Bank apps'),
         actions: [
           SheetAction('Done', strong: true, onPressed: _selected == null || _saving ? null : _save),
@@ -51,7 +51,7 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
       body: switch (apps) {
         AsyncData(:final value) => _list(value),
         AsyncError() => Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(AppSpace.gutter, ModalCloseButton.contentTopOf(context), AppSpace.gutter, AppSpace.gutter),
           child: InlineMessage(
             warn: true,
             message: "Couldn't list the apps on this phone.",
@@ -59,7 +59,7 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
           ),
         ),
         _ => ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
+          padding: EdgeInsets.fromLTRB(AppSpace.gutter, ModalCloseButton.contentTopOf(context), AppSpace.gutter, AppSpace.xl),
           children: [
             // The loaded list's shape: the search field, then the apps with their package line and a check slot.
             SkeletonRegion(
@@ -69,7 +69,7 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
                 children: [
                   TextField(
                     enabled: false,
-                    decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search apps'),
+                    decoration: InputDecoration(prefixIcon: Icon(LucideIcons.search), hintText: 'Search apps'),
                   ),
                   SkeletonGroupedSection(
                     headerText: '3 selected',
@@ -105,14 +105,14 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
     final c = context.colors;
     const palette = [RowColors.blue, RowColors.green, RowColors.indigo, RowColors.teal, RowColors.amber, RowColors.red];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
+      padding: EdgeInsets.fromLTRB(AppSpace.gutter, ModalCloseButton.contentTopOf(context), AppSpace.gutter, AppSpace.xl),
       children: [
         TextField(
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search apps'),
+          decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search), hintText: 'Search apps'),
           onChanged: (v) => setState(() => _query = v),
         ),
         if (shown.isEmpty)
-          const EmptyState(icon: Icons.search_off_rounded, title: 'No apps match')
+          const EmptyState(icon: LucideIcons.searchX, title: 'No apps match')
         else
           GroupedSection(
             header: '${_selected!.length} selected',
@@ -131,7 +131,7 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
                     subtitle: a.packageName,
                     trailing: SizedBox(
                       width: 24,
-                      child: _selected!.contains(a.packageName) ? Icon(Icons.check_rounded, color: c.ink, size: 22) : null,
+                      child: _selected!.contains(a.packageName) ? Icon(LucideIcons.check, color: c.ink, size: 22) : null,
                     ),
                     onTap: () {
                       Haptics.select();

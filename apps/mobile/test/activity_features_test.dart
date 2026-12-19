@@ -3,6 +3,7 @@ import 'package:trace_money/core/offline/write_recorder.dart';
 import 'package:trace_money/core/prefs.dart';
 import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/features/activity/activity_screen.dart';
+import 'package:trace_money/features/activity/activity_controls.dart' show ActivityKindSwitch;
 import 'package:trace_money/features/activity/add_transaction_sheet.dart';
 import 'package:trace_money/features/activity/filter_sheet.dart';
 import 'package:trace_money/shared/widgets/time_labels.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fixtures.dart';
+import 'helpers/fonts.dart';
 import 'helpers/harness.dart';
 
 class _Pending extends PendingWrites {
@@ -21,6 +23,7 @@ class _Pending extends PendingWrites {
 }
 
 void main() {
+  setUpAll(loadRealFonts);
   group('date presets', () {
     final wed = DateTime(2026, 10, 14); // a Wednesday
 
@@ -281,10 +284,11 @@ void main() {
       tester,
     ) async {
       final types = await pump(tester);
-      for (final label in ['All', 'Spent', 'Income', 'Moved']) {
-        expect(find.text(label), findsOneWidget);
+      final seg = find.byType(ActivityKindSwitch);
+      for (final label in ['All', 'Spent', 'Received', 'Moved']) {
+        expect(find.descendant(of: seg, matching: find.text(label)), findsOneWidget);
       }
-      await tester.tap(find.text('Moved'));
+      await tester.tap(find.descendant(of: seg, matching: find.text('Moved')));
       await tester.pumpAndSettle();
       expect(types.last, 'transfer');
       await tester.tap(find.text('Spent'));
@@ -302,6 +306,11 @@ void main() {
       await tester.tap(find.byKey(const Key('filtersButton')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('capturesRow')));
+      // Every heading in the sheet shares one left edge.
+      final edge = tester.getTopLeft(find.text('Account')).dx;
+      for (final h in ['Date', 'Category', 'Capture log']) {
+        expect(tester.getTopLeft(find.text(h)).dx, edge, reason: h);
+      }
       await tester.tap(find.byKey(const Key('capturesRow')));
       await tester.pumpAndSettle();
       expect(find.text('Capture log on this phone'), findsOneWidget);

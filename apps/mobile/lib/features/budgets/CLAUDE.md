@@ -43,6 +43,7 @@ Purpose: monthly budgets by category on the phone: a month ring with the money l
 - (Ticket 56) The sheet keeps an encrypted draft (`budget.new.<year>-<month>`, `budget.edit.<id>`) with "Restore unsaved entry?"; `reopenBudgetDraft` reopens a refused pending save in its month.
 
 ## Last changed
+HIG audit wave 1: the budget sheet's category picker cell and header tile use `CategoryTile(scales: false)` (fixed extent).
 Spacing group 1 (S3): budget category tiles are the default 44 dp and round; the skeleton circle is `AppSizes.tile`.
 Whole-rupee rule (`wholeOrSmall`): an over-limit under ₹0.50 reads "Over by ₹0.40", never ₹0; "left" and "over" are the shown limit minus the shown spent (`shownLeft`, ring hero and tiles).
 Design audit K2: no red/amber corner washes and no glow on an over-limit tile (swell and buzz only); bucket header dots use `bucketColor(c, ...)`.
@@ -53,3 +54,10 @@ States audit (`AsyncView` for the month, Retry);
 Trace budgets (`/api/budgets`, category ids, restore by id); ticket 89 (Budgets redesign); ticket 92 (sheets redesign); ticket 39 (Budgets).
 - No layout shift while loading: the list waits until the plan and the categories have settled (so it shows once, grouped or flat, never regrouped); a month swipe keeps the old month, dimmed (`AsyncView(keepPrevious: true)`, the old list keeps its own month); `_Loading` is the real hero and tile laid out invisibly (`SizedSkeleton`) with bars drawn over them. Tests: `test/no_shift_money_test.dart` (keys `budgetsHero`, `budgetsHeroGap`).
 - Type: the hero figure is `MoneySize.display` (40; a page figure is never smaller than the 34 title), row amounts `MoneySize.row`, bucket "left" line w500. No hand-set sizes or w700.
+
+Month stepper (audit L2): Plan's `PlanMonthBar` treatment, two `RoundIconButton`s with the label between (tooltips, liveRegion label kept; Budgets also steps into future months).
+
+Sheets (spacing group 4): the budget sheet body starts at padding top 0 under the header's 16.
+
+HIG audit wave 2 (H2, H14, H16, wave 1 leftovers): a budget that is fine is ink (`budgetColor` ok), never the income green; `BudgetRing` has no glow (flat like `ProgressRing`); the Not sorted caption counts budgets ("3 budgets") instead of repeating the hero; Wants group dot is `c.want`; the budget sheet disables "Add budget" until a category and a limit are set, with one reserved helper line above it (`budgetMissing`: "Choose a category to add it." / "Enter a limit to add it."); the "Warn me" `_Well` is a group on `SheetSurfaceScope`; Lucide icons replace Material `Icons.*`; the status glyph of a near budget is `amberText`.
+Spacing re-audit (R3, R10, R25): 12 dp gap under the month bar in every branch (stale comment removed); bucket headers sit at the 16 edge with the dot after the name, 32 between sections (`BucketHeader(top:)`, 20 under the hero's 12 gap); ring label box is the ring's inner diameter minus 24 wide and 76 high; `_Well` is wrapped in `Card2GroupScope.wrap`.

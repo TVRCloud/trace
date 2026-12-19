@@ -266,10 +266,7 @@ void main() {
         ('Review', '/review'),
         ('Settings', '/settings'),
       ]) {
-        // Review overflows 6px under the test font on a plain phone too (the real font fits, see the rendered shots), and
-        // Settings at 320 wide is the known split-view wrap; both predate the wide layouts.
-        final known = tab == 'Review' || (tab == 'Settings' && size.width < 340);
-        testWidgets('$tab has no overflow on $name', skip: known, (
+        testWidgets('$tab has no overflow on $name', (
           tester,
         ) async {
           await pumpApp(tester, size);

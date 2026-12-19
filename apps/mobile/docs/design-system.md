@@ -99,7 +99,7 @@ After a change: open the Design system screen in light and dark, then run
    the action in ink or, for a loss, red, both semi-bold); everything else acts at once and
    offers Undo.
 11. **Icons and discs grow with the text** (`scaledIconSize`, up to 1.6x); a group on a
-    sheet is `card2` in light (`SheetSurfaceScope`); list rows take two lines.
+    sheet is `card2` in light and dark, with the `line` hairline in dark (`SheetSurfaceScope`, audit H17); list rows take two lines.
 
 ## Spacing and rhythm
 
@@ -127,19 +127,56 @@ row toggles it; the `Switch` keeps the toggled state for TalkBack). Money rows (
 Weekly recap, Needs you) use a 44 chip (`CategoryTile`, `TileIcon`, `InitialsAvatar` default `AppSizes.tile`) with a 12 gap, text at
 card edge + 72, 64 high with two lines (vertical padding 10 around the 44 chip).
 
+**One trailing rule (large text).** A trailing part (amount, value, action) takes at most 40% of the row up to 1.3x
+text (`ListRow.trailingShare`, in `ListRow`, Bills and Trends rows through `TrailingShareRow`, which also answers
+intrinsic sizes) and stacks under the text past 1.3x, as `TxnRow` does. Amounts in one list keep one size (no scaling
+down); an amount wider than its 40% (a Bills amount in the hundreds of crores) drops under the name at its own size. An
+action or long status can sit under the text at every size (`ListRow(valueBelow: true)`); a value that is an action (a fix link) takes `valueColor: context.colors.link` (4.5:1 on a card in both themes), any other value is ink3. Nothing splits a word:
+one-word values (emails, hosts) ellipsize on one line, and a host in running text wraps only after a dot
+(`wrapAtDots`, letters either side of the dot, so `2.5` and `v1.2.3` are left alone).
+
+**Dock clearance.** Under a tab's content: dock height 62 + dock bottom 26 + `AppSpace.l` 24 (`AppSpace.tabBarClearance`, 112), so the last card ends a full group gap above the dock. **Switches.** The off track has the `fieldBorder` outline (3:1 on bg, card and card2) so it shows on a `card2` group; on has none. **Colour swatches** are 4 x 2 at 48 dp. One stepper style (audit L2): a month stepper (Plan, Budgets, Weekly recap) is two `RoundIconButton`s with the label between them; only Plan stops at the current month.
+
+**Sheets.** One `SheetHeader`: 48 high, dismiss (Cancel, Close) left, title centred, confirm (Done, Save, Apply) right, then 16 (`SheetHeader.gap`, `AppSpace.gutter`) before the first content, so a sheet body never pads its own top (the receipt sheet's 48 bar of Close and icon buttons has the same 16). A sheet whose only exit is Done keeps it on the right. The update sheet has no header action by design (audit H15): its one exit is the button under the text (Not now, or Cancel while downloading). A title that wraps to two lines stays centred between the actions up to 1.3x text; past that the actions get their own row above it. An action that is not a way out (Reset filters) is a text button inside the content, not a header slot. The pinned action has 16 above, 16 below plus the safe area (`PinnedActionBar`). Chip rows are 8 apart across; a chip is 36 high in a 48 dp target, so rows add no run spacing. Form controls are 56 (`AppSizes.button`): fields, the kind switch. In the account sheet fields are 12 apart and a `FieldHeading` block opens 24 below the last control.
+
 **Header rule.** `SectionHeader` sits at x = 16 (left 0 inside the page gutter), 32 above, 8 below, and its row is the
 title line height whether or not it has a "See all" link: the link is shrink-wrapped and keeps a 48 dp touch area
-that takes no layout space. A header directly under a page title passes `top: AppSpace.gutter`. Small group labels
+that takes no layout space. Stacked under the title (past 1.3x text) its label starts at the title's x. A header directly under a page title passes `top: 0` (the page already leaves the title's 16, see Page top); `BucketHeader` (Budgets) follows the same rule: title at the 16 edge, the bucket dot after the name (sized with `scaledIconSize`), 32 between sections. Small group labels
 (`GroupedSection`, `DayHeader`) stay at card edge + 16 (x = 32).
 
 **Page top.** A tab root (Home, Transactions, Plan, Accounts) has no bar row of its own: the large title starts under
 the status bar and the trailing glass capsule (bell + avatar) sits on the same row, centred on it, at the 16 gutter. The
-capsule does not move when the bar collapses; the title wraps in the width left beside it. A pushed page keeps the 52 bar
-row with the round back button and its title starts 12 (`AppSpace.m`) under the back button's bottom edge. On every page the
-title's baseline is 16 (`AppSpace.gutter`) from the first content, so a first `SectionHeader` passes `top: AppSpace.gutter`
-and no screen adds its own spacer or padding under the title. A page reached by push from another page (Check capture, Keep
-capture running) uses this pushed layout; the close X is only for modal flows (rationale screens, pickers with Done).
-The room under a pushed page's content is `AppSpace.l` (no dock there). The side margin is the page's own: a child never adds a second gutter inside it.
+capsule does not move when the bar collapses; the title wraps in the width left beside the capsule and the title-row
+action. On a tab root that action is a round 48 icon button (Accounts' add; tooltip and TalkBack "Add account"), never the
+labelled pill, so the title has room; a long word may shrink to 0.85x (`largeTitleFloorBeside`) to stay whole at 320 dp,
+and is never split. A pushed page's `TopBarAction` is the labelled pill and its real width is reserved
+(`TopBarAction.restWidthOf`, same style and scale cap as the pill). The first content sits 24
+(`AppSpace.l`, `tabRootTitleBelow`) under the whole row, capsule included (owner 2026-12-19: 16 read as cramped). A pushed
+page keeps the 52 bar row with the round back button and its title's capital letters start 16 (`AppSpace.gutter`,
+`pushedTitleGap`; it scales with the title up to 1.3x) under the back button's glass. On every page the title's baseline is
+16 from the first content, so a first `SectionHeader` or first labelled `GroupedSection` passes `top: 0` /
+`headerTop: 0` (the page already leaves the 16) and no screen adds its own spacer or padding under the title. A page
+reached by push from another page (Check capture, Keep capture running) uses this pushed layout. A modal page with an
+AppBar and a close X (rationale screens, Bank apps, Extra SMS senders) uses `ModalCloseButton`: the X on the 16 gutter
+(`leadingWidth: ModalCloseButton.leadingWidth`) and the body starting `ModalCloseButton.contentTopOf(context)` under the bar, so the
+first content is 16 below the glass.
+**Transactions top.** One control row: the full-width four-segment kind switch (All / Spent / Received / Moved, each segment at least 48 dp wide, the row 54 dp: a 48 dp segment plus the track's 3 dp either side, growing with text; "All ▾" pill only where four do not fit). In search mode the row cross-fades into the search field at the same height. Under it the info row (`ActivityInfoRow`) holds the month or results line, the filter chips and two 48 dp buttons, Search and Filters (count badge); the first day header sits `AppSpace.s` under it. Nothing below moves between the states.
+**Sheet content-high.** The category sheet (`detents: false`) is as tall as its content, a scrolling list over a `PinnedActionBar`; its Kind and "Counts as" controls are 56 dp segmented controls (`SegmentedPills(form: true)`, `BucketPicker` with `SegmentedLook`, each bucket's colour as a dot before its label: Need ink, Want `c.want`, Savings green) and its icon and colour grids spread edge to edge. The room under a pushed page's content is `AppSpace.l` (no dock there). The side margin is the page's own: a child never adds a second gutter inside it.
+
+**Group labels.** `GroupedSection` puts `headerTop` (default 24, `AppSpace.l`, the gap between groups) above its label and
+8 below. A caller never adds its own spacer before a labelled group; a first group under a page title passes
+`headerTop: 0`. `SkeletonGroupedSection` takes the same parameter. On a sheet the group is `card2`: its neutral `RowIcon`
+disc steps off it (`card` in light, `bg` in dark) and its hairlines use `line`, not `line2`. A switch row with a subtitle
+has the normal 8 / 8 padding (64 high); only a one-line switch row keeps 4 / 4 (52).
+
+**Inline links.** A link set in running layout (Change split, Confirm all, Forgot password, Skip) uses
+`inlineLinkStyle(context, edge:)` from `lib/shared/inline_link.dart`: no padding on the edge that sits on a text column
+(`start` or `end`), 8 on the other, a 48 dp touch height. Dialog actions are a fixed 12 padded (`dialogActionPad`) with the
+theme's actions padding 12 short of 24 on the end, so the last label ends on the body text's right edge.
+
+**Form segmented control.** `SegmentedPills(form: true)` is 56 (`AppSizes.button`) like the other form controls, with the
+raised thumb; page-level filters (Trends months, Review tabs) stay 46. Keypad keys sit 8 apart with no outer margin, so
+the outer keys are on the sheet's 16 column.
 
 **Field headings.** One widget, `FieldHeading(label, {caption, inGroup})` in `section_widgets.dart`, for headings over
 fields on sheets and forms: `labelMedium` 13/500 ink2, `AppSpace.s` below. `inGroup: false` starts at the field's own edge
@@ -168,7 +205,7 @@ only for links and small highlights. Apple's craft in how it moves and reads.
   `heroInk` and `heroInk2` (7:1 on every stop), handed to its contents as `ink` / `ink2` (`AppColors.onHeroCard`).
   Everything else is quiet: `Card`, `GroupedSection`, `Slab`.
 - **Primary is monochrome.** Off-white on dark, black on light: the New entry button, primary buttons, switches when
-  on. The warm ember (`link`, `hero`) is the only colour that is not data, and it means only today and the one primary action per screen. Section links are ink with a chevron; the review count is an ink badge.
+  on. The warm ember (`link`, `hero`) is the only colour that is not data, and it means only today and the one primary action per screen. The Wants bucket has its own slate-violet data colour, `want` (`#6C63C9` light, 4.92:1 on `card`, 4.08 on `card2`; `#A59CF5` dark, 7.02 and 5.98; owner decision 2026-12-18, audit H1), for the Plan split bar, Trends bar and legend and Budgets; it is not mirrored in `packages/ui-tokens` (the web draws its own bucket colours). Green means money in only (income, Received, a rise in what you keep), never "fine" or "done": a status that is simply fine, such as an on-track budget or a working capture, is ink. Red is money out or a failure; amber is a warning, with its glyph. Section links are ink with a chevron; the review count is an ink badge.
 - **Surfaces are quiet.** Cards one tone above the page, a hairline edge in dark, row icons as round neutral tokens (`card2`, `ink2` glyph; `RowIcon.tinted` only where the colour means something).
   `Slab` keeps its lit rim; its corner glow is opt-in (`glow: true`). One level only, never a slab on a hero card.
 - **Progress is drawn, not written.** `ProgressRing`, `GlowBar` and the hero's day bars sweep or grow to the value,
@@ -207,7 +244,7 @@ Chosen for Analytics (`lib/features/analytics/`), reusable for any later chart.
 
 | Group | Where | Notes |
 | --- | --- | --- |
-| Colour roles | `AppColors` (theme extension, `context.colors`) | Graphite palette: dark is a near-black page, grey cards, warm off-white ink and an off-white `primary`; light is a soft grey page, white cards and a black `primary`; `link` and `hero` are the warm ember accent. |
+| Colour roles | `AppColors` (theme extension, `context.colors`) | Graphite palette: dark is a near-black page, grey cards, warm off-white ink and an off-white `primary`; light is a soft grey page, white cards and a black `primary`; `link` and `hero` are the warm ember accent (today and the one primary action); `want` is the Wants bucket (slate-violet, a data colour). A warning glyph is `amberText` (5.77:1 on `card`), never the raw `RowColors.amber` (2.20:1; `test/shared_widget_fixes_test.dart` scans `lib/shared` for it). |
 | Row and category colours | `RowColors` | One solid fill per row icon / category. |
 | Fixed colours | `AppFixed` | Ink on saturated fills (`glowViolet` is unused now: the brand mark is flat). Do not change with theme. |
 | Gradients | `AppGradients`, `AppColors.brand` | Account cards by type and network (`account`, `network`: dark metals and jewel tones, no blue, white text at 4.5:1 on both ends); The hero card's colours are `AppColors` roles (`heroSurface`, `heroSurface2`, `heroInk`, `heroInk2`, `heroLine`, `heroBar`, and `heroHome*` / `heroPlan*` Start, End, Link for the two washes), per theme; `AppFixed.graphite`, `glowEmber` and `glowSlate` are only for the always-dark sign-in backdrop and the tour's page light, never the hero card. The brand gradient is spent only on onboarding, splash and the brand tile. `AppColors.hero` is the warm gold accent (corner glows, rings on the money screens), `AppFixed.glowGold` the light on the Home hero. |
@@ -254,9 +291,9 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `TopBarCapsule`, `TopBarAction`, `TopBarScope`, `TopBarGlass` | `top_bar.dart` | Direction A "Grouped trailing" (owner pick). Tab root: one glass capsule on the right holding the bell (`NotificationBell`, `notification_bell.dart`: Lucide bell, 48 target, ember `hero` dot while unread, TalkBack "Notifications" / "Notifications, unread") then the avatar (ADR 0038, D3). Pushed page: round back button (glass at rest) and one labelled pill (`TopBarAction`, "+ Add"), so back never looks like an action. When the bar collapses (`TopBarScope.progress`) controls drop their glass (rule 8) and the pill folds to a bare icon; the compact title is centred, one line, capped at 1.3x |
 | `GroupedSection`, `ListRow`, `RowIcon` | `widgets/rows.dart` | Settings, pickers and fact lists (grouped list, sentence-case headers, round neutral row tokens) |
 | `TxnRow`, `AppTile`, `CategoryTile`, `TileIcon`, `InitialsAvatar` | `widgets/rows.dart`, `widgets/tiles.dart` | Transaction and capture rows, leading tiles |
-| `AmountText(money:)`, `moneyFor`, `MoneySize` | `widgets/section_widgets.dart`, `theme/app_theme.dart` | Every money figure |
-| `GlideSegments` (`shared/glide_pill.dart`) | `glide_pill.dart` | The one gliding pill behind every single-choice tab or segment control (dock, side rail, `SegmentedPills`, `KindSwitch`, `TypeSwitch`, `ActivityKindSwitch`): spring, stretch, drag to scrub, haptic tick, instant under remove animations; the caller draws the labels and the pill look |
-| `SegmentedPills`, `AccountPill`, `RoundIconButton` | `widgets/pills.dart`, `widgets/rows.dart` | Filters, pickers, back and nav-bar icons (glyph 22, 26 at 200% text; target 48, 52 at 200%; glass fades out in a collapsing bar). On the dark hero card (`HeroSurfaceScope`, set by `HeroCard`) the segmented track sinks to the page tone `bg` with the hero hairline, since `card` is 1.04:1 against the hero surface (`test/contrast_test.dart`) |
+| `AmountText(money:)`, `moneyFor`, `MoneySize` | `widgets/section_widgets.dart`, `theme/app_theme.dart` | Every money figure. One rule (audit H20): a single transaction (`showSign`, default) carries its sign and direction colour, green in and red out; a total or a category sum (`showSign: false`) is ink with no sign. |
+| `GlideSegments` (`shared/glide_pill.dart`) | `glide_pill.dart` | The one gliding pill behind every single-choice tab or segment control (dock, side rail, `SegmentedPills`, `KindSwitch`, `TypeSwitch`, `ActivityKindSwitch`): spring, stretch, drag to scrub, haptic tick, instant under remove animations; the caller draws the labels; the pill look defaults to the one shared thumb (`SegmentedLook.thumbPill`) |
+| `SegmentedPills`, `SegmentedLook`, `AccountPill`, `RoundIconButton` | `widgets/pills.dart`, `segmented_look.dart`, `widgets/rows.dart` | One selected look for every single-choice control (audit H13): grey capsule track (`SegmentedLook.track`) and a raised ink thumb (`SegmentedLook.thumb`); a control that builds its own `GlideSegments` takes both from `SegmentedLook`, and a kind colour goes on the amount, not on the thumb. Filters, pickers, back and nav-bar icons (glyph 22, 26 at 200% text; target 48, 52 at 200%; glass fades out in a collapsing bar). On the dark hero card (`HeroSurfaceScope`, set by `HeroCard`) the segmented track sinks to the page tone `bg` with the hero hairline, since `card` is 1.04:1 against the hero surface (`test/contrast_test.dart`) |
 | `SectionHeader`, `DayHeader`, `SectionCard` | `widgets/section_widgets.dart`, `widgets/time_labels.dart` | Grouping and headings |
 | `InlineMessage`, `StatusPill`, `EmptyState` | `widgets/messages.dart`, `widgets/pills.dart`, `widgets/states.dart` | Feedback: status, warning, empty |
 | `ErrorState`, `InlineError`, `ErrorReference`, `errorCopy` | `widgets/states.dart` | A failed load. `ErrorState` (a page region) and `InlineError` (a card, for one part of a page) take the `error` and pick the words by cause: offline "Couldn't load your accounts. Check your connection and try again.", server "Something went wrong on our side. Your data is safe. Try again in a minute." with the reference, not found "This isn't here any more" (an `action` such as Back to cards replaces Retry). The button is always **Retry**. A live region; nothing at all without a session. |
@@ -268,13 +305,13 @@ Shared building blocks (`lib/shared/`). Use these before writing a new widget.
 | `showAppSheet`, `SheetHeader`, `SheetAction` | `sheets.dart` | Bottom sheets (detents, discard guard) |
 | `confirmDestructive`, `AppAlertDialog`, `dialogActionStyle` | `dialogs.dart` | Irreversible confirmations and every dialog (fixed padding, ink Cancel) |
 | `scaledIconSize` | `scale.dart` | Glyph, token and disc size that follows the text size (1.6x cap) |
-| `SheetSurfaceScope` | `sheet_surface.dart` | Set by `showAppSheet`; groups read it for `card2` in light |
+| `SheetSurfaceScope` | `sheet_surface.dart` | Set by `showAppSheet`; groups read it (`groupColor`, `groupShape`) for `card2` in both themes and the `line` hairline in dark |
 | `LiquidGlass` | `liquid_glass.dart` | Translucent material |
 | `Pressable`, `Entrance`, `BlurSwitcher`, `Pop`, `Spinning` | `motion.dart` | Touch feedback and entrance/transition motion |
 | `HeroCard` | `premium.dart` | The one bold surface per screen (Home, Plan, Accounts net worth and the Settings card, all the same solid surface; `HeroTint` changes nothing): follows the theme (raised white card with a hairline and small shadow in light; a lifted step with a top highlight in dark), no glow or grain; its contents read the hero ink through `AppColors.onHeroCard`; `HeroCard.decoration` gives a small drawn piece the same surface |
-| `Slab`, `ProgressRing`, `GlowBar`, `DetailScaffold`, `ConfettiBurst`, `HeroFigure`, `AuroraBackdrop` | `premium.dart` | Money screens (Plan, Accounts, Budgets, Goals): raised surface with a lit rim (corner glow opt-in), animated ring and flat bar, the pushed-screen header, one-shot confetti, hero figure that counts up, slow colour backdrop. Slab never sits on another slab. |
-| `ProgressButton`, `HeroAmountField`, `LiveRing`, `EasedRing`, `ScrollFade` | `sheet_kit.dart` | Form sheets: save button that shows a spinner then a check, the amount typed as a big figure, a ring that follows a slider 1:1 or eases to a tapped value, a scroll body that fades into the pinned button. |
-| `Haptics` | `haptics.dart` | Select (tick), success and tab (click), warn and threshold (heavy click). Played by the vibrator through `HapticsChannel.kt`, because Flutter's view-based haptics are silent on many phones; falls back to them if the native call fails |
+| `Slab`, `ProgressRing`, `GlowBar`, `DetailScaffold`, `ConfettiBurst`, `HeroFigure`, `AuroraBackdrop` | `premium.dart` | Money screens (Plan, Accounts, Budgets, Goals): raised surface with a lit rim (corner glow opt-in), animated flat ring (no blur, no gradient; audit C1) and flat bar, the pushed-screen header, one-shot confetti, hero figure that counts up, slow colour backdrop. Slab never sits on another slab. |
+| `ProgressButton`, `HeroAmountField`, `LiveRing`, `EasedRing`, `ScrollFade` | `sheet_kit.dart` | Form sheets: save button that shows a spinner then a check, the amount typed as a big figure (digits grouped as typed, `AmountGroupingFormatter`; read it with `parseRupeesToPaise`), a ring that follows a slider 1:1 or eases to a tapped value, a scroll body that fades into the pinned button. |
+| `Haptics` | `haptics.dart` | Select (tick), success and tab (click), warn and threshold (heavy click). Played by the vibrator through `HapticsChannel.kt`, because Flutter's view-based haptics are silent on many phones; falls back to them if the native call fails. The person's Touch feedback setting wins (audit H4): Android 13+ plays with `VibrationAttributes.USAGE_TOUCH`, below that nothing plays when `HAPTIC_FEEDBACK_ENABLED` is 0 |
 | `BrandMark` | `brand_mark.dart` | Logo mark for splash and onboarding |
 
 Feature-level sheets and cards: `ActivityFilterSheet`
@@ -296,7 +333,7 @@ lives in `features/home/account_card_art.dart`; its colours (`CardArt`, network
 tints in `AppGradients.network`) are tokens. Last four digits come from
 `creditMeta.lastFourDigits` or `smsLastFour` when the server sends them and are
 masked by the hide-balance toggle. Icons come from `lucide_icons_flutter`
-(`accountIcon` in `labels.dart`); use `LucideIcons` for new icons.
+(`accountIcon` in `labels.dart`); use `LucideIcons` for new icons. `lib/shared/**` has no Material `Icons.*` left (audit H19); the dock uses one Lucide glyph per tab, drawn in the 600 stroke when selected, with the gliding pill.
 
 ## Adding a component
 
@@ -313,3 +350,20 @@ masked by the hide-balance toggle. Icons come from `lucide_icons_flutter`
 
 Product behaviour (what a screen does) is in `docs/architecture.md`. The
 security and Play documentation is in `docs/security.md` and `docs/play/`.
+
+## Words, dates and icons (HIG audit wave 3)
+
+| Meaning | Word | Never |
+| --- | --- | --- |
+| Money out | Spent (rows "Spent · HDFC"), button "Add spending" | Debit, Paid, Expense |
+| Money in | Received, button "Add money in" | Credit, Income, Came in |
+| Between accounts | Moved, button "Move money" | Transfer (as a kind) |
+| Who a payment went to | "Paid to" (money in: "From"); the Trends list is "Top places you paid" | Merchant, Payee |
+| Repeating payments | Bills (sheets "New bill" / "Edit bill") | Recurring |
+| Writes waiting to send | entries ("Send 2 entries that are waiting to this account?") | saves |
+
+Category kind headers in Settings > Categories stay "Spending" / "Income" (they name a kind of category, not a flow of money).
+
+**One date format:** `shortDay` in `lib/core/dates.dart`: "19 Nov", the year only when it is not this year ("19 Nov 2025"); ranges `dayRangeText` "1 Nov \u2013 8 Nov". `dayLabel` and `relativeTime` in `shared/widgets/time_labels.dart` use it and add Today / Yesterday and "5 min ago". Never write `DateFormat('d MMM')` or `d/M/y` by hand. Month names ("November") are not days and stay as they are.
+
+**Lucide only:** no Material `Icons.*` anywhere in `lib/` (`test/lucide_only_test.dart` fails the build). Category icon keys (`utensils`, `basket`, ...) are unchanged and map to the same Lucide glyphs as the web (`categoryIconOf` in `lib/core/category_style.dart`).

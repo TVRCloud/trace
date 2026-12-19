@@ -110,7 +110,7 @@ final unauthorizedTickProvider = NotifierProvider<UnauthorizedTick, int>(
 const sessionEndedNotice = 'Your session ended. Sign in again.';
 
 /// Shown instead when saves are still waiting: signing in again as the same person sends them.
-const sessionEndedWithSavesNotice = 'Your session ended. Sign in again to send your waiting saves.';
+const sessionEndedWithSavesNotice = 'Your session ended. Sign in again to send your waiting entries.';
 
 /// The id of the person whose waiting saves and drafts were kept when the session ended on its own. Only an id, never
 /// the cookie or any value.
@@ -125,7 +125,7 @@ const _kSavesEndedAt = 'pref.savesEndedAt.v1';
 const keptSavesTtl = Duration(hours: 72);
 
 /// Wipes the saves, drafts and owner stamps kept for a person who has not signed in again; the encrypted blobs go with
-/// their key. Used by the expiry and by the sign-in screen's "Forget waiting saves".
+/// their key. Used by the expiry and by the sign-in screen's "Forget waiting entries".
 Future<void> forgetKeptSaves(ProviderContainer container) async {
   final prefs = container.read(prefsProvider);
   await container.read(pendingWritesProvider.notifier).wipe();

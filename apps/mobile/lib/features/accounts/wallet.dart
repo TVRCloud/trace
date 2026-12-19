@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -69,7 +70,7 @@ class _WalletPagerState extends State<WalletPager> {
   @override
   Widget build(BuildContext context) {
     final list = widget.accounts;
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+    final scale = AccountCard.scaleOf(context);
     return LayoutBuilder(
       builder: (context, box) {
         final pageW = box.maxWidth * _fraction;
@@ -78,7 +79,7 @@ class _WalletPagerState extends State<WalletPager> {
         return Column(
           children: [
             SizedBox(
-              height: cardH + AppSpace.m,
+              height: cardH,
               child: PageView.builder(
                 controller: _page,
                 padEnds: false,
@@ -145,7 +146,7 @@ class _WalletPagerState extends State<WalletPager> {
               ),
             ),
             if (list.length > 1) ...[
-              const SizedBox(height: AppSpace.s),
+              // The dots carry 8 above and 8 below themselves (the card above and the detail under are flush).
               Semantics(
                 label: 'Account ${_index + 1} of ${list.length}',
                 excludeSemantics: true,
@@ -245,6 +246,8 @@ class WalletDetail extends StatelessWidget {
     final barColor = fraction >= 0.7
         ? c.expense
         : (fraction >= 0.3 ? c.amber : c.income);
+    // The band in words as well as in the bar's colour (the same bands as the Credit cards screen's `utilWords`).
+    final band = fraction >= 0.7 ? 'high' : (fraction >= 0.3 ? 'worth a look' : 'fine');
     String money(int p) => hidden ? '••••' : formatRupees(p);
     final due = a.card?.dueDay;
     return Slab(
@@ -266,7 +269,7 @@ class WalletDetail extends StatelessWidget {
               value: summary.barFill,
               color: barColor,
               marks: const [0.3],
-              semanticLabel: '${summary.usedSpoken} of the limit used',
+              semanticLabel: '${summary.usedSpoken} of the limit used, $band',
             ),
             const SizedBox(height: AppSpace.s),
             Wrap(
@@ -275,7 +278,7 @@ class WalletDetail extends StatelessWidget {
               runSpacing: 2,
               children: [
                 Text(
-                  '${summary.usedLabel} of ${money(limit)} used${summary.shared ? ' across ${summary.sharedWith.length + 1} cards' : ''}',
+                  '${summary.usedLabel} of ${money(limit)} used${summary.shared ? ' across ${summary.sharedWith.length + 1} cards' : ''} · $band',
                   style: t.bodySmall,
                 ),
                 Text(
@@ -309,33 +312,58 @@ class WalletDetail extends StatelessWidget {
             Text('Bill due on the ${_ordinal(due)}', style: t.bodySmall),
           ],
           const SizedBox(height: AppSpace.s),
-          Wrap(
-            spacing: AppSpace.s,
-            children: [
-              if (onTransfer != null)
-                TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: c.ink),
-                  onPressed: onTransfer,
-                  icon: const Icon(LucideIcons.arrowLeftRight, size: 16),
-                  label: const Text('Transfer'),
-                ),
-              TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: c.ink),
-                onPressed: onEdit,
-                icon: const Icon(LucideIcons.pencil, size: 16),
-                label: const Text('Edit'),
-              ),
-              TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: c.ink2),
-                onPressed: onArchive,
-                icon: const Icon(LucideIcons.archive, size: 16),
-                label: const Text('Archive'),
-              ),
-            ],
-          ),
+          _actions(context),
         ],
       ),
     );
+  }
+
+  /// Move money, Edit and Archive on one row of three equal buttons when every label (with its icon and padding) fits
+  /// in a third of the row at its real size; otherwise each takes a full-width row of its own (an even stack, never one
+  /// button alone on a second row, never a shrunk or cut label).
+  Widget _actions(BuildContext context) {
+    final c = context.colors;
+    final style = Theme.of(context).textTheme.labelLarge;
+    final scaler = MediaQuery.textScalerOf(context);
+    const pad = AppSpace.xs;
+    const iconSize = 16.0;
+    const iconGap = AppSpace.s;
+    final specs = [
+      if (onTransfer != null) (c.ink, onTransfer, LucideIcons.arrowLeftRight, 'Move money'),
+      (c.ink, onEdit, LucideIcons.pencil, 'Edit'),
+      (c.ink2, onArchive, LucideIcons.archive, 'Archive'),
+    ];
+    double need(String label) =>
+        (TextPainter(
+              text: TextSpan(text: label, style: style),
+              textDirection: TextDirection.ltr,
+              textScaler: scaler,
+              maxLines: 1,
+            )..layout())
+            .width +
+        iconSize +
+        iconGap +
+        2 * pad;
+    final widest = specs.map((s) => need(s.$4)).reduce((a, b) => a > b ? a : b);
+    Widget button((Color, VoidCallback?, IconData, String) s) => TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: s.$1,
+        padding: const EdgeInsets.symmetric(horizontal: pad),
+        minimumSize: const Size(0, AppSizes.tapTarget),
+      ),
+      onPressed: s.$2,
+      icon: Icon(s.$3, size: iconSize),
+      label: Text(s.$4, maxLines: 1),
+    );
+    // No LayoutBuilder: this sits inside an AnimatedSize, which must not be re-dirtied by a build during its layout. The
+    // row is the window (a page column is capped at [AppLayout.contentMedium]) less the page gutters and the card's
+    // padding; where the cap applies, three buttons always fit.
+    final room = math.min(MediaQuery.sizeOf(context).width, AppLayout.contentMedium) - 4 * AppSpace.gutter;
+    final buttons = [for (final s in specs) button(s)];
+    if (widest * specs.length > room) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: buttons);
+    }
+    return Row(children: [for (final b in buttons) Expanded(child: b)]);
   }
 }
 
@@ -348,7 +376,7 @@ class WalletPagerSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+    final scale = AccountCard.scaleOf(context);
     return LayoutBuilder(
       builder: (context, box) {
         final cardW = box.maxWidth * _WalletPagerState._fraction - AppSpace.m;
@@ -356,14 +384,14 @@ class WalletPagerSkeleton extends StatelessWidget {
         return Column(
           children: [
             SizedBox(
-              height: cardH + AppSpace.m,
+              height: cardH,
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: SkeletonBox(width: cardW, height: cardH, radius: AppRadii.xl),
               ),
             ),
-            // The dot row: a dot 6 high with 8 above and below, after an 8 gap.
-            if (dots) const SizedBox(height: AppSpace.s + 6 + 2 * AppSpace.s),
+            // The dot row: a dot 6 high with 8 above and below.
+            if (dots) const SizedBox(height: 6 + 2 * AppSpace.s),
           ],
         );
       },

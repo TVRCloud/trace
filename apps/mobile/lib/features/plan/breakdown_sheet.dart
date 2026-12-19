@@ -38,11 +38,11 @@ class PlanBreakdownSheet extends ConsumerWidget {
       children: [
         SheetHeader(
           title: 'How this is worked out',
-          leading: SheetAction('Done', onPressed: () => Navigator.of(context).maybePop()),
+          trailing: SheetAction('Done', strong: true, onPressed: () => Navigator.of(context).maybePop()),
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.xl),
+            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.xl),
             children: [
               AsyncView<MoneyPlan?>(
                 value: plan,

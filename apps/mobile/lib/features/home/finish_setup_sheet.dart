@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/native/capture_native.dart';
 import '../../core/prefs.dart';
@@ -62,15 +63,8 @@ class FinishSetupSheet extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SheetHeader(
-          title: steps.isEmpty ? 'Finish setup' : 'Finish setup · $done of ${steps.length}',
+          title: 'Finish setup',
           leading: SheetAction('Close', onPressed: () => Navigator.of(context).pop()),
-          trailing: SheetAction(
-            'Hide',
-            onPressed: () {
-              ref.read(checklistDoneProvider.notifier).set(true);
-              Navigator.of(context).pop();
-            },
-          ),
         ),
         Flexible(
           child: ListView(
@@ -78,11 +72,14 @@ class FinishSetupSheet extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.l),
             children: [
               GroupedSection(
+                key: const Key('finishSetupCount'),
+                header: steps.isEmpty ? null : '$done of ${steps.length} done',
+                headerTop: 0,
                 children: [
                   for (final s in steps)
                     ListRow(
                       leading: RowIcon(
-                        s.done ? Icons.check_rounded : Icons.circle_outlined,
+                        s.done ? LucideIcons.check : LucideIcons.circle,
                         color: s.done ? RowColors.green : RowColors.graphite,
                       ),
                       title: s.title,
@@ -99,6 +96,25 @@ class FinishSetupSheet extends ConsumerWidget {
                     ),
                 ],
               ),
+              // "Close" only leaves for now; hiding for good is a row at the end of the list, in words (audit H15). Gone
+              // when there is nothing to hide (no steps) or the list is already hidden.
+              if (steps.isNotEmpty && !ref.watch(checklistDoneProvider)) ...[
+                const SizedBox(height: AppSpace.m),
+                GroupedSection(
+                  children: [
+                    ListRow(
+                      key: const Key('finishSetupHide'),
+                      leading: const RowIcon(LucideIcons.eyeOff),
+                      title: "Don't show this again",
+                      subtitle: 'Removes Finish setup from Home',
+                      onTap: () {
+                        ref.read(checklistDoneProvider.notifier).set(true);
+                        Navigator.of(context).pop();
+                      },
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

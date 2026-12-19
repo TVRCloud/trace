@@ -82,7 +82,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
       keepPrevious: true,
       error: (error) => isOldServer(error)
           ? const EmptyState(
-              icon: Icons.system_update_alt_rounded,
+              icon: LucideIcons.download,
               title: 'Update the server',
               message: 'This server is too old to show trends here.',
             )

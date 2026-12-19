@@ -3,12 +3,6 @@
 part of 'plan_setup_sheet.dart';
 
 extension _PlanSetupPages on _PlanSetupSheetState {
-  /// A field heading with the gap above it; over a bare field or chips, so it sits on the field's edge.
-  Widget _heading(String text, {String? caption}) => Padding(
-    padding: const EdgeInsets.only(top: AppSpace.l),
-    child: FieldHeading(text, caption: caption),
-  );
-
   Widget _main(List<Category> categories, List<Account> accounts) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
@@ -29,9 +23,11 @@ extension _PlanSetupPages on _PlanSetupSheetState {
     ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
+      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.l),
       children: [
-        _heading('Take-home pay a month'),
+        // The first heading sits 16 under the header (the sheet gives it); later blocks open 24 below the last control
+        // (re-audit R13).
+        const FieldHeading('Take-home pay a month'),
         Center(
           child: HeroAmountField(
             fieldKey: const Key('takeHome'),
@@ -66,7 +62,8 @@ extension _PlanSetupPages on _PlanSetupSheetState {
             ],
           ),
         ],
-        _heading('Split it', caption: 'Optional. Needs, wants and savings as parts of your pay.'),
+        const SizedBox(height: AppSpace.l),
+        const FieldHeading('Split it', caption: 'Optional. Needs, wants and savings as parts of your pay.'),
         Wrap(
           spacing: AppSpace.s,
           runSpacing: AppSpace.s,
@@ -108,7 +105,8 @@ extension _PlanSetupPages on _PlanSetupSheetState {
           const SizedBox(height: AppSpace.m),
           PlanSetupSplitPreview(needs: amounts.needs, wants: amounts.wants, savings: amounts.savings, hidden: hidden),
         ],
-        _heading('Check your categories'),
+        const SizedBox(height: AppSpace.l),
+        const FieldHeading('Check your categories'),
         PlanSetupNavRow(
           key: const Key('checkCategories'),
           title: 'Check your categories',
@@ -123,7 +121,8 @@ extension _PlanSetupPages on _PlanSetupSheetState {
                 ),
           ],
         ),
-        _heading('Accounts that count as savings'),
+        const SizedBox(height: AppSpace.l),
+        const FieldHeading('Accounts that count as savings'),
         PlanSetupNavRow(
           key: const Key('savingsAccounts'),
           title: 'Accounts that count as savings',
@@ -131,7 +130,8 @@ extension _PlanSetupPages on _PlanSetupSheetState {
           onTap: () => setState(() => _page = _Page.accounts),
           lines: [(color: null, text: saving.isEmpty ? 'None yet' : shortList(saving, 3)!)],
         ),
-        _heading(
+        const SizedBox(height: AppSpace.l),
+        const FieldHeading(
           'My own daily amount',
           caption: 'Optional. A fixed amount to spend each day. When set, Left to spend today uses it instead of your plan.',
         ),
@@ -141,7 +141,7 @@ extension _PlanSetupPages on _PlanSetupSheetState {
               context,
               ref,
               rowKey: const Key('dailyLimit'),
-              icon: Icons.today_rounded,
+              icon: LucideIcons.calendarCheck,
               title: 'Daily amount',
               hint: 'What you aim to spend in a day',
               key: 'dailyLimit',
@@ -166,7 +166,7 @@ extension _PlanSetupPages on _PlanSetupSheetState {
     final live = pickableCategories(categories, 'expense');
     final missing = missingPlanDefaults(categories);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
+      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.l),
       children: [
         Text(
           'Needs are what you must pay, wants are choices, savings is money put away. Not sorted counts as spent '
@@ -218,11 +218,11 @@ extension _PlanSetupPages on _PlanSetupSheetState {
     final c = context.colors;
     final list = savingsCandidates(accounts);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
+      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.l),
       children: [
         if (list.isEmpty)
           EmptyState(
-            icon: Icons.savings_outlined,
+            icon: LucideIcons.piggyBank,
             title: 'No savings accounts yet',
             message: 'Add a savings or investment account in Accounts, then switch it on here.',
           )

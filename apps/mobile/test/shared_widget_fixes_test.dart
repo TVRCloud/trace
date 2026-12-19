@@ -1,18 +1,26 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trace_money/features/activity/ledger_receipt_parts.dart';
 import 'package:trace_money/features/settings/battery_screen.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:trace_money/core/money.dart';
 import 'package:trace_money/shared/dialogs.dart';
+import 'package:trace_money/shared/dock/dock_tab.dart';
+import 'package:trace_money/shared/widgets/keypad.dart';
+import 'package:trace_money/shared/glide_pill.dart';
 import 'package:trace_money/shared/scale.dart';
 import 'package:trace_money/shared/sheet_kit.dart';
 import 'package:trace_money/shared/sheet_surface.dart';
 import 'package:trace_money/shared/widgets/rows.dart';
+import 'package:trace_money/shared/widgets/section_widgets.dart';
 import 'package:trace_money/shared/widgets/tiles.dart';
 import 'package:trace_money/theme/app_theme.dart';
 import 'package:trace_money/theme/tokens.dart';
 
+import 'contrast_test.dart' show contrast;
 import 'helpers/fake_native.dart';
 import 'helpers/fonts.dart';
 import 'helpers/harness.dart';
@@ -131,7 +139,7 @@ void main() {
         final letter = t.getRect(find.text('W'));
         final disc = t.getRect(find.byType(RowIcon).first);
         expect(disc.contains(letter.topLeft) && disc.contains(letter.bottomRight), isTrue, reason: 'letter inside disc');
-        final chevron = t.widget<Icon>(find.byIcon(Icons.chevron_right_rounded).first);
+        final chevron = t.widget<Icon>(find.byIcon(LucideIcons.chevronRight).first);
         expect(chevron.size, scale == 1 ? 22 : closeTo(22 * 1.6, 0.01));
         // The hairline of a group starts where the text does.
         expect(ListRow.textInsetOf(t.element(find.byType(RowIcon).first)), 16 + icon.width + 12);
@@ -223,9 +231,18 @@ void main() {
       expect(c.card2, isNot(c.card));
     });
 
-    testWidgets('light on a page, and dark anywhere: unchanged', (t) async {
+    testWidgets('dark on a sheet: card2 with the line hairline, a visible step from the sheet (audit H17)', (t) async {
+      final colour = await cardColour(t, Brightness.dark, onSheet: true);
+      final c = t.element(find.byType(Card)).colors;
+      expect(colour, c.card2);
+      expect(contrast(c.card2, c.card), greaterThanOrEqualTo(1.15));
+      final shape = t.widget<Card>(find.byType(Card)).shape! as RoundedRectangleBorder;
+      expect(shape.side.color, c.line);
+    });
+
+    testWidgets('on a page (either theme): unchanged', (t) async {
       expect(await cardColour(t, Brightness.light, onSheet: false), isNull);
-      expect(await cardColour(t, Brightness.dark, onSheet: true), isNull);
+      expect(await cardColour(t, Brightness.dark, onSheet: false), isNull);
     });
 
     testWidgets('the receipt group follows the same rule', (t) async {
@@ -251,5 +268,189 @@ void main() {
       await t.pumpWidget(_app(ProgressButton(label: 'Save', phase: SavePhase.idle, onPressed: () {})));
       expect(t.widget<FilledButton>(find.byType(FilledButton)).style!.backgroundColor?.resolve({}), isNull);
     });
+  });
+
+  group('H5: the warning glyph is the tested amber text colour', () {
+    for (final b in Brightness.values) {
+      testWidgets('ListRow warn glyph (value and subtitle) is amberText, ${b.name}', (t) async {
+        await t.pumpWidget(
+          _app(
+            brightness: b,
+            const Column(
+              children: [
+                ListRow(title: 'Email', value: 'a@b.co', warn: true),
+                ListRow(title: 'Battery', subtitle: 'Can be better', warn: true),
+              ],
+            ),
+          ),
+        );
+        final c = t.element(find.byType(ListRow).first).colors;
+        final glyphs = t.widgetList<Icon>(find.byIcon(LucideIcons.circleAlert)).toList();
+        expect(glyphs, hasLength(2));
+        for (final g in glyphs) {
+          expect(g.color, c.amberText);
+          expect(contrast(g.color!, c.card), greaterThanOrEqualTo(4.5));
+        }
+      });
+    }
+
+    test('RowColors.amber fails 3:1 on a white card, so no shared widget draws a glyph in it', () {
+      expect(contrast(RowColors.amber, AppColors.light.card), lessThan(3));
+      final offenders = <String>[];
+      for (final f in Directory('lib/shared').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+        final src = f.readAsStringSync();
+        // An Icon( ... color: RowColors.x ... ) on one statement: the raw iOS hues are for tinted discs and swatches only.
+        for (final m in RegExp(r'\bIcon\((?:[^;()]|\([^()]*\))*?color:\s*RowColors\.\w+', dotAll: true).allMatches(src)) {
+          offenders.add('${f.path}: ${m.group(0)!.split('\n').first}');
+        }
+      }
+      expect(offenders, isEmpty, reason: 'use c.amberText / c.ink2 for a glyph, not RowColors');
+    });
+  });
+
+  group('H20: AmountText follows one colour and sign rule', () {
+    for (final b in Brightness.values) {
+      testWidgets('a transaction is signed and directional; a total is ink and unsigned (${b.name})', (t) async {
+        await t.pumpWidget(
+          _app(
+            brightness: b,
+            const Column(
+              children: [
+                AmountText(paise: 12455, isCredit: false),
+                AmountText(paise: 60000, isCredit: true),
+                AmountText(paise: 80000, isCredit: false, showSign: false),
+              ],
+            ),
+          ),
+        );
+        final c = t.element(find.byType(AmountText).first).colors;
+        Text text(int i) => t.widget<Text>(find.descendant(of: find.byType(AmountText).at(i), matching: find.byType(Text)));
+        expect(text(0).data, startsWith('\u2212'));
+        expect(text(0).style!.color, c.expense);
+        expect(text(1).data, startsWith('+'));
+        expect(text(1).style!.color, c.income);
+        expect(text(2).data, '\u20b9800.00');
+        expect(text(2).style!.color, c.ink);
+      });
+    }
+  });
+
+  group('H20: HeroAmountField groups digits', () {
+    test('Indian grouping, a dot and pasted commas', () {
+      expect(AmountGroupingFormatter.group('5000'), '5,000');
+      expect(AmountGroupingFormatter.group('1250000'), '12,50,000');
+      expect(AmountGroupingFormatter.group('123456789.5'), '12,34,56,789.5');
+      expect(AmountGroupingFormatter.group('1,250.5'), '1,250.5');
+      expect(AmountGroupingFormatter.group('100', indian: false), '100');
+      expect(AmountGroupingFormatter.group('1234567', indian: false), '1,234,567');
+      expect(AmountGroupingFormatter.group('.5'), '.5');
+      expect(AmountGroupingFormatter.group(''), '');
+    });
+
+    testWidgets('typing 5000 shows 5,000 and the controller still parses to paise; an opening figure is grouped', (t) async {
+      final c = TextEditingController(text: '4000');
+      addTearDown(c.dispose);
+      await t.pumpWidget(_app(HeroAmountField(controller: c, semanticLabel: 'Monthly limit')));
+      // The very first frame already shows the grouped figure (no flash, no layout shift)...
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, '4,000');
+      // ...and the caller's controller follows once the frame is over.
+      await t.pump();
+      expect(c.text, '4,000');
+      await t.enterText(find.byType(TextField), '5000');
+      await t.pump();
+      expect(c.text, '5,000');
+      expect(parseRupeesToPaise(c.text), 500000);
+      await t.enterText(find.byType(TextField), '1250000.5');
+      await t.pump();
+      expect(c.text, '12,50,000.5');
+      expect(c.selection.baseOffset, c.text.length);
+    });
+  });
+
+  group('H13: one segmented look', () {
+    for (final b in Brightness.values) {
+      testWidgets('GlideSegments with no pill draws the shared thumb (${b.name})', (t) async {
+        await t.pumpWidget(
+          _app(
+            brightness: b,
+            SizedBox(
+              height: 48,
+              child: GlideSegments(count: 2, index: 0, onSelect: (_) {}, builder: (_, _) => const SizedBox.expand()),
+            ),
+          ),
+        );
+        final box = t.widget<DecoratedBox>(find.descendant(of: find.byKey(GlideSegments.pillKey), matching: find.byType(DecoratedBox)).first);
+        final d = box.decoration as BoxDecoration;
+        final c = t.element(find.byType(GlideSegments)).colors;
+        expect(d.color, b == Brightness.light ? c.card : AppFixed.segmentThumbDark);
+        if (b == Brightness.light) expect(d.boxShadow, isNotEmpty);
+      });
+    }
+  });
+
+  testWidgets('L1/P1: CategoryTile grows with the text size, glyph in step', (t) async {
+    double side(double scale) => t.getSize(find.byType(CategoryTile)).width;
+    await t.pumpWidget(_app(const Center(child: CategoryTile(category: 'Food'))));
+    final one = side(1);
+    expect(one, 44);
+    await t.pumpWidget(_app(scale: 2, const Center(child: CategoryTile(category: 'Food'))));
+    final two = side(2);
+    expect(two, greaterThan(one * 1.5));
+    expect(two, lessThanOrEqualTo(one * 1.6 + 0.01));
+    expect(t.widget<Icon>(find.byType(Icon)).size, closeTo(two * 0.5, 0.01));
+  });
+
+  group('H20: the amount field refuses what is not an amount', () {
+    const f = AmountGroupingFormatter();
+    TextEditingValue v(String s) => TextEditingValue(text: s, selection: TextSelection.collapsed(offset: s.length));
+    String after(String old, String next) => f.formatEditUpdate(v(old), v(next)).text;
+
+    test('10 whole digits, 3 decimals, two dots and a comma after the dot are refused', () {
+      expect(after('12,34,56,789', '1,23,45,67,890'), '12,34,56,789');
+      expect(after('1.25', '1.255'), '1.25');
+      expect(after('1.2', '1.2.3'), '1.2');
+      expect(after('', '1.250,50'), '');
+      expect(after('', '1,250.50'), '1,250.50');
+      expect(after('12', '123'), '123');
+    });
+
+    test('a figure over the limit parses to null, so a sheet shows its message instead of crashing', () {
+      expect(parseRupeesToPaise('1,234,567,890'), isNull);
+      expect(parseRupeesToPaise('12,34,56,789'), 123456789 * 100);
+    });
+  });
+
+  group('H20: the keypad keeps the figure grouped', () {
+    test('applyKeypad ignores commas in what it is given', () {
+      expect(applyKeypad('1,250', '5'), '12505');
+      expect(applyKeypad('1,250', '<'), '125');
+    });
+
+    test('applyKeypadGrouped adds the key to a grouped figure and groups the result', () {
+      expect(applyKeypadGrouped('1,250', '5'), '12,505');
+      expect(applyKeypadGrouped('', '5'), '5');
+      expect(applyKeypadGrouped('999', '9'), '9,999');
+      expect(applyKeypadGrouped('1,000', '<'), '100');
+      expect(applyKeypadGrouped('1,250', '.'), '1,250.');
+      expect(applyKeypadGrouped('1,250.5', '0'), '1,250.50');
+    });
+
+    test('a refused key hands back the text untouched (so the caller can shake)', () {
+      expect(applyKeypadGrouped('1,250.50', '1'), '1,250.50');
+      expect(applyKeypadGrouped('12,34,56,789', '1'), '12,34,56,789');
+      expect(applyKeypadGrouped('1,250.5', '.'), '1,250.5');
+    });
+  });
+
+  test('H4/H20 dock: the selected tab is the same glyph in a heavier stroke', () {
+    for (final t in dockTabs) {
+      expect(t.selected.codePoint, t.icon.codePoint);
+      expect(t.selected.fontFamily, isNot(t.icon.fontFamily));
+    }
+  });
+
+  testWidgets('CategoryTile(scales: false) keeps its size at 2x text', (t) async {
+    await t.pumpWidget(_app(scale: 2, const Center(child: CategoryTile(category: 'Food', size: 46, scales: false))));
+    expect(t.getSize(find.byType(CategoryTile)).width, 46);
   });
 }

@@ -156,9 +156,12 @@ extension _AccountFormSharing on _AccountFormState {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_heading('Colour'), _swatches()]);
     }
     final c = context.colors;
-    final shown = accountColorOf(_color) ?? accountTypeColor(_type);
+    // A new account not yet picked wears its type's own metal, as the preview card does.
+    final automatic = !_editing && _colorChoice == null;
+    final shown = automatic ? AppGradients.account(_type).first : (accountColorOf(_color) ?? accountTypeColor(_type));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0, AppSpace.l, 0, AppSpace.s),
+      // 24 above like any block; the 48 dp Change button already holds 12 below the text, and the next heading adds its 24.
+      padding: const EdgeInsets.only(top: AppSpace.l),
       child: Wrap(
         key: const Key('colourRow'),
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -166,7 +169,7 @@ extension _AccountFormSharing on _AccountFormState {
         children: [
           Text('Colour', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: c.ink)),
           Semantics(
-            label: accountColorName(_color),
+            label: automatic ? 'Automatic colour' : accountColorName(_color),
             child: Container(
               key: const Key('colourSwatch'),
               width: 24,

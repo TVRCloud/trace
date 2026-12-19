@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/category_style.dart';
 import '../../core/money.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/sheet_surface.dart';
 import '../../shared/widgets/tiles.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -33,9 +35,7 @@ class SpendingCard extends StatelessWidget {
     final rest = total - top.fold<int>(0, (s, e) => s + e.total);
     final lead = categoryStyle(top.first.category).color;
 
-    return Slab(
-      tint: lead,
-      child: Column(
+    final content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Spent this month', style: t.bodyMedium),
@@ -92,7 +92,7 @@ class SpendingCard extends StatelessWidget {
                 child: SizedBox(
                   width: AppSizes.tileSm,
                   height: AppSizes.tileSm,
-                  child: Icon(Icons.more_horiz_rounded, size: 18, color: c.ink2),
+                  child: Icon(LucideIcons.ellipsis, size: 18, color: c.ink2),
                 ),
               ),
               label: 'Everything else',
@@ -101,8 +101,21 @@ class SpendingCard extends StatelessWidget {
               hidden: hidden,
             ),
         ],
-      ),
     );
+    // On a sheet it is a `card2` group like the Accounts group below it (re-audit R14: white on white was a faint edge
+    // in light); on a page it stays the Slab.
+    if (SheetSurfaceScope.of(context)) {
+      return Card2GroupScope(
+        child: Material(
+          color: SheetSurfaceScope.groupColor(context),
+          shape:
+              SheetSurfaceScope.groupShape(context) ?? RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.lg)),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(padding: const EdgeInsets.all(AppSpace.gutter), child: content),
+        ),
+      );
+    }
+    return Slab(tint: lead, child: content);
   }
 }
 

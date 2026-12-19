@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,8 +17,10 @@ import '../../core/providers.dart';
 import '../../core/recurring.dart';
 import '../../core/update.dart';
 import '../../theme/tokens.dart';
+import '../../shared/reserved_slot.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
+import '../../shared/widgets/tiles.dart';
 import '../../core/update_models.dart' show formatBytes;
 import '../update/update_sheet.dart';
 import 'finish_setup_sheet.dart';
@@ -113,7 +116,7 @@ List<NeedItem> needsYouItems({
         kind: NeedKind.session,
         title: 'Sign in again',
         subtitle: 'Uploads are paused until you do. Captures are kept safely.',
-        icon: Icons.link_off,
+        icon: LucideIcons.unlink,
         color: RowColors.amber,
         warn: true,
         route: '/sign-in?again=1',
@@ -131,7 +134,7 @@ List<NeedItem> needsYouItems({
           CaptureIssue.off => 'Turn it on to add bank payments by themselves',
           CaptureIssue.battery => 'Android may pause it to save battery. Tap to fix it',
         },
-        icon: Icons.error_rounded,
+        icon: LucideIcons.circleAlert,
         color: RowColors.amber,
         warn: true,
         route: capture == CaptureIssue.battery ? '/settings/battery' : '/settings/bank-messages',
@@ -141,7 +144,7 @@ List<NeedItem> needsYouItems({
         kind: NeedKind.review,
         title: toReview == 1 ? '1 payment to review' : '$toReview payments to review',
         subtitle: 'Check what came in from your bank',
-        icon: Icons.fact_check_rounded,
+        icon: LucideIcons.clipboardCheck,
         color: RowColors.blue,
         route: '/review',
       ),
@@ -150,7 +153,7 @@ List<NeedItem> needsYouItems({
         kind: NeedKind.bills,
         title: bills.title,
         subtitle: bills.subtitle,
-        icon: Icons.event_repeat_rounded,
+        icon: LucideIcons.calendarClock,
         color: RowColors.indigo,
         route: '/plan/recurring',
       ),
@@ -159,7 +162,7 @@ List<NeedItem> needsYouItems({
         kind: NeedKind.setup,
         title: 'Finish setup, $setupDone of $setupTotal',
         subtitle: 'A few steps so bank messages add themselves',
-        icon: Icons.checklist_rounded,
+        icon: LucideIcons.listChecks,
         color: RowColors.green,
       ),
     if (recap)
@@ -167,7 +170,7 @@ List<NeedItem> needsYouItems({
         kind: NeedKind.recap,
         title: 'Your weekly recap is ready',
         subtitle: 'How last week went',
-        icon: Icons.insights_rounded,
+        icon: LucideIcons.chartLine,
         color: RowColors.purple,
         route: '/weekly-review',
       ),
@@ -176,7 +179,7 @@ List<NeedItem> needsYouItems({
         kind: NeedKind.update,
         title: 'Update available',
         subtitle: updateText,
-        icon: Icons.system_update_rounded,
+        icon: LucideIcons.download,
         color: RowColors.blue,
       ),
   ];
@@ -229,12 +232,20 @@ class _NeedsYouState extends ConsumerState<NeedsYou> {
     // arrive one by one. An input that failed counts as answered (its row is simply absent), and after
     // [NeedsYou.maxWait] the rows that are known show whatever is still loading.
     bool waiting(AsyncValue<Object?> v) => v.isLoading && !v.hasValue && !v.hasError;
-    if (!_gaveUp &&
-        (waiting(ref.watch(settingsProvider)) ||
-            waiting(ref.watch(recurringProvider)) ||
-            waiting(creds) ||
-            (caps.autoCapture && waiting(ref.watch(captureStatusProvider))))) {
-      return const SizedBox.shrink();
+    final anyWaiting =
+        waiting(ref.watch(settingsProvider)) ||
+        waiting(ref.watch(recurringProvider)) ||
+        waiting(creds) ||
+        (caps.autoCapture && waiting(ref.watch(captureStatusProvider))) ||
+        waiting(ref.watch(homeProvider));
+    if (!_gaveUp && anyWaiting) {
+      // The list sits right under the hero, so while its inputs load the slot already holds the room the list had
+      // last time (its row count is remembered on the phone): the Accounts strip and Latest below are placed from
+      // the first frame. A different answer than last time (a new row, or nothing) moves them once, as content does.
+      final kinds = ref.watch(needsYouRowsProvider);
+      return kinds.isEmpty
+          ? const SizedBox.shrink()
+          : ReservedSlot(key: const Key('needsYouSlot'), placeholder: _NeedsFrame(kinds: kinds));
     }
 
     int? setupDone;
@@ -274,6 +285,13 @@ class _NeedsYouState extends ConsumerState<NeedsYou> {
             ].join(' · ')
           : null,
     );
+    // After the wait ran out with an input still loading, the list is partial: remembering it would shrink the
+    // reserved room for the next launch, so only a complete answer is kept.
+    if (!anyWaiting) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(needsYouRowsProvider.notifier).remember([for (final n in items) n.kind]);
+      });
+    }
     if (items.isEmpty) return const SizedBox.shrink();
 
     return Column(
@@ -281,11 +299,18 @@ class _NeedsYouState extends ConsumerState<NeedsYou> {
       children: [
         const SectionHeader('Needs you'),
         GroupedSection(
+          // Money-row style, as Latest transactions below: 44 chip, text at card edge + 72.
+          dividerIndent: TxnRow.dividerIndent,
           children: [
             for (final n in items)
               ListRow(
                 key: ValueKey('need-${n.kind.name}'),
-                leading: RowIcon(n.icon, color: n.color),
+                // Neutral chip, except where something is wrong or due (session, capture, bills): the warning ink on its own tint.
+                leading: ExcludeSemantics(
+                  child: n.warn || n.kind == NeedKind.bills
+                      ? TileIcon(n.icon, tint: context.colors.onWarningSurface, meaningful: true)
+                      : TileIcon(n.icon),
+                ),
                 title: n.title,
                 subtitle: n.subtitle,
                 warn: n.warn,
@@ -301,4 +326,75 @@ class _NeedsYouState extends ConsumerState<NeedsYou> {
       ],
     );
   }
+}
+
+/// Which rows "Needs you" showed last time, kept on the phone so the slot under the hero holds that room while its
+/// inputs load (each kind's typical wording gives the placeholder row its height). A first launch assumes one review row.
+final needsYouRowsProvider = NotifierProvider<NeedsYouRows, List<NeedKind>>(NeedsYouRows.new);
+
+class NeedsYouRows extends Notifier<List<NeedKind>> {
+  static const _key = 'home.needsYouKinds.v1';
+
+  @override
+  List<NeedKind> build() {
+    final saved = ref.read(prefsProvider)?.getStringList(_key);
+    if (saved == null) return const [NeedKind.review];
+    return [
+      for (final name in saved)
+        for (final k in NeedKind.values)
+          if (k.name == name) k,
+    ];
+  }
+
+  /// Forgets what was shown (Disconnect or a different account): the next launch assumes one review row again.
+  void forget() {
+    ref.read(prefsProvider)?.remove(_key);
+    state = const [NeedKind.review];
+  }
+
+  void remember(List<NeedKind> kinds) {
+    if (kinds.length == state.length && [for (var i = 0; i < kinds.length; i++) kinds[i] == state[i]].every((e) => e)) {
+      return;
+    }
+    state = kinds;
+    ref.read(prefsProvider)?.setStringList(_key, [for (final k in kinds) k.name]);
+  }
+}
+
+/// The wording a row of each kind usually has, for [_NeedsFrame]'s height.
+(String, String) _sample(NeedKind k) => switch (k) {
+  NeedKind.session => ('Sign in again', 'Uploads are paused until you do. Captures are kept safely.'),
+  NeedKind.capture => ('Capture is off', 'Turn it on to add bank payments by themselves'),
+  NeedKind.review => ('5 payments to review', 'Check what came in from your bank'),
+  NeedKind.bills => ('2 bills due in the next 3 days', 'Rent and Netflix'),
+  NeedKind.setup => ('Finish setup, 2 of 5', 'A few steps so bank messages add themselves'),
+  NeedKind.recap => ('Your weekly recap is ready', 'How last week went'),
+  NeedKind.update => ('Update available', 'Version 1.2.3 · 12 MB'),
+};
+
+/// "Needs you" with a row per remembered [kinds], drawn invisibly by [ReservedSlot] while the list's inputs load. The
+/// same widgets as the loaded rows, so it is as tall as they are at every text size.
+class _NeedsFrame extends StatelessWidget {
+  const _NeedsFrame({required this.kinds});
+  final List<NeedKind> kinds;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SectionHeader('Needs you'),
+      GroupedSection(
+        dividerIndent: TxnRow.dividerIndent,
+        children: [
+          for (final k in kinds)
+            ListRow(
+              leading: const TileIcon(LucideIcons.circle),
+              title: _sample(k).$1,
+              subtitle: _sample(k).$2,
+              chevron: true,
+            ),
+        ],
+      ),
+    ],
+  );
 }

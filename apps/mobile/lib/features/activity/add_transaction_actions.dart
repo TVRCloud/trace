@@ -68,7 +68,7 @@ extension _AddTransactionActions on _AddTransactionSheetState {
       '$_kind|$_amount|$_accountId|$_toId|$_categoryId|${_noteCtrl.text.trim()}|${_payeeCtrl.text.trim()}|${_date.toIso8601String()}';
 
   void _pressKey(String k) {
-    final next = applyKeypad(_amountCtrl.text, k);
+    final next = applyKeypadGrouped(_amountCtrl.text, k);
     if (next != _amountCtrl.text) {
       _amountCtrl.text = next;
     } else if (k != '<') {
@@ -175,11 +175,11 @@ extension _AddTransactionActions on _AddTransactionSheetState {
     if (offline == null) return;
     final messenger = ScaffoldMessenger.of(context);
     final amount = _amount ?? 0;
-    final what = _transfer ? 'Transfer' : (_income ? 'Income' : 'Expense');
+    final what = _transfer ? 'Moved' : (_income ? 'Received' : 'Spent');
     final payee = _payeeCtrl.text.trim();
     await ref.read(pendingWritesProvider.notifier).add(
       kind: 'transaction',
-      label: '$what ${formatPaise(amount)}${payee.isEmpty ? '' : ' at $payee'}',
+      label: '$what ${formatPaise(amount)}${payee.isEmpty ? '' : '${_income ? ' from ' : ' at '}$payee'}',
       writes: offline.writes,
       draft: _draftValues(),
     );
@@ -248,7 +248,7 @@ extension _AddTransactionActions on _AddTransactionSheetState {
     final now = ref.watch(zonedNowProvider);
     if (_sameDay(_date, now)) return 'Today';
     if (_sameDay(_date, now.subtract(const Duration(days: 1)))) return 'Yesterday';
-    return DateFormat('d MMM y').format(_date);
+    return shortDay(_date, now: now);
   }
 }
 

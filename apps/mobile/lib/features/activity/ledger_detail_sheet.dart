@@ -282,9 +282,10 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
         Flexible(
           child: ListView(
             shrinkWrap: true,
+            // The same 48 dp bar and 16 below it as every sheet header.
             padding: EdgeInsets.fromLTRB(
               AppSpace.gutter,
-              0,
+              SheetHeader.gap,
               AppSpace.gutter,
               AppSpace.l + MediaQuery.paddingOf(context).bottom,
             ),
@@ -329,7 +330,7 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
                 ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpace.m),
-                InlineMessage(message: _error!, icon: Icons.error_outline, warn: true),
+                InlineMessage(message: _error!, icon: LucideIcons.circleAlert, warn: true),
               ],
               if (waiting) ...[
                 const SizedBox(height: AppSpace.gutter),

@@ -24,6 +24,7 @@ import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
 import '../../shared/account_picker.dart' show AccountPickRow;
 import '../../shared/dialogs.dart';
+import '../../shared/error_text.dart' show errorText;
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/restore_draft_notice.dart';
@@ -311,7 +312,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
               if (_offline != null)
                 InlineMessage(
                   key: const Key('saveOffline'),
-                  icon: Icons.cloud_off_outlined,
+                  icon: LucideIcons.cloudOff,
                   message: "You're offline. What you typed is still here.",
                   action: TextButton(
                     key: const Key('saveWhenBack'),
@@ -337,13 +338,13 @@ class _AccountFormState extends ConsumerState<AccountForm> {
             body: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.gutter,
-                AppSpace.s,
+                0,
                 AppSpace.gutter,
                 AppSpace.l,
               ),
               children: [
                 _preview(),
-                const SizedBox(height: AppSpace.s),
+                const SizedBox(height: AppSpace.l),
                 if (_archived)
                   const InlineMessage(
                     message: 'This account is archived. It keeps its history. Restore it to use it again.',
@@ -496,6 +497,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                     decoration: const InputDecoration(
                       labelText: 'Last 4 digits in bank messages',
                       helperText: 'Optional. Up to 10, like 1234, 5678. Matches captured messages to this account',
+                      helperMaxLines: 3,
                     ),
                   ),
                 ],

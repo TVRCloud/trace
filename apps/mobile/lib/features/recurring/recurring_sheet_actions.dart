@@ -65,7 +65,7 @@ extension _RecurringSheetActions on _RecurringSheetState {
     final payee = _payee.text.trim();
     await ref.read(pendingWritesProvider.notifier).add(
       kind: 'recurring',
-      label: '${_editing ? 'Changes to repeating' : 'Repeating'} ${formatPaise(amount)}${payee.isEmpty ? '' : ' $payee'}',
+      label: '${_editing ? 'Changes to bill' : 'Bill'} ${formatPaise(amount)}${payee.isEmpty ? '' : ' $payee'}',
       writes: offline.writes,
       draft: _draftValues(),
     );
@@ -90,6 +90,20 @@ extension _RecurringSheetActions on _RecurringSheetState {
       _error = null;
       _issues = {..._issues}..remove(field);
     });
+  }
+
+  /// What is missing before the button can be used: one short line, null when the required fields are filled (audit
+  /// H16). The finer checks (repeat count, end date, a different To account) stay in [_validate] and show under their field.
+  String? get _missing {
+    final amount = parseRupeesToPaise(_amount.text);
+    if (amount == null || amount <= 0) return 'Enter an amount to ${_editing ? 'save' : 'add'} it.';
+    if (_accountId == null) return 'Choose an account to ${_editing ? 'save' : 'add'} it.';
+    if (_transfer) {
+      if (_toId == null) return 'Choose the account the money goes to.';
+    } else if (_categoryId == null) {
+      return 'Choose a category to ${_editing ? 'save' : 'add'} it.';
+    }
+    return null;
   }
 
   /// The same checks the web makes, by field name.
@@ -174,6 +188,12 @@ extension _RecurringSheetActions on _RecurringSheetState {
       _fail(issues: problems, message: 'Check the highlighted fields.');
       return;
     }
+    // Validation above already refused a bad amount; this is a guard, not a crash, if the two ever drift apart.
+    final amount = parseRupeesToPaise(_amount.text);
+    if (amount == null) {
+      _fail(issues: {'amount': 'Enter an amount like 250 or 250.50.'}, message: 'Check the highlighted fields.');
+      return;
+    }
     FocusScope.of(context).unfocus();
     if (_editing) {
       final changes = _changes();
@@ -197,7 +217,7 @@ extension _RecurringSheetActions on _RecurringSheetState {
           .create(
             id: _id,
             type: _kind,
-            amount: parseRupeesToPaise(_amount.text)!,
+            amount: amount,
             accountId: _accountId!,
             categoryId: _categoryId,
             toAccountId: _toId,

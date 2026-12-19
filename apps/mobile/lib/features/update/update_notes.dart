@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/update_models.dart';
 import '../../shared/haptics.dart';
+import '../../shared/inline_link.dart';
 import '../../theme/tokens.dart';
 import 'change_notes.dart';
 
@@ -69,6 +70,7 @@ class _UpdateNotesState extends State<UpdateNotes> {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton(
+              style: inlineLinkStyle(context),
               onPressed: _toggle,
               child: Text(_open ? 'Hide all changes' : 'See all changes'),
             ),
@@ -80,7 +82,7 @@ class _UpdateNotesState extends State<UpdateNotes> {
           if (longNotes)
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: TextButton(onPressed: _toggle, child: Text(_open ? 'Show less' : 'Show more')),
+              child: TextButton(style: inlineLinkStyle(context), onPressed: _toggle, child: Text(_open ? 'Show less' : 'Show more')),
             ),
         ],
       ],

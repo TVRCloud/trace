@@ -6,7 +6,12 @@ extension _AccountFormSave on _AccountFormState {
   /// Runs one write through the shared save helper (retries, weak-connection words, every error caught, busy always
   /// reset). [queueable] lets a create or edit that cannot reach the server be kept for later; an archive or delete is
   /// never queued (states.md section 4). [deleting] makes "not found" a success.
-  Future<void> _run(Future<void> Function() action, {bool queueable = false, bool deleting = false}) async {
+  Future<void> _run(
+    Future<void> Function() action, {
+    bool queueable = false,
+    bool deleting = false,
+    VoidCallback? afterSaved,
+  }) async {
     setState(() {
       _phase = SubmitPhase.busy;
       _error = null;
@@ -29,6 +34,7 @@ extension _AccountFormSave on _AccountFormState {
         case Saved<Object?>():
           Haptics.success();
           _refresh();
+          afterSaved?.call();
           _replaceWaiting();
           SheetDiscardGuard.setDirty(context, false);
           setState(() => _phase = SubmitPhase.done);
@@ -161,15 +167,47 @@ extension _AccountFormSave on _AccountFormState {
     await _run(() => api.update(a!.id, changes, baseUpdatedAt: a!.updatedAt), queueable: true);
   }
 
+  /// Archiving is undoable (the history stays and restore brings it back), so there is no "are you sure" step: it
+  /// happens at once and the snackbar offers Undo, as a budget's delete does.
   Future<void> _archive() async {
-    final ok = await confirmDestructive(
-      context,
-      title: 'Archive ${a!.name}?',
-      body: 'It leaves Home and the account lists. Its history stays, and you can bring it back from the Archived section.',
-      action: 'Archive',
+    final account = a!;
+    final api = ref.read(accountsApiProvider);
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.of(context);
+    await _run(
+      () => api.archive(account.id),
+      afterSaved: () {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('Archived ${account.name}'),
+              action: SnackBarAction(label: 'Undo', onPressed: () => _undoArchive(account, api, container, messenger)),
+            ),
+          );
+      },
     );
-    if (!ok || !mounted) return;
-    await _run(() => ref.read(accountsApiProvider).archive(a!.id));
+  }
+
+  /// After the sheet is gone: restore the account and refresh through the container (this state's `ref` is disposed).
+  static Future<void> _undoArchive(
+    Account account,
+    AccountsApi api,
+    ProviderContainer container,
+    ScaffoldMessengerState messenger,
+  ) async {
+    try {
+      await api.restore(account.id);
+      Haptics.success();
+    } on Object catch (e) {
+      // Any failure (offline, a timeout, an API error) is told, never lost; the lists are refreshed either way.
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
+    } finally {
+      if (container.read(accountsLoaderProvider.exists)) container.read(accountsLoaderProvider).clear();
+      container.invalidate(managedAccountsProvider);
+      container.invalidate(accountsProvider);
+      container.read(homeProvider.notifier).refresh().ignore();
+    }
   }
 
   Future<void> _restore() => _run(() => ref.read(accountsApiProvider).restore(a!.id));

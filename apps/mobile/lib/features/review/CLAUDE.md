@@ -17,7 +17,7 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 
 ## Rules and gotchas
 - A confirm or remove that fails after the Undo window is told even when Review was left: the screen keeps the messenger and the `ProviderContainer` from before the window, reloads the inbox and Home through them, and says "Couldn't confirm 2 payments. <reason> They're back in Review.". First load: one `SkeletonRegion`; failure: `ErrorState` by cause with Retry.
-- A swipe does not send at once: the call waits until the Undo snackbar closes (`reviewUndoWindow`, 8 s), so a swipe's Undo needs no server call. A removal from the sheet is sent at once, and its Undo is `restoreCaptured` (`POST /transactions/{id}/restore`).
+- A swipe does not send at once: the call waits until the Undo snackbar closes (`reviewUndoWindow`, 15 s; with accessible navigation on, Undo stays up until used or dismissed), so a swipe's Undo needs no server call. A removal from the sheet is sent at once, and its Undo is `restoreCaptured` (`POST /transactions/{id}/restore`).
 - A swipe commits only past half the row width (`reviewSwipeThreshold = 0.5`).
 - Trace has no idempotency keys: a create carries an id the app made (`resolveCapture` takes a UUIDv7 made once per sheet, so a retry cannot add it twice). Confirm, edit and remove are idempotent by nature.
 - An edit does not confirm by itself: the sheet PATCHes and then confirms. If the confirm fails after the edit, the item stays in the inbox with the new values.
@@ -38,6 +38,9 @@ Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix o
 - `test/no_shift_lists_test.dart` (the switch stays put; the tile skeleton is as tall as `ReviewTxnTile` at 1x and 2x).
 
 ## Last changed
+Spacing re-audit group B (R5, R9, R12, R18): "Confirm all" uses `inlineLinkStyle(edge: end)`; the extra spacers above "From your phone" are gone in both sheets; the capture-resolve heading is `FieldHeading(inGroup: true)` with 24 above; the Spent / Received pills in `TxnFields` are `SegmentedPills(form: true)` (56). R22: the Account row is `AccountFieldRow`: label, name in ink, chevron, and the "HDFC · •• 4321" identity under the label in ink3 (it tells two accounts at one bank apart).
+HIG audit wave 2 (H8, H10): the Review type pills say Spent / Received and the payee field is "Paid to" ("From" for money in); Undo window 15 s, no timeout under accessible navigation.
+HIG audit wave 1: the amount keypad uses `applyKeypadGrouped` (keypad output grouped like every amount field, "12,505").
 Design audit T4/T7: the balance line is whole rupees (`balanceText`); the tile skeleton title is `rowTitleStyle`.
 Design audit K2: sender avatars are the quiet ink-tinted disc.
 Card bill payments ("Paid my card bill", a transfer with no category; `suggestedToAccountId`); unsigned preview amounts;
@@ -46,3 +49,7 @@ States audit (failure told after leaving Review; errorText; skeleton region; Ret
 Trace Review (ADR 0025): the new inbox, confirm, correct as a transaction edit, remove with Undo, resolve and discard; refund matching, correction reasons and the original-message peek removed.
 
 Type: row amounts `MoneySize.row`, the edit form's amount `MoneySize.hero` (600), "Confirm all" `labelLarge` in link colour; no hand-set sizes or w700/w800.
+
+HIG audit wave 3 (H8, H12, H19, P7, W1): Source chip reads "From a notification" (was "Notification · verify"); the date row and "received at" use `shortDay`; every `Icons.*` is `LucideIcons.*`.
+
+HIG audit wave 3 follow-up: capture time and date field use the settings-zone today.

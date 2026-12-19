@@ -4,6 +4,7 @@ import '../../features/activity/add_transaction_flow.dart';
 import '../../theme/tokens.dart';
 import '../haptics.dart';
 import '../motion.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// The round primary button beside the dock (under the rail on a wide window): a new expense, income, transfer
 /// or loan entry. Presses in on touch-down; the sheet rises from the bottom edge it sits on. [size] shrinks with
@@ -43,7 +44,7 @@ class NewEntryButton extends StatelessWidget {
                     ? [BoxShadow(color: Colors.black.withValues(alpha: 0.16), blurRadius: 12, offset: const Offset(0, 4))]
                     : [BoxShadow(color: c.primary.withValues(alpha: 0.14), blurRadius: 18, spreadRadius: 1)],
               ),
-              child: Icon(Icons.add_rounded, size: size * 0.47, color: c.onPrimary),
+              child: Icon(LucideIcons.plus, size: size * 0.47, color: c.onPrimary),
             ),
           ),
         ),

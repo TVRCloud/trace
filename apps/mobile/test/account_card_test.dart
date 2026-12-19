@@ -120,4 +120,28 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('•••• 4821'), findsOneWidget);
   });
+
+  testWidgets('showBalance: false leaves the figure off the art and keeps the network mark (card detail, audit H14)', (tester) async {
+    usePhone(tester);
+    Future<void> show(bool balance) async {
+      await tester.pumpWidget(
+        harness(
+          screen: Scaffold(body: AccountCard(account: _visa, hidden: false, showBalance: balance)),
+          brightness: Brightness.light,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
+    await show(true);
+    expect(find.textContaining('4,500'), findsOneWidget);
+    expect(find.byType(NetworkMark), findsOneWidget);
+    await show(false);
+    expect(find.textContaining('4,500'), findsNothing);
+    expect(find.byType(NetworkMark), findsOneWidget);
+    expect(find.text('Travel card'), findsOneWidget);
+    const quiet = AccountCard(account: _visa, hidden: false, showBalance: false);
+    expect(quiet.semanticsLabel, 'Credit card Travel card ending 4821');
+    expect(const AccountCard(account: _visa, hidden: false).semanticsLabel, contains('4,500'));
+  });
 }

@@ -31,8 +31,8 @@ void main() {
     });
 
     test('TalkBack label', () {
-      expect(amountSemantics(paise: 25000, isCredit: false, counterparty: 'Swiggy'), 'Debit, 250 rupees, Swiggy');
-      expect(amountSemantics(paise: 5000000, isCredit: true), 'Credit, 50,000 rupees');
+      expect(amountSemantics(paise: 25000, isCredit: false, counterparty: 'Swiggy'), 'Spent, 250 rupees, Swiggy');
+      expect(amountSemantics(paise: 5000000, isCredit: true), 'Received, 50,000 rupees');
     });
   });
 

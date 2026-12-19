@@ -43,14 +43,14 @@ class ActivityReviewNudge extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: AppSpace.s),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: c.hero.withValues(alpha: 0.18),
+                      color: c.card2,
                       borderRadius: BorderRadius.circular(AppRadii.pill),
                     ),
                     child: Pop(
                       value: count,
                       child: Text(
                         '$count',
-                        style: moneyFor(context, MoneySize.row, color: c.link),
+                        style: moneyFor(context, MoneySize.row, color: c.ink),
                       ),
                     ),
                   ),

@@ -448,7 +448,7 @@ void main() {
           ],
         );
         expect(find.text('Adds itself'), findsOneWidget);
-        expect(find.text('Transfer'), findsOneWidget);
+        expect(find.text('Moved'), findsOneWidget);
       },
     );
 
@@ -490,7 +490,7 @@ void main() {
       expect(find.text('Nothing repeats yet'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Add one'));
       await tester.pumpAndSettle();
-      expect(find.text('New recurring'), findsOneWidget);
+      expect(find.text('New bill'), findsOneWidget);
     });
 
     testWidgets('an error says so and Retry reloads', (tester) async {
@@ -598,7 +598,7 @@ void main() {
       await pump(tester, () => mixed);
       await tester.tap(find.text('Netflix'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit recurring'), findsOneWidget);
+      expect(find.text('Edit bill'), findsOneWidget);
       expect(find.text('Pause'), findsOneWidget);
       expect(find.text('Delete'), findsOneWidget);
     });
@@ -684,47 +684,53 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    testWidgets('an empty form says what is missing and sends nothing', (
-      tester,
-    ) async {
+    testWidgets('an empty form disables Add and says what is missing', (tester) async {
       await pump(tester);
-      await save(tester);
-      expect(find.text('Enter an amount like 250 or 250.50.'), findsOneWidget);
-      expect(find.text('Pick a category.'), findsOneWidget);
+      FilledButton button() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Add'));
+      expect(button().onPressed, isNull);
+      expect(find.text('Enter an amount to add it.'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('recurring-amount')), '250');
+      await tester.pump();
+      expect(button().onPressed, isNull);
+      expect(find.text('Choose a category to add it.'), findsOneWidget);
+      await tester.tap(find.text('Food'));
+      await tester.pump();
+      expect(button().onPressed, isNotNull);
+      expect(find.text('Choose a category to add it.'), findsNothing);
       expect(rec.calls, isEmpty);
     });
 
-    testWidgets(
-      'a spend needs a category; a transfer needs a different To account',
-      (tester) async {
-        await pump(tester);
-        await tester.enterText(
-          find.byKey(const ValueKey('recurring-amount')),
-          '250',
-        );
-        await tester.pump();
-        await save(tester);
-        expect(find.text('Pick a category.'), findsOneWidget);
-        expect(find.text('Enter an amount like 250 or 250.50.'), findsNothing);
-        await tester.tap(find.text('Moved'));
-        await tester.pumpAndSettle();
-        expect(find.text('To account'), findsOneWidget);
-        expect(find.text('Pick a category.'), findsNothing);
-        await save(tester);
-        expect(
-          find.text('Pick the account the money goes to.'),
-          findsOneWidget,
-        );
-        expect(rec.calls, isEmpty);
-      },
-    );
+    testWidgets('2x: the Add button does not move as the helper line changes or clears', (tester) async {
+      await pump(tester, scale: 2);
+      double top() => tester.getTopLeft(find.widgetWithText(FilledButton, 'Add')).dy;
+      final first = top();
+      await tester.enterText(find.byKey(const ValueKey('recurring-amount')), '250');
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a category to add it.'), findsOneWidget);
+      expect(top(), first, reason: 'a different line');
+      await tester.tap(find.text('Food'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a category to add it.'), findsNothing);
+      expect(top(), first, reason: 'the line clears');
+    });
+
+    testWidgets('a transfer needs a To account before Add is usable', (tester) async {
+      await pump(tester);
+      await tester.enterText(find.byKey(const ValueKey('recurring-amount')), '250');
+      await tester.pump();
+      await tester.tap(find.text('Moved'));
+      await tester.pumpAndSettle();
+      expect(find.text('To account'), findsOneWidget);
+      expect(find.text('Choose a category to add it.'), findsNothing);
+      expect(find.text('Choose the account the money goes to.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Add')).onPressed, isNull);
+      expect(rec.calls, isEmpty);
+    });
 
     testWidgets('repeat every must be 1 to 365', (tester) async {
       await pump(tester);
-      await tester.enterText(
-        find.byKey(const ValueKey('recurring-amount')),
-        '250',
-      );
+      await tester.enterText(find.byKey(const ValueKey('recurring-amount')), '250');
+      await tester.tap(find.text('Food'));
       await tester.enterText(find.byKey(const Key('recurringEvery')), '400');
       await tester.pump();
       await save(tester);

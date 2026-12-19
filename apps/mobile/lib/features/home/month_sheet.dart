@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/models.dart';
@@ -68,25 +69,22 @@ class MonthSheet extends StatelessWidget {
             shrinkWrap: true,
             padding: EdgeInsets.fromLTRB(
               AppSpace.gutter,
-              AppSpace.s,
+              0,
               AppSpace.gutter,
               AppSpace.l + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpace.gutter),
-                  // Wraps to a second line at large text sizes.
-                  child: Wrap(
-                    spacing: AppSpace.l,
-                    runSpacing: AppSpace.m,
-                    children: [
-                      stat('Income', s.income, c.income),
-                      stat('Spent', s.expense, c.expense),
-                      stat('Net', s.net, null),
-                    ],
-                  ),
-                ),
+              // No card round the figures: on the sheet's own white it was invisible in light and its padding read as a
+              // 51 dp gap under the header (re-audit R14). The header gives the 16.
+              // Wraps to a second line at large text sizes.
+              Wrap(
+                spacing: AppSpace.l,
+                runSpacing: AppSpace.m,
+                children: [
+                  stat('Received', s.income, c.income),
+                  stat('Spent', s.expense, c.expense),
+                  stat('Net', s.net, null),
+                ],
               ),
               if (byCategory.isNotEmpty) ...[
                 const SectionHeader('Where it went'),
@@ -98,7 +96,7 @@ class MonthSheet extends StatelessWidget {
                   children: [
                     for (final a in summary.accounts)
                       ListRow(
-                        leading: const RowIcon(Icons.account_balance_wallet_rounded, color: RowColors.blue),
+                        leading: const RowIcon(LucideIcons.wallet, color: RowColors.blue),
                         title: a.name,
                         value: figure(a),
                       ),

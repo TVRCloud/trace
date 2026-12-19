@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/dates.dart' show zonedNowOf;
 import '../../core/offline/save_runner.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/idempotency.dart';
@@ -19,10 +20,12 @@ import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart';
 import '../../theme/tokens.dart';
 import 'message_preview.dart';
 import 'review_widgets.dart';
 import 'txn_form.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// [moved]: the server says this message is already linked to a different transfer (409 with `current`); nothing was
 /// added, the list reloads.
@@ -243,23 +246,23 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
     final body = ListView(
       padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.l),
       children: [
-        InlineMessage(message: captureReasonCopy(cap.reason), icon: Icons.help_outline_rounded),
+        InlineMessage(message: captureReasonCopy(cap.reason), icon: LucideIcons.circleQuestionMark),
         if (_foreign) ...[
           const SizedBox(height: AppSpace.s),
           InlineMessage(
             message: 'The message was in ${cap.currency}. Enter the amount in your own currency.',
-            icon: Icons.currency_exchange_rounded,
+            icon: LucideIcons.arrowLeftRight,
           ),
         ],
-        const SizedBox(height: AppSpace.m),
         GroupedSection(
           header: 'From your phone',
           children: [
-            ListRow(title: [channelShort(cap.channel), ?cap.sender].join(' · '), value: formatWhen(cap.receivedAt)),
+            ListRow(title: [channelShort(cap.channel), ?cap.sender].join(' · '), value: formatWhen(cap.receivedAt, now: zonedNowOf(context))),
           ],
         ),
         MessagePreview(captureId: cap.id),
-        const SizedBox(height: AppSpace.gutter),
+        // 16 above the switch group; 24 above the heading when the heading follows the message directly.
+        SizedBox(height: billOffered ? AppSpace.gutter : AppSpace.l),
         if (billOffered) ...[
           GroupedSection(
             footer: bill ? 'Recorded as a transfer from your bank to the card, so it is not counted as spending.' : null,
@@ -295,13 +298,9 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.s),
+          const SizedBox(height: AppSpace.l),
         ],
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-          child: Text(bill ? 'Card bill payment' : 'Add as transaction', style: tt.titleSmall),
-        ),
-        const SizedBox(height: AppSpace.s),
+        FieldHeading(bill ? 'Card bill payment' : 'Add as transaction', inGroup: true),
         TxnFields(
           draft: _draft,
           accounts: accounts,
@@ -368,7 +367,7 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
             inSheet: true,
             body: body,
             actions: [
-              if (_error != null) InlineMessage(message: _error!, icon: Icons.error_outline, warn: true),
+              if (_error != null) InlineMessage(message: _error!, icon: LucideIcons.circleAlert, warn: true),
               if (hint != null && !_busy) Text(hint, textAlign: TextAlign.center, style: tt.bodySmall),
               FilledButton(
                 onPressed: canCreate ? _create : null,

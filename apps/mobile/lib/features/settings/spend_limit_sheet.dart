@@ -114,7 +114,7 @@ class _SpendLimitSheetState extends State<SpendLimitSheet> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.gutter,
-                AppSpace.s,
+                0,
                 AppSpace.gutter,
                 AppSpace.m,
               ),

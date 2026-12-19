@@ -84,7 +84,7 @@ Each widget places small and grows only if the person stretches it.
 | Widget | Picker name | Cells (default, min resize) | Updates | Tap |
 | --- | --- | --- | --- | --- |
 | Left today | Left today | 2x1 (2x1 up to about 4 columns by 2 rows; a taller one gets the Add pill and the note) | 30 minutes and on every write | Body opens the app, the round `+` opens the add sheet (hidden when narrow) |
-| Quick add | Quick add | 3x1 (about 2.5 to 5 columns, one row) | Never on a timer (`0`); the app redraws it | Expense, Income, Transfer open the add sheet on that tab |
+| Quick add | Quick add | 3x1 (about 2.5 to 5 columns, one row) | Never on a timer (`0`); the app redraws it | Spent, Received, Moved open the add sheet on that tab |
 | Recent activity | Recent activity | 2x2 (2x2 up to about 6 rows, where its eight rows are all shown) | 30 minutes and on every write | Header and rows open Activity, `+` opens the add sheet |
 
 Each is its own receiver and `appwidget-provider` file, so the picker lists them with their own name,

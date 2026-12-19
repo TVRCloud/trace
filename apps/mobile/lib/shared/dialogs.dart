@@ -56,6 +56,9 @@ ButtonStyle dialogActionStyle(BuildContext context, DialogAction kind) {
   return TextButton.styleFrom(
     foregroundColor: kind == DialogAction.destructive ? c.expense : c.ink,
     textStyle: kind == DialogAction.quiet ? label : label?.copyWith(fontWeight: FontWeight.w600),
+    // Fixed 12 each side (Material scales it with the text): the theme's actions padding takes it off the 24 edge, so
+    // the last label ends on the body text's right edge (spacing re-audit R9).
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.dialogActionPad),
   );
 }
 

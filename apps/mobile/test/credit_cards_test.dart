@@ -9,6 +9,7 @@ import 'package:trace_money/features/credit_cards/due_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'helpers/fake_native.dart';
 import 'helpers/harness.dart';
@@ -96,6 +97,14 @@ void main() {
       expect(summaryOf(card(due: null)).configured, isFalse);
     });
 
+    test('the utilisation bands are said in words, not only coloured', () {
+      expect(utilWords(10), 'fine');
+      expect(utilWords(36), 'worth a look');
+      expect(utilWords(70), 'high');
+      expect(utilHigh(69.9), isFalse);
+      expect(utilHigh(70), isTrue);
+    });
+
     test('the words about when it is due', () {
       expect(dueLine(summaryOf(card(due: 25))), 'Due in 5 days, the 25th');
       expect(dueLine(summaryOf(card(due: 21))), 'Due tomorrow, the 21st');
@@ -150,7 +159,7 @@ void main() {
       expect(find.text('Owed on your cards'), findsOneWidget);
       expect(find.text('Axis Magnus'), findsOneWidget);
       expect(find.text('•••• 4242'), findsOneWidget);
-      expect(find.textContaining('36% of ₹1,50,000 used'), findsOneWidget);
+      expect(find.textContaining('36% of ₹1,50,000 used · worth a look'), findsOneWidget);
       expect(find.textContaining('the 25th'), findsWidgets);
     });
 
@@ -230,6 +239,25 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('no due day yet'), findsOneWidget);
+      expect(find.byKey(cardDetailAddDueKey), findsOneWidget, reason: 'missing data is a tappable Add, not a sentence');
+    });
+
+    testWidgets('a high reading says so with a warning glyph', (tester) async {
+      usePhone(tester, logical: const Size(360, 1400));
+      await tester.pumpWidget(cards([card(balance: -12000000)]));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('80% of ₹1,50,000 used · high'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.triangleAlert), findsOneWidget);
+    });
+
+    testWidgets('a card with no limit offers Add a limit on its detail', (tester) async {
+      usePhone(tester, logical: const Size(360, 1400));
+      await tester.pumpWidget(
+        cards([card(limit: null)], screen: const CardDetailScreen(accountId: 'c1')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(cardDetailAddLimitKey), findsOneWidget);
+      expect(find.text('Add a limit'), findsOneWidget);
     });
 
     testWidgets('a card that is gone says so', (tester) async {
@@ -352,7 +380,7 @@ void sharedLineScreenTests() {
     await tester.pumpWidget(cards([bare]));
     await tester.pumpAndSettle();
     expect(find.text('Bare card'), findsOneWidget);
-    expect(find.text('Add the limit on the account to see how much is used.'), findsOneWidget);
+    expect(find.text('No limit yet. Open the card to add one.'), findsOneWidget);
     expect(find.descendant(of: find.byType(CardTile), matching: find.text('₹2,500')), findsOneWidget);
   });
 }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/account_identity.dart';
 import '../../core/category_style.dart';
@@ -13,8 +12,11 @@ import '../../core/api/models.dart';
 import '../../core/categories.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
+import '../../shared/widgets/rows.dart';
+import '../../shared/widgets/section_widgets.dart';
 import '../../theme/tokens.dart';
 import '../../core/dates.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -40,11 +42,8 @@ extension DatePresetX on DatePreset {
   }
 }
 
-/// "5 Oct - 12 Oct", or a single day.
-String describeRange(DateTime from, DateTime to) {
-  final f = DateFormat('d MMM');
-  return _day(from) == _day(to) ? f.format(from) : '${f.format(from)} – ${f.format(to)}';
-}
+/// "5 Oct \u2013 12 Oct", or a single day.
+String describeRange(DateTime from, DateTime to, {DateTime? now}) => dayRangeText(from, to, now: now);
 
 /// Which preset the range equals, if any.
 DatePreset? presetOf(DateTime? from, DateTime? to, [DateTime? now]) {
@@ -117,7 +116,6 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     final now = ref.watch(zonedNowProvider);
     final preset = presetOf(_from, _to, now);
     final custom = _from != null && _to != null && preset == null;
@@ -133,7 +131,11 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
         .toList()
       ..sort((a, b) => a.kind == b.kind ? a.sortOrder.compareTo(b.sortOrder) : a.kind.compareTo(b.kind));
 
-    Widget chips(List<Widget> items) => Wrap(spacing: AppSpace.s, runSpacing: AppSpace.s, children: items);
+    // A chip is 36 high inside a 48 dp touch target, so rows already sit 12 apart with no run spacing (8 on top of it
+    // read as 20); the 48 dp target stays.
+    // Past 1.3x text a chip outgrows its 48 dp target, so rows would touch: 8 between them then.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    Widget chips(List<Widget> items) => Wrap(spacing: AppSpace.s, runSpacing: large ? AppSpace.s : 0, children: items);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -144,21 +146,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
             FilterSection.dates => 'Dates',
             FilterSection.categories => 'Category',
           },
-          leading: SheetAction(
-            'Reset',
-            onPressed: empty
-                ? null
-                : () => setState(() {
-                    if (every) _account = null;
-                    if (cats) {
-                      _category = null;
-                    }
-                    if (dates) {
-                      _from = null;
-                      _to = null;
-                    }
-                  }),
-          ),
+          leading: SheetAction('Cancel', onPressed: () => Navigator.of(context).pop()),
           trailing: SheetAction(
             'Apply',
             strong: true,
@@ -173,19 +161,18 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
             shrinkWrap: true,
             padding: EdgeInsets.fromLTRB(
               AppSpace.gutter,
-              AppSpace.s,
+              0,
               AppSpace.gutter,
               AppSpace.l + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
               if (every) ...[
-                Text('Account', style: t.titleSmall),
-                const SizedBox(height: AppSpace.s),
+                const FieldHeading('Account'),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: AccountPill(
                     key: const Key('accountFilter'),
-                    icon: account == null ? Icons.account_balance_wallet_outlined : accountIcon(account.type),
+                    icon: account == null ? LucideIcons.wallet : accountIcon(account.type),
                     label: _account == null ? 'All accounts' : (account?.name ?? 'Account'),
                     // Which account it is, as the picker shows it: "HDFC · •• 4321".
                     detail: account == null ? null : accountIdentityLine(account),
@@ -197,8 +184,7 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                 const SizedBox(height: AppSpace.l),
               ],
               if (dates) ...[
-                Text('Date', style: t.titleSmall),
-                const SizedBox(height: AppSpace.s),
+                const FieldHeading('Date'),
                 chips([
                   for (final p in DatePreset.values)
                     ChoiceChip(
@@ -213,8 +199,8 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                       },
                     ),
                   ChoiceChip(
-                    avatar: const Icon(Icons.calendar_month_rounded, size: 18),
-                    label: Text(custom ? describeRange(_from!, _to!) : 'Pick dates'),
+                    avatar: const Icon(LucideIcons.calendarDays, size: 18),
+                    label: Text(custom ? describeRange(_from!, _to!, now: zonedNowOf(context)) : 'Pick dates'),
                     selected: custom,
                     onSelected: (_) => _custom(),
                   ),
@@ -222,8 +208,8 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
               ],
               if (dates && cats) const SizedBox(height: AppSpace.l),
               if (cats) ...[
-                Text('Category', style: t.titleSmall),
-                const SizedBox(height: AppSpace.s),
+                // On the Category sheet the title already says it.
+                if (every) const FieldHeading('Category'),
                 chips([
                   ChoiceChip(
                     label: const Text('All'),
@@ -240,22 +226,43 @@ class _ActivityFilterSheetState extends ConsumerState<ActivityFilterSheet> {
                 ]),
               ],
               if (canCapture) ...[
-                const SizedBox(height: AppSpace.l),
-                Text('Capture log', style: t.titleSmall),
-                const SizedBox(height: AppSpace.s),
-                ListTile(
-                  key: const Key('capturesRow'),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Show the capture log'),
-                  subtitle: const Text("Bank messages this phone captured, not your transactions"),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    Haptics.select();
-                    ref.read(activityTabProvider.notifier).set(ActivityTab.captures);
-                    Navigator.of(context).pop(_result);
-                  },
+                // The heading is a FieldHeading like Account, Date and Category, so they share one left edge.
+                if (every || dates || cats) const SizedBox(height: AppSpace.l),
+                const FieldHeading('Capture log'),
+                GroupedSection(
+                  children: [
+                    ListRow(
+                      key: const Key('capturesRow'),
+                      title: 'Show the capture log',
+                      subtitle: 'Bank messages this phone captured, not your transactions',
+                      chevron: true,
+                      onTap: () {
+                        Haptics.select();
+                        ref.read(activityTabProvider.notifier).set(ActivityTab.captures);
+                        Navigator.of(context).pop(_result);
+                      },
+                    ),
+                  ],
                 ),
               ],
+              // Reset is not a way out, so it lives with the filters it clears, not in the header's dismiss slot.
+              const SizedBox(height: AppSpace.l),
+              Center(
+                child: TextButton(
+                  key: const Key('filterReset'),
+                  onPressed: empty
+                      ? null
+                      : () => setState(() {
+                          if (every) _account = null;
+                          if (cats) _category = null;
+                          if (dates) {
+                            _from = null;
+                            _to = null;
+                          }
+                        }),
+                  child: const Text('Reset filters'),
+                ),
+              ),
             ],
           ),
         ),

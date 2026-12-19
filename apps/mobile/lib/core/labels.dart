@@ -14,46 +14,46 @@ class Outcome {
 
   static const added = Outcome(
     'Added',
-    Icons.check_circle_outline,
+    LucideIcons.circleCheck,
     PillTone.good,
   );
   static const updatedFromSms = Outcome(
     'Updated from SMS',
-    Icons.sync_alt,
+    LucideIcons.arrowLeftRight,
     PillTone.good,
   );
   static const needsReview = Outcome(
     'Needs review',
-    Icons.rate_review_outlined,
+    LucideIcons.notebookPen,
     PillTone.warn,
   );
   static const couldntMatch = Outcome(
     "Couldn't match",
-    Icons.help_outline,
+    LucideIcons.circleQuestionMark,
     PillTone.warn,
   );
   static const duplicate = Outcome(
     'Duplicate',
-    Icons.content_copy,
+    LucideIcons.copy,
     PillTone.neutral,
   );
   static const mergedIntoSms = Outcome(
     'Merged into SMS',
-    Icons.call_merge,
+    LucideIcons.gitMerge,
     PillTone.neutral,
   );
   static const waitingForSms = Outcome(
     'Waiting for SMS',
-    Icons.hourglass_top,
+    LucideIcons.hourglass,
     PillTone.neutral,
   );
   static const waitingForNetwork = Outcome(
     'Waiting for network',
-    Icons.cloud_off_outlined,
+    LucideIcons.cloudOff,
     PillTone.neutral,
   );
-  static const ignored = Outcome('Ignored', Icons.block, PillTone.neutral);
-  static const notSent = Outcome('Not sent', Icons.error_outline, PillTone.bad);
+  static const ignored = Outcome('Ignored', LucideIcons.ban, PillTone.neutral);
+  static const notSent = Outcome('Not sent', LucideIcons.circleAlert, PillTone.bad);
 }
 
 /// Queue reasons that mean "we read it, please check" vs "we couldn't place it".
@@ -102,18 +102,18 @@ String channelShort(String channel) => switch (channel) {
 };
 
 IconData channelIcon(String channel) => switch (channel) {
-  'sms' => Icons.sms_outlined,
-  'notification' => Icons.notifications_none,
-  'n8n' => Icons.forward_to_inbox_outlined,
-  'aa' => Icons.account_balance_outlined,
-  _ => Icons.edit_note,
+  'sms' => LucideIcons.messageSquare,
+  'notification' => LucideIcons.bell,
+  'n8n' => LucideIcons.mailPlus,
+  'aa' => LucideIcons.landmark,
+  _ => LucideIcons.notebookPen,
 };
 
-/// Row status line for a ledger transaction, as in "Received" / "Paid".
+/// Row status line for a ledger transaction, as in "Received" / "Spent".
 String ledgerStatus(String type) => switch (type) {
   'income' => 'Received',
-  'expense' => 'Paid',
-  'transfer' => 'Transfer',
+  'expense' => 'Spent',
+  'transfer' => 'Moved',
   _ => type,
 };
 

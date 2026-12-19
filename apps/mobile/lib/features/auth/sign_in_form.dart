@@ -7,6 +7,7 @@ import '../../core/auth/session.dart';
 import '../../core/auth/auth_look.dart';
 import '../../core/legal.dart';
 import '../../shared/haptics.dart';
+import '../../shared/inline_link.dart';
 import '../../shared/motion.dart';
 import '../../theme/tokens.dart';
 import 'auth_errors.dart';
@@ -131,8 +132,9 @@ class _SignInFormState extends ConsumerState<SignInForm> {
                     alignment: Alignment.centerLeft,
                     child: TextButton(
                       key: const Key('forget-waiting-saves'),
+                      style: inlineLinkStyle(context),
                       onPressed: () => forgetKeptSaves(ProviderScope.containerOf(context)),
-                      child: const Text('Forget waiting saves'),
+                      child: const Text('Forget waiting entries'),
                     ),
                   ),
                 AuthTextField(
@@ -164,10 +166,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
                     child: Semantics(
                       hint: 'Opens the browser',
                       child: TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(AppSizes.fieldTarget, AppSizes.fieldTarget),
-                          tapTargetSize: MaterialTapTargetSize.padded,
-                        ),
+                        style: inlineLinkStyle(context, edge: InlineLinkEdge.end),
                         onPressed: _busy ? null : _forgotPassword,
                         child: const Text('Forgot password?'),
                       ),

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +10,7 @@ import '../../core/platform_capabilities.dart';
 import '../../core/providers.dart';
 import '../../shared/brand_mark.dart';
 import '../../shared/haptics.dart';
+import '../../shared/inline_link.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/widgets/tiles.dart';
@@ -144,11 +146,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         opacity: last ? 0 : 1,
                         duration: Motion.of(context, Motion.base),
                         child: TextButton(
+                          style: inlineLinkStyle(context, edge: InlineLinkEdge.end, color: c.ink2),
                           onPressed: last ? null : _finish,
-                          child: Text('Skip', style: t.labelLarge?.copyWith(color: c.ink2)),
+                          child: const Text('Skip'),
                         ),
                       ),
-                      const SizedBox(width: AppSpace.s),
+                      const SizedBox(width: AppSpace.l),
                     ],
                   ),
                 ),
@@ -360,7 +363,7 @@ class _CaptureVisual extends StatelessWidget {
                             width: 26,
                             height: 26,
                             decoration: BoxDecoration(color: RowColors.green, borderRadius: BorderRadius.circular(7)),
-                            child: const Icon(Icons.sms_rounded, size: 16, color: Colors.white),
+                            child: const Icon(LucideIcons.messageSquare, size: 16, color: Colors.white),
                           ),
                           const SizedBox(width: 8),
                           Text(
@@ -402,7 +405,7 @@ class _CaptureVisual extends StatelessWidget {
                   opacity: (1 - fadeOut) * (pulse > 0 ? 1 : 0.35),
                   child: Transform.translate(
                     offset: Offset(0, (pulse - 0.5) * 18),
-                    child: Icon(Icons.south_rounded, size: 30, color: c.hero),
+                    child: Icon(LucideIcons.arrowDown, size: 30, color: c.hero),
                   ),
                 ),
               ),
@@ -420,7 +423,7 @@ class _CaptureVisual extends StatelessWidget {
                       final it = Theme.of(context).textTheme;
                       return Row(
                         children: [
-                          const CategoryTile(category: 'food', size: 46),
+                          const CategoryTile(category: 'food', size: 46, scales: false),
                           const SizedBox(width: AppSpace.m),
                           Expanded(
                             child: Column(
@@ -496,7 +499,7 @@ class _PrivacyVisual extends StatelessWidget {
                     context,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                   ),
-                  child: Icon(Icons.lock_rounded, size: 46, color: c.hero),
+                  child: Icon(LucideIcons.lock, size: 46, color: c.hero),
                 ),
               ),
             ),
@@ -509,14 +512,14 @@ class _PrivacyVisual extends StatelessWidget {
           runSpacing: 8,
           children: [
             if (captures)
-              chip(Icons.password_rounded, 'OTPs never kept')
+              chip(LucideIcons.keyRound, 'OTPs never kept')
             else
-              chip(Icons.key_rounded, 'Key in secure storage'),
-            chip(Icons.enhanced_encryption_rounded, 'Encrypted on-device'),
+              chip(LucideIcons.key, 'Key in secure storage'),
+            chip(LucideIcons.shieldCheck, 'Encrypted on-device'),
             if (captures)
-              chip(Icons.account_balance_rounded, 'Bank senders only')
+              chip(LucideIcons.landmark, 'Bank senders only')
             else
-              chip(Icons.dns_rounded, 'Your server only'),
+              chip(LucideIcons.server, 'Your server only'),
           ],
         ),
       ],
@@ -600,7 +603,7 @@ class _InsightVisual extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             for (final cat in const ['groceries', 'shopping', 'food']) ...[
-              CategoryTile(category: cat),
+              CategoryTile(category: cat, scales: false),
               const SizedBox(width: AppSpace.s),
             ],
             DecoratedBox(

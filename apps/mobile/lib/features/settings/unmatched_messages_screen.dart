@@ -1,10 +1,12 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/dates.dart' show shortDay, zonedNowOf;
 import '../../core/kept_messages.dart';
 import '../../core/labels.dart';
 import '../../core/mask_message.dart';
@@ -85,7 +87,7 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
         ),
         switch (log) {
           _ when log.hasValue && items.isEmpty => const EmptyState(
-            icon: Icons.mark_email_read_outlined,
+            icon: LucideIcons.mailCheck,
             title: 'Nothing unmatched',
             message: 'Every message Trace has read so far matched a format.',
           ),
@@ -98,7 +100,7 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          FilledButton.icon(onPressed: () => _share(context, items), icon: const Icon(Icons.ios_share_rounded), label: const Text('Share masked copy')),
+                          FilledButton.icon(onPressed: () => _share(context, items), icon: const Icon(LucideIcons.share), label: const Text('Share masked copy')),
                           const SizedBox(height: AppSpace.s),
                           OutlinedButton(onPressed: () => _clear(context, ref), child: const Text('Clear')),
                         ],
@@ -106,7 +108,7 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
                     : Row(
                         children: [
                           Expanded(
-                            child: FilledButton.icon(onPressed: () => _share(context, items), icon: const Icon(Icons.ios_share_rounded), label: const Text('Share masked copy')),
+                            child: FilledButton.icon(onPressed: () => _share(context, items), icon: const Icon(LucideIcons.share), label: const Text('Share masked copy')),
                           ),
                           const SizedBox(width: AppSpace.s),
                           OutlinedButton(onPressed: () => _clear(context, ref), child: const Text('Clear')),
@@ -118,7 +120,7 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: AppSpace.gutter),
             child: InlineMessage(
               message: "Couldn't read the log on this phone.",
-              icon: Icons.error_outline,
+              icon: LucideIcons.circleAlert,
               warn: true,
               action: TextButton(
                 onPressed: () => ref.invalidate(unmatchedMessagesProvider),
@@ -142,7 +144,8 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final when = DateFormat('d MMM, HH:mm').format(DateTime.fromMillisecondsSinceEpoch(m.receivedAtMillis));
+    final at = DateTime.fromMillisecondsSinceEpoch(m.receivedAtMillis);
+    final when = '${shortDay(at, now: zonedNowOf(context))}, ${DateFormat('HH:mm').format(at)}';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
       child: Column(

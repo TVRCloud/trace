@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
@@ -16,7 +17,7 @@ List<String> oemSteps(String manufacturer) {
     return const [
       'Settings > Apps > Manage apps > Trace > Autostart: turn on.',
       'Same screen > Battery saver: choose "No restrictions".',
-      'In Recents, pull down on Trace to lock it.',
+      'Recents: pull Trace down to lock it.',
     ];
   }
   if (m.contains('samsung')) {
@@ -69,9 +70,10 @@ class BatteryScreen extends ConsumerWidget {
                 children: [
                   ListRow(
                     // Optional: capture works without it, so neutral (no amber); the words say what it means.
-                    leading: const RowIcon(Icons.battery_charging_full_rounded),
+                    leading: const RowIcon(LucideIcons.batteryCharging),
                     title: status.batteryOptimizationIgnored ? 'Battery saver does not limit Trace' : 'Battery saver limits Trace',
                     value: status.batteryOptimizationIgnored ? 'Not limited' : 'May delay uploads',
+                    valueBelow: true,
                   ),
                 ],
               ),

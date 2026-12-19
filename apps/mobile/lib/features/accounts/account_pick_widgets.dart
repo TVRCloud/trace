@@ -175,8 +175,8 @@ class AccountFieldTrigger extends StatelessWidget {
               },
         child: InputDecorator(
           isEmpty: false,
+          // No floating label: the heading above the field already names it ([label] stays for TalkBack).
           decoration: InputDecoration(
-            labelText: label,
             helperText: helper,
             helperMaxLines: 3,
             errorText: error,

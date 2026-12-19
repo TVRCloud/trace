@@ -195,12 +195,14 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.byKey(const Key('planSettings')), findsOneWidget);
-      expect(find.text("Couldn't load your settings. Tap to try again"), findsOneWidget);
+      // One error per failure: the preferences banner says it, the Plan settings row stays plain.
+      expect(find.textContaining("Couldn't load your"), findsOneWidget);
+      expect(find.text("Couldn't load your settings. Tap to try again"), findsNothing);
       _failSettings = false;
       await t.tap(find.byKey(const Key('planSettings')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('planSettings')), findsOneWidget);
-      expect(find.text("Couldn't load your settings. Tap to try again"), findsNothing);
+      expect(find.textContaining("Couldn't load your"), findsNothing);
     });
   });
 

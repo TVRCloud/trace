@@ -194,11 +194,11 @@ void main() {
       expect(t.weekLine, 'Less than last week');
     });
 
-    test('without a plan: the week against by now last week, with a Today line when a daily amount is set', () {
+    test('without a plan: the week against this time last week, with a Today line when a daily amount is set', () {
       final t = HomeHeroText.of(heroOv(plan: false), hidden: false);
       expect(t.label, 'Spent this week');
       expect(t.figure, 154000);
-      expect(t.line, '₹260 less than by now last week');
+      expect(t.line, '₹260 less than this time last week');
       expect(t.note?.less, isTrue);
       expect(t.hasMonth, isFalse);
       expect(t.todayLine, isNull);
@@ -216,8 +216,8 @@ void main() {
     });
 
     test('week edge cases are worded plainly', () {
-      expect(HomeHeroText.of(heroOv(plan: false, weekPrev: 0), hidden: false).line, 'Nothing was spent by now last week');
-      expect(HomeHeroText.of(heroOv(plan: false, weekPrev: 154000), hidden: false).line, 'Same as by now last week');
+      expect(HomeHeroText.of(heroOv(plan: false, weekPrev: 0), hidden: false).line, 'Nothing was spent this time last week');
+      expect(HomeHeroText.of(heroOv(plan: false, weekPrev: 154000), hidden: false).line, 'Same as this time last week');
     });
   });
 
@@ -299,7 +299,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       expect(find.text('Spent this week'), findsOneWidget);
       expect(find.text('₹1,540'), findsOneWidget);
-      expect(find.text('₹260 less than by now last week'), findsOneWidget);
+      expect(find.text('₹260 less than this time last week'), findsOneWidget);
       expect(find.byKey(const ValueKey('week-bar-2026-12-18')), findsOneWidget);
       expect(find.byKey(const ValueKey('week-bar-2026-12-20')), findsOneWidget);
       expect(find.text('See what you can spend each day'), findsOneWidget);
@@ -339,6 +339,37 @@ void main() {
       expect(toggled, 1);
       expect(opened, 1);
       expect(find.byIcon(Icons.chevron_right), findsNothing);
+    });
+
+    testWidgets('a tap on the right of the figure row opens the card, not the eye', (tester) async {
+      usePhone(tester);
+      var opened = 0;
+      var toggled = 0;
+      await tester.pumpWidget(
+        harness(screen: Scaffold(body: heroUnderTest(heroOv(), onTap: () => opened++, onToggle: () => toggled++)), brightness: Brightness.light),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      final card = tester.getRect(find.byType(HomeHero));
+      final eye = tester.getRect(find.byTooltip('Hide amounts'));
+      // The right edge of the figure row, just under the eye's 48 box.
+      await tester.tapAt(Offset(card.right - 28, eye.bottom + 2));
+      expect(opened, 1);
+      expect(toggled, 0);
+    });
+
+    testWidgets('the label sits close over its figure, and the eye target stays clear of the figure text', (tester) async {
+      usePhone(tester);
+      await tester.pumpWidget(harness(screen: Scaffold(body: heroUnderTest(heroOv())), brightness: Brightness.light));
+      await tester.pump(const Duration(seconds: 2));
+      final label = tester.getRect(find.text('Left to spend today'));
+      final figure = tester.getRect(find.text('₹610'));
+      // The audit measured about 31 dp here (the eye's 48 box sat in the label row); now the label's own height plus 12.
+      expect(figure.top - label.bottom, lessThanOrEqualTo(12.5));
+      final eye = tester.getRect(find.byTooltip('Hide amounts'));
+      expect(eye.height, greaterThanOrEqualTo(48));
+      expect(eye.top, closeTo(label.top - 0, 1.5));
+      // The figure's text starts at the left; the eye is at the far right, so the 48 box never covers any of it.
+      expect(eye.left, greaterThan(figure.right));
     });
 
     testWidgets('Hide balance blanks every figure, keeps the track, and crosses the eye', (tester) async {

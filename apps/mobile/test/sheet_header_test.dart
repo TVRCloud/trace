@@ -60,9 +60,9 @@ void main() {
     expect(render.size.height, lessThanOrEqualTo(box));
   });
 
-  testWidgets('a short one-line title stays 48', (tester) async {
+  testWidgets('a short one-line title is a 48 bar and the 16 gap under it', (tester) async {
     await pumpHeader(tester, 'Filters', 1.0);
-    expect(tester.getSize(find.byKey(const Key('header'))).height, 48);
+    expect(tester.getSize(find.byKey(const Key('header'))).height, 48 + SheetHeader.gap);
   });
 
   testWidgets('height depends only on title, width and scale', (tester) async {
@@ -118,5 +118,15 @@ void main() {
   testWidgets('with only a leading action at 2x the title is not split', (tester) async {
     await pumpHeader(tester, 'My own daily amount', 2.0, trailing: false);
     expectNoSplitWord(tester, 'My own daily amount');
+  });
+
+  testWidgets('a title that needs two lines stays centred between the actions up to 1.3x', (tester) async {
+    await pumpHeader(tester, 'How this is worked out', 1.0);
+    final title = find.text('How this is worked out');
+    expect(tester.getCenter(title).dx, closeTo(180, 1));
+    // Beside the buttons, not under them: the first line is level with Cancel.
+    expect(tester.getTopLeft(title).dy, lessThan(tester.getBottomLeft(find.text('Cancel')).dy));
+    expectNoSplitWord(tester, 'How this is worked out');
+    expect(tester.getSize(find.byKey(const Key('header'))).height, greaterThanOrEqualTo(48 + SheetHeader.gap));
   });
 }

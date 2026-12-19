@@ -136,7 +136,7 @@ void main() {
       expect(find.byKey(const Key('restoreDraft')), findsOneWidget);
       await tester.tap(find.text('Restore'));
       await tester.pumpAndSettle();
-      expect(find.text('8000'), findsOneWidget);
+      expect(find.text('8,000'), findsOneWidget);
       expect(find.text('Warn me at 90% of the limit'), findsOneWidget);
     });
   });
@@ -190,7 +190,8 @@ void main() {
     testWidgets('a kept budget reopens the budget sheet in its month', (tester) async {
       await fix(tester, item('budget', {'category': 'Food', 'limit': '5000', 'year': 2026, 'month': 10, 'alertAt': 80, 'id': 'b-9'}));
       expect(find.byType(BudgetSheet), findsOneWidget);
-      expect(find.text('5000'), findsOneWidget);
+      await tester.pump(); // the amount field groups its opening figure after the first frame (audit H20)
+      expect(find.text('5,000'), findsOneWidget);
     });
 
     testWidgets('anything else keeps the Try again / Discard choice', (tester) async {

@@ -89,7 +89,7 @@ object RecentPresenter {
         return RecentItem(r.title, subtitle, shown, tone, r.kind, "${r.title}, $subtitle, $spokenAmount")
     }
 
-    // A title that already is the category ("Transfer", "Food") does not repeat it in the subtitle.
+    // A title that already is the category ("Moved", "Food") does not repeat it in the subtitle.
     private fun categoryName(r: RecentRow): String = if (r.category.equals(r.title, ignoreCase = true)) "" else r.category
 
     private fun message(mode: WidgetMode, text: String) = RecentView(mode, emptyList(), text, "$TITLE. $text")

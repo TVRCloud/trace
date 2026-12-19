@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:trace_money/core/api/models.dart' show Settings;
 import 'package:trace_money/core/currencies.dart';
 import 'package:trace_money/shared/widgets/rows.dart';
@@ -120,7 +121,7 @@ void main() {
     test('week helpers', () {
       expect(shiftWeek('2026-11-02', -1), '2026-10-26');
       expect(shiftWeek('2026-12-28', 1), '2027-01-04');
-      expect(weekRangeLabel('2026-11-02', '2026-11-08'), '2 Nov to 8 Nov');
+      expect(weekRangeLabel('2026-11-02', '2026-11-08'), '2 Nov – 8 Nov');
       String m(int p) => '$p';
       final r = WeeklyReview.fromJson(weeklyJson());
       expect(weekChangeText(r, money: m), '30000 less than the week before');
@@ -169,11 +170,11 @@ void main() {
       tester,
     ) async {
       await pump(tester, (_) async => WeeklyReview.fromJson(weeklyJson()));
-      expect(find.text('2 Nov to 8 Nov'), findsOneWidget);
+      expect(find.text('2 Nov – 8 Nov'), findsOneWidget);
       expect(find.textContaining('less than the week before'), findsOneWidget);
       expect(find.text('Top categories'), findsOneWidget);
       expect(find.text('Swiggy'), findsOneWidget);
-      expect(find.text('Days over your daily limit'), findsOneWidget);
+      expect(find.text('Daily limit'), findsOneWidget);
       expect(find.text('Budgets close to the limit'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -245,7 +246,7 @@ void main() {
         (_) async =>
             WeeklyReview.fromJson(weeklyJson(daysOver: null, near: false)),
       );
-      expect(find.text('Days over your daily limit'), findsNothing);
+      expect(find.text('Daily limit'), findsNothing);
       expect(find.text('Budgets close to the limit'), findsNothing);
     });
 
@@ -258,7 +259,7 @@ void main() {
       );
       expect(find.textContaining('so far'), findsWidgets);
       final next = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.chevron_right_rounded),
+        find.widgetWithIcon(IconButton, LucideIcons.chevronRight),
       );
       expect(next.onPressed, isNull);
     });
@@ -310,7 +311,7 @@ void main() {
       });
       expect(find.text('Retry'), findsOneWidget);
       // The arrows stay usable while the week failed.
-      expect(tester.widget<RoundIconButton>(find.widgetWithIcon(RoundIconButton, Icons.chevron_left_rounded)).onPressed, isNotNull);
+      expect(tester.widget<RoundIconButton>(find.byWidgetPredicate((w) => w is RoundIconButton && w.tooltip == 'Previous week')).onPressed, isNotNull);
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('Top categories'), findsOneWidget);

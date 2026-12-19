@@ -78,7 +78,7 @@ void main() {
         bankApps: 0,
       );
       final bad = checks.where((c) => !c.ok && c.required).map((c) => c.title);
-      expect(bad, containsAll(['Signed in', 'Capture is on and allowed']));
+      expect(bad, containsAll(['Session ended', 'Capture needs permission']));
     });
     test('battery and a stuck queue are optional', () {
       final checks = computeCaptureChecks(
@@ -98,19 +98,35 @@ void main() {
         bankApps: 0,
       );
       expect(
-        checks.firstWhere((c) => c.title == 'Bank apps picked').ok,
+        checks.firstWhere((c) => c.title == 'No bank apps picked').ok,
         isFalse,
       );
     });
-    test('an unreachable server is reported with a way to check again', () {
+    test('an unreachable server is named in the title, the bar has the one Check again', () {
       final c = computeCaptureChecks(
         status: statusOf(),
         creds: credsOf(),
         serverReachable: false,
         bankApps: 0,
-      ).firstWhere((c) => c.title == 'Server reachable');
+      ).firstWhere((c) => c.title == "Can't reach the server");
       expect(c.ok, isFalse);
-      expect(c.fixLabel, 'Check again');
+      expect(c.fixLabel, isNull);
+      expect(c.fix, CaptureFix.none);
+    });
+    test('each failed check names its fix by enum, and the label comes from it', () {
+      final checks = computeCaptureChecks(
+        status: statusOf(sms: false, notif: true, battery: false, pending: 2),
+        creds: credsOf(),
+        serverReachable: true,
+        bankApps: 0,
+      );
+      expect(checks.firstWhere((c) => c.title == 'Captures are waiting to send').fix, CaptureFix.sendNow);
+      expect(checks.firstWhere((c) => c.title == 'No bank apps picked').fix, CaptureFix.pickApps);
+      expect(checks.firstWhere((c) => c.title == 'Android may pause capture').fix, CaptureFix.battery);
+      for (final f in CaptureFix.values) {
+        expect(f.label == null, f == CaptureFix.none);
+      }
+      expect(CaptureFix.sendNow.label, 'Send now');
     });
   });
 

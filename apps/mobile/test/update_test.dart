@@ -702,6 +702,22 @@ void main() {
       expect(find.text('Update available'), findsNothing);
     });
 
+    testWidgets('Not now on the permission step dismisses the offer like the available step does', (tester) async {
+      usePhone(tester);
+      final fixed = _Fixed(UpdateState(phase: UpdatePhase.needsPermission, release: release()));
+      await tester.pumpWidget(
+        harness(
+          screen: const Scaffold(body: SafeArea(child: UpdateSheet())),
+          brightness: Brightness.light,
+          extra: [appUpdateProvider.overrideWith(() => fixed)],
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Not now'));
+      await tester.pump();
+      expect(fixed.dismissed, 1);
+    });
+
     testWidgets('Settings: Check for updates says up to date', (tester) async {
       await open(tester, const SettingsScreen(), latest: release(build: 10));
       await tester.scrollUntilVisible(
@@ -736,6 +752,11 @@ void main() {
 class _Fixed extends AppUpdate {
   _Fixed(this.initial);
   final UpdateState initial;
+  int dismissed = 0;
+
+  @override
+  void dismiss() => dismissed++;
+
   @override
   UpdateState build() => initial;
 }

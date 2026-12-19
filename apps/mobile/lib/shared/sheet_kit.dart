@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'motion.dart';
 import 'scale.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Where a save button is: waiting for a tap, sending, or sent.
 enum SavePhase { idle, busy, done }
@@ -80,7 +81,7 @@ class ProgressButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.check_rounded, size: 22),
+                const Icon(LucideIcons.check, size: 22),
                 const SizedBox(width: AppSpace.s),
                 Flexible(
                   child: Text(
@@ -98,10 +99,77 @@ class ProgressButton extends StatelessWidget {
   }
 }
 
+/// Groups the digits of an amount as they are typed, like the figures around it (audit H20): "5000" becomes "5,000",
+/// and on INR "1250000" becomes "12,50,000" (the lakh grouping of `formatPaise`). Commas and everything but digits and
+/// the first dot are dropped first, so a pasted "1,250.5" works; `parseRupeesToPaise` strips the commas again. The
+/// cursor stays after the same digit.
+class AmountGroupingFormatter extends TextInputFormatter {
+  const AmountGroupingFormatter({this.decimals = 2});
+
+  /// [raw] with its integer part grouped (the part after the first dot is kept as typed).
+  static String group(String raw, {bool indian = true}) {
+    final dot = raw.indexOf('.');
+    final whole = (dot < 0 ? raw : raw.substring(0, dot)).replaceAll(RegExp(r'[^\d]'), '');
+    final frac = dot < 0 ? null : raw.substring(dot + 1).replaceAll(RegExp(r'[^\d]'), '');
+    final b = StringBuffer();
+    for (var i = 0; i < whole.length; i++) {
+      final left = whole.length - i; // digits from here to the end of the integer part
+      if (i > 0) {
+        final comma = indian ? (left == 3 || (left > 3 && (left - 3) % 2 == 0)) : left % 3 == 0;
+        if (comma) b.write(',');
+      }
+      b.write(whole[i]);
+    }
+    return frac == null ? b.toString() : '${b.toString()}.$frac';
+  }
+
+  /// Whole digits an amount may have (`parseRupeesToPaise` takes 9).
+  static const maxWholeDigits = 9;
+
+  /// Decimals allowed (2 for INR); more are rejected.
+  final int decimals;
+
+  /// Whether [raw] (commas allowed in the whole part) is an amount this field accepts: digits, at most one dot, at
+  /// most [maxWholeDigits] whole digits and [decimals] decimals. "1.250,50" (a comma after the dot) is not.
+  static bool accepts(String raw, {int decimals = 2}) {
+    if (!RegExp(r'^[\d,]*\.?\d*$').hasMatch(raw)) return false;
+    final dot = raw.indexOf('.');
+    final whole = (dot < 0 ? raw : raw.substring(0, dot)).replaceAll(',', '');
+    final frac = dot < 0 ? '' : raw.substring(dot + 1);
+    return whole.length <= maxWholeDigits && frac.length <= decimals;
+  }
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final text = newValue.text;
+    if (!accepts(text, decimals: decimals)) return oldValue;
+    final grouped = group(text, indian: baseCurrencyCode == 'INR');
+    if (grouped == text) return newValue;
+    // Keep the cursor after the same number of digits (and a typed dot).
+    final cursor = newValue.selection.baseOffset.clamp(0, text.length);
+    final before = text.substring(0, cursor).replaceAll(RegExp(r'[^\d.]'), '').length;
+    var seen = 0;
+    var at = grouped.length;
+    if (before == 0) at = 0;
+    for (var i = 0; i < grouped.length && before > 0; i++) {
+      if (grouped[i] != ',') seen++;
+      if (seen == before) {
+        at = i + 1;
+        break;
+      }
+    }
+    return TextEditingValue(text: grouped, selection: TextSelection.collapsed(offset: at));
+  }
+}
+
 /// The amount a sheet is about, typed straight into a big figure with a
 /// small rupee sign beside it. Shrinks to fit rather than wrapping, so a
 /// long amount or 200% text still reads as one number.
-class HeroAmountField extends StatelessWidget {
+///
+/// Digits are grouped as they are typed ([AmountGroupingFormatter]), and a figure already in [controller] when the
+/// field opens is grouped too, so the field matches the "₹5,000.00" lines around it. Read the value with
+/// `parseRupeesToPaise`, which ignores the commas.
+class HeroAmountField extends StatefulWidget {
   const HeroAmountField({
     super.key,
     required this.controller,
@@ -127,11 +195,68 @@ class HeroAmountField extends StatelessWidget {
   final Key? fieldKey;
 
   @override
+  State<HeroAmountField> createState() => _HeroAmountFieldState();
+}
+
+class _HeroAmountFieldState extends State<HeroAmountField> {
+  /// What the TextField edits: always the grouped text, built before the first frame without touching the caller's
+  /// controller (a sheet listens to it and may not setState during a build). The caller's controller follows it.
+  late final TextEditingController _view = TextEditingController(text: _grouped(widget.controller.text));
+  bool _syncing = false;
+
+  static String _grouped(String t) => t.isEmpty ? t : AmountGroupingFormatter.group(t, indian: baseCurrencyCode == 'INR');
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_fromOuter);
+    _view.addListener(_fromView);
+    // The caller's own text is grouped after the first frame; the field shows it grouped from the first.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fromView());
+  }
+
+  @override
+  void didUpdateWidget(HeroAmountField old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_fromOuter);
+      widget.controller.addListener(_fromOuter);
+      _view.text = _grouped(widget.controller.text);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fromView());
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_fromOuter);
+    _view.dispose();
+    super.dispose();
+  }
+
+  void _fromView() {
+    if (!mounted || _syncing || widget.controller.text == _view.text) return;
+    _syncing = true;
+    widget.controller.value = _view.value;
+    _syncing = false;
+  }
+
+  void _fromOuter() {
+    if (_syncing) return;
+    final g = _grouped(widget.controller.text);
+    if (g == _view.text) return;
+    _syncing = true;
+    _view.value = TextEditingValue(text: g, selection: TextSelection.collapsed(offset: g.length));
+    _syncing = false;
+    // An outside write that was not grouped: group it too, once this event is over.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fromView());
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final big = moneyFor(context, MoneySize.hero);
     return Semantics(
-      label: semanticLabel,
+      label: widget.semanticLabel,
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(
@@ -149,15 +274,15 @@ class HeroAmountField extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minWidth: 40),
                 child: TextField(
-                  key: fieldKey,
-                  controller: controller,
-                  focusNode: focusNode,
-                  enabled: enabled,
+                  key: widget.fieldKey,
+                  controller: _view,
+                  focusNode: widget.focusNode,
+                  enabled: widget.enabled,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  inputFormatters: inputFormatters,
-                  onChanged: onChanged,
+                  inputFormatters: [...?widget.inputFormatters, const AmountGroupingFormatter()],
+                  onChanged: widget.onChanged,
                   textAlign: TextAlign.center,
                   style: big,
                   cursorColor: c.link,
@@ -174,7 +299,7 @@ class HeroAmountField extends StatelessWidget {
                       borderSide: BorderSide(color: c.fieldBorder.withValues(alpha: 0.4)),
                     ),
                     contentPadding: const EdgeInsets.only(bottom: AppSpace.xs),
-                    hintText: hintText,
+                    hintText: widget.hintText,
                     hintStyle: big.copyWith(
                       color: c.ink3.withValues(alpha: 0.55),
                     ),

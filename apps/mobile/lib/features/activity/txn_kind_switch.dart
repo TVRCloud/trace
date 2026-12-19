@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../shared/glide_pill.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
+import '../../shared/segmented_look.dart';
 import '../../theme/tokens.dart';
 import 'txn_sheet_parts.dart';
 
@@ -34,7 +35,6 @@ class KindSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final light = context.brightness == Brightness.light;
     final shown = showLend ? kinds : kinds.sublist(0, 3);
     final index = shown.indexOf(kind).clamp(0, shown.length - 1);
     // Text on the thumb: graphite and ember are too faint as text on white, so those use ink and link.
@@ -96,28 +96,16 @@ class KindSwitch extends StatelessWidget {
       container: true,
       label: 'Type',
       child: Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: light ? c.card2 : c.bg, borderRadius: BorderRadius.circular(AppRadii.pill)),
+        // 4 round 48 dp segments: the switch is as tall as a field (AppSizes.button, 56).
+        padding: const EdgeInsets.all(4),
+        decoration: SegmentedLook.trackDecoration(context),
         child: GlideSegments(
           count: shown.length,
           index: index,
           scrub: enabled,
           onSelect: (i) => onChanged(shown[i]),
-          // Tinted from the segment under the pill, like the lit label, so the two always match (also while scrubbing).
-          pillBuilder: (context, at) {
-            final tint = neutral ? c.ink : tintOf(context, shown[at]);
-            return TweenAnimationBuilder<Color?>(
-              tween: ColorTween(end: tint),
-              duration: Motion.of(context, Motion.base),
-              builder: (_, col, _) => DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Color.alphaBlend((col ?? tint).withValues(alpha: light ? 0.14 : 0.2), light ? c.card : c.card2),
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                  boxShadow: AppShadows.sm(context.brightness),
-                ),
-              ),
-            );
-          },
+          // Same thumb as every segmented control; the kind colour is on the label, not the thumb.
+          pill: SegmentedLook.thumbPill(context),
           builder: (context, at) => Row(children: [for (final k in shown) Expanded(child: segFor(k, shown[at]))]),
         ),
       ),

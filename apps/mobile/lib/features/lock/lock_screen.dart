@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_lock.dart';
@@ -100,7 +101,7 @@ class _LockScreenState extends ConsumerState<LockScreen> with WidgetsBindingObse
                     const SizedBox(height: AppSpace.l),
                     FilledButton.icon(
                       onPressed: _asking ? null : _ask,
-                      icon: const Icon(Icons.fingerprint_rounded),
+                      icon: const Icon(LucideIcons.fingerprint),
                       label: const Text('Unlock'),
                     ),
                   ],

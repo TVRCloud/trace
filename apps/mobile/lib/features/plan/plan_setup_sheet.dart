@@ -173,7 +173,7 @@ class _PlanSetupSheetState extends ConsumerState<PlanSetupSheet> {
           header,
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(AppSpace.gutter),
+              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.gutter),
               children: [
                 if (failed != null)
                   InlineError(
@@ -219,7 +219,7 @@ class _PlanSetupSheetState extends ConsumerState<PlanSetupSheet> {
                       if (_offline != null)
                         InlineMessage(
                           key: const Key('planSaveOffline'),
-                          icon: Icons.cloud_off_outlined,
+                          icon: LucideIcons.cloudOff,
                           message: "You're offline. Your plan is still here.",
                           action: TextButton(onPressed: _queue, child: const Text('Save when connection is back')),
                         ),

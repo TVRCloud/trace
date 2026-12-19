@@ -62,7 +62,7 @@ class OverviewPeriod {
   final int spent;
   final int income;
 
-  /// Spent over the same stretch of the previous week or month ("by now last week").
+  /// Spent over the same stretch of the previous week or month ("this time last week").
   final int previousSpent;
 
   /// Every day of the period up to today (the week: all 7, later ones 0 and [OverviewDay.future]).

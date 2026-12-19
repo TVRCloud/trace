@@ -7,6 +7,7 @@ import '../../core/money.dart';
 import '../../core/month_pace.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
+import '../../shared/scale.dart' show scaledIconSize;
 import '../../shared/skeleton.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -91,14 +92,14 @@ class HomeHeroText {
     }
   }
 
-  /// The comparison with last week: "₹260 less than last week" (the [by] text says how: "last week" or "by now last
+  /// The comparison with last week: "₹260 less than last week" (the [by] text says how: "last week" or "this time last
   /// week"), with the edge cases (nothing spent, the same) worded plainly.
   static (String, ({bool less})?) weekCompare(Overview o, {required bool hidden, required String by}) {
     final before = o.week.previousSpent;
     final spent = o.week.spent;
     final diff = spent - before;
     if (spent == 0 && before == 0) return ('Nothing spent yet this week', null);
-    if (before == 0) return ('Nothing was spent by now last week', null);
+    if (before == 0) return ('Nothing was spent this time last week', null);
     if (diff == 0) return ('Same as $by', null);
     final less = diff < 0;
     final amount = hidden ? (less ? 'Less' : 'More') : '${formatRupees(diff.abs())} ${less ? 'less' : 'more'}';
@@ -108,7 +109,7 @@ class HomeHeroText {
   static HomeHeroText of(Overview o, {required bool hidden}) {
     final plan = o.plan;
     if (plan == null) {
-      final (line, note) = weekCompare(o, hidden: hidden, by: 'by now last week');
+      final (line, note) = weekCompare(o, hidden: hidden, by: 'this time last week');
       final daily = o.limits.daily;
       final todayLine = daily == null
           ? null
@@ -245,130 +246,136 @@ class HomeHero extends StatelessWidget {
               : AnimatedMoney(key: ValueKey(text.label), paise: text.figure, style: big, format: formatRupees),
         ),
         if (text.over) ...[
-          const SizedBox(width: AppSpace.s - 2),
+          const SizedBox(width: AppSpace.s),
           Text(
             'over',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 1, color: c.heroInk2),
           ),
         ] else if (text.ofAmount case final of?) ...[
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.s),
           Text('of ${planMoney(of, hidden)}', style: quiet),
         ],
       ],
     );
 
     final compare = text.line;
-    Widget cmpIcon(({bool less})? n, {double size = 14}) => n == null
-        ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.only(right: AppSpace.xs),
-            child: Icon(n.less ? LucideIcons.arrowDownRight : LucideIcons.arrowUpRight, size: size, color: n.less ? c.income : c.expense),
-          );
+    // The arrow sits beside the first line of a wrapped comparison (spacing re-audit R24): top-aligned, nudged so its
+    // centre is on that line's centre; it grows with the text up to 1.6x like the glyphs around it.
+    Widget cmpIcon(({bool less})? n, TextStyle? lineStyle) {
+      if (n == null) return const SizedBox.shrink();
+      final size = scaledIconSize(context, 14);
+      final line = MediaQuery.textScalerOf(context).scale(lineStyle?.fontSize ?? 14) * (lineStyle?.height ?? 1.3);
+      return Padding(
+        padding: EdgeInsets.only(right: AppSpace.xs, top: ((line - size) / 2).clamp(0.0, 24.0)),
+        child: Icon(n.less ? LucideIcons.arrowDownRight : LucideIcons.arrowUpRight, size: size, color: n.less ? c.income : c.expense),
+      );
+    }
 
     // Everything but the eye and the "Plan your month" row is one TalkBack sentence.
     final summaryBlock = Semantics(
       container: true,
       label: text.summary,
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.only(right: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 34),
-                  child: Text(text.label, style: labelStyle, maxLines: 2, overflow: TextOverflow.ellipsis),
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The label's first line sits level with the eye's glyph (top of its 48 target), 24 under the card's top.
+          // The label is 12 above the figure (audit: the label belongs to its figure). The eye's 48 target reaches
+          // down past that into the figure row's empty top-right corner only; the chevron and the figure's digits
+          // sit below it and a tap there still opens the card.
+          Align(
+            alignment: AlignmentDirectional.topStart,
+            child: Padding(
+              padding: const EdgeInsets.only(right: AppSpace.xl),
+              child: Text(text.label, style: labelStyle, maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+          const SizedBox(height: AppSpace.m),
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: figure()),
               ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: figure()),
-                ),
-                const SizedBox(width: AppSpace.s),
-                Icon(LucideIcons.chevronRight, size: 18, color: c.heroInk2),
-              ],
-            ),
-            if (hasPlan) ...[
-              if (text.hasMonth) ...[
-                const SizedBox(height: 22),
-                MonthTrack(pace: text.pace),
-                const SizedBox(height: 22),
-                Wrap(
+              const SizedBox(width: AppSpace.s),
+              Icon(LucideIcons.chevronRight, size: scaledIconSize(context, 18), color: c.heroInk2),
+            ],
+          ),
+          if (hasPlan) ...[
+            if (text.hasMonth) ...[
+              const SizedBox(height: AppSpace.l),
+              MonthTrack(pace: text.pace),
+              const SizedBox(height: AppSpace.l),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpace.m,
+                runSpacing: AppSpace.xs,
+                children: [
+                  if (text.monthAmount case final amount?)
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: planMoney(amount, hidden), style: strong),
+                          TextSpan(text: ' ${text.monthSuffix}'),
+                        ],
+                      ),
+                      style: small,
+                    ),
+                  if (text.daysLine case final d?) Text(d, style: small),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppSpace.gutter),
+            DecoratedBox(
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: c.heroLine))),
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpace.gutter),
+                child: Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: AppSpace.m,
                   runSpacing: AppSpace.xs,
                   children: [
-                    if (text.monthAmount case final amount?)
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(text: planMoney(amount, hidden), style: strong),
-                            TextSpan(text: ' ${text.monthSuffix}'),
-                          ],
-                        ),
-                        style: small,
-                      ),
-                    if (text.daysLine case final d?) Text(d, style: small),
-                  ],
-                ),
-              ],
-              const SizedBox(height: AppSpace.gutter),
-              DecoratedBox(
-                decoration: BoxDecoration(border: Border(top: BorderSide(color: c.heroLine))),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppSpace.m,
-                    runSpacing: AppSpace.xs,
-                    children: [
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            const TextSpan(text: 'This week '),
-                            TextSpan(text: planMoney(text.weekFigure, hidden), style: strong),
-                          ],
-                        ),
-                        style: small,
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                    Text.rich(
+                      TextSpan(
                         children: [
-                          cmpIcon(text.weekNote),
-                          Flexible(child: Text(text.weekLine ?? '', style: small)),
+                          const TextSpan(text: 'This week '),
+                          TextSpan(text: planMoney(text.weekFigure, hidden), style: strong),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            ] else ...[
-              if (compare != null) ...[
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    cmpIcon(text.note),
-                    Flexible(child: Text(compare, style: quiet?.copyWith(height: 1.3))),
+                      style: small,
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        cmpIcon(text.weekNote, small),
+                        Flexible(child: Text(text.weekLine ?? '', style: small)),
+                      ],
+                    ),
                   ],
                 ),
-              ],
-              if (text.todayLine case final today?) ...[
-                const SizedBox(height: AppSpace.xs),
-                Text(today, style: quiet?.copyWith(height: 1.3)),
-              ],
-              const SizedBox(height: 18),
-              WeekBars(days: overview.week.days, today: overview.today),
+              ),
+            ),
+          ] else ...[
+            if (compare != null) ...[
+              const SizedBox(height: AppSpace.s),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  cmpIcon(text.note, quiet?.copyWith(height: 1.3)),
+                  Flexible(child: Text(compare, style: quiet?.copyWith(height: 1.3))),
+                ],
+              ),
             ],
+            if (text.todayLine case final today?) ...[
+              const SizedBox(height: AppSpace.xs),
+              Text(today, style: quiet?.copyWith(height: 1.3)),
+            ],
+            const SizedBox(height: AppSpace.gutter),
+            WeekBars(days: overview.week.days, today: overview.today),
           ],
-        ),
+        ],
       ),
     );
 
@@ -376,7 +383,6 @@ class HomeHero extends StatelessWidget {
       tint: HeroTint.home,
       onTap: onTap,
       semanticLabel: hasPlan ? 'Shows how this is worked out' : "Opens this month's breakdown",
-      padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.m, 6, AppSpace.gutter),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -394,7 +400,7 @@ class HomeHero extends StatelessWidget {
           ),
           if (!hasPlan)
             Padding(
-              padding: const EdgeInsets.only(top: AppSpace.gutter, right: 14),
+              padding: const EdgeInsets.only(top: AppSpace.gutter),
               child: HeroCard.control(
                 child: PlanRow(onTap: onPlan ?? () => goToPlan(context)),
               ),
@@ -432,77 +438,71 @@ class HomeHeroSkeleton extends StatelessWidget {
     final line = skeletonLineHeight(context, big);
     return HeroCard(
       tint: HeroTint.home,
-      padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.m, 6, AppSpace.gutter),
       child: SkeletonRegion(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 34),
-                        child: _SampleLines('Spent this week', style: labelStyle, maxLines: 2),
-                      ),
-                    ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: AppSpace.xl),
+                    child: _SampleLines('Spent this week', style: labelStyle, maxLines: 2),
                   ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Stack(
-                            children: [
-                              // A typical figure, invisible: it sets the width and height the real one has.
-                              Visibility(
-                                visible: false,
-                                maintainSize: true,
-                                maintainAnimation: true,
-                                maintainState: true,
-                                child: Text('₹400', style: big),
-                              ),
-                              Positioned.fill(
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(vertical: line * 0.2),
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: skeletonFill(context),
-                                      borderRadius: BorderRadius.circular(AppRadii.md),
-                                    ),
+                ),
+                const SizedBox(height: AppSpace.m),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Stack(
+                          children: [
+                            // A typical figure, invisible: it sets the width and height the real one has.
+                            Visibility(
+                              visible: false,
+                              maintainSize: true,
+                              maintainAnimation: true,
+                              maintainState: true,
+                              child: Text('₹400', style: big),
+                            ),
+                            Positioned.fill(
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(vertical: line * 0.2),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: skeletonFill(context),
+                                    borderRadius: BorderRadius.circular(AppRadii.md),
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: AppSpace.s),
-                      const SizedBox(width: 18, height: 18),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  _SampleLines('₹260 less than by now last week', style: quiet?.copyWith(height: 1.3), indent: 18),
-                  const SizedBox(height: 18),
-                  _WeekBarsSkeleton(),
-                ],
-              ),
+                    ),
+                    const SizedBox(width: AppSpace.s),
+                    SizedBox.square(dimension: scaledIconSize(context, 18)),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s),
+                _SampleLines('₹260 less than this time last week', style: quiet?.copyWith(height: 1.3), indent: scaledIconSize(context, 14) + AppSpace.xs),
+                const SizedBox(height: AppSpace.gutter),
+                _WeekBarsSkeleton(),
+              ],
             ),
             // The "Plan your month" row's slot (a plan replaces it with the month track, so this is the no-plan shape).
             Padding(
-              padding: const EdgeInsets.only(top: AppSpace.gutter, right: 14),
+              padding: const EdgeInsets.only(top: AppSpace.gutter),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: context.brightness == Brightness.dark
                       ? c.heroInk.withValues(alpha: 0.05)
                       : Colors.white.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(AppRadii.md),
+                  borderRadius: BorderRadius.circular(AppRadii.sm),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.m, AppSpace.m, AppSpace.m),
@@ -523,7 +523,7 @@ class HomeHeroSkeleton extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: AppSpace.s + 16),
+                      const SizedBox(width: AppSpace.s + AppSpace.gutter),
                     ],
                   ),
                 ),
@@ -574,12 +574,12 @@ class _WeekBarsSkeleton extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context);
     return ExcludeSemantics(
       child: SizedBox(
-        height: WeekBars.maxBar + 6 + scale.scale(Theme.of(context).textTheme.labelSmall?.fontSize ?? 12) + 3,
+        height: WeekBars.maxBar + AppSpace.xs + scale.scale(Theme.of(context).textTheme.labelSmall?.fontSize ?? 12) + 3,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             for (var i = 0; i < 7; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
+              if (i > 0) const SizedBox(width: AppSpace.xs),
               const Expanded(child: SkeletonBox(height: 12, radius: 4)),
             ],
           ],

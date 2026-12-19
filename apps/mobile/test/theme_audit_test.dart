@@ -18,6 +18,12 @@ import 'helpers/harness.dart';
 /// Adding a themed widget? Add its pair here. A new Material default that
 /// slips through shows up as a failure in one theme, not as a bug report.
 void main() {
+  // Audit S10: the last card ends one group gap (24) above the dock's top, not 16.
+  test('dock clearance is dock height + dock bottom + AppSpace.l', () {
+    expect(AppSpace.tabBarClearance, AppLayout.dockHeight + AppLayout.dockBottom + AppSpace.l);
+    expect(AppSpace.tabBarClearance, 112);
+  });
+
   const min = 4.5;
 
   void ok(String what, Color? fg, Color? bg, {double need = min}) {

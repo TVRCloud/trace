@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../core/api/plan_api.dart';
 import '../../core/api/trends_api.dart';
 import '../../core/api/models.dart' show Category;
 import '../../core/categories.dart' show categoryById;
+import '../../core/category_style.dart' show categoryStyleOf;
 import '../../shared/sheets.dart';
+import '../../shared/widgets/rows.dart' show RowIcon;
 import '../../shared/widgets/section_widgets.dart';
+import '../../shared/widgets/tiles.dart';
 import '../../theme/app_theme.dart' show rowTitleStyle;
 import '../../theme/tokens.dart';
 import '../plan/plan_look.dart';
@@ -47,6 +49,7 @@ class CategoryTable extends StatelessWidget {
                   if (i > 0) const Divider(indent: AppSpace.gutter, endIndent: AppSpace.gutter, height: 1),
                   _Row(
                     row: row,
+                    category: categoryById(categories ?? const [], row.categoryId),
                     name: categoryById(categories ?? const [], row.categoryId)?.name ?? 'Category',
                     withUsual: withUsual,
                     usualBasis: usualLabel(trends.fullPeriods),
@@ -66,7 +69,7 @@ class CategoryTable extends StatelessWidget {
     showAppSheet<void>(
       context,
       detents: false,
-      builder: (_) => _HistorySheet(name: name, row: row, periods: trends.periods,
+      builder: (_) => _HistorySheet(name: name, row: row, category: categoryById(categories ?? const [], row.categoryId), periods: trends.periods,
         selectedKey: trends.selected,
         hidden: hidden,
       ),
@@ -75,8 +78,11 @@ class CategoryTable extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.row, required this.name, required this.withUsual, required this.usualBasis, required this.hidden, required this.onTap});
+  const _Row({required this.row, required this.category, required this.name, required this.withUsual, required this.usualBasis, required this.hidden, required this.onTap});
   final TrendsCategory row;
+
+  /// The category itself (null until the names load): its own tile, the same one as in every other list (audit H12).
+  final Category? category;
   final String name;
   final bool withUsual;
 
@@ -87,7 +93,6 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final t = Theme.of(context).textTheme;
     final change = withUsual ? changeWords(row.change, hidden: hidden) : null;
     final figure = categoryFigure(row.spent, hidden: hidden);
@@ -98,6 +103,14 @@ class _Row extends StatelessWidget {
       if (usual != null) '$usualBasis ${planSpoken(row.average!, hidden)}',
       ?changeWords(withUsual ? row.change : null, hidden: hidden),
     ].join(', ');
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final figures = Column(
+      crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+      children: [
+        Text(figure, style: rowTitleStyle(context), textAlign: stacked ? TextAlign.start : TextAlign.end),
+        if (usual != null) Text(usual, style: t.bodySmall, textAlign: stacked ? TextAlign.start : TextAlign.end),
+      ],
+    );
     return Semantics(
       button: true,
       label: '$spoken. Shows each month',
@@ -109,16 +122,13 @@ class _Row extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
-            child: Row(
+            child: LayoutBuilder(
+              builder: (context, box) => Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 6, right: AppSpace.m),
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(color: bucketColor(c, Bucket.parse(row.bucket)), shape: BoxShape.circle),
-                  ),
+                  padding: const EdgeInsets.only(right: AppSpace.m),
+                  child: CategoryTile.of(category, size: RowIcon.size),
                 ),
                 Expanded(
                   child: Column(
@@ -126,20 +136,19 @@ class _Row extends StatelessWidget {
                     children: [
                       Text(name, style: rowTitleStyle(context)),
                       if (change != null) Text(change, style: t.bodySmall),
+                      // The one trailing rule (as TxnRow): past 1.3x text the figures drop under the name, so a long
+                      // category name is never squeezed into a split word.
+                      if (stacked) ...[const SizedBox(height: 2), figures],
                     ],
                   ),
                 ),
-                const SizedBox(width: AppSpace.m),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(figure, style: rowTitleStyle(context), textAlign: TextAlign.end),
-                      if (usual != null) Text(usual, style: t.bodySmall, textAlign: TextAlign.end),
-                    ],
-                  ),
-                ),
+                if (!stacked) ...[
+                  const SizedBox(width: AppSpace.m),
+                  // At most 40% of the row, so the name keeps the rest.
+                  ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4), child: figures),
+                ],
               ],
+              ),
             ),
           ),
         ),
@@ -153,12 +162,14 @@ class _HistorySheet extends StatelessWidget {
   const _HistorySheet({
     required this.name,
     required this.row,
+    required this.category,
     required this.periods,
     required this.selectedKey,
     required this.hidden,
   });
   final String name;
   final TrendsCategory row;
+  final Category? category;
   final List<TrendsPeriod> periods;
   final String? selectedKey;
   final bool hidden;
@@ -167,7 +178,8 @@ class _HistorySheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final color = bucketColor(c, Bucket.parse(row.bucket));
+    // The category's own colour (as its tile), not its bucket's: one category looks the same everywhere (audit H12).
+    final color = categoryStyleOf(category).color;
     final n = periods.length < row.history.length ? periods.length : row.history.length;
     final top = row.history.take(n).fold<int>(1, (m, v) => v > m ? v : m);
     return SafeArea(
@@ -179,7 +191,6 @@ class _HistorySheet extends StatelessWidget {
           children: [
             const Center(child: SheetGrabber()),
             SheetHeader(title: name),
-            const SizedBox(height: AppSpace.s),
             if (n == 0) Text('No months to show yet.', style: t.bodyMedium),
             for (var i = 0; i < n; i++)
               Semantics(

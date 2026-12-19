@@ -210,7 +210,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final sw = find.descendant(
-        of: find.widgetWithText(ListRow, 'Accept any bank-style sender'),
+        of: find.widgetWithText(ListRow, 'Any bank-style sender'),
         matching: find.byType(Switch),
       );
       expect(tester.widget<Switch>(sw).value, isFalse);
@@ -221,6 +221,24 @@ void main() {
       expect(native.genericSenders, isTrue);
     },
   );
+
+  testWidgets('Extra SMS senders: with accessible navigation the Removed snackbar stays, and Done closes it', (tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: Size(360, 800), accessibleNavigation: true),
+        child: harness(screen: const SenderAllowlistScreen(), brightness: Brightness.light),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('HDFCBK'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 40));
+    expect(find.text('Removed HDFCBK'), findsOneWidget, reason: 'no timeout under TalkBack');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Removed HDFCBK'), findsNothing, reason: 'Save closes the snackbar');
+  });
 
   group('Review swipe to confirm', () {
     testWidgets('the row leaves at once and Undo brings it back', (

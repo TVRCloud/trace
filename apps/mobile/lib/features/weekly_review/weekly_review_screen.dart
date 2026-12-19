@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/models.dart' show Category;
 import '../../core/api/weekly_review_api.dart';
@@ -14,24 +14,25 @@ import '../../core/weekly_review.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
 import '../../shared/reserved_slot.dart';
+import '../../shared/scale.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/tiles.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../core/dates.dart';
 import '../../core/currencies.dart' show settingsProvider;
 import '../settings/preference_rows.dart' show spendLimitRow;
 
-/// "3 Nov to 9 Nov" for a week's first and last day.
-String weekRangeLabel(String from, String to) {
+/// "3 Nov \u2013 9 Nov" for a week's first and last day.
+String weekRangeLabel(String from, String to, {DateTime? now}) {
   final f = DateTime.tryParse(from);
   final t = DateTime.tryParse(to);
   if (f == null || t == null) return '$from to $to';
-  final d = DateFormat('d MMM');
-  return '${d.format(f)} to ${d.format(t)}';
+  return dayRangeText(f, t, now: now);
 }
 
 /// The first day of the week before or after the week starting [from] ([weeks] is -1 or 1), as YYYY-MM-DD.
@@ -107,8 +108,8 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
         _WeekBar(
           key: const Key('weekBar'),
           label: r != null
-              ? weekRangeLabel(r.from, r.to)
-              : (_week == null ? 'This week' : 'Week of ${DateFormat('d MMM').format(DateTime.parse(_week!))}'),
+              ? weekRangeLabel(r.from, r.to, now: zonedNowOf(context))
+              : (_week == null ? 'This week' : 'Week of ${shortDay(DateTime.parse(_week!), now: zonedNowOf(context))}'),
           onPrevious: () => _step(at, -1),
           onNext: running ? null : () => _step(at, 1),
         ),
@@ -126,23 +127,22 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
             onEarlier: () => _step(value.from, -1),
           ),
         ),
-        const SizedBox(height: AppSpace.m),
+        // A section gap (32); the row names itself, so no label repeats it (R27).
+        const SizedBox(height: AppSpace.xl),
         // The settings arrive on their own: the section holds its height from the first frame.
         ReservedSlot(
           key: const Key('weeklyLimitSlot'),
           placeholder: const GroupedSection(
-            header: 'Weekly limit',
             children: [SkeletonListRow(card: false, subtitle: false)],
           ),
           child: switch (ref.watch(settingsProvider).value) {
             final settings? => GroupedSection(
-              header: 'Weekly limit',
               children: [
                 spendLimitRow(
                   context,
                   ref,
                   rowKey: const Key('weeklyLimit'),
-                  icon: Icons.date_range_rounded,
+                  icon: LucideIcons.calendarRange,
                   title: 'Weekly limit',
                   hint: 'What you aim to spend in a week',
                   key: 'weeklyLimit',
@@ -176,7 +176,7 @@ class _WeekBar extends StatelessWidget {
     return Row(
       children: [
         RoundIconButton(
-          icon: Icons.chevron_left_rounded,
+          icon: LucideIcons.chevronLeft,
           tooltip: 'Previous week',
           onPressed: onPrevious,
         ),
@@ -193,7 +193,7 @@ class _WeekBar extends StatelessWidget {
           ),
         ),
         RoundIconButton(
-          icon: Icons.chevron_right_rounded,
+          icon: LucideIcons.chevronRight,
           tooltip: 'Next week',
           onPressed: onNext,
         ),
@@ -251,11 +251,11 @@ class _Body extends StatelessWidget {
     if (r.isEmpty) {
       return Card(
         child: EmptyState(
-          icon: Icons.event_note_outlined,
+          icon: LucideIcons.calendarDays,
           title: r.running ? 'Nothing this week yet' : 'Nothing this week',
           message: r.running
               ? 'Payments you add or capture show up here.'
-              : 'No payments or income in this week.',
+              : 'No spending or money received in this week.',
           // A past week with nothing in it: the way out is the week before it (states.md, "Nothing in this period").
           action: r.running
               ? null
@@ -324,12 +324,14 @@ class _Body extends StatelessWidget {
               children: [
                 for (final p in r.biggest)
                   ListRow(
-                    leading: RowIcon(
-                      _style(p.categoryId).icon,
+                    leading: CategoryTile(
+                      category: _name(p.categoryId),
+                      icon: _style(p.categoryId).icon,
                       color: _style(p.categoryId).color,
+                      size: RowIcon.size,
                     ),
                     title: p.payee.isEmpty ? _name(p.categoryId) : p.payee,
-                    subtitle: _paymentSubtitle(p),
+                    subtitle: _paymentSubtitle(p, zonedNowOf(context)),
                     value: _money(p.amount),
                   ),
               ],
@@ -337,7 +339,7 @@ class _Body extends StatelessWidget {
           ),
         ],
         if (days != null) ...[
-          const SectionHeader('Days over your daily limit'),
+          const SectionHeader('Daily limit'),
           Entrance(
             index: 3,
             child: Slab(
@@ -350,10 +352,8 @@ class _Body extends StatelessWidget {
                   Expanded(
                     child: Text(
                       days == 0
-                          ? 'No day went over your daily limit.'
-                          : (days == 1
-                                ? 'day went over your daily limit.'
-                                : 'days went over your daily limit.'),
+                          ? 'No day went over it.'
+                          : (days == 1 ? 'day over it' : 'days over it'),
                       style: t.bodyLarge,
                     ),
                   ),
@@ -388,9 +388,9 @@ class _Body extends StatelessWidget {
     );
   }
 
-  String? _paymentSubtitle(WeeklyPayment p) {
+  String? _paymentSubtitle(WeeklyPayment p, DateTime now) {
     final d = DateTime.tryParse(p.localDate);
-    final day = d == null ? null : DateFormat('EEE d MMM').format(d);
+    final day = d == null ? null : shortDay(d, now: now, weekday: true);
     final cat = p.payee.isEmpty ? null : _name(p.categoryId);
     final parts = [?day, ?cat];
     return parts.isEmpty ? null : parts.join(' · ');
@@ -433,18 +433,37 @@ class _Hero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpace.s),
-          Text(
-            weekChangeText(r, money: money),
-            style: t.bodyMedium?.copyWith(
-              color: diff > 0 ? c.expense : (diff < 0 ? c.income : c.ink2),
-            ),
+          // Ink with a small arrow, like Home: green is money in and red is a limit passed, so "less" or "more" than last
+          // week is only a comparison (audit H2).
+          // The arrow sits beside the first line when the sentence wraps (top-aligned, centred on that line, as Home's).
+          Builder(
+            builder: (context) {
+              final line = t.bodyMedium?.copyWith(color: c.ink);
+              final size = scaledIconSize(context, 16);
+              final lineHeight = MediaQuery.textScalerOf(context).scale(line?.fontSize ?? 14) * (line?.height ?? 1.3);
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: ((lineHeight - size) / 2).clamp(0.0, 24.0)),
+                    child: Icon(
+                      diff > 0 ? LucideIcons.trendingUp : (diff < 0 ? LucideIcons.trendingDown : LucideIcons.minus),
+                      size: size,
+                      color: c.ink2,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.xs),
+                  Expanded(child: Text(weekChangeText(r, money: money), style: line)),
+                ],
+              );
+            },
           ),
           const SizedBox(height: AppSpace.m),
           Wrap(
             spacing: AppSpace.s,
             runSpacing: 2,
             children: [
-              Text('Came in', style: t.bodyMedium?.copyWith(color: c.ink2)),
+              Text('Received', style: t.bodyMedium?.copyWith(color: c.ink2)),
               Text(money(r.income), style: t.titleSmall),
             ],
           ),
@@ -494,7 +513,7 @@ class _CategoryRow extends StatelessWidget {
             return Row(
               crossAxisAlignment: large ? CrossAxisAlignment.start : CrossAxisAlignment.center,
               children: [
-                RowIcon(style.icon, color: style.color, meaningful: true),
+                CategoryTile(category: name, icon: style.icon, color: style.color, size: RowIcon.size),
                 const SizedBox(width: AppSpace.m),
                 // At large text the figure drops under the name, so a name never breaks mid-word.
                 if (large)

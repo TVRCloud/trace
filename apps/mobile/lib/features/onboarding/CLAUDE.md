@@ -17,6 +17,9 @@ Purpose: three-page welcome tour shown once before sign-in.
 - `test/onboarding_test.dart` (the capture page shows only where capture exists, no OTP wording without it; the visuals overflow under the test font, so layout is checked on rendered screens, not here).
 
 ## Last changed
+Spacing re-audit R9: "Skip" uses `inlineLinkStyle(edge: end)` with a 24 end margin, so its last letter sits on the 24 column.
+HIG audit wave 2: Material icons to Lucide.
+HIG audit wave 1: the tour cards' category tiles pass `CategoryTile(scales: false)` (fixed-size decorative cards).
 Spacing group 1: side margin 24 (`AppSpace.l`); category tile at the default 44.
 Ticket 55 (the lock tile is on the hero surface, no ember glow; the hero card follows the theme);
 Ticket 196 (Graphite colours on the hero card);

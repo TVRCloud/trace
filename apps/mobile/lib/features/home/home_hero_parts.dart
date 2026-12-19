@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/api/overview_api.dart' show OverviewDay;
 import '../../core/month_pace.dart';
 import '../../shared/motion.dart';
+import '../../shared/scale.dart' show scaledIconSize;
 import '../../theme/tokens.dart';
 
 /// "Plan your month" goes to the Plan tab.
@@ -24,6 +25,8 @@ class HeroEye extends StatelessWidget {
       tooltip: hidden ? 'Show amounts' : 'Hide amounts',
       onPressed: onPressed,
       padding: EdgeInsets.zero,
+      // The glyph's right edge lines up with the card's content edge (and the chevron below); the 48 target stays.
+      alignment: AlignmentDirectional.topEnd,
       style: IconButton.styleFrom(
         fixedSize: const Size(AppSizes.fieldTarget, AppSizes.fieldTarget),
         minimumSize: const Size(AppSizes.fieldTarget, AppSizes.fieldTarget),
@@ -31,7 +34,7 @@ class HeroEye extends StatelessWidget {
       icon: AnimatedSwitcher(
         duration: Motion.of(context, Motion.fast),
         transitionBuilder: (w, a) => FadeTransition(opacity: a, child: w),
-        child: Icon(hidden ? LucideIcons.eyeOff : LucideIcons.eye, key: ValueKey(hidden), size: 18, color: c.heroInk2),
+        child: Icon(hidden ? LucideIcons.eyeOff : LucideIcons.eye, key: ValueKey(hidden), size: scaledIconSize(context, 18), color: c.heroInk2),
       ),
     );
   }
@@ -109,7 +112,7 @@ class WeekBars extends StatelessWidget {
   final List<OverviewDay> days;
   final String today;
 
-  static const maxBar = 44.0;
+  static const maxBar = 32.0;
 
   @override
   Widget build(BuildContext context) {
@@ -121,12 +124,12 @@ class WeekBars extends StatelessWidget {
     final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(height: 1, color: c.heroInk2);
     return ExcludeSemantics(
       child: SizedBox(
-        height: maxBar + 6 + labelSize + 3,
+        height: maxBar + AppSpace.xs + labelSize + 3,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             for (final (i, d) in days.indexed) ...[
-              if (i > 0) const SizedBox(width: 6),
+              if (i > 0) const SizedBox(width: AppSpace.xs),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -139,7 +142,7 @@ class WeekBars extends StatelessWidget {
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(4), bottom: Radius.circular(2)),
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.xs),
                     Text(
                       _letter(d.date),
                       style: d.date == today ? labelStyle?.copyWith(color: c.heroInk, fontWeight: FontWeight.w600) : labelStyle,
@@ -179,12 +182,12 @@ class PlanRow extends StatelessWidget {
       onTap: onTap,
       child: Material(
         color: inset,
-        borderRadius: BorderRadius.circular(AppRadii.md),
+        borderRadius: BorderRadius.circular(AppRadii.sm),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.m, AppSpace.m, AppSpace.m),
+            padding: const EdgeInsets.all(AppSpace.m).copyWith(left: AppSpace.gutter),
             child: Row(
               children: [
                 Expanded(
@@ -197,7 +200,7 @@ class PlanRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpace.s),
-                Icon(LucideIcons.chevronRight, size: 16, color: c.link),
+                Icon(LucideIcons.chevronRight, size: scaledIconSize(context, 16), color: c.link),
               ],
             ),
           ),

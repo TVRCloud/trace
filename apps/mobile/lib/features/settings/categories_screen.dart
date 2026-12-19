@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -76,8 +78,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SkeletonGroupedSection(headerText: 'Spending', rows: _rows(5)),
-                const SizedBox(height: AppSpace.l),
+                SkeletonGroupedSection(headerTop: 0, headerText: 'Spending', rows: _rows(5)),
                 SkeletonGroupedSection(headerText: 'Income', rows: _rows(2)),
               ],
             ),
@@ -119,8 +120,7 @@ class _Lists extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GroupedSection(header: 'Spending', children: [for (final c in spending) _row(context, c)]),
-        const SizedBox(height: AppSpace.l),
+        GroupedSection(headerTop: 0, header: 'Spending', children: [for (final c in spending) _row(context, c)]),
         GroupedSection(header: 'Income', children: [for (final c in income) _row(context, c)]),
         if (archived.isNotEmpty) ...[
           const SizedBox(height: AppSpace.l),
@@ -145,6 +145,8 @@ class _Lists extends StatelessWidget {
 Future<bool?> showCategorySheet(BuildContext context, {Category? category}) => showAppSheet<bool>(
   context,
   guardDiscard: true,
+  // Sized to its content (the pinned button right under the last field), scrolling only when it would not fit.
+  detents: false,
   discardMessage: 'Your edits to this category will be lost.',
   builder: (_) => CategoryForm(category: category),
 );
@@ -318,188 +320,234 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
     final tone = rowColorOf(_color);
     final canSave = !_busy && !_archived && (_editing ? _changes().isNotEmpty : _name.text.trim().isNotEmpty);
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         SheetHeader(
           title: _editing ? 'Edit category' : 'New category',
           leading: SheetAction('Cancel', onPressed: _busy ? null : () => Navigator.of(context).maybePop()),
         ),
-        Expanded(
-          child: PinnedActions(
-            inSheet: true,
-            actions: [
-              if (_error != null) InlineMessage(warn: true, message: _error!),
-              if (_offline != null)
-                InlineMessage(
-                  key: const Key('saveOffline'),
-                  icon: Icons.cloud_off_outlined,
-                  message: "You're offline. What you typed is still here.",
-                  action: TextButton(onPressed: _queue, child: const Text('Save when connection is back')),
-                ),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
+            children: [
+              Center(child: CategoryTile(category: _name.text, size: 64, icon: categoryIconOf(_icon), color: tone)),
+              const SizedBox(height: AppSpace.m),
               if (_archived)
-                SheetPrimaryButton(
-                  label: 'Restore category',
-                  busyLabel: 'Restoring…',
-                  phase: _phase,
-                  onPressed: () => _run(() => ref.read(categoriesApiProvider).update(c!.id, {'archived': false})),
-                )
-              else
-                SheetPrimaryButton(
-                  label: _offline != null ? 'Try again' : (_editing ? 'Save changes' : 'Add category'),
-                  busyLabel: _slow ? 'Weak connection, still saving…' : 'Saving…',
-                  phase: _phase,
-                  onPressed: canSave ? _save : null,
+                const InlineMessage(message: 'This category is archived. Rows that use it keep its name. Restore it to pick it again.')
+              else ...[
+                TextField(
+                  key: const Key('categoryName'),
+                  controller: _name,
+                  enabled: !_busy,
+                  textCapitalization: TextCapitalization.sentences,
+                  maxLength: categoryNameMax,
+                  decoration: const InputDecoration(labelText: 'Name', counterText: ''),
                 ),
-            ],
-            body: ListView(
-              padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, AppSpace.l),
-              children: [
-                Center(child: CategoryTile(category: _name.text, size: 64, icon: categoryIconOf(_icon), color: tone)),
-                const SizedBox(height: AppSpace.m),
-                if (_archived)
-                  const InlineMessage(message: 'This category is archived. Rows that use it keep its name. Restore it to pick it again.')
-                else ...[
-                  TextField(
-                    key: const Key('categoryName'),
-                    controller: _name,
-                    enabled: !_busy,
-                    textCapitalization: TextCapitalization.sentences,
-                    maxLength: categoryNameMax,
-                    decoration: const InputDecoration(labelText: 'Name', counterText: ''),
-                  ),
-                  if (!_editing) ...[
-                    const SizedBox(height: AppSpace.l),
-                    const FieldHeading('Kind'),
-                    SegmentedPills<String>(
-                      values: const ['expense', 'income'],
-                      labelOf: (k) => k == 'expense' ? 'Spending' : 'Income',
-                      selected: _kind,
-                      onChanged: (k) => setState(() => _kind = k),
-                    ),
-                  ],
-                  if (_kind == 'expense') ...[
-                    const SizedBox(height: AppSpace.l),
-                    const FieldHeading('Counts as'),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: BucketPicker(
-                        expand: true,
-                        name: _name.text.trim().isEmpty ? 'Category' : _name.text.trim(),
-                        bucket: _bucket,
-                        enabled: !_busy,
-                        onChanged: (b) {
-                          setState(() => _bucket = b);
-                          _touched();
-                        },
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpace.s),
-                      child: Text(
-                        _bucket == null
-                            ? 'Not sorted: counted as spent, left out of needs, wants and savings.'
-                            : 'Its spending counts toward ${_bucket!.plural.toLowerCase()} in your plan.',
-                        style: t.bodySmall?.copyWith(color: cc.ink2),
-                      ),
-                    ),
-                  ],
+                if (!_editing) ...[
                   const SizedBox(height: AppSpace.l),
-                    const FieldHeading('Icon'),
-                  Wrap(
-                    spacing: AppSpace.s,
-                    runSpacing: AppSpace.s,
-                    children: [
-                      for (final key in categoryIconKeys)
-                        Semantics(
-                          button: true,
-                          selected: _icon == key,
-                          label: key,
-                          child: InkResponse(
-                            radius: 24,
-                            onTap: _busy
-                                ? null
-                                : () {
-                                    Haptics.select();
-                                    setState(() => _icon = key);
-                                    _touched();
-                                  },
-                            child: Container(
-                              width: AppSizes.tapTarget,
-                              height: AppSizes.tapTarget,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: _icon == key ? tone.withValues(alpha: 0.2) : cc.card2,
-                                border: Border.all(color: _icon == key ? tone : Colors.transparent, width: 2),
-                              ),
-                              child: Icon(categoryIconOf(key), size: 22, color: _icon == key ? tone : cc.ink2),
+                  const FieldHeading('Kind'),
+                  SegmentedPills<String>(
+                    values: const ['expense', 'income'],
+                    labelOf: (k) => k == 'expense' ? 'Spending' : 'Income',
+                    selected: _kind,
+                    onChanged: (k) => setState(() => _kind = k),
+                  ),
+                ],
+                if (_kind == 'expense') ...[
+                  const SizedBox(height: AppSpace.l),
+                  const FieldHeading('Counts as'),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: BucketPicker(
+                      expand: true,
+                      name: _name.text.trim().isEmpty ? 'Category' : _name.text.trim(),
+                      bucket: _bucket,
+                      enabled: !_busy,
+                      onChanged: (b) {
+                        setState(() => _bucket = b);
+                        _touched();
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.s),
+                    child: Text(
+                      _bucket == null
+                          ? 'Not sorted: counted as spent, left out of needs, wants and savings.'
+                          : 'Its spending counts toward ${_bucket!.plural.toLowerCase()} in your plan.',
+                      style: t.bodySmall?.copyWith(color: cc.ink2),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpace.l),
+                const FieldHeading('Icon'),
+                _SpreadGrid(
+                  children: [
+                    for (final key in categoryIconKeys)
+                      Semantics(
+                        button: true,
+                        selected: _icon == key,
+                        label: key,
+                        child: InkResponse(
+                          radius: 24,
+                          onTap: _busy
+                              ? null
+                              : () {
+                                  Haptics.select();
+                                  setState(() => _icon = key);
+                                  _touched();
+                                },
+                          child: Container(
+                            width: AppSizes.tapTarget,
+                            height: AppSizes.tapTarget,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: _icon == key ? tone.withValues(alpha: 0.2) : cc.card2,
+                              border: Border.all(color: _icon == key ? tone : Colors.transparent, width: 2),
                             ),
+                            child: Icon(categoryIconOf(key), size: 22, color: _icon == key ? tone : cc.ink2),
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.l),
-                    const FieldHeading('Colour'),
-                  Wrap(
-                    children: [
-                      for (final w in accountSwatches)
-                        Semantics(
-                          button: true,
-                          selected: _color == w.key,
-                          label: w.name,
-                          excludeSemantics: true,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: _busy
-                                ? null
-                                : () {
-                                    Haptics.select();
-                                    setState(() => _color = w.key);
-                                    _touched();
-                                  },
-                            child: SizedBox(
-                              width: AppSizes.tapTarget,
-                              height: AppSizes.tapTarget,
-                              child: Center(
-                                child: Container(
-                                  width: _color == w.key ? 36 : 28,
-                                  height: _color == w.key ? 36 : 28,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: w.color,
-                                    border: Border.all(color: _color == w.key ? cc.ink : Colors.transparent, width: 2.5),
-                                  ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.l),
+                const FieldHeading('Colour'),
+                // Eight swatches as 4 x 2 on 48 dp targets, on the icon grid's columns (under icons 1 to 4).
+                _SpreadGrid(
+                  gridCount: categoryIconKeys.length,
+                  rowLength: 4,
+                  children: [
+                    for (final w in accountSwatches)
+                      Semantics(
+                        button: true,
+                        selected: _color == w.key,
+                        label: w.name,
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _busy
+                              ? null
+                              : () {
+                                  Haptics.select();
+                                  setState(() => _color = w.key);
+                                  _touched();
+                                },
+                          child: SizedBox(
+                            width: AppSizes.tapTarget,
+                            height: AppSizes.tapTarget,
+                            child: Center(
+                              child: Container(
+                                width: _color == w.key ? 36 : 28,
+                                height: _color == w.key ? 36 : 28,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: w.color,
+                                  border: Border.all(color: _color == w.key ? cc.ink : Colors.transparent, width: 2.5),
                                 ),
                               ),
                             ),
                           ),
                         ),
+                      ),
+                  ],
+                ),
+                if (_editing) ...[
+                  const SizedBox(height: AppSpace.l),
+                  GroupedSection(
+                    children: [
+                      ListRow(
+                        title: 'Archive category',
+                        onTap: _busy
+                            ? null
+                            : () => _run(() => ref.read(categoriesApiProvider).update(c!.id, {'archived': true})),
+                      ),
                     ],
                   ),
-                  if (_editing) ...[
-                    const SizedBox(height: AppSpace.l),
-                    GroupedSection(
-                      children: [
-                        ListRow(
-                          title: 'Archive category',
-                          onTap: _busy
-                              ? null
-                              : () => _run(() => ref.read(categoriesApiProvider).update(c!.id, {'archived': true})),
-                        ),
-                      ],
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.s),
+                    child: Text(
+                      'A category cannot be deleted: its transactions keep it. Archiving hides it from the pickers.',
+                      style: t.bodySmall?.copyWith(color: cc.ink3),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpace.s),
-                      child: Text(
-                        'A category cannot be deleted: its transactions keep it. Archiving hides it from the pickers.',
-                        style: t.bodySmall?.copyWith(color: cc.ink3),
-                      ),
-                    ),
-                  ],
+                  ),
                 ],
               ],
-            ),
+            ],
           ),
+        ),
+        PinnedActionBar(
+          inSheet: true,
+          actions: [
+            if (_error != null) InlineMessage(warn: true, message: _error!),
+            if (_offline != null)
+              InlineMessage(
+                key: const Key('saveOffline'),
+                icon: LucideIcons.cloudOff,
+                message: "You're offline. What you typed is still here.",
+                action: TextButton(onPressed: _queue, child: const Text('Save when connection is back')),
+              ),
+            if (_archived)
+              SheetPrimaryButton(
+                label: 'Restore category',
+                busyLabel: 'Restoring…',
+                phase: _phase,
+                onPressed: () => _run(() => ref.read(categoriesApiProvider).update(c!.id, {'archived': false})),
+              )
+            else
+              SheetPrimaryButton(
+                label: _offline != null ? 'Try again' : (_editing ? 'Save changes' : 'Add category'),
+                busyLabel: _slow ? 'Weak connection, still saving…' : 'Saving…',
+                phase: _phase,
+                onPressed: canSave ? _save : null,
+              ),
+          ],
         ),
       ],
     );
   }
+}
+
+
+/// 48 dp targets in rows that run edge to edge: [columnsFor] columns with the leftover width spread between them, so
+/// no row ends ragged and the last row is never a lone item (spacing re-audit R16). Rows are [AppSpace.s] apart.
+/// A grid with [rowLength] set (the colour swatches) lays [children] out on the column grid of [gridCount] items (the
+/// icons) but wraps after [rowLength] columns, so its columns line up under the icons' first columns.
+class _SpreadGrid extends StatelessWidget {
+  const _SpreadGrid({required this.children, this.gridCount, this.rowLength});
+  final List<Widget> children;
+  final int? gridCount;
+  final int? rowLength;
+
+  /// The column count for [count] 48 dp items in [width]: the most that fit (at least 4 while they fit), but a count
+  /// that leaves a lone item on the last row, or a last row under half full, gives way to the next smaller one. 25
+  /// icons: 5 x 5 at 360 and 390 dp.
+  @visibleForTesting
+  static int columnsFor(double width, int count) {
+    const cell = AppSizes.tapTarget;
+    final fit = ((width + AppSpace.s) / (cell + AppSpace.s)).floor().clamp(1, count);
+    for (var c = fit; c >= 4; c--) {
+      final rest = count % c;
+      if (rest == 0 || rest * 2 >= c) return c;
+    }
+    return fit;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      const cell = AppSizes.tapTarget;
+      final n = columnsFor(box.maxWidth, gridCount ?? children.length);
+      final gap = n > 1 ? math.max(AppSpace.s, (box.maxWidth - n * cell) / (n - 1) - 0.01) : 0.0;
+      final per = math.min(rowLength ?? n, n);
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: per * cell + (per - 1) * gap + 0.02,
+          child: Wrap(spacing: gap, runSpacing: AppSpace.s, children: children),
+        ),
+      );
+    },
+  );
 }

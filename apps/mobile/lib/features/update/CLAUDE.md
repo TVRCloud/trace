@@ -29,6 +29,10 @@ Purpose: the in-app update UI (what is new, permission step, download, verify, i
 - `test/no_shift_lists_test.dart` (the sheet is as tall before and after the release arrives).
 
 ## Last changed
+Spacing re-audit R9: "See all changes" / "Show more" use `inlineLinkStyle` (start edge, on the notes text column).
+HIG audit wave 2 (H15): no header Done (the header has no action, so it cannot change height between states at large text); one way out in the body: "Not now" (idle, failed, install permission), "Cancel download" (downloading), "Close" (up to date, check failed); Lucide icons.
 The Trace API flow (no backend token, no signed link); PR #75 (update note is a toast); PR #73 (why install permission); PR #17 (in-app update).
 
 Type: the install button label is plain `labelLarge` (no 16 override); the sheet measures it with the same role.
+
+Sheets (spacing group 4): the update sheet keeps Done right only; body padding top 0 under the header's 16.

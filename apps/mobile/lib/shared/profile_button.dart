@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'haptics.dart';
 import 'motion.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// The person's initial on a quiet graphite disc, inside the trailing [TopBarCapsule] of every tab root. Opens Settings.
 class ProfileButton extends ConsumerWidget {
@@ -69,7 +70,7 @@ class ProfileAvatar extends StatelessWidget {
       alignment: Alignment.center,
       child: MediaQuery.withNoTextScaling(
         child: letter == null
-            ? Icon(Icons.person_rounded, color: ink, size: size * 0.5)
+            ? Icon(LucideIcons.user, color: ink, size: size * 0.5)
             : Text(
                 letter,
                 style: TextStyle(

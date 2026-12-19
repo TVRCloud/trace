@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../shared/glide_pill.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
+import '../../shared/segmented_look.dart';
 import '../../theme/tokens.dart';
 
 /// The four kinds of row the ledger can show.
@@ -16,101 +17,137 @@ extension ActivitySegX on ActivitySeg {
   String get label => switch (this) {
     ActivitySeg.all => 'All',
     ActivitySeg.spending => 'Spent',
-    ActivitySeg.income => 'Income',
+    ActivitySeg.income => 'Received',
     ActivitySeg.transfers => 'Moved',
   };
 }
 
-/// Above this text scale the four-segment switch does not fit and the kind picker takes its place.
+/// Above this text scale the info line takes two lines and shows its figure first. The four-segment switch gives way to
+/// the kind picker on its own when four equal 48 dp segments no longer hold the labels.
 const double activityLargeText = 1.3;
 
 bool activityLargeTextOf(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > activityLargeText;
 
-/// Height of the control row: 48 at normal text, growing with the text size. The same in every state.
+/// Height of the control row: 54 at normal text (a 48 dp segment plus the track's 3 dp either side), growing with the
+/// text size. The same in every state.
 double activityControlHeight(BuildContext context) {
   final label = Theme.of(context).textTheme.labelLarge;
   final line = (label?.fontSize ?? 16) * (label?.height ?? 1.25);
-  return math.max(AppSizes.controlRow, MediaQuery.textScalerOf(context).scale(line) + 24);
+  return math.max(AppSizes.tapTarget + 2 * _trackPad, MediaQuery.textScalerOf(context).scale(line) + 24);
 }
 
-/// Height of the info line: fixed, grows only with the text size. The same in every state. The line is `bodyMedium`.
+/// Height of the info line row: fixed, grows only with the text size. The same in every state. The line is `bodyMedium`.
 double activityInfoHeight(BuildContext context) {
   final body = Theme.of(context).textTheme.bodyMedium;
   final line = (body?.fontSize ?? 15) * (body?.height ?? 1.45);
-  return math.max(AppSizes.infoLine, MediaQuery.textScalerOf(context).scale(line) + 18);
+  // Past 1.3x the text may take two lines (the Search and Filters buttons share the row), so the room grows with it.
+  final lines = activityLargeTextOf(context) ? 2 : 1;
+  return math.max(AppSizes.infoLine, MediaQuery.textScalerOf(context).scale(line) * lines + 18);
 }
+
+const double _trackPad = 3.0;
 
 Color _track(AppColors c) => Color.alphaBlend(c.card2, c.bg);
 
-/// All / Spent / Income / Moved on a soft track; the selected one is a raised card that glides ([GlideSegments], draggable).
+/// All / Spent / Received / Moved on a soft track; the selected one is a raised card that glides ([GlideSegments], draggable).
 class ActivityKindSwitch extends StatelessWidget {
   const ActivityKindSwitch({super.key, required this.selected, required this.onChanged, this.enabled = true});
   final ActivitySeg selected;
   final ValueChanged<ActivitySeg> onChanged;
   final bool enabled;
 
+  /// The width each label needs at the current text size (one line, the selected weight so the bold one still fits).
+  static List<double> labelWidths(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelLarge!.copyWith(fontWeight: FontWeight.w600);
+    final scaler = MediaQuery.textScalerOf(context);
+    return [
+      for (final v in ActivitySeg.values)
+        (TextPainter(
+          text: TextSpan(text: v.label, style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout()).width,
+    ];
+  }
+
+  /// Least room kept either side of a label inside its segment.
+  static const minLabelPad = 2.0;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final light = context.brightness == Brightness.light;
     const n = 4;
     final index = ActivitySeg.values.indexOf(selected);
-    return Opacity(
-      opacity: enabled ? 1 : 0.55,
-      child: Container(
-        key: const Key('kindSwitch'),
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: _track(c), borderRadius: BorderRadius.circular(AppRadii.pill)),
-        child: GlideSegments(
-          count: n,
-          index: index,
-          scrub: enabled,
-          onSelect: (i) => onChanged(ActivitySeg.values[i]),
-          pill: DecoratedBox(
-            decoration: BoxDecoration(
-              color: light ? c.card : AppFixed.segmentThumbDark,
-              borderRadius: BorderRadius.circular(AppRadii.pill),
-              boxShadow: AppShadows.sm(context.brightness),
-            ),
-          ),
-          builder: (context, shown) => Row(
-            children: [
-              for (final v in ActivitySeg.values)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: v == selected,
-                    enabled: enabled,
-                    label: v.label,
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: !enabled || v == selected
-                          ? null
-                          : () {
-                              Haptics.select();
-                              onChanged(v);
-                            },
-                      child: Center(
-                        child: AnimatedDefaultTextStyle(
-                          duration: Motion.of(context, Motion.fast),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.labelLarge!.copyWith(
-                            color: v.index == shown ? c.ink : c.ink2,
-                            fontWeight: v.index == shown ? FontWeight.w600 : FontWeight.w500,
+    final widest = labelWidths(context).reduce(math.max);
+    return LayoutBuilder(
+      builder: (context, box) {
+        const trackPad = _trackPad;
+        // Four equal segments across the full width: each must hold its widest label on one line and stay a 48 dp target.
+        final segment = (box.maxWidth - 2 * trackPad) / n;
+        if (segment.isFinite && (segment < AppSizes.tapTarget || widest + 2 * minLabelPad > segment)) {
+          // Very large text or a very narrow phone: the "All ▾" pill takes over (never an ellipsis, never a short target).
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: ActivityKindPill(selected: selected, onChanged: onChanged, enabled: enabled),
+          );
+        }
+        final weights = List<double>.filled(n, 1);
+        return Opacity(
+          opacity: enabled ? 1 : 0.55,
+          child: Container(
+            key: const Key('kindSwitch'),
+            padding: const EdgeInsets.all(trackPad),
+            decoration: SegmentedLook.trackDecoration(context),
+            child: GlideSegments(
+              count: n,
+              index: index,
+              weights: weights,
+              scrub: enabled,
+              onSelect: (i) => onChanged(ActivitySeg.values[i]),
+              pill: SegmentedLook.thumbPill(context),
+              builder: (context, shown) => Row(
+                children: [
+                  for (final v in ActivitySeg.values)
+                    Expanded(
+                      flex: 1,
+                      child: Semantics(
+                        button: true,
+                        selected: v == selected,
+                        enabled: enabled,
+                        label: v.label,
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: !enabled || v == selected
+                              ? null
+                              : () {
+                                  Haptics.select();
+                                  onChanged(v);
+                                },
+                          child: Center(
+                            child: AnimatedDefaultTextStyle(
+                              duration: Motion.of(context, Motion.fast),
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.visible,
+                              style: t.labelLarge!.copyWith(
+                                color: v.index == shown ? c.ink : c.ink2,
+                                fontWeight: v.index == shown ? FontWeight.w600 : FontWeight.w500,
+                              ),
+                              child: Text(v.label),
+                            ),
                           ),
-                          child: Text(v.label),
                         ),
                       ),
                     ),
-                  ),
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

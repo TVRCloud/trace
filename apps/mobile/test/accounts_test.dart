@@ -24,6 +24,7 @@ import 'package:trace_money/features/home/account_card.dart';
 import 'package:trace_money/shared/account_picker.dart';
 import 'package:trace_money/theme/tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -772,7 +773,7 @@ void main() {
         reason: 'nothing moved yet',
       );
       await tester.timedDrag(
-        find.byIcon(Icons.drag_handle_rounded).first,
+        find.byIcon(LucideIcons.gripVertical).first,
         const Offset(0, 140),
         const Duration(milliseconds: 500),
       );
@@ -831,7 +832,7 @@ void main() {
         reason: 'the row and the detail',
       );
       // The same figures as the Credit cards screen (CardSummary): the share used, then what is left.
-      expect(find.text('2% of ₹1,50,000 used'), findsOneWidget);
+      expect(find.text('2% of ₹1,50,000 used · fine'), findsOneWidget);
       expect(find.text('₹1,45,800 available'), findsOneWidget);
       expect(find.text('Bill due on the 25th'), findsOneWidget);
     });
@@ -1278,8 +1279,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<AccountCard>(find.byType(AccountCard)).tint,
-        RowColors.blue,
-        reason: 'the first colour is chosen for a first account',
+        isNull,
+        reason: 'a new account stays on its type\'s own metal until a colour is picked',
       );
       await tester.ensureVisible(find.byKey(const Key('colourChange')));
       await tester.tap(find.byKey(const Key('colourChange')));
@@ -1506,25 +1507,19 @@ void main() {
       expect(find.textContaining('only be archived'), findsOneWidget);
     });
 
-    testWidgets('archive asks first, then archives', (tester) async {
+    testWidgets('archive happens at once, with an Undo that restores', (tester) async {
       final fake = await open(tester, [bank]);
       await tester.tap(find.byType(AccountCard).first);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Archive account'));
       await tester.tap(find.text('Archive account'));
-      await tester.pumpAndSettle();
-      expect(find.text('Archive HDFC Bank?'), findsOneWidget);
-      await tester.tap(find.text('Cancel').last);
-      await tester.pumpAndSettle();
-      expect(fake.calls, isEmpty);
-      await tester.tap(find.text('Archive account'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(TextButton, 'Archive').last,
-        warnIfMissed: false,
-      );
       await closeSheet(tester);
+      expect(find.text('Archive HDFC Bank?'), findsNothing, reason: 'a reversible action does not ask first');
       expect(fake.calls, ['archive:a1']);
+      expect(find.text('Archived HDFC Bank'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(fake.calls, ['archive:a1', 'restore:a1']);
     });
 
     testWidgets('an archived account can be restored, not edited', (
@@ -1743,7 +1738,11 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('HDFC · •• 4321'), findsOneWidget);
+        expect(find.text('Salary'), findsOneWidget);
+        // The identity is the row's second line, in ink3 (it tells two accounts at one bank apart).
+        final id = find.text(accountIdentityLine(many[2])!);
+        expect(id, findsOneWidget);
+        expect(tester.widget<Text>(id).style?.color, (b == Brightness.dark ? AppColors.dark : AppColors.light).ink3);
         expect(find.bySemanticsLabel('Account, Salary, HDFC Bank, ending 4321. Change'), findsOneWidget);
         expect(tester.getSize(find.byType(AccountFieldRow)).height, greaterThanOrEqualTo(48));
       });

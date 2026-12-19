@@ -275,7 +275,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                 InlineMessage(
                   key: const Key('restoreDraft'),
                   message: 'Restore unsaved entry?',
-                  icon: Icons.restore,
+                  icon: LucideIcons.rotateCcw,
                   action: Wrap(
                     children: [
                       TextButton(onPressed: _restoreDraft, child: const Text('Restore')),
@@ -283,14 +283,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                     ],
                   ),
                 ),
-              if (_error != null) InlineMessage(message: _error!, icon: Icons.error_outline, warn: true),
+              if (_error != null) InlineMessage(message: _error!, icon: LucideIcons.circleAlert, warn: true),
               if (_offline != null)
                 InlineMessage(
                   key: const Key('saveOffline'),
                   message: _offline!.unknown
                       ? "The connection dropped while saving. It may have gone through; keep it and it's checked when you're back online."
                       : "You're offline. Your entry is still here.",
-                  icon: Icons.cloud_off_outlined,
+                  icon: LucideIcons.cloudOff,
                   action: TextButton(
                     key: const Key('saveWhenBack'),
                     onPressed: _queue,
@@ -306,7 +306,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
               SheetPrimaryButton(
                 label: _offline != null
                     ? 'Try again'
-                    : (_editing ? 'Save changes' : (_transfer ? 'Move money' : (_income ? 'Add income' : 'Add expense'))),
+                    : (_editing ? 'Save changes' : (_transfer ? 'Move money' : (_income ? 'Add money in' : 'Add spending'))),
                 busyLabel: _slow
                     ? 'Weak connection, still saving…'
                     : (_editing ? 'Saving…' : (_transfer ? 'Moving…' : 'Adding…')),

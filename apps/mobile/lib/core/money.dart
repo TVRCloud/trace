@@ -78,13 +78,13 @@ String _spokenInr(int paise) {
   return '${paise < 0 ? 'minus ' : ''}$r$p';
 }
 
-/// "Debit, 250 rupees, Swiggy"
+/// "Spent, 250 rupees, Swiggy"
 String amountSemantics({
   required int paise,
   required bool isCredit,
   String? counterparty,
 }) {
-  final parts = [isCredit ? 'Credit' : 'Debit', spokenPaise(paise)];
+  final parts = [isCredit ? 'Received' : 'Spent', spokenPaise(paise)];
   if (counterparty != null && counterparty.trim().isNotEmpty) {
     parts.add(counterparty.trim());
   }

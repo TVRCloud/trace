@@ -32,22 +32,17 @@ String signedFigure(String type, int amount) {
 /// What a screen reader hears for the amount, direction first: "Spent ₹250.00" (the web's `spokenFigure`).
 String spokenFigure(String type, int amount) => '${directionWord(type)} ${formatPaise(amount)}';
 
-/// "28 November", "28 November 2025" (the year when it is not this one), "Today", "Yesterday": the shared `dayLabel`.
+/// "28 Nov", "28 Nov 2025" (the year when it is not this one), "Today", "Yesterday": the shared `dayLabel`.
 String receiptDayLabel(String date, String today) {
   if (date == today) return 'Today';
   final d = DateTime.tryParse(date);
   final t = DateTime.tryParse(today);
   if (d == null || t == null) return date;
   if (DateTime.utc(d.year, d.month, d.day) == DateTime.utc(t.year, t.month, t.day - 1)) return 'Yesterday';
-  const months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-  final base = '${d.day} ${months[d.month - 1]}';
-  return d.year == t.year ? base : '$base ${d.year}';
+  return shortDay(d, now: t);
 }
 
-/// When it happened: "Today, 2:32 pm", "Yesterday, 9:05 am", "28 November, 2:32 pm".
+/// When it happened: "Today, 2:32 pm", "Yesterday, 9:05 am", "28 Nov, 2:32 pm".
 String whenText(String localDate, int occurredAt, String today, String? timeZone) =>
     '${receiptDayLabel(localDate, today)}, ${timeOfDay(occurredAt, timeZone)}';
 

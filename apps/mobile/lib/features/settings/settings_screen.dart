@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_error.dart';
+import '../../shared/error_text.dart' show isNotConnected;
 import '../../core/auth/auth_api.dart' show SignedInUser;
 import '../../core/auth/session.dart';
 import '../../core/currencies.dart' show settingsProvider;
@@ -169,7 +170,7 @@ class SettingsScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(top: AppSpace.m),
             child: InlineMessage(
               warn: true,
-              icon: Icons.link_off,
+              icon: LucideIcons.unlink,
               message: 'Your session ended. Sign in again to resume uploads.',
               action: FilledButton(
                 onPressed: () => _open(context, ref, '/sign-in?again=1'),
@@ -177,22 +178,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-        GroupedSection(
-          header: 'You',
-          children: [
-            if (user != null && !user.emailVerified) VerifyEmailRow(user: user),
-            ListRow(leading: const RowIcon(Icons.person_rounded), title: 'Name', value: user?.name ?? '—'),
-            ListRow(
-              leading: const RowIcon(Icons.alternate_email_rounded),
-              title: 'Email',
-              value: user?.email ?? '—',
-              trailing: user == null ? null : _EmailStatus(verified: user.emailVerified),
-              semanticsLabel: user == null
-                  ? null
-                  : 'Email, ${user.email}, ${user.emailVerified ? 'verified' : 'not verified'}',
-            ),
-          ],
-        ),
+        // Name and email live on the profile card above (said once); this group is only the nudge to verify.
+        if (user != null && !user.emailVerified) GroupedSection(header: 'You', children: [VerifyEmailRow(user: user)]),
         GroupedSection(
           header: 'Plan & money',
           children: [
@@ -204,7 +191,9 @@ class SettingsScreen extends ConsumerWidget {
                 key: const Key('planSettings'),
                 leading: const RowIcon(LucideIcons.chartPie, color: RowColors.indigo),
                 title: 'Plan settings',
-                subtitle: st.value == null && st.hasError
+                // One error per failure: while the preferences banner above says it, this row stays plain (a tap still retries).
+                // Offline there is no banner, so the row says it.
+                subtitle: st.value == null && st.hasError && isNotConnected(st.error)
                     ? "Couldn't load your settings. Tap to try again"
                     : 'Take-home pay, the split, savings, your own daily amount',
                 chevron: true,
@@ -216,8 +205,11 @@ class SettingsScreen extends ConsumerWidget {
               ),
           ],
         ),
-        GroupedSection(
-          header: 'Notifications',
+        // One group, no header: three one-row groups were three headings with nothing to group, and two repeated
+        // their own row title. With no label it keeps the 24 a label would give, so it never touches the group above.
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpace.l),
+          child: GroupedSection(
           children: [
             ListRow(
               key: const Key('notificationSettings'),
@@ -227,34 +219,25 @@ class SettingsScreen extends ConsumerWidget {
               chevron: true,
               onTap: () => _open(context, ref, '/settings/notifications'),
             ),
-          ],
-        ),
-        if (caps.autoCapture)
-          GroupedSection(
-            header: 'Bank messages',
-            children: [
+            if (caps.autoCapture)
               ListRow(
                 key: const Key('bankMessages'),
-                leading: const RowIcon(Icons.sms_rounded, color: RowColors.green),
-                title: 'Capture and status',
+                leading: const RowIcon(LucideIcons.messageSquare, color: RowColors.green),
+                title: 'Bank messages',
                 subtitle: captureLine,
                 warn: status != null && captureLine == 'Capture needs permission',
                 chevron: true,
                 onTap: () => _open(context, ref, '/settings/bank-messages'),
               ),
-            ],
-          ),
-        GroupedSection(
-          header: 'Categories',
-          children: [
             ListRow(
               leading: const RowIcon(LucideIcons.shapes, color: RowColors.pink),
-              title: 'Manage categories',
+              title: 'Categories',
               subtitle: 'Add, rename or archive the categories you file spending under',
               chevron: true,
               onTap: () => _open(context, ref, '/settings/categories'),
             ),
           ],
+        ),
         ),
         GroupedSection(
           header: 'Appearance',
@@ -263,9 +246,9 @@ class SettingsScreen extends ConsumerWidget {
             ListRow(
               leading: RowIcon(
                 switch (theme) {
-                  ThemeMode.system => Icons.brightness_auto_rounded,
-                  ThemeMode.light => Icons.light_mode_rounded,
-                  ThemeMode.dark => Icons.dark_mode_rounded,
+                  ThemeMode.system => LucideIcons.sunMoon,
+                  ThemeMode.light => LucideIcons.sun,
+                  ThemeMode.dark => LucideIcons.moon,
                 },
                 color: RowColors.graphite,
               ),
@@ -283,7 +266,7 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             ListRow(
-              leading: const RowIcon(Icons.visibility_off_rounded, color: RowColors.teal),
+              leading: const RowIcon(LucideIcons.eyeOff, color: RowColors.teal),
               title: 'Hide balance on open',
               trailing: Switch(
                 value: ref.watch(hideBalanceOnOpenProvider),
@@ -296,7 +279,7 @@ class SettingsScreen extends ConsumerWidget {
             // With screenshots blocked the whole window is private already: the cover would do nothing.
             if (screenshotsAllowed)
               ListRow(
-                leading: const RowIcon(Icons.shield_rounded, color: RowColors.blue),
+                leading: const RowIcon(LucideIcons.shield, color: RowColors.blue),
                 title: 'Cover in recent apps',
                 trailing: Switch(
                   value: ref.watch(privacyCoverProvider),
@@ -307,7 +290,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
             ListRow(
-              leading: const RowIcon(Icons.fingerprint_rounded, color: RowColors.green),
+              leading: const RowIcon(LucideIcons.fingerprint, color: RowColors.green),
               title: 'Lock the app',
               trailing: Switch(
                 value: ref.watch(appLockEnabledProvider),
@@ -316,7 +299,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             if (ref.watch(appLockEnabledProvider))
               ListRow(
-                leading: const RowIcon(Icons.timer_rounded, color: RowColors.amber),
+                leading: const RowIcon(LucideIcons.timer, color: RowColors.amber),
                 title: 'Ask again',
                 value: _delayLabel(ref.watch(appLockDelayProvider)),
                 chevron: true,
@@ -331,7 +314,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
             if (ref.watch(appLockEnabledProvider))
               ListRow(
-                leading: const RowIcon(Icons.lock_rounded, color: RowColors.graphite),
+                leading: const RowIcon(LucideIcons.lock, color: RowColors.graphite),
                 title: 'Lock now',
                 onTap: () {
                   Haptics.select();
@@ -350,34 +333,34 @@ class SettingsScreen extends ConsumerWidget {
           children: [
             if (caps.apkUpdate) _UpdateRow(onOpen: () => showUpdateSheet(context)),
             ListRow(
-              leading: const RowIcon(Icons.privacy_tip_rounded, color: RowColors.teal),
+              leading: const RowIcon(LucideIcons.shieldCheck, color: RowColors.teal),
               title: LegalPage.privacy.title,
               chevron: true,
               onTap: () => showLegal(context, LegalPage.privacy),
             ),
             ListRow(
-              leading: const RowIcon(Icons.description_rounded, color: RowColors.indigo),
+              leading: const RowIcon(LucideIcons.fileText, color: RowColors.indigo),
               title: LegalPage.terms.title,
               chevron: true,
               onTap: () => showLegal(context, LegalPage.terms),
             ),
             if (kDebugMode) ...[
-              ListRow(leading: const RowIcon(Icons.dns_rounded), title: 'Server', value: creds?.host ?? 'Not signed in'),
+              ListRow(leading: const RowIcon(LucideIcons.server), title: 'Server', value: creds?.host ?? 'Not signed in'),
               ListRow(
-                leading: const RowIcon(Icons.palette_rounded, color: RowColors.purple),
+                leading: const RowIcon(LucideIcons.palette, color: RowColors.purple),
                 title: 'Design system',
                 chevron: true,
                 onTap: () => context.push('/design-system'),
               ),
             ],
             ListRow(
-              leading: const RowIcon.tinted(Icons.delete_forever_rounded, color: RowColors.red),
+              leading: const RowIcon.tinted(LucideIcons.trash2, color: RowColors.red),
               title: 'Delete account',
               destructive: true,
               chevron: true,
               onTap: () => _deleteAccount(context, ref),
             ),
-            ListRow(title: 'Sign out', onTap: () => _signOut(context, ref)),
+            ListRow(leading: const RowIcon(LucideIcons.logOut), title: 'Sign out', onTap: () => _signOut(context, ref)),
           ],
         ),
         const _VersionLine(),
@@ -411,11 +394,28 @@ class _ProfileHeader extends ConsumerWidget {
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 2),
-        Text(
-          (user?.email.isNotEmpty ?? false) ? user!.email : (host ?? 'Not signed in'),
-          style: t.bodyMedium?.copyWith(color: c.ink2),
-          maxLines: big ? 2 : 1,
-          overflow: TextOverflow.ellipsis,
+        Semantics(
+          label: (user?.email.isNotEmpty ?? false)
+              ? 'Email, ${user!.email}, ${user!.emailVerified ? 'verified' : 'not verified'}'
+              : null,
+          excludeSemantics: user?.email.isNotEmpty ?? false,
+          child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                (user?.email.isNotEmpty ?? false) ? user!.email : (host ?? 'Not signed in'),
+                style: t.bodyMedium?.copyWith(color: c.ink2),
+                maxLines: big ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (user != null && user!.email.isNotEmpty) ...[
+              const SizedBox(width: AppSpace.xs),
+              _EmailStatus(verified: user!.emailVerified),
+            ],
+          ],
+          ),
         ),
       ],
     );
@@ -470,7 +470,7 @@ class _UpdateRow extends ConsumerWidget {
       _ => (null, false),
     };
     return ListRow(
-      leading: const RowIcon(Icons.system_update_rounded, color: RowColors.blue),
+      leading: const RowIcon(LucideIcons.circleArrowUp, color: RowColors.blue),
       title: s.hasUpdate ? 'Update available' : 'Check for updates',
       value: value,
       warn: warn,
@@ -485,7 +485,7 @@ class _UpdateRow extends ConsumerWidget {
 }
 
 
-/// The Email row's status mark: a green seal when the address is verified, an amber dot when it is not
+/// The Email row's status mark: an ink seal when the address is verified (green means money in only), an amber dot when it is not
 /// (the Verify your email row above it then offers Resend email). Spoken through the row's label.
 class _EmailStatus extends StatelessWidget {
   const _EmailStatus({required this.verified});
@@ -498,9 +498,9 @@ class _EmailStatus extends StatelessWidget {
       child: Tooltip(
         message: verified ? 'Verified' : 'Not verified',
         child: Icon(
-          verified ? Icons.verified_rounded : Icons.error_rounded,
+          verified ? LucideIcons.badgeCheck : LucideIcons.circleAlert,
           size: 18,
-          color: verified ? c.income : RowColors.amber,
+          color: verified ? c.ink2 : c.amberText,
         ),
       ),
     );

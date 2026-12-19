@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
@@ -78,7 +77,7 @@ Future<bool> reopenRecurringDraft(BuildContext context, PendingWrite item) async
   return true;
 }
 
-/// Add or edit a series: Spent, Received or Moved, the amount, account, category (or To account), payee, "Repeats
+/// Add or edit a bill (a series): Spent, Received or Moved, the amount, account, category (or To account), payee, "Repeats
 /// every N units", a start date, an optional end date and whether it adds itself. Editing also offers Pause or
 /// Resume and Delete (asks first; no undo). Checks like the web before sending; field problems the server finds
 /// show under their field. Needs a connection.
@@ -190,7 +189,6 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
     }
     final account = accounts.where((a) => a.id == _accountId).firstOrNull;
     final toAccount = accounts.where((a) => a.id == _toId).firstOrNull;
-    final date = DateFormat('d MMM y');
     final n = _everyN ?? 1;
     final s = widget.series;
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
@@ -210,7 +208,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SheetHeader(
-            title: _editing ? 'Edit recurring' : 'New recurring',
+            title: _editing ? 'Edit bill' : 'New bill',
             leading: SheetAction(
               'Cancel',
               onPressed: _busy ? null : () => Navigator.of(context).pop(false),
@@ -221,7 +219,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
                   AppSpace.gutter,
-                  AppSpace.s,
+                  0,
                   AppSpace.gutter,
                   // The scroll fades into the pinned bar: leave room so the last control clears the fade.
                   large ? AppSpace.xl : AppSpace.m,
@@ -249,7 +247,10 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                       inputFormatters: [
                         FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
                       ],
-                      onChanged: (_) => _touch('amount'),
+                      onChanged: (_) {
+                        setState(() {});
+                        _touch('amount');
+                      },
                     ),
                     Center(child: _fieldError('amount')),
                     const SizedBox(height: AppSpace.m),
@@ -348,7 +349,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                       ],
                     ),
                     _fieldError('every'),
-                    const SizedBox(height: AppSpace.s),
+                    const SizedBox(height: AppSpace.m),
                     // Four pills stack into a clipped column above 1.3x text: one dropdown there.
                     if (large)
                       Semantics(
@@ -357,6 +358,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                           key: const Key('recurringUnit'),
                           initialValue: _unit,
                           isExpanded: true,
+                          icon: const Icon(LucideIcons.chevronDown, size: 18),
                           decoration: const InputDecoration(),
                           items: [for (final u in recurringUnits) DropdownMenuItem(value: u, child: Text(unitLabel(u)))],
                           onChanged: _busy
@@ -368,6 +370,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                       )
                     else
                       SegmentedPills<String>(
+                        form: true,
                         values: recurringUnits,
                         labelOf: unitLabel,
                         selected: _unit,
@@ -385,7 +388,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                             LucideIcons.calendar,
                             color: RowColors.indigo,
                           ),
-                          value: date.format(_start),
+                          value: shortDay(_start, now: zonedNowOf(context)),
                           chevron: true,
                           onTap: _busy ? null : _pickStart,
                         ),
@@ -395,7 +398,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                             LucideIcons.calendarX,
                             color: RowColors.graphite,
                           ),
-                          value: _end == null ? 'Never' : date.format(_end!),
+                          value: _end == null ? 'Never' : shortDay(_end!, now: zonedNowOf(context)),
                           chevron: true,
                           onTap: _busy ? null : _pickEnd,
                         ),
@@ -434,7 +437,7 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                                 trigger: _shake,
                                 child: InlineMessage(
                                   message: _error!,
-                                  icon: Icons.error_outline_rounded,
+                                  icon: LucideIcons.circleAlert,
                                   warn: true,
                                 ),
                               ),
@@ -459,22 +462,28 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                 if (_slow && _busy)
                   const Padding(
                     padding: EdgeInsets.only(bottom: AppSpace.s),
-                    child: InlineMessage(message: 'Weak connection, still saving…', icon: Icons.cloud_queue_outlined),
+                    child: InlineMessage(message: 'Weak connection, still saving…', icon: LucideIcons.cloud),
                   ),
                 if (_offline != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpace.s),
                     child: InlineMessage(
                       key: const Key('saveOffline'),
-                      icon: Icons.cloud_off_outlined,
+                      icon: LucideIcons.cloudOff,
                       message: "You're offline. What you typed is still here.",
                       action: TextButton(onPressed: _queue, child: const Text('Save when connection is back')),
                     ),
                   ),
+                // One line says what is missing; the slot is always two lines tall ([HelperLineSlot]), so the button never jumps.
+                HelperLineSlot(
+                  key: const Key('recurringMissingSlot'),
+                  textKey: const Key('recurringMissing'),
+                  text: _busy || _offline != null ? null : _missing,
+                ),
                 ProgressButton(
                   label: _offline != null ? 'Try again' : (_editing ? 'Save' : 'Add'),
                   phase: _phase,
-                  onPressed: _save,
+                  onPressed: _offline == null && _missing != null ? null : _save,
                 ),
                 if (_editing && s != null) ...[
                   const SizedBox(height: AppSpace.xs),

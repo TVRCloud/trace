@@ -2,10 +2,20 @@
 // Part of the account sheet's State: it calls setState from an extension on that State.
 part of 'account_sheet.dart';
 
+/// Where a field's helper text starts inside the field's column (the theme's field padding); the owed summary under
+/// the opening field uses the same value so the two read as one block.
+const double _helperInset = AppSpace.gutter + 4;
+
 extension _AccountFormFields on _AccountFormState {
-  /// The colour being picked, or the type's own when none is chosen.
+  /// The colour the person picked (or the saved one on an edit); null while a new account is still on its type's own
+  /// metal. The stored colour of a new account is chosen for them (`autoColourFor`) but is only drawn on the Accounts
+  /// rows, never on the card art, so the preview does not show it until it is picked.
+  Color? get _pickedColour => _colorChoice != null || _editing ? accountColorOf(_color) : null;
+
+  /// The glow behind the preview: the picked colour, or the face the card really has (a network's metal, else the type's).
   Color get _glow =>
-      accountColorOf(_color) ?? AppGradients.account(_type).first;
+      _pickedColour ??
+      ((_credit ? AppGradients.network(_network) : null) ?? AppGradients.account(_type)).first;
 
   Widget _preview() {
     final shown = Account(
@@ -25,8 +35,10 @@ extension _AccountFormFields on _AccountFormState {
     const lift = 1.2;
     return ExcludeSemantics(
       child: SizedBox(
-        height: AccountCard.heightOf(context) * lift + AppSpace.xl,
+        // Exactly the lifted card: it starts 16 under the header like any first content, and the glow bleeds out.
+        height: AccountCard.heightOf(context) * lift,
         child: Stack(
+          clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
             // The chosen colour spills out behind the card as a glow.
@@ -65,7 +77,7 @@ extension _AccountFormFields on _AccountFormState {
                 child: AccountCard(
                   account: shown,
                   hidden: false,
-                  tint: _color == null ? null : accountColorOf(_color),
+                  tint: _pickedColour,
                 ),
               ),
             ),
@@ -163,7 +175,7 @@ extension _AccountFormFields on _AccountFormState {
         AccountFieldTrigger(
           key: const Key('bankField'),
           label: 'Bank',
-          value: bank?.name ?? 'Not listed',
+          value: bank?.name ?? 'Add a bank',
           muted: bank == null,
           helper: _bankGuessed ? 'Picked from the name. Tap to change' : null,
           error: _bankError,
@@ -238,13 +250,13 @@ extension _AccountFormFields on _AccountFormState {
         field,
         if (line != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s, AppSpace.gutter, 0),
+            padding: const EdgeInsets.fromLTRB(_helperInset, AppSpace.s, _helperInset, 0),
             child: Semantics(
               liveRegion: true,
               child: Text(line, key: const Key('owedPreview'), style: moneyFor(context, MoneySize.small, color: c.ink2)),
             ),
           ),
-        const SizedBox(height: AppSpace.s),
+        if (!moved) const SizedBox(height: AppSpace.m),
         if (!moved)
           GroupedSection(
             children: [

@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 import '../../shared/motion.dart';
 import '../../theme/tokens.dart';
 
-/// The month's ring: a track, an arc that sweeps to [value], a soft glow
-/// under the arc and a small bright dot at the head. It starts from the previous value when [value] changes.
+/// The month's ring: a track, a flat arc that sweeps to [value] and a small bright dot at the head. It starts from the previous value when [value] changes.
 /// Collapses under "remove animations". The number goes in [child].
 class BudgetRing extends StatelessWidget {
   const BudgetRing({
@@ -74,18 +73,6 @@ class _Painter extends CustomPainter {
     if (value <= 0.002) return;
     const start = -math.pi / 2;
     final sweep = math.pi * 2 * value;
-    canvas.drawArc(
-      rect,
-      start,
-      sweep,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = stroke
-        ..color = color.withValues(alpha: 0.38)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, stroke * 0.55),
-    );
     // A solid arc: it stays vivid at any length and in the headless renderer used for review shots.
     canvas.drawArc(
       rect,

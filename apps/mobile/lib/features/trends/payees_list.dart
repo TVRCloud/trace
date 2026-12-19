@@ -18,12 +18,13 @@ class PayeesList extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader('Top payees'),
+        const SectionHeader('Top places you paid'),
         if (payees.isEmpty)
-          Text('No payees in this period.', style: t.bodyMedium)
+          Text('No payments in this period.', style: t.bodyMedium)
         else
           DecoratedBox(
             decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(AppRadii.row)),
@@ -38,22 +39,33 @@ class PayeesList extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: AppSizes.tapTarget - AppSpace.m),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(p.name, style: rowTitleStyle(context)),
-                                  Text(paymentsLabel(p.count), style: t.bodySmall),
+                        child: LayoutBuilder(
+                          builder: (context, box) {
+                            final amount = Text(
+                              planMoney(p.amount, hidden),
+                              style: rowTitleStyle(context),
+                              textAlign: stacked ? TextAlign.start : TextAlign.end,
+                            );
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(p.name, style: rowTitleStyle(context)),
+                                      Text(paymentsLabel(p.count), style: t.bodySmall),
+                                      // The one trailing rule: past 1.3x text the amount drops under the name.
+                                      if (stacked) ...[const SizedBox(height: 2), amount],
+                                    ],
+                                  ),
+                                ),
+                                if (!stacked) ...[
+                                  const SizedBox(width: AppSpace.m),
+                                  ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4), child: amount),
                                 ],
-                              ),
-                            ),
-                            const SizedBox(width: AppSpace.m),
-                            Flexible(
-                              child: Text(planMoney(p.amount, hidden), style: rowTitleStyle(context), textAlign: TextAlign.end),
-                            ),
-                          ],
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ),

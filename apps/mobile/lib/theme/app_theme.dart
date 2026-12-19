@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'page_transitions.dart';
 import 'tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const kTextFamily = 'Inter';
 
@@ -77,7 +78,7 @@ class _RoundBack extends StatelessWidget {
       width: 36,
       height: 36,
       decoration: BoxDecoration(shape: BoxShape.circle, color: c.card, boxShadow: AppShadows.sm(context.brightness)),
-      child: Icon(Icons.chevron_left_rounded, size: 26, color: c.ink),
+      child: Icon(LucideIcons.chevronLeft, size: 26, color: c.ink),
     );
   }
 }
@@ -299,7 +300,8 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: c.card,
       // 24 dp all round and not shrunk by the text size; the title and content paddings are fixed by
       // `AppAlertDialog` (Flutter scales those two itself).
-      actionsPadding: const EdgeInsets.fromLTRB(AppSpace.l, 0, AppSpace.l, AppSpace.l),
+      // The end side is 12 short of 24: a [TextButton] pads its label by 12, so the last label ends at 24.
+      actionsPadding: const EdgeInsets.fromLTRB(AppSpace.l, 0, AppSpace.l - AppSpace.dialogActionPad, AppSpace.l),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.lg)),
     ),
@@ -332,7 +334,11 @@ ThemeData buildTheme(Brightness brightness) {
     dividerTheme: DividerThemeData(color: c.line2, space: 1, thickness: 0.8),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.ink2),
     switchTheme: SwitchThemeData(
-      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      // Off draws [fieldBorder] (3:1 on bg, card and card2) so the track shows on a card2 group, where its fill is the
+      // group's own tone (audit S10); on has no outline.
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? Colors.transparent : c.fieldBorder,
+      ),
       // On is the primary pair (off-white track and a dark thumb in dark, the reverse in light); off is quiet.
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.onPrimary : c.ink3),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.primary : c.card2),

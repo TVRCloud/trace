@@ -13,6 +13,7 @@ import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
 import 'account_style.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// A sheet to put the live accounts in the order they show everywhere: drag a row by its handle. Saved with
 /// `PUT /api/accounts/order`. True when the order was saved.
@@ -103,7 +104,7 @@ class _AccountOrderSheetState extends ConsumerState<AccountOrderSheet> {
         if (_slow && _busy)
           const Padding(
             padding: EdgeInsets.all(AppSpace.gutter),
-            child: InlineMessage(message: 'Weak connection, still saving…', icon: Icons.cloud_queue_outlined),
+            child: InlineMessage(message: 'Weak connection, still saving…', icon: LucideIcons.cloud),
           ),
         if (_error != null) Padding(padding: const EdgeInsets.all(AppSpace.gutter), child: InlineMessage(message: _error!, warn: true)),
         if (_offline != null)
@@ -111,7 +112,7 @@ class _AccountOrderSheetState extends ConsumerState<AccountOrderSheet> {
             padding: const EdgeInsets.all(AppSpace.gutter),
             child: InlineMessage(
               key: const Key('saveOffline'),
-              icon: Icons.cloud_off_outlined,
+              icon: LucideIcons.cloudOff,
               message: "You're offline. The new order is still here.",
               action: TextButton(onPressed: _queue, child: const Text('Save when connection is back')),
             ),
@@ -140,7 +141,7 @@ class _AccountOrderSheetState extends ConsumerState<AccountOrderSheet> {
                     index: i,
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpace.s),
-                      child: Icon(Icons.drag_handle_rounded, color: c.ink3, semanticLabel: 'Drag to reorder'),
+                      child: Icon(LucideIcons.gripVertical, color: c.ink3, semanticLabel: 'Drag to reorder'),
                     ),
                   ),
                 ),

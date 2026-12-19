@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoDatePicker, CupertinoDateP
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/dates.dart' show shortDay, zonedNowOf;
 import '../../core/api/models.dart';
 import '../../core/category_style.dart';
 import '../../core/money.dart';
@@ -14,6 +15,7 @@ import '../../shared/widgets/pills.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Editable values shared by "Fix this" and "Add as transaction".
 class TxnDraft extends ChangeNotifier {
@@ -190,7 +192,7 @@ class _TxnFieldsState extends State<TxnFields> {
                         title: c.name,
                         trailing: SizedBox(
                           width: 24,
-                          child: c.id == draft.categoryId ? const Icon(Icons.check_rounded, size: 22) : null,
+                          child: c.id == draft.categoryId ? const Icon(LucideIcons.check, size: 22) : null,
                         ),
                         onTap: () {
                           Haptics.select();
@@ -209,7 +211,7 @@ class _TxnFieldsState extends State<TxnFields> {
   }
 
   void _key(String k) {
-    final next = applyKeypad(draft.amountCtrl.text, k);
+    final next = applyKeypadGrouped(draft.amountCtrl.text, k);
     if (next != draft.amountCtrl.text) {
       draft.amountCtrl.text = next;
     } else if (k != '<') {
@@ -332,8 +334,9 @@ class _TxnFieldsState extends State<TxnFields> {
               Semantics(
                 label: 'Type',
                 child: SegmentedPills<String>(
+                  form: true,
                   values: const ['expense', 'income'],
-                  labelOf: (v) => v == 'expense' ? 'Debit' : 'Credit',
+                  labelOf: (v) => v == 'expense' ? 'Spent' : 'Received',
                   selected: draft.type,
                   onChanged: (v) {
                     if (!enabled) return;
@@ -347,7 +350,7 @@ class _TxnFieldsState extends State<TxnFields> {
               GroupedSection(
                 dividerIndent: AppSpace.gutter,
                 children: [
-                  field('Merchant', draft.descriptionCtrl, 'Who was paid'),
+                  field(draft.type == 'income' ? 'From' : 'Paid to', draft.descriptionCtrl, draft.type == 'income' ? 'Who paid you' : 'Who was paid'),
                   ListRow(
                     title: 'Category',
                     value:
@@ -359,7 +362,7 @@ class _TxnFieldsState extends State<TxnFields> {
                   if (widget.showDate)
                     ListRow(
                       title: 'Date',
-                      value: DateFormat('d MMM y').format(draft.date),
+                      value: shortDay(draft.date, now: zonedNowOf(context)),
                       semanticsLabel: 'Date, ${DateFormat.yMMMMd().format(draft.date)}',
                       chevron: true,
                       onTap: enabled ? _pickDate : null,

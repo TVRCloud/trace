@@ -47,15 +47,20 @@ class TileIcon extends StatelessWidget {
 /// (Apple Wallet / Health style). Decorative: the row's text names the
 /// category, so it is hidden from TalkBack.
 class CategoryTile extends StatelessWidget {
-  const CategoryTile({super.key, required this.category, this.size = AppSizes.tile, this.icon, this.color}) : styled = null;
+  const CategoryTile({super.key, required this.category, this.size = AppSizes.tile, this.icon, this.color, this.scales = true})
+      : styled = null;
 
   /// A tile for a stored Trace category (null: the neutral tile, as for a transfer).
-  CategoryTile.of(Category? category, {super.key, this.size = AppSizes.tile, this.icon, this.color})
+  CategoryTile.of(Category? category, {super.key, this.size = AppSizes.tile, this.icon, this.color, this.scales = true})
       : category = category?.name ?? '',
         styled = categoryStyleOf(category);
   final String category;
   final CategoryStyle? styled;
   final double size;
+
+  /// Grows with the text size (up to 1.6x). Turn off only inside a fixed-extent parent (a picker cell, a placeholder
+  /// of the same size, a decorative tour card).
+  final bool scales;
 
   /// Overrides the category glyph/colour (e.g. income arrow, transfer).
   final IconData? icon;
@@ -66,15 +71,17 @@ class CategoryTile extends StatelessWidget {
     final st = styled ?? categoryStyle(category);
     final tone = color ?? st.color;
     final light = context.brightness == Brightness.light;
+    // The chip grows with the text size (up to 1.6x), so its glyph keeps its share of the row at 200% (audit L1 / P1).
+    final box = scales ? scaledIconSize(context, size) : size;
     return ExcludeSemantics(
       child: Container(
-        width: size,
-        height: size,
+        width: box,
+        height: box,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: tone.withValues(alpha: light ? 0.14 : 0.2),
         ),
-        child: Icon(icon ?? st.icon, size: size * 0.5, color: tone),
+        child: Icon(icon ?? st.icon, size: box * 0.5, color: tone),
       ),
     );
   }

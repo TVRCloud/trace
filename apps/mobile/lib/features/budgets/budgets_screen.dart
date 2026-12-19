@@ -16,13 +16,13 @@ import '../../core/money.dart';
 import '../../core/money_display.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
+import '../../shared/widgets/rows.dart';
 import '../../shared/motion.dart';
 import '../../shared/scale.dart';
 import '../../shared/premium.dart';
 import '../../shared/top_bar.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
-import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
 import '../../shared/widgets/tiles.dart';
 import '../../theme/app_theme.dart';
@@ -127,6 +127,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       },
       children: [
         _MonthBar(month: month, onGo: (d) => _swipe.currentState?.go(d)),
+        // The 48 dp buttons fill the bar row: 12 (siblings) before the hero or the first section, in every branch (R3).
         const SizedBox(height: AppSpace.m),
         MonthSwipe(
           key: _swipe,
@@ -140,7 +141,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             onRetry: () => ref.invalidate(budgetsProvider),
             error: (error) => isOldServer(error)
                 ? const EmptyState(
-                    icon: Icons.system_update_alt_rounded,
+                    icon: LucideIcons.download,
                     title: 'Update the server',
                     message: 'This server is too old to show budgets here.',
                   )
@@ -179,13 +180,10 @@ class _MonthBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
+    // As Plan's `PlanMonthBar`: round buttons, as Weekly recap (audit L2); Budgets also steps into future months.
     return Row(
       children: [
-        RoundIconButton(
-          tooltip: 'Previous month',
-          icon: Icons.chevron_left_rounded,
-          onPressed: () => onGo(-1),
-        ),
+        RoundIconButton(icon: LucideIcons.chevronLeft, tooltip: 'Previous month', onPressed: () => onGo(-1)),
         Expanded(
           child: Semantics(
             header: true,
@@ -193,20 +191,11 @@ class _MonthBar extends ConsumerWidget {
             child: AnimatedSwitcher(
               duration: Motion.of(context, Motion.base),
               switchInCurve: Motion.out,
-              child: Text(
-                monthTitle(month),
-                key: ValueKey(month),
-                textAlign: TextAlign.center,
-                style: t.titleMedium,
-              ),
+              child: Text(monthTitle(month), key: ValueKey(month), textAlign: TextAlign.center, style: t.titleMedium),
             ),
           ),
         ),
-        RoundIconButton(
-          tooltip: 'Next month',
-          icon: Icons.chevron_right_rounded,
-          onPressed: () => onGo(1),
-        ),
+        RoundIconButton(icon: LucideIcons.chevronRight, tooltip: 'Next month', onPressed: () => onGo(1)),
       ],
     );
   }
@@ -326,7 +315,7 @@ class _Empty extends StatelessWidget {
               color: c.primary,
               size: 112,
               stroke: 10,
-              child: Icon(Icons.donut_large_rounded, size: 36, color: c.ink3),
+              child: Icon(LucideIcons.chartPie, size: 36, color: c.ink3),
             ),
             const SizedBox(height: AppSpace.l),
             Text(
@@ -405,11 +394,12 @@ class _Budgets extends StatelessWidget {
         ],
         for (final g in groups) ...[
           if (grouped) ...[
-            if (n > 0) const SizedBox(height: AppSpace.s),
             BucketHeader(
+              // 32 like any section: under the hero the 12 gap above already counts; with no hero the bar's 12 is the gap.
+              top: n > 0 ? AppSpace.xl : (active.isNotEmpty ? AppSpace.xl - AppSpace.m : 0),
               bucket: g.bucket,
               limitsInBucket: g.budgets.where((b) => b.active).fold<int>(0, (s, b) => s + b.limit),
-              spentInBucket: g.budgets.where((b) => b.active).fold<int>(0, (s, b) => s + b.spent),
+              count: g.budgets.length,
               plan: plan!,
               hidden: hidden,
             ),
@@ -483,7 +473,10 @@ class _Hero extends StatelessWidget {
                 size: _ring,
                 stroke: _stroke,
                 child: SizedBox(
-                  width: _ring - 2 * _stroke - 20,
+                  // Inside the ring with 12 dp to spare on each side (and an inscribed height), so text at 200% scales down
+                  // instead of touching the stroke (R25).
+                  width: _ring - 2 * _stroke - 2 * AppSpace.m,
+                  height: 76,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Column(
@@ -556,12 +549,12 @@ class _BudgetTile extends StatelessWidget {
     final color = budgetColor(context, b.level);
     final (statusIcon, status) = switch (b.level) {
       BudgetLevel.ok => (
-        Icons.check_circle_outline_rounded,
+        LucideIcons.circleCheck,
         '${b.percentLabel} used',
       ),
-      BudgetLevel.near => (Icons.warning_amber_rounded, '${b.percentLabel} used'),
-      BudgetLevel.over => (Icons.error_outline_rounded, '${b.percentLabel} used'),
-      BudgetLevel.paused => (Icons.pause_circle_outline_rounded, 'Paused'),
+      BudgetLevel.near => (LucideIcons.triangleAlert, '${b.percentLabel} used'),
+      BudgetLevel.over => (LucideIcons.circleAlert, '${b.percentLabel} used'),
+      BudgetLevel.paused => (LucideIcons.circlePause, 'Paused'),
     };
     final summary =
         '$name, ${money(b.spent)} spent of ${money(b.limit)}, '
@@ -623,7 +616,12 @@ class _BudgetTile extends StatelessWidget {
                         Icon(
                           statusIcon,
                           size: scaledIconSize(context, 14),
-                          color: b.level == BudgetLevel.paused ? c.ink2 : color,
+                          // Amber text-grade for the warning glyph (3:1 on the slab), ink for "fine", never green.
+                          color: switch (b.level) {
+                            BudgetLevel.paused => c.ink2,
+                            BudgetLevel.near => c.amberText,
+                            _ => color,
+                          },
                         ),
                         const SizedBox(width: 5),
                         Text(status, style: t.bodySmall),

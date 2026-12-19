@@ -27,8 +27,12 @@ class SkeletonRowSpec {
   final double trailingWidth;
   final bool chevron;
 
-  /// The leading token's fixed diameter (null: a `RowIcon`, which grows with the text).
+  /// The leading token's diameter at 100% text (null: a `RowIcon`). Both grow with the text, like the real tile.
   final double? iconSize;
+
+  /// [iconSize] as drawn at the current text size: a `CategoryTile` scales with `scaledIconSize`.
+  double iconSizeOf(BuildContext context) =>
+      iconSize == null ? RowIcon.sizeOf(context) : scaledIconSize(context, iconSize!);
   final bool hasIcon;
 
   static const switchWidth = 60.0;
@@ -77,7 +81,7 @@ class SkeletonSettingsRow extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: AppSpace.gutter,
-          vertical: spec.trailingWidth == SkeletonRowSpec.switchWidth ? AppSpace.xs : AppSpace.s,
+          vertical: spec.trailingWidth == SkeletonRowSpec.switchWidth && spec.subtitle == null ? AppSpace.xs : AppSpace.s,
         ),
         child: LayoutBuilder(
           builder: (context, box) {
@@ -89,7 +93,7 @@ class SkeletonSettingsRow extends StatelessWidget {
                   })();
             final trailing =
                 (spec.trailingWidth > 0 ? AppSpace.s + spec.trailingWidth : 0) + (spec.chevron ? AppSpace.xs + scaledIconSize(context, 22) : 0);
-            final icon = spec.iconSize ?? RowIcon.sizeOf(context);
+            final icon = spec.iconSizeOf(context);
             final side = (spec.hasIcon ? icon + AppSpace.m : 0) + trailing + (!large && spec.value != null ? AppSpace.m + valueWidth : 0);
             final width = box.maxWidth - side;
             // Two lines at every size below the large-text threshold, like ListRow, and unlimited above it.
@@ -143,9 +147,12 @@ class SkeletonSettingsRow extends StatelessWidget {
 /// `SkeletonRegion`. Settings and its sub-screens build their loading shape from it, so the loaded sections land
 /// where these were.
 class SkeletonGroupedSection extends StatelessWidget {
-  const SkeletonGroupedSection({super.key, required this.rows, this.header = true, this.headerText, this.footer});
+  const SkeletonGroupedSection({super.key, required this.rows, this.header = true, this.headerText, this.footer, this.headerTop = AppSpace.l});
   final List<SkeletonRowSpec> rows;
   final bool header;
+
+  /// Same as [GroupedSection.headerTop].
+  final double headerTop;
 
   /// The real header's words, so a header that wraps at large text takes the same lines (null: one line).
   final String? headerText;
@@ -161,7 +168,7 @@ class SkeletonGroupedSection extends StatelessWidget {
       children: [
         if (header)
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.l, AppSpace.gutter, AppSpace.s),
+            padding: EdgeInsets.fromLTRB(AppSpace.gutter, headerTop, AppSpace.gutter, AppSpace.s),
             child: LayoutBuilder(
               builder: (context, box) => SkeletonText(
                 style: GroupedSection.headerStyle(context),
@@ -176,7 +183,7 @@ class SkeletonGroupedSection extends StatelessWidget {
           child: Column(
             children: [
               for (final (i, r) in rows.indexed) ...[
-                if (i > 0) Divider(indent: r.hasIcon ? AppSpace.gutter + (r.iconSize ?? RowIcon.sizeOf(context)) + AppSpace.m : AppSpace.gutter),
+                if (i > 0) Divider(indent: r.hasIcon ? AppSpace.gutter + r.iconSizeOf(context) + AppSpace.m : AppSpace.gutter),
                 SkeletonSettingsRow(r),
               ],
             ],

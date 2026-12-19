@@ -546,5 +546,76 @@ void main() {
         expect(native.messages, isEmpty);
       },
     );
+
+    testWidgets('with accessible navigation on, Undo stays up and nothing is sent until it is dismissed (H10)', (tester) async {
+      usePhone(tester);
+      final api = _Api();
+      final native = FakeNative()
+        ..messages['cap-txN'] = 'Rs 250 debited'
+        ..messages['cap-txS'] = 'Rs 250 debited again';
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(360, 800), accessibleNavigation: true),
+          child: harness(
+            screen: const ReviewScreen(),
+            brightness: Brightness.light,
+            native: native,
+            extra: [reviewApiProvider.overrideWithValue(api)],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm all'));
+      await tester.pumpAndSettle();
+      await tester.pump(reviewUndoWindow * 3);
+      await tester.pump();
+      expect(find.text('Undo'), findsOneWidget, reason: 'no timeout under TalkBack');
+      expect(api.calls, isEmpty);
+    });
+
+    testWidgets('leaving Review with Undo still up (accessible navigation) sends the confirm once', (tester) async {
+      usePhone(tester);
+      final api = _Api();
+      final native = FakeNative()
+        ..messages['cap-txN'] = 'Rs 250 debited'
+        ..messages['cap-txS'] = 'Rs 250 debited again';
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(360, 800), accessibleNavigation: true),
+          child: harness(
+            screen: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ReviewScreen())),
+                  child: const Text('Open review'),
+                ),
+              ),
+            ),
+            brightness: Brightness.light,
+            native: native,
+            extra: [reviewApiProvider.overrideWithValue(api)],
+          ),
+        ),
+      );
+      Future<void> open() async {
+        await tester.tap(find.text('Open review'));
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      await tester.tap(find.text('Confirm all'));
+      await tester.pumpAndSettle();
+      expect(api.calls, isEmpty, reason: 'Undo is open');
+      Navigator.of(tester.element(find.byType(ReviewScreen))).pop();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(api.calls.where((c) => c.startsWith('confirm:')).length, 2, reason: 'both rows sent once on leaving');
+      final sent = api.calls.length;
+      await open();
+      await tester.pump(reviewUndoWindow * 3);
+      await tester.pumpAndSettle();
+      expect(api.calls.length, sent, reason: 'reopening does not send again');
+    });
   });
 }

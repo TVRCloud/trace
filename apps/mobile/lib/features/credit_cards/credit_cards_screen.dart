@@ -9,6 +9,7 @@ import '../../core/money.dart';
 import '../../core/money_display.dart';
 import '../../core/providers.dart';
 import '../../shared/motion.dart';
+import '../../shared/scale.dart';
 import '../../shared/premium.dart';
 import '../../shared/async_view.dart';
 import '../../shared/skeleton.dart';
@@ -115,12 +116,12 @@ class CardsHero extends StatelessWidget {
     final due = summary.totalOwed;
     final next = summary.nextDue;
     final soon = next != null && (next.daysUntilDue ?? 99) <= 5;
-    final tone = due == 0 ? c.income : (soon ? c.amber : c.hero);
+    final tone = due == 0 ? c.income : (soon ? c.amber : c.ink);
     final label = due == 0 ? 'Nothing owed right now' : 'Owed on your cards';
     final detail = next != null ? '${next.name}: ${dueLine(next).toLowerCase()}' : 'Paid up';
     final ring = ProgressRing(
       value: summary.used,
-      color: utilTone(context, summary.used * 100),
+      color: ringTone(context, soon: soon),
       size: 76,
       stroke: 8,
       semanticLabel: '${summary.usedSpoken} of your total limit used',
@@ -242,7 +243,7 @@ class CardTile extends StatelessWidget {
   String get _spoken {
     final owed = hidden ? 'amount hidden' : spokenCardBalance(card.balance);
     final limit = card.creditLimit > 0
-        ? ', ${card.usedSpoken} of the limit used'
+        ? ', ${card.usedSpoken} of the limit used, ${utilWords(card.utilization)}'
         : '';
     final last = card.lastFour == null ? '' : ' ending ${card.lastFour}';
     return '${card.name}$last, $owed, ${dueLine(card)}$limit';
@@ -282,9 +283,28 @@ class CardTile extends StatelessWidget {
         const Icon(LucideIcons.chevronRight, size: 18),
       ],
     );
+    final pct = card.utilization;
     final limitLine = card.creditLimit > 0
-        ? '${card.usedLabel} of ${_money(card.creditLimit, hidden)} used${card.shared ? ' across ${card.sharedWith.length + 1} cards' : ''} · ${_money(card.available, hidden)} available'
-        : 'Add the limit on the account to see how much is used.';
+        ? '${card.usedLabel} of ${_money(card.creditLimit, hidden)} used${card.shared ? ' across ${card.sharedWith.length + 1} cards' : ''} · '
+            '${utilWords(pct)} · ${_money(card.available, hidden)} available'
+        : 'No limit yet. Open the card to add one.';
+    // The band is said in words (and a glyph at the top band), never by the bar's colour alone.
+    final limitText = Text.rich(
+      TextSpan(
+        children: [
+          if (card.creditLimit > 0 && utilHigh(pct))
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Icon(LucideIcons.triangleAlert, size: scaledIconSize(context, 14), color: context.colors.amberText),
+              ),
+            ),
+          TextSpan(text: limitLine),
+        ],
+      ),
+      style: t.bodySmall,
+    );
     final figure = cardBalance(card.balance);
     return Slab(
       onTap: onTap,
@@ -310,7 +330,7 @@ class CardTile extends StatelessWidget {
               GlowBar(value: card.barFill, color: tone),
             ],
             const SizedBox(height: AppSpace.s),
-            Text(limitLine, style: t.bodySmall),
+            limitText,
             if (card.shared) Text('Shares its limit and what is owed with ${card.sharedWith.join(', ')}', style: t.bodySmall),
           ],
         ),

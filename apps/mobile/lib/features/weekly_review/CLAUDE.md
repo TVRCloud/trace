@@ -30,3 +30,10 @@ Design audit C1: a budget's "left" text uses `amberText` (amber was 3.99:1 on wh
 ADR 0036 (the split line);
 States audit (`AsyncView`; arrows usable on error; Go to the week before on an empty past week).
 - Type: the headline figure is `MoneySize.display`, the days-left figure `MoneySize.large`.
+
+HIG audit wave 2 (H2, H12, H25): "less/more than the week before" is ink with a trend arrow (green is money in, red a limit passed); the section reads "Daily limit" over "2 days over it" (no repeated sentence); category rows and Biggest payments use `CategoryTile` (same tile as every list); Lucide icons replace Material `Icons.*`.
+
+HIG audit wave 3 (H8, H12, H19, P7, W1): "Received" (was Came in), week range "2 Nov – 8 Nov" (was "2 Nov to 8 Nov"), payment dates use `shortDay` (no weekday), empty week "No spending or money received in this week."
+
+HIG audit wave 3 follow-up: payment rows keep the weekday ("Mon 3 Nov"); the range uses the settings-zone today.
+Spacing re-audit (R27): the Weekly limit row has no group label (the row names itself) and sits 32 under the recap.

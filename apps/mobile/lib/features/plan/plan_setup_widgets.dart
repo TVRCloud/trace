@@ -5,6 +5,8 @@ import '../../core/api/plan_api.dart';
 import '../../core/category_style.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
+import '../../shared/scale.dart';
+import '../../shared/segmented_look.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -138,7 +140,7 @@ class PlanSetupNavRow extends StatelessWidget {
             onTap();
           },
           child: Container(
-            constraints: const BoxConstraints(minHeight: AppSizes.fieldTarget),
+            constraints: const BoxConstraints(minHeight: AppSizes.button),
             padding: const EdgeInsets.all(AppSpace.gutter),
             decoration: BoxDecoration(color: c.card2, borderRadius: BorderRadius.circular(AppRadii.row)),
             child: Row(
@@ -194,7 +196,6 @@ class PlanSetupBucketRow extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final style = categoryStyleOf(category);
-    final big = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final name = Row(
       children: [
         RowIcon(style.icon, color: style.color, meaningful: true),
@@ -210,31 +211,26 @@ class PlanSetupBucketRow extends StatelessWidget {
         ),
       ],
     );
-    final picker = BucketPicker(name: category.name, bucket: bucket, onChanged: onChanged, expand: big);
+    // The picker is the 56 dp form control, so it always sits full width under the name (beside it at 390 dp the name
+    // would be left about 100 dp).
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.m),
-      child: big
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                name,
-                const SizedBox(height: AppSpace.s),
-                picker,
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(child: name),
-                const SizedBox(width: AppSpace.s),
-                picker,
-              ],
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          name,
+          const SizedBox(height: AppSpace.s),
+          BucketPicker(name: category.name, bucket: bucket, onChanged: onChanged, expand: true),
+        ],
+      ),
     );
   }
 }
 
-/// Need / Want / Savings as three 48dp pills; the picked one wears its bucket colour. Tapping it again clears it
-/// to Not sorted. Used by the setup list and the category sheet.
+/// Need / Want / Savings as the form segmented control: 56 high ([AppSizes.button]), the shared [SegmentedLook] track
+/// and raised thumb under the picked one, and each bucket's colour as a small dot before its label (Need ink, Want
+/// violet, Savings green, as the Plan screen draws them). Tapping the picked one again clears it to Not sorted. Used by
+/// the setup list and the category sheet.
 class BucketPicker extends StatelessWidget {
   const BucketPicker({
     super.key,
@@ -249,56 +245,67 @@ class BucketPicker extends StatelessWidget {
   final ValueChanged<Bucket?> onChanged;
   final bool enabled;
 
-  /// Fill the width, three equal parts (a form, or large text where three pills side by side would not fit).
+  /// Fill the width, three equal parts (a form, or large text where three segments side by side would not fit).
   final bool expand;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    Widget pill(Bucket b) => Semantics(
-      button: true,
-      selected: bucket == b,
-      label: '$name, ${b.label}',
-      hint: bucket == b ? 'Double tap to set to not sorted' : null,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: enabled
-            ? () {
-                Haptics.select();
-                onChanged(bucket == b ? null : b);
-              }
-            : null,
-        child: AnimatedContainer(
-          duration: Motion.of(context, Motion.fast),
-          constraints: const BoxConstraints(minHeight: AppSizes.fieldTarget - 4, minWidth: AppSizes.fieldTarget + 8),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s + 2),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: bucket == b ? bucketColor(c, b).withValues(alpha: 0.22) : null,
-            border: bucket == b ? Border.all(color: bucketColor(c, b), width: 1.5) : null,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              b.label,
-              style: t.labelMedium?.copyWith(
-                color: bucket == b ? c.ink : c.ink2,
-                fontWeight: bucket == b ? FontWeight.w600 : FontWeight.w500,
+    Widget seg(Bucket b) {
+      final on = bucket == b;
+      return Semantics(
+        button: true,
+        selected: on,
+        label: '$name, ${b.label}',
+        hint: on ? 'Double tap to set to not sorted' : null,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: enabled
+              ? () {
+                  Haptics.select();
+                  onChanged(on ? null : b);
+                }
+              : null,
+          child: AnimatedContainer(
+            duration: Motion.of(context, Motion.fast),
+            constraints: const BoxConstraints(minHeight: AppSizes.button - 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            alignment: Alignment.center,
+            decoration: on ? SegmentedLook.thumb(context) : const BoxDecoration(),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: scaledIconSize(context, 8),
+                    height: scaledIconSize(context, 8),
+                    decoration: BoxDecoration(color: bucketColor(c, b), shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: AppSpace.s - 2),
+                  Text(
+                    b.label,
+                    style: t.labelMedium?.copyWith(
+                      color: on ? c.ink : c.ink2,
+                      fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
+
     return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(color: c.card2, borderRadius: BorderRadius.circular(AppRadii.pill)),
+      padding: const EdgeInsets.all(3),
+      decoration: SegmentedLook.trackDecoration(context),
       child: Row(
         mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-        children: [for (final b in Bucket.values) expand ? Expanded(child: pill(b)) : pill(b)],
+        children: [for (final b in Bucket.values) expand ? Expanded(child: seg(b)) : seg(b)],
       ),
     );
   }

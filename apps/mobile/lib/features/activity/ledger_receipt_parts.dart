@@ -57,11 +57,11 @@ class ReceiptHero extends StatelessWidget {
       child: Column(
         children: [
           transfer
-              ? CategoryTile.of(null, size: 48, icon: Icons.swap_horiz_rounded)
+              ? CategoryTile.of(null, size: 48, icon: LucideIcons.arrowLeftRight)
               : CategoryTile.of(
                   category,
                   size: 48,
-                  icon: income ? Icons.arrow_downward_rounded : null,
+                  icon: income ? LucideIcons.arrowDownLeft : null,
                   color: income ? c.income : null,
                 ),
           const SizedBox(height: AppSpace.s),
@@ -102,14 +102,18 @@ class ReceiptGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    // On a sheet in light the white card would vanish into the white sheet (SheetSurfaceScope).
+    // On a sheet the card would vanish into the sheet (SheetSurfaceScope).
     color: SheetSurfaceScope.groupColor(context),
+    shape: SheetSurfaceScope.groupShape(context),
     margin: EdgeInsets.zero,
     clipBehavior: Clip.antiAlias,
-    child: Column(
-      children: [
-        for (final (i, r) in rows.indexed) ...[if (i > 0) const Divider(indent: AppSpace.gutter), r],
-      ],
+    child: Card2GroupScope.wrap(
+      context,
+      Column(
+        children: [
+          for (final (i, r) in rows.indexed) ...[if (i > 0) const Divider(indent: AppSpace.gutter), r],
+        ],
+      ),
     ),
   );
 }

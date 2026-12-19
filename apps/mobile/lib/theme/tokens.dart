@@ -29,6 +29,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.expense,
     required this.amber,
     required this.amberText,
+    required this.want,
     required this.glassBorder,
     required this.warningSurface,
     required this.onWarningSurface,
@@ -86,6 +87,11 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Amber for text: [amber] is 3.99:1 on white, so words use this darker step (4.5:1 on bg, card and card2).
   final Color amberText;
+
+  /// The Wants bucket (Plan split bar, Trends bar and legend, Budgets): a slate-violet data colour, so the ember
+  /// [hero] means only today and the primary action (audit H1). Fill and text: 4.92:1 (light) / 7.02:1 (dark) on
+  /// [card], 4.08 / 5.98 on [card2]. Distinct from ink, [income] and [expense].
+  final Color want;
   final Color glassBorder;
 
   /// Neutral-warm surface for "lower priority, verify" banners. Always paired
@@ -159,6 +165,7 @@ class AppColors extends ThemeExtension<AppColors> {
     expense: Color(0xFFC0352A),
     amber: Color(0xFFB86E00),
     amberText: Color(0xFF935800),
+    want: Color(0xFF6C63C9),
     glassBorder: Color(0x99FFFFFF),
     warningSurface: Color(0xFFFFF1DC),
     onWarningSurface: Color(0xFF6B4A00),
@@ -202,6 +209,7 @@ class AppColors extends ThemeExtension<AppColors> {
     expense: Color(0xFFFF7B6E),
     amber: Color(0xFFFFB547),
     amberText: Color(0xFFFFB547),
+    want: Color(0xFFA59CF5),
     glassBorder: Color(0x1AFFFFFF),
     warningSurface: Color(0xFF2A2312),
     onWarningSurface: Color(0xFFFFD98A),
@@ -246,6 +254,7 @@ class AppColors extends ThemeExtension<AppColors> {
     expense: expense,
     amber: amber,
     amberText: amberText,
+    want: want,
     glassBorder: glassBorder,
     warningSurface: warningSurface,
     onWarningSurface: onWarningSurface,
@@ -302,6 +311,7 @@ class AppColors extends ThemeExtension<AppColors> {
       expense: l(expense, other.expense),
       amber: l(amber, other.amber),
       amberText: l(amberText, other.amberText),
+      want: l(want, other.want),
       glassBorder: l(glassBorder, other.glassBorder),
       warningSurface: l(warningSurface, other.warningSurface),
       onWarningSurface: l(onWarningSurface, other.onWarningSurface),
@@ -372,8 +382,8 @@ abstract final class AppFixed {
   static const nearBlack = Color(0xFF0A0A0B);
   static const glowViolet = Color(0xFF9B5CFF);
 
-  /// Dark-mode thumb of the segmented control (lighter than its track).
-  static const segmentThumbDark = Color(0xFF3A3A3F);
+  /// Dark-mode thumb of the segmented control (lighter than its track; dark expense red is 4.6:1 on it, see contrast_test).
+  static const segmentThumbDark = Color(0xFF38383D);
 
   /// The always-dark sign-in look (`AuthBackdrop`): graphite at the top of its backdrop.
   static const graphite = Color(0xFF2B2B2F);
@@ -472,9 +482,13 @@ abstract final class AppSpace {
   /// Gap between standalone row tiles.
   static const double rowGap = 8;
 
+  /// Horizontal padding of a dialog's text buttons (fixed, not scaled with the text); the dialog theme's actions
+  /// padding is this much short of 24 on the end side so the last label ends on the body text's edge.
+  static const double dialogActionPad = 12;
+
   /// Room under content (on top of the bottom safe area) so the floating dock never covers it: its height, the gap
-  /// under it and a little air.
-  static const double tabBarClearance = AppLayout.dockHeight + AppLayout.dockBottom + 16;
+  /// under it and one group gap (24), so the last card ends a full gap above the dock (audit S10).
+  static const double tabBarClearance = AppLayout.dockHeight + AppLayout.dockBottom + AppSpace.l;
 }
 
 /// Window width classes (Material 3 window size classes). Layout follows the width of the window, never the kind of

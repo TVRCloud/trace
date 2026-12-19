@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/dates.dart' show shortDay;
 import '../../core/api/review_models.dart';
 import '../../core/labels.dart';
 import '../../shared/skeleton.dart';
@@ -10,6 +11,7 @@ import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
 import '../../shared/widgets/tiles.dart';
 import '../../theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Where a captured payment was read from: a bank SMS, or a bank-app notification (read less reliably, so asks for a
 /// check). Icon + text, not colour alone.
@@ -56,10 +58,10 @@ class SourceBanner extends StatelessWidget {
 ({String text, IconData icon, bool primary}) _banner(String source) => source == 'notification'
     ? (
         text: 'Read from a bank app notification. Please check the details.',
-        icon: Icons.warning_amber_rounded,
+        icon: LucideIcons.triangleAlert,
         primary: false,
       )
-    : (text: 'Read from a bank SMS', icon: Icons.verified_outlined, primary: true);
+    : (text: 'Read from a bank SMS', icon: LucideIcons.badgeCheck, primary: true);
 
 /// Small source chip on list rows.
 class SourceChip extends StatelessWidget {
@@ -70,13 +72,14 @@ class SourceChip extends StatelessWidget {
     final lowPriority = source == 'notification';
     return StatusPill(
       icon: channelIcon(source),
-      label: lowPriority ? 'Notification · verify' : channelShort(source),
+      label: lowPriority ? 'From a notification' : channelShort(source),
       tone: lowPriority ? PillTone.warn : PillTone.neutral,
     );
   }
 }
 
-String formatWhen(DateTime d) => DateFormat('d MMM, HH:mm').format(d.toLocal());
+String formatWhen(DateTime d, {DateTime? now}) =>
+    '${shortDay(d.toLocal(), now: now)}, ${DateFormat('HH:mm').format(d.toLocal())}';
 
 /// One captured payment waiting for a look, as a standalone row tile. Swipe right to confirm (handled by the
 /// screen), tap to check and fix.
@@ -135,7 +138,7 @@ class CaptureTile extends StatelessWidget {
     return AppTile(
       onTap: onTap,
       child: TxnRow(
-        leading: TileIcon(Icons.help_outline, tint: c.onWarningSurface, meaningful: true),
+        leading: TileIcon(LucideIcons.circleQuestionMark, tint: c.onWarningSurface, meaningful: true),
         title: who,
         subtitle: DateFormat('HH:mm').format(capture.receivedAt.toLocal()),
         trailing: capture.amount == null

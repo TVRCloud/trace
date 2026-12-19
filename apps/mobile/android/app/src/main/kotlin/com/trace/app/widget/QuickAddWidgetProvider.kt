@@ -10,7 +10,7 @@ import android.widget.RemoteViews
 import com.trace.app.R
 
 /**
- * The "Quick add" widget: Expense, Income and Transfer buttons that open the matching add form. It draws no
+ * The "Quick add" widget: Spent, Received and Moved buttons that open the matching add form. It draws no
  * number, so the only state is whether the phone was disconnected (then a Connect prompt replaces the buttons).
  * Each button carries only an action; the app opens the form once it is unlocked and signed in.
  */

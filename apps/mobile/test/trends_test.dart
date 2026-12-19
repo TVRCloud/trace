@@ -270,14 +270,14 @@ void main() {
       expect(periodRange(cur), '1 Nov – 28 Nov');
       expect(partialNote(cur), 'so far, 11 days left');
       expect(partialNote(t.periods.first), isNull);
-      expect(summaryLine(t.periods.first, hidden: false), contains('Came in ₹95,000 · Spent '));
+      expect(summaryLine(t.periods.first, hidden: false), contains('Received ₹95,000 · Spent '));
       expect(summaryLine(t.periods.first, hidden: false), endsWith('Saved ₹19,000 (20%)'));
       expect(summaryLine(cur, hidden: false), endsWith('Saved ₹5,000'));
       expect(summaryLine(cur, hidden: true), isNot(contains(RegExp(r'₹\s?\d'))));
       const out = TrendsPeriod(key: '2026-11', income: 0, needs: 300000, saved: -300000);
       expect(summaryLine(out, hidden: false), 'Spent ₹3,000 · Took out ₹3,000 from savings');
       expect(summaryLine(out, hidden: true), isNot(contains(RegExp(r'₹\s?\d'))));
-      expect(barSpoken(out, split: false, hidden: false), isNot(contains('Came in')));
+      expect(barSpoken(out, split: false, hidden: false), isNot(contains('Received')));
       expect(barSpoken(out, split: false, hidden: false), contains('Took out 3,000 rupees from savings'));
       expect(barSpoken(out, split: false, hidden: true), contains('Took out hidden from savings'));
       expect(monthStartNote(25), 'Months start on the 25th');
@@ -299,7 +299,7 @@ void main() {
 
     test('the spoken bar and chart', () {
       final said = barSpoken(t.periods.last, split: true, hidden: false);
-      expect(said, startsWith('November, so far, 11 days left. Came in 95,000 rupees. Spent '));
+      expect(said, startsWith('November, so far, 11 days left. Received 95,000 rupees. Spent '));
       expect(said, contains('needs '));
       expect(barSpoken(t.periods.last, split: true, hidden: true), isNot(contains('rupee')));
       expect(chartSpoken(t.periods, hidden: false), contains('Spent'));
@@ -316,7 +316,7 @@ void main() {
       expect(find.text('6 months'), findsOneWidget);
       expect(find.text('12 months'), findsOneWidget);
       expect(find.textContaining('(so far, 11 days left)'), findsOneWidget);
-      expect(find.textContaining('Came in ₹95,000'), findsOneWidget);
+      expect(find.textContaining('Received ₹95,000'), findsOneWidget);
       expect(find.text('By category'), findsOneWidget);
       expect(find.text('usual (5 months)'), findsNothing, reason: 'the header is gone: each row says usual');
       expect(find.textContaining('usual ₹'), findsWidgets);
@@ -324,11 +324,10 @@ void main() {
       expect(find.text('₹1,800 more than usual'), findsOneWidget);
       expect(find.text('About the usual'), findsOneWidget);
       expect(find.text('−₹200 (refunds)'), findsOneWidget);
-      expect(find.text('Top payees'), findsOneWidget);
+      expect(find.text('Top places you paid'), findsOneWidget);
       expect(find.text('Swiggy'), findsOneWidget);
       expect(find.text('14 payments'), findsOneWidget);
       expect(find.text('Months start on the 1st'), findsNothing);
-      expect(find.text('Colours show the selected month'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -364,10 +363,10 @@ void main() {
       await tester.pumpAndSettle();
       final chart = tester.getSemantics(find.byType(TrendsChart));
       expect(chart.label, startsWith('Spent fell from 59,800 rupees in June to 37,800 rupees in November'));
-      final bars = _nodes(chart).where((n) => n.label.contains('. Came in ')).toList();
+      final bars = _nodes(chart).where((n) => n.label.contains('. Received ')).toList();
       expect(bars, hasLength(6));
-      expect(bars.last.label, startsWith('November, so far, 11 days left. Came in 95,000 rupees'));
-      expect(bars.first.label, startsWith('June. Came in 95,000 rupees'));
+      expect(bars.last.label, startsWith('November, so far, 11 days left. Received 95,000 rupees'));
+      expect(bars.first.label, startsWith('June. Received 95,000 rupees'));
       expect(bars.last.flagsCollection.isSelected.name, 'isTrue');
       expect(bars.first.flagsCollection.isSelected.name, 'isFalse');
       bars[2].owner!.performAction(bars[2].id, SemanticsAction.tap);
@@ -505,11 +504,11 @@ void main() {
       expect(find.text('Swiggy'), findsOneWidget);
       expect(find.text('More than usual'), findsOneWidget);
       expectNoFigures(tester);
-      final bars = _nodes(tester.getSemantics(find.byType(TrendsChart))).where((n) => n.label.contains('. Came in '));
+      final bars = _nodes(tester.getSemantics(find.byType(TrendsChart))).where((n) => n.label.contains('. Received '));
       expect(tester.getSemantics(find.byType(TrendsChart)).label, isNot(contains('rupee')));
       expect(bars, hasLength(6));
       for (final bar in bars) {
-        expect(bar.label, contains('Came in hidden'));
+        expect(bar.label, contains('Received hidden'));
         expect(bar.label, isNot(contains('rupee')));
       }
       await tester.tap(find.text('Food'));

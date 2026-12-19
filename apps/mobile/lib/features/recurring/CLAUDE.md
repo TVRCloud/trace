@@ -36,9 +36,21 @@ Purpose: a pushed page (`/plan/recurring`, titled Bills; from the Plan tile and 
 - `test/no_shift_lists_test.dart` (bill rows and the category grid skeleton match the real ones; the list lands without a shift at 1x and 2x text).
 
 ## Last changed
+HIG audit wave 1: save parses the amount once after validation (no `!`); a transfer row's amount is unsigned ink.
 Spacing group 1 (S1): first Bills section header and its skeleton pass `top: AppSpace.gutter` (16 under the page title).
 Design audit T7: row title is `rowTitleStyle` (16 sp), amount `MoneySize.row` 16.
 Design audit P4: the kind switch is neutral (`KindSwitch(neutral: true)`).
 Ticket 56 (saves that survive a weak connection: the shared `SaveRunner`, "Save when connection is back", base `updatedAt` on edits; ADR 0032); `blocked` on the row
 States audit (`AsyncView`, skeleton region, Retry).
 - Type: row amounts `MoneySize.row` (also the hidden mask and the skeleton).
+
+Group 5 (large text): `RecurringRow` puts the amount on the name's line up to 1.3x text and under the name past it, never scaled down (one size per list, through `TrailingShareRow` at 40% of the row; a wider amount drops under the name); the schedule and mode lines run the full text width. `SkeletonBillRow` mirrors both layouts.
+
+Sheets (spacing group 4): the sheet body starts at padding top 0 under the header's 16.
+
+HIG audit wave 2 (H8, H16): the sheets are "New bill" / "Edit bill" (page is Bills); "Add" / "Save" is disabled until amount, account and category (or To account for a move) are set, with one reserved helper line above it (`recurringMissing`); the finer checks (repeat 1 to 365, end date, a different To account) still show under their field on tap. Lucide icons replace Material `Icons.*`.
+
+HIG audit wave 3 (H8, H12, H19, P7, W1): Dates in rows and the sheet use `shortDay` ("1 Jan", year only when not this year).
+
+HIG audit wave 3 follow-up: a move reads "Moved" (row title, TalkBack, series name); dates pass the settings-zone today into `shortDay`; the unit dropdown draws a Lucide chevron.
+Spacing re-audit (R11, R28, R18): first Bills header and skeleton pass `top: 0` (page leaves 16); 12 dp between the Repeats-every box and the period switch; the period switch is `SegmentedPills(form: true)`.

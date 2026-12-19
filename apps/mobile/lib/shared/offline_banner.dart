@@ -12,6 +12,7 @@ import '../features/recurring/recurring_sheet.dart' show reopenRecurringDraft;
 import '../theme/tokens.dart';
 import 'dialogs.dart';
 import 'motion.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// The words of the offline banner (states.md section 4).
 const offlineText = "You're offline. Showing saved data.";
@@ -112,27 +113,27 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner> {
       if (offline)
         const _Line(
           key: Key('offlineBanner'),
-          icon: Icons.cloud_off_outlined,
+          icon: LucideIcons.cloudOff,
           text: offlineText,
         )
       else if (started && _backOnline)
         const _Line(
           key: Key('backOnline'),
-          icon: Icons.cloud_done_outlined,
+          icon: LucideIcons.cloudCheck,
           text: backOnlineText,
         ),
       if (waiting.isNotEmpty)
         _Line(
           key: const Key('pendingSending'),
-          icon: Icons.schedule_send_outlined,
+          icon: LucideIcons.cloudUpload,
           text: waiting.length == 1
               ? 'Sending… ${waiting.first.label}'
-              : 'Sending ${waiting.length} saves…',
+              : 'Sending ${waiting.length} entries…',
         ),
       for (final f in failed)
         _Line(
           key: ValueKey('pendingFailed-${f.id}'),
-          icon: Icons.error_outline,
+          icon: LucideIcons.circleAlert,
           warn: true,
           text: "Couldn't save, tap to fix: ${f.label}",
           detail: f.error,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/labels.dart';
 import '../../core/money.dart';
@@ -48,7 +49,7 @@ class _CaptureLogState extends State<CaptureLog> {
   Widget build(BuildContext context) {
     if (widget.entries.isEmpty) {
       return const EmptyState(
-        icon: Icons.inbox_outlined,
+        icon: LucideIcons.inbox,
         title: 'Nothing captured yet',
         message: 'Bank messages that pass the on-device filter show up here.',
       );
@@ -251,7 +252,7 @@ class SkippedSummary extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.m),
       child: InlineMessage(
-        icon: Icons.shield_outlined,
+        icon: LucideIcons.shield,
         message: 'Skipped on this phone: ${parts.join(', ')}. Their text is never saved or sent.',
       ),
     );

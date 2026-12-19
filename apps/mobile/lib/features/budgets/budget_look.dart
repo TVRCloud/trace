@@ -3,13 +3,12 @@ import 'package:flutter/material.dart';
 import '../../core/api/budgets_api.dart';
 import '../../theme/tokens.dart';
 
-/// Colour of a budget's glow, ring and bar for its level. A graphic, not
-/// text, so it needs 3:1 against the track; the words next to it carry the
-/// meaning.
+/// Colour of a budget's ring and bar for its level. A graphic, not text, so it needs 3:1 against the track; the words
+/// next to it carry the meaning. "Fine" is ink, never green (green is money in; audit H2); near and over keep amber and red.
 Color budgetColor(BuildContext context, BudgetLevel level) {
   final c = context.colors;
   return switch (level) {
-    BudgetLevel.ok => c.income,
+    BudgetLevel.ok => c.ink,
     BudgetLevel.near => c.amber,
     BudgetLevel.over => c.expense,
     BudgetLevel.paused => c.ink3,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_error.dart';
@@ -7,6 +8,7 @@ import '../../core/auth/session.dart';
 import '../../core/push.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/haptics.dart';
+import '../../shared/scale.dart';
 import '../../shared/sheet_kit.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
@@ -28,6 +30,9 @@ Future<ReauthOutcome> showReauthSheet(
   final outcome = await showAppSheet<ReauthOutcome>(
     context,
     detents: false,
+    // No drag-down: a swipe mid sign-in would close it with the cookie maybe stored. Cancel, Back and the scrim
+    // close it, and the sheet itself blocks them while a sign-in is in flight.
+    guardDiscard: true,
     builder: (_) => ReauthSheet(notFresh: notFresh),
   );
   return outcome ?? ReauthOutcome.dismissed;
@@ -43,6 +48,7 @@ class ReauthSheet extends ConsumerStatefulWidget {
 
 class _ReauthSheetState extends ConsumerState<ReauthSheet> {
   final _password = TextEditingController();
+  bool _showPassword = false;
   SavePhase _phase = SavePhase.idle;
   String? _error;
 
@@ -165,18 +171,24 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
     final tt = Theme.of(context).textTheme;
     final email = ref.watch(signedInUserProvider)?.email ?? '';
     final busy = _phase != SavePhase.idle;
-    return Padding(
+    return PopScope(
+      canPop: !busy,
+      child: Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetHeader(title: 'Sign in again'),
+            SheetHeader(
+              title: 'Sign in again',
+              // Same way out as Back or the scrim: the outcome is "dismissed".
+              leading: SheetAction('Cancel', onPressed: busy ? null : () => Navigator.of(context).maybePop()),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.gutter,
-                AppSpace.xs,
+                0,
                 AppSpace.gutter,
                 AppSpace.l,
               ),
@@ -205,18 +217,38 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
                     key: const Key('reauthPassword'),
                     controller: _password,
                     enabled: !busy,
-                    obscureText: true,
+                    obscureText: !_showPassword,
                     autofocus: true,
                     autofillHints: const [AutofillHints.password],
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _signIn(),
-                    decoration: const InputDecoration(labelText: 'Password'),
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      // Same eye as sign-in; the button keeps its own 48dp so showing the text moves nothing.
+                      suffixIcon: Semantics(
+                        button: true,
+                        label: _showPassword ? 'Hide password' : 'Show password, it will be visible on screen',
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => _showPassword = !_showPassword),
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: Icon(
+                              _showPassword ? LucideIcons.eyeOff : LucideIcons.eye,
+                              size: scaledIconSize(context, 20),
+                              color: context.colors.ink2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: AppSpace.m),
                     InlineMessage(
                       message: _error!,
-                      icon: Icons.error_outline,
+                      icon: LucideIcons.circleAlert,
                       warn: true,
                     ),
                   ],
@@ -239,6 +271,7 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

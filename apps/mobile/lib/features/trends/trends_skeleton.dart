@@ -59,7 +59,7 @@ class TrendsSkeleton extends StatelessWidget {
                     const SizedBox(height: AppSpace.xs),
                     _sampleBars(
                       context,
-                      'Came in \u20B995,000 \u00B7 Spent \u20B961,000 \u00B7 Saved \u20B919,000 (20%)',
+                      'Received \u20B995,000 \u00B7 Spent \u20B961,000 \u00B7 Saved \u20B919,000 (20%)',
                       t.bodyMedium,
                       box.maxWidth,
                       0.9,
@@ -102,7 +102,7 @@ class TrendsTablesSkeleton extends StatelessWidget {
       const SkeletonRegion(label: 'Loading this month', child: _TablesBody());
 }
 
-/// "By category" and "Top payees": a title line and a card of rows each, like `CategoryTable` and `PayeesList`.
+/// "By category" and "Top places you paid": a title line and a card of rows each, like `CategoryTable` and `PayeesList`.
 class _TablesBody extends StatelessWidget {
   const _TablesBody();
 
@@ -121,8 +121,7 @@ class _TablesBody extends StatelessWidget {
     ),
   );
 
-  /// One row: padding 16 / 12, a [minHeight] box, a left column and a right one that sizes to its text (at most half the room, like the real `Expanded` and
-  /// `Flexible` pair).
+  /// One row: padding 16 / 12, a [minHeight] box, a left column and a right one that sizes to its text (at most 40% of the row), or under the left one past 1.3x text.
   Widget _row(
     BuildContext context, {
     required double minHeight,
@@ -141,9 +140,18 @@ class _TablesBody extends StatelessWidget {
           _textWidth(context, rightTop, rowTitleStyle(context)),
           if (rightBottom != null) _textWidth(context, rightBottom, t.bodySmall),
         ].reduce((a, b) => a > b ? a : b);
-        // The real row shares the room equally between its two flexible columns (Expanded and Flexible).
-        final left = room / 2;
-        final right = natural < room / 2 ? natural : room / 2;
+        // The real row (the one trailing rule): up to 1.3x text the right column sizes to its text, at most 40% of the row,
+        // and the left column takes the rest; past that the figures sit under the name, left-aligned.
+        final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+        final right = natural < inner * 0.4 ? natural : inner * 0.4;
+        final left = stacked ? room : room - right;
+        Widget rightBars(double width, double fraction) => Column(
+          crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+          children: [
+            _sampleBars(context, rightTop, rowTitleStyle(context), width, fraction),
+            if (rightBottom != null) _sampleBars(context, rightBottom, t.bodySmall, width, fraction),
+          ],
+        );
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.m),
           child: ConstrainedBox(
@@ -158,20 +166,14 @@ class _TablesBody extends StatelessWidget {
                     children: [
                       _sampleBars(context, leftTop, rowTitleStyle(context), left, 0.6),
                       _sampleBars(context, leftBottom, t.bodySmall, left, 0.5),
+                      if (stacked) ...[const SizedBox(height: 2), rightBars(natural < left ? natural : left, 1)],
                     ],
                   ),
                 ),
-                const SizedBox(width: AppSpace.m),
-                SizedBox(
-                  width: right,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      _sampleBars(context, rightTop, rowTitleStyle(context), right, 1),
-                      if (rightBottom != null) _sampleBars(context, rightBottom, t.bodySmall, right, 1),
-                    ],
-                  ),
-                ),
+                if (!stacked) ...[
+                  const SizedBox(width: AppSpace.m),
+                  SizedBox(width: right, child: rightBars(right, 1)),
+                ],
               ],
             ),
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/models.dart' show Category;
 import '../../core/api/recurring_api.dart';
@@ -7,6 +8,7 @@ import '../../core/money.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/section_widgets.dart';
+import '../../shared/widgets/trailing_share_row.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../activity/ledger_row.dart' show LedgerToken;
@@ -15,12 +17,12 @@ import '../activity/ledger_row.dart' show LedgerToken;
 String autoPostLabel(RecurringSeries s) =>
     s.autoPost ? 'Adds itself' : 'Waits for you';
 
-/// The name a series goes by: payee, else note, else the category's name ("Transfer" for a move).
+/// The name a series goes by: payee, else note, else the category's name ("Moved" for a move).
 String seriesName(RecurringSeries s, List<Category> categories) {
   final own = s.label;
   if (own != null) return own;
-  if (s.isTransfer) return 'Transfer';
-  return categoryById(categories, s.categoryId)?.name ?? 'Recurring';
+  if (s.isTransfer) return 'Moved';
+  return categoryById(categories, s.categoryId)?.name ?? 'Bill';
 }
 
 /// One series inside a [GroupedSection]: category token (a swap icon for a move), name, "Every month · next 1 Jan",
@@ -48,6 +50,9 @@ class RecurringRow extends StatefulWidget {
 
   /// Smaller token and no mode line (the Home card).
   final bool compact;
+
+  /// [ListRow.trailingShare] of the whole row, said for the text column beside the 44 chip (about 80% of the row).
+  static const amountShare = 0.5;
 
   /// Row text starts after the token: 16 + 44 + 12.
   static const dividerIndent = AppSpace.gutter + LedgerToken.size + AppSpace.m;
@@ -79,6 +84,7 @@ class _RecurringRowState extends State<RecurringRow> {
     final credit = s.type == 'income';
     final schedule = scheduleLine(s, today: widget.today);
     final mode = autoPostLabel(s);
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     // The server stopped adding it (its account or category went, or a post failed): say so, with the reason.
     final blocked = blockedLine(s.blocked);
     final amount = widget.hidden
@@ -91,7 +97,6 @@ class _RecurringRowState extends State<RecurringRow> {
             isCredit: credit,
             counterparty: name,
             showSign: !s.isTransfer,
-            neutral: s.isTransfer,
           );
     final spoken =
         '$name, ${widget.hidden ? 'amount hidden' : spokenPaise(s.amount)}, $schedule${widget.compact ? '' : ', $mode'}${blocked == null ? '' : ', $blocked'}';
@@ -148,11 +153,11 @@ class _RecurringRowState extends State<RecurringRow> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     s.isTransfer
-                        ? const LedgerToken(icon: Icons.swap_horiz_rounded)
+                        ? const LedgerToken(icon: LucideIcons.arrowLeftRight)
                         : LedgerToken(
                             category: category,
                             icon: credit && category == null
-                                ? Icons.arrow_downward_rounded
+                                ? LucideIcons.arrowDown
                                 : null,
                             color: credit && category == null ? c.income : null,
                           ),
@@ -161,12 +166,28 @@ class _RecurringRowState extends State<RecurringRow> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            name,
-                            style: rowTitleStyle(context),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          // The one trailing rule (as TxnRow): beside the name up to 1.3x text, under it past that. The other
+                          // lines run the full text width, and amounts are never scaled down.
+                          if (stacked) ...[
+                            Text(name, style: rowTitleStyle(context)),
+                            const SizedBox(height: 2),
+                            amount,
+                          ] else
+                            // Up to 40% of the row; an amount wider than that drops under the name at its own size.
+                            TrailingShareRow(
+                              share: RecurringRow.amountShare,
+                              gap: AppSpace.s,
+                              stackGap: 2,
+                              stackIfOver: true,
+                              topAligned: true,
+                              main: Text(
+                                name,
+                                style: rowTitleStyle(context),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: amount,
+                            ),
                           const SizedBox(height: 2),
                           Text(
                             schedule,
@@ -186,7 +207,7 @@ class _RecurringRowState extends State<RecurringRow> {
                                 children: [
                                   Padding(
                                     padding: const EdgeInsets.only(top: 1, right: AppSpace.xs),
-                                    child: Icon(Icons.error_outline_rounded, size: 14, color: c.expense),
+                                    child: Icon(LucideIcons.circleAlert, size: 14, color: c.expense),
                                   ),
                                   Expanded(
                                     child: Text(blocked, style: t.bodySmall?.copyWith(color: c.expense)),
@@ -195,15 +216,6 @@ class _RecurringRowState extends State<RecurringRow> {
                               ),
                             ),
                         ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.s),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 120),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: amount,
                       ),
                     ),
                   ],
@@ -228,8 +240,8 @@ class _RecurringRowState extends State<RecurringRow> {
 }
 
 /// The skeleton of a [RecurringRow]: token, name, schedule and mode lines, amount, and with [actions] the Add and
-/// Skip bar, with the row's own padding so the loaded rows land where these were. The text column is as wide as the
-/// real one (the amount takes up to 120), and its lines are counted by laying out a sample of each at that width, so
+/// Skip bar, with the row's own padding so the loaded rows land where these were. The name shares its line with the
+/// amount up to 1.3x text and the amount sits under it past that (as the real row does), and the lines of each are counted by laying out a sample at its width, so
 /// the lines a real row wraps to at the person's text size are the lines drawn here.
 class SkeletonBillRow extends StatelessWidget {
   const SkeletonBillRow({super.key, this.actions = false});
@@ -256,7 +268,7 @@ class SkeletonBillRow extends StatelessWidget {
       textDirection: TextDirection.ltr,
       textScaler: scaler,
     )..layout();
-    final amountWidth = sample.width < 120 ? sample.width : 120.0;
+    final amountWidth = sample.width;
     sample.dispose();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
@@ -267,12 +279,15 @@ class SkeletonBillRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: AppSpace.s),
             child: LayoutBuilder(
               builder: (context, box) {
-                final textWidth =
-                    box.maxWidth - LedgerToken.size - AppSpace.m - AppSpace.s - amountWidth;
-                Widget lines(String sampleText, TextStyle? style, double fraction) => SkeletonText(
+                final stacked = scaler.scale(1) > 1.3;
+                final textWidth = box.maxWidth - LedgerToken.size - AppSpace.m;
+                // The name shares its line with the amount up to 1.3x text; the other lines run the full width.
+                final nameWidth = stacked ? textWidth : textWidth - AppSpace.s - amountWidth;
+                Widget lines(String sampleText, TextStyle? style, double fraction, double width) => SkeletonText(
                   style: style,
-                  widths: List.filled(_lines(context, sampleText, style, textWidth), fraction),
+                  widths: List.filled(_lines(context, sampleText, style, width), fraction),
                 );
+                final amountBar = SizedBox(width: amountWidth, child: SkeletonText(style: money, widths: const [1]));
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -282,15 +297,25 @@ class SkeletonBillRow extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          lines('Netflix', rowTitleStyle(context), 0.55),
+                          if (stacked) ...[
+                            lines('Netflix', rowTitleStyle(context), 0.55, nameWidth),
+                            const SizedBox(height: 2),
+                            amountBar,
+                          ] else
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: lines('Netflix', rowTitleStyle(context), 0.55, nameWidth)),
+                                const SizedBox(width: AppSpace.s),
+                                amountBar,
+                              ],
+                            ),
                           const SizedBox(height: 2),
-                          lines('Every month \u00B7 next 25 Dec', t.bodySmall, 0.7),
-                          lines('Waits for you', t.bodySmall, 0.4),
+                          lines('Every month \u00B7 next 25 Dec', t.bodySmall, 0.7, textWidth),
+                          lines('Waits for you', t.bodySmall, 0.4, textWidth),
                         ],
                       ),
                     ),
-                    const SizedBox(width: AppSpace.s),
-                    SizedBox(width: amountWidth, child: SkeletonText(style: money, widths: const [1])),
                   ],
                 );
               },

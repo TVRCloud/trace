@@ -6,6 +6,7 @@ import '../scale.dart';
 import '../error_text.dart';
 import '../skeleton.dart';
 import 'tiles.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Loading placeholder block, its own "Loading" node. Inside a [SkeletonRegion] use [SkeletonBox] instead.
 class Skeleton extends StatelessWidget {
@@ -90,7 +91,7 @@ class ErrorReference extends StatelessWidget {
           tooltip: 'Copy reference',
           visualDensity: VisualDensity.compact,
           iconSize: 18,
-          icon: Icon(Icons.copy_rounded, color: context.colors.ink2),
+          icon: Icon(LucideIcons.copy, color: context.colors.ink2),
           onPressed: () async {
             final messenger = ScaffoldMessenger.maybeOf(context);
             await Clipboard.setData(ClipboardData(text: reference));
@@ -153,9 +154,9 @@ class ErrorState extends StatelessWidget {
           children: [
             TileIcon(
               switch (cause) {
-                ErrorCause.offline => Icons.cloud_off_outlined,
-                ErrorCause.notFound => Icons.search_off_rounded,
-                _ => Icons.error_outline_rounded,
+                ErrorCause.offline => LucideIcons.cloudOff,
+                ErrorCause.notFound => LucideIcons.searchX,
+                _ => LucideIcons.circleAlert,
               },
               size: 56,
             ),
@@ -210,7 +211,7 @@ class InlineError extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  errorCauseOf(error) == ErrorCause.offline ? Icons.cloud_off_outlined : Icons.error_outline_rounded,
+                  errorCauseOf(error) == ErrorCause.offline ? LucideIcons.cloudOff : LucideIcons.circleAlert,
                   size: scaledIconSize(context, 20),
                   color: c.onWarningSurface,
                 ),
