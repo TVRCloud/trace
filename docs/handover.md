@@ -109,9 +109,8 @@ Audit in `docs/research/typography-audit-android.md` (verdict 6/10). Its draft s
 - The web scale is now 28/20/17/15/13/12; keep Android's page title at 34 (native large title) unless the owner wants parity.
 
 ### Other open items
-- Owner phone checks: v0.32.0 Transactions header (keyboard, back, TalkBack, dark; qa-matrix rows 324 to 327), update sheet "See all changes", glass dock, shared-card figures, and the new loading behaviour once shipped.
-- Web: `not-found.tsx` and `route-error.tsx` h1s are `text-title2`; decide whether they move to `text-title1`.
-- Google Play build still waits on the owner choosing a Play Console account; web push next after that.
+
+See progress.md "Open items" (cleaned up 2026-12-21).
 
 ## Local testing
 
