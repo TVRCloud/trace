@@ -77,3 +77,19 @@ Severity: High = wrong money or duplicate data, or the owner's exact symptom on 
 6. **Repeat-safety** (D9, D10, D15, D23, D24): keep ids after unknown, `updatedAt` from answers, guards.
 7. **Web** (D6, D20, D21, D22, D29, D13 web): query keys, pending until refetch, focus refetch for Review, counts and Bills.
 8. **API small** (D31, D32, D33) and the Low items.
+
+## Web research check (2026-12-21)
+
+Owner asked whether the fix is the right approach. Checked against current docs:
+
+- **Refresh by what changed** is the standard pattern: RTK Query tags (queries provide tags, mutations invalidate them; only watched queries refetch, unwatched ones reload on next use) and TanStack Query's invalidation from mutations. Our `afterWrite(resources)` map is the same idea, kept by hand. Gap: nothing enforces that a new save calls it.
+- **Returning the invalidation promise** so the button stays busy until fresh data lands is the documented TanStack pattern (with the trade-off that the button stays busy longer). Done on web; on Android the refresh is deliberately not awaited in save paths (toast first), with Review rows hidden by the pending notifier instead.
+- **Riverpod 3**: invalidate when the new value is not needed, refresh when it is; Riverpod 3 adds experimental `Mutation` objects (in-progress, success, failure state kept out of the data provider) and experimental offline persistence. Both are marked experimental (the API may change without a major version), so not adopted now.
+- **Idempotency**: Stripe's design stores the first answer per key (with the request parameters, about 24 h) and replays it. Trace instead makes each route safe by itself (client ids, `alreadyApplied`, `X-Occurrence`). Equivalent for today's routes; a generic key table in D1 (insert-if-absent on the key, store the answer) would protect future routes automatically.
+- **Delayed commit with Undo** (Gmail's undo send) is an accepted pattern when it also commits when the person leaves, and when Undo says so if the timer already won. Review now does both. Immediate commit with a server undo is the alternative for frequent actions.
+- **Workers KV** is eventually consistent (cached at the edge, 60 s default cache TTL); D1 replicas need the Sessions API, and without it every query runs on the primary. Trace uses neither, so reads after writes are fresh. A KV or Redis cache would add stale reads.
+- **Local-first sync** (PowerSync with Drift, a local SQLite kept in step with the server) is the heavier option for offline writes and several devices editing; a server-state cache is enough for an online-first app with the server as the source of truth. Not needed now.
+
+Sources: redux-toolkit.js.org/rtk-query/usage/automated-refetching; tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations; tkdodo.eu/automatic-query-invalidation-after-mutations; riverpod.dev/docs/essentials/faq; riverpod.dev/docs/concepts2/mutations; riverpod.dev/docs/concepts2/offline; docs.stripe.com/api/idempotent_requests; stripe.com/blog/idempotency; dev.to/mohamedelgohary/undo-send-is-a-delay-not-an-undo-2og2; developers.cloudflare.com/kv/concepts/how-kv-works; developers.cloudflare.com/d1/best-practices/read-replication; powersync.com/blog/how-local-first-simplifies-flutter-state-management.
+
+Next steps from this: (1) a test that fails when a write skips `afterWrite` (cheap, stops regressions); (2) a generic Idempotency-Key table in D1 when new write routes are added; (3) Review Undo as a server unconfirm, optional.
