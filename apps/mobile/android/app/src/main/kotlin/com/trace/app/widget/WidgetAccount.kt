@@ -18,9 +18,16 @@ object WidgetAccount {
             // A missing mark is an install from before the mark existed: its figures are of unknown account, so they go too.
             if (meta.keyFingerprint != fingerprint) {
                 synchronized(WidgetLock.lock) {
-                    WidgetStores.leftToday(context).wipe()
+                    WidgetLegacy.wipe(context)
                     WidgetSections.recentStore(context).wipe()
+                    WidgetSections.todayStore(context).wipe()
+                    PrefsTodayFlags(context).reset()
                     meta.wipe()
+                }
+                if (WidgetSections.hasToday(context)) {
+                    // Another account on a placed Today widget: fill it again from the new session.
+                    PrefsTodayFlags(context).loading = true
+                    TodayScheduler.refreshNow(context, replace = true)
                 }
                 WidgetSections.refreshAll(context)
             }

@@ -13,6 +13,15 @@ interface WidgetMeta {
     var currency: String?
     var keyFingerprint: String?
 
+    /**
+     * Counts every wipe (Disconnect, another account). A background job takes it when it starts and drops its result if
+     * it changed, so a request in flight never saves figures onto the wrong account.
+     */
+    val generation: Int
+
+    /** Makes every job that started before now drop its result (Disconnect does not wipe the flags in some paths). */
+    fun bump()
+
     fun wipe()
 }
 
@@ -29,7 +38,12 @@ class PrefsWidgetMeta(context: Context) : WidgetMeta {
         get() = prefs.getString("fingerprint", null)
         set(v) = prefs.edit().apply { if (v == null) remove("fingerprint") else putString("fingerprint", v) }.apply()
 
-    override fun wipe() = prefs.edit().clear().apply()
+    override val generation: Int get() = prefs.getInt("generation", 0)
+
+    override fun bump() = prefs.edit().putInt("generation", generation + 1).apply()
+
+    /** Clears every fact but keeps counting: the generation only goes up. */
+    override fun wipe() = prefs.edit().clear().putInt("generation", generation + 1).apply()
 
     private fun bool(key: String): Boolean? = if (prefs.contains(key)) prefs.getBoolean(key, false) else null
     private fun putBool(key: String, v: Boolean?) =

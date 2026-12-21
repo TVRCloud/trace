@@ -235,19 +235,33 @@ class FakeUpdateNative implements UpdateNative {
 /// Stand-in for the widget bridge: records what the app sent, like [FakeNative] does for capture.
 class FakeWidgetNative implements WidgetNative {
   final calls = <String>[];
-  final updates = <WidgetData>[];
-  WidgetData? stored;
+  final todayUpdates = <WidgetTodayData>[];
+  WidgetTodayData? storedToday;
+  bool canPin = false;
+  int pinRequests = 0;
   final recentUpdates = <WidgetRecentData>[];
   WidgetRecentData? storedRecent;
   bool? hidden;
   String? launchAction;
 
   @override
-  Future<void> update(WidgetData data) async {
-    calls.add('update');
-    updates.add(data);
-    stored = data;
+  Future<void> updateToday(WidgetTodayData data) async {
+    calls.add('updateToday');
+    todayUpdates.add(data);
+    storedToday = data;
     hidden = data.hidden;
+  }
+
+  @override
+  Future<bool> canPinToday() async => canPin;
+
+  @override
+  Future<bool> requestPinToday() async {
+    pinRequests++;
+    final ok = canPin;
+    // Like the launcher: once the widget is placed there is nothing more to offer.
+    canPin = false;
+    return ok;
   }
 
   @override
@@ -266,7 +280,7 @@ class FakeWidgetNative implements WidgetNative {
   @override
   Future<void> clear() async {
     calls.add('clear');
-    stored = null;
+    storedToday = null;
     storedRecent = null;
   }
 

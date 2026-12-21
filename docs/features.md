@@ -90,7 +90,7 @@ Database tables for this phase are done ([database.md](database.md)). Feature wo
 | Household sharing | planned | |
 | Envelope budgeting | planned | |
 | Weekly R2 backup export | planned | |
-| Home-screen widgets, QR scan, voice entry, self-update | planned | Mobile extras. Android has two widgets today, Quick add and Recent activity. The Spent and Munshi widgets, Munshi voice, "Alerts on this phone" (phone notifications) and the widgets' background refresh were removed in wave 2.2 because their backends do not exist in Trace; phone notifications return with push (Phase 5) |
+| Home-screen widgets, QR scan, voice entry, self-update | in progress | Mobile extras. Android has three widgets: Quick add, Recent activity, and **Today** (#44, on develop, not shipped): "Left today" with a plan or daily limit, "Spent today" without, a thin bar for today, this week's bars with a line at today's allowance, and "Updated h:mm am" (tap to refresh). Refreshes in the background with `GET /api/overview` after a captured bank SMS, at midnight, hourly while placed, and on tap; Hide balance masks amounts but keeps the bars; wallpaper colours on Android 12+; offered once after a plan or daily amount is saved, and from a Settings row. Design: `docs/research/today-widget.md`. Munshi voice and "Alerts on this phone" stay removed (wave 2.2) |
 
 ## Dropped
 

@@ -11,10 +11,16 @@ import 'money.dart';
 import 'native/widget_native.dart';
 import 'prefs.dart';
 import 'providers.dart';
+import 'today_data.dart';
 
 /// Overridden in `main()` with the real bridge; tests and previews get one that does nothing.
 final widgetNativeProvider = Provider<WidgetNative>(
   (ref) => const NoopWidgetNative(),
+);
+
+/// Whether the launcher can pin the Today widget from the app (false on a phone with no widget bridge). Read again after a pin request and on resume.
+final canPinTodayProvider = FutureProvider.autoDispose<bool>(
+  (ref) => ref.read(widgetNativeProvider).canPinToday(),
 );
 
 String _dayKey(DateTime t) {
@@ -79,6 +85,7 @@ class WidgetSync {
   WidgetSync(this._ref);
   final Ref _ref;
   WidgetRecentData? _lastRecent;
+  WidgetTodayData? _lastToday;
 
   WidgetNative get _native => _ref.read(widgetNativeProvider);
 
@@ -98,6 +105,7 @@ class WidgetSync {
     // Only numbers that came from the server: the saved copy has no known age.
     if (home == null || fetched == null) return;
     _sendRecent(home, fetched);
+    _sendToday(home, fetched);
   }
 
   void _sendRecent(HomeData home, DateTime fetched) {
@@ -111,6 +119,19 @@ class WidgetSync {
     if (last != null && _recentKey(last) == _recentKey(data)) return;
     _lastRecent = data;
     _run(() => _native.updateRecent(data));
+  }
+
+  void _sendToday(HomeData home, DateTime fetched) {
+    final data = buildTodayData(
+      home.overview,
+      fetchedAt: fetched,
+      currency: baseCurrencyCode,
+      hidden: _hidden,
+    );
+    final last = _lastToday;
+    if (last != null && todayKey(last) == todayKey(data)) return;
+    _lastToday = data;
+    _run(() => _native.updateToday(data));
   }
 
   bool? _lastHidden;
@@ -131,6 +152,8 @@ class WidgetSync {
         hidden: hidden,
       );
     }
+    final today = _lastToday;
+    if (today != null) _lastToday = withHidden(today, hidden);
     _run(() => _native.setFlags(hidden: hidden));
   }
 
@@ -138,6 +161,7 @@ class WidgetSync {
   void clear() {
     _ref.read(widgetLaunchProvider.notifier).consume();
     _lastRecent = null;
+    _lastToday = null;
     _lastHidden = null;
     _run(_native.clear);
   }

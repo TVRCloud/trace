@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A day past the daily amount in the Today week strip (expense colour; crossing the line carries the meaning too). Level 0..12 picks the bar height as a share of the view (0 is a short stub; the allowance line sits at level 8). -->
+<level-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:minLevel="0" android:maxLevel="0">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="94.0%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="1" android:maxLevel="1">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="91.7%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="2" android:maxLevel="2">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="83.3%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="3" android:maxLevel="3">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="75.0%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="4" android:maxLevel="4">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="66.7%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="5" android:maxLevel="5">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="58.3%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="6" android:maxLevel="6">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="50.0%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="7" android:maxLevel="7">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="41.7%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="8" android:maxLevel="8">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="33.3%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="9" android:maxLevel="9">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="25.0%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="10" android:maxLevel="10">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="16.7%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="11" android:maxLevel="11">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="8.3%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+    <item android:minLevel="12" android:maxLevel="12">
+        <inset android:insetLeft="22%" android:insetRight="22%" android:insetTop="0.0%">
+            <shape android:shape="rectangle"><solid android:color="@color/widget_today_over" /><corners android:radius="3dp" /></shape>
+        </inset>
+    </item>
+</level-list>

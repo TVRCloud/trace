@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Today widget's colours. Before Android 12 they are the app's widget tokens (widget_colors.xml, contrast tested);
+     values-v31 and values-night-v31 map them to the wallpaper's Material You neutrals. The over colour and the + disc
+     keep the app's colours on every version. -->
+<resources>
+    <color name="widget_today_bg">@color/widget_bg</color>
+    <color name="widget_today_line">@color/widget_line</color>
+    <color name="widget_today_track">@color/widget_track</color>
+    <color name="widget_today_ink">@color/widget_ink</color>
+    <color name="widget_today_ink2">@color/widget_ink2</color>
+    <color name="widget_today_over">@color/widget_over</color>
+</resources>

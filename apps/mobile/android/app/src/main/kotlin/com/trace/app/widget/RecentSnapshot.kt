@@ -12,7 +12,7 @@ data class RecentRow(
 
 /**
  * The newest transactions, written by the app whenever Home data comes from the server. Amounts are minor units of
- * [currency] with [exponent] digits after the point. [hidden] is the person's Hide balance choice (the app lock does not hide amounts), [flagsUnknown] as in [WidgetSnapshot].
+ * [currency] with [exponent] digits after the point. [hidden] is the person's Hide balance choice (the app lock does not hide amounts), [flagsUnknown] is set by the background refresh when it was never told the flag.
  * One text blob (version `r2`): a header line, then one line per row, free text percent-escaped. No JSON: unit
  * tests run on a plain JVM.
  */

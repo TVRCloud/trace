@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_label">Today</string>
+    <string name="widget_today_description">What\'s left to spend today, or what you\'ve spent, and your week at a glance.</string>
+    <string name="widget_today_add_description">Add spending</string>
+    <!-- Picker preview only: sample figures, never the person\'s own. -->
+    <string name="widget_today_sample_caption">Left today</string>
+    <string name="widget_today_sample_figure">₹760</string>
+    <string name="widget_today_sample_note">₹1,240 spent of ₹2,000</string>
+    <string name="widget_today_sample_updated">Updated 2:40 pm</string>
+    <string name="widget_today_sample_week_note">Under on 3 of 4 days</string>
+</resources>

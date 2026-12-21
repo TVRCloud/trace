@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Today. Default 2x1; resizes to 2x2, 4x1 and 4x2 (4 columns by 2 rows is the intended largest; the caps are loose so Pixel grids are never blocked). Redrawn from the saved figures: the system asks every 30 minutes,
+     the app writes after every Home load, and a background job refreshes it hourly, at midnight, after a captured payment and on a tap. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
+    android:maxResizeWidth="330dp"
+    android:maxResizeHeight="260dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_today_2x1"
+    android:previewImage="@drawable/widget_today_preview_image"
+    android:previewLayout="@layout/widget_today_preview"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_today_description" />

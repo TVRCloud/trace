@@ -99,6 +99,48 @@ void main() {
       expect(w.calls.where((e) => e == 'updateRecent'), isEmpty);
     });
 
+    test('the Today numbers go out with the Recent rows, once per change', () async {
+      final w = FakeWidgetNative();
+      final c = await _container(w);
+      c.read(widgetSyncProvider);
+      await c.read(homeProvider.future);
+      await pumpEventQueue();
+      expect(w.todayUpdates.length, 1);
+      final t = w.storedToday!;
+      expect(t.todayKey, _home().overview.today);
+      expect(t.weekDates.length, 7);
+      expect(t.hidden, isFalse);
+      c.read(widgetSyncProvider).sendNumbers();
+      await pumpEventQueue();
+      expect(w.todayUpdates.length, 1);
+    });
+
+    test('hide balance reaches native as a flag and the same numbers are not rewritten', () async {
+      final w = FakeWidgetNative();
+      final c = await _container(w);
+      c.read(widgetSyncProvider);
+      await c.read(homeProvider.future);
+      await pumpEventQueue();
+      c.read(balanceHiddenProvider.notifier).toggle();
+      await pumpEventQueue();
+      expect(w.hidden, isTrue);
+      final n = w.todayUpdates.length;
+      c.read(widgetSyncProvider).sendNumbers();
+      await pumpEventQueue();
+      // Nothing new to say: the patched copy is what the sync remembers, so the same numbers are not rewritten.
+      expect(w.todayUpdates.length, n);
+      expect(w.hidden, isTrue);
+    });
+
+    test('a native failure on the Today write never reaches the app', () async {
+      final w = _ThrowingWidget();
+      final c = await _container(w);
+      c.read(widgetSyncProvider);
+      await c.read(homeProvider.future);
+      await pumpEventQueue();
+      expect(w.calls, contains('updateToday'));
+    });
+
     test('hide balance reaches the widget at once, as flags only', () async {
       final w = FakeWidgetNative();
       final c = await _container(w);
@@ -216,10 +258,12 @@ void main() {
       await c.read(homeProvider.future);
       await pumpEventQueue();
       expect(w.storedRecent, isNotNull);
+      expect(w.storedToday, isNotNull);
       c.read(sessionProvider.notifier).set(false);
       await pumpEventQueue();
       expect(w.calls.last, 'clear');
       expect(w.storedRecent, isNull);
+      expect(w.storedToday, isNull);
     });
 
     test('resetting the account data deletes it too, and the next connect writes again', () async {
@@ -384,15 +428,6 @@ void main() {
         expect(w.recentUpdates, hasLength(2));
       },
     );
-
-    test('Left today and Spent are not sent any more: only rows and flags reach native', () async {
-      final w = FakeWidgetNative();
-      final c = await _container(w, home: _homeWithLatest());
-      c.read(widgetSyncProvider);
-      await c.read(homeProvider.future);
-      await pumpEventQueue();
-      expect(w.updates, isEmpty);
-    });
   });
 
   group('the Add button', () {
@@ -683,8 +718,8 @@ Future<ProviderContainer> _openedBy(WidgetTester t, String action) async {
 
 class _ThrowingWidget extends FakeWidgetNative {
   @override
-  Future<void> update(WidgetData data) async {
-    calls.add('update');
+  Future<void> updateToday(WidgetTodayData data) async {
+    calls.add('updateToday');
     throw StateError('native is gone');
   }
 

@@ -16,6 +16,7 @@ import '../../core/prefs.dart';
 import '../../core/providers.dart';
 import '../../core/update.dart';
 import '../../core/version.dart';
+import '../../core/widget_sync.dart';
 import '../../core/legal.dart';
 import '../../shared/legal_links.dart';
 import '../../shared/unsent_prompt.dart';
@@ -236,6 +237,20 @@ class SettingsScreen extends ConsumerWidget {
               chevron: true,
               onTap: () => _open(context, ref, '/settings/categories'),
             ),
+            // Only where the launcher can pin a widget; the row asks the system, the person confirms there.
+            if (ref.watch(canPinTodayProvider).value ?? false)
+              ListRow(
+                key: const Key('todayWidget'),
+                leading: const RowIcon(LucideIcons.layoutGrid, color: RowColors.indigo),
+                title: 'Today widget',
+                subtitle: 'Add it to your home screen',
+                chevron: true,
+                onTap: () async {
+                  await ref.read(widgetNativeProvider).requestPinToday();
+                  if (!context.mounted) return;
+                  ref.invalidate(canPinTodayProvider);
+                },
+              ),
           ],
         ),
         ),

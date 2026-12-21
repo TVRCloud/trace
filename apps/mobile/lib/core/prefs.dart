@@ -89,6 +89,11 @@ final checklistDoneProvider = NotifierProvider<BoolPref, bool>(
   () => BoolPref(_kChecklistDone, false),
 );
 
+/// The Today widget was offered once (after the first plan or daily amount); it is never offered again.
+final todayWidgetOfferedProvider = NotifierProvider<BoolPref, bool>(
+  () => BoolPref('pref.todayWidgetOffered.v1', false),
+);
+
 /// The person ran Check capture and it passed once.
 final captureCheckedProvider = NotifierProvider<BoolPref, bool>(
   () => BoolPref(_kCaptureChecked, false),

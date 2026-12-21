@@ -33,6 +33,13 @@ object WidgetMoney {
         return (if (minor < 0) "-" else "") + symbol(code) + body
     }
 
+    /** Digits after the point of a currency when only its code is known (the app sends the exact figure otherwise). */
+    fun defaultExponent(code: String): Int = when (code.uppercase()) {
+        "JPY", "KRW", "VND" -> 0
+        "KWD", "BHD", "OMR", "JOD" -> 3
+        else -> 2
+    }
+
     private val POW10 = longArrayOf(1, 10, 100, 1000)
 
     internal fun thousands(n: Long): String = n.toString().reversed().chunked(3).joinToString(",").reversed()

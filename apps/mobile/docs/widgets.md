@@ -4,7 +4,7 @@ What Android expects of a widget in 2026, which kinds fit an expense app, and wh
 deliberately leaves out. Researched for ticket #148 (October 2026); background refresh added in ticket 153. Code map: the widget `CLAUDE.md` in
 `android/app/src/main/kotlin/com/trace/app/widget/`.
 
-**Status (wave 2.2):** two widgets ship, Quick add and Recent activity. Spent, Munshi and the background refresh (the 30-minute job that read `/api/integrations/*`) were removed; the Left today widget and its provider, layouts and picker entry were deleted; its store, presenter and the `update` message stay (the store is only wiped) until the owner decides. Sections below that describe removed parts are history.
+**Status (Today widget, issue #44):** three widgets ship: Quick add, Recent activity and Today (default 2x1; resizes to 2x2, 4x1 and 4x2). Today is the only one with a background refresh (`TodayRefresh`, WorkManager) and the only one using Material You system colours on Android 12+. The old Left today widget, store, presenter and `update` message are deleted (an earlier install's `widget_snapshot` file is wiped). Design, market study and decisions: `docs/research/today-widget.md`; the Dart side is `buildTodayData` in `lib/core/today_data.dart` and `lib/core/widget_sync.dart`. Sections below that describe removed parts are history.
 
 ## What the platform asks of a widget
 
@@ -83,7 +83,7 @@ Each widget places small and grows only if the person stretches it.
 
 | Widget | Picker name | Cells (default, min resize) | Updates | Tap |
 | --- | --- | --- | --- | --- |
-| Left today | Left today | 2x1 (2x1 up to about 4 columns by 2 rows; a taller one gets the Add pill and the note) | 30 minutes and on every write | Body opens the app, the round `+` opens the add sheet (hidden when narrow) |
+| Today | Today | 2x1 default; 2x2, 4x1 and 4x2 by resize (max about 4 columns by 2 rows) | 30 minutes, every write from the app, then in the background: hourly (network, battery not low), at local midnight + 1 minute, after a captured payment that made a transaction, on a tap of the Updated row, on placement | Body opens Home, the round `+` (4x1, 4x2) opens the add sheet on Spent, the Updated row (2x2, 4x2) refreshes; on 2x1 and 4x1 the whole card opens the app |
 | Quick add | Quick add | 3x1 (about 2.5 to 5 columns, one row) | Never on a timer (`0`); the app redraws it | Spent, Received, Moved open the add sheet on that tab |
 | Recent activity | Recent activity | 2x2 (2x2 up to about 6 rows, where its eight rows are all shown) | 30 minutes and on every write | Header and rows open Activity, `+` opens the add sheet |
 
@@ -138,12 +138,41 @@ six rows' height, where its eight rows are all visible.
   figures are right for a picker and a generated one would need the person's own numbers before sign-in.
 - **No configuration activity**: nothing needs choosing at placement.
 
+## Today widget
+
+What it says (`TodayPresenter`, every row unit tested): with a plan or daily limit "Left today" and the amount left, with
+"₹1,240 spent of ₹2,000" under it and a 4dp bar (2x1); past the amount "Past today's amount" (Home's words), the figure is
+how much past, in the expense colour; with no plan "Spent today" and "₹X this month"; nothing spent: "Nothing spent yet
+today". The figures are chosen exactly as Home does (`TodayOverview.parse` in Kotlin, `buildTodayData` in Dart, both
+checked against `test/fixtures/widget_today_overview.json` and `widget_today_expected.json`).
+
+Sizes add layers: 2x1 caption, figure, note, thin bar (dropped under 92dp of height); 2x2 the week strip (seven level-list
+bars, an allowance hairline fixed at two thirds of the height, day letters, today bold; a day at 1.5 times the amount or
+more is full height with a notch) and an "Updated 2:40 pm" row that is its own 48dp tap target; 4x1 figure block, strip
+and a `+`; 4x2 taller bars, "Under on N of M days" and the updated row. With no daily amount the bars scale to the week's
+largest day and there is no line.
+
+Freshness: always says when it was updated (small sizes swap the note for the time once the figures are over an hour
+old). Refresh triggers are in the table above. A 401 says "Open Trace to sign in again" and stops; network, 408, 429 and
+5xx retry with backoff (6 tries) and keep the last figures. Figures older than 24 hours, or from an earlier local day,
+are not drawn.
+
+Privacy order (`TodayPresenter`): no data (Loading while the first refresh runs after placement, else "Open the app to
+refresh"), disconnected, flags never told ("Open the app once to set up"), signed out, stale, Hide balance. Differences
+from the other widgets, by decision: Hide balance masks every amount ("••••", "Amounts hidden") but KEEPS the bars (they
+show shape, not rupees); stale is checked before Hide balance so an old week never looks live. The app lock does not hide.
+
+Look: Android 12+ takes surface, text and track from the wallpaper (`system_neutral1_10/900`, `system_neutral1_900/50`,
+`system_neutral2_700/200`, track `system_neutral2_100/800`) through `widget_today_*` colours; before that the app's
+widget tokens. Over (expense) and the `+` disc keep the app's colours. The picker uses `previewLayout` with sample figures
+only.
+
 ## Data the widgets read
 
 No server route was added. Home asks for the eight newest transactions (the route already allows up to 20; Home
 still shows three).
 
-Only Recent activity is fed by Home now: the newest rows of `latest` (`buildRecentData` in `lib/core/widget_sync.dart`).
+Today is fed by the overview Home already loads (`buildTodayData`) and by its own background `GET /api/overview`. Recent activity is fed by Home: the newest rows of `latest` (`buildRecentData` in `lib/core/widget_sync.dart`).
 
 ## Not built
 

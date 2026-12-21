@@ -19,6 +19,7 @@ import '../../shared/widgets/messages.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
 import 'settings_conflict.dart';
+import '../../shared/today_widget_offer.dart';
 import 'spend_limit_sheet.dart';
 
 /// Week start choices Trace offers (0 Sunday ... 6 Saturday).
@@ -201,12 +202,15 @@ Widget spendLimitRow(
     chevron: true,
     onTap: () async {
       final messenger = ScaffoldMessenger.of(context);
+      final container = ProviderScope.containerOf(context);
+      int? savedAmount;
       final saved = await showSpendLimitSheet(
         context,
         title: title,
         hint: hint,
         current: current,
         save: (paise) async {
+          savedAmount = paise;
           try {
             await ref.read(settingsProvider.notifier).save({key: paise});
           } on ApiException catch (e) {
@@ -217,9 +221,14 @@ Widget spendLimitRow(
         },
       );
       if (saved == true) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('$done saved')));
+        // Setting a daily amount is the other moment the Today widget is offered (once, ever).
+        if (key == 'dailyLimit' && savedAmount != null) {
+          await showSavedWithWidgetOffer(messenger, container, '$done saved');
+        } else {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text('$done saved')));
+        }
       }
     },
   );

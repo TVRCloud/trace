@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Today widget, Android 12+, light: the wallpaper's Material You neutral roles. -->
+<resources>
+    <color name="widget_today_bg">@android:color/system_neutral1_10</color>
+    <color name="widget_today_line">@android:color/system_neutral2_100</color>
+    <color name="widget_today_track">@android:color/system_neutral2_100</color>
+    <color name="widget_today_ink">@android:color/system_neutral1_900</color>
+    <color name="widget_today_ink2">@android:color/system_neutral2_700</color>
+</resources>
