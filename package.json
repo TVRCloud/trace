@@ -21,11 +21,11 @@
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
     "@eslint/js": "^10.0.1",
-    "conventional-changelog-conventionalcommits": "^9.3.1",
+    "conventional-changelog-conventionalcommits": "^10.4.3",
     "eslint": "^10.17.0",
     "eslint-plugin-check-file": "^3.3.2",
     "oxlint": "^1.97.0",
-    "semantic-release": "^25.0.9",
+    "semantic-release": "^26.0.3",
     "turbo": "2.11.14",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",

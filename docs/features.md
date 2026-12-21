@@ -110,6 +110,6 @@ Dependency updates held back on purpose. Apply on `develop` and ship once compat
 
 | Update | Status | Why it waits |
 |---|---|---|
-| semantic-release 25 → 26 | planned | Untested with our release setup |
+| semantic-release 25 → 26 | done (develop, 2026-12-21) | Needs Node 26.13+: only the `Ship: Release` job runs on Node 26; first real run is the next ship |
 | TypeScript 6 → 7 | blocked | typescript-eslint supports TypeScript up to 6.0 |
-| conventional-changelog-conventionalcommits 9 → 10 | blocked | Needs a newer changelog writer than semantic-release ships |
+| conventional-changelog-conventionalcommits 9 → 10 | done (develop, 2026-12-21) | Moves with semantic-release 26; notes keep `###` headings and `* ` bullets, so the app-update parser still reads them |
