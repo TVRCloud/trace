@@ -78,6 +78,7 @@ class SaveRunner {
     Future<void> Function(Duration)? sleep,
     Random? random,
     this.batcher,
+    this.afterWrite,
   }) : _sleep = sleep ?? Future<void>.delayed,
        _random = random ?? Random();
 
@@ -92,13 +93,22 @@ class SaveRunner {
   /// `RealtimeDispatcher.batch`). Null in tests that do not look at refreshes.
   final Future<R> Function<R>(Future<R> Function() body)? batcher;
 
+  /// Refreshes at once what a write changed, for a write counted by hand when no batch is open (the dispatcher's
+  /// `afterWrite`). Null in tests that do not look at refreshes.
+  final Future<void> Function(Iterable<String> resources)? afterWrite;
+
   /// A write that ended as done through an error answer (a repeated delete that says not found, a repeated edit that
   /// says 409 with the values it sent) made no 2xx for the API client to see: say what it changed.
   void _countAsWritten(Iterable<RecordedWrite> writes) {
     final batch = WriteBatch.current;
-    if (batch == null) return;
     for (final w in writes) {
-      batch.add(resourcesForWrite(w.method, w.path));
+      final changed = resourcesForWrite(w.method, w.path);
+      if (batch != null) {
+        batch.add(changed);
+      } else if (changed.isNotEmpty) {
+        final f = afterWrite;
+        if (f != null) unawaited(f(changed));
+      }
     }
   }
 
@@ -184,7 +194,10 @@ class SaveRunner {
 
 /// Test seam: tests use short or zero waits.
 final saveRunnerProvider = Provider<SaveRunner>(
-  (ref) => SaveRunner(batcher: ref.read(realtimeDispatcherProvider).batch),
+  (ref) => SaveRunner(
+    batcher: ref.read(realtimeDispatcherProvider).batch,
+    afterWrite: ref.read(realtimeDispatcherProvider).afterWrite,
+  ),
 );
 
 /// For a call site that keeps its own try/catch: runs [attempt] through [SaveRunner.run] and throws the error that

@@ -19,6 +19,9 @@ class WriteBatch {
 
   bool _closed = false;
 
+  /// False once the scope has ended: a late write must refresh on its own, not add to a batch nobody will read.
+  bool get isOpen => !_closed;
+
   final Set<String> resources = {};
 
   void add(Iterable<String> r) => resources.addAll(r);

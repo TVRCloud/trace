@@ -20,6 +20,7 @@ const _rules = <_Rule>[
   _Rule('/api/transactions/{id}/receipt', {Resource.transactions}),
   // Review: confirming or removing a row changes the ledger; a capture resolved becomes a transaction.
   _Rule('/api/review/transactions/{id}/confirm', {Resource.transactions}),
+  _Rule('/api/review/transactions/{id}/unconfirm', {Resource.transactions}),
   _Rule('/api/review/confirm-all', {Resource.transactions}),
   _Rule('/api/review/captures/{id}/resolve', {Resource.transactions}),
   _Rule('/api/review/captures/{id}', {Resource.transactions}),

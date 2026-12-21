@@ -580,11 +580,10 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Confirm all'));
       await t.pumpAndSettle();
-      // Leave Review while the Undo window is open.
+      // Leave Review while the sends are out.
       GoRouter.of(t.element(find.byType(ReviewScreen))).pop();
       await t.pumpAndSettle();
       expect(find.byType(ReviewScreen), findsNothing);
-      await t.pump(reviewUndoWindow + const Duration(seconds: 1));
       // The failed calls and the new bar land over a few frames.
       final told = find.textContaining("Couldn't confirm 2 payments");
       for (var i = 0; i < 300 && told.evaluate().isEmpty; i++) {

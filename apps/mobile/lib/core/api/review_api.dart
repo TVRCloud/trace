@@ -350,6 +350,16 @@ class ReviewApi {
     );
   }
 
+  /// Undo of [confirm]: puts the payment back in Review (a category rule saved by "remember" is kept).
+  Future<void> unconfirm(String transactionId, {String? idempotencyKey}) async {
+    await _mutate(
+      'POST',
+      '/api/review/transactions/${Uri.encodeComponent(transactionId)}/unconfirm',
+      body: const <String, Object?>{},
+      idempotencyKey: idempotencyKey,
+    );
+  }
+
   /// Confirms every captured payment waiting in Review; answers how many.
   Future<int> confirmAll({String? idempotencyKey}) async {
     final data = await _mutate('POST', '/api/review/confirm-all', idempotencyKey: idempotencyKey);

@@ -134,7 +134,7 @@ final Provider<ReviewApi> reviewApiProvider = Provider<ReviewApi>((ref) {
             if (changed.isNotEmpty) {
               final batch = res.requestOptions.extra[WriteBatch.extraKey] as WriteBatch?;
               // Inside a save or a flush the writes are only collected; the scope refreshes once when it ends.
-              if (batch != null) {
+              if (batch != null && batch.isOpen) {
                 batch.add(changed);
               } else {
                 unawaited(ref.read(realtimeDispatcherProvider).afterWrite(changed));

@@ -38,11 +38,6 @@ class ReviewScreen extends ConsumerStatefulWidget {
 
 enum _Section { needsReview, couldntMatch }
 
-/// How long Undo stays up after a confirm or remove. The change is only sent
-/// when it closes, so this is the whole window to catch an accidental swipe. With accessible navigation on (TalkBack)
-/// there is no window: Undo stays until it is used or dismissed (audit H10).
-const reviewUndoWindow = Duration(seconds: 15);
-
 /// How far a row must be dragged (fraction of its width) before release
 /// commits. Past half-way, so a scroll that drifts sideways doesn't count.
 const reviewSwipeThreshold = 0.5;
@@ -53,8 +48,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   /// Rows resolved from a sheet, hidden until the refreshed inbox arrives. Swipes, the check button and Confirm all
   /// are tracked app-wide by [reviewPendingProvider], so they survive leaving Review.
   final Set<String> _gone = {};
-
-  ReviewPending? _pending;
 
   @override
   void initState() {
@@ -68,20 +61,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _pending = ref.read(reviewPendingProvider.notifier);
-  }
-
-  @override
-  void dispose() {
-    // Leaving Review sends what still waits on an Undo, at once; the notifier owns the sending, so it is not lost.
-    final pending = _pending;
-    if (pending != null) Future.microtask(pending.flushWaiting);
-    super.dispose();
-  }
-
   Future<void> _reload() => ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.transactions]);
 
   void _say(String text) {
@@ -90,9 +69,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
-  /// Confirms or removes optimistically: the rows leave at once and the
-  /// server calls wait until the Undo snackbar closes, so Undo needs no
-  /// server undo.
+  /// Confirms or removes at once: the rows leave, the call goes out now, and Undo reverses it on the server.
   void _confirm(InboxItem t, {bool swiped = false}) => _commit([t], ReviewAct.confirm, swiped: swiped);
 
   void _confirmMany(List<InboxItem> items) => _commit(items, ReviewAct.confirm);
@@ -101,28 +78,15 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
   void _commit(List<InboxItem> items, ReviewAct act, {bool swiped = false}) {
     final pending = ref.read(reviewPendingProvider.notifier);
-    // An id already waiting or sending is ignored: a second request would 404 or undo the first.
-    final fresh = pending.claim(items, act, swiped: swiped);
-    if (fresh.isEmpty) return;
-    act == ReviewAct.confirm ? Haptics.success() : Haptics.warn();
-    final messenger = ScaffoldMessenger.of(context);
-    final accessible = MediaQuery.accessibleNavigationOf(context);
-    messenger.hideCurrentSnackBar();
-    final verb = act == ReviewAct.confirm ? 'Confirmed' : 'Removed';
-    final label = fresh.length == 1
-        ? '$verb ${fresh.first.title.isNotEmpty ? fresh.first.title : 'payment'}'
-        : '$verb ${fresh.length} payments';
-    final bar = messenger.showSnackBar(
-      SnackBar(
-        // An action normally keeps the snackbar up; this one times out (closing it is what sends the change),
-        // except under TalkBack or switch access, where a timed Undo is hard to reach. Leaving Review sends it anyway.
-        persist: accessible,
-        duration: reviewUndoWindow,
-        content: Text(label),
-        action: SnackBarAction(label: 'Undo', onPressed: () => Haptics.select()),
-      ),
+    // An id already sending or sent is ignored: a second request would 404 or undo the first.
+    final started = pending.commit(
+      items,
+      act,
+      ScaffoldMessenger.of(context),
+      swiped: swiped,
+      accessible: MediaQuery.accessibleNavigationOf(context),
     );
-    pending.hold(fresh, act, messenger, bar);
+    if (started) act == ReviewAct.confirm ? Haptics.success() : Haptics.warn();
   }
 
   Future<void> _openTxn(InboxItem t) async {
@@ -270,13 +234,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     );
   }
 
-  /// Needs-review rows still on screen (swiped rows are gone at once; rows
-  /// confirmed with the check collapse while their Undo is open).
+  /// Needs-review rows still on screen (swiped rows are gone at once; other rows collapse while their send is out).
   List<InboxItem> _visibleNeeds(Inbox inbox, Map<String, ReviewPendingEntry> tracked) => inbox.needsReview.where((t) {
     if (_gone.contains(t.id)) return false;
     final e = tracked[t.id];
-    // Waiting rows collapse (or leave at once when swiped); once sending or sent they are simply not in the list.
-    return e == null || (e.phase == ReviewPhase.waiting && !e.swiped);
+    // Sending rows collapse (or leave at once when swiped); once sent they are simply not in the list.
+    return e == null || (e.phase == ReviewPhase.sending && !e.swiped);
   }).toList();
 
   List<Widget> _buildList(BuildContext context, Inbox inbox, Map<String, ReviewPendingEntry> tracked) {
@@ -337,6 +300,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                           index: needs.indexOf(txn),
                           child: _SwipeToConfirm(
                             id: txn.id,
+                            round: ref.read(reviewPendingProvider.notifier).returnsOf(txn.id),
                             onConfirm: () => _confirm(txn, swiped: true),
                             onRemove: () => _remove(txn, swiped: true),
                             child: ReviewTxnTile(
@@ -418,8 +382,11 @@ class _Collapsible extends StatelessWidget {
 /// with the drag, and one haptic marks the commit point (none on the way
 /// back). Releasing past it confirms at once; Undo lives in the snackbar.
 class _SwipeToConfirm extends StatefulWidget {
-  const _SwipeToConfirm({required this.id, required this.onConfirm, required this.onRemove, required this.child});
+  const _SwipeToConfirm({required this.id, required this.round, required this.onConfirm, required this.onRemove, required this.child});
   final String id;
+
+  /// Bumped when the row came back (a failed send, an Undo): a fresh Dismissible, not the dismissed one.
+  final int round;
   final VoidCallback onConfirm;
   final VoidCallback onRemove;
   final Widget child;
@@ -500,7 +467,7 @@ class _SwipeToConfirmState extends State<_SwipeToConfirm> {
                   ),
           ),
         Dismissible(
-          key: ValueKey('txn-${widget.id}'),
+          key: ValueKey('txn-${widget.id}-${widget.round}'),
           dismissThresholds: const {
             DismissDirection.startToEnd: reviewSwipeThreshold,
             DismissDirection.endToStart: reviewSwipeThreshold,

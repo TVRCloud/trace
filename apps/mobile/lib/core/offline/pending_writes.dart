@@ -544,7 +544,15 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
   }
 
   /// No 2xx came back for the API client to see, but the write is done: say what it changed.
-  void _countAsWritten(RecordedWrite w) => WriteBatch.current?.add(resourcesForWrite(w.method, w.path));
+  void _countAsWritten(RecordedWrite w) {
+    final changed = resourcesForWrite(w.method, w.path);
+    final batch = WriteBatch.current;
+    if (batch != null) {
+      batch.add(changed);
+    } else if (changed.isNotEmpty) {
+      unawaited(ref.read(realtimeDispatcherProvider).afterWrite(changed, markStale: false));
+    }
+  }
 
   void _replace(PendingWrite next) {
     state = [for (final i in state) i.id == next.id ? next : i];

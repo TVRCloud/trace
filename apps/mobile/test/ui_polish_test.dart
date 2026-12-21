@@ -41,6 +41,21 @@ class _RecordingApi extends ReviewApi {
   _RecordingApi(this.sent) : super(auth: _NoAuth());
   final List<String> sent;
   @override
+  Future<void> confirm(String transactionId, {bool remember = false, String? idempotencyKey}) async {
+    sent.add('confirm:$transactionId');
+  }
+
+  @override
+  Future<void> unconfirm(String transactionId, {String? idempotencyKey}) async {
+    sent.add('unconfirm:$transactionId');
+  }
+
+  @override
+  Future<void> restoreCaptured(String transactionId, {String? idempotencyKey}) async {
+    sent.add('restore:$transactionId');
+  }
+
+  @override
   Future<void> removeCaptured(
     String transactionId, {
     String? idempotencyKey,
@@ -245,8 +260,13 @@ void main() {
       tester,
     ) async {
       usePhone(tester);
+      final sent = <String>[];
       await tester.pumpWidget(
-        harness(screen: const ReviewScreen(), brightness: Brightness.light),
+        harness(
+          screen: const ReviewScreen(),
+          brightness: Brightness.light,
+          extra: [reviewApiProvider.overrideWithValue(_RecordingApi(sent))],
+        ),
       );
       await tester.pumpAndSettle();
       expect(find.text('Swiggy'), findsNWidgets(2));
@@ -254,8 +274,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Swiggy'), findsOneWidget);
       expect(find.text('Confirmed Swiggy'), findsOneWidget);
+      expect(sent, ['confirm:txN'], reason: 'sent at once');
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
+      expect(sent, ['confirm:txN', 'unconfirm:txN']);
       expect(find.text('Swiggy'), findsNWidgets(2));
     });
 
@@ -287,8 +309,7 @@ void main() {
         await tester.drag(find.byType(Dismissible).first, const Offset(500, 0));
         await tester.pumpAndSettle();
         expect(find.text('Swiggy'), findsOneWidget);
-        // Snackbar times out, the confirm goes out, the inbox reloads.
-        await tester.pump(reviewUndoWindow + const Duration(seconds: 1));
+        // The confirm went out at once; the inbox reloads.
         await tester.pump(const Duration(milliseconds: 100));
         expect(find.byType(Skeleton), findsNothing);
         expect(find.text('Swiggy'), findsOneWidget);
@@ -337,7 +358,7 @@ void main() {
     );
 
     testWidgets(
-      'swiping left removes the row with Undo, and deletes the transaction after',
+      'swiping left removes the row with Undo, and deletes the transaction at once',
       (tester) async {
         usePhone(tester);
         final sent = <String>[];
@@ -356,15 +377,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Swiggy'), findsOneWidget);
         expect(find.text('Removed Swiggy'), findsOneWidget);
-        expect(sent, isEmpty, reason: 'nothing is sent while Undo is open');
-        await tester.pump(reviewUndoWindow + const Duration(seconds: 1));
-        await tester.pumpAndSettle();
-        expect(sent, ['remove:txN']);
+        expect(sent, ['remove:txN'], reason: 'sent at once');
       },
     );
 
     testWidgets(
-      'Undo is still there well after the old 4 s window, and nothing is sent yet',
+      'Undo is still there after 3 s, and restores the removed row on the server',
       (tester) async {
         usePhone(tester);
         final sent = <String>[];
@@ -381,15 +399,13 @@ void main() {
           const Offset(-500, 0),
         );
         await tester.pumpAndSettle();
-        await tester.pump(const Duration(seconds: 6));
+        await tester.pump(const Duration(seconds: 3));
         expect(find.text('Undo'), findsOneWidget);
-        expect(sent, isEmpty);
+        expect(sent, ['remove:txN']);
         await tester.tap(find.text('Undo'));
         await tester.pumpAndSettle();
         expect(find.text('Swiggy'), findsNWidgets(2));
-        await tester.pump(reviewUndoWindow + const Duration(seconds: 1));
-        await tester.pumpAndSettle();
-        expect(sent, isEmpty, reason: 'an undone remove is never sent');
+        expect(sent, ['remove:txN', 'restore:txN']);
       },
     );
 
@@ -426,11 +442,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.drag(find.byType(Dismissible).first, const Offset(500, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Swiggy'), findsOneWidget);
-      // Let the snackbar time out: only then is the confirm sent, and it fails.
-      await tester.pump(reviewUndoWindow + const Duration(seconds: 1));
+      // The confirm went out at once, and it fails.
       await tester.pumpAndSettle();
       expect(find.text('Swiggy'), findsNWidgets(2));
+      expect(find.textContaining("Couldn't confirm 1 payment"), findsOneWidget);
+      expect(find.text('Undo'), findsNothing);
     });
   });
 

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'core/review_pending.dart';
 import 'core/auth/auth_look.dart';
 import 'core/auth/reauth.dart';
 import 'core/auth/session.dart';
@@ -126,8 +125,6 @@ class _TraceAppState extends ConsumerState<TraceApp> {
             state == AppLifecycleState.hidden ||
             state == AppLifecycleState.detached) {
           _resume.left();
-          // A kill in the background must not drop a confirm or remove still waiting on its Undo.
-          ref.read(reviewPendingProvider.notifier).flushWaiting();
         }
         final away = state != AppLifecycleState.resumed;
         if (away != _away && mounted) setState(() => _away = away);
