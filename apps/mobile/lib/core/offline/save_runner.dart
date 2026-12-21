@@ -4,6 +4,9 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_error.dart';
+import '../realtime/write_batch.dart';
+import '../realtime/realtime_dispatcher.dart';
+import '../realtime/write_resources.dart';
 import 'write_recorder.dart';
 
 /// How a save ended (ticket 56, ADR 0032).
@@ -74,6 +77,7 @@ class SaveRunner {
     this.maxJitter = const Duration(milliseconds: 400),
     Future<void> Function(Duration)? sleep,
     Random? random,
+    this.batcher,
   }) : _sleep = sleep ?? Future<void>.delayed,
        _random = random ?? Random();
 
@@ -84,8 +88,32 @@ class SaveRunner {
   final Future<void> Function(Duration) _sleep;
   final Random _random;
 
+  /// Holds the writes' refreshes back until the save ends, so a save of several writes refreshes once (the app's
+  /// `RealtimeDispatcher.batch`). Null in tests that do not look at refreshes.
+  final Future<R> Function<R>(Future<R> Function() body)? batcher;
+
+  /// A write that ended as done through an error answer (a repeated delete that says not found, a repeated edit that
+  /// says 409 with the values it sent) made no 2xx for the API client to see: say what it changed.
+  void _countAsWritten(Iterable<RecordedWrite> writes) {
+    final batch = WriteBatch.current;
+    if (batch == null) return;
+    for (final w in writes) {
+      batch.add(resourcesForWrite(w.method, w.path));
+    }
+  }
+
   /// Runs [attempt] (the sheet's API call, or calls) until it settles. [deleting] makes NOT_FOUND a success.
   Future<SaveResult<T>> run<T>(
+    Future<T> Function() attempt, {
+    void Function()? onSlow,
+    bool deleting = false,
+  }) {
+    final b = batcher;
+    if (b == null) return _run<T>(attempt, onSlow: onSlow, deleting: deleting);
+    return b<SaveResult<T>>(() => _run<T>(attempt, onSlow: onSlow, deleting: deleting));
+  }
+
+  Future<SaveResult<T>> _run<T>(
     Future<T> Function() attempt, {
     void Function()? onSlow,
     bool deleting = false,
@@ -107,7 +135,10 @@ class SaveRunner {
         } on TimeoutException {
           last = const ApiException(code: 'TIMEOUT', message: '');
         } on ApiException catch (e) {
-          if (deleting && e.code == 'NOT_FOUND') return Saved<T>(null);
+          if (deleting && e.code == 'NOT_FOUND') {
+            _countAsWritten(recorder.writes);
+            return Saved<T>(null);
+          }
           // A stale edit (409 with `current`). A 409 without it is a rule the server enforces (a name already used,
           // a budget that exists): a plain refusal with the server's words.
           if (e.isConflict && e.current != null) {
@@ -117,6 +148,7 @@ class SaveRunner {
                 recorder.writes.every(
                   (w) => sentMatchesCurrent(w.body, e.current),
                 )) {
+              _countAsWritten(recorder.writes);
               return Saved<T>(null);
             }
             return SaveConflict<T>(e.current, e);
@@ -151,7 +183,9 @@ class SaveRunner {
 }
 
 /// Test seam: tests use short or zero waits.
-final saveRunnerProvider = Provider<SaveRunner>((ref) => SaveRunner());
+final saveRunnerProvider = Provider<SaveRunner>(
+  (ref) => SaveRunner(batcher: ref.read(realtimeDispatcherProvider).batch),
+);
 
 /// For a call site that keeps its own try/catch: runs [attempt] through [SaveRunner.run] and throws the error that
 /// ended it (an [ApiException] for offline, conflict and refusals), or returns the value.

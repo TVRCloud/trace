@@ -29,7 +29,6 @@ import '../../theme/tokens.dart';
 import '../settings/preference_rows.dart' show spendLimitRow;
 import 'plan_look.dart';
 import '../../core/dates.dart';
-import '../../core/realtime/realtime_dispatcher.dart';
 import 'plan_setup_widgets.dart';
 
 part 'plan_setup_save.dart';

@@ -9,6 +9,8 @@ import '../auth/session.dart';
 import '../prefs.dart';
 import '../providers.dart';
 import '../realtime/realtime_dispatcher.dart';
+import '../realtime/write_batch.dart';
+import '../realtime/write_resources.dart';
 import 'connectivity.dart';
 import 'offline_native.dart';
 import 'write_recorder.dart';
@@ -408,10 +410,15 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
   Future<void> flush() async {
     await load();
     if (_flushing || state.isEmpty || !ref.read(sessionProvider)) return;
+    // The whole flush refreshes once, and quietly: a background send is not a person's save (no "may be old" line).
+    return ref.read(realtimeDispatcherProvider).batch(_flush, markStale: false);
+  }
+
+  Future<void> _flush() async {
+    if (_flushing || state.isEmpty || !ref.read(sessionProvider)) return;
     _flushing = true;
     final native = _native;
     var leased = false;
-    var progressed = false;
     var stopped = false;
     // Ids this round went through: a save queued while it ran is not among them and waits for the round after.
     final seen = <String>{};
@@ -442,7 +449,6 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
         final outcome = await _send(item);
         if (!ref.mounted) return;
         if (outcome == _Sent.done) {
-          progressed = true;
           state = [
             for (final i in state)
               if (i.id != item.id) i,
@@ -469,7 +475,6 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
           _probeStep = 0;
           _probe?.cancel();
         }
-        if (progressed) _refreshAfterSend();
         // A save queued during this flush found it busy and returned: send it now, not at the next trigger (D27).
         if (leased && !stopped && state.any((i) => !i.failed && !seen.contains(i.id))) unawaited(flush());
       }
@@ -491,8 +496,10 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
       } on ApiException catch (e) {
         if (w.method == 'DELETE' && e.code == 'NOT_FOUND') {
           // Already gone: a repeated delete counts as done.
+          _countAsWritten(w);
         } else if (e.isConflict && sentMatchesCurrent(w.body, e.current)) {
           // An earlier send went through; only its answer was lost.
+          _countAsWritten(w);
         } else if (e.isConflict) {
           _replace(
             item.copyWith(
@@ -536,14 +543,11 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
     return _Sent.done;
   }
 
+  /// No 2xx came back for the API client to see, but the write is done: say what it changed.
+  void _countAsWritten(RecordedWrite w) => WriteBatch.current?.add(resourcesForWrite(w.method, w.path));
+
   void _replace(PendingWrite next) {
     state = [for (final i in state) i.id == next.id ? next : i];
-  }
-
-  void _refreshAfterSend() {
-    ref
-        .read(realtimeDispatcherProvider)
-        .requestFull(delay: const Duration(milliseconds: 300));
   }
 }
 

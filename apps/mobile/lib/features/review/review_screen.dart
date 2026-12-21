@@ -133,7 +133,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     );
     if (!mounted || r == null) return;
     setState(() => _gone.add(t.id));
-    final dispatcher = ref.read(realtimeDispatcherProvider);
     if (r == ReviewSheetResult.voided) {
       // The sheet already deleted it; Undo brings it back (POST /api/transactions/{id}/restore).
       final api = ref.read(reviewApiProvider);
@@ -150,7 +149,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   await api.restoreCaptured(t.id);
                   Haptics.select();
                   if (mounted) setState(() => _gone.remove(t.id));
-                  unawaited(dispatcher.afterWrite(const [Resource.transactions]));
                 } catch (e) {
                   messenger.showSnackBar(
                     SnackBar(content: Text(errorText(e, fallback: "Couldn't undo. Try again."))),

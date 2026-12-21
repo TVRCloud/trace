@@ -142,7 +142,6 @@ class _WalletState extends ConsumerState<_Wallet> {
     }
     _busy.remove(a.id);
     Haptics.success();
-    refresh();
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -157,10 +156,10 @@ class _WalletState extends ConsumerState<_Wallet> {
                 Haptics.success();
               } catch (e) {
                 messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
+                refresh();
               } finally {
                 _busy.remove(a.id);
               }
-              refresh();
             },
           ),
         ),

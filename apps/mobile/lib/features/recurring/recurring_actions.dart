@@ -41,20 +41,22 @@ Future<void> addSeriesNow(
       );
     // The message is already up; the row stays busy until the fresh list lands.
     // A new transaction: accounts, Home, Activity, Review, budgets and plan read again with the list.
-    await _reloadList(container, Resource.transactions);
+    await _reloadList(container);
     return;
   }
   Haptics.warn();
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(_failText(outcome))));
-  await _reloadList(container, Resource.recurring);
+  await _reloadList(container, failed: true);
 }
 
 /// Reloads the series list and waits for it, so the row's Add and Skip stay busy until the fresh list is on screen
 /// (a second tap before that would act on the old due date). A failed reload keeps the old list.
-Future<void> _reloadList(ProviderContainer container, String resource) async {
-  await container.read(realtimeDispatcherProvider).afterWrite([resource]);
+Future<void> _reloadList(ProviderContainer container, {bool failed = false}) async {
+  // A write that went through was refreshed by the API client; a failed one may have landed unseen, so ask again.
+  final dispatcher = container.read(realtimeDispatcherProvider);
+  await (failed ? dispatcher.afterWrite(const [Resource.recurring]) : dispatcher.settled());
   try {
     await container.read(recurringProvider.future);
   } catch (_) {}
@@ -94,5 +96,5 @@ Future<void> skipSeriesOnce(
       ..showSnackBar(SnackBar(content: Text(_failText(outcome))));
   }
   // The message is already up; the row stays busy until the fresh list lands.
-  await _reloadList(container, Resource.recurring);
+  await _reloadList(container, failed: outcome is! Saved);
 }

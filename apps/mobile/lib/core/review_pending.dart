@@ -139,41 +139,45 @@ class ReviewPending extends Notifier<Map<String, ReviewPendingEntry>> {
     final dispatcher = ref.read(realtimeDispatcherProvider);
     var failed = 0;
     Object? lastError;
-    for (final t in b.items) {
-      if (generation != _generation) return;
-      final keyName = '${b.act.name}:${t.id}';
-      final key = _keys.putIfAbsent(keyName, newIdempotencyKey);
-      try {
-        // The shared save helper: a weak connection is retried, a remove that finds the row already gone counts as done,
-        // and every error is caught.
-        final outcome = await runner.run<void>(
-          () => b.act == ReviewAct.confirm
-              ? api.confirm(t.id, idempotencyKey: key)
-              : api.removeCaptured(t.id, idempotencyKey: key),
-          deleting: b.act != ReviewAct.confirm,
-        );
+    // The whole send is one batch: its writes refresh once, when the last one is done.
+    await dispatcher.batch(() async {
+      for (final t in b.items) {
         if (generation != _generation) return;
-        switch (outcome) {
-          case Saved<void>():
-            break;
-          case SaveFailed<void>(:final error):
-            throw error;
-          case SaveOffline<void>(:final error):
-            throw error;
-          case SaveConflict<void>(:final error):
-            throw error;
+        final keyName = '${b.act.name}:${t.id}';
+        final key = _keys.putIfAbsent(keyName, newIdempotencyKey);
+        try {
+          // The shared save helper: a weak connection is retried, a remove that finds the row already gone counts as done,
+          // and every error is caught.
+          final outcome = await runner.run<void>(
+            () => b.act == ReviewAct.confirm
+                ? api.confirm(t.id, idempotencyKey: key)
+                : api.removeCaptured(t.id, idempotencyKey: key),
+            deleting: b.act != ReviewAct.confirm,
+          );
+          if (generation != _generation) return;
+          switch (outcome) {
+            case Saved<void>():
+              break;
+            case SaveFailed<void>(:final error):
+              throw error;
+            case SaveOffline<void>(:final error):
+              throw error;
+            case SaveConflict<void>(:final error):
+              throw error;
+          }
+          _keys.remove(keyName);
+          unawaited(forgetMessage(native, t.capture?.id));
+          _set([t.id], ReviewPhase.sent);
+        } catch (e) {
+          if (generation != _generation) return;
+          failed++;
+          lastError = e;
+          // Released, so the row returns and nothing is silently lost.
+          _set([t.id], null);
         }
-        _keys.remove(keyName);
-        unawaited(forgetMessage(native, t.capture?.id));
-        _set([t.id], ReviewPhase.sent);
-      } catch (e) {
-        if (generation != _generation) return;
-        failed++;
-        lastError = e;
-        // Released, so the row returns and nothing is silently lost.
-        _set([t.id], null);
       }
-    }
+    });
+    if (generation != _generation) return;
     if (failed > 0 && b.messenger.mounted) {
       final what = failed == 1 ? '1 payment' : '$failed payments';
       final verbNow = b.act == ReviewAct.confirm ? 'confirm' : 'remove';
@@ -188,8 +192,13 @@ class ReviewPending extends Notifier<Map<String, ReviewPendingEntry>> {
           ),
         );
     }
-    // Success or failure, every screen showing payments reads again (Review, Home, Activity, accounts, budgets, plan).
-    await dispatcher.afterWrite(const [Resource.transactions]);
+    // The API client refreshed what the sends changed (one round for the batch): wait for it. A failed row sent nothing
+    // that was seen, so ask once more to bring it back from the server's list.
+    if (failed > 0) {
+      await dispatcher.afterWrite(const [Resource.transactions]);
+    } else {
+      await dispatcher.settled();
+    }
     if (!_alive || generation != _generation) return;
     // The fresh inbox no longer lists what was confirmed; with no inbox loaded the next open reads it anew.
     if (!ref.read(reviewInboxProvider.exists)) {

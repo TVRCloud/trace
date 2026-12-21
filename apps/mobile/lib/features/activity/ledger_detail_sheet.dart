@@ -120,7 +120,6 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
       await ref.read(saveRunnerProvider).orThrow(() => ref.read(transactionsApiProvider).delete(txn.id), deleting: true);
       Haptics.success();
       if (!mounted) return;
-      unawaited(refreshLedger(container));
       _close(nav);
       messenger
         ..hideCurrentSnackBar()
@@ -140,7 +139,6 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
                 try {
                   await container.read(transactionsApiProvider).restore(txn.id);
                   Haptics.success();
-                  unawaited(refreshLedger(container));
                 } on ApiException catch (e) {
                   Haptics.warn();
                   messenger
@@ -164,14 +162,12 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
       _busy = true;
       _error = null;
     });
-    final container = ProviderScope.containerOf(context, listen: false);
     final messenger = ScaffoldMessenger.of(context);
     try {
       final key = _confirmKey ??= newIdempotencyKey();
       await ref.read(saveRunnerProvider).orThrow(() => ref.read(reviewApiProvider).confirm(txn.id, idempotencyKey: key));
       Haptics.success();
       if (mounted) setState(() => _confirmed = true);
-      unawaited(refreshLedger(container));
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(const SnackBar(content: Text('Confirmed')));

@@ -15,6 +15,8 @@ import '../providers.dart';
 import '../recurring.dart';
 import '../review.dart';
 import '../weekly_review.dart';
+import 'write_batch.dart';
+import 'write_resources.dart' show unmappedWrite;
 
 /// What changed, in the words the app uses when it asks for a refresh.
 abstract final class Resource {
@@ -55,9 +57,11 @@ final dataVersionProvider = NotifierProvider<DataVersion, int>(DataVersion.new);
 /// Turns "this changed" into refreshes of what the app shows. Trace has no change stream, so the app asks for this
 /// itself: after a delivered capture, when it returns to the foreground and after its own writes.
 ///
-/// Two ways in. [request] is for bursts (captures, resume, a pending list flush): every call restarts a short timer and
-/// one refresh per affected provider runs when it fires. [afterWrite] is for the app's own saves: it runs at once and
-/// completes when the refreshes have finished, so a screen can keep its button busy until the data is new. A refresh
+/// Two ways in. [request] is for bursts (a delivered capture, resume): every call restarts a short timer and one refresh
+/// per affected provider runs when it fires. [afterWrite] is for the app's own writes: the API client's interceptor
+/// calls it after every one (what changed comes from `resourcesForWrite`), a save or a flush wraps its writes in
+/// [batch] so they refresh once, and it completes when the refreshes have finished, so a screen can keep its button
+/// busy until the data is new. A refresh
 /// keeps the old data on screen (no skeletons). A provider nobody has opened loads fresh on first use anyway.
 class RealtimeDispatcher {
   RealtimeDispatcher(this._ref, {this.debounce = const Duration(milliseconds: 600)}) {
@@ -98,18 +102,61 @@ class RealtimeDispatcher {
 
   void requestFull({Duration? delay}) => request(null, delay: delay);
 
+  Future<void>? _scheduled;
+  bool _staleAsked = false;
+  Future<void>? _running;
+
   /// The app's own write is done: refresh everything that shows [resources] now (no debounce; a waiting debounced
   /// request is merged in and its timer dropped) and complete when the refreshes have finished. Never throws: a
   /// refresh that fails leaves the screen's data and its stale line.
-  Future<void> afterWrite(Iterable<String> resources) {
+  ///
+  /// Calls that arrive in the same turn, or while an earlier round is still running, join one round (a microtask
+  /// merge, no timer): the API client's interceptor calls this after every write, so a save made of three writes
+  /// refreshes once, and a write that lands during a round gets exactly one more round after it.
+  ///
+  /// [markStale]: true for a person's own save in the foreground (a failed Activity refresh then says "may be old");
+  /// a pending-list flush passes false. A resource named [unmappedWrite] (a write path nobody mapped) means everything.
+  Future<void> afterWrite(Iterable<String> resources, {bool markStale = true}) {
     if (_disposed) return Future.value();
+    if (markStale) _staleAsked = true;
+    if (resources.contains(unmappedWrite)) resources = Resource.all;
     for (final r in resources) {
       seen[r] = (seen[r] ?? 0) + 1;
       _pending.add(r);
     }
     _timer?.cancel();
     _timer = null;
-    return _flush(markStale: true);
+    return _scheduled ??= _scheduleRound();
+  }
+
+  /// Completes when the round the API client's interceptor started for a write that just went through has finished.
+  /// For a screen that keeps its row busy until the list is new: it asks nothing itself, so the write is refreshed once.
+  Future<void> settled() async {
+    await Future<void>.value();
+    await (_scheduled ?? _running);
+  }
+
+  /// Runs [body] (one save, one flush) with every write's refresh held back, then refreshes once for the union. See
+  /// [WriteBatch]. The refresh is started, not awaited: [settled] waits for it.
+  Future<T> batch<T>(Future<T> Function() body, {bool markStale = true}) =>
+      WriteBatch.scope(body, (r) => unawaited(afterWrite(r, markStale: markStale)));
+
+  Future<void> _scheduleRound() async {
+    await Future<void>.value();
+    // A round already running read data before this write: wait for it, then run once for everything asked since.
+    while (_running != null) {
+      await _running;
+    }
+    _scheduled = null;
+    final stale = _staleAsked;
+    _staleAsked = false;
+    final round = _flush(markStale: stale);
+    _running = round;
+    try {
+      await round;
+    } finally {
+      if (identical(_running, round)) _running = null;
+    }
   }
 
   /// [markStale]: only rounds that follow the app's own write say "may be old" on a failed Activity refresh; a resume

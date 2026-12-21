@@ -10,7 +10,6 @@ import '../../core/currencies.dart';
 import '../../core/money.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
-import '../../core/realtime/realtime_dispatcher.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../shared/error_text.dart';
@@ -100,15 +99,12 @@ List<Widget> preferenceRows(BuildContext context, WidgetRef ref) {
   Future<void> save(Map<String, Object?> changes, String done) async {
     final messenger = ScaffoldMessenger.of(context);
     final pending = ref.read(pendingWritesProvider.notifier);
-    final container = ProviderScope.containerOf(context, listen: false);
     final result = await ref.read(saveRunnerProvider).run<void>(() => ref.read(settingsProvider.notifier).save(changes));
     final String text;
     SnackBarAction? action;
     switch (result) {
       case Saved<void>():
         text = done;
-        // Currency, time zone and week start change Home, Plan, Weekly, Budgets and Trends: one refresh of all.
-        unawaited(container.read(realtimeDispatcherProvider).afterWrite(const [Resource.settings]));
       case SaveOffline<void>(:final writes):
         text = "You're offline. Your change isn't saved yet.";
         action = SnackBarAction(
@@ -218,9 +214,6 @@ Widget spendLimitRow(
             if (e.isConflict) ref.invalidate(settingsProvider);
             rethrow;
           }
-          // Home's Spend limit card and the weekly review read the limits.
-          // Never awaited inside the save: the refresh must not count against the retry budget or hold the sheet.
-          unawaited(ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.settings]));
         },
       );
       if (saved == true) {

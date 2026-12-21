@@ -8,6 +8,7 @@ import 'api_error.dart';
 import 'idempotency.dart';
 import '../offline/write_recorder.dart';
 import '../offload.dart';
+import '../realtime/write_batch.dart';
 import '../version.dart';
 import '../update_models.dart';
 import 'review_models.dart';
@@ -118,6 +119,7 @@ class ReviewApi {
           headers: headers,
           contentType: body == null ? null : 'application/json',
           receiveTimeout: receiveTimeout,
+          extra: {WriteBatch.extraKey: ?WriteBatch.current},
         ),
       );
       return unwrapEnvelope(

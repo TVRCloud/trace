@@ -161,7 +161,6 @@ extension _AddTransactionActions on _AddTransactionSheetState {
 
   Future<void> _saved(LedgerTransaction? saved) async {
     Haptics.success();
-    unawaited(refreshAfterLedgerWrite(ref));
     SheetDiscardGuard.setDirty(context, false);
     setState(() => _phase = SubmitPhase.done);
     final accounts = ref.read(accountsProvider).value ?? const <Account>[];

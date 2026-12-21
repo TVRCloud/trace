@@ -80,12 +80,16 @@ Web routes under `/api/integrations/`:
 - `ReviewApi.request(..., receiveTimeout:)` lifts the default 15 s wait for a call the server may take longer over (import preview and Add).
 - `ReviewApi.getText(path)` is for answers that are a plain file, not the JSON envelope (the CSV export); a failure still decodes the envelope. `ApiException.details` holds the envelope's `error.details` object when there is one (import answers `code`, `headers`, `missingColumns` there).
 
+## Writes refresh by themselves
+Every API write is mapped in write_resources.dart; the interceptor refreshes after it; a new write path fails test/write_resources_test.dart until mapped. A new endpoint call (`request`, `write`, `call`, `mutateJson`, `sendBytes`) needs its path in `lib/core/realtime/write_resources.dart`, with the `Resource` names it changes (an empty set if it changes nothing shown).
+
 ## Tests
 - `test/offline_saves_test.dart` (retries with the same id and key, base header, conflict, request id, re-auth retry).
 - `test/household_test.dart` (sharing calls, models, error words), `test/budgets_test.dart` (budgets calls), `test/envelopes_test.dart` (envelope calls), `test/manual_transaction_test.dart` (TransactionsApi requests), `test/api_client_test.dart` (envelope, error mapping, Idempotency-Key on mutations, app update, goals api), `test/realtime_test.dart`.
 - (Ticket 56) `ReviewApi.write` / `_mutate` take `headers`; `RecurringApi.skip(id, occurrence:)` sends `X-Occurrence`; `Settings.updatedAt` and `SettingsApi.update(baseUpdatedAt:)`. `AppRelease.sha256` null means the update is refused (no checksum file is published by `.github/workflows/android.yml`, GitHub's digest is the only source).
 
 ## Last changed
+Automatic refresh: the client's interceptor asks the dispatcher to refresh after every 2xx write (`resourcesForWrite`); `test/write_resources_test.dart` scans these files for write paths.
 Data freshness audit (D33): the docs and comments no longer claim the server dedupes on `Idempotency-Key`. `recurring_api.dart`: `post(id, occurrence:)` sends `X-Occurrence` like `skip`, so a repeated Add cannot add the next occurrence too.
 
 Ticket 56 (per-try timeouts, recorded writes, base header, re-auth retry, request id everywhere, `updatedAt` and `blocked` on the models);

@@ -5,7 +5,6 @@ import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
 import '../../core/api/transactions_api.dart';
 import '../../core/money.dart';
-import '../../core/realtime/realtime_dispatcher.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import 'add_transaction_sheet.dart';
@@ -113,7 +112,6 @@ Future<bool> addTransactionFlow(
             try {
               await container.read(transactionsApiProvider).delete(added.id);
               Haptics.success();
-              unawaited(refreshLedger(container));
             } on ApiException catch (e) {
               Haptics.warn();
               messenger
@@ -129,13 +127,3 @@ Future<bool> addTransactionFlow(
 
 /// The toast after "Save when connection is back".
 const queuedText = "Saved on this phone. It's sent when the connection is back.";
-
-/// Refreshes everything a transaction write changes (Home, Activity, accounts, Review, Budgets, Plan, Bills, Weekly,
-/// Trends) through the one `afterWrite` of the dispatcher, for code that has a container, not a widget ref (the Undo
-/// on a toast outlives the sheet). Completes when the refreshes have finished.
-Future<void> refreshLedger(ProviderContainer c) =>
-    c.read(realtimeDispatcherProvider).afterWrite(const [Resource.transactions]);
-
-/// [refreshLedger] for a widget. Reads the dispatcher now, so it can be awaited after the widget is gone.
-Future<void> refreshAfterLedgerWrite(WidgetRef ref) =>
-    ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.transactions]);

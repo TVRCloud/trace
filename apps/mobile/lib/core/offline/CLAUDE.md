@@ -35,6 +35,7 @@ Review fix: a failed read of the pending list no longer lets the next save overw
 
 HIG audit wave 3 follow-up: the Quick add widget strings are Spent / Received / Moved; the offline notice says "waiting entries".
 
+Automatic refresh: a flush no longer asks for a full refresh; it runs inside one `WriteBatch`, so the writes it sends (and a delete that answers not found, or a 409 that matches what was sent, which make no 2xx) refresh what they changed once, at the end, without the "may be old" line. `SaveRunner.run` also opens a batch, and counts those two error answers as written.
 Data freshness (D27): `PendingWrites.flush` runs once more when a save was queued while it was sending (ids not in the round's snapshot), so it does not wait for the next trigger. After a send it asks for a full refresh only (categories are part of it now).
 
 Idempotency (D33): The API does not read `Idempotency-Key`; the header is harmless and does nothing. A retry is safe only where the route makes it so: a client-made id (create), `alreadyApplied` (update with `X-Base-Updated-At`), a repeated delete is a success, and `X-Occurrence` (recurring post and skip). The same applies to `SaveRunner` retries and pending writes sent later.

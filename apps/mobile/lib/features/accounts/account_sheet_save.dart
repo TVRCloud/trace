@@ -34,7 +34,6 @@ extension _AccountFormSave on _AccountFormState {
         case Saved<Object?>():
           Haptics.success();
           _unknownId = null;
-          _refresh();
           afterSaved?.call();
           _replaceWaiting();
           SheetDiscardGuard.setDirty(context, false);
@@ -243,9 +242,9 @@ extension _AccountFormSave on _AccountFormState {
       await api.restore(account.id);
       Haptics.success();
     } on Object catch (e) {
-      // Any failure (offline, a timeout, an API error) is told, never lost; the lists are refreshed either way.
+      // Any failure (offline, a timeout, an API error) is told, never lost. A timed-out restore may have landed with
+      // no answer for the write refresh to see, so the lists are read again here. A success refreshes by itself.
       messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
-    } finally {
       unawaited(container.read(realtimeDispatcherProvider).afterWrite(const [Resource.accounts]));
     }
   }

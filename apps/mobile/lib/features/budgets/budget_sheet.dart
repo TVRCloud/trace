@@ -226,8 +226,6 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
       switch (result) {
         case Saved<Object?>():
           ok = true;
-          // Budgets show on Plan and Home too: one refresh of all of them.
-          unawaited(ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.budgets]));
         case SaveOffline<Object?>():
           if (queueable) {
             Haptics.warn();
@@ -433,8 +431,8 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
       Haptics.success();
     } catch (_) {
       messenger.showSnackBar(const SnackBar(content: Text("Couldn't bring the budget back. Add it again.")));
+      unawaited(container.read(realtimeDispatcherProvider).afterWrite(const [Resource.budgets]));
     }
-    unawaited(container.read(realtimeDispatcherProvider).afterWrite(const [Resource.budgets]));
   }
 
   void _pick(String category) {

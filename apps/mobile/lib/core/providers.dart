@@ -17,6 +17,9 @@ import 'auth/reauth.dart';
 import 'offline/connectivity.dart';
 import 'offline/offline_native.dart';
 import 'prefs.dart';
+import 'realtime/realtime_dispatcher.dart';
+import 'realtime/write_batch.dart';
+import 'realtime/write_resources.dart';
 
 /// Overridden in main() (real Pigeon bridge) and in tests (fake).
 final captureNativeProvider = Provider<CaptureNative>(
@@ -105,7 +108,8 @@ final authSourceProvider = Provider<AuthSource>((ref) {
 /// Every API call goes through this client. Its interceptor:
 /// - keeps the `session_data` cookie a response sets ([NativeAuth.setSessionData]);
 /// - tells [connectivityProvider] the server was reached, or could not be (network error, timeout);
-/// - after a write that went through, drops the kept accounts answer so the next read is fresh.
+/// - after a write that went through, drops the kept accounts answer and asks the dispatcher to refresh what shows it
+///   ([resourcesForWrite]), so no save has to remember to.
 /// A 401 or 403 `SESSION_NOT_FRESH` opens the re-auth sheet over the current screen ([ReauthCoordinator]) and the
 /// call is sent again after sign-in; the phone is not wiped.
 /// Test seam: makes the transport under [reviewApiProvider] (a new one each time the client is rebuilt; its
@@ -125,6 +129,17 @@ final Provider<ReviewApi> reviewApiProvider = Provider<ReviewApi>((ref) {
           final status = res.statusCode ?? 0;
           if (res.requestOptions.method != 'GET' && status >= 200 && status < 300) {
             if (ref.read(accountsLoaderProvider.exists)) ref.read(accountsLoaderProvider).clear();
+            // Every write refreshes what shows it, from the one table (`write_resources.dart`).
+            final changed = resourcesForWrite(res.requestOptions.method, res.requestOptions.uri.path);
+            if (changed.isNotEmpty) {
+              final batch = res.requestOptions.extra[WriteBatch.extraKey] as WriteBatch?;
+              // Inside a save or a flush the writes are only collected; the scope refreshes once when it ends.
+              if (batch != null) {
+                batch.add(changed);
+              } else {
+                unawaited(ref.read(realtimeDispatcherProvider).afterWrite(changed));
+              }
+            }
           }
         }
         handler.next(res);

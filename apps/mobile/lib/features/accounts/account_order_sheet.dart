@@ -8,7 +8,6 @@ import '../../core/accounts.dart';
 import '../../core/api/models.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
-import '../../core/realtime/realtime_dispatcher.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
@@ -62,8 +61,6 @@ class _AccountOrderSheetState extends ConsumerState<AccountOrderSheet> {
       switch (result) {
         case Saved<void>():
           Haptics.success();
-          // The order shows on Home and the pickers too: one refresh of all of them.
-          unawaited(ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.accounts]));
           Navigator.of(context).pop(true);
         case SaveOffline<void>():
           Haptics.warn();

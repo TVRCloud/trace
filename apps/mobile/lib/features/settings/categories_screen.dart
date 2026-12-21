@@ -239,8 +239,6 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
         case Saved<Object?>():
           Haptics.success();
           _unknownId = null;
-          // Names show on Home, Budgets, Plan, Trends and Activity too.
-          unawaited(ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.categories]));
           SheetDiscardGuard.setDirty(context, false);
           setState(() => _phase = SubmitPhase.done);
           await Future<void>.delayed(doneHold(context));
