@@ -74,7 +74,7 @@ Checked 2026-12-21 against code, git and releases (old entries are in git histor
 - Pick a monitored contact email to replace `CONTACT_URL` (GitHub issues) in `features/legal/utils/legal-info.ts` and `features/get-app/utils/get-app-info.ts`.
 
 **Work left**
-- Dependency majors: TypeScript 7 (was blocked on typescript-eslint). Done on develop 2026-12-21: hono 5 (5.0.3), semantic-release 26 and conventional-changelog-conventionalcommits 10 (the Ship: Release job runs on Node 26; watch the first release run and its notes). `build(deps)` commits cut no release: the next ship needs a fix or feat commit for hono 5 to deploy.
+- Dependency majors: TypeScript 7, blocked until typescript-eslint supports it (rechecked 2026-12-21). Done on develop 2026-12-21: hono 5 (5.0.3), semantic-release 26 and conventional-changelog-conventionalcommits 10 (the Ship: Release job runs on Node 26; watch the first release run and its notes). `build(deps)` commits cut no release: the next ship needs a fix or feat commit for hono 5 to deploy.
 - Web follows Android's money rule and ink2: whole rupees with paise kept under ₹0.50 (`@trace/shared` money and `cardFigure`, `money-golden.json` together); ink2 #48484E light / #B8B8BE dark in `ui-tokens`.
 - `rollup:check`: run with `--json --command` so it prints the numbers, not a summary.
 - Capture re-read: check for cross-channel twins like sync does (`applyRereads` in `captures.service.ts`).

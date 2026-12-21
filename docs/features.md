@@ -112,5 +112,5 @@ Dependency updates held back on purpose. Apply on `develop` and ship once compat
 |---|---|---|
 | semantic-release 25 → 26 | done (develop, 2026-12-21) | Needs Node 26.13+: only the `Ship: Release` job runs on Node 26; first real run is the next ship |
 | hono 4 → 5 | done (develop, 2026-12-21) | 5.0.3 and @hono/zod-openapi 1.6.4 exact-pinned (5.0.4 was a day old, under the release-age rule); `req.routePath` replaced by `routePath(c)`; API bundle about 15 KiB smaller |
-| TypeScript 6 → 7 | blocked | typescript-eslint supports TypeScript up to 6.0 |
+| TypeScript 6 → 7 | blocked (rechecked 2026-12-21) | typescript-eslint 8.77.0 supports `typescript <6.1.0`; retry when `npm view typescript-eslint peerDependencies` includes 7 |
 | conventional-changelog-conventionalcommits 9 → 10 | done (develop, 2026-12-21) | Moves with semantic-release 26; notes keep `###` headings and `* ` bullets, so the app-update parser still reads them |
