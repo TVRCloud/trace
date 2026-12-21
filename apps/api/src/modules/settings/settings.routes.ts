@@ -4,6 +4,7 @@ import { splitSchema } from "@trace/shared/money-plan-schemas";
 import { CURRENCIES } from "@trace/shared/settings";
 import { updateSettingsSchema } from "@trace/shared/settings-schemas";
 import { errorBody, errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { BASE_HEADER, badBaseBody, baseHeaderDoc, conflictBody, conflictResponse, parseBase } from "../../lib/saves";
 import { limitWrites } from "../../lib/rate-limit";
@@ -50,7 +51,7 @@ const patch = createRoute({
 });
 
 const router = createRouter<AuthVariables>();
-router.use("/settings", requireAuth(), rejectCrossOrigin, limitWrites("write"));
+router.use("/settings", requireAuth(), rejectCrossOrigin, limitWrites("write"), idempotent);
 
 export const settingsRoutes = router
   .openapi(get, async (c) => c.json(await getSettings(c.env.DB, c.var.user.id), 200))

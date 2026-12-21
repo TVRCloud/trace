@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,7 +8,6 @@ import '../../core/accounts.dart';
 import '../../core/api/models.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
-import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
@@ -60,9 +61,6 @@ class _AccountOrderSheetState extends ConsumerState<AccountOrderSheet> {
       switch (result) {
         case Saved<void>():
           Haptics.success();
-          if (ref.read(accountsLoaderProvider.exists)) ref.read(accountsLoaderProvider).clear();
-          ref.invalidate(managedAccountsProvider);
-          ref.invalidate(accountsProvider);
           Navigator.of(context).pop(true);
         case SaveOffline<void>():
           Haptics.warn();

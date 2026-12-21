@@ -262,6 +262,22 @@ The cron judges "due" in each owner's own day and hour (`user_settings.timezone`
 
 Prune: each run deletes from one window of 400 rows of the table (by rowid, which grows with time; the window moves every run, so the whole table is swept in turns whether or not a person got a new row): read or deleted rows older than 90 days and unread rows older than 180 days. Measured (`notifications.scale.d1.test.ts`, 50 people in 4 zones, 10 budgets, 5 bills each): a steady run is 6 D1 queries (zones, four reads that find nothing new, one prune window) and about 1,130 rows read (about 22 per person); the first run with everything due is 11 queries and about 2,630 rows read.
 
+### `idempotency_keys` (ADR 0032 amendment 2026-12-21, migration 0022)
+
+Answers to writes sent with an `Idempotency-Key` header, only on routes of kind `idempotency-key` in `write-safety.ts` (today the admin announcement send); every other route is safe by design and never touches this table. Kept 24 hours so a retry gets the first 2xx answer without running again. Per person.
+
+| Column | Type | Notes |
+|---|---|---|
+| user_id | text → user, `ON DELETE CASCADE` | Part of the primary key |
+| key | text | The client's key, 1 to 255 visible characters; primary key with `user_id` |
+| method, path | text | Of the first request; the same key for anything else is 422 |
+| request_hash | text | SHA-256 hex over method, path and query, canonical JSON body (keys sorted), `X-Base-Updated-At`, `X-Occurrence` |
+| status | integer, null | Null while the first try runs (a claim); the HTTP status once answered |
+| response_body | text, null | The JSON answer, at most 64 KB (empty for 204) |
+| created_at | integer | Unix ms; indexed; the half-hourly cron deletes rows older than 24 hours, 500 a run |
+
+A new key is claimed with `INSERT ... ON CONFLICT DO NOTHING` and filled in after the handler runs. Only a 2xx is stored; any other answer, and one over 64 KB, deletes the claim. A claim with no answer after 15 s may be taken over; a running one answers 503 `IDEMPOTENCY_IN_PROGRESS`.
+
 ### `app_config` (app controls, ADR 0020)
 
 Global settings an admin changes from the web app's Settings. The one table without `user_id`: it belongs to the app, not a user. A row exists only for a control that was changed; missing controls use the defaults in `@trace/shared` `APP_CONTROLS`.

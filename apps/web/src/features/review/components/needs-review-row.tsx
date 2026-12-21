@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReviewItem } from "@trace/shared/captures";
 import { type Category, pickable } from "@trace/shared/categories";
 import { signedAmount } from "@trace/shared/money-display";
@@ -15,13 +15,14 @@ import { useToday } from "@/hooks/use-today";
 import { useTransactionActions } from "@/hooks/use-transaction-actions";
 import { accountsQuery } from "@/lib/accounts";
 import { describeError } from "@/lib/api-error";
-import { updateTransaction } from "@/lib/transactions";
+import { refreshMoney, updateTransaction } from "@/lib/transactions";
 import { useReviewActions } from "../hooks/use-review-actions";
 import { SourceLine } from "./source-line";
 
 /** One payment to confirm, as a row of the Review list: its parsed details, then Confirm, Edit (opens it on Transactions), Not mine and Mark duplicate. */
 export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; categories: Category[] }) {
   const today = useToday();
+  const queryClient = useQueryClient();
   const accounts = new Map((useQuery(accountsQuery).data ?? []).map((a) => [a.id, a]));
   const [categoryId, setCategoryId] = useState(t.categoryId ?? "");
   const [remember, setRemember] = useState(false);
@@ -36,10 +37,12 @@ export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; cate
 
   /** Re-files the payment when its category changed, then confirms it. A failure says so and leaves the row as it was. */
   const save = async () => {
+    let refiled = false;
     if (t.type !== "transfer" && categoryId && categoryId !== t.categoryId) {
       setRefiling(true);
       try {
         await updateTransaction(t.id, { categoryId });
+        refiled = true;
       } catch (error) {
         toast.error(describeError(error, "change the category"));
         return;
@@ -47,7 +50,8 @@ export function NeedsReviewRow({ item: t, categories }: { item: ReviewItem; cate
         setRefiling(false);
       }
     }
-    confirm.mutate({ id: t.id, remember });
+    // A successful confirm refreshes everything itself; if it fails after the refile, the row's category still changed, so refresh anyway.
+    confirm.mutate({ id: t.id, remember }, { onError: () => (refiled ? void refreshMoney(queryClient) : undefined) });
   };
 
   return (

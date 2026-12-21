@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -158,11 +160,32 @@ final timeZoneProvider = Provider.autoDispose<String>(
 );
 
 /// The wall clock in the settings time zone (see [zonedNow]). Read it where a screen needs today, this month or this
-/// week. Auto-disposed, so each screen that mounts reads the clock afresh; one that stays open across midnight re-reads on its next rebuild after the time zone or clock changes.
-final zonedNowProvider = Provider.autoDispose<DateTime>(
-  (ref) =>
-      zonedNow(ref.watch(timeZoneProvider), now: ref.read(clockProvider)()),
-);
+/// week. Auto-disposed, so each screen that mounts reads the clock afresh. The tabs stay mounted for the whole
+/// session, so it also renews itself at the next local midnight in that zone, and the app invalidates it on resume:
+/// "today", the default date of a new entry and the month of Plan and Budgets never stay on yesterday (audit D5).
+final zonedNowProvider = Provider.autoDispose<DateTime>((ref) {
+  final zone = ref.watch(timeZoneProvider);
+  final clock = ref.read(clockProvider);
+  final now = zonedNow(zone, now: clock());
+  final today = _ymd(now);
+  Timer? timer;
+  // The wait is worked out on wall-clock values, which a DST change inside the wait can leave an hour off. So it is
+  // never trusted for long: at most an hour, and every firing looks at the clock again. The value is renewed only
+  // when the zone's day has really changed (no hourly rebuild for the screens watching it).
+  void arm() {
+    final cur = zonedNow(zone, now: clock());
+    if (_ymd(cur) != today) return ref.invalidateSelf();
+    final midnight = cur.isUtc ? DateTime.utc(cur.year, cur.month, cur.day + 1) : DateTime(cur.year, cur.month, cur.day + 1);
+    var wait = midnight.difference(cur);
+    if (wait < const Duration(seconds: 1)) wait = const Duration(seconds: 1);
+    if (wait > const Duration(hours: 1)) wait = const Duration(hours: 1);
+    timer = Timer(wait, arm);
+  }
+
+  arm();
+  ref.onDispose(() => timer?.cancel());
+  return now;
+});
 
 /// Today in the settings time zone, YYYY-MM-DD.
 final todayProvider = Provider.autoDispose<String>(

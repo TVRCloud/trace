@@ -295,7 +295,8 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
     if (cached != null) {
       // A provider may not change another while it builds: the cached dot is set a beat later.
       Future.microtask(() {
-        ref.read(hasUnreadProvider.notifier).set(cached.overview.hasUnread);
+        // The saved copy is the oldest answer there is: it never beats a read change made since.
+        ref.read(hasUnreadProvider.notifier).setFromOverview(cached.overview.hasUnread, askedAt: DateTime.fromMillisecondsSinceEpoch(0));
         return refresh();
       });
       return cached;
@@ -304,19 +305,51 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
   }
 
   Future<HomeData>? _inFlight;
+  Future<HomeData>? _next;
+  Object? _token;
+  int _seq = 0;
+  int _shownSeq = 0;
+  final _seqOf = Expando<int>('home fetch order');
 
-  /// One fetch at a time: a refresh asked while one runs shares it (start-up, resume and realtime can ask together).
-  Future<HomeData> _fetch() => _inFlight ??= () async {
-    try {
-      final data = await ref.read(homeFetcherProvider)();
-      ref.read(hasUnreadProvider.notifier).set(data.overview.hasUnread);
-      ref.read(homeUpdatedProvider.notifier).set(DateTime.now());
-      unawaited(ref.read(homeCacheProvider).write(data).catchError((_) {}));
-      return data;
-    } finally {
-      _inFlight = null;
-    }
-  }();
+  /// One fetch at a time, and never an answer older than the ask. A refresh asked while one runs cannot share it: that
+  /// fetch began before the ask and may have read the data before a write that just finished (audit D7). So it waits
+  /// for the running one and runs one more; every ask that arrives while that one is queued shares it. Answers carry
+  /// their start order, and an older one never replaces a newer one on screen.
+  Future<HomeData> _fetch() {
+    final queued = _next;
+    if (queued != null) return queued;
+    final running = _inFlight;
+    if (running == null) return _run();
+    return _next = running.then<void>((_) {}, onError: (Object _) {}).then((_) {
+      _next = null;
+      return _run();
+    });
+  }
+
+  Future<HomeData> _run() {
+    final token = Object();
+    _token = token;
+    final seq = ++_seq;
+    final started = () async {
+      final askedAt = DateTime.now();
+      try {
+        final data = await ref.read(homeFetcherProvider)();
+        _seqOf[data] = seq;
+        if (seq > _shownSeq) {
+          // An overview read before the person's last read change must not set the dot back (audit D16).
+          ref.read(hasUnreadProvider.notifier).setFromOverview(data.overview.hasUnread, askedAt: askedAt);
+          ref.read(homeUpdatedProvider.notifier).set(DateTime.now());
+          unawaited(ref.read(homeCacheProvider).write(data).catchError((_) {}));
+        }
+        return data;
+      } finally {
+        // Only the fetch that is still the current one clears the slot.
+        if (identical(_token, token)) _inFlight = null;
+      }
+    }();
+    _inFlight = started;
+    return started;
+  }
 
   /// Pull-to-refresh and after changes elsewhere (review, sync).
   Future<void> refresh() async {
@@ -324,7 +357,11 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
       final data = await _fetch();
       ref.read(homeStaleProvider.notifier).set(false);
       ref.read(homeRefreshErrorProvider.notifier).set(null);
-      state = AsyncData(data);
+      final seq = _seqOf[data] ?? 0;
+      if (seq >= _shownSeq) {
+        _shownSeq = seq;
+        state = AsyncData(data);
+      }
     } catch (e, st) {
       // Kept so the stale line can say why (offline, server) and show the reference.
       ref.read(homeRefreshErrorProvider.notifier).set(e);

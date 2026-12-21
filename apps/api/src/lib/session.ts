@@ -84,7 +84,7 @@ type AuthEnv = { Bindings: Bindings; Variables: AuthVariables };
  * (403 SESSION_NOT_FRESH otherwise; the client asks the user to sign in again).
  */
 export function requireAuth(options: { fresh?: boolean } = {}): MiddlewareHandler<AuthEnv> {
-  return async (c, next) => {
+  const handler: MiddlewareHandler<AuthEnv> = async (c, next) => {
     const refreshed = new Headers();
     const data = await getSession(c.req.raw.headers, c.env, {
       responseHeaders: refreshed,
@@ -99,6 +99,9 @@ export function requireAuth(options: { fresh?: boolean } = {}): MiddlewareHandle
     c.set("session", data.session);
     await next();
   };
+  // Named so write-safety.test.ts can check that the idempotency middleware is mounted after it.
+  Object.defineProperty(handler, "name", { value: "requireAuth" });
+  return handler;
 }
 
 /**

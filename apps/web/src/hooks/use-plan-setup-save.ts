@@ -21,9 +21,7 @@ export function usePlanSetupSave({ first, onSaved }: { first: boolean; onSaved: 
       }
     },
     meta: { action: "save your plan", inline: true },
-    onSettled: () => {
-      for (const key of [...PLAN_KEYS, ["budgets"]]) void queryClient.invalidateQueries({ queryKey: [...key] });
-    },
+    onSettled: () => Promise.all([...PLAN_KEYS, ["budgets"]].map((key) => queryClient.invalidateQueries({ queryKey: [...key] }))),
     onSuccess: () => {
       toast.success(first ? "Plan started" : "Plan saved");
       onSaved();

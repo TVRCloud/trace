@@ -4,12 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/offline/save_runner.dart';
-import '../../core/api/idempotency.dart';
+import '../../core/realtime/realtime_dispatcher.dart';
+import '../../core/review_pending.dart';
 import '../../core/api/models.dart';
 import '../../core/api/review_models.dart';
 import '../../core/home.dart';
-import '../../core/kept_messages.dart';
 import '../../core/providers.dart';
 import '../../core/categories.dart';
 import '../../core/review.dart';
@@ -39,13 +38,6 @@ class ReviewScreen extends ConsumerStatefulWidget {
 
 enum _Section { needsReview, couldntMatch }
 
-enum _Act { confirm, remove }
-
-/// How long Undo stays up after a confirm or remove. The change is only sent
-/// when it closes, so this is the whole window to catch an accidental swipe. With accessible navigation on (TalkBack)
-/// there is no window: Undo stays until it is used or dismissed (audit H10).
-const reviewUndoWindow = Duration(seconds: 15);
-
 /// How far a row must be dragged (fraction of its width) before release
 /// commits. Past half-way, so a scroll that drifts sideways doesn't count.
 const reviewSwipeThreshold = 0.5;
@@ -53,52 +45,23 @@ const reviewSwipeThreshold = 0.5;
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   _Section _section = _Section.needsReview;
 
-  /// Rows swiped away, hidden until the refreshed inbox arrives.
+  /// Rows resolved from a sheet, hidden until the refreshed inbox arrives. Swipes, the check button and Confirm all
+  /// are tracked app-wide by [reviewPendingProvider], so they survive leaving Review.
   final Set<String> _gone = {};
-  final Map<String, String> _confirmKeys = {};
-
-  /// Confirmed rows whose server call waits on the Undo snackbar. Kept
-  /// apart from [_gone] so an inbox refresh meanwhile doesn't bring them back.
-  final Set<String> _pending = {};
-
-  /// Rows removed by a swipe: a dismissed Dismissible must leave the tree at
-  /// once, so these skip the collapse animation the check button uses.
-  final Set<String> _swiped = {};
-
-  /// Undo snackbars still open for this screen. Under TalkBack they never time out ([_commit] `persist`), so leaving
-  /// Review closes them: closing is what sends the change, and a snackbar of the app's messenger outlives this screen.
-  final Set<ScaffoldFeatureController<SnackBar, SnackBarClosedReason>> _undoBars = {};
-
-  ScaffoldMessengerState? _messenger;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _messenger = ScaffoldMessenger.maybeOf(context);
-  }
-
-  @override
-  void dispose() {
-    final open = [..._undoBars];
-    final messenger = _messenger;
-    _undoBars.clear();
-    if (open.isNotEmpty) {
-      // Not while the tree is being torn down: the messenger rebuilds when a snackbar closes.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        // The whole app may be going away with this screen (nothing to close, nothing to send).
-        if (messenger == null || !messenger.mounted) return;
-        for (final c in open) {
-          c.close();
-        }
+  void initState() {
+    super.initState();
+    // Open reads the inbox again while the cached list stays on screen (no skeleton). Not when nothing has loaded yet:
+    // the first build fetches it.
+    if (ref.read(reviewInboxProvider.exists)) {
+      Future.microtask(() {
+        if (mounted) ref.invalidate(reviewInboxProvider);
       });
     }
-    super.dispose();
   }
 
-  void _reload() {
-    ref.invalidate(reviewInboxProvider);
-    ref.read(homeProvider.notifier).refresh();
-  }
+  Future<void> _reload() => ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.transactions]);
 
   void _say(String text) {
     ScaffoldMessenger.of(context)
@@ -106,121 +69,24 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
-  /// Confirms or removes optimistically: the rows leave at once and the
-  /// server calls wait until the Undo snackbar closes, so Undo needs no
-  /// server undo.
-  void _confirm(InboxItem t, {bool swiped = false}) => _commit([t], _Act.confirm, swiped: swiped);
+  /// Confirms or removes at once: the rows leave, the call goes out now, and Undo reverses it on the server.
+  void _confirm(InboxItem t, {bool swiped = false}) => _commit([t], ReviewAct.confirm, swiped: swiped);
 
-  void _confirmMany(List<InboxItem> items) => _commit(items, _Act.confirm);
+  void _confirmMany(List<InboxItem> items) => _commit(items, ReviewAct.confirm);
 
-  void _remove(InboxItem t, {bool swiped = false}) => _commit([t], _Act.remove, swiped: swiped);
+  void _remove(InboxItem t, {bool swiped = false}) => _commit([t], ReviewAct.remove, swiped: swiped);
 
-  void _commit(List<InboxItem> items, _Act act, {bool swiped = false}) {
-    final fresh = items.where((t) => !_pending.contains(t.id)).toList();
-    if (fresh.isEmpty) return;
-    act == _Act.confirm ? Haptics.success() : Haptics.warn();
-    setState(() {
-      _pending.addAll(fresh.map((t) => t.id));
-      if (swiped) _swiped.addAll(fresh.map((t) => t.id));
-    });
-    final api = ref.read(reviewApiProvider);
-    final native = ref.read(captureNativeProvider); // read now: the screen may be gone when the Undo window ends
-    // Also kept for after the Undo window: the person may have left Review by then, and a failure must still be
-    // told (through the app's messenger) and the lists still reloaded.
-    final container = ProviderScope.containerOf(context, listen: false);
-    final keys = {for (final t in fresh) t.id: _confirmKeys.putIfAbsent('${act.name}:${t.id}', newIdempotencyKey)};
-    final messenger = ScaffoldMessenger.of(context);
-    final accessible = MediaQuery.accessibleNavigationOf(context);
-    messenger.hideCurrentSnackBar();
-    final verb = act == _Act.confirm ? 'Confirmed' : 'Removed';
-    final label = fresh.length == 1
-        ? '$verb ${fresh.first.title.isNotEmpty ? fresh.first.title : 'payment'}'
-        : '$verb ${fresh.length} payments';
-    final bar = messenger.showSnackBar(
-          SnackBar(
-            // An action normally keeps the snackbar up; this one times out (closing it is what sends the change),
-            // except under TalkBack or switch access, where a timed Undo is hard to reach.
-            persist: accessible,
-            duration: reviewUndoWindow,
-            content: Text(label),
-            action: SnackBarAction(label: 'Undo', onPressed: () {}),
-          ),
-        );
-    _undoBars.add(bar);
-    bar.closed.then((reason) async {
-          _undoBars.remove(bar);
-          if (reason == SnackBarClosedReason.action) {
-            Haptics.select();
-            if (mounted) {
-              setState(() {
-                _pending.removeAll(fresh.map((t) => t.id));
-                _swiped.removeAll(fresh.map((t) => t.id));
-              });
-            }
-            return;
-          }
-          var failed = 0;
-          Object? lastError;
-          // The shared save helper (ticket 56): a weak connection is retried with the same Idempotency-Key, a remove
-          // that finds the row already gone counts as done, and every error is caught.
-          final runner = container.read(saveRunnerProvider);
-          for (final t in fresh) {
-            try {
-              final outcome = await runner.run<void>(
-                () => act == _Act.confirm
-                    ? api.confirm(t.id, idempotencyKey: keys[t.id])
-                    : api.removeCaptured(t.id, idempotencyKey: keys[t.id]),
-                deleting: act != _Act.confirm,
-              );
-              switch (outcome) {
-                case Saved<void>():
-                  break;
-                case SaveFailed<void>(:final error):
-                  throw error;
-                case SaveOffline<void>(:final error):
-                  throw error;
-                case SaveConflict<void>(:final error):
-                  throw error;
-              }
-              unawaited(forgetMessage(native, t.capture?.id));
-              if (mounted) {
-                _gone.add(t.id);
-                _pending.remove(t.id);
-                _swiped.remove(t.id);
-              }
-            } catch (e) {
-              failed++;
-              lastError = e;
-              // Put the row back so nothing is silently lost.
-              if (mounted) {
-                setState(() {
-                  _pending.remove(t.id);
-                  _swiped.remove(t.id);
-                });
-              }
-            }
-          }
-          if (mounted) {
-            _reload();
-          } else {
-            container.invalidate(reviewInboxProvider);
-            container.read(homeProvider.notifier).refresh().ignore();
-          }
-          if (failed > 0) {
-            final what = failed == 1 ? '1 payment' : '$failed payments';
-            final verbNow = act == _Act.confirm ? 'confirm' : 'remove';
-            messenger
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(
-                    "Couldn't $verbNow $what. ${errorText(lastError, fallback: 'Try again.')} "
-                    "${failed == 1 ? "It's" : "They're"} back in Review.",
-                  ),
-                ),
-              );
-          }
-        });
+  void _commit(List<InboxItem> items, ReviewAct act, {bool swiped = false}) {
+    final pending = ref.read(reviewPendingProvider.notifier);
+    // An id already sending or sent is ignored: a second request would 404 or undo the first.
+    final started = pending.commit(
+      items,
+      act,
+      ScaffoldMessenger.of(context),
+      swiped: swiped,
+      accessible: MediaQuery.accessibleNavigationOf(context),
+    );
+    if (started) act == ReviewAct.confirm ? Haptics.success() : Haptics.warn();
   }
 
   Future<void> _openTxn(InboxItem t) async {
@@ -247,7 +113,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   await api.restoreCaptured(t.id);
                   Haptics.select();
                   if (mounted) setState(() => _gone.remove(t.id));
-                  _reload();
                 } catch (e) {
                   messenger.showSnackBar(
                     SnackBar(content: Text(errorText(e, fallback: "Couldn't undo. Try again."))),
@@ -260,7 +125,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     } else {
       _say(r == ReviewSheetResult.confirmed ? 'Confirmed' : 'Correction saved');
     }
-    _reload();
+    unawaited(_reload());
   }
 
   Future<void> _openCapture(InboxCapture c) async {
@@ -272,7 +137,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ResolveSheetResult.discarded => 'Discarded',
       ResolveSheetResult.moved => 'This message is already matched to another transfer. Showing the latest.',
     });
-    _reload();
+    unawaited(_reload());
   }
 
   /// Long-press: the same actions as swipe and tap.
@@ -322,29 +187,32 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final inbox = ref.watch(reviewInboxProvider);
+    final tracked = ref.watch(reviewPendingProvider);
     ref.listen(reviewInboxProvider, (_, next) {
-      if (next is AsyncData<Inbox>) {
+      if (next is AsyncData<Inbox> && !next.isLoading) {
         // Forget a hidden row only once the server stops listing it. A reply
         // that still has it (read before the confirm landed) must not bring
         // it back.
         final listed = {...next.value.needsReview.map((t) => t.id), ...next.value.couldntMatch.map((c) => c.id)};
         _gone.removeWhere((id) => !listed.contains(id));
-        // The full inbox is fresher than home's counts: keep badges in step.
-        ref.read(homeProvider.notifier).setReviewCount(next.value.counts.total);
+        ref.read(reviewPendingProvider.notifier).prune(listed);
+        // The full inbox is fresher than home's counts: keep badges in step, less rows still waiting to be sent.
+        final hidden = ref.read(reviewPendingProvider).keys.where(listed.contains).length;
+        ref.read(homeProvider.notifier).setReviewCount((next.value.counts.total - hidden).clamp(0, 1 << 30));
       }
     });
 
     return DetailScaffold(
       title: 'Review',
       onRefresh: () async {
-        _reload();
+        await _reload();
         await ref.read(reviewInboxProvider.future).then((_) {}, onError: (_) {});
       },
       // While a refresh runs the previous list stays on screen (the provider
       // keeps its last value); skeletons are only for the very first load.
       children: switch (inbox) {
-        _ when inbox.hasValue => _buildList(context, inbox.requireValue),
-        AsyncError(:final error) => [ErrorState(error: error, subject: 'items to review', onRetry: _reload)],
+        _ when inbox.hasValue => _buildList(context, inbox.requireValue, tracked),
+        AsyncError(:final error) => [ErrorState(error: error, subject: 'items to review', onRetry: () => unawaited(_reload()))],
         _ => [
           // The same pieces as the loaded list: the switch, the first day's header, tiles with their source line.
           SegmentedPills<_Section>(
@@ -366,14 +234,18 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     );
   }
 
-  /// Needs-review rows still on screen (swiped rows are gone at once; rows
-  /// confirmed with the check collapse while their Undo is open).
-  List<InboxItem> _visibleNeeds(Inbox inbox) =>
-      inbox.needsReview.where((t) => !_gone.contains(t.id) && !_swiped.contains(t.id)).toList();
+  /// Needs-review rows still on screen (swiped rows are gone at once; other rows collapse while their send is out).
+  List<InboxItem> _visibleNeeds(Inbox inbox, Map<String, ReviewPendingEntry> tracked) => inbox.needsReview.where((t) {
+    if (_gone.contains(t.id)) return false;
+    final e = tracked[t.id];
+    // Sending rows collapse (or leave at once when swiped); once sent they are simply not in the list.
+    return e == null || (e.phase == ReviewPhase.sending && !e.swiped);
+  }).toList();
 
-  List<Widget> _buildList(BuildContext context, Inbox inbox) {
-    final needs = _visibleNeeds(inbox);
-    final open = needs.where((t) => !_pending.contains(t.id)).length;
+  List<Widget> _buildList(BuildContext context, Inbox inbox, Map<String, ReviewPendingEntry> tracked) {
+    final needs = _visibleNeeds(inbox, tracked);
+    bool waiting(String id) => tracked.containsKey(id);
+    final open = needs.where((t) => !waiting(t.id)).length;
     final queued = inbox.couldntMatch.where((c) => !_gone.contains(c.id)).toList();
     final t = Theme.of(context).textTheme;
     final accountNames = {for (final a in ref.watch(accountsProvider).value ?? const <Account>[]) a.id: a.name};
@@ -403,7 +275,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               d.label,
               action: n == 0 && open >= 2
                   ? TextButton(
-                      onPressed: () => _confirmMany(needs.where((t) => !_pending.contains(t.id)).toList()),
+                      onPressed: () => _confirmMany(needs.where((t) => !waiting(t.id)).toList()),
                       // The last letter sits on the column the day totals end on.
                       style: inlineLinkStyle(context, edge: DayHeader.actionEdge(context), color: context.colors.link),
                       child: const Text('Confirm all'),
@@ -413,7 +285,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             for (final txn in d.items)
               _Collapsible(
                 key: ValueKey('row-${txn.id}'),
-                collapsed: _pending.contains(txn.id),
+                collapsed: waiting(txn.id),
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: AppSpace.rowGap),
                   child: Column(
@@ -428,6 +300,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                           index: needs.indexOf(txn),
                           child: _SwipeToConfirm(
                             id: txn.id,
+                            round: ref.read(reviewPendingProvider.notifier).returnsOf(txn.id),
                             onConfirm: () => _confirm(txn, swiped: true),
                             onRemove: () => _remove(txn, swiped: true),
                             child: ReviewTxnTile(
@@ -509,8 +382,11 @@ class _Collapsible extends StatelessWidget {
 /// with the drag, and one haptic marks the commit point (none on the way
 /// back). Releasing past it confirms at once; Undo lives in the snackbar.
 class _SwipeToConfirm extends StatefulWidget {
-  const _SwipeToConfirm({required this.id, required this.onConfirm, required this.onRemove, required this.child});
+  const _SwipeToConfirm({required this.id, required this.round, required this.onConfirm, required this.onRemove, required this.child});
   final String id;
+
+  /// Bumped when the row came back (a failed send, an Undo): a fresh Dismissible, not the dismissed one.
+  final int round;
   final VoidCallback onConfirm;
   final VoidCallback onRemove;
   final Widget child;
@@ -591,7 +467,7 @@ class _SwipeToConfirmState extends State<_SwipeToConfirm> {
                   ),
           ),
         Dismissible(
-          key: ValueKey('txn-${widget.id}'),
+          key: ValueKey('txn-${widget.id}-${widget.round}'),
           dismissThresholds: const {
             DismissDirection.startToEnd: reviewSwipeThreshold,
             DismissDirection.endToStart: reviewSwipeThreshold,

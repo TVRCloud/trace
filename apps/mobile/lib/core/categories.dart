@@ -20,15 +20,34 @@ final categoriesApiProvider = Provider<CategoriesApi>(
 final categoriesProvider = FutureProvider<List<Category>>((ref) async {
   ref.watch(sessionProvider);
   final cache = ref.watch(homeCacheProvider);
+  final seen = ref.watch(_categoriesSeenProvider);
   try {
     final list = await ref.watch(categoriesApiProvider).list();
-    unawaited(cache.writeSection(categoriesSection, {'categories': [for (final c in list) c.toJson()]}).catchError((_) {}));
+    seen.last = list;
+    // A sign-out or sign-in while this was in flight rebuilt the provider: the answer belongs to no one now.
+    if (ref.mounted) {
+      unawaited(cache.writeSection(categoriesSection, {'categories': [for (final c in list) c.toJson()]}).catchError((_) {}));
+    }
     return list;
   } on ApiException catch (e) {
     final saved = savedCategories(cache);
-    if (e.isNetwork && saved != null) return saved;
+    // Offline: the last list this session read, else the copy saved with Home; an error only when there is none.
+    if (e.isNetwork) {
+      final copy = seen.last ?? saved;
+      if (copy != null) return copy;
+    }
     rethrow;
   }
+});
+
+class _CategoriesSeen {
+  List<Category>? last;
+}
+
+/// The last list the server answered in this session (a new session starts empty).
+final _categoriesSeenProvider = Provider<_CategoriesSeen>((ref) {
+  ref.watch(sessionProvider);
+  return _CategoriesSeen();
 });
 
 /// The categories saved by the last answer, or null.

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CircleCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { sessionQuery } from "../api/session-query";
+import { freshSessionQuery } from "../api/session-query";
 import type { VerifyResult } from "../utils/link-result";
 import { LinkProblem } from "./link-problem";
 
@@ -18,7 +18,7 @@ export function VerifyEmailResult({ result }: { result: VerifyResult }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (result !== "verified") return;
-    void queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
+    void queryClient.fetchQuery(freshSessionQuery).catch(() => undefined);
     heading.current?.focus();
   }, [result, queryClient]);
 

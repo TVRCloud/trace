@@ -48,7 +48,7 @@ class _TxnReviewSheetState extends ConsumerState<TxnReviewSheet> {
   bool _busy = false;
   String? _error;
 
-  // Same action + same body reuses its key, so a retry after a dropped connection is applied once.
+  // Same action + same body reuses its key (the API ignores it; a confirm and an edit with `X-Base-Updated-At` are repeat-safe by the route).
   final Map<String, String> _keys = {};
   String _keyFor(String action, Object body) => _keys.putIfAbsent('$action:${jsonEncode(body)}', newIdempotencyKey);
 

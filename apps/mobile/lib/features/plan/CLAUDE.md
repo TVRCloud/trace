@@ -36,6 +36,7 @@ Purpose: the Plan tab (`/plan`, a `StatefulShellRoute` branch, third in the bar;
 - `test/money_plan_test.dart` (models, words, breakdown, Plan screen states and 1x/2x light/dark, Overview card, the setup sheet's writes), `test/plan_test.dart`, `test/recurring_test.dart`, `test/wide_screens_test.dart`, `test/app_test.dart`.
 
 ## Last changed
+Automatic refresh: the setup save no longer calls `afterWrite`; the API client refreshes after each write it makes (kept: pull to refresh, Retry).
 Spacing re-audit group A (R3, R9, R13, R23, R24, R29): month bar has 12 dp under it (before the hero); `InkLink` uses `inlineLinkStyle(edge: start)` (text on the card's column, chevron kept, scales); setup sheet's first heading sits at the header's 16 (`FieldHeading` direct, 24 between blocks); `planEndKey` box is zero height; tool tile icon and ring share a top; hero chevrons scale.
 HIG audit wave 2: `bucketColor` wants is `c.want` violet (H1); split card has one "Change split" link (H14, C3); Budgets tile ring 56 (H21); month bar uses round buttons (L2).
 Whole-rupee rule (`wholeOrSmall`): `BudgetTotals.left` / `over` come from the shown planned and spent (`shownLeft`); an overspend under ₹0.50 keeps its paise (hero, tile, TalkBack); `planMoney` / `planSpoken` use `formatWhole` / `spokenWhole`.
@@ -50,3 +51,5 @@ States audit (hero error with Retry instead of the invite; tiles say Couldn't lo
 Sheets (spacing group 4): How this is worked out has Done on the right and a centred title (two lines at 1x); Plan your month bodies start at padding top 0; the bucket row (`plan_setup_widgets.dart`) is 56 (`AppSizes.button`).
 
 HIG audit wave 3 (H8, H12, H19, P7, W1): Material `Icons.*` in the setup pages and sheet are `LucideIcons.*`. `plan_text.dart` untouched (pinned to the web).
+
+Data freshness (D3, D25): the setup save's writes (settings, buckets, accounts) are collected by the save's batch and refresh once through the API client; pull to refresh and the hero's Retry go through the dispatcher. Plan your month asks the three providers it seeds from again when it opens and seeds only from the fresh answers (a web change is no longer compared against old values). The month follows the calendar past midnight (`core/plan.dart`).

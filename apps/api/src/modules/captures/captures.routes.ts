@@ -2,6 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { CAPTURE_REASONS } from "@trace/shared/captures";
 import { rereadCapturesSchema, syncCapturesSchema } from "@trace/shared/captures-schemas";
 import { errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
@@ -49,7 +50,7 @@ const reread = createRoute({
 });
 
 const router = createRouter<AuthVariables>();
-router.use("/captures/*", requireAuth(), rejectCrossOrigin, limitWrites("sync"));
+router.use("/captures/*", requireAuth(), rejectCrossOrigin, limitWrites("sync"), idempotent);
 
 export const capturesRoutes = router
   .openapi(sync, async (c) => {

@@ -27,6 +27,15 @@ class AccountsLoader {
   List<Account>? _value;
   DateTime? _at;
 
+  /// Bumped by [clear]. A load that started in an older generation may have read the list before the write that
+  /// cleared it, so it stores nothing and is not shared with callers that came after the clear (audit D8).
+  int _generation = 0;
+  int _inFlightGeneration = 0;
+
+  /// The last list the server answered. [clear] does not drop it: offline, it is a better copy than the one saved with
+  /// Home, which is only as new as Home's last good read (audit D19). It is never given as fresh.
+  List<Account>? _lastGood;
+
   /// How many requests actually went out (tests read this).
   int requests = 0;
 
@@ -35,25 +44,40 @@ class AccountsLoader {
     final at = _at;
     final v = _value;
     if (v != null && at != null && _clock().difference(at) < fresh) return Future.value(v);
-    return _inFlight ??= () async {
+    final running = _inFlight;
+    if (running != null && _inFlightGeneration == _generation) return running;
+    final gen = _generation;
+    final started = () async {
       try {
         requests++;
         final list = await _api.list();
-        _value = list;
-        _at = _clock();
+        // Only a newer answer than the last one may become the last good copy.
+        if (gen == _generation) _lastGood = list;
+        if (gen == _generation) {
+          _value = list;
+          _at = _clock();
+        }
         return list;
       } on ApiException catch (e) {
-        final saved = _cache.read()?.allAccounts;
-        if (e.isNetwork && saved != null && saved.isNotEmpty) return saved;
+        if (e.isNetwork) {
+          final last = _lastGood;
+          if (last != null) return last;
+          final saved = _cache.read()?.allAccounts;
+          if (saved != null && saved.isNotEmpty) return saved;
+        }
         rethrow;
       } finally {
-        _inFlight = null;
+        if (_inFlightGeneration == gen) _inFlight = null;
       }
     }();
+    _inFlight = started;
+    _inFlightGeneration = gen;
+    return started;
   }
 
   /// Forget the kept answer (after a write, or when something says accounts changed).
   void clear() {
+    _generation++;
     _value = null;
     _at = null;
   }

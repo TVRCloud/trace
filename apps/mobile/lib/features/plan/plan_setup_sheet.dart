@@ -10,14 +10,12 @@ import '../../core/api/models.dart';
 import '../../core/api/plan_api.dart';
 import '../../core/categories.dart';
 import '../../core/currencies.dart';
-import '../../core/home.dart';
 import '../../core/money.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
 import '../../core/plan.dart';
 import '../../core/plan_text.dart';
 import '../../core/providers.dart';
-import '../../core/weekly_review.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/sheet_kit.dart';
@@ -85,6 +83,24 @@ class _PlanSetupSheetState extends ConsumerState<PlanSetupSheet> {
   String? _error;
   SaveOffline<void>? _offline;
 
+  /// The providers the sheet seeds from were asked again on open: they live for the whole session, so what they hold
+  /// may be older than a change made on the web. Nothing is seeded until the fresh answers are in (audit D25).
+  bool _requested = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // A provider may not be changed while the tree builds: a beat later.
+    Future.microtask(() {
+      if (!mounted) return;
+      if (ref.read(accountsLoaderProvider.exists)) ref.read(accountsLoaderProvider).clear();
+      ref.invalidate(settingsProvider);
+      ref.invalidate(categoriesProvider);
+      ref.invalidate(accountsProvider);
+      setState(() => _requested = true);
+    });
+  }
+
   bool get _busy => _phase != SavePhase.idle;
   bool get _firstTime => _settings?.monthlyIncome == null && _settings?.split == null;
 
@@ -150,8 +166,9 @@ class _PlanSetupSheetState extends ConsumerState<PlanSetupSheet> {
     final cats = ref.watch(categoriesProvider);
     final accounts = ref.watch(accountsProvider);
     final all = [settings, cats, accounts];
-    final failed = all.where((a) => a.hasError && !a.hasValue).map((a) => a.error).firstOrNull;
-    final loaded = settings.value != null && cats.hasValue && accounts.hasValue;
+    final failed = _requested ? all.where((a) => a.hasError && !a.isLoading).map((a) => a.error).firstOrNull : null;
+    final loaded =
+        _requested && settings.value != null && all.every((a) => a.hasValue && !a.isLoading && !a.hasError);
     if (loaded && !_ready) _init(settings.value!, cats.requireValue, accounts.requireValue);
 
     final title = switch (_page) {

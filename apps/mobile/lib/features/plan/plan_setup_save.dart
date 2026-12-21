@@ -55,7 +55,6 @@ extension _PlanSetupSave on _PlanSetupSheetState {
     switch (result) {
       case Saved<void>():
         Haptics.success();
-        _refreshAfterSave(ref.container);
         SheetDiscardGuard.setDirty(context, false);
         setState(() => _phase = SavePhase.done);
         await Future<void>.delayed(Motion.of(context, const Duration(milliseconds: 450)));
@@ -93,16 +92,4 @@ extension _PlanSetupSave on _PlanSetupSheetState {
       ..showSnackBar(const SnackBar(content: Text("Saved on this phone. It's sent when the connection is back.")));
     Navigator.of(context).pop();
   }
-}
-
-/// Refreshes everything the plan setup changes: settings, categories, accounts, the plan, Overview and the weekly
-/// review.
-void _refreshAfterSave(ProviderContainer container) {
-  container.invalidate(categoriesProvider);
-  container.read(accountsLoaderProvider).clear();
-  container.invalidate(accountsProvider);
-  container.invalidate(managedAccountsProvider);
-  container.invalidate(planProvider);
-  container.invalidate(weeklyReviewProvider);
-  unawaited(container.read(homeProvider.notifier).refresh().catchError((_) {}));
 }

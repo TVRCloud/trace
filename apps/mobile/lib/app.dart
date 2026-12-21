@@ -10,6 +10,7 @@ import 'core/offline/pending_writes.dart';
 import 'core/offline/resume_gate.dart';
 import 'core/app_lock.dart';
 import 'core/currencies.dart';
+import 'core/dates.dart';
 import 'core/prefs.dart';
 import 'core/push.dart';
 import 'core/update.dart';
@@ -94,6 +95,8 @@ class _TraceAppState extends ConsumerState<TraceApp> {
       onResume: () {
         // On the phone only: no request to the server.
         ref.read(outboxTickProvider.notifier).bump();
+        // The clock may have crossed midnight while away: today and the month are read again.
+        ref.invalidate(zonedNowProvider);
         ref.read(widgetLaunchProvider.notifier).check();
         unawaited(ref.read(pushLaunchProvider.notifier).check());
         // A tap that arrived before this resume was held back; the lock is now decided, so try again.

@@ -10,6 +10,8 @@ import { baseOptions, request } from "@/lib/request";
 export const recurringQuery = queryOptions({
   queryKey: ["recurring"],
   queryFn: async () => (await request<{ items: RecurringSeries[] }>(() => api.api.recurring.$get())).items,
+  // The cron posts bills while the tab is open elsewhere: show them when the person comes back.
+  refetchOnWindowFocus: true,
 });
 
 export async function createRecurring(input: CreateRecurringInput) {
@@ -25,9 +27,10 @@ export async function deleteRecurring(id: string) {
   await request<unknown>(() => api.api.recurring[":id"].$delete({ param: { id } }), { write: true });
 }
 
-/** Adds the next occurrence now. */
-export async function postRecurring(id: string) {
-  return request<{ transaction: Transaction | null; series: RecurringSeries }>(() => api.api.recurring[":id"].post.$post({ param: { id } }), { write: true });
+/** Adds the next occurrence now. `occurrence` is the due date shown (X-Occurrence): a retry or a second tap finds the series already past it and adds nothing twice, so the post is retried like a write. */
+export async function postRecurring(id: string, occurrence: string | null) {
+  const options = occurrence ? { headers: { "X-Occurrence": occurrence } } : undefined;
+  return request<{ transaction: Transaction | null; series: RecurringSeries }>(() => api.api.recurring[":id"].post.$post({ param: { id } }, options), { write: true });
 }
 
 /** `occurrence` is the due date shown (X-Occurrence): a retry after a lost answer finds the series already past it and skips nothing twice, so the skip is retried like a write. */

@@ -173,7 +173,10 @@ export async function flushOutbox() {
       } catch (error) {
         if (error instanceof ApiError && !isFinalFailure(error)) {
           set(entries.map((e) => (e.key === current.key ? { ...e, status: "pending" } : e)));
-          if (error.status === 429 || error.status >= 500) {
+          if (error.code === "IDEMPOTENCY_IN_PROGRESS") {
+            // The first try of this same key is still running: a short hold, then the same key again.
+            holdFor(2000);
+          } else if (error.status === 429 || error.status >= 500) {
             serverFailures += 1;
             holdFor(outboxRetryDelay(serverFailures, error.status === 429 ? error.retryAfterSeconds : null));
           }

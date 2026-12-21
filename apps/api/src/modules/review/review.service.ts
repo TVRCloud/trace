@@ -1,9 +1,10 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { accountMatchDigits, accounts, captures, categoryRules, transactions } from "@trace/db";
+import { newId } from "@trace/shared";
 import { type ReviewInbox, merchantKey } from "@trace/shared/captures";
 import type { resolveCaptureSchema } from "@trace/shared/captures-schemas";
 import type { Transaction } from "@trace/shared/transactions";
-import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { createDb } from "../../lib/db";
 import { GUARD_MISSED, isGuardMissed, isUniqueError } from "../../lib/saves";
@@ -50,31 +51,71 @@ export async function getInbox(d1: D1Database, userId: string): Promise<ReviewIn
   };
 }
 
-/** Confirms one captured payment; `remember` files this merchant under the chosen category from now on. */
-export async function confirm(d1: D1Database, userId: string, id: string, remember: boolean): Promise<boolean> {
+/**
+ * Confirms one captured payment and returns the confirmed row (its new `updatedAt` is the base for an edit);
+ * `remember` files this merchant under the chosen category from now on. The confirm and the rule are one batch, and the
+ * rule is an INSERT ... SELECT from the row itself, taking its category as it is in the database at that moment and only
+ * while the row is live and still has the payee the key was made from: a concurrent edit or delete can never leave a
+ * stale rule, or a rule for a deleted row. The payee is read first only to make the key (lower case, single spaces).
+ */
+export async function confirm(d1: D1Database, userId: string, id: string, remember: boolean): Promise<Transaction | null> {
   const db = createDb(d1);
-  const [row] = await db
-    .update(transactions)
-    .set({ reviewStatus: "confirmed", updatedAt: Date.now() })
-    .where(and(eq(transactions.id, id), eq(transactions.userId, userId), isNull(transactions.deletedAt)))
-    .returning();
-  if (!row) return false;
-  if (remember && row.payee && row.categoryId) {
-    await db
-      .insert(categoryRules)
-      .values({ userId, match: merchantKey(row.payee), categoryId: row.categoryId })
-      .onConflictDoUpdate({ target: [categoryRules.userId, categoryRules.match], set: { categoryId: row.categoryId } });
+  const mine = and(eq(transactions.id, id), eq(transactions.userId, userId), isNull(transactions.deletedAt));
+  const confirmed = db.update(transactions).set({ reviewStatus: "confirmed", updatedAt: Date.now() }).where(mine).returning();
+  const payee = remember ? (await db.select({ payee: transactions.payee }).from(transactions).where(mine).get())?.payee : null;
+  if (!payee) {
+    const [row] = await confirmed;
+    return row ? toTransaction(row) : null;
   }
-  return true;
+  const [rows] = await db.batch([
+    confirmed,
+    db
+      .insert(categoryRules)
+      .select(
+        db
+          .select({
+            id: sql<string>`${newId()}`.as("id"),
+            userId: transactions.userId,
+            match: sql<string>`${merchantKey(payee)}`.as("match"),
+            categoryId: sql<string>`${transactions.categoryId}`.as("category_id"),
+            createdAt: sql<number>`${Date.now()}`.as("created_at"),
+          })
+          .from(transactions)
+          .where(and(mine, eq(transactions.payee, payee), isNotNull(transactions.categoryId))),
+      )
+      .onConflictDoUpdate({ target: [categoryRules.userId, categoryRules.match], set: { categoryId: sql`excluded.category_id` } }),
+  ]);
+  return rows[0] ? toTransaction(rows[0]) : null;
 }
 
-export async function confirmAll(d1: D1Database, userId: string): Promise<number> {
+/**
+ * Puts a confirmed payment back in Review (the Undo of a confirm, so a client can confirm at once and undo on the
+ * server): `review_status` goes from `confirmed` back to `unreviewed` and `updatedAt` moves, exactly the two fields
+ * confirm changed. A category rule that "remember" saved with the confirm is NOT removed: it is a preference about the
+ * merchant, not part of that payment. Already in Review answers that row unchanged (200, a repeat is harmless). A row
+ * that is missing, deleted, someone else's or never in Review (no review status: a manual entry) is null.
+ */
+export async function unconfirm(d1: D1Database, userId: string, id: string): Promise<Transaction | null> {
+  const db = createDb(d1);
+  const mine = and(eq(transactions.id, id), eq(transactions.userId, userId), isNull(transactions.deletedAt));
+  const [changed] = await db
+    .update(transactions)
+    .set({ reviewStatus: "unreviewed", updatedAt: Date.now() })
+    .where(and(mine, eq(transactions.reviewStatus, "confirmed")))
+    .returning();
+  if (changed) return toTransaction(changed);
+  const waitingAlready = await db.select().from(transactions).where(and(mine, eq(transactions.reviewStatus, "unreviewed"))).get();
+  return waitingAlready ? toTransaction(waitingAlready) : null;
+}
+
+/** Confirms every waiting payment; answers the ids confirmed. */
+export async function confirmAll(d1: D1Database, userId: string): Promise<string[]> {
   const done = await createDb(d1)
     .update(transactions)
     .set({ reviewStatus: "confirmed", updatedAt: Date.now() })
     .where(unreviewed(userId))
     .returning({ id: transactions.id });
-  return done.length;
+  return done.map((r) => r.id);
 }
 
 type ResolveInput = z.output<typeof resolveCaptureSchema>;

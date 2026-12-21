@@ -353,9 +353,17 @@ class RecurringApi {
     await _api.request('DELETE', '/api/recurring/$id');
   }
 
-  /// Adds the next occurrence now and moves the series on.
-  Future<RecurringPost> post(String id) async {
-    final data = _map(await _api.write('POST', '/api/recurring/$id/post'));
+  /// Adds the next occurrence now and moves the series on. [occurrence] (`YYYY-MM-DD`) is the due date the person saw,
+  /// sent as `X-Occurrence` on every try: a repeat of the same Add, or an Add of a date already passed and posted,
+  /// answers the transaction already added instead of posting the next month's. Skipped dates answer 409.
+  Future<RecurringPost> post(String id, {String? occurrence}) async {
+    final data = _map(
+      await _api.write(
+        'POST',
+        '/api/recurring/$id/post',
+        headers: occurrence == null ? null : {'X-Occurrence': occurrence},
+      ),
+    );
     return RecurringPost(
       posted: data['transaction'] != null,
       series: RecurringSeries.fromJson(data['series']),

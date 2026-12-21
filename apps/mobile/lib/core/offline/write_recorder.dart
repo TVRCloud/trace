@@ -41,7 +41,7 @@ class RecordedWrite {
 }
 
 /// Watches the writes made inside [run] (through `ReviewApi`), so the save helper can queue exactly what a sheet sent
-/// when the connection is gone, and so every try of the same save reuses one Idempotency-Key per write. Carried in a
+/// when the connection is gone, and so every try of the same save reuses one Idempotency-Key per write (the API does not read it; a retry is safe by the id, `X-Base-Updated-At` or `X-Occurrence` the write carries). Carried in a
 /// zone value: the sheets and API classes need no change to be recorded.
 class WriteRecorder {
   static const _zoneKey = #traceWriteRecorder;

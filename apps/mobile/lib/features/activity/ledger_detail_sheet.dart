@@ -57,7 +57,11 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
   bool _confirmed = false;
   String? _confirmKey;
 
-  LedgerTransaction get txn => widget.txn;
+  /// The row as the server has it after Confirm (read when Edit opens): its `updatedAt` is what an edit must send as
+  /// its base, and the one the sheet was opened with is older (audit D10).
+  LedgerTransaction? _confirmedRow;
+
+  LedgerTransaction get txn => _confirmedRow ?? widget.txn;
 
   void _close(NavigatorState nav) => widget.onClose != null ? widget.onClose!() : nav.pop();
 
@@ -65,6 +69,16 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
     Haptics.select();
+    if (_confirmed && _confirmedRow == null) {
+      // Confirm changed the row on the server: edit the latest, or the save would meet a 409.
+      try {
+        final row = await ref.read(transactionsApiProvider).get(txn.id);
+        if (mounted) _confirmedRow = row;
+      } on Object {
+        // The edit sheet then starts from the row as opened.
+      }
+      if (!mounted) return;
+    }
     final saved = await showEditTransaction(context, txn);
     if (saved != true || !mounted) return;
     // The row on screen is now out of date: close, the list already refreshed.
@@ -106,7 +120,6 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
       await ref.read(saveRunnerProvider).orThrow(() => ref.read(transactionsApiProvider).delete(txn.id), deleting: true);
       Haptics.success();
       if (!mounted) return;
-      refreshAfterLedgerWrite(ref);
       _close(nav);
       messenger
         ..hideCurrentSnackBar()
@@ -126,7 +139,6 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
                 try {
                   await container.read(transactionsApiProvider).restore(txn.id);
                   Haptics.success();
-                  refreshLedger(container);
                 } on ApiException catch (e) {
                   Haptics.warn();
                   messenger
@@ -150,18 +162,12 @@ class _LedgerDetailSheetState extends ConsumerState<LedgerDetailSheet> {
       _busy = true;
       _error = null;
     });
-    final container = ProviderScope.containerOf(context, listen: false);
     final messenger = ScaffoldMessenger.of(context);
     try {
       final key = _confirmKey ??= newIdempotencyKey();
       await ref.read(saveRunnerProvider).orThrow(() => ref.read(reviewApiProvider).confirm(txn.id, idempotencyKey: key));
       Haptics.success();
-      container.invalidate(reviewInboxProvider);
-      unawaited(container.read(homeProvider.notifier).refresh());
-      if (mounted) {
-        refreshAfterLedgerWrite(ref);
-        setState(() => _confirmed = true);
-      }
+      if (mounted) setState(() => _confirmed = true);
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(const SnackBar(content: Text('Confirmed')));

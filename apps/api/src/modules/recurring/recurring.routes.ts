@@ -4,6 +4,7 @@ import { RECURRING_BLOCKED, RECURRING_UNITS, isCalendarDate } from "@trace/share
 import { createRecurringSchema, updateRecurringSchema } from "@trace/shared/recurring-schemas";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { errorBody, errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
@@ -82,6 +83,8 @@ const post = createRoute({
   method: "post",
   path: "/recurring/{id}/post",
   summary: "Add the next occurrence now and move the series on. Posting the same occurrence twice adds one transaction",
+  description:
+    "Send `X-Occurrence: <YYYY-MM-DD>` (the due date you saw) to make a retry safe: if the series is already past that date and that date was posted, the answer is that transaction and the series as it is, nothing is posted twice. A date that was skipped, or a series behind it, is 409 with the series. Without it the post applies to whatever is next.",
   request: { params: idParam },
   responses: {
     200: { description: "The transaction (null if that occurrence was already posted) and the series", ...json(z.object({ transaction: TransactionSchema.nullable(), series: SeriesSchema })) },
@@ -117,7 +120,7 @@ function failure(error: RecurringError) {
 const router = createRouter<AuthVariables>();
 router.use("/recurring", requireAuth(), rejectCrossOrigin);
 // "/recurring/*" also matches "/recurring": the limiter goes here only, so a write counts once.
-router.use("/recurring/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
+router.use("/recurring/*", requireAuth(), rejectCrossOrigin, limitWrites("write"), idempotent);
 
 export const recurringRoutes = router
   .openapi(list, async (c) => c.json({ items: await listRecurring(c.env.DB, c.var.user.id) }, 200))
@@ -145,7 +148,9 @@ export const recurringRoutes = router
     return c.body(null, 204);
   })
   .openapi(post, async (c) => {
-    const result = await postNext(c.env.DB, c.var.user.id, c.req.valid("param").id);
+    const occurrence = c.req.header(OCCURRENCE_HEADER);
+    if (occurrence !== undefined && !isCalendarDate(occurrence)) return c.json(badOccurrenceBody, 400);
+    const result = await postNext(c.env.DB, c.var.user.id, c.req.valid("param").id, occurrence);
     if (!result.ok) {
       const f = failure(result.error);
       return f.status === 400 ? c.json(f.body, 400) : f.status === 404 ? c.json(f.body, 404) : c.json(f.body, 409);

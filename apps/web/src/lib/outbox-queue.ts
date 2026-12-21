@@ -1,3 +1,5 @@
+import { newId } from "@trace/shared/id";
+
 // The pending-saves list's rules (issue #56), pure so they're tested.
 // Writes that could not reach the API wait here and go out in order when the
 // connection is back. Deletes are never queued (states.md section 4).
@@ -33,6 +35,8 @@ export type OutboxEntry = {
   draft: unknown;
   /** Entries (keys) that must land first: a payment waits for its new account. */
   dependsOn: string[];
+  /** The Idempotency-Key every try of this entry sends. Renewed when the body changes (a fold) or a failed entry is released: the same key with another body is refused, and a kept 4xx answer would replay. Absent in older lists: `key` is used. */
+  sendKey?: string;
   /** Whose write this is: never sent under another account. */
   userId: string;
   createdAt: number;
@@ -98,6 +102,7 @@ export function addEntry(entries: OutboxEntry[], entry: OutboxEntry): OutboxEntr
     status: "pending",
     error: undefined,
     blockedBy: undefined,
+    sendKey: newId(),
   };
   return releaseDependents(entries.map((e) => (e.key === same.key ? merged : e)), same.key);
 }
@@ -112,7 +117,7 @@ function releaseDependents(entries: OutboxEntry[], key: string): OutboxEntry[] {
       if (e.status !== "failed" || !e.blockedBy || !freed.has(e.blockedBy)) return e;
       changed = true;
       freed.add(e.key);
-      return { ...e, status: "pending", error: undefined, blockedBy: undefined };
+      return { ...e, status: "pending", error: undefined, blockedBy: undefined, sendKey: newId() };
     });
   }
   return list;
@@ -145,7 +150,8 @@ export function failDependents(entries: OutboxEntry[]): OutboxEntry[] {
  * a 408, a 429 or a 5xx can pass, so the entry keeps waiting; a 401 means the
  * person left the sign-in dialog, and the save goes once they're back.
  */
-export function isFinalFailure({ network, status }: { network: boolean; status: number }): boolean {
+export function isFinalFailure({ network, status, code }: { network: boolean; status: number; code?: string }): boolean {
+  if (code === "IDEMPOTENCY_IN_PROGRESS") return false;
   if (network || status === 401 || status === 408 || status === 429) return false;
   return status >= 400 && status < 500;
 }

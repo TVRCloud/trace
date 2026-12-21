@@ -3,6 +3,7 @@ import { ErrorCode } from "@trace/shared";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { createTransactionSchema, listTransactionsSchema, updateTransactionSchema } from "@trace/shared/transactions-schemas";
 import { errorBody, errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { createRouter } from "../../lib/router";
 import { type AuthVariables, requireAuth } from "../../lib/session";
@@ -105,7 +106,7 @@ function failure(error: TxError) {
 const router = createRouter<AuthVariables>();
 router.use("/transactions", requireAuth(), rejectCrossOrigin);
 // "/transactions/*" also matches "/transactions": the limiter goes here only, so a write counts once.
-router.use("/transactions/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
+router.use("/transactions/*", requireAuth(), rejectCrossOrigin, limitWrites("write"), idempotent);
 
 export const transactionsRoutes = router
   .openapi(list, async (c) => c.json(await listTransactions(c.env.DB, c.var.user.id, c.req.valid("query")), 200))

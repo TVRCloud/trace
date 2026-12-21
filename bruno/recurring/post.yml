@@ -10,6 +10,10 @@ http:
 
 runtime:
   scripts:
+    - type: before-request
+      code: |-
+        // The due date being added: where the series stands after the skip requests when they ran, else the list's next due (so this runs alone).
+        req.setHeader("X-Occurrence", bru.getVar("recSkippedTo") || bru.getVar("recNextDue"));
     - type: tests
       code: |-
         test("200 with the transaction", function () {
@@ -27,4 +31,8 @@ settings:
 docs: |-
   # Add the next one now
   
-  `POST /api/recurring/{id}/post` adds the next occurrence as a transaction (dated its due date, or today when it is later) and moves the series on. The same occurrence is never added twice. If the series was skipped, paused, edited or deleted in the same moment, nothing is added and the answer is 409 `CONFLICT` with `current` (the series as it is now).
+  `POST /api/recurring/{id}/post` adds the next occurrence as a transaction (dated its due date, or today when it is later) and moves the series on. The same occurrence is never added twice.
+
+  Send `X-Occurrence: <YYYY-MM-DD>` (the due date you saw) so a retry or a second tap is safe: when the series is already past that date and that date was posted, the answer is 200 with that transaction and the series as it is, and nothing is posted twice. A date that was skipped, or a series behind it, is 409 `CONFLICT` with `current`. A date that is not a calendar day is 400. Without the header the post applies to whatever is next (old app builds).
+
+  If the series was skipped, paused, edited or deleted in the same moment, nothing is added and the answer is 409 `CONFLICT` with `current` (the series as it is now).

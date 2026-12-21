@@ -18,8 +18,9 @@ extension _AddTransactionActions on _AddTransactionSheetState {
 
 
   /// What an edit would change, against the row as it was opened.
-  Map<String, Object?> _changes() {
-    final e = _base!;
+  Map<String, Object?> _changes() => _changesFrom(_base!);
+
+  Map<String, Object?> _changesFrom(LedgerTransaction e) {
     final out = <String, Object?>{};
     final typeChanged = _kind != e.type;
     if (typeChanged) out['type'] = _kind;
@@ -83,8 +84,11 @@ extension _AddTransactionActions on _AddTransactionSheetState {
     final sig = _signature();
     if (_idFor != sig) {
       _idFor = sig;
-      _id = newUuidV7();
+      // After a try that may have landed (timed out) the id stays: a new one could add the entry twice. If the first
+      // try did land, the create answers that row and an edit below puts the changed fields on it (audit D9).
+      if (_unknownId != _id) _id = newUuidV7();
     }
+    final amend = _unknownId == _id;
     FocusScope.of(context).unfocus();
     setState(() {
       _phase = SubmitPhase.busy;
@@ -100,20 +104,24 @@ extension _AddTransactionActions on _AddTransactionSheetState {
     final day = localDateOf(_date);
     try {
       final result = await ref.read(saveRunnerProvider).run<LedgerTransaction>(
-        () => base != null
-            ? api.update(base.id, changes!, baseUpdatedAt: base.updatedAt)
-            : api.create(
-                id: _id,
-                type: _kind,
-                amount: _amount!,
-                accountId: _accountId!,
-                toAccountId: _toId,
-                categoryId: _categoryId,
-                date: at,
-                localDate: day,
-                payee: _payeeCtrl.text,
-                note: _noteCtrl.text,
-              ),
+        () async {
+          if (base != null) return api.update(base.id, changes!, baseUpdatedAt: base.updatedAt);
+          final row = await api.create(
+            id: _id,
+            type: _kind,
+            amount: _amount!,
+            accountId: _accountId!,
+            toAccountId: _toId,
+            categoryId: _categoryId,
+            date: at,
+            localDate: day,
+            payee: _payeeCtrl.text,
+            note: _noteCtrl.text,
+          );
+          if (!amend) return row;
+          final fix = _changesFrom(row);
+          return fix.isEmpty ? row : api.update(row.id, fix, baseUpdatedAt: row.updatedAt);
+        },
         onSlow: () {
           if (mounted) setState(() => _slow = true);
         },
@@ -121,9 +129,11 @@ extension _AddTransactionActions on _AddTransactionSheetState {
       if (!mounted) return;
       switch (result) {
         case Saved<LedgerTransaction>(:final value):
+          _unknownId = null;
           await _saved(value);
         case SaveOffline<LedgerTransaction>():
           Haptics.warn();
+          if (result.unknown) _unknownId = _id;
           setState(() => _offline = result);
         case SaveConflict<LedgerTransaction>(:final current):
           Haptics.warn();
@@ -151,7 +161,6 @@ extension _AddTransactionActions on _AddTransactionSheetState {
 
   Future<void> _saved(LedgerTransaction? saved) async {
     Haptics.success();
-    refreshAfterLedgerWrite(ref);
     SheetDiscardGuard.setDirty(context, false);
     setState(() => _phase = SubmitPhase.done);
     final accounts = ref.read(accountsProvider).value ?? const <Account>[];
@@ -180,7 +189,27 @@ extension _AddTransactionActions on _AddTransactionSheetState {
     await ref.read(pendingWritesProvider.notifier).add(
       kind: 'transaction',
       label: '$what ${formatPaise(amount)}${payee.isEmpty ? '' : '${_income ? ' from ' : ' at '}$payee'}',
-      writes: offline.writes,
+      writes: [
+        ...offline.writes,
+        // After a try that may have landed with older values the create only answers that row: an edit with every
+        // field follows it in the same entry, so the values on screen are what ends up saved (audit D9).
+        if (!_editing && _unknownId == _id)
+          RecordedWrite(
+            method: 'PATCH',
+            path: '/api/transactions/$_id',
+            body: {
+              'type': _kind,
+              'amount': _amount,
+              'accountId': _accountId,
+              'toAccountId': _transfer ? _toId : null,
+              'categoryId': _transfer ? null : _categoryId,
+              'occurredAt': _instant().millisecondsSinceEpoch,
+              'localDate': localDateOf(_date),
+              'payee': _payeeCtrl.text.trim().isEmpty ? null : _payeeCtrl.text.trim(),
+              'note': _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+            },
+          ),
+      ],
       draft: _draftValues(),
     );
     if (!mounted) return;

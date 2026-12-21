@@ -4,6 +4,7 @@ import { PUSH_NOTES } from "@trace/shared/notifications";
 import { createAnnouncementSchema, previewAnnouncementSchema } from "@trace/shared/notifications-schemas";
 import { limitAdminPreview, limitAnnouncements, requirePermission, requireSameOrigin } from "../../lib/admin";
 import { errorBody, errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { createRouter } from "../../lib/router";
 import { previewAnnouncement } from "./admin-announcement-preview.service";
 import { log } from "../../lib/telemetry/log";
@@ -37,9 +38,9 @@ const create = createRoute({
   path: "/admin/announcements",
   summary: "Send an announcement to everyone, or to the listed people (notifications.send, our origin, 10 an hour)",
   description:
-    "One row in each recipient's inbox (kind `announcement`), pushed to Android like any alert. People who switched announcements off, and ids that do not exist, are left out; `recipients` is how many got it. `urgent: true` (default false) makes the push ignore quiet hours; the switch and the daily cap still apply.",
+    "One row in each recipient's inbox (kind `announcement`), pushed to Android like any alert. People who switched announcements off, and ids that do not exist, are left out; `recipients` is how many got it. `urgent: true` (default false) makes the push ignore quiet hours; the switch and the daily cap still apply. An `Idempotency-Key` makes a retry answer the first 201 again (422 `IDEMPOTENCY_KEY_REUSED` for a different request, 503 `IDEMPOTENCY_IN_PROGRESS` while the first try runs).",
   request: { body: json(createAnnouncementSchema) },
-  responses: { 201: { description: "Sent", ...json(z.object({ id: z.string(), recipients: z.number() })) }, ...errorResponses(400, 401, 403, 429) },
+  responses: { 201: { description: "Sent", ...json(z.object({ id: z.string(), recipients: z.number() })) }, ...errorResponses(400, 401, 403, 422, 429, 503) },
 });
 
 const list = createRoute({
@@ -120,8 +121,9 @@ const router = createRouter();
 router.on("GET", "/admin/announcements", requirePermission("notifications.send"));
 router.on("GET", "/admin/announcements/audience", requirePermission("notifications.send"));
 router.on("GET", "/admin/announcements/:id", requirePermission("notifications.send"));
-router.on("POST", "/admin/announcements/preview", requirePermission("notifications.send"), requireSameOrigin, limitAdminPreview);
-router.on("POST", "/admin/announcements", requirePermission("notifications.send"), requireSameOrigin, limitAnnouncements);
+router.on("POST", "/admin/announcements/preview", requirePermission("notifications.send"), requireSameOrigin, limitAdminPreview, idempotent);
+// idempotent before the hourly cap: a send that landed and used the last slot still answers its retry with the stored 201.
+router.on("POST", "/admin/announcements", requirePermission("notifications.send"), requireSameOrigin, idempotent, limitAnnouncements);
 
 export const adminAnnouncementsRoutes = router
   .openapi(create, async (c) => {

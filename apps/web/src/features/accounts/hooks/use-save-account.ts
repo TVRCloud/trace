@@ -32,10 +32,8 @@ export function useSaveAccount() {
       if (save.kind === "create" && account.openingBalance !== 0) {
         queryClient.setQueryData<Settings>(["settings"], (s) => (s && !s.currencyLocked ? { ...s, currencyLocked: true } : s));
       }
-      void queryClient.invalidateQueries({ queryKey: ["accounts"] });
-      void queryClient.invalidateQueries({ queryKey: ["overview"] });
-      // "Counts as savings" and balances move the money plan (ADR 0036).
-      void queryClient.invalidateQueries({ queryKey: ["plan"] });
+      // "Counts as savings" and balances move the money plan (ADR 0036). Returned: the form stays pending until the lists are fresh.
+      return Promise.all(["accounts", "overview", "plan"].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
     },
   });
   /** The id for the next create; it stays the same across retries until one succeeds. */

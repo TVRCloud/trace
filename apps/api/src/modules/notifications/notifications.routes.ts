@@ -3,6 +3,7 @@ import { ErrorCode } from "@trace/shared";
 import { NOTIFICATION_KINDS, PUSH_NOT_CONFIGURED, PUSH_UNAVAILABLE } from "@trace/shared/notifications";
 import { listNotificationsSchema, registerEndpointSchema, updateNotificationSettingsSchema } from "@trace/shared/notifications-schemas";
 import { errorBody, errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
@@ -141,7 +142,7 @@ const notFound = () => errorBody(ErrorCode.NOT_FOUND, "That notification doesn't
 const router = createRouter<AuthVariables>();
 router.use("/notifications", requireAuth(), rejectCrossOrigin);
 // "/notifications/*" also matches "/notifications": the limiter goes here only, so a write counts once.
-router.use("/notifications/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
+router.use("/notifications/*", requireAuth(), rejectCrossOrigin, limitWrites("write"), idempotent);
 // Tighter limits for the two push writes that cost something (they run after the general one above).
 router.on("PUT", "/notifications/endpoints", limitWrites("pushRegister"));
 router.on("POST", "/notifications/test", limitWrites("pushTest"));

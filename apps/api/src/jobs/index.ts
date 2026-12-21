@@ -1,5 +1,6 @@
 import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-types";
 import type { Bindings } from "../env";
+import { pruneIdempotencyKeys } from "../lib/idempotency";
 import { log } from "../lib/telemetry/log";
 import { createReporter } from "../lib/telemetry/reporter";
 import { NOTIFY_CRON, createNotifications } from "../modules/notifications/notifications.cron";
@@ -37,6 +38,11 @@ export async function runScheduledJobs(
   await runJob("recurring.post", env, ctx, async () => {
     const result = await postDueSeries(env.DB);
     if (result.posted > 0) log("info", "recurring.posted", { ...result });
+  });
+  // Answers kept for Idempotency-Key retries expire after 24 hours; one bounded delete a run.
+  await runJob("idempotency.prune", env, ctx, async () => {
+    const removed = await pruneIdempotencyKeys(env.DB);
+    if (removed > 0) log("info", "idempotency.pruned", { removed });
   });
 }
 

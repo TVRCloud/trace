@@ -1,4 +1,9 @@
+import 'package:trace_money/core/api/models.dart' show Category;
 import 'package:trace_money/core/api/review_models.dart';
+import 'package:trace_money/core/categories.dart';
+import 'package:trace_money/core/currencies.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:trace_money/core/api/models.dart' show Settings;
 
 
 import 'package:trace_money/core/budgets.dart';
@@ -21,7 +26,7 @@ void main() {
     late int accountFetches;
     late int budgetFetches;
 
-    ProviderContainer make() {
+    ProviderContainer make({List<Override> extra = const []}) {
       homeFetches = feedFetches = inboxFetches = accountFetches =
           budgetFetches = 0;
       final c = ProviderContainer(
@@ -56,6 +61,7 @@ void main() {
             budgetFetches++;
             return const [];
           }),
+          ...extra,
         ],
       );
       addTearDown(c.dispose);
@@ -141,15 +147,100 @@ void main() {
       expect(d.rounds, 0);
     });
 
-    test('budgets refresh only the Budgets screen', () async {
+    test('budgets refresh the budgets and Home (and the plan), not Review, Activity or accounts', () async {
       final c = make();
       await openAll(c);
       c.read(_dispatcherProbe).request([Resource.budgets]);
       await settle(80);
       expect(
         (homeFetches, inboxFetches, feedFetches, accountFetches, budgetFetches),
-        (0, 0, 0, 0, 1),
+        (1, 0, 0, 0, 1),
       );
+    });
+
+    test('afterWrite runs at once, takes over a waiting request and completes when the refreshes are done', () async {
+      final c = make();
+      await openAll(c);
+      final d = c.read(_dispatcherProbe);
+      d.request([Resource.captures]); // waiting on its 30 ms timer
+      var done = false;
+      final f = d.afterWrite([Resource.transactions]).then((_) => done = true);
+      expect(done, isFalse);
+      await f;
+      await settle(5); // lazily invalidated providers (accounts, budgets) read again as listeners ask
+      // No wait for the timer: every refresh already ran, once.
+      expect(
+        (homeFetches, inboxFetches, feedFetches, accountFetches, budgetFetches),
+        (1, 1, 1, 1, 1),
+      );
+      await settle(80);
+      expect(d.rounds, 1, reason: 'the waiting request was merged, its timer dropped');
+      expect(homeFetches, 1);
+    });
+
+    test('afterWrite(transactions) reaches Review, Activity, accounts, budgets, Home and bumps the Trends version', () async {
+      final c = make();
+      await openAll(c);
+      final before = c.read(dataVersionProvider);
+      await c.read(_dispatcherProbe).afterWrite(const [Resource.transactions]);
+      expect(c.read(dataVersionProvider), before + 1);
+    });
+
+    test('categories refresh the names everywhere: categories, Home, budgets and Activity, not Review or accounts', () async {
+      var categoryFetches = 0;
+      final c = make(extra: [
+        categoriesProvider.overrideWith((ref) async {
+          categoryFetches++;
+          return const <Category>[];
+        }),
+      ]);
+      await openAll(c);
+      c.listen(categoriesProvider, (_, _) {});
+      await settle(20);
+      categoryFetches = homeFetches = 0;
+      await c.read(_dispatcherProbe).afterWrite(const [Resource.categories]);
+      await settle(5);
+      expect(
+        (categoryFetches, homeFetches, budgetFetches, feedFetches, inboxFetches, accountFetches),
+        (1, 1, 1, 1, 0, 0),
+      );
+      expect(c.read(dataVersionProvider), 1, reason: 'Trends reads the names too');
+    });
+
+    test('settings (time zone, week start) refresh Home, budgets and Trends, and are not read back after the app\'s own save', () async {
+      var settingsFetches = 0;
+      final c = make(extra: [
+        settingsProvider.overrideWith(() => _CountingSettings(() => settingsFetches++)),
+      ]);
+      await openAll(c);
+      c.listen(settingsProvider, (_, _) {});
+      await settle(20);
+      settingsFetches = homeFetches = 0;
+      await c.read(_dispatcherProbe).afterWrite(const [Resource.settings]);
+      await settle(5);
+      expect((homeFetches, budgetFetches, settingsFetches), (1, 1, 0));
+      expect(c.read(dataVersionProvider), 1);
+      // A resume reads them again (a change made on the web).
+      c.read(_dispatcherProbe).requestFull(delay: Duration.zero);
+      await settle(60);
+      expect(settingsFetches, 1);
+    });
+
+    test('a full refresh also covers categories and the bell (Home carries the dot)', () async {
+      var categoryFetches = 0;
+      final c = make(extra: [
+        categoriesProvider.overrideWith((ref) async {
+          categoryFetches++;
+          return const <Category>[];
+        }),
+      ]);
+      await openAll(c);
+      c.listen(categoriesProvider, (_, _) {});
+      await settle(20);
+      categoryFetches = homeFetches = 0;
+      c.read(_dispatcherProbe).requestFull(delay: Duration.zero);
+      await settle(60);
+      expect((categoryFetches, homeFetches), (1, 1));
     });
 
     test(
@@ -193,3 +284,13 @@ void main() {
 final _dispatcherProbe = Provider<RealtimeDispatcher>(
   (ref) => RealtimeDispatcher(ref, debounce: const Duration(milliseconds: 30)),
 );
+
+class _CountingSettings extends SettingsController {
+  _CountingSettings(this.onBuild);
+  final void Function() onBuild;
+  @override
+  Future<Settings?> build() async {
+    onBuild();
+    return null;
+  }
+}

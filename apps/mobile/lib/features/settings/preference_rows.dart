@@ -7,10 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/settings_api.dart';
 import '../../core/currencies.dart';
-import '../../core/home.dart';
-import '../../core/weekly_review.dart';
 import '../../core/money.dart';
-import '../../core/plan.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
 import '../../shared/haptics.dart';
@@ -217,10 +214,6 @@ Widget spendLimitRow(
             if (e.isConflict) ref.invalidate(settingsProvider);
             rethrow;
           }
-          // Home's Spend limit card and the weekly review read the limits.
-          ref.invalidate(weeklyReviewProvider);
-          ref.invalidate(planProvider);
-          unawaited(ref.read(homeProvider.notifier).refresh().catchError((_) {}));
         },
       );
       if (saved == true) {

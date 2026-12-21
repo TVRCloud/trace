@@ -12,6 +12,13 @@ final budgetsApiProvider = Provider<BudgetsApi>(
 class BudgetsMonth extends Notifier<DateTime> {
   @override
   DateTime build() {
+    // Moves on with the calendar when the person was on the current month (audit D5); another month stays.
+    ref.listen(zonedNowProvider, (prev, next) {
+      if (prev == null) return;
+      final was = DateTime(prev.year, prev.month);
+      final now = DateTime(next.year, next.month);
+      if (was != now && state == was) state = now;
+    });
     final now = ref.read(zonedNowProvider);
     return DateTime(now.year, now.month);
   }

@@ -1,0 +1,29 @@
+info:
+  name: Unconfirm: not found
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/review/transactions/0195f3a0-0000-7000-8000-000000000000/unconfirm"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("404 NOT_FOUND", function () {
+          expect(res.status).to.equal(404);
+          expect(res.body.code).to.equal("NOT_FOUND");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Unconfirm: not found
+
+  An id that is not a payment of yours: 404 `NOT_FOUND`.

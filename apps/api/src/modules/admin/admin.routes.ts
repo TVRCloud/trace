@@ -4,6 +4,7 @@ import { ADMIN_PERMISSIONS, AUDIT_ACTIONS, type AuditAction, ErrorCode, isAppCon
 import { limitAdminWrites, recordAudit, requireAdmin, requirePermission, requireSameOrigin } from "../../lib/admin";
 import { ConfigSchema, readAppConfig, writeAppControl } from "../../lib/app-config";
 import { errorBody, errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { createRouter } from "../../lib/router";
 import { log } from "../../lib/telemetry/log";
 import { currentContext } from "../../lib/telemetry/request-context";
@@ -189,7 +190,7 @@ const getCaptureFormats = createRoute({
 const router = createRouter();
 router.use("/admin/*", requireAdmin);
 router.on("GET", "/admin/config", requirePermission("config.read"));
-router.on("PUT", "/admin/config/*", requirePermission("config.write"), requireSameOrigin, limitAdminWrites);
+router.on("PUT", "/admin/config/*", requirePermission("config.write"), requireSameOrigin, limitAdminWrites, idempotent);
 router.on("GET", "/admin/audit", requirePermission("audit.read"));
 // Anonymised outlines only (ADR 0030), so the audit-log permission covers them.
 router.on("GET", "/admin/capture-formats", requirePermission("audit.read"));

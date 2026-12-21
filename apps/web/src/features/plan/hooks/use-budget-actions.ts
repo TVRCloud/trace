@@ -11,11 +11,8 @@ import { createBudget, deleteBudget, updateBudget } from "../api/budgets-api";
  */
 export function useBudgetActions() {
   const queryClient = useQueryClient();
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["budgets"] });
-    void queryClient.invalidateQueries({ queryKey: ["overview"] });
-    void queryClient.invalidateQueries({ queryKey: ["plan"] });
-  };
+  // Returned from onSuccess: the mutation stays pending until the lists are fresh.
+  const refresh = () => Promise.all(["budgets", "overview", "plan"].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
   const create = useMutation({ mutationFn: (input: CreateBudgetInput) => createBudget(input), onSuccess: refresh, meta: { inline: true } });
   const update = useMutation({
     mutationFn: ({ id, input, base }: { id: string; input: UpdateBudgetInput; base?: number }) => updateBudget(id, input, base),
@@ -26,7 +23,6 @@ export function useBudgetActions() {
   const remove = useMutation({
     mutationFn: (b: Budget) => deleteBudget(b.id),
     onSuccess: (_d, b) => {
-      refresh();
       toast("Budget deleted", {
         action: {
           label: "Undo",
@@ -34,6 +30,7 @@ export function useBudgetActions() {
             restore.mutate({ id: b.id, categoryId: b.categoryId, month: b.month, amount: b.amount, alertPercent: b.alertPercent, rollover: b.rollover, active: b.active }),
         },
       });
+      return refresh();
     },
     onError: (e) => toast.error(describeError(e, "delete the budget")),
   });

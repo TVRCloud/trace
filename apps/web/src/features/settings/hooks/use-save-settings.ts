@@ -29,8 +29,9 @@ export function useSaveSettings({ inline = false }: { inline?: boolean } = {}) {
       queryClient.setQueryData(settingsQuery.queryKey, settings);
       // A settings edit waiting for the connection was made from the old updatedAt: it would 409 against this very edit.
       rebaseQueuedSettings(settings.updatedAt, input);
-      for (const key of settingsRefreshKeys(input)) void queryClient.invalidateQueries({ queryKey: key });
+      const refreshed = Promise.all(settingsRefreshKeys(input).map((key) => queryClient.invalidateQueries({ queryKey: key })));
       if (!inline) toast.success("Saved");
+      return refreshed;
     },
     onError: inline
       ? undefined

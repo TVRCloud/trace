@@ -32,6 +32,8 @@ export type RetryInput = {
   /** The request got no answer (offline, dropped, timed out). */
   network: boolean;
   status: number;
+  /** The API's error code: IDEMPOTENCY_IN_PROGRESS means the first try of this same request is still running. */
+  code?: string;
   /** navigator.onLine: false means trying again now cannot help. */
   online: boolean;
 };
@@ -41,9 +43,11 @@ export type RetryInput = {
  * answer never arrived (or a short 429) are retried: the API returns the same
  * row for a repeated create, edit or delete, so a retry is always safe.
  */
-export function shouldRetryWrite({ attempt, elapsedMs, network, status, online }: RetryInput): boolean {
+export function shouldRetryWrite({ attempt, elapsedMs, network, status, code, online }: RetryInput): boolean {
   if (attempt >= WRITE_RETRIES || elapsedMs >= WRITE_BUDGET_MS) return false;
   if (network) return online;
+  // The same key is still being worked on: wait and ask again, the answer will be the first try's.
+  if (status === 503 && code === "IDEMPOTENCY_IN_PROGRESS") return true;
   return status === 429 && attempt < 1;
 }
 

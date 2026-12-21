@@ -67,6 +67,20 @@ class ScriptAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// Runs [hook] once, during the first request (a save queued while a flush is sending).
+class _HookAdapter extends ScriptAdapter {
+  _HookAdapter(super.answers, this.hook);
+  Future<void> Function()? hook;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    final h = hook;
+    hook = null;
+    if (h != null) await h();
+    return super.fetch(options, requestStream, cancelFuture);
+  }
+}
+
 Answer ans(int status, [Object? body, Map<String, List<String>>? headers]) => (status: status, body: body, headers: headers);
 
 class _DeadSession extends AuthApi {
@@ -692,6 +706,28 @@ void main() {
       expect(c.read(pendingWritesProvider), isEmpty);
       expect(offline.pending, isNull);
       expect(offline.cancels, greaterThan(0));
+    });
+
+    test('a save queued while a flush is sending is sent right after it, not at the next trigger', () async {
+      final offline = MemoryOfflineNative();
+      late ProviderContainer c;
+      final adapter = _HookAdapter([ans(201, {})], () async {
+        await c.read(pendingWritesProvider.notifier).add(
+          kind: 'transaction',
+          label: 'second',
+          writes: [create('/api/transactions', {'id': 'txn-2'})],
+        );
+      });
+      c = container(offline, adapter);
+      final pending = c.read(pendingWritesProvider.notifier);
+      await pending.add(kind: 'transaction', label: 'first', writes: [create('/api/transactions', {'id': 'txn-1'})]);
+      await pending.flush();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(
+        [for (final r in adapter.requests) r.body is Map ? (r.body! as Map)['id'] : null],
+        ['txn-1', 'txn-2'],
+      );
+      expect(c.read(pendingWritesProvider), isEmpty);
     });
 
     test('a refused account fails ("tap to fix") and the transaction on it fails with it, unsent', () async {

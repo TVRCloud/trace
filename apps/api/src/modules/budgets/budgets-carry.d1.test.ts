@@ -163,3 +163,14 @@ function must<T>(r: { ok: boolean; value?: T }) {
   if (!r.ok) throw new Error("expected ok");
   return r.value;
 }
+
+describe("Undo of a deleted budget", () => {
+  it("is EXISTS (409), not a 500, when another budget took its category and month since", async () => {
+    const input = (id: string) => ({ id, categoryId: RENT, month: "2026-10", amount: 100000, alertPercent: 90, rollover: false, active: true });
+    const first = uuid(7001);
+    expect(await createBudget(DB, U, input(first))).toMatchObject({ ok: true });
+    expect(await deleteBudget(DB, U, first)).toMatchObject({ ok: true });
+    expect(await createBudget(DB, U, input(uuid(7002)))).toMatchObject({ ok: true });
+    expect(await createBudget(DB, U, input(first))).toEqual({ ok: false, error: "EXISTS" });
+  });
+});

@@ -182,7 +182,15 @@ async function existingById(d1: D1Database, userId: string, id: string): Promise
   const existing = await db.select().from(budgets).where(eq(budgets.id, id)).get();
   if (!existing) return null;
   if (existing.userId !== userId) return { ok: false, error: "ID_TAKEN" };
-  if (existing.deletedAt) await db.update(budgets).set({ deletedAt: null, updatedAt: Date.now() }).where(eq(budgets.id, id));
+  if (existing.deletedAt) {
+    try {
+      await db.update(budgets).set({ deletedAt: null, updatedAt: Date.now() }).where(eq(budgets.id, id));
+    } catch (e) {
+      // Another live budget took this category and month since the delete: the Undo can't bring it back.
+      if (!isUniqueError(e)) throw e;
+      return { ok: false, error: "EXISTS" };
+    }
+  }
   const budget = await one(d1, userId, id);
   return budget ? { ok: true, value: budget } : { ok: false, error: "NOT_FOUND" };
 }

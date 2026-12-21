@@ -39,7 +39,7 @@ root.use("*", requestContext);
 // nosniff and no-store on every JSON answer.
 root.use("*", apiHeaders);
 
-const app = root
+export const app = root
   .basePath("/api")
   .route("/", healthRoutes)
   .route("/", configRoutes)

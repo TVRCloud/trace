@@ -28,7 +28,7 @@ export function useNotificationActions() {
     const inbox = queryClient.getQueryData<Inbox>(key);
     if (inbox && anyUnread(inbox)) return setFlag(true);
     if (inbox && inbox.pages.at(-1)?.nextCursor === null) return setFlag(false);
-    void queryClient.invalidateQueries({ queryKey: unreadQuery.queryKey });
+    return queryClient.invalidateQueries({ queryKey: unreadQuery.queryKey });
   };
 
   const read = useMutation({
@@ -36,7 +36,7 @@ export function useNotificationActions() {
     meta: { action: "mark it as read" },
     onSuccess: (row) => {
       queryClient.setQueryData<Inbox>(key, (i) => (i ? withRead(i, row.id, row.readAt ?? Date.now()) : i));
-      refreshFlag();
+      return refreshFlag();
     },
   });
 
@@ -54,7 +54,7 @@ export function useNotificationActions() {
     meta: { action: "delete it" },
     onSuccess: (_none, id) => {
       queryClient.setQueryData<Inbox>(key, (i) => (i ? withoutRow(i, id) : i));
-      refreshFlag();
+      return refreshFlag();
     },
   });
 

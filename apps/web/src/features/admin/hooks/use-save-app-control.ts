@@ -29,9 +29,6 @@ export function useSaveAppControl() {
       toast.error(describeError(error, "save the app control"));
     },
     onSuccess: (_data, { label }) => toast.success(`${label} saved. Apps pick it up within a minute.`),
-    onSettled: () => {
-      void queryClient.invalidateQueries(adminConfigQuery);
-      void queryClient.invalidateQueries({ queryKey: ["admin", "audit"] });
-    },
+    onSettled: () => Promise.all([queryClient.invalidateQueries(adminConfigQuery), queryClient.invalidateQueries({ queryKey: ["admin", "audit"] })]),
   });
 }

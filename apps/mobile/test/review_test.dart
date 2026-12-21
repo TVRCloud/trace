@@ -54,6 +54,9 @@ class _Api extends ReviewApi {
   }) async => calls.add('remove:$transactionId');
 
   @override
+  Future<void> unconfirm(String transactionId, {String? idempotencyKey}) async => calls.add('unconfirm:$transactionId');
+
+  @override
   Future<void> restoreCaptured(
     String transactionId, {
     String? idempotencyKey,
@@ -512,7 +515,7 @@ void main() {
     );
 
     testWidgets(
-      'Confirm all confirms every waiting payment after the Undo window',
+      'Confirm all confirms every waiting payment at once, and Undo unconfirms each',
       (tester) async {
         usePhone(tester);
         final api = _Api();
@@ -530,24 +533,40 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Confirm all'));
         await tester.pumpAndSettle();
-        expect(
-          api.calls,
-          isEmpty,
-          reason: 'nothing is sent while Undo is open',
-        );
-        await tester.pump(reviewUndoWindow + const Duration(seconds: 1));
+        expect(api.calls.toSet(), {'confirm:txN', 'confirm:txS'}, reason: 'sent at once, no waiting');
+        expect(find.text('Confirmed 2 payments'), findsOneWidget);
+        expect(native.messages, hasLength(2), reason: 'kept until the snackbar closes without Undo');
+        await tester.tap(find.text('Undo'));
         await tester.pumpAndSettle();
-        expect(api.calls.toSet(), {'confirm:txN', 'confirm:txS'});
-        expect(
-          native.calls.where((c) => c.startsWith('forget:')).toSet(),
-          {'forget:cap-txN', 'forget:cap-txS'},
-          reason: 'every confirmed item wipes its kept message',
-        );
-        expect(native.messages, isEmpty);
+        expect(api.calls.where((c) => c.startsWith('unconfirm:')).toSet(), {'unconfirm:txN', 'unconfirm:txS'});
+        expect(find.text('Swiggy'), findsNWidgets(2), reason: 'the rows are back');
+        expect(native.messages, hasLength(2), reason: 'an Undo leaves the messages on the phone');
       },
     );
 
-    testWidgets('with accessible navigation on, Undo stays up and nothing is sent until it is dismissed (H10)', (tester) async {
+    testWidgets('the kept messages are wiped when the snackbar closes without Undo', (tester) async {
+      usePhone(tester);
+      final native = FakeNative()
+        ..messages['cap-txN'] = 'Rs 250 debited'
+        ..messages['cap-txS'] = 'Rs 250 debited again';
+      await tester.pumpWidget(
+        harness(
+          screen: const ReviewScreen(),
+          brightness: Brightness.light,
+          native: native,
+          extra: [reviewApiProvider.overrideWithValue(_Api())],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm all'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(native.calls.where((c) => c.startsWith('forget:')).toSet(), {'forget:cap-txN', 'forget:cap-txS'});
+      expect(native.messages, isEmpty);
+    });
+
+    testWidgets('with accessible navigation on, Undo stays up with no timeout (H10)', (tester) async {
       usePhone(tester);
       final api = _Api();
       final native = FakeNative()
@@ -567,13 +586,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Confirm all'));
       await tester.pumpAndSettle();
-      await tester.pump(reviewUndoWindow * 3);
+      await tester.pump(const Duration(seconds: 60));
       await tester.pump();
       expect(find.text('Undo'), findsOneWidget, reason: 'no timeout under TalkBack');
-      expect(api.calls, isEmpty);
+      expect(api.calls.where((c) => c.startsWith('confirm:')), hasLength(2));
     });
 
-    testWidgets('leaving Review with Undo still up (accessible navigation) sends the confirm once', (tester) async {
+    testWidgets('leaving and reopening Review after Confirm all sends nothing more', (tester) async {
       usePhone(tester);
       final api = _Api();
       final native = FakeNative()
@@ -605,15 +624,15 @@ void main() {
       await open();
       await tester.tap(find.text('Confirm all'));
       await tester.pumpAndSettle();
-      expect(api.calls, isEmpty, reason: 'Undo is open');
+      expect(api.calls.where((c) => c.startsWith('confirm:')), hasLength(2), reason: 'sent at once');
       Navigator.of(tester.element(find.byType(ReviewScreen))).pop();
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
-      expect(api.calls.where((c) => c.startsWith('confirm:')).length, 2, reason: 'both rows sent once on leaving');
+      expect(api.calls.where((c) => c.startsWith('confirm:')).length, 2, reason: 'both rows sent once');
       final sent = api.calls.length;
       await open();
-      await tester.pump(reviewUndoWindow * 3);
+      await tester.pump(const Duration(seconds: 60));
       await tester.pumpAndSettle();
       expect(api.calls.length, sent, reason: 'reopening does not send again');
     });

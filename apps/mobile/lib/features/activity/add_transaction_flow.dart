@@ -1,13 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/accounts.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
 import '../../core/api/transactions_api.dart';
-import '../../core/home.dart';
 import '../../core/money.dart';
-import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
 import 'add_transaction_sheet.dart';
@@ -115,7 +112,6 @@ Future<bool> addTransactionFlow(
             try {
               await container.read(transactionsApiProvider).delete(added.id);
               Haptics.success();
-              refreshLedger(container);
             } on ApiException catch (e) {
               Haptics.warn();
               messenger
@@ -131,24 +127,3 @@ Future<bool> addTransactionFlow(
 
 /// The toast after "Save when connection is back".
 const queuedText = "Saved on this phone. It's sent when the connection is back.";
-
-/// Refreshes everything a transaction write changes, for code that has a container, not a widget ref (the Undo on
-/// a toast outlives the sheet).
-void refreshLedger(ProviderContainer c) {
-  c.invalidate(accountsProvider);
-  c.invalidate(managedAccountsProvider);
-  unawaited(c.read(homeProvider.notifier).refresh());
-  if (c.read(activityFeedProvider.exists)) {
-    unawaited(c.read(activityFeedProvider.notifier).refresh(quiet: true));
-  }
-}
-
-/// Refreshes everything a transaction write changes. Doing it here makes the acting screen right at once.
-void refreshAfterLedgerWrite(WidgetRef ref) {
-  ref.invalidate(accountsProvider);
-  ref.invalidate(managedAccountsProvider);
-  unawaited(ref.read(homeProvider.notifier).refresh());
-  if (ref.read(activityFeedProvider.exists)) {
-    unawaited(ref.read(activityFeedProvider.notifier).refresh(quiet: true));
-  }
-}

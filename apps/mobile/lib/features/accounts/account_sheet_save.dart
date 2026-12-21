@@ -33,7 +33,7 @@ extension _AccountFormSave on _AccountFormState {
       switch (result) {
         case Saved<Object?>():
           Haptics.success();
-          _refresh();
+          _unknownId = null;
           afterSaved?.call();
           _replaceWaiting();
           SheetDiscardGuard.setDirty(context, false);
@@ -42,6 +42,10 @@ extension _AccountFormSave on _AccountFormState {
           if (mounted) Navigator.of(context).pop(true);
         case SaveOffline<Object?>():
           Haptics.warn();
+          if (!_editing && result.unknown) {
+            _unknownId = _createId;
+            _unknownType = _type;
+          }
           setState(() {
             if (queueable) {
               _offline = result;
@@ -91,11 +95,23 @@ extension _AccountFormSave on _AccountFormState {
     }
   }
 
-  void _refresh() {
-    if (ref.read(accountsLoaderProvider.exists)) ref.read(accountsLoaderProvider).clear();
-    ref.invalidate(managedAccountsProvider);
-    ref.invalidate(accountsProvider);
-    ref.read(homeProvider.notifier).refresh().ignore();
+  /// One refresh of everything an account change shows: Home, the pickers, Plan, credit cards, the net worth line.
+  void _refresh() => unawaited(ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.accounts]));
+
+  /// What the form holds that the account [e] (as a create answered it) does not: the edit that follows a create
+  /// whose first try may already have landed with older values (audit D9).
+  Map<String, Object?> _differsFrom(Account e) {
+    final out = <String, Object?>{};
+    if (_name.text.trim() != e.name) out['name'] = _name.text.trim();
+    if (_color != e.color && _color != null) out['color'] = _color;
+    if (_institution != e.institution && institutionTypes.contains(_type)) out['institution'] = _institution;
+    final opening = _openingNow();
+    if (opening != null && opening != e.openingBalance) out['openingBalance'] = opening;
+    if (_credit && _cardNow() != (e.card ?? const CardDetails())) out['card'] = cardToJson(_cardNow());
+    final digits = _digitsNow();
+    if (digits.join(',') != e.matchDigits.join(',')) out['matchDigits'] = digits;
+    if (_savingsSwitchShown && _countsAsSavings != e.countsAsSavings) out['countsAsSavings'] = _countsAsSavings;
+    return out;
   }
 
   /// "Save when connection is back" for a create or edit: kept encrypted on the phone and sent later, in order (a
@@ -108,7 +124,25 @@ extension _AccountFormSave on _AccountFormState {
     await ref.read(pendingWritesProvider.notifier).add(
       kind: 'account',
       label: _editing ? 'Changes to $name' : 'New account $name',
-      writes: offline.writes,
+      writes: [
+        ...offline.writes,
+        // After a try that may have landed with older values the create only answers that row: an edit with every
+        // field follows it in the same entry (audit D9).
+        if (!_editing && _unknownId == _createId)
+          RecordedWrite(
+            method: 'PATCH',
+            path: '/api/accounts/$_createId',
+            body: {
+              'name': name,
+              if (_color != null) 'color': _color,
+              if (institutionTypes.contains(_type)) 'institution': _institution,
+              if (_openingNow() != null) 'openingBalance': _openingNow(),
+              if (_credit) 'card': cardToJson(_cardNow()),
+              'matchDigits': _digitsNow(),
+              if (_savingsSwitchShown) 'countsAsSavings': _countsAsSavings,
+            },
+          ),
+      ],
       draft: _draftValues(),
     );
     if (!mounted) return;
@@ -141,20 +175,28 @@ extension _AccountFormSave on _AccountFormState {
           '${_name.text.trim()}|$_type|$_color|$_institution|${_openingNow()}|${card == null ? null : cardToJson(card)}|$digits|$_countsAsSavings';
       if (f != _lastFingerprint) {
         _lastFingerprint = f;
-        _createId = newUuidV7();
+        // After a try that may have landed the id stays (a new one could add the account twice); the type cannot be
+        // edited afterwards, so a changed type starts over.
+        if (_unknownId != _createId || _unknownType != _type) _createId = newUuidV7();
       }
+      final amend = _unknownId == _createId;
       await _run(
-        () => api.create(
-          id: _createId,
-          name: _name.text.trim(),
-          type: _type,
-          openingBalance: _openingNow() ?? 0,
-          color: _color,
-          card: card,
-          matchDigits: digits,
-          institution: _institution,
-          countsAsSavings: _savingsSwitchShown ? _countsAsSavings : null,
-        ),
+        () async {
+          final row = await api.create(
+            id: _createId,
+            name: _name.text.trim(),
+            type: _type,
+            openingBalance: _openingNow() ?? 0,
+            color: _color,
+            card: card,
+            matchDigits: digits,
+            institution: _institution,
+            countsAsSavings: _savingsSwitchShown ? _countsAsSavings : null,
+          );
+          if (!amend) return;
+          final fix = _differsFrom(row);
+          if (fix.isNotEmpty) await api.update(row.id, fix, baseUpdatedAt: row.updatedAt);
+        },
         queueable: true,
       );
       return;
@@ -200,13 +242,10 @@ extension _AccountFormSave on _AccountFormState {
       await api.restore(account.id);
       Haptics.success();
     } on Object catch (e) {
-      // Any failure (offline, a timeout, an API error) is told, never lost; the lists are refreshed either way.
+      // Any failure (offline, a timeout, an API error) is told, never lost. A timed-out restore may have landed with
+      // no answer for the write refresh to see, so the lists are read again here. A success refreshes by itself.
       messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
-    } finally {
-      if (container.read(accountsLoaderProvider.exists)) container.read(accountsLoaderProvider).clear();
-      container.invalidate(managedAccountsProvider);
-      container.invalidate(accountsProvider);
-      container.read(homeProvider.notifier).refresh().ignore();
+      unawaited(container.read(realtimeDispatcherProvider).afterWrite(const [Resource.accounts]));
     }
   }
 

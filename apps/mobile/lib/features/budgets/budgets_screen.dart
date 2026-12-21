@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -34,6 +36,7 @@ import 'budget_ring.dart';
 import 'budget_sheet.dart';
 import 'month_swipe.dart';
 import '../../core/dates.dart';
+import '../../core/realtime/realtime_dispatcher.dart';
 
 const _monthNames = [
   'January',
@@ -80,13 +83,13 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     Budget? budget,
   ]) async {
     Haptics.select();
-    final changed = await showBudgetSheet(
+    // The sheet refreshes everything a budget change shows (`afterWrite`) before it closes.
+    await showBudgetSheet(
       context,
       month: month,
       budget: budget,
       taken: {for (final b in budgets) b.category.toLowerCase()},
     );
-    if (changed == true) ref.invalidate(budgetsProvider);
   }
 
   @override
@@ -120,10 +123,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         ),
       ],
       onRefresh: () async {
-        ref.invalidate(budgetsProvider);
-        await ref
-            .read(budgetsProvider(month).future)
-            .catchError((_) => <Budget>[]);
+        await ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.budgets]);
       },
       children: [
         _MonthBar(month: month, onGo: (d) => _swipe.currentState?.go(d)),

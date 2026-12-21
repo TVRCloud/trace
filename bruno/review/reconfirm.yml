@@ -1,0 +1,36 @@
+info:
+  name: Confirm it again
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/review/transactions/{{reviewTxId}}/confirm"
+  headers:
+    - name: Content-Type
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      { "remember": false }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 confirmed", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.transaction.reviewStatus).to.equal("confirmed");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Confirm it again
+
+  Leaves the payment confirmed for the requests that follow.

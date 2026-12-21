@@ -11,7 +11,7 @@ Purpose: a pushed page (`/plan/recurring`, titled Bills; from the Plan tile and 
 ## Talks to
 - `recurringProvider` and `recurringApiProvider` (`lib/core/recurring.dart`); `lib/core/api/recurring_api.dart` (`RecurringSeries`, `RecurringApi`, `RecurringGroups`, `dueThisWeek`, `dueNowCount`, `soonestDue`, `scheduleLine`, `fieldIssues`).
 - API: `GET` and `POST /api/recurring` (the app makes the id), `PATCH` and `DELETE /api/recurring/{id}`, `POST /api/recurring/{id}/post`, `POST /api/recurring/{id}/skip` (`apps/api/src/modules/recurring/`).
-- `categoriesProvider`, `accountsProvider`, `balanceHiddenProvider`. Reuses `KindSwitch` and `CategoryGrid` from `features/activity/txn_sheet_parts.dart`, `LedgerToken` from `ledger_row.dart`, `refreshLedger` from `add_transaction_sheet.dart`.
+- `categoriesProvider`, `accountsProvider`, `balanceHiddenProvider`. Reuses `KindSwitch` and `CategoryGrid` from `features/activity/txn_sheet_parts.dart`, `LedgerToken` from `ledger_row.dart`.
 - Realtime: `transactions` events invalidate `recurringProvider` (`realtime_dispatcher.dart`).
 
 ## Rules and gotchas
@@ -32,10 +32,12 @@ Purpose: a pushed page (`/plan/recurring`, titled Bills; from the Plan tile and 
 ## Tests
 - `test/recurring_test.dart` (model, grouping and due logic, API calls, provider refresh, screen states at 1x and 2x text in both themes, Add and Skip, hidden amounts, Home card, sheet validation and saving), `test/plan_test.dart` (the Plan tile).
 - `docs/qa-matrix.md` row 275.
-- (Ticket 56) `recurring_sheet_draft.dart`: encrypted draft and "Restore unsaved entry?", `reopenRecurringDraft` for "tap to fix". Skip now goes through `saveRunnerProvider` (retried) and sends `X-Occurrence: <due date>` on every try; a 409 says "This one already moved on. Showing the latest." Add and Skip send an Idempotency-Key (`ReviewApi.write`).
+- (Ticket 56) `recurring_sheet_draft.dart`: encrypted draft and "Restore unsaved entry?", `reopenRecurringDraft` for "tap to fix". Skip now goes through `saveRunnerProvider` (retried) and sends `X-Occurrence: <due date>` on every try; a 409 says "This one already moved on. Showing the latest." Add also sends `X-Occurrence` (the API ignores the Idempotency-Key header). The API client refreshes every screen a new transaction changes; after a failed write `afterWrite([Resource.recurring])`; the row stays busy until the list lands.
 - `test/no_shift_lists_test.dart` (bill rows and the category grid skeleton match the real ones; the list lands without a shift at 1x and 2x text).
 
 ## Last changed
+Automatic refresh: after a write that went through, `_reloadList` waits on `settled()` (the API client already refreshed); after a failed write it asks for `recurring` itself.
+Data freshness D2: Add sends `X-Occurrence` (the row's `nextDue`) so a repeat or retry cannot add the next occurrence; Add and Skip stay busy until the reloaded list lands (`_reloadList`).
 HIG audit wave 1: save parses the amount once after validation (no `!`); a transfer row's amount is unsigned ink.
 Spacing group 1 (S1): first Bills section header and its skeleton pass `top: AppSpace.gutter` (16 under the page title).
 Design audit T7: row title is `rowTitleStyle` (16 sp), amount `MoneySize.row` 16.

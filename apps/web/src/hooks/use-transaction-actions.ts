@@ -23,7 +23,7 @@ export function useTransactionActions() {
     // The detail goes back to its receipt view after a save: show the saved row there at once, not the old one.
     onSuccess: (saved) => {
       queryClient.setQueryData(["transaction", saved.id], saved);
-      refresh();
+      return refresh();
     },
     meta: { inline: true, action: "save the transaction" },
   });
@@ -35,13 +35,13 @@ export function useTransactionActions() {
   const remove = useMutation({
     mutationFn: (t: Transaction) => deleteTransaction(t.id),
     onSuccess: (_data, t) => {
-      refresh();
       toast("Deleted", { action: {
           label: "Undo",
           // Undo is never queued: offline, say why it waits instead of failing with a network error.
           onClick: () => (isReachable() ? restore.mutate(t.id) : toast.error("Connect to the internet to undo it.")),
         },
       });
+      return refresh();
     },
     onError: (e) => toast.error(describeError(e, "delete the transaction")),
   });

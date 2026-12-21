@@ -68,10 +68,35 @@ export function moveOn(db: Db, row: Row, to: number, queue = false) {
     );
 }
 
-/** Add the next occurrence now (the "Add" tap on a due bill). Returns the transaction and the series, moved on. */
-export async function postNext(d1: D1Database, userId: string, id: string): Promise<Result<{ transaction: Transaction | null; series: RecurringSeries }>> {
+/** The answer for a post of `occurrence` when the series is already past it and that date was posted; null otherwise. */
+async function alreadyPosted(d1: D1Database, userId: string, row: Row, occurrence: string) {
+  if (row.nextDue !== null && row.nextDue <= occurrence) return null;
+  const posted = await createDb(d1)
+    .select()
+    .from(transactions)
+    .where(and(eq(transactions.userId, userId), eq(transactions.recurringId, row.id), eq(transactions.recurringDate, occurrence), isNull(transactions.deletedAt)))
+    .get();
+  return posted ? ({ ok: true, value: { transaction: toTransaction(posted), series: toSeries(row) } } as const) : null;
+}
+
+/**
+ * Add the next occurrence now (the "Add" tap on a due bill). Returns the transaction and the series, moved on.
+ * With `occurrence` (the due date the person saw) a retry is safe, like skip: when the series is already past that
+ * date and that date was posted, the answer is the existing transaction and the series as it is, nothing is posted
+ * twice. A date that was skipped (or cut off by the end date), or a series behind it, is a CONFLICT with the series.
+ * Without it the post applies to whatever is next (old app builds).
+ */
+export async function postNext(
+  d1: D1Database,
+  userId: string,
+  id: string,
+  occurrence?: string,
+): Promise<Result<{ transaction: Transaction | null; series: RecurringSeries }>> {
   const row = await findRow(d1, userId, id);
   if (!row) return { ok: false, error: { kind: "NOT_FOUND" } };
+  if (occurrence !== undefined && row.nextDue !== occurrence) {
+    return (await alreadyPosted(d1, userId, row, occurrence)) ?? { ok: false, error: { kind: "CONFLICT", current: toSeries(row) } };
+  }
   if (row.nextDue === null) return { ok: false, error: { kind: "ENDED" } };
   const issues = await checkRefs(d1, userId, row, false);
   if (issues.length) return { ok: false, error: { kind: "INVALID", issues } };
@@ -88,7 +113,13 @@ export async function postNext(d1: D1Database, userId: string, id: string): Prom
     if (!isGuardMissed(e)) throw e;
     // Skipped, paused, edited or deleted since the read (another device, or the cron): nothing was posted.
     const now = await findRow(d1, userId, id);
-    return now ? { ok: false, error: { kind: "CONFLICT", current: toSeries(now) } } : { ok: false, error: { kind: "NOT_FOUND" } };
+    if (!now) return { ok: false, error: { kind: "NOT_FOUND" } };
+    // Two tries of the same tap in flight: the loser lands here after the winner posted that date, and gets the winner's answer.
+    if (occurrence !== undefined) {
+      const done = await alreadyPosted(d1, userId, now, occurrence);
+      if (done) return done;
+    }
+    return { ok: false, error: { kind: "CONFLICT", current: toSeries(now) } };
   }
   const fresh = await findRow(d1, userId, id);
   return { ok: true, value: { transaction: inserted[0] ? toTransaction(inserted[0]) : null, series: toSeries(fresh!) } };
