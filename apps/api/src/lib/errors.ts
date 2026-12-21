@@ -8,6 +8,7 @@ import {
   messageForStatus,
 } from "@trace/shared";
 import type { Context, ErrorHandler, NotFoundHandler } from "hono";
+import { routePath } from "hono/route";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { log } from "./telemetry/log";
@@ -73,7 +74,7 @@ export const onError: ErrorHandler = (err, c) => {
   } catch {
     // No execution context (tests).
   }
-  createReporter(c.env, waitUntil).captureError(err, { route: c.req.routePath });
+  createReporter(c.env, waitUntil).captureError(err, { route: routePath(c) });
   return apiError(c, 500, ErrorCode.INTERNAL_ERROR);
 };
 
