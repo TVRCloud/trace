@@ -1,225 +1,333 @@
-# Spent today widget (issue #44)
+# Today widget (issue #44)
 
-Research and design direction for the Android home screen widget that shows what you've spent today. No code yet:
-this note is for the owner's go. Written December 2026. Background on widgets in this app: `apps/mobile/docs/widgets.md`
-and the widget `CLAUDE.md` (Quick add and Recent activity ship; Spent and Left today were removed in wave 2.2).
+Research and design direction for the Android home screen widget about today's spending. There is no code yet; this
+note is for the owner's go. Written December 2026 and revised the same week after a market study.
 
-## What the widget is for
+Background: `apps/mobile/docs/widgets.md` and the widget `CLAUDE.md`. Quick add and Recent activity ship; the Spent
+and Left today widgets were removed in wave 2.2.
 
-One job: answer "how much have I spent today?" from the home screen, without opening the app. When the person has a
-plan or a daily limit, the second answer is "how much is left for today". Everything else on the widget either
-explains that number (the week around it) or acts on it (add a spend).
+Mockup: [Today widget canvas](https://claude.ai/artifact/DQ3PQbGZYxtLNccdYCaA5G), private to the owner. It shows every
+size in light, dark and wallpaper colours, and every state.
 
-The single thing it should be remembered by: **the allowance line**. On the larger sizes, this week's days are slim
-bars with a hairline at today's allowance, so a day that went over is visible at a glance, in context, without
-reading a figure.
+## The answer in one paragraph
 
-## Sources
+The widget leads with the number people act on:
 
-- Google, [Widget quality tiers](https://developer.android.com/docs/quality-guidelines/widget-quality) (March 2025,
-  [announcement](https://android-developers.googleblog.com/2025/03/introducing-widget-quality-tiers.html)). Tier 2:
-  fill the grid bounds, resizable to 2x2 or 4x2, update after an action in the widget or the app, 48dp touch targets,
-  contrast, intentional empty and signed-out states. Tier 1 adds the system corner radius, light and dark palettes,
-  and no custom settings entry point. Tier widgets are listed under the Play widget filter.
-- Google, [Canonical widget layouts](https://developer.android.com/design/ui/mobile/guides/widgets/layouts): a
-  "text" layout (one fact, optional image) and a "toolbar" layout. This widget is a text layout that grows a chart.
-- Google, [Generated previews](https://developer.android.com/develop/ui/compose/glance/generated-previews) (Android
-  15+, about two calls an hour; also possible with RemoteViews via `setWidgetPreview`).
-- Apple HIG, `widgets.md` (changed October 2026), read for principles that are not iOS-specific:
-  - "Choose simple ideas that relate to your app's main purpose."
-  - "Prefer dynamic information that changes throughout the day."
-  - "Avoid expanding a smaller widget's content to simply fill a larger area."
-  - "Balance information density."
-  - Show content quickly "without hiding stale data behind placeholder content".
-  - "Ensure that a widget interaction opens your app at the right location."
-  - Brand elements are used so the widget needs no logo.
-- Studio rules (frontend-design): one signature element, everything else quiet; sentence case; no all-caps labels; no
-  joined meta strings; the big-number-over-label hero is a default, so it must earn its place.
+- **With a plan or daily limit:** "₹760 left today", with "₹1,240 spent of ₹2,000" under it and a thin bar.
+- **Without one:** "₹1,240 spent today", with this month's spending under it.
 
-## Data: one request, no new route
+The bigger sizes add this week as seven bars with a line at the daily allowance. No budgeting app we found ships that
+on Android. It is the widget's signature.
 
-`GET /api/overview` (what Home already loads) carries everything:
+It updates within seconds of a bank SMS, at midnight and every hour. It always says when it was last updated, and a
+tap on that line refreshes it. With Hide balance on, it hides every amount but keeps the bars. It follows the
+wallpaper's colours on Android 12 and later, so it meets Google's top widget tier.
 
-- **Spent today:** `week.days[today].spent`. The figure must equal what Home shows; confirm it at implementation.
-- **The week:** `week.days`, all seven days, later ones marked future. The bars come from this.
-- **Left today:** `plan.leftToday` and `plan.perDay`, or `limits.daily` when a daily limit is set (it wins, as on
-  Home).
-- **This month's spend:** `month.spent`, used when there is no plan.
+## What the market ships (December 2026)
 
-It costs no new server work and no extra CPU. The Workers Free request budget is not a concern at one call per
-refresh.
+Three research passes covered 30 apps and Google's and Apple's guidance; sources are listed at the end.
 
-## Keeping it fresh without opening the app
-
-The issue asks for a refresh without the app. The phone already holds the session cookie natively: Pending writes and
-Push registration use it. A Kotlin `WidgetRefresh` can call `GET /api/overview` the same way.
-
-| Trigger | Why |
-| --- | --- |
-| The app writes a snapshot (every Home load and every save, through the existing realtime dispatcher) | Same as Recent activity today |
-| A bank SMS is captured and synced natively (`POST /api/captures/sync` returns a created transaction) | The main way spend arrives for this owner; the widget moves seconds after the SMS, app closed |
-| Local midnight (one-off WorkManager job, network constraint) | "Today" must reset; never show yesterday's figure as today's |
-| Every 60 minutes while a widget is placed (periodic WorkManager, network, battery not low) | Catches spends added on the web |
-| `updatePeriodMillis` 30 minutes | Redraw only (staleness words), no network |
-
-The job runs only while at least one Spent today widget is placed. Outcomes:
-
-- **401:** the widget says "Open Trace to sign in again".
-- **Network failure, 429 or 5xx:** retry with backoff.
-- **Anything else:** stop quietly.
-
-Nothing is logged. A web-triggered push to refresh (FCM data message) would make web spends instant; leave it for #50.
-
-## Sizes and layouts
-
-Default 2x1 (the project's small-defaults rule). Resizable to 4x2, which meets Tier 2's "2x2 or 4x2". Each size shows
-more of the same idea, never the small one stretched. Breakpoints use the existing `WidgetSizing` rule (portrait height
-from `OPTION_APPWIDGET_MAX_HEIGHT`).
-
-**2x1, slim (default):** today's figure, one line under it.
-
-```
-┌──────────────────────┐
-│ Spent today          │
-│ ₹1,240               │
-│ ₹760 left of ₹2,000  │
-└──────────────────────┘
-```
-
-**2x2:** the figure, then today's bar (spent against the allowance), then the week strip with the allowance line.
-
-```
-┌──────────────────────┐
-│ Spent today          │
-│ ₹1,240               │
-│ ₹760 left of ₹2,000  │
-│                      │
-│ ▂ ▅ ▃ █ ▂ ▆ ▌        │
-│ ─ ─ ─ ─ ─ ─ ─  line  │
-│ M T W T F S S        │
-└──────────────────────┘
-```
-
-**4x1:** the figure and note on the left; the week strip on the right; a 48dp `+` at the end.
-
-```
-┌────────────────────────────────────────────┐
-│ Spent today         ▂ ▅ ▃ █ ▂ ▆ ▌      ( + ) │
-│ ₹1,240              ───────────────          │
-│ ₹760 left of ₹2,000                          │
-└────────────────────────────────────────────┘
-```
-
-**4x2:** as 4x1, taller bars with day letters, plus a "₹18,400 this month" line. The `+` sits at the bottom of the left column.
-
-## The words
-
-| State | Caption | Figure | Note |
+| App | Widget relevant here | Platform | Notes |
 | --- | --- | --- | --- |
-| Plan or daily limit, under it | Spent today | ₹1,240 | ₹760 left of ₹2,000 |
-| Over today's allowance | Spent today | ₹2,340 | ₹340 over today's ₹2,000 (expense colour) |
+| Copilot Money | Daily Spending vs budget, plus 7 more | iOS, Mac | Hidden entirely when Face ID is required; the pace line is only in the app |
+| Monarch | Budget ring with amount left | iOS, Android | Option to hide amounts and keep only the ring |
+| YNAB | Category balances (1, 3 or 7) | iOS, Android | Tapping a category opens Add with that category filled in; Android must re-add the widget to change it |
+| Rocket Money | Safe to Spend | iOS only, paid | Blank unless the app is opened every 30 days |
+| Quicken Simplifi | Available to Spend (month) | iOS only | Users report it stale for months ($6k shown, $2k real) |
+| Today's Budget, Daily Budget, Pennies | One daily amount; "Available today" and "Spent today" | iOS only | Rollover; turns red when over; users say the widget "staring at me all day" keeps them in check |
+| Cashew | Net total, net total with `+`, shortcuts | Android | Theme and background opacity setting; refreshes once a day unless the app pushes |
+| Bluecoins | Balance, add, calendar, spend summary | Android | Can require the app PIN before widgets show |
+| Money Lover, Spendee, Realbyte | Add grids, wallet overview, quick entry | Both | Money Lover cannot hide the balance |
+| Paytm, Jupiter, CRED | Scan and pay launchers only | Android | No Indian app shows today's spending; Jupiter users ask for money in/out widgets |
+| BankBalanceWidget (open source, India) | Spent today, week, month from SMS | Android | Updates the moment an SMS arrives; tap to reveal |
+| Monzo | None now | UK | Users ask for "amount left per day"; its old widget stuck on an old period |
+
+**Common patterns.**
+- One hero number, usually "left" or "safe to spend", with small context under it.
+- A ring or a bar for how much is used.
+- Three widget families: a number, a list, and quick add.
+- A tap opens the exact screen.
+
+**What nobody solves well:**
+1. **Stale numbers.** This is the most common complaint (Simplifi, Monzo, Rocket Money), and no app we found shows
+   when the widget was last updated.
+2. **A per-day allowance on Android.** Only small iOS apps ship it; the big apps work monthly.
+3. **Privacy that keeps the widget useful.** Most apps either show everything or hide the whole widget. Monarch's
+   "hide amounts, keep the shape" is the only middle path.
+4. **The midnight reset.** No app documents it.
+
+Trace is well placed for all four: SMS capture means the number moves within seconds, and the plan already works out
+a per-day amount.
+
+## What the platforms ask
+
+**Google, [widget quality](https://developer.android.com/docs/quality-guidelines/widget-quality).** Corrected from the
+first draft: the size rule belongs to Tier 1, not Tier 2.
+
+- **Tier 3 (low quality):**
+  - no name or preview;
+  - no update after an action in the widget or the app;
+  - cropped content.
+- **Tier 2:**
+  - layouts rearrange as the widget grows, and text does not just scale (WL-4);
+  - the smallest size fits 48dp targets;
+  - zero and signed-out states fill the space (WT-1);
+  - a manual refresh where the data changes faster than the widget (WT-2).
+- **Tier 1 (featured in the Play widget filter):**
+  - fills the grid edge to edge;
+  - resizes to 2x1 and at least two of 1x1, 2x2, 4x2 or 4x4;
+  - **colour theming from the device or app (WC-1)**;
+  - light and dark;
+  - **a preview with sample content (WD-1)**;
+  - a unique name and description;
+  - the system corner radius;
+  - **a loading state and errors shown on the widget (WS-3)**;
+  - no custom settings entry;
+  - **the system launch transition (WS-5)**.
+- **Other Google guidance:**
+  - [Material 3 Expressive for widgets](https://developer.android.com/design/ui/mobile/guides/widgets/style): bolder
+    figures and headlines, Material colour roles so dynamic colour and dark mode work, and expressive shapes only
+    for a call to action.
+  - [Canonical layouts](https://developer.android.com/design/ui/mobile/guides/widgets/layouts) have text, toolbar,
+    list and grid families but no chart layout, so the week bars are our own.
+  - Remote Compose (I/O 2026) is Glance-only. The RemoteViews widget gets none of it, which is acceptable.
+  - Android 17 caps widget bitmap memory. The bars use level-list drawables, not bitmaps.
+  - [Gratitude case study](https://android-developers.googleblog.com/2026/05/how-gratitude-widgets-boosted-user-retention-25-percent.html):
+    widget users kept the app 25% more. What worked was dynamic colour, flexible resizing, and offering to pin the
+    widget from inside the app at the right moment.
+
+**Apple HIG, `widgets.md` (October 2026), as principles:**
+- a simple idea tied to the app's purpose;
+- figures that change through the day;
+- larger sizes add layers rather than stretch the small one;
+- balanced density;
+- never hide stale data behind a placeholder;
+- a tap opens the right place.
+
+Apple Design Award widget winners (2025) each have one idea, a curated palette and personality.
+
+**Glanceability research.**
+- Microsoft Research smartwatch studies found bars read fastest for comparing values (about 245 ms) and radial bars
+  slowest (about 1.5 s). A ring suits one progress value, not a week.
+  ([paper](https://www.microsoft.com/en-us/research/uploads/prod/2018/08/GlanceableVis-InfoVis2018.pdf),
+  [replication](https://arxiv.org/html/2403.12343v1))
+- Text is the weakest way to show progress to a goal.
+- The allowance line is Tufte's sparkline "normal band": the reader spots the days outside it.
+- Few's bullet graph (a bar against a target mark) is the one-value form, which suits today's bar.
+
+## Design
+
+### Hero: lead with what the person acts on
+
+| Situation | Caption | Hero | Under it |
+| --- | --- | --- | --- |
+| Plan or daily limit, under | Left today | ₹760 | ₹1,240 spent of ₹2,000, plus a bar |
+| Over today's amount | Over today | ₹340 (expense colour) | ₹2,340 spent of ₹2,000, plus a full bar in expense colour |
 | No plan, no limit | Spent today | ₹1,240 | ₹18,400 this month |
-| Nothing yet today | Spent today | ₹0 | Nothing spent yet today |
-| Data more than an hour old | Spent today | ₹1,240 | adds "As of 2:40 pm" in place of the month line |
-| Hide balance on | Spent today | •••• | Hidden by Hide balance (no bars drawn) |
-| Older than 24 hours, or from an earlier day | Spent today | none | Open the app to refresh |
-| Flags never told | Spent today | none | Open the app once to set up |
-| Signed out | Spent today | none | Open Trace to sign in again |
-| Disconnected | Spent today | none | Not connected |
+| Nothing spent yet, with plan | Left today | ₹2,000 | Nothing spent yet today, plus an empty bar |
+| Nothing spent yet, no plan | Spent today | ₹0 | Nothing spent yet today |
 
-All in sentence case and the app's own words: "left" as on Home, "Hide balance" as in Settings. There are no middle
-dots, arrows or all-caps labels.
+"Left today" is Home's hero word, so the widget and the app say the same thing. Issue #44 asked for spent today;
+spent stays on the widget as the line under the figure, and is the hero when there is no plan. The daily amount is
+`plan.perDay` (left to spend over days left, fixed for the day), so a cheap day raises tomorrow's figure and an
+expensive one lowers it. That is the rollover users like in the iOS daily apps, with no extra rule. A daily limit set
+in Settings wins, as on Home.
 
-The picker shows the name "Spent today" with the description "What you've spent today, and what's left if you have a
-plan."
+### Sizes
 
-## Look
+The default is 2x1, the project's small-defaults rule. It resizes to 2x2, 4x1 and 4x2 (Tier 1's rule), and each size
+adds a layer.
 
-- **Surface.** The existing `widget_surface`: card colour, `line2` hairline, system corner radius (Tier 1), root
-  `@android:id/background`. 16dp insets.
-- **Type.** System sans. Caption 12sp medium `ink2`. Figure bold with -0.02 tracking, auto-sized 22 to 34sp
-  (12sp floor). Tabular figures via `fontFeatureSettings="tnum"`, so the number does not jitter as it changes. Note
-  12 to 13sp `ink2`.
-- **Colour.** Tokens only (`widget_colors.xml`, mirrored from `tokens.dart`). Contrast was computed from the hex
-  values:
+**2x1 (default):** the caption, the hero, the line under it, and a 4dp bar of today against the allowance (the bullet
+graph). The bar drops out when large text leaves no room.
 
-  | Token | Light, on card | Dark, on card | Use |
-  | --- | --- | --- | --- |
-  | `ink` | 18.9:1 | 15.1:1 | figure, today's bar |
-  | `ink2` | 9.1:1 | 8.6:1 | captions, past days' bars |
-  | `over` | 5.5:1 | 6.7:1 | the "over" note, bars above the line |
-  | `warn` | 4.0:1 | 9.7:1 | today's bar past the alert percent only, never text (3:1 is enough for a graphic) |
-  | `track` | 1.2:1 | 1.2:1 | bar track and future days only, never meaning |
+```
+┌──────────────────────┐
+│ Left today           │
+│ ₹760                 │
+│ ₹1,240 spent of ₹2,000│
+│ ▬▬▬▬▬▬▬▬▬▬▭▭▭▭▭      │
+└──────────────────────┘
+```
 
-- **The allowance line.** Bars are scaled so the allowance always sits at two thirds of the strip's height. The line
-  can then be a fixed 1dp `FrameLayout` (RemoteViews cannot place a line at a computed height). A day above one and a
-  half times the allowance is clipped at the top with a notch.
-- **Bar colours.** Bars that cross the line are drawn in `over`, so crossing the line carries the meaning and colour
-  only repeats it. Today's bar is `ink` and its day letter bold. Past days are `ink2`. Future days are a track-coloured
-  stub.
-- **No plan.** The bars scale to the week's largest day, with no line.
-- **Bar heights.** Set with `setImageLevel` on a level-list drawable, the old Spent widget's method, which needs no
-  bitmaps.
-- **Motion.** None. RemoteViews cannot animate a figure, and a widget that moves on every glance is noise.
-- **Dynamic colour.** Not used: it stays the app's own palette, as the other widgets decided. Tier 1 is met by light
-  and dark palettes and the system radius.
-- **Accessibility.**
-  - One content description for the body, e.g. "Spent today ₹1,240, ₹760 left of ₹2,000". The bars are described as
-    "Over on 2 days this week".
-  - The `+` is 48dp and labelled "Add a spend".
-  - The figure auto-sizes and the note ellipsizes. 200% font is a phone check in the QA list.
+**2x2:** the same top without the thin bar (today's bar in the week strip takes its place), then the week strip with the
+allowance line and day letters, then "Updated 2:40 pm".
 
-## Taps
+**4x1:** the figure block on the left, the week strip in the middle, and a 48dp `+` on the right.
 
-- The body opens Transactions filtered to today, which lists the spends that make up the number (Apple: "opens your
-  app at the right location"). If that filter is not reachable by deep link on Android, open Home; check at
-  implementation.
-- The `+` opens the add sheet on Spent (`add`, the existing launch action). There is no other button: Quick add
-  already exists for anyone who wants the full row.
+**4x2:** the figure block and `+` on the left. On the right are taller bars, then a note in words about the week
+("Under on 3 of 4 days"), then the updated line.
 
-## Privacy
+### The week strip (signature)
 
-This reuses the one rule set in `WidgetPrivacy`, in its order: no data, disconnected, flags unknown, Hide balance,
-stale. With Hide balance on, no figure and no bars are drawn, because bar heights leak amounts. The store is a new
-encrypted `SectionStore` (Keystore alias `widget_today_key`) with codec version `t1`. It is wiped by `onDisabled`, by
-Disconnect and on an account change, like the others. Nothing numeric travels in an intent.
+- Seven slim bars for this week, using the person's week start.
+- A hairline at today's allowance, fixed at two thirds of the height. Bars scale to it, so the line is a static view
+  in RemoteViews.
+- A day above one and a half times the allowance is clipped with a notch.
+- Bars above the line use the expense colour. Crossing the line already carries the meaning, so it does not rest on
+  colour alone.
+- Today's bar is ink and its letter bold. Past days are ink2; future days are a short track stub.
+- With no plan, there is no line and the bars scale to the week's largest day.
+- Heights come from `setImageLevel` on level-list drawables (no bitmaps).
+- TalkBack does not read the bars one by one. The body's description sums them up: "This week: under on 3 of 4 days".
 
-## Checked against the default
+### Freshness
 
-The big figure over a small caption is the stock dashboard hero. It is kept because a widget is the one place where it
-is the platform's own advice: a small widget shows "a single piece of information", as Weather shows a temperature.
-What makes it Trace's is spent elsewhere:
+- **Always say when it was updated.**
+  - 2x2 and 4x2: an "Updated 2:40 pm" line at the foot.
+  - 2x1 and 4x1: the time replaces the line under the hero once the number is more than an hour old.
+- **Tap to refresh (WT-2).** The updated line is its own 48dp target and runs the refresh job.
+  - On 2x1 the whole widget opens the app instead, which also refreshes.
+  - The line shows "Updating…" while the job runs.
+- **Triggers:**
 
-- the allowance line, which ties the number to the plan;
-- the app's own neutral palette, with red only for over;
-- the app's own words.
+  | Trigger | Why |
+  | --- | --- |
+  | The app writes (every Home load and every save, through the realtime dispatcher) | Same as Recent activity |
+  | A bank SMS is captured and synced natively, and the sync created a transaction | Within seconds, app closed; the main way spend arrives |
+  | Local midnight (one-off WorkManager job, network required) | "Today" resets; yesterday's figure is never shown as today's |
+  | Hourly while a widget is placed (WorkManager, network, battery not low) | Catches web entries |
+  | Tap on the updated line | The manual refresh Tier 2 asks for |
+  | First placed (`onEnabled`) | Fills it at once; the widget shows a loading state until then (WS-3) |
 
-Removed in review:
+- **What the refresh does.** It calls `GET /api/overview` with the session cookie the phone already holds natively
+  (Pending writes and Push use it). That is the request Home makes, so there is no new route and no new server cost.
+  - 401: "Open Trace to sign in again".
+  - Network failure, 429 or 5xx: retry with backoff, and keep the last number with its time.
+  - Nothing is logged.
+- **Too old to show.** Numbers older than 24 hours, or from an earlier day once the midnight job has failed, are not
+  drawn: "Open the app to refresh".
 
-- an Add button on 2x1, where it crowded the figure;
-- a "Trace" wordmark, which the brand rule says is not needed;
-- a month progress bar, which repeats Plan and is not today's job.
+### Privacy
+
+The existing `WidgetPrivacy` rules apply, in this order: no data, disconnected, flags unknown, Hide balance, stale.
+
+**Changed from the first draft:** with Hide balance on, the widget follows Monarch. Every amount is "••••", but today's
+bar and the week strip stay. They show shape, not rupees, and they keep the widget useful on a shared screen. The line
+under the hero says "Amounts hidden". If the owner prefers, hiding the bars too is one line in the presenter.
+
+The app lock still does not mask (ticket 162). Bluecoins' "PIN before widgets show" is the same choice as Copilot's
+blank widget, which its users dislike.
+
+The preview never shows real amounts, since anyone can open the widget picker. It uses `previewLayout` with sample
+figures; generated previews are not used.
+
+### Look
+
+- **Surface.** System corner radius, root `@android:id/background`, 16dp insets, filling the cell edge to edge.
+- **Colour, Android 12 and later (WC-1, new).** The surface, text and track use the system's Material You neutral
+  roles from the wallpaper:
+  - surface `system_neutral1_10` / `_900`;
+  - text `system_neutral1_900` / `_50`, and `system_neutral2_700` / `_200`;
+  - track `system_neutral2_100` / `_800`.
+
+  These are the roles Material pairs for contrast. The app keeps its own colours where they carry meaning: the
+  expense red for over, and the `+` disc in the app's primary. Below Android 12, the app's tokens stay
+  (`widget_colors.xml`, already contrast tested: ink 18.9:1, ink2 9.1:1, over 5.5:1 on light; 15.1, 8.6 and 6.7 on
+  dark).
+- **Type.** System sans. Caption 12sp medium. Hero bold with -0.02 tracking, auto-sized 22 to 36sp with tabular
+  figures (`tnum`), larger than before in line with M3 Expressive. The line under it is 12 to 13sp. Rupees group in
+  lakhs (`WidgetMoney` already does).
+- **Motion.** None.
+- **Name and description in the picker.** "Today": "What's left to spend today, or what you've spent, and your week at
+  a glance."
+
+### Taps
+
+- **Body:** opens Home, which leads with the same figure. Before building, check whether Transactions filtered to
+  today can be deep linked; if so, use it on a tap on the "spent" line of 2x2 and up.
+- **`+`:** opens the add sheet on Spent.
+- **Updated line:** refreshes.
+- **Launch:** every tap is a direct `PendingIntent.getActivity`, so the system launch transition plays (WS-5).
+
+### Getting it on screens (new)
+
+Following the Gratitude case, offer the widget once, at the moment it is most useful: right after the person sets a
+plan or a daily limit. The offer is a "Add the Today widget to your home screen" row with
+`AppWidgetManager.requestPinAppWidget`. A second entry point is a row in Settings under Widgets. It is never a popup.
+
+## Considered and left out
+
+- **Scan and pay (UPI).** This is the Indian widget habit (Paytm, Jupiter, CRED), but Trace doesn't make payments.
+  A button that opens another app's scanner is not this widget's job.
+- **A ring.** It is slow to compare and right only for one value; the bar is the one-value form here.
+- **Recent transactions on 4x2.** Recent activity already does that. Apple warns against filling a big widget with a
+  second idea.
+- **Configuration screen, opacity and theme settings.** Tier 1 says no custom settings entry; the system colours do
+  the theming.
+- **Glance or Remote Compose.** That would mean a Compose dependency in a Flutter app. The reasons in
+  `apps/mobile/docs/widgets.md` still hold.
+- **Widget engagement metrics** (Android 16 QPR2 `setAppWidgetEventTag`). This could be added later, kept on the device.
 
 ## Decisions for the owner
 
-1. **Go** for this design, with defaults at 2x1, resizable to 4x2.
-2. **Background refresh** as above: after SMS capture, at midnight and hourly while placed. It costs about 24
-   requests a day per placed widget.
-3. **Old Left today store and presenter:** delete them in this work. This widget shows "left today" as its note, so a
-   separate Left today widget is not needed.
+1. **The design:** the hero says "left today" with a plan and "spent today" without one, and it is called "Today".
+   Defaults to 2x1 and resizes to 4x2.
+2. **Background refresh:** after an SMS, at midnight, hourly while placed, and on tap. That is about 24 to 30
+   requests a day per phone.
+3. **Hide balance keeps the bars** (Monarch style), or hides them too.
+4. **Wallpaper colours** on Android 12 and later (Tier 1), or the app's own palette everywhere.
+5. **The pin offer** after setting a plan or limit, plus a Settings row.
+6. **Delete the old Left today store and presenter.** This widget replaces them.
 
 ## Build outline (after go)
 
-- Kotlin: `TodayWidgetProvider`, `TodaySnapshot` (`t1`), `TodayPresenter` (pure, unit tested), `WidgetRefresh`
-  (overview fetch, the outcomes above), WorkManager jobs, four layouts and a preview layout,
-  `today_widget_info.xml`.
-- Dart: `widget_sync.dart` writes the today snapshot from the overview it already loads; Pigeon `updateToday`.
-- Capture: after a sync that created rows, enqueue the refresh.
-- Tests: presenter states (every row of the words table), bar scaling, layout class check
-  (`widget_layouts_test.dart`), colours check, and QA matrix rows for sizes, dark mode, 200% font, midnight and SMS.
-- Docs: `apps/mobile/docs/widgets.md`, the widget `CLAUDE.md`, `docs/features.md` and `docs/progress.md`.
+- **Kotlin:**
+  - `TodayWidgetProvider`, `TodaySnapshot` (codec `t1`, Keystore alias `widget_today_key`);
+  - `TodayPresenter`, pure and unit tested for every row of the hero table and every privacy state;
+  - `WidgetRefresh` (the overview fetch and its outcomes);
+  - the WorkManager jobs (midnight, hourly, on tap, on enable);
+  - four layouts, a preview layout and `today_widget_info.xml`;
+  - `values-v31` colours from the system roles.
+- **Dart:** `widget_sync.dart` writes the today snapshot from the overview it already loads; a Pigeon `updateToday`
+  call; the pin offer through Pigeon.
+- **Capture:** after a sync that created rows, enqueue the refresh.
+- **Tests:**
+  - the presenter and bar scaling;
+  - the layout class check (`widget_layouts_test.dart`);
+  - the colour check for the pre-12 tokens;
+  - QA matrix rows for each size, dark, wallpaper colours, 200% font, midnight, SMS within seconds, tap to refresh,
+    and Hide balance.
+- **Docs:** `apps/mobile/docs/widgets.md`, the widget `CLAUDE.md`, `docs/features.md` and `docs/progress.md`.
 
-## Mockup
+## Sources
 
-Sizes in light and dark and every state of the 2x1, drawn with the app's tokens:
-[Spent today widget canvas](https://claude.ai/artifact/DQ3PQbGZYxtLNccdYCaA5G) (private to the owner).
+**Google:**
+- [Widget quality](https://developer.android.com/docs/quality-guidelines/widget-quality)
+- [Quality tiers announcement](https://android-developers.googleblog.com/2025/03/introducing-widget-quality-tiers.html)
+- [Play widget discovery](https://android-developers.googleblog.com/2025/03/google-play-enhances-widget-discovery.html)
+- [Canonical layouts](https://developer.android.com/design/ui/mobile/guides/widgets/layouts)
+- [Widget style](https://developer.android.com/design/ui/mobile/guides/widgets/style)
+- [Generated previews](https://developer.android.com/develop/ui/compose/glance/generated-previews)
+- [Engagement metrics](https://developer.android.com/develop/ui/compose/glance/metrics)
+- [Advanced widgets](https://developer.android.com/develop/ui/views/appwidgets/advanced)
+- [Enhance your widget](https://developer.android.com/develop/ui/views/appwidgets/enhance)
+- [Gratitude case study](https://android-developers.googleblog.com/2026/05/how-gratitude-widgets-boosted-user-retention-25-percent.html)
+- [Android Show 2026](https://android-developers.googleblog.com/2026/05/the-android-show-developers-cut-2026.html)
+
+**Apps:**
+- [Copilot widgets](https://help.copilot.money/en/articles/9834331-adding-widgets)
+- [Monarch widgets](https://help.monarch.com/hc/en-us/articles/8611706513684-Using-Mobile-Widgets)
+- [YNAB widget](https://support.ynab.com/en_us/ynab-widget-for-mobile-a-guide-HJPEEQYR9.md)
+- [Rocket Money widgets](https://help.rocketmoney.com/en/articles/9217610-rocket-money-widgets)
+- [Simplifi widgets](https://support.simplifi.quicken.com/en/articles/11366249-quicken-simplifi-mobile-app-widgets)
+- [Simplifi stale widget thread](https://community.simplifimoney.com/discussion/comment/45938)
+- [Cashew source](https://github.com/jameskokoska/Cashew)
+- [Bluecoins widgets](https://ram.bluecoinsapp.com/guide/widgets/)
+- [Today's Budget](https://apps.apple.com/app/id1593868439)
+- [Daily Budget](https://apps.apple.com/pw/app/daily-budget/id6504949539)
+- [Monzo widget thread](https://community.monzo.com/t/left-to-spend-on-home-screen-doesnt-match-budget-summary-screen/162974)
+- [Monzo per-day request](https://community.monzo.com/t/show-amount-of-money-left-per-day/144162)
+- [Monzo widget privacy thread](https://community.monzo.com/t/block-widget-displaying-balance/92523)
+- [Paytm widgets](https://paytm.com/blog/payments/qr-code/paytm-home-screen-scan-pay-widget/)
+- [Jupiter widget requests](https://community.jupiter.money/t/better-widgets-for-android/54678)
+- [BankBalanceWidget](https://github.com/s-bhatla/BankBalanceWidget)
+
+**Research:**
+- [Glanceable visualisations (Microsoft Research)](https://www.microsoft.com/en-us/research/uploads/prod/2018/08/GlanceableVis-InfoVis2018.pdf)
+- [Replication](https://arxiv.org/html/2403.12343v1)
+- [Tufte on sparklines](https://www.edwardtufte.com/notebook/sparkline-theory-and-practice-edward-tufte/)
+- [Bullet graph](https://en.wikipedia.org/wiki/Bullet_graph)
+
+**Unverified:** pages for Monarch, Money Lover and Spendee returned 403, so their details come from search snippets.
+The "Streak" canonical layout is reported by one source only.
