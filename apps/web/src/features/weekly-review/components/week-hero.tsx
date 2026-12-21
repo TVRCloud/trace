@@ -10,7 +10,7 @@ import { TopCategories } from "./top-categories";
 
 /**
  * The week at a glance (direction B): what was spent as the big figure, against the week before in words (down is good,
- * up is not, never the only signal), what came in, and the top categories as bars beside it. Padding is the Home hero's.
+ * up is not, never the only signal), what was received, and the top categories as bars beside it. Padding is the Home hero's.
  */
 export function WeekHero({ data, categories }: { data: WeeklyReview; categories: Map<string, Category> }) {
   const { mask } = useHideBalance();
@@ -28,11 +28,11 @@ export function WeekHero({ data, categories }: { data: WeeklyReview; categories:
         <p className="mt-auto pt-4 text-body-sm">
           {data.income > 0 ? (
             <>
-              <span className="text-hero-ink2">Came in </span>
+              <span className="text-hero-ink2">Received </span>
               <span className="tabular font-semibold">{mask(signedAmount("income", data.income, { whole: true }))}</span>
             </>
           ) : (
-            <span className="text-hero-ink2">Nothing came in</span>
+            <span className="text-hero-ink2">Nothing received</span>
           )}
         </p>
       </div>

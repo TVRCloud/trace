@@ -87,7 +87,7 @@ export function StatTile({ label, icon: Icon, value, note, trend, goodWhen = "up
           <SkeletonText>₹00,000</SkeletonText>
         </p>
         <p className={line}>
-          <SkeletonText>₹2,140 less than by now last month</SkeletonText>
+          <SkeletonText>₹2,140 less than this time last month</SkeletonText>
         </p>
       </Card>
     );

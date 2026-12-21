@@ -1,3 +1,4 @@
+import { shortDay } from "@trace/shared/dates";
 import type { TransactionType } from "@trace/shared/transactions";
 
 // Pure helpers for the command palette (⌘K): matching, the live search rules and how a found transaction reads.
@@ -43,11 +44,10 @@ export function transactionsSearch(text: string): { q?: string } {
   return q ? { q } : {};
 }
 
-/** "15 Dec" for a YYYY-MM-DD date; the date as given when it is not one. */
-export function shortDate(localDate: string): string {
-  const d = new Date(`${localDate}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return localDate;
-  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(d);
+/** "15 Dec" for a YYYY-MM-DD date ("15 Dec 2025" outside `today`'s year); the date as given when it is not one. */
+export function shortDate(localDate: string, today: string): string {
+  if (Number.isNaN(new Date(`${localDate}T00:00:00Z`).getTime())) return localDate;
+  return shortDay(localDate, today);
 }
 
 /** The amount as a list shows it: a minus for money out, a plus for money in, none for a transfer. `money` formats paise. */

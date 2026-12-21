@@ -31,8 +31,8 @@ describe("timeOfDay and whenText", () => {
   it("puts the day first: Today, Yesterday, or the date", () => {
     expect(whenText({ localDate: "2026-12-12", occurredAt: AT }, "2026-12-12", "Asia/Kolkata")).toBe("Today, 2:32 pm");
     expect(whenText({ localDate: "2026-12-12", occurredAt: AT }, "2026-12-13", "Asia/Kolkata")).toBe("Yesterday, 2:32 pm");
-    expect(whenText({ localDate: "2026-11-28", occurredAt: AT }, "2026-12-13", "Asia/Kolkata")).toBe("28 November, 2:32 pm");
-    expect(whenText({ localDate: "2025-11-28", occurredAt: AT }, "2026-12-13", "Asia/Kolkata")).toBe("28 November 2025, 2:32 pm");
+    expect(whenText({ localDate: "2026-11-28", occurredAt: AT }, "2026-12-13", "Asia/Kolkata")).toBe("28 Nov, 2:32 pm");
+    expect(whenText({ localDate: "2025-11-28", occurredAt: AT }, "2026-12-13", "Asia/Kolkata")).toBe("28 Nov 2025, 2:32 pm");
   });
 });
 
@@ -138,7 +138,8 @@ describe("rowMeta", () => {
     expect(rowMeta({ type: "expense", source: "sms", reviewStatus: "unreviewed" }, { category: "Food", account: "HDFC" })).toBe("Food · HDFC · Waiting for review");
   });
   it("reads a transfer as from to to, and a manual entry has no source", () => {
-    expect(rowMeta({ type: "transfer", source: "manual", reviewStatus: null }, { account: "A", toAccount: "B" })).toBe("Transfer · A to B");
+    expect(rowMeta({ type: "transfer", source: "manual", reviewStatus: null }, { account: "A", toAccount: "B" })).toBe("A to B");
+    expect(rowMeta({ type: "transfer", source: "manual", reviewStatus: null, payee: "Rent" }, { account: "A", toAccount: "B" })).toBe("Moved · A to B");
     expect(rowMeta({ type: "income", source: "manual", reviewStatus: null }, { category: "Salary", account: "A" })).toBe("Salary · A");
   });
 });
@@ -149,7 +150,7 @@ describe("rowCells", () => {
   });
   it("falls back to the note, then to an empty column", () => {
     expect(rowCells({ type: "income", source: "manual", reviewStatus: null, note: "March" }, { category: "Salary", account: "A" })).toEqual(["Salary", "A", "March"]);
-    expect(rowCells({ type: "transfer", source: "manual", reviewStatus: null, note: null }, { account: "A", toAccount: "B" })).toEqual(["Transfer", "A to B", ""]);
+    expect(rowCells({ type: "transfer", source: "manual", reviewStatus: null, note: null }, { account: "A", toAccount: "B" })).toEqual(["", "A to B", ""]);
   });
   it("shows a waiting edit before anything else", () => {
     expect(rowCells({ type: "expense", source: "sms", reviewStatus: "confirmed", note: null }, { category: "Food", account: "HDFC" }, true)[2]).toBe("Sending…");
@@ -159,6 +160,6 @@ describe("rowCells", () => {
 describe("rowCellsDense", () => {
   it("joins where and the last fact into the second column", () => {
     expect(rowCellsDense({ type: "expense", source: "sms", reviewStatus: "confirmed", note: "Lunch" }, { category: "Food", account: "HDFC" })).toEqual(["Food", "HDFC · SMS"]);
-    expect(rowCellsDense({ type: "transfer", source: "manual", reviewStatus: null, note: null }, { account: "A", toAccount: "B" })).toEqual(["Transfer", "A to B"]);
+    expect(rowCellsDense({ type: "transfer", source: "manual", reviewStatus: null, note: null }, { account: "A", toAccount: "B" })).toEqual(["", "A to B"]);
   });
 });

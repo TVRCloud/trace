@@ -6,6 +6,8 @@ Last updated: 2026-12-21
 
 ## Current task
 
+**Web wording follow-up, committed on develop, not shipped (2026-12-21; reviewed, checks green):** web and shared now match the Android HIG wave 3 wording (this time last week, Received, Moved, Move money, waiting entries, one short date format `shortDay` / `dayRangeText` in `packages/shared/src/dates.ts`, Wants violet `want` in `ui-tokens`) and both apps drop the "Rough:" prefix and say "Received so far" (`plan-text-golden.json`). Next: owner review, then commit and ship (web, shared and Android: a `feat` or `fix` type decides the release).
+
 None in flight. **v0.39.0 shipped 2026-12-21** (PR #88 merged at 4d7ce66b, APK `trace-0.39.0-50.apk`; Release, Deploy and Android APK green; issue #44 closed). Android only: the Today home screen widget (`docs/research/today-widget.md`; Left today or Spent today hero, week strip, month line, wallpaper colours on Android 12+, Hide balance masks amounts, refresh on capture, hourly, midnight and tap; old Left today widget data wiped by UpgradeCleanup v44). Next: owner phone checks qa-matrix 352 to 361 (heights, resize, 200% font, SMS speed, midnight), then the web wording follow-up, issue #87 when speed needs it, #46.
 
 Before that: **Research, 2026-12-21: #44 Today widget** (owner asked for good UI research, then a full market study: 30 apps, Google tiers, glanceability research). Note: `docs/research/today-widget.md`; mockup canvas https://claude.ai/artifact/DQ3PQbGZYxtLNccdYCaA5G. Owner said go ("looks good", 2026-12-21). Building: Sonnet agent for native (Pigeon, Kotlin, layouts, refresh jobs, capture hook, Left today removal) and one for Dart (buildTodayData, WidgetSync, pin offer, Settings row, tests, qa-matrix) in parallel; shared fixture test/fixtures/widget_today_*.json keeps both parsers equal. Built, reviewed twice (2 high, 4 medium, 4 low, then 1 medium and 4 low; all fixed), checks green: analyze 0, 2665 Flutter tests, Android unit tests and assembleDebug, feature docs check. Committed on develop. Next: owner's phone checks qa-matrix 352 to 361 (heights at 2x1/2x2 and 200% font, resize to 4x2 on a Pixel, SMS within seconds, midnight); ship is a feat release (v0.39.0) on "ship". No code yet.
@@ -60,7 +62,7 @@ Source: `docs/research/mobile-design-audit.md` (ids below match it). Done and sh
    - L5: accounts shown twice on Accounts.
    - P9: icon-only dock tabs (add labels), gesture-only actions (Review swipe, sender remove, drag to reorder) need a visible or TalkBack alternative.
    - P6: missing data looks like data ("Due day not set", "Bank: Not listed"); make it a tappable "Add …".
-   - W1: copy ("Rough:", "Debit / Credit", "₹260 less than by now last week").
+   - W1: copy ("Rough:", "Debit / Credit", "₹260 less than by now last week"). Done on web and Android 2026-12-21.
 5. **Per screen** (Part 3, about 100 smaller findings; many go with 1 to 4). Ones that stand alone:
    - Month sheet "Spent ₹0" next to "Spent this month ₹26,741" (two sources).
    - The Credit cards ring shows one card's limit beside the total.

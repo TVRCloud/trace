@@ -1,6 +1,6 @@
 import type { Category } from "@trace/shared/categories";
+import { shortDay } from "@trace/shared/dates";
 import { signedAmount } from "@trace/shared/money-display";
-import { dayLabel } from "@trace/shared/transactions";
 import type { WeeklyReview } from "@trace/shared/weekly-review";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
@@ -22,7 +22,7 @@ export function BiggestPayments({ items, categories, today }: { items: WeeklyRev
               <ListRow
                 leading={<CategoryToken category={category} className="size-10" />}
                 title={transactionTitle({ payee: t.payee, type: "expense" }, category)}
-                subtitle={dayLabel(t.localDate, today)}
+                subtitle={shortDay(t.localDate, today, { weekday: true })}
                 amount={{ text: signedAmount("expense", t.amount) }}
               />
             </li>

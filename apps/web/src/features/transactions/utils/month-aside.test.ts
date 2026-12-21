@@ -4,7 +4,7 @@ import { monthFigures, rankCategories } from "./month-aside";
 const cat = (name: string, archivedAt: number | null = null) => ({ name, color: "green" as const, archivedAt });
 
 describe("monthFigures", () => {
-  it("gives what is left as came in minus spent", () => {
+  it("gives what is left as received minus spent", () => {
     expect(monthFigures({ spent: 506300, income: 6200000 })).toEqual({ spent: 506300, income: 6200000, difference: 5693700 });
   });
   it("goes negative when more went out", () => {

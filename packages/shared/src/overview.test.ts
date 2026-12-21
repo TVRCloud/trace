@@ -13,13 +13,13 @@ describe("summarize", () => {
   ];
   const s = summarize(totals, "2026-11-28", 1);
 
-  it("adds up this week and compares with last week by now", () => {
+  it("adds up this week and compares with last week this time", () => {
     expect(s.week).toMatchObject({ from: "2026-11-23", spent: 150, income: 1000, previousSpent: 70 });
     expect(s.week.days).toHaveLength(7);
     expect(s.week.days.at(-1)).toEqual({ date: "2026-11-29", spent: 0, future: true });
   });
 
-  it("adds up this month, compares with last month by now, and works out a usual day", () => {
+  it("adds up this month, compares with last month this time, and works out a usual day", () => {
     expect(s.month).toMatchObject({ from: "2026-11-01", spent: 1219, previousSpent: 30, usualDay: 44 });
     expect(s.month.days).toHaveLength(28);
   });
@@ -33,10 +33,12 @@ describe("summarize", () => {
 describe("comparisonText", () => {
   const f = (p: number) => `₹${p}`;
   it("says more, less, same or nothing", () => {
-    expect(comparisonText({ spent: 100, previousSpent: 300 }, "week", f)).toBe("₹200 less than by now last week");
-    expect(comparisonText({ spent: 300, previousSpent: 100 }, "month", f)).toBe("₹200 more than by now last month");
-    expect(comparisonText({ spent: 5, previousSpent: 5 }, "week", f)).toBe("Same as by now last week");
-    expect(comparisonText({ spent: 0, previousSpent: 0 }, "week", f)).toBe("Nothing spent yet");
+    expect(comparisonText({ spent: 100, previousSpent: 300 }, "week", f)).toBe("₹200 less than this time last week");
+    expect(comparisonText({ spent: 300, previousSpent: 100 }, "month", f)).toBe("₹200 more than this time last month");
+    expect(comparisonText({ spent: 5, previousSpent: 5 }, "week", f)).toBe("Same as this time last week");
+    expect(comparisonText({ spent: 0, previousSpent: 0 }, "week", f)).toBe("Nothing spent yet this week");
+    expect(comparisonText({ spent: 0, previousSpent: 0 }, "month", f)).toBe("Nothing spent yet this month");
+    expect(comparisonText({ spent: 50, previousSpent: 0 }, "week", f)).toBe("Nothing was spent this time last week");
   });
 });
 

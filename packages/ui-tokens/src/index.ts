@@ -41,6 +41,8 @@ export type ColorRoles = {
   expense: string;
   /** Gold, hero touchpoints only. */
   amber: string;
+  /** The Wants bucket's own slate-violet data colour (split bars, Trends, Plan): the same value as the Android app. Holds 3:1 as a fill on bg, card, card2 and the hero surfaces (tested). */
+  want: string;
   glassBorder: string;
   warningSurface: string;
   onWarningSurface: string;
@@ -105,6 +107,7 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     income: "#12723F",
     expense: "#C0352A",
     amber: "#965800",
+    want: "#6C63C9",
     glassBorder: "#FFFFFF99",
     warningSurface: "#FFF1DC",
     onWarningSurface: "#6B4A00",
@@ -150,6 +153,7 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     income: "#3DD68C",
     expense: "#FF7B6E",
     amber: "#FFB547",
+    want: "#A59CF5",
     glassBorder: "#FFFFFF1A",
     warningSurface: "#2A2312",
     onWarningSurface: "#FFD98A",

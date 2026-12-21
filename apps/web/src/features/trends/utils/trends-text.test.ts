@@ -27,7 +27,7 @@ describe("text", () => {
     expect(periodRange({ start: "2026-11-25", end: "2026-12-24" })).toBe("25 Nov – 24 Dec");
   });
   it("summary line", () => {
-    expect(summaryLine(period("2026-12", { start: "2026-11-25", end: "2026-12-24" }))).toBe("25 Nov – 24 Dec · Came in ₹95,000 · Spent ₹31,000 · Saved ₹5,000 (5%)");
+    expect(summaryLine(period("2026-12", { start: "2026-11-25", end: "2026-12-24" }))).toBe("25 Nov – 24 Dec · Received ₹95,000 · Spent ₹31,000 · Saved ₹5,000 (5%)");
     expect(summaryLine(period("2026-12", { income: 0, savingsRate: null }))).toBe("1 Dec – 28 Dec · Spent ₹31,000 · Saved ₹5,000");
   });
   it("saved below zero reads as money taken out", () => {
@@ -42,8 +42,8 @@ describe("text", () => {
     expect(chartSummary([])).toBe("No months to show yet.");
   });
   it("bar label", () => {
-    expect(barLabel(period("2026-12", { current: true }), false)).toBe("Dec, so far, needs ₹20,000, wants ₹10,000, not sorted ₹1,000, saved ₹5,000, came in ₹95,000");
-    expect(barLabel(period("2026-12"), true)).toBe("Dec, spent ₹31,000, saved ₹5,000, came in ₹95,000");
+    expect(barLabel(period("2026-12", { current: true }), false)).toBe("Dec, so far, needs ₹20,000, wants ₹10,000, not sorted ₹1,000, saved ₹5,000, received ₹95,000");
+    expect(barLabel(period("2026-12"), true)).toBe("Dec, spent ₹31,000, saved ₹5,000, received ₹95,000");
   });
   it("change in words, no alarm", () => {
     expect(changeText(180000)).toBe("₹1,800 more than usual");

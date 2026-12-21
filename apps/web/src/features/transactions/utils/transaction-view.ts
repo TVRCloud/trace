@@ -6,7 +6,7 @@ import type { EntryPreset } from "./entry-preset";
 
 // What the transaction detail (the receipt view) says. Pure, so the words stay the same in the panel and the sheet.
 
-/** The direction in words, so the amount never relies on colour alone (the list's Spent / Income / Moved). */
+/** The direction in words, so the amount never relies on colour alone (the list's Spent / Received / Moved). */
 export const DIRECTION: Record<TransactionType, string> = { expense: "Spent", income: "Received", transfer: "Moved" };
 
 /** What a screen reader hears for the amount, direction first: "Spent ₹250.00", "Received ₹250.00", "Moved ₹250.00". */
@@ -72,19 +72,20 @@ export function sourceRow(source: string, bank?: string | null): { label: string
 }
 
 /**
- * The grey line under a row's title: "Food · HDFC · SMS". A transfer reads "Transfer · From to To"; a captured payment
+ * The grey line under a row's title: "Food · HDFC · SMS". A transfer reads "From to To", with "Moved" before it only when a payee is the title; a captured payment
  * not yet confirmed says "Waiting for review" in place of its source. A manual entry adds no source.
  */
-export function rowMeta(t: Pick<Transaction, "type" | "source" | "reviewStatus">, parts: { category?: string; account: string; toAccount?: string }): string {
+export function rowMeta(t: Pick<Transaction, "type" | "source" | "reviewStatus"> & { payee?: string | null }, parts: { category?: string; account: string; toAccount?: string }): string {
   return rowParts(t, parts)
     .filter(Boolean)
     .join(" · ");
 }
 
 /** The facts of `rowMeta` one by one: what it is, where, and where it came from (null when entered by hand). */
-function rowParts(t: Pick<Transaction, "type" | "source" | "reviewStatus">, parts: { category?: string; account: string; toAccount?: string }) {
+function rowParts(t: Pick<Transaction, "type" | "source" | "reviewStatus"> & { payee?: string | null }, parts: { category?: string; account: string; toAccount?: string }) {
   const where = t.type === "transfer" ? `${parts.account} to ${parts.toAccount ?? "Account"}` : parts.account;
-  const kind = t.type === "transfer" ? "Transfer" : parts.category;
+  // The title already says "Moved" when there is no payee, so the line then shows only the accounts.
+  const kind = t.type === "transfer" ? (t.payee ? "Moved" : undefined) : parts.category;
   const source = t.reviewStatus === "unreviewed" ? "Waiting for review" : t.source === "sms" ? "SMS" : t.source === "notification" ? "Notification" : null;
   return [kind, where, source] as const;
 }
@@ -94,7 +95,7 @@ function rowParts(t: Pick<Transaction, "type" | "source" | "reviewStatus">, part
  * came from, else the note). Always three, so the columns stay put from row to row; a missing fact is an empty string.
  */
 export function rowCells(
-  t: Pick<Transaction, "type" | "source" | "reviewStatus" | "note">,
+  t: Pick<Transaction, "type" | "source" | "reviewStatus" | "note"> & { payee?: string | null },
   parts: { category?: string; account: string; toAccount?: string },
   sending = false,
 ): [string, string, string] {
@@ -107,7 +108,7 @@ export function rowCells(
  * lunch with Ana"). Always two, so the columns stay put; a missing fact is an empty string.
  */
 export function rowCellsDense(
-  t: Pick<Transaction, "type" | "source" | "reviewStatus" | "note">,
+  t: Pick<Transaction, "type" | "source" | "reviewStatus" | "note"> & { payee?: string | null },
   parts: { category?: string; account: string; toAccount?: string },
   sending = false,
 ): [string, string] {

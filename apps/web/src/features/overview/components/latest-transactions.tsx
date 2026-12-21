@@ -30,7 +30,7 @@ export function LatestTransactions({ overview, categories, accounts, children }:
                     search={{ open: t.id }}
                     leading={<CategoryToken category={category} transfer={t.type === "transfer"} className="size-10" />}
                     title={transactionTitle(t, category)}
-                    subtitle={[t.type === "transfer" ? "Transfer" : category?.name, accounts.get(t.accountId)?.name].filter(Boolean).join(" · ")}
+                    subtitle={[t.type === "transfer" ? (t.payee ? "Moved" : undefined) : category?.name, accounts.get(t.accountId)?.name].filter(Boolean).join(" · ")}
                     meta={dayLabel(t.localDate, overview.today)}
                     amount={{ text: signedAmount(t.type, t.amount), tone: t.type === "income" ? "income" : "ink" }}
                   />

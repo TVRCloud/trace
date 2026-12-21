@@ -218,7 +218,7 @@ only for links and small highlights. Apple's craft in how it moves and reads.
   glides (one `GlideSegments` for the dock, the side rail and every segment control, draggable), a month or tab change follows the direction of travel. Springs have no overshoot unless a flick caused them.
   Everything collapses under "remove animations".
 - **Type:** one scale, 34 / 24 / 20 / 17 / 16 / 15 / 13 / 12. Bricolage Grotesque for the page title (34, 600) and sheet titles (24) and figures from 28 (its optical-size 96 cut, slightly narrow, from 40pt), Inter for everything else (section titles 20 included); `MoneySize` (home 56, hero 48, display 40, large 28, medium 20, row 15, small 13), all tabular, 600 only on home, hero and display (and `large`, Bricolage has no Medium file), 500 below; page figures are never smaller than the 34 title. Sentence case, no all-caps labels, no numbered markers.
-- **Copy:** say what the person gets ("₹230 less than by now last week"), not what the system does.
+- **Copy:** say what the person gets ("₹230 less than this time last week"), not what the system does.
 
 ## Home screen widgets
 

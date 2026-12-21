@@ -65,7 +65,7 @@ export function SignInForm({ redirect }: { redirect?: string }) {
             <InlineMessage message={formError ?? endedNotice} warn />
             {endedNotice && !formError ? (
               <Button type="button" variant="link" className="h-auto justify-start p-0" onClick={forgetWaitingSaves}>
-                Forget waiting saves
+                Forget waiting entries
               </Button>
             ) : null}
             <Controller

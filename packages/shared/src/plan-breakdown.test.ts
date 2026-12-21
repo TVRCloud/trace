@@ -16,7 +16,7 @@ describe("breakdownLines", () => {
       ["kept", 500_000, true],
       ["left", 1_153_000, false],
     ]);
-    expect(lines[0]).toMatchObject({ label: "Take-home pay (set by you)", detail: "Came in so far: ₹88,000" });
+    expect(lines[0]).toMatchObject({ label: "Take-home pay (set by you)", detail: "Received so far: ₹88,000" });
     expect(lines[1]?.detail).toBe("Saved ₹12,000, ₹5,600 to go");
     expect(lines[2]?.detail).toBe("Needs ₹38,900, wants ₹9,200, not sorted ₹1,450");
     expect(lines[3]?.detail).toBe("Netflix 15 Dec, Airtel 20 Dec, +2");

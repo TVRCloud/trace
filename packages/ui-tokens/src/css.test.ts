@@ -123,6 +123,18 @@ describe("hero day bars read against the wash stops", () => {
   }
 });
 
+// The Wants colour fills split bars and chart segments: 3:1 on every surface it is drawn on (WCAG 1.4.11).
+describe("wants colour reads against every surface (3:1)", () => {
+  for (const theme of ["light", "dark"] as const) {
+    const c = colors[theme];
+    for (const surface of ["bg", "card", "card2", "heroSurface", "heroSurface2", "heroPlanStart", "heroPlanEnd"] as const) {
+      it(`${theme}: want on ${surface}`, () => {
+        expect(contrast(c.want, c[surface])).toBeGreaterThanOrEqual(3);
+      });
+    }
+  }
+});
+
 // Field outlines are the edge of a control: 3:1 on every surface a field sits on (WCAG 1.4.11).
 describe("field borders read against every surface (3:1)", () => {
   for (const theme of ["light", "dark"] as const) {

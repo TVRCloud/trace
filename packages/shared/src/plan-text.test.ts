@@ -23,14 +23,14 @@ describe("confidenceLine", () => {
   const rough = { level: "rough" as const, reasons: [], waitingCount: 0, waitingAmount: 0, unsorted: 0 };
   it("is null when the figure is good", () => expect(confidenceLine({ ...rough, level: "good" })).toBeNull());
   it("puts payments waiting in Review first, with a link", () => {
-    expect(confidenceLine({ ...rough, reasons: ["unsorted", "waiting"], waitingCount: 4, waitingAmount: 345_000, unsorted: 10 })).toEqual({ text: "Rough: 4 payments waiting in Review (₹3,450) aren't counted yet", to: "/review" });
-    expect(confidenceLine({ ...rough, reasons: ["waiting"], waitingCount: 1 })?.text).toBe("Rough: 1 payment waiting in Review isn't counted yet");
+    expect(confidenceLine({ ...rough, reasons: ["unsorted", "waiting"], waitingCount: 4, waitingAmount: 345_000, unsorted: 10 })).toEqual({ text: "Not counted yet: 4 payments (₹3,450) waiting in Review", to: "/review" });
+    expect(confidenceLine({ ...rough, reasons: ["waiting"], waitingCount: 1 })?.text).toBe("Not counted yet: 1 payment waiting in Review");
   });
   it("then money not sorted, then the income basis, then a partial month", () => {
-    expect(confidenceLine({ ...rough, reasons: ["unsorted", "average"], unsorted: 145_000 })).toEqual({ text: "Rough: ₹1,450 isn't sorted into needs, wants or savings", to: "/categories" });
+    expect(confidenceLine({ ...rough, reasons: ["unsorted", "average"], unsorted: 145_000 })).toEqual({ text: "₹1,450 isn't sorted into needs, wants or savings", to: "/categories" });
     expect(confidenceLine({ ...rough, reasons: ["average"] })?.text).toMatch(/average income/);
     expect(confidenceLine({ ...rough, reasons: ["noIncome"] })?.text).toMatch(/budgets only/);
-    expect(confidenceLine({ ...rough, reasons: ["partial"] }, "2026-12-18")?.text).toBe("Rough: counted since you started on 18 Dec");
+    expect(confidenceLine({ ...rough, reasons: ["partial"] }, "2026-12-18")?.text).toBe("Counted since you started on 18 Dec");
   });
 });
 

@@ -70,24 +70,24 @@ enum ConfidenceTarget { review, categories, none }
     final what = c.waitingAmount > 0 ? ' (${_money(c.waitingAmount, hidden)})' : '';
     return (
       text:
-          'Rough: ${_plural(c.waitingCount, 'payment')} waiting in Review$what ${c.waitingCount == 1 ? "isn't" : "aren't"} counted yet',
+          'Not counted yet: ${_plural(c.waitingCount, 'payment')}$what waiting in Review',
       to: ConfidenceTarget.review,
     );
   }
   if (has('unsorted') && c.unsorted > 0) {
-    return (text: "Rough: ${_money(c.unsorted, hidden)} isn't sorted into needs, wants or savings", to: ConfidenceTarget.categories);
+    return (text: "${_money(c.unsorted, hidden)} isn't sorted into needs, wants or savings", to: ConfidenceTarget.categories);
   }
   if (has('average')) {
-    return (text: 'Rough: based on your average income. Set your take-home pay for a firmer figure', to: ConfidenceTarget.none);
+    return (text: 'Based on your average income. Set your take-home pay for a firmer figure', to: ConfidenceTarget.none);
   }
   if (has('noIncome')) {
-    return (text: 'Rough: from your budgets only. Add your take-home pay for the full picture', to: ConfidenceTarget.none);
+    return (text: 'From your budgets only. Add your take-home pay for the full picture', to: ConfidenceTarget.none);
   }
   if (has('partial') && partialFrom != null) {
-    return (text: 'Rough: counted since you started on ${dayMonth(partialFrom)}', to: ConfidenceTarget.none);
+    return (text: 'Counted since you started on ${dayMonth(partialFrom)}', to: ConfidenceTarget.none);
   }
-  if (has('partial')) return (text: "Rough: this is your first month, so part of it isn't counted", to: ConfidenceTarget.none);
-  return (text: "Rough: some of this month's money isn't counted yet", to: ConfidenceTarget.none);
+  if (has('partial')) return (text: "This is your first month, so part of it isn't counted", to: ConfidenceTarget.none);
+  return (text: "Some of this month's money isn't counted yet", to: ConfidenceTarget.none);
 }
 
 /// "Wants: ₹17,200 left of ₹26,400", or "Wants: ₹1,200 more than the ₹26,400 planned".
@@ -254,7 +254,7 @@ List<BreakdownLine> breakdownLines(MoneyPlan plan, String Function(String? id) c
         label: plan.basis == PlanBasis.set ? 'Take-home pay (set by you)' : 'Average income, last 3 months',
         amount: plan.incomePlan,
         minus: false,
-        detail: 'Came in so far: ${_money(plan.cameIn, hidden)}',
+        detail: 'Received so far: ${_money(plan.cameIn, hidden)}',
       ),
   ];
   if (!budgetsOnly && plan.savingsSetAside > 0) {

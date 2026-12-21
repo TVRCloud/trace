@@ -1,3 +1,5 @@
+import { localDate, shortDay } from "@trace/shared/dates";
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -11,7 +13,5 @@ export function relativeTime(then: number, now: number): string {
   const days = Math.floor(age / DAY);
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days} days ago`;
-  const date = new Date(then);
-  const sameYear = date.getFullYear() === new Date(now).getFullYear();
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
+  return shortDay(localDate(new Date(then)), localDate(new Date(now)));
 }

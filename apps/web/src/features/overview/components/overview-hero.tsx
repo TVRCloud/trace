@@ -12,7 +12,7 @@ import { WeekDirection } from "./week-direction";
 
 /**
  * Home's hero when there is no plan (ADR 0037, "Month pace"): the same card as the plan hero, with this week's spending,
- * how it compares with by now last week, the week's bars (today in ember) and a "Plan your month" link that says what it
+ * how it compares with this time last week, the week's bars (today in ember) and a "Plan your month" link that says what it
  * gives. The drawing is hidden from screen readers; one sentence carries it. The balance lives on Accounts.
  */
 export function OverviewHero({ overview }: { overview: Overview }) {

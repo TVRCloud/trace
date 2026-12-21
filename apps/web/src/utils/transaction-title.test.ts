@@ -8,7 +8,7 @@ describe("transactionTitle", () => {
   });
 
   it("names a transfer and falls back to Other", () => {
-    expect(transactionTitle({ payee: null, type: "transfer" })).toBe("Transfer");
+    expect(transactionTitle({ payee: null, type: "transfer" })).toBe("Moved");
     expect(transactionTitle({ payee: null, type: "expense" })).toBe("Other");
   });
 });

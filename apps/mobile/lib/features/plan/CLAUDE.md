@@ -53,4 +53,6 @@ Sheets (spacing group 4): How this is worked out has Done on the right and a cen
 
 HIG audit wave 3 (H8, H12, H19, P7, W1): Material `Icons.*` in the setup pages and sheet are `LucideIcons.*`. `plan_text.dart` untouched (pinned to the web).
 
+W1 wording (web and Android together, pinned by `packages/shared/src/plan-text-golden.json`): the confidence line has no "Rough:" prefix ("Not counted yet: 4 payments (₹3,450) waiting in Review", "₹1,450 isn't sorted into needs, wants or savings", "Based on your average income. …", "From your budgets only. …", "Counted since you started on 18 Dec", "This is your first month, so part of it isn't counted", "Some of this month's money isn't counted yet"); `RoughLine` keeps its amber dot and TalkBack reads "Estimate." before the text; the breakdown's income detail is "Received so far: ₹X". `plan_text.dart` changed with `plan-text.ts`.
+
 Data freshness (D3, D25): the setup save's writes (settings, buckets, accounts) are collected by the save's batch and refresh once through the API client; pull to refresh and the hero's Retry go through the dispatcher. Plan your month asks the three providers it seeds from again when it opens and seeds only from the fresh answers (a web change is no longer compared against old values). The month follows the calendar past midnight (`core/plan.dart`).

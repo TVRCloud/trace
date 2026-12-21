@@ -5,7 +5,7 @@ export type RankedCategory = { id: string; name: string; color: string; spent: n
 /** How many categories "Where it went" lists before "N more". */
 export const TOP_CATEGORIES = 6;
 
-/** The month in three figures: what went out, what came in, and what is left of it (negative when more went out). */
+/** The month in three figures: what went out, what received, and what is left of it (negative when more went out). */
 export function monthFigures(month: { spent: number; income: number }): { spent: number; income: number; difference: number } {
   return { spent: month.spent, income: month.income, difference: month.income - month.spent };
 }

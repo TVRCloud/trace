@@ -76,4 +76,4 @@ PR for the Home spending card fix; PR for bug 120 (limit changes apply from toda
 
 Sheets (spacing group 4): Finish setup has Close left and a "Don't show this again" row (key `finishSetupHide`) at the end of the list, the count is a line above them (`finishSetupCount`), not in the title; the month sheet keeps Done right only. Body padding top is 0 (the header owns the 16).
 
-HIG audit wave 3 (H8, H12, H19, P7, W1): Month sheet stat reads Received (was Income); the hero comparison reads "₹260 less than this time last week" (was "by now"; the web's `comparisonText` still says by now, listed for the lead).
+HIG audit wave 3 (H8, H12, H19, P7, W1): Month sheet stat reads Received (was Income); the hero comparison reads "₹260 less than this time last week" (was "by now"; the web and `comparisonText` match).

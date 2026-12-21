@@ -96,7 +96,8 @@ class PlanLeftHero extends StatelessWidget {
   }
 }
 
-/// "Rough: …", with a small dot that says the figure may move. Tapping it goes where the fix is (Review), when there
+/// The reason the figure is an estimate ("Not counted yet: …"), with a small amber dot that says the figure may move;
+/// TalkBack reads "Estimate." first. Tapping it goes where the fix is (Review), when there
 /// is one; the categories case opens the plan setup.
 class RoughLine extends StatelessWidget {
   const RoughLine({super.key, required this.text, required this.to});
@@ -123,10 +124,10 @@ class RoughLine extends StatelessWidget {
         if (to != ConfidenceTarget.none) Icon(LucideIcons.chevronRight, size: scaledIconSize(context, 16), color: c.ink3),
       ],
     );
-    if (to == ConfidenceTarget.none) return line;
+    if (to == ConfidenceTarget.none) return Semantics(label: 'Estimate. $text', excludeSemantics: true, child: line);
     return Semantics(
       button: true,
-      label: text,
+      label: 'Estimate. $text',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

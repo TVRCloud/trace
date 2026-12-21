@@ -10,7 +10,7 @@ import { removeEntry } from "@/lib/outbox";
 export function PendingWrites({ entries, onFix }: { entries: OutboxEntry[]; onFix: (entry: OutboxEntry) => void }) {
   if (!entries.length) return null;
   return (
-    <ul aria-label="Waiting to save" className="mb-2 flex flex-col">
+    <ul aria-label="Waiting entries" className="mb-2 flex flex-col">
       {entries.map((entry) => (
         <li key={entry.key} className="flex min-h-15 items-center gap-3 rounded-lg px-3 py-2">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-card2 text-ink2" aria-hidden="true">

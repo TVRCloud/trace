@@ -13,7 +13,7 @@ export function weekFooterText(week: WeekPeriod): string {
   return `${formatWhole(Math.abs(diff))} ${diff < 0 ? "less" : "more"} than last week`;
 }
 
-/** The no-plan hero's line under the figure: "₹260 less than by now last week". */
+/** The no-plan hero's line under the figure: "₹260 less than this time last week". */
 export function weekCompareText(week: WeekPeriod): string {
   return comparisonText(week, "week", formatWhole);
 }

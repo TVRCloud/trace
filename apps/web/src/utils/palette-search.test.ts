@@ -45,8 +45,9 @@ describe("live search", () => {
 
 describe("how a transaction reads", () => {
   it("formats the date", () => {
-    expect(shortDate("2026-12-15")).toBe("15 Dec");
-    expect(shortDate("nope")).toBe("nope");
+    expect(shortDate("2026-12-15", "2026-12-21")).toBe("15 Dec");
+    expect(shortDate("2025-12-15", "2026-12-21")).toBe("15 Dec 2025");
+    expect(shortDate("nope", "2026-12-21")).toBe("nope");
   });
   it("signs the amount by type", () => {
     const money = (p: number) => `₹${p / 100}`;
