@@ -1,5 +1,6 @@
 import { createApiClient } from "@trace/api-client";
 import { CLIENT_HEADER, formatClient } from "@trace/shared/telemetry";
+import { IDEMPOTENCY_HEADER, currentIdempotencyKey } from "./idempotency-key";
 import { REQUEST_TIMEOUT_MS } from "./retry";
 
 // Every request gives up after REQUEST_TIMEOUT_MS (fetch has no timeout of its
@@ -19,6 +20,8 @@ const init: RequestInit = {
 // The header goes in the third argument, never in the RequestInit: Hono's client
 // lets `init.headers` replace its own headers, which drops
 // `Content-Type: application/json` and the API then refuses every write.
-export const api = createApiClient(window.location.origin, init, () => ({
-  [CLIENT_HEADER]: formatClient("web", __APP_RELEASE__),
-}));
+// Writes made through request() also carry their Idempotency-Key (idempotency-key.ts).
+export const api = createApiClient(window.location.origin, init, () => {
+  const key = currentIdempotencyKey();
+  return { [CLIENT_HEADER]: formatClient("web", __APP_RELEASE__), ...(key ? { [IDEMPOTENCY_HEADER]: key } : {}) };
+});

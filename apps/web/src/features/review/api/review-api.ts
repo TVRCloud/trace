@@ -26,6 +26,11 @@ export async function confirmPayment(id: string, remember: boolean) {
   return request<{ id: string; transaction: Transaction }>(() => api.api.review.transactions[":id"].confirm.$post({ param: { id }, json: { remember } }), { write: true });
 }
 
+/** The Undo of a confirm: the payment goes back to waiting in Review. */
+export async function unconfirmPayment(id: string) {
+  return request<{ id: string; transaction: Transaction }>(() => api.api.review.transactions[":id"].unconfirm.$post({ param: { id } }), { write: true });
+}
+
 export async function confirmEverything() {
   return request<{ confirmed: number; ids: string[] }>(() => api.api.review["confirm-all"].$post(), { write: true });
 }

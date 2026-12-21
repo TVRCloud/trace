@@ -5,6 +5,7 @@ import type { CreateRecurringInput, UpdateRecurringInput } from "@trace/shared/r
 import type { UpdateSettingsInput } from "@trace/shared/settings";
 import type { CreateTransactionInput, UpdateTransactionInput } from "@trace/shared/transactions";
 import { api } from "./api-client";
+import { withKey } from "./idempotency-key";
 import { createCategory, updateCategory } from "./categories";
 import type { OutboxEntry, OutboxKind } from "./outbox-queue";
 import { createRecurring, updateRecurring } from "./recurring";
@@ -19,8 +20,16 @@ import { MONEY_KEYS, createTransaction, updateTransaction } from "./transactions
 
 const write = { write: true } as const;
 
-/** Sends one queued save; throws an ApiError when it doesn't land. */
-export async function sendEntry(entry: OutboxEntry): Promise<void> {
+/**
+ * Sends one queued save; throws an ApiError when it doesn't land. Every try of the same entry sends the same
+ * Idempotency-Key (`sendKey`, renewed whenever the entry's body or standing changes), so a try that landed but was
+ * never answered is not run again.
+ */
+export function sendEntry(entry: OutboxEntry): Promise<void> {
+  return withKey(entry.sendKey ?? entry.key, () => sendEntryNow(entry));
+}
+
+async function sendEntryNow(entry: OutboxEntry): Promise<void> {
   const id = entry.entityId ?? "";
   switch (entry.kind) {
     case "transaction.create":

@@ -2,12 +2,13 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorCode } from "@trace/shared";
 import { confirmSchema, resolveCaptureSchema } from "@trace/shared/captures-schemas";
 import { errorBody, errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
 import { conflictBody } from "../../lib/saves";
 import { type AuthVariables, requireAuth } from "../../lib/session";
-import { confirm, confirmAll, discardCapture, getInbox, resolveCapture, reviewCounts } from "./review.service";
+import { confirm, confirmAll, discardCapture, getInbox, resolveCapture, reviewCounts, unconfirm } from "./review.service";
 
 // Captured bank messages and the Review inbox (ADR 0025).
 
@@ -40,6 +41,19 @@ const confirmOne = createRoute({
   },
 });
 
+const unconfirmOne = createRoute({
+  method: "post",
+  path: "/review/transactions/{id}/unconfirm",
+  summary: "Put a confirmed payment back in Review (Undo of a confirm)",
+  description:
+    "Sets the payment's review status from `confirmed` back to `unreviewed` and moves its `updatedAt`. A category rule that `remember` saved at confirm time is kept. A payment already waiting in Review answers 200 with the row as it is. Missing, deleted, someone else's, or never in Review (a manual entry) is 404 NOT_FOUND.",
+  request: { params: idParam },
+  responses: {
+    200: { description: "Back in Review: its id and the row (take its updatedAt as the base for an edit)", ...json(z.object({ id: z.string(), transaction: anyObject })) },
+    ...errorResponses(400, 401, 403, 404),
+  },
+});
+
 const confirmEvery = createRoute({
   method: "post",
   path: "/review/confirm-all",
@@ -67,7 +81,7 @@ const discard = createRoute({
 
 const router = createRouter<AuthVariables>();
 router.use("/review", requireAuth());
-router.use("/review/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
+router.use("/review/*", requireAuth(), rejectCrossOrigin, limitWrites("write"), idempotent);
 
 const notFound = (what: string) => errorBody(ErrorCode.NOT_FOUND, `That ${what} isn't waiting in Review.`);
 
@@ -77,6 +91,11 @@ export const reviewRoutes = router
   .openapi(confirmOne, async (c) => {
     const { id } = c.req.valid("param");
     const row = await confirm(c.env.DB, c.var.user.id, id, c.req.valid("json").remember);
+    return row ? c.json({ id, transaction: row as unknown as Record<string, unknown> }, 200) : c.json(notFound("payment"), 404);
+  })
+  .openapi(unconfirmOne, async (c) => {
+    const { id } = c.req.valid("param");
+    const row = await unconfirm(c.env.DB, c.var.user.id, id);
     return row ? c.json({ id, transaction: row as unknown as Record<string, unknown> }, 200) : c.json(notFound("payment"), 404);
   })
   .openapi(confirmEvery, async (c) => {

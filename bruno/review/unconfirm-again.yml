@@ -1,0 +1,29 @@
+info:
+  name: Unconfirm it again
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/review/transactions/{{reviewTxId}}/unconfirm"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200: already in Review is a success", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.transaction.reviewStatus).to.equal("unreviewed");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Unconfirm it again
+
+  No key, same request: already waiting in Review, so 200 with the row as it is (ADR 0032, `natural`).

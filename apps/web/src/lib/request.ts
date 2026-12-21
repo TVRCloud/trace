@@ -1,4 +1,5 @@
 import { ApiError, ok } from "./api-error";
+import { startWith, takeKey } from "./idempotency-key";
 import { markReachable, markUnreachable } from "./connection";
 import { backoffDelay, rateLimitDelay, shouldRetryWrite } from "./retry";
 import { waitForSignIn } from "./session-expired";
@@ -14,14 +15,18 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * - `write: true`: a lost connection or timeout is retried up to 3 times with
  *   backoff and jitter, sending the same request (the same id), which the API
  *   answers with the same row (issue #56). Reads leave retries to TanStack Query.
+ *   A write also sends one Idempotency-Key, made here and kept for every retry and sign-in resend of this call, so the
+ *   API answers a repeat with the first try's answer without running it again.
  */
 export async function request<T>(call: () => Promise<ResponseLike>, { write = false }: { write?: boolean } = {}): Promise<T> {
+  // First statement, before any await: a queued save scoped its own key to this call (idempotency-key.ts).
+  const key = write ? takeKey() : undefined;
   const started = Date.now();
   let attempt = 0;
   let signIns = 0;
   for (;;) {
     try {
-      const body = await ok<T>(call());
+      const body = await ok<T>(startWith(key, call));
       markReachable();
       return body;
     } catch (error) {
@@ -39,6 +44,7 @@ export async function request<T>(call: () => Promise<ResponseLike>, { write = fa
         elapsedMs: Date.now() - started,
         network: error.network,
         status: error.status,
+        code: error.code,
         online: navigator.onLine,
       });
       if (!retry) throw error;

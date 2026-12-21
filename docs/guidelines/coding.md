@@ -72,7 +72,7 @@ Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SE
   - No heavy work per request.
   - Read the session with the cookie-cache fast path, `requireAuth()` (ADR 0014).
 - **Every new endpoint gets** a Bruno request plus its error cases, and a unit test for its logic.
-- Every write route (anything not GET) has an entry in `apps/api/src/lib/write-safety.ts` saying how a repeat stays safe (ADR 0032); a test fails otherwise. Use a client-made id, `X-Base-Updated-At`, a repeat-is-success delete, `X-Occurrence`, or a natural set; `manual-only` needs a reason.
+- Every write route (anything not GET) has an entry in `apps/api/src/lib/write-safety.ts` saying how a repeat stays safe (ADR 0032); a test fails otherwise. Use a client-made id, `X-Base-Updated-At`, a repeat-is-success delete, `X-Occurrence`, or a natural set; `manual-only` needs a reason. Every signed-in write route also mounts `idempotent` (after auth and the limiter); it replays by `Idempotency-Key` only for kind `idempotency-key`, which a route picks only when it cannot be made safe by design. Web writes go through `request(..., { write: true })`, which sends a key.
 
 ## 6. Errors
 

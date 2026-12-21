@@ -1,0 +1,35 @@
+info:
+  name: Unconfirm it (Undo of confirm)
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/review/transactions/{{reviewTxId}}/unconfirm"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 back in Review", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.id).to.equal(bru.getVar("reviewTxId"));
+          expect(res.body.transaction.reviewStatus).to.equal("unreviewed");
+          expect(res.body.transaction.updatedAt).to.be.a("number");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Unconfirm it
+
+  Puts the payment confirmed in the previous request back in Review (`reviewStatus` goes `confirmed` to `unreviewed`, `updatedAt` moves). This is the server side of Undo after a confirm, so an app can confirm at once and undo later. A category rule saved by `remember` at confirm time is kept.
+
+  Answer: `{ id, transaction }`. Already in Review: 200 with the row as it is. Missing, deleted, someone else's or a manual entry that was never in Review: 404 `NOT_FOUND`.
+
+  Safe to repeat by nature (ADR 0032, `natural`): no key needed, and an `Idempotency-Key` sent with it is ignored.

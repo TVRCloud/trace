@@ -1,7 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { raceBeforeWrite, startD1 } from "../../test/d1-harness";
-import { confirm, confirmAll } from "./review.service";
+import { confirm, confirmAll, unconfirm } from "./review.service";
 
 // Confirm answers the confirmed row, files the remembered rule in the same batch, and confirm-all names the rows.
 
@@ -76,5 +76,41 @@ describe("confirmAll", () => {
   it("names the rows it confirmed", async () => {
     expect(await confirmAll(DB, U)).toEqual([uuid(12)]);
     expect(await confirmAll(DB, U)).toEqual([]);
+  });
+});
+
+describe("unconfirm", () => {
+  it("puts a confirmed payment back in Review with a new updatedAt, and keeps the remembered rule", async () => {
+    await DB.batch([tx(30, "Rapido")]);
+    await confirm(DB, U, uuid(30), true);
+    const rulesBefore = (await DB.prepare("select count(*) as n from category_rules").first<{ n: number }>())!.n;
+    const confirmedAt = (await DB.prepare("select updated_at as t from transactions where id = ?").bind(uuid(30)).first<{ t: number }>())!.t;
+    await new Promise((r) => setTimeout(r, 5));
+    const row = await unconfirm(DB, U, uuid(30));
+    expect(row).toMatchObject({ id: uuid(30), reviewStatus: "unreviewed" });
+    expect(row!.updatedAt).toBeGreaterThan(confirmedAt);
+    expect((await DB.prepare("select count(*) as n from category_rules").first<{ n: number }>())!.n).toBe(rulesBefore);
+  });
+
+  it("answers an unconfirm that already happened with the row as it is, changing nothing", async () => {
+    const first = await unconfirm(DB, U, uuid(30));
+    const again = await unconfirm(DB, U, uuid(30));
+    expect(again).toEqual(first);
+  });
+
+  it("is null for a missing, deleted, someone else's or never-reviewed row", async () => {
+    await DB.batch([
+      tx(31, "Gone"),
+      DB.prepare("update transactions set deleted_at = 5, review_status = 'confirmed' where id = ?").bind(uuid(31)),
+      DB.prepare(
+        `insert into transactions (id, user_id, type, amount, account_id, category_id, occurred_at, local_date, source, created_at, updated_at)
+         values (?, ?, 'expense', 100, ?, ?, 1, '2026-12-01', 'manual', 1, 1)`,
+      ).bind(uuid(32), U, ACC, CAT),
+    ]);
+    expect(await unconfirm(DB, U, uuid(99))).toBeNull();
+    expect(await unconfirm(DB, U, uuid(31))).toBeNull();
+    expect(await unconfirm(DB, "someone", uuid(30))).toBeNull();
+    expect(await unconfirm(DB, U, uuid(32))).toBeNull();
+    expect((await DB.prepare("select review_status as s from transactions where id = ?").bind(uuid(32)).first<{ s: string | null }>())!.s).toBeNull();
   });
 });

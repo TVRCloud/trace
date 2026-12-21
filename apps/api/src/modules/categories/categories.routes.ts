@@ -5,6 +5,7 @@ import { BUCKET_INCOME_MESSAGE, CATEGORY_ICONS, CATEGORY_KINDS } from "@trace/sh
 import { createCategorySchema, updateCategorySchema } from "@trace/shared/categories-schemas";
 import { BUCKETS, setBucketsSchema } from "@trace/shared/money-plan-schemas";
 import { errorBody, errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
@@ -81,7 +82,7 @@ const MESSAGES: Record<CategoriesError, { code: string; message: string }> = {
 
 const router = createRouter<AuthVariables>();
 router.use("/categories", requireAuth(), rejectCrossOrigin);
-router.use("/categories/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
+router.use("/categories/*", requireAuth(), rejectCrossOrigin, limitWrites("write"), idempotent);
 
 export const categoriesRoutes = router
   .openapi(list, async (c) => c.json({ categories: await listCategories(c.env.DB, c.var.user.id) }, 200))

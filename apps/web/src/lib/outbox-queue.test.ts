@@ -57,6 +57,21 @@ describe("addEntry", () => {
     expect(next[1]).toMatchObject({ key: "u", kind: "transaction.update", dependsOn: ["c"] });
   });
 
+  it("renews the Idempotency-Key when a write folds in, and keeps it otherwise", () => {
+    const queued = entry({ key: "c", kind: "transaction.create", entityId: "t7", sendKey: "first" });
+    const [folded] = addEntry([queued], entry({ key: "d", kind: "transaction.update", entityId: "t7", input: { note: "x" } }));
+    expect(folded!.sendKey).toBeTruthy();
+    expect(folded!.sendKey).not.toBe("first");
+    expect(parseEntries(JSON.stringify([{ ...queued, status: "sending" }]))[0]!.sendKey).toBe("first");
+  });
+
+  it("renews the key of an entry released after a failure, so a kept 4xx answer is not replayed", () => {
+    const account = entry({ key: "a", kind: "account.create", entityId: "acc-new", status: "pending" });
+    const payment = entry({ key: "p", status: "failed", blockedBy: "a", sendKey: "old" });
+    const released = addEntry([payment, { ...account, status: "failed" }], entry({ key: "a2", kind: "account.create", entityId: "acc-new", input: { name: "x" } }));
+    expect(released.find((e) => e.key === "p")!.sendKey).not.toBe("old");
+  });
+
   it("takes the new write's base when a failed edit is saved again", () => {
     const failed = entry({ key: "e", kind: "transaction.update", input: { amount: 100 }, base: 1000, status: "failed", error: "Changed on another device." });
     const next = addEntry([failed], entry({ key: "e2", kind: "transaction.update", input: { amount: 300 }, base: 2000 }));
@@ -126,6 +141,11 @@ describe("isFinalFailure", () => {
     expect(isFinalFailure({ network: false, status: 400 })).toBe(true);
     expect(isFinalFailure({ network: false, status: 404 })).toBe(true);
     expect(isFinalFailure({ network: false, status: 409 })).toBe(true);
+  });
+
+  it("keeps waiting while the first try of the same key still runs", () => {
+    expect(isFinalFailure({ network: false, status: 503, code: "IDEMPOTENCY_IN_PROGRESS" })).toBe(false);
+    expect(isFinalFailure({ network: false, status: 409, code: "CONFLICT" })).toBe(true);
   });
 
   it("keeps waiting on a lost connection, 401, 408, 429 and 5xx", () => {

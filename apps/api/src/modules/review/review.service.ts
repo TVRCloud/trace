@@ -88,6 +88,26 @@ export async function confirm(d1: D1Database, userId: string, id: string, rememb
   return rows[0] ? toTransaction(rows[0]) : null;
 }
 
+/**
+ * Puts a confirmed payment back in Review (the Undo of a confirm, so a client can confirm at once and undo on the
+ * server): `review_status` goes from `confirmed` back to `unreviewed` and `updatedAt` moves, exactly the two fields
+ * confirm changed. A category rule that "remember" saved with the confirm is NOT removed: it is a preference about the
+ * merchant, not part of that payment. Already in Review answers that row unchanged (200, a repeat is harmless). A row
+ * that is missing, deleted, someone else's or never in Review (no review status: a manual entry) is null.
+ */
+export async function unconfirm(d1: D1Database, userId: string, id: string): Promise<Transaction | null> {
+  const db = createDb(d1);
+  const mine = and(eq(transactions.id, id), eq(transactions.userId, userId), isNull(transactions.deletedAt));
+  const [changed] = await db
+    .update(transactions)
+    .set({ reviewStatus: "unreviewed", updatedAt: Date.now() })
+    .where(and(mine, eq(transactions.reviewStatus, "confirmed")))
+    .returning();
+  if (changed) return toTransaction(changed);
+  const waitingAlready = await db.select().from(transactions).where(and(mine, eq(transactions.reviewStatus, "unreviewed"))).get();
+  return waitingAlready ? toTransaction(waitingAlready) : null;
+}
+
 /** Confirms every waiting payment; answers the ids confirmed. */
 export async function confirmAll(d1: D1Database, userId: string): Promise<string[]> {
   const done = await createDb(d1)

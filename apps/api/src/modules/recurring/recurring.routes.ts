@@ -4,6 +4,7 @@ import { RECURRING_BLOCKED, RECURRING_UNITS, isCalendarDate } from "@trace/share
 import { createRecurringSchema, updateRecurringSchema } from "@trace/shared/recurring-schemas";
 import { TRANSACTION_TYPES } from "@trace/shared/transactions";
 import { errorBody, errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
@@ -119,7 +120,7 @@ function failure(error: RecurringError) {
 const router = createRouter<AuthVariables>();
 router.use("/recurring", requireAuth(), rejectCrossOrigin);
 // "/recurring/*" also matches "/recurring": the limiter goes here only, so a write counts once.
-router.use("/recurring/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
+router.use("/recurring/*", requireAuth(), rejectCrossOrigin, limitWrites("write"), idempotent);
 
 export const recurringRoutes = router
   .openapi(list, async (c) => c.json({ items: await listRecurring(c.env.DB, c.var.user.id) }, 200))

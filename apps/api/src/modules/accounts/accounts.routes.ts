@@ -3,6 +3,7 @@ import { ACCOUNT_COLORS, ACCOUNT_TYPES, CARD_NETWORKS } from "@trace/shared/acco
 import { createAccountSchema, reorderAccountsSchema, updateAccountSchema } from "@trace/shared/accounts-schemas";
 import { INSTITUTION_IDS } from "@trace/shared/institutions";
 import { errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { createRouter } from "../../lib/router";
 import { type AuthVariables, requireAuth } from "../../lib/session";
@@ -139,7 +140,7 @@ const netWorth = createRoute({
 });
 
 const router = createRouter<AuthVariables>();
-router.use("/accounts/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
+router.use("/accounts/*", requireAuth(), rejectCrossOrigin, limitWrites("write"), idempotent);
 
 export const accountsRoutes = router
   .openapi(list, async (c) => c.json({ accounts: await listAccounts(c.env.DB, c.var.user.id) }, 200))

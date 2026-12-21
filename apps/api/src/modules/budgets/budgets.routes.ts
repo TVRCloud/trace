@@ -3,6 +3,7 @@ import { ErrorCode } from "@trace/shared";
 import { createBudgetSchema, updateBudgetSchema } from "@trace/shared/budgets-schemas";
 import { BudgetSchema } from "../../lib/budget-schema";
 import { errorBody, errorResponses } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
 import { rejectCrossOrigin } from "../../lib/origin";
 import { limitWrites } from "../../lib/rate-limit";
 import { createRouter } from "../../lib/router";
@@ -61,7 +62,7 @@ const MESSAGES: Record<BudgetError, { status: 400 | 404 | 409; code: string; mes
 
 const router = createRouter<AuthVariables>();
 router.use("/budgets", requireAuth(), rejectCrossOrigin);
-router.use("/budgets/*", requireAuth(), rejectCrossOrigin, limitWrites("write"));
+router.use("/budgets/*", requireAuth(), rejectCrossOrigin, limitWrites("write"), idempotent);
 
 export const budgetsRoutes = router
   .openapi(list, async (c) => c.json(await listBudgets(c.env.DB, c.var.user.id, c.req.valid("query").month), 200))

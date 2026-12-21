@@ -180,6 +180,6 @@ export const announcementAudienceQuery = queryOptions({
   retry: false,
 });
 
-/** Not retried by itself: a retry after a landed send would message everyone twice. */
+/** Retried by itself only with its Idempotency-Key (one per send): a retry after a landed send is answered with the first answer, never a second message to everyone. */
 export const sendAnnouncement = (input: CreateAnnouncementInput) =>
-  request<{ id: string; recipients: number }>(() => api.api.admin.announcements.$post({ json: input }));
+  request<{ id: string; recipients: number }>(() => api.api.admin.announcements.$post({ json: input }), { write: true });
