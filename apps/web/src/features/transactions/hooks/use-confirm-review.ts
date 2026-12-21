@@ -22,9 +22,6 @@ export function useConfirmReview() {
       queryClient.setQueryData<Transaction>(["transaction", t.id], (row) => (row ? { ...row, reviewStatus: t.reviewStatus } : row));
       toast.error(describeError(e, "confirm the payment"));
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["review"] });
-      refreshMoney(queryClient);
-    },
+    onSettled: () => refreshMoney(queryClient),
   });
 }

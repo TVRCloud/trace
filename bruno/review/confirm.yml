@@ -21,6 +21,9 @@ runtime:
       code: |-
         test("200 confirmed", function () {
           expect(res.status).to.equal(200);
+          expect(res.body.id).to.equal(bru.getVar("reviewTxId"));
+          expect(res.body.transaction.reviewStatus).to.equal("confirmed");
+          expect(res.body.transaction.updatedAt).to.be.a("number");
         });
 
 settings:
@@ -32,4 +35,8 @@ settings:
 docs: |-
   # Confirm it
   
-  `{ "remember": true }` also files this merchant under the chosen category from now on.
+  `{ "remember": true }` also files this merchant under the chosen category from now on (the confirm and the rule are one write).
+
+  The answer is `{ id, transaction }`: the confirmed row, so a client can take its new `updatedAt` as the base for an edit.
+
+  `POST /api/review/confirm-all` confirms everything waiting and answers `{ confirmed, ids }`.

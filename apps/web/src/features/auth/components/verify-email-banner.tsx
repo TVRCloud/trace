@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { parseRetryAfter, waitText } from "@/lib/api-error";
 import { authClient } from "@/lib/auth-client";
-import { sessionQuery } from "../api/session-query";
+import { freshSessionQuery, sessionQuery } from "../api/session-query";
 import { useCooldown } from "../hooks/use-cooldown";
 import { cooldownFromRetryAfter, cooldownKey, formatCountdown } from "../utils/cooldown";
 
@@ -47,7 +47,7 @@ export function VerifyEmailBanner() {
     }
     if (error.code === AuthErrorCode.EMAIL_ALREADY_VERIFIED) {
       // Verified in another tab or on the phone: refresh, and the card goes away.
-      await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 });
+      await queryClient.fetchQuery(freshSessionQuery);
       return setStatus({ kind: "idle" });
     }
     if (error.status === 429) {

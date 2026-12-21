@@ -3,7 +3,7 @@ import { settingsRefreshKeys } from "./settings-refresh";
 
 describe("settingsRefreshKeys", () => {
   it("refreshes every period total when the week start changes", () => {
-    expect(settingsRefreshKeys({ weekStartsOn: 1 })).toEqual([["overview"], ["budgets"], ["weekly-review"], ["accounts", "net-worth"], ["plan"]]);
+    expect(settingsRefreshKeys({ weekStartsOn: 1 })).toEqual([["overview"], ["budgets"], ["weekly-review"], ["accounts", "net-worth"], ["plan"], ["trends"]]);
   });
 
   it("refreshes only Overview for spend limits", () => {

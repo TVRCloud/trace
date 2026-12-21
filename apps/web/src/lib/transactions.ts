@@ -52,20 +52,21 @@ export async function restoreTransaction(id: string) {
 }
 
 /** Everything a transaction change can move: lists, balances, totals, budgets. */
-export const MONEY_KEYS = [["transactions"], ["transaction"], ["accounts"], ["overview"], ["budgets"], ["plan"]] as const;
+export const MONEY_KEYS = [["transactions"], ["transaction"], ["accounts"], ["overview"], ["budgets"], ["plan"], ["review"], ["trends"], ["weekly-review"]] as const;
 
 /**
  * Refreshes what a money change moves (performance rule 1). Loaded transaction
  * lists drop to their first page before refetching, so a write costs one list
  * request, not one per page scrolled. The first transaction locks the base
  * currency; that is set in the cache instead of refetching settings.
+ * Returns the refetches as one promise: a mutation that returns it from onSuccess stays pending until the data is fresh.
  */
-export function refreshMoney(queryClient: QueryClient) {
+export function refreshMoney(queryClient: QueryClient): Promise<unknown> {
   queryClient.setQueriesData<InfiniteData<TransactionPage, string>>({ queryKey: ["transactions"] }, (data) =>
     data && data.pages.length > 1 ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data,
   );
   queryClient.setQueryData<Settings>(["settings"], (s) => (s && !s.currencyLocked ? { ...s, currencyLocked: true } : s));
-  for (const key of MONEY_KEYS) void queryClient.invalidateQueries({ queryKey: [...key] });
+  return Promise.all(MONEY_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [...key] })));
 }
 
 /** The transaction from any loaded list page, to show at once while its own request runs (?open=). */

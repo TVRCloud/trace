@@ -19,11 +19,9 @@ export function useAccountActions() {
   const queryClient = useQueryClient();
   const key = accountsQuery.queryKey;
 
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["accounts"] });
-    // Home's account strip comes with the overview.
-    void queryClient.invalidateQueries({ queryKey: ["overview"] });
-  };
+  // Home's account strip comes with the overview; the plan's balances and bills follow the accounts too.
+  // Returned from onSettled: the mutation stays pending until the lists are fresh.
+  const refresh = () => Promise.all(["accounts", "overview", "plan"].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
 
   const change = useMutation({
     mutationFn: ({ account, input }: { account: Account; input: UpdateAccountInput; undo?: boolean }) => updateAccount(account.id, input),

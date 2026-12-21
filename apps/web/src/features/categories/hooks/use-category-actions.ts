@@ -11,8 +11,8 @@ export function useCategoryActions() {
     queryClient.setQueryData(categoriesQuery.queryKey, (list) =>
       list?.some((c) => c.id === category.id) ? list.map((c) => (c.id === category.id ? category : c)) : [...(list ?? []), category],
     );
-    // A category's bucket (or archiving it) moves the money plan's split (ADR 0036).
-    void queryClient.invalidateQueries({ queryKey: ["plan"] });
+    // A category's bucket (or archiving it) moves the money plan's split (ADR 0036). Returned: the mutation stays pending until it lands.
+    return queryClient.invalidateQueries({ queryKey: ["plan"] });
   };
 
   // The form awaits create and edit and shows their errors itself.

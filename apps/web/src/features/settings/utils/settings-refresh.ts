@@ -11,7 +11,7 @@ import type { UpdateSettingsInput } from "@trace/shared/settings";
 export function settingsRefreshKeys(input: UpdateSettingsInput): string[][] {
   const keys: string[][] = [];
   if (input.baseCurrency !== undefined || input.timezone !== undefined || input.weekStartsOn !== undefined) {
-    keys.push(["overview"], ["budgets"], ["weekly-review"], ["accounts", "net-worth"], ["plan"]);
+    keys.push(["overview"], ["budgets"], ["weekly-review"], ["accounts", "net-worth"], ["plan"], ["trends"]);
   }
   const add = (key: string[]) => {
     if (!keys.some((k) => k.join() === key.join())) keys.push(key);

@@ -69,6 +69,15 @@ export function TransactionDetail({
   }
   if (single.data) {
     const fixing = fix?.kind === "transaction.update" ? fix : null;
+    // Editing starts from the server's row, not the list's copy: the form sends its updatedAt as the base, so a stale copy would 409.
+    // If that check failed, edit the list copy: a stale base is a 409 the form already handles.
+    if (editing && !fixing && single.dataUpdatedAt === 0 && !single.isError) {
+      return (
+        <Reserved visible={showSkeleton}>
+          <ReceiptSkeleton />
+        </Reserved>
+      );
+    }
     if (!editing && !fixing) {
       return (
         <div ref={root}>

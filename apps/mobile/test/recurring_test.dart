@@ -529,6 +529,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('add-due')));
       await tester.pumpAndSettle();
       expect(rec.calls.first.uri.path, '/api/recurring/due/post');
+      // The due date the person saw goes with the post, so a repeat can never add next month's.
+      expect(rec.calls.first.headers['X-Occurrence'], isNotNull);
       expect(find.textContaining('Added'), findsOneWidget);
     });
 

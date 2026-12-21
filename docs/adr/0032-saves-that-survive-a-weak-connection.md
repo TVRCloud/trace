@@ -41,6 +41,7 @@ Sources: Stripe's idempotent requests (client-made keys, retry with the same key
 
 - `PATCH /api/settings` honours `X-Base-Updated-At` like the other edits: the settings carry `updatedAt` (it was already stored), a stale base is 409 `CONFLICT` with `current`, a retry of an edit that landed is a 200, and without the header the edit is last-write-wins. The "currency is fixed" 409 has no `current`. Clients must send the header (web `settings.ts` and Android `settings_api.dart` did not yet).
 - `POST /api/recurring/{id}/skip` takes `X-Occurrence: <YYYY-MM-DD>`, the due date the person saw. If the series is already past that date the answer is the series as it is and nothing is skipped twice; a series behind it is a 409 `CONFLICT` with `current`; without the header it skips whatever is next, as before.
+- (2026-12-21) `POST /api/recurring/{id}/post` takes the same `X-Occurrence`: when the series is already past that date and that date was posted, the answer is 200 with that transaction and the series as it is (also when two tries race), so a retry or a second tap posts once; a skipped date or a series behind it is 409 `CONFLICT` with `current`; without the header it posts whatever is next. The API does not read `Idempotency-Key`: retries are safe only through client ids, `alreadyApplied`, repeated deletes and `X-Occurrence`.
 
 ## Amendment (2026-12-13): kept saves expire after 72 hours
 

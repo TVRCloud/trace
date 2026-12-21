@@ -34,14 +34,17 @@ const confirmOne = createRoute({
   path: "/review/transactions/{id}/confirm",
   summary: "Confirm a captured payment (optionally remember its category for this merchant)",
   request: { params: idParam, body: json(confirmSchema) },
-  responses: { 200: { description: "Confirmed", ...json(z.object({ id: z.string() })) }, ...errorResponses(400, 401, 403, 404) },
+  responses: {
+    200: { description: "Confirmed: its id and the confirmed row (take its updatedAt as the base for an edit)", ...json(z.object({ id: z.string(), transaction: anyObject })) },
+    ...errorResponses(400, 401, 403, 404),
+  },
 });
 
 const confirmEvery = createRoute({
   method: "post",
   path: "/review/confirm-all",
   summary: "Confirm every captured payment waiting in Review",
-  responses: { 200: { description: "How many", ...json(z.object({ confirmed: z.number() })) }, ...errorResponses(401, 403) },
+  responses: { 200: { description: "How many, and which", ...json(z.object({ confirmed: z.number(), ids: z.array(z.string()) })) }, ...errorResponses(401, 403) },
 });
 
 const resolve = createRoute({
@@ -59,7 +62,7 @@ const discard = createRoute({
   path: "/review/captures/{id}",
   summary: "Remove a message from Review (not a payment). Removing it again is a success",
   request: { params: idParam },
-  responses: { 200: { description: "Removed", ...json(z.object({ id: z.string() })) }, ...errorResponses(400, 401, 403, 404) },
+  responses: { 200: { description: "Removed", ...json(z.object({ id: z.string(), status: z.literal("discarded") })) }, ...errorResponses(400, 401, 403, 404) },
 });
 
 const router = createRouter<AuthVariables>();
@@ -73,9 +76,13 @@ export const reviewRoutes = router
   .openapi(counts, async (c) => c.json(await reviewCounts(c.env.DB, c.var.user.id), 200))
   .openapi(confirmOne, async (c) => {
     const { id } = c.req.valid("param");
-    return (await confirm(c.env.DB, c.var.user.id, id, c.req.valid("json").remember)) ? c.json({ id }, 200) : c.json(notFound("payment"), 404);
+    const row = await confirm(c.env.DB, c.var.user.id, id, c.req.valid("json").remember);
+    return row ? c.json({ id, transaction: row as unknown as Record<string, unknown> }, 200) : c.json(notFound("payment"), 404);
   })
-  .openapi(confirmEvery, async (c) => c.json({ confirmed: await confirmAll(c.env.DB, c.var.user.id) }, 200))
+  .openapi(confirmEvery, async (c) => {
+    const ids = await confirmAll(c.env.DB, c.var.user.id);
+    return c.json({ confirmed: ids.length, ids }, 200);
+  })
   .openapi(resolve, async (c) => {
     const result = await resolveCapture(c.env.DB, c.var.user.id, c.req.valid("param").id, c.req.valid("json"));
     if (result.ok) return c.json(result.value as unknown as Record<string, unknown>, 200);
@@ -87,5 +94,5 @@ export const reviewRoutes = router
   })
   .openapi(discard, async (c) => {
     const { id } = c.req.valid("param");
-    return (await discardCapture(c.env.DB, c.var.user.id, id)) ? c.json({ id }, 200) : c.json(notFound("message"), 404);
+    return (await discardCapture(c.env.DB, c.var.user.id, id)) ? c.json({ id, status: "discarded" as const }, 200) : c.json(notFound("message"), 404);
   });

@@ -12,18 +12,16 @@ import { confirmEverything, confirmPayment, discardCapture, resolveCapture } fro
  */
 export function useReviewActions() {
   const queryClient = useQueryClient();
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["review"] });
-    refreshMoney(queryClient);
-  };
+  // refreshMoney covers ["review"] too; returned so the button stays pending until the fresh data lands.
+  const refresh = () => refreshMoney(queryClient);
   const fail = (action: string) => (e: Error) => toast.error(describeError(e, action));
   return {
     confirm: useMutation({ mutationFn: ({ id, remember }: { id: string; remember: boolean }) => confirmPayment(id, remember), onSuccess: refresh, onError: fail("confirm the payment") }),
     confirmAll: useMutation({
       mutationFn: confirmEverything,
       onSuccess: (r) => {
-        refresh();
         toast.success(`Confirmed ${r.confirmed} ${r.confirmed === 1 ? "payment" : "payments"}`);
+        return refresh();
       },
       onError: fail("confirm the payments"),
     }),
@@ -32,7 +30,7 @@ export function useReviewActions() {
         // 409: the message was already linked to a different transfer. Reload Review to show where it stands.
         if (!isConflict(e)) return;
         toast.message("This one already moved on. Showing the latest.");
-        refresh();
+        return refresh();
       },
       meta: { inline: true },
     }),
