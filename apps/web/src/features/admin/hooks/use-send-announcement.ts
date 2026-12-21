@@ -12,8 +12,7 @@ export function useSendAnnouncement(onSent: (sent: { id: string; recipients: num
     onSuccess: (sent) => {
       toast.success(sentText(sent.recipients));
       onSent(sent);
-      void queryClient.invalidateQueries({ queryKey: ["admin", "announcements"] });
-      void queryClient.invalidateQueries({ queryKey: ["admin", "audit"] });
+      return Promise.all([queryClient.invalidateQueries({ queryKey: ["admin", "announcements"] }), queryClient.invalidateQueries({ queryKey: ["admin", "audit"] })]);
     },
     onError: (error) => toast.error(describeError(error, "send the message")),
   });

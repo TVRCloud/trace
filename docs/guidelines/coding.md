@@ -55,6 +55,7 @@ Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SE
 - Web routes prefetch in loaders. Screens read the cache and never wait on a waterfall ([performance.md](../performance.md)).
 - **Money** is integer paise end to end. Convert only for display.
 - **Time:** store Unix ms. `local_date` is the user's calendar day.
+- Web mutations refresh what they change in `onSuccess`/`onSettled` and return the promise (`refreshMoney`, `Promise.all(invalidateQueries...)`), never `void`, so the button stays busy until the data is fresh. `freshness-guard.test.ts` enforces it; a new money query key goes in `MONEY_KEYS`.
 
 ## 5. API code (apps/api)
 
@@ -71,6 +72,7 @@ Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SE
   - No heavy work per request.
   - Read the session with the cookie-cache fast path, `requireAuth()` (ADR 0014).
 - **Every new endpoint gets** a Bruno request plus its error cases, and a unit test for its logic.
+- Every write route (anything not GET) has an entry in `apps/api/src/lib/write-safety.ts` saying how a repeat stays safe (ADR 0032); a test fails otherwise. Use a client-made id, `X-Base-Updated-At`, a repeat-is-success delete, `X-Occurrence`, or a natural set; `manual-only` needs a reason.
 
 ## 6. Errors
 
