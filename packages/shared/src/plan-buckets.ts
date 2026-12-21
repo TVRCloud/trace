@@ -15,7 +15,7 @@ export const BUCKET_GROUP_LABELS: Record<Bucket, string> = { need: "Needs", want
 /** Row colour keys (tokens), always shown with the words beside them, never colour alone. */
 export const BUCKET_COLORS: Record<Bucket | "unsorted", string> = {
   need: "var(--t-row-indigo)",
-  want: "var(--t-row-amber)",
+  want: "var(--t-want)",
   savings: "var(--t-row-green)",
   unsorted: "var(--t-row-graphite)",
 };

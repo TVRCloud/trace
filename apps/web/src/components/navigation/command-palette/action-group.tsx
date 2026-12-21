@@ -16,10 +16,10 @@ export function ActionGroup({ text, run }: { text: string; run: (action: () => v
   const { hidden, toggle } = useHideBalance();
   const { choice, setTheme } = useTheme();
   const rows: Row[] = [
-    { id: "action:new-entry", icon: <Plus />, label: "New entry", hint: "Expense, income or transfer", keywords: ["add", "create", "payment"], onSelect: () => openNewEntry() },
+    { id: "action:new-entry", icon: <Plus />, label: "New entry", hint: "Spent, received or moved", keywords: ["add", "create", "payment"], onSelect: () => openNewEntry() },
     { id: "action:new-expense", icon: <ArrowUpRight />, label: "New expense", keywords: ["add", "spend", "paid"], onSelect: () => openNewEntry({ type: "expense" }) },
     { id: "action:new-income", icon: <ArrowDownLeft />, label: "New income", keywords: ["add", "salary", "received"], onSelect: () => openNewEntry({ type: "income" }) },
-    { id: "action:new-transfer", icon: <ArrowLeftRight />, label: "New transfer", keywords: ["add", "move", "between accounts"], onSelect: () => openNewEntry({ type: "transfer" }) },
+    { id: "action:new-transfer", icon: <ArrowLeftRight />, label: "Move money", keywords: ["add", "transfer", "move", "between accounts"], onSelect: () => openNewEntry({ type: "transfer" }) },
     { id: "action:plan-setup", icon: <SlidersHorizontal />, label: "Plan setup", hint: "Take-home pay and the split", keywords: ["budget", "income", "savings"], onSelect: () => void navigate({ to: "/plan", search: { setup: 1 } }) },
     { id: "action:hide-balances", icon: hidden ? <Eye /> : <EyeOff />, label: hidden ? "Show balances" : "Hide balances", keywords: ["privacy", "mask", "amounts", "figures"], onSelect: toggle },
     { id: "action:theme-light", icon: <Sun />, label: "Light theme", hint: choice === "light" ? "Current" : undefined, keywords: ["appearance", "toggle"], onSelect: () => setTheme("light") },

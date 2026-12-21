@@ -16,7 +16,7 @@ import { SplitBarRow } from "./split-bar-row";
 /**
  * Plan's one bold thing (ADR 0036, direction B): the month's Left to spend set large with its per-day line, why it's
  * rough and "How this is worked out"; beside it the needs, wants and savings split as bars against actual (a pace mark
- * on wants, money not sorted, the plan's own sentences); under it take-home, came in, spent and bills due. With the split
+ * on wants, money not sorted, the plan's own sentences); under it take-home, received, spent and bills due. With the split
  * off, the right side offers it. Over plan shows how much more than planned, in the same calm ink. Only drawn from loaded
  * data. `thisMonth` false (a past or future month) names the month instead.
  */
@@ -54,12 +54,18 @@ export function LeftToSpendHero({ plan, thisMonth, label, onBreakdown, onSetUp }
           {basis && !rough ? <p className="text-footnote text-hero-ink2">{basis}</p> : null}
           {rough ? (
             rough.to ? (
-              <Link to={rough.to} className="mt-1 flex items-center gap-1 self-start rounded-sm text-footnote text-hero-ink2 outline-none hover:text-hero-ink focus-visible:ring-3 focus-visible:ring-ring/40">
+              <Link to={rough.to} className="mt-1 flex items-center gap-2 self-start rounded-sm text-footnote text-hero-ink2 outline-none hover:text-hero-ink focus-visible:ring-3 focus-visible:ring-ring/40">
+                <span className="mt-1.5 size-1.5 shrink-0 self-start rounded-full bg-amber" aria-hidden="true" />
+                <span className="sr-only">Estimate. </span>
                 {rough.text}
                 <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
               </Link>
             ) : (
-              <p className="mt-1 text-footnote text-hero-ink2">{rough.text}</p>
+              <p className="mt-1 flex items-center gap-2 text-footnote text-hero-ink2">
+                <span className="mt-1.5 size-1.5 shrink-0 self-start rounded-full bg-amber" aria-hidden="true" />
+                <span className="sr-only">Estimate. </span>
+                {rough.text}
+              </p>
             )
           ) : null}
           <TextLink onClick={onBreakdown} tone="plan" className="mt-3 self-start">

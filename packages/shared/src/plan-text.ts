@@ -49,14 +49,14 @@ export function confidenceLine(c: PlanCore["confidence"], partialFrom: string | 
   const has = (r: PlanCore["confidence"]["reasons"][number]) => c.reasons.includes(r);
   if (has("waiting") && c.waitingCount > 0) {
     const what = c.waitingAmount > 0 ? ` (${money(c.waitingAmount)})` : "";
-    return { text: `Rough: ${plural(c.waitingCount, "payment")} waiting in Review${what} ${c.waitingCount === 1 ? "isn't" : "aren't"} counted yet`, to: "/review" };
+    return { text: `Not counted yet: ${plural(c.waitingCount, "payment")}${what} waiting in Review`, to: "/review" };
   }
-  if (has("unsorted") && c.unsorted > 0) return { text: `Rough: ${money(c.unsorted)} isn't sorted into needs, wants or savings`, to: "/categories" };
-  if (has("average")) return { text: "Rough: based on your average income. Set your take-home pay for a firmer figure", to: null };
-  if (has("noIncome")) return { text: "Rough: from your budgets only. Add your take-home pay for the full picture", to: null };
-  if (has("partial") && partialFrom) return { text: `Rough: counted since you started on ${dayMonth(partialFrom)}`, to: null };
-  if (has("partial")) return { text: "Rough: this is your first month, so part of it isn't counted", to: null };
-  return { text: "Rough: some of this month's money isn't counted yet", to: null };
+  if (has("unsorted") && c.unsorted > 0) return { text: `${money(c.unsorted)} isn't sorted into needs, wants or savings`, to: "/categories" };
+  if (has("average")) return { text: "Based on your average income. Set your take-home pay for a firmer figure", to: null };
+  if (has("noIncome")) return { text: "From your budgets only. Add your take-home pay for the full picture", to: null };
+  if (has("partial") && partialFrom) return { text: `Counted since you started on ${dayMonth(partialFrom)}`, to: null };
+  if (has("partial")) return { text: "This is your first month, so part of it isn't counted", to: null };
+  return { text: "Some of this month's money isn't counted yet", to: null };
 }
 
 /** "Wants: ₹17,200 left of ₹26,400", or "Wants: ₹1,200 more than the ₹26,400 planned". */

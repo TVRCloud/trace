@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addMonths, currentMonthIn, localDate, todayIn, daysBetween, daysInMonth, eachDay, sameDayLastMonth, startOfMonth, startOfWeek } from "./dates";
+import { addDays, addMonths, currentMonthIn, localDate, todayIn, daysBetween, daysInMonth, eachDay, sameDayLastMonth, startOfMonth, startOfWeek, shortDay, dayRangeText } from "./dates";
 
 describe("dates", () => {
   it("finds the week's first day for any week start", () => {
@@ -43,5 +43,25 @@ describe("today helpers", () => {
 
   it("localDate formats the device's own day", () => {
     expect(localDate(new Date(2026, 10, 5))).toBe("2026-11-05");
+  });
+});
+
+describe("shortDay", () => {
+  it("drops the year only in the current year", () => {
+    expect(shortDay("2026-11-19", "2026-12-21")).toBe("19 Nov");
+    expect(shortDay("2025-11-19", "2026-12-21")).toBe("19 Nov 2025");
+  });
+  it("can lead with the weekday or force the year", () => {
+    expect(shortDay("2026-11-03", "2026-12-21", { weekday: true })).toBe("Tue 3 Nov");
+    expect(shortDay("2026-11-19", "2026-12-21", { year: true })).toBe("19 Nov 2026");
+  });
+});
+
+describe("dayRangeText", () => {
+  it("joins two days with an en dash", () => expect(dayRangeText("2026-10-05", "2026-10-12", "2026-12-21")).toBe("5 Oct – 12 Oct"));
+  it("is one day when both ends match", () => expect(dayRangeText("2026-10-05", "2026-10-05", "2026-12-21")).toBe("5 Oct"));
+  it("puts the year on both ends across years or outside this year", () => {
+    expect(dayRangeText("2025-12-28", "2026-01-03", "2026-12-21")).toBe("28 Dec 2025 – 3 Jan 2026");
+    expect(dayRangeText("2025-10-05", "2025-10-12", "2026-12-21")).toBe("5 Oct 2025 – 12 Oct 2025");
   });
 });

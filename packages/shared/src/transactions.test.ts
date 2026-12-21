@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyKeypad, dayLabel, decodeCursor, encodeCursor, groupByDay, shortDate } from "./transactions";
+import { applyKeypad, dayLabel, decodeCursor, encodeCursor, groupByDay } from "./transactions";
 import { createTransactionSchema } from "./transactions-schemas";
 
 const A = "0195f3a0-0000-7000-8000-00000000000a";
@@ -51,9 +51,8 @@ describe("labels", () => {
   it("names days", () => {
     expect(dayLabel("2026-11-28", "2026-11-28")).toBe("Today");
     expect(dayLabel("2026-11-27", "2026-11-28")).toBe("Yesterday");
-    expect(dayLabel("2026-03-03", "2026-11-28")).toBe("3 March");
-    expect(dayLabel("2025-03-03", "2026-11-28")).toBe("3 March 2025");
-    expect(shortDate("2025-03-03", "2026-11-28")).toBe("3 Mar 2025");
+    expect(dayLabel("2026-03-03", "2026-11-28")).toBe("3 Mar");
+    expect(dayLabel("2025-03-03", "2026-11-28")).toBe("3 Mar 2025");
   });
 });
 

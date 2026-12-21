@@ -45,13 +45,13 @@ type Range = "any" | "week" | "month" | "30d";
 const TYPES: { value: TransactionType | ""; label: string }[] = [
   { value: "", label: "All" },
   { value: "expense", label: "Spent" },
-  { value: "income", label: "Income" },
+  { value: "income", label: "Received" },
   { value: "transfer", label: "Moved" },
 ];
 const EMPTY: Record<string, string> = { "": "No transactions yet", expense: "No spending yet", income: "No income yet", transfer: "No transfers yet" };
 
 /**
- * Transactions (direction B): from 80rem a sticky month aside (figures, where it went) beside the list; the month's totals in the header, a filter toolbar (search, All / Spent / Income /
+ * Transactions (direction B): from 80rem a sticky month aside (figures, where it went) beside the list; the month's totals in the header, a filter toolbar (search, All / Spent / Received /
  * Moved, account, category, dates), then one continuous list by day with sticky day headers and each day's net,
  * more as you scroll. Opening a row shows it as a receipt (Edit turns that into the form) in the detail sheet (a right
  * sheet from 64rem, a dialog, a bottom sheet on a phone); the list always keeps its full width.

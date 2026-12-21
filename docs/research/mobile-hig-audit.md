@@ -410,7 +410,7 @@ field groups digits as they are typed (`HeroAmountField` in `shared/sheet_kit.da
 - **P7:** dates in three forms ("18/11/2026" on Notifications, "1 Nov – 28 Nov" on Trends, "2 Nov to 8 Nov" on Weekly
   recap); the reauth password field still lacks the show/hide eye that sign-in has; segmented controls now three looks (H13).
 - **P9:** dock tabs icon-only; one tag glyph for every category (see H12); wallet glyph for every account in the month sheet.
-- **W1:** "₹500 less than by now last week", "Rough: 4 payments…", "Notification · verify" unchanged.
+- **W1:** done (2026-12-21, Android in wave 3, web and Android together after): "this time last week" on both, no "Rough:" prefix ("Not counted yet: 4 payments (₹3,450) waiting in Review", the amber dot and "Estimate." carry it), "Received so far", "From a notification" (Android only; the web never had the old chip text).
 
 ## Craft notes
 

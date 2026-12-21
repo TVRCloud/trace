@@ -5,7 +5,7 @@ import { clearOutbox } from "@/lib/outbox";
 import { onVaultChange, vaultHasPrefix } from "@/lib/vault";
 
 // Count only: no amount, payee or note is shown to whoever holds the device before the owner signs in again.
-const MESSAGE = "Your session ended. Sign in again to send your waiting saves.";
+const MESSAGE = "Your session ended. Sign in again to send your waiting entries.";
 
 function waitingSaves(): boolean {
   return deviceOwner() !== null && vaultHasPrefix("trace.outbox.");

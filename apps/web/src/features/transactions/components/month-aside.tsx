@@ -36,7 +36,7 @@ function AsideSkeleton() {
 }
 
 /**
- * The month beside the ledger on a wide window (from 80rem, sticky): spent, came in and the difference, then "Where it
+ * The month beside the ledger on a wide window (from 80rem, sticky): spent, received and the difference, then "Where it
  * went" by category. It reads the overview and the categories the page already has, so it asks for nothing new.
  */
 export function MonthAside({ categoryId, onPickCategory }: { categoryId: string; onPickCategory: (id: string) => void }) {

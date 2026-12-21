@@ -5,14 +5,14 @@ const money = (p: number) => `₹${p / 100}`;
 
 describe("spentTrend", () => {
   it("is down and says less when this month is behind last month", () => {
-    expect(spentTrend({ spent: 100_000, previousSpent: 150_000 }, money)).toEqual({ direction: "down", text: "₹500 less than by now last month" });
+    expect(spentTrend({ spent: 100_000, previousSpent: 150_000 }, money)).toEqual({ direction: "down", text: "₹500 less than this time last month" });
   });
   it("is up and says more when spending is ahead", () => {
-    expect(spentTrend({ spent: 150_000, previousSpent: 100_000 }, money)).toEqual({ direction: "up", text: "₹500 more than by now last month" });
+    expect(spentTrend({ spent: 150_000, previousSpent: 100_000 }, money)).toEqual({ direction: "up", text: "₹500 more than this time last month" });
   });
   it("is flat when equal, and says nothing spent when both are zero", () => {
     expect(spentTrend({ spent: 5000, previousSpent: 5000 }, money).direction).toBe("flat");
-    expect(spentTrend({ spent: 0, previousSpent: 0 }, money)).toEqual({ direction: "flat", text: "Nothing spent yet" });
+    expect(spentTrend({ spent: 0, previousSpent: 0 }, money)).toEqual({ direction: "flat", text: "Nothing spent yet this month" });
   });
 });
 

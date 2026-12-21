@@ -9,7 +9,7 @@ How Trace looks, reads and moves, on web and mobile. Every UI change follows thi
 
 1. **Calm and neutral.** Graphite surfaces and one warm accent, so money reads clearly without alarm colours everywhere.
 2. **One bold thing per screen.** A single hero card or figure carries the screen; everything else is quiet.
-3. **Say what the person gets,** not what the system does ("₹230 less than by now last week").
+3. **Say what the person gets,** not what the system does ("₹230 less than this time last week").
 4. **Fast first.** Design within the performance budgets ([performance.md](../performance.md)). Decoration must not cost first-load JavaScript.
 5. **Accessible by default:** contrast, focus, large text, reduced motion and screen readers aren't optional extras.
 

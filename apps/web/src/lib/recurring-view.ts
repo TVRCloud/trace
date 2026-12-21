@@ -1,15 +1,7 @@
 import { addDays } from "@trace/shared/accounts";
+import { shortDay } from "@trace/shared/dates";
 import { type RecurringSeries, dueState, repeatLabel } from "@trace/shared/recurring";
 import { dayLabel } from "@trace/shared/transactions";
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "1 Jan", or "1 Jan 2027" in another year. */
-export function shortDay(date: string, today: string): string {
-  const [y, m, d] = date.split("-").map(Number);
-  const base = `${d} ${MONTHS[(m ?? 1) - 1]}`;
-  return y === Number(today.slice(0, 4)) ? base : `${base} ${y}`;
-}
 
 /** "Every month · next 1 Jan", "Every week · due today", or "Every month · ended". */
 export function scheduleText(s: RecurringSeries, today: string): string {

@@ -30,14 +30,14 @@ function Legend({ plain }: { plain: boolean }) {
       ))}
       <li className="flex items-center gap-1.5">
         <span className="h-0.5 w-3 bg-ink" aria-hidden="true" />
-        Came in
+        Received
       </li>
     </ul>
   );
 }
 
 /**
- * One stacked bar per period (needs, wants, not sorted, saved from the bottom) with a tick at what came in. Hand-drawn SVG
+ * One stacked bar per period (needs, wants, not sorted, saved from the bottom) with a tick at what was received. Hand-drawn SVG
  * in a fluid viewBox: no chart library. Each bar is a button over its column: Tab or the arrow keys move between them, the
  * line under the chart shows the focused bar's figures, Enter or a tap selects the period. A table below is the text version.
  */
@@ -116,7 +116,7 @@ export function TrendBars({ periods, plain, selected, onSelect }: { periods: Tre
             <th scope="col">Month</th>
             {plain ? <th scope="col">Spent</th> : ["Needs", "Wants", "Not sorted"].map((h) => <th key={h} scope="col">{h}</th>)}
             <th scope="col">Saved</th>
-            <th scope="col">Came in</th>
+            <th scope="col">Received</th>
           </tr>
         </thead>
         <tbody>

@@ -15,6 +15,7 @@ vi.mock("@/hooks/use-hide-balance", () => ({
   useHideBalance: () => ({ hidden: state.hidden, toggle: vi.fn(), mask: (t: string) => (state.hidden ? t.replace(/\d[\d,.]*/g, "••••") : t) }),
 }));
 vi.mock("@/hooks/use-debounced-value", () => ({ useDebouncedValue: <T,>(v: T) => v }));
+vi.mock("@/hooks/use-today", () => ({ useToday: () => "2026-12-21" }));
 vi.mock("@/lib/transactions", () => ({ transactionsQuery: () => ({}) }));
 vi.mock("@/lib/accounts", () => ({ accountsQuery: { key: "accounts" } }));
 vi.mock("@/lib/categories", () => ({ categoriesQuery: { key: "categories" } }));

@@ -9,9 +9,9 @@ export function TopPayees({ payees, heading }: { payees: Trends["payees"]; headi
   const { mask } = useHideBalance();
   return (
     <Card aria-labelledby="trends-payees" className="flex-1">
-      <CardHeader id="trends-payees" title="Top payees" meta={heading} />
+      <CardHeader id="trends-payees" title="Top places you paid" meta={heading} />
       {payees.length === 0 ? (
-        <p className="my-auto py-6 text-center text-body-sm text-ink2">No payees in this month yet.</p>
+        <p className="my-auto py-6 text-center text-body-sm text-ink2">No payments in this period.</p>
       ) : (
         <ol className="flex flex-1 flex-col">
           {payees.map((p, i) => (

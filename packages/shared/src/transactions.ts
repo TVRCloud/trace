@@ -1,4 +1,4 @@
-import { addDays } from "./dates";
+import { addDays, shortDay } from "./dates";
 import { type Paise, amountInputValue } from "./money";
 
 export type { CreateTransactionInput, ListTransactionsQuery, UpdateTransactionInput } from "./transactions-schemas";
@@ -80,23 +80,12 @@ export function groupByDay<T extends Pick<Transaction, "localDate" | "type" | "a
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const SHORT_MONTHS = MONTHS.map((m) => m.slice(0, 3));
 
-/** A day header (old groupByDay): "Today", "Yesterday", "28 November", or with the year when it isn't this year. */
+/** A day header or date chip: "Today", "Yesterday", else the one short format ("28 Nov", "3 Mar 2025"; see `shortDay`). */
 export function dayLabel(date: string, today: string): string {
   if (date === today) return "Today";
   if (date === addDays(today, -1)) return "Yesterday";
-  const [y, m, d] = date.split("-").map(Number);
-  const base = `${d} ${MONTHS[(m ?? 1) - 1]}`;
-  return y === Number(today.slice(0, 4)) ? base : `${base} ${y}`;
-}
-
-/** A date chip: "Today", "Yesterday", "28 Nov 2026". */
-export function shortDate(date: string, today: string): string {
-  if (date === today) return "Today";
-  if (date === addDays(today, -1)) return "Yesterday";
-  const [y, m, d] = date.split("-").map(Number);
-  return `${d} ${SHORT_MONTHS[(m ?? 1) - 1]} ${y}`;
+  return shortDay(date, today);
 }
 
 export function monthName(month: number): string {

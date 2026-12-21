@@ -39,7 +39,7 @@ function TrendsBody({ data, dimmed, onSelect, categories }: { data: Trends; dimm
   const monthLabel = `${shortMonth(selected.key)} ${selected.key.slice(0, 4)}${selected.current ? `, so far${selected.daysLeft === undefined ? "" : ` (${selected.daysLeft} ${selected.daysLeft === 1 ? "day" : "days"} left)`}` : ""}`;
   const note = startDayNote(data.monthStartsOn);
   const stats = [
-    ...(selected.income > 0 ? [{ label: "Came in", value: formatWhole(selected.income) }] : []),
+    ...(selected.income > 0 ? [{ label: "Received", value: formatWhole(selected.income) }] : []),
     { label: "Spent", value: formatWhole(spentTotal(selected)) },
     { label: selected.saved < 0 ? "Taken from savings" : selected.savingsRate === null ? "Saved" : `Saved (${selected.savingsRate}%)`, value: formatWhole(Math.abs(selected.saved)) },
   ];

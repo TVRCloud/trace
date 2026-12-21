@@ -294,19 +294,19 @@ void main() {
       PlanConfidence c(List<String> reasons, {int count = 0, int amount = 0, int unsorted = 0}) =>
           PlanConfidence(rough: true, reasons: reasons, waitingCount: count, waitingAmount: amount, unsorted: unsorted);
       final all = c(['average', 'unsorted', 'waiting'], count: 4, amount: 345000, unsorted: 145000);
-      expect(confidenceLine(all)!.text, "Rough: 4 payments waiting in Review (₹3,450) aren't counted yet");
+      expect(confidenceLine(all)!.text, "Not counted yet: 4 payments (₹3,450) waiting in Review");
       expect(confidenceLine(all)!.to, ConfidenceTarget.review);
-      expect(confidenceLine(c(['waiting'], count: 1))!.text, "Rough: 1 payment waiting in Review isn't counted yet");
+      expect(confidenceLine(c(['waiting'], count: 1))!.text, "Not counted yet: 1 payment waiting in Review");
       expect(confidenceLine(c(['unsorted', 'average'], unsorted: 145000))!.text,
-          "Rough: ₹1,450 isn't sorted into needs, wants or savings");
+          "₹1,450 isn't sorted into needs, wants or savings");
       expect(confidenceLine(c(['unsorted'], unsorted: 145000))!.to, ConfidenceTarget.categories);
-      expect(confidenceLine(c(['average']))!.text, 'Rough: based on your average income. Set your take-home pay for a firmer figure');
-      expect(confidenceLine(c(['noIncome']))!.text, 'Rough: from your budgets only. Add your take-home pay for the full picture');
-      expect(confidenceLine(c(['partial']), partialFrom: '2026-12-18')!.text, 'Rough: counted since you started on 18 Dec');
-      expect(confidenceLine(c(['partial']))!.text, "Rough: this is your first month, so part of it isn't counted");
-      expect(confidenceLine(c(const []))!.text, "Rough: some of this month's money isn't counted yet");
+      expect(confidenceLine(c(['average']))!.text, 'Based on your average income. Set your take-home pay for a firmer figure');
+      expect(confidenceLine(c(['noIncome']))!.text, 'From your budgets only. Add your take-home pay for the full picture');
+      expect(confidenceLine(c(['partial']), partialFrom: '2026-12-18')!.text, 'Counted since you started on 18 Dec');
+      expect(confidenceLine(c(['partial']))!.text, "This is your first month, so part of it isn't counted");
+      expect(confidenceLine(c(const []))!.text, "Some of this month's money isn't counted yet");
       // Counts alone never make a reason: the server decides.
-      expect(confidenceLine(c(const [], count: 3))!.text, "Rough: some of this month's money isn't counted yet");
+      expect(confidenceLine(c(const [], count: 3))!.text, "Some of this month's money isn't counted yet");
       expect(confidenceLine(const PlanConfidence(reasons: ['waiting'], waitingCount: 4)), isNull);
     });
 
@@ -372,7 +372,7 @@ void main() {
       final lines = breakdownLines(p, (id) => id == 'cat-rent' ? 'Rent' : (id == 'cat-groceries' ? 'Groceries' : 'Other'));
       expect([for (final l in lines) l.key], ['income', 'savings', 'spent', 'bills', 'kept', 'left']);
       expect(lines[0].label, 'Take-home pay (set by you)');
-      expect(lines[0].detail, 'Came in so far: ₹88,000');
+      expect(lines[0].detail, 'Received so far: ₹88,000');
       expect(lines[1].detail, 'Saved ₹12,000, ₹5,600 to go');
       expect(lines[2].detail, 'Needs ₹38,900, wants ₹9,200, not sorted ₹1,450');
       expect(lines[3].detail, 'Netflix 15 Dec, Airtel 20 Dec, +1');
@@ -496,7 +496,7 @@ void main() {
       expect(find.text('Left to spend this month'), findsOneWidget);
       expect(find.text('₹11,530'), findsOneWidget);
       expect(find.text('About ₹993 a day for 12 days'), findsOneWidget);
-      expect(find.textContaining('Rough: 4 payments waiting'), findsOneWidget);
+      expect(find.textContaining('Not counted yet: 4 payments'), findsOneWidget);
       expect(find.text('How this is worked out'), findsOneWidget);
       expect(find.text('Needs, wants, savings'), findsOneWidget);
       // One link in the split card (audit H14, C3): no sliders icon saying the same, Edit budgets is the tile below.
@@ -618,7 +618,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('Rough: 4 payments'), findsOneWidget);
+      expect(find.textContaining('Not counted yet: 4 payments'), findsOneWidget);
       expect(find.textContaining('ahead of pace'), findsOneWidget);
       expect(find.textContaining('Budgets in wants add up to'), findsOneWidget);
       expectNoFigures(tester);

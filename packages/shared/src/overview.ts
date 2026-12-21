@@ -17,7 +17,7 @@ export type Period = {
   from: string;
   spent: Paise;
   income: Paise;
-  /** Spent over the same stretch of the previous week or month ("by now last week"). */
+  /** Spent over the same stretch of the previous week or month ("this time last week"). */
   previousSpent: Paise;
   /** Every day of the period up to today (the week: all 7 days, later ones 0). */
   days: { date: string; spent: Paise; future: boolean }[];
@@ -105,10 +105,11 @@ export function spendLimits(
   };
 }
 
-/** The hero's caption: "₹X less than by now last week", "Same as by now last month", "Nothing spent yet". */
+/** The hero's caption (as the Android app): "₹X less than this time last week", "Same as this time last month", "Nothing was spent this time last week", "Nothing spent yet this week". */
 export function comparisonText(period: Pick<Period, "spent" | "previousSpent">, unit: "week" | "month", format: (p: Paise) => string): string {
-  if (period.spent === 0 && period.previousSpent === 0) return "Nothing spent yet";
+  if (period.spent === 0 && period.previousSpent === 0) return `Nothing spent yet this ${unit}`;
+  if (period.previousSpent === 0) return `Nothing was spent this time last ${unit}`;
   const diff = period.spent - period.previousSpent;
-  if (diff === 0) return `Same as by now last ${unit}`;
-  return `${format(Math.abs(diff))} ${diff < 0 ? "less" : "more"} than by now last ${unit}`;
+  if (diff === 0) return `Same as this time last ${unit}`;
+  return `${format(Math.abs(diff))} ${diff < 0 ? "less" : "more"} than this time last ${unit}`;
 }

@@ -6,7 +6,7 @@ import { useToday } from "@/hooks/use-today";
 import { describeError, isConflict } from "@/lib/api-error";
 import { createRecurring, deleteRecurring, postRecurring, recurringQuery, skipRecurring, updateRecurring } from "@/lib/recurring";
 import { refreshMoney } from "@/lib/transactions";
-import { shortDay } from "@/lib/recurring-view";
+import { shortDay } from "@trace/shared/dates";
 
 /** Add, change, delete, post and skip recurring series, then refresh what each one moves. */
 export function useRecurringActions() {

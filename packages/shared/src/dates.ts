@@ -72,3 +72,27 @@ export function todayIn(timeZone: string, now = new Date()): string {
 export function currentMonthIn(timeZone: string, nowMs: number): string {
   return todayIn(timeZone, new Date(nowMs)).slice(0, 7);
 }
+
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const SHORT_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/**
+ * The one short day format (the Android app's `shortDay`): "19 Nov", with the year when the date is not in `today`'s
+ * year ("19 Nov 2025"); `weekday` puts the day first ("Mon 3 Nov"); `year` forces it on or off.
+ */
+export function shortDay(date: string, today: string, options: { weekday?: boolean; year?: boolean } = {}): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const withYear = options.year ?? y !== Number(today.slice(0, 4));
+  const day = `${d} ${SHORT_MONTHS[(m ?? 1) - 1]}${withYear ? ` ${y}` : ""}`;
+  return options.weekday ? `${SHORT_WEEKDAYS[weekday(date)]} ${day}` : day;
+}
+
+/**
+ * "5 Oct – 12 Oct" (an en dash), or one day when both ends are the same. When the ends fall in different years, or
+ * either is outside `today`'s year, both carry the year ("28 Dec 2025 – 3 Jan 2026").
+ */
+export function dayRangeText(from: string, to: string, today: string): string {
+  if (from === to) return shortDay(from, today);
+  const year = from.slice(0, 4) !== to.slice(0, 4) || from.slice(0, 4) !== today.slice(0, 4);
+  return `${shortDay(from, today, { year })} – ${shortDay(to, today, { year })}`;
+}

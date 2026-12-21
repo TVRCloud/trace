@@ -24,10 +24,10 @@ export function ordinal(n: number): string {
 /** "Months start on the 25th", or null when they start on the 1st. */
 export const startDayNote = (monthStartsOn: number): string | null => (monthStartsOn === 1 ? null : `Months start on the ${ordinal(monthStartsOn)}.`);
 
-/** The selected period in one line: "25 Nov – 24 Dec · Came in ₹95,000 · Spent ₹41,900 · Saved ₹5,000 (5%)". */
+/** The selected period in one line: "25 Nov – 24 Dec · Received ₹95,000 · Spent ₹41,900 · Saved ₹5,000 (5%)". */
 export function summaryLine(p: TrendsPeriod): string {
   const parts = [periodRange(p)];
-  if (p.income > 0) parts.push(`Came in ${formatWhole(p.income)}`);
+  if (p.income > 0) parts.push(`Received ${formatWhole(p.income)}`);
   parts.push(`Spent ${formatWhole(spentTotal(p))}`);
   parts.push(p.saved < 0 ? `Took out ${formatWhole(-p.saved)} from savings` : `Saved ${formatWhole(p.saved)}${p.savingsRate === null ? "" : ` (${p.savingsRate}%)`}`);
   return parts.join(" · ");
@@ -52,7 +52,7 @@ export function barLabel(p: TrendsPeriod, plain: boolean): string {
   if (plain) parts.push(`spent ${formatWhole(spentTotal(p))}`);
   else parts.push(`needs ${formatWhole(p.spent.needs)}`, `wants ${formatWhole(p.spent.wants)}`, `not sorted ${formatWhole(p.spent.unsorted)}`);
   parts.push(p.saved < 0 ? `took out ${formatWhole(-p.saved)} from savings` : `saved ${formatWhole(p.saved)}`);
-  if (p.income > 0) parts.push(`came in ${formatWhole(p.income)}`);
+  if (p.income > 0) parts.push(`received ${formatWhole(p.income)}`);
   return parts.join(", ");
 }
 

@@ -103,7 +103,7 @@ export function TransactionForm({
   const amount = parseAmount(values.amount) ?? 0;
   const kindCategories = values.type === "transfer" ? [] : pickable(categories.data ?? [], values.type);
   const categoryName = categories.data?.find((c) => c.id === values.categoryId)?.name;
-  const label = `${formatMoney(amount)} · ${values.payee || (values.type === "transfer" ? "Transfer" : (categoryName ?? "Other"))}`;
+  const label = `${formatMoney(amount)} · ${values.payee || (values.type === "transfer" ? "Moved" : (categoryName ?? "Other"))}`;
   const latest = tx.latest;
 
   return (

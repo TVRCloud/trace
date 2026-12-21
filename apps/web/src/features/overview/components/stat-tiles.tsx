@@ -15,7 +15,7 @@ import { netWorthTrend, savedLine, spentTrend } from "../utils/stat-deltas";
 export type PlanRead = { data?: MoneyPlan; isPending: boolean; isError: boolean; isFetching: boolean; refetch: () => unknown };
 
 /**
- * Four figures of the month (direction B): Spent (against by now last month), Came in, Saved (against the plan's
+ * Four figures of the month (direction B): Spent (against this time last month), Received, Saved (against the plan's
  * target) and Net worth (against a month ago). Everything comes from data Home already has, plus the plan (Saved) and
  * the net worth changes (Net worth), each failing on its own tile. Saved is left out when there is no split to save against.
  */
@@ -31,7 +31,7 @@ export function StatTiles({ overview, accounts, plan }: { overview: Overview; ac
   return (
     <StatStrip>
       <StatTile label={`Spent in ${monthName(today)}`} value={mask(formatWhole(overview.month.spent))} trend={{ ...spent, text: mask(spent.text) }} goodWhen="down" />
-      <StatTile label="Came in" value={mask(formatWhole(overview.month.income))} note={`So far in ${monthName(today)}`} />
+      <StatTile label="Received" value={mask(formatWhole(overview.month.income))} note={`So far in ${monthName(today)}`} />
       {plan.isPending ? (
         <StatTile label="Saved" value="" state="loading" />
       ) : plan.isError && !plan.data ? (
@@ -57,7 +57,7 @@ export function StatTiles({ overview, accounts, plan }: { overview: Overview; ac
 export function StatTilesSkeleton() {
   return (
     <StatStrip>
-      {["Spent", "Came in", "Saved", "Net worth"].map((label) => (
+      {["Spent", "Received", "Saved", "Net worth"].map((label) => (
         <StatTile key={label} label={label} value="" state="loading" />
       ))}
     </StatStrip>

@@ -39,7 +39,7 @@ function incomeLine(plan: PlanMonth): BreakdownLine {
     label: basis === "set" ? "Take-home pay (set by you)" : "Average income, last 3 months",
     amount: income ?? 0,
     minus: false,
-    detail: `Came in so far: ${money(plan.income.cameIn)}`,
+    detail: `Received so far: ${money(plan.income.cameIn)}`,
   };
 }
 

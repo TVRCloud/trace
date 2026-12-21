@@ -3,7 +3,7 @@ import type { Paise } from "@trace/shared/money";
 
 export type Trend = { direction: "up" | "down" | "flat"; text: string };
 
-/** Spent this month against by now last month: "↓" and "₹2,140 less than by now last month". Spending less is good, so `down` reads green. */
+/** Spent this month against this time last month: "↓" and "₹2,140 less than this time last month". Spending less is good, so `down` reads green. */
 export function spentTrend(month: Pick<Period, "spent" | "previousSpent">, format: (p: Paise) => string): Trend {
   const diff = month.spent - month.previousSpent;
   const text = comparisonText(month, "month", format);

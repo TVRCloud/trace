@@ -143,7 +143,7 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
                     </>
                   ) : (
                     <>
-                      <ArrowLeftRight /> Transfer
+                      <ArrowLeftRight /> Move money
                     </>
                   )}
                 </Button>
