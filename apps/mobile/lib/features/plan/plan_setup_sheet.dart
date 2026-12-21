@@ -30,6 +30,7 @@ import '../settings/preference_rows.dart' show spendLimitRow;
 import 'plan_look.dart';
 import '../../core/dates.dart';
 import 'plan_setup_widgets.dart';
+import '../../shared/today_widget_offer.dart';
 
 part 'plan_setup_save.dart';
 part 'plan_setup_pages.dart';
@@ -39,11 +40,11 @@ part 'plan_setup_pages.dart';
 /// go; offline the whole setup can wait on the phone. Says "Plan started" (first time) or "Plan saved".
 Future<void> showPlanSetup(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
+  final container = ProviderScope.containerOf(context);
   final done = await showAppSheet<String>(context, guardDiscard: true, builder: (_) => const PlanSetupSheet());
   if (done == null) return;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(done)));
+  // The one place the Today widget is offered after a plan (once, ever; see showSavedWithWidgetOffer).
+  await showSavedWithWidgetOffer(messenger, container, done);
 }
 
 enum _Page { main, categories, accounts }

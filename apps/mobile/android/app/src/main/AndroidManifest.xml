@@ -113,6 +113,20 @@
                 android:resource="@xml/recent_widget_info" />
         </receiver>
 
+        <!-- Today: spent or left today and the week. Accepts the system's APPWIDGET_UPDATE; its own refresh tap is an
+             explicit broadcast from a PendingIntent and only enqueues a refresh (nothing is read from the intent). -->
+        <receiver
+            android:name=".widget.TodayWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_today_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget_info" />
+        </receiver>
+
         <!-- Binds only for the system (the launcher's widget host), never for another app. -->
         <service
             android:name=".widget.RecentWidgetService"

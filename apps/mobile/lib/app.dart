@@ -98,6 +98,8 @@ class _TraceAppState extends ConsumerState<TraceApp> {
         // The clock may have crossed midnight while away: today and the month are read again.
         ref.invalidate(zonedNowProvider);
         ref.read(widgetLaunchProvider.notifier).check();
+        // The Today widget may have been pinned or removed while away: the Settings row asks again.
+        ref.invalidate(canPinTodayProvider);
         unawaited(ref.read(pushLaunchProvider.notifier).check());
         // A tap that arrived before this resume was held back; the lock is now decided, so try again.
         WidgetsBinding.instance.addPostFrameCallback((_) {

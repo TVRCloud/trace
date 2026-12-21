@@ -200,7 +200,7 @@ allowance line and day letters, then "Updated 2:40 pm".
 
 ### Privacy
 
-The existing `WidgetPrivacy` rules apply, in this order: no data, disconnected, flags unknown, Hide balance, stale.
+The existing `WidgetPrivacy` rules apply, in this order: no data, disconnected, flags unknown, signed out, stale, Hide balance. Stale comes before Hide balance so an old week never looks live while masked.
 
 **Changed from the first draft:** with Hide balance on, the widget follows Monarch. Every amount is "••••", but today's
 bar and the week strip stay. They show shape, not rupees, and they keep the widget useful on a shared screen. The line

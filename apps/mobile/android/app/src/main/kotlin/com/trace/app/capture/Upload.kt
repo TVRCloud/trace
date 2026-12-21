@@ -172,7 +172,11 @@ class UploadRunner(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     sealed class Result {
-        data class Done(val uploaded: Int) : Result()
+        data class Done(val uploaded: Int) : Result() {
+            /** Acknowledged rows that became a transaction (not part of equality: only the Today widget hook reads it). */
+            var created: Int = 0
+                internal set
+        }
         data object Reconnect : Result()
         data class RetryLater(val delayMs: Long) : Result()
         data object NoCredentials : Result()
@@ -183,7 +187,11 @@ class UploadRunner(
         data class Stop(val result: Result) : Step()
     }
 
+    /** How many acknowledged rows of the current run became a transaction (the Today widget refreshes on those). */
+    private var created = 0
+
     fun run(creds: SecureCreds.Creds?, reconnectNeeded: Boolean, onChange: () -> Unit = {}): Result {
+        created = 0
         if (creds == null) return Result.NoCredentials
         if (reconnectNeeded) return Result.Reconnect
         val now = clock()
@@ -213,7 +221,7 @@ class UploadRunner(
                 is Step.Stop -> return step.result
             }
         }
-        return Result.Done(uploaded)
+        return Result.Done(uploaded).also { it.created = created }
     }
 
     private fun send(url: String, creds: SecureCreds.Creds, chunk: List<Pair<OutboxRow, String>>, onChange: () -> Unit): Step {
@@ -231,6 +239,7 @@ class UploadRunner(
                     when (val r = d.byId[row.id]) {
                         is UploadPolicy.Decision.Ack -> {
                             // No parser format matched and the server queued it: keep the message in the on-device unmatched log.
+                            if (r.transactionId != null) created++
                             repo.markAcked(row, r, unmatched = r.status == "queued" && CaptureParsing.parse(row, text) is CaptureParsing.Parsed.Unknown)
                             done++
                         }
@@ -290,12 +299,14 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         when (result) {
             is UploadRunner.Result.Done -> {
                 if (result.uploaded > 0) graph.settings.lastSyncMillis = System.currentTimeMillis()
+                com.trace.app.widget.TodayScheduler.onCaptured(applicationContext, result.created)
                 UploadScheduler.scheduleHeld(applicationContext, graph.repo.nextHoldExpiry())
                 // After an app update with a newer parser: read the messages waiting in Review again (once per version).
                 if (creds != null) {
                     when (val reread = RereadRunner(graph.repo, http, graph.settings).run(creds) { CaptureEvents.notifyChanged() }) {
                         RereadRunner.Result.Reconnect -> graph.settings.reconnectNeeded = true
                         is RereadRunner.Result.RetryLater -> UploadScheduler.scheduleRetry(applicationContext, reread.delayMs)
+                        is RereadRunner.Result.Done -> com.trace.app.widget.TodayScheduler.onCaptured(applicationContext, reread.created)
                         else -> Unit
                     }
                 }

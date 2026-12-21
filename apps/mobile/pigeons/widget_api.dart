@@ -18,37 +18,43 @@ import 'package:pigeon/pigeon.dart';
     dartPackageName: 'expense_companion',
   ),
 )
-/// What the widget draws. Amounts are minor units (paise, cents, yen) of [currencyCode], with [currencyExponent] digits after the point.
-class WidgetData {
-  WidgetData({
+/// What the Today widget draws. Amounts are minor units of [currencyCode]. Raw figures only: the widget picks its words.
+class WidgetTodayData {
+  WidgetTodayData({
     this.leftTodayMinor,
-    this.dailyLimitMinor,
+    this.perDayMinor,
+    required this.spentTodayMinor,
     required this.spentMonthMinor,
+    required this.weekDates,
+    required this.weekSpentMinor,
+    required this.weekFuture,
+    required this.todayKey,
     required this.currencyCode,
     required this.currencyExponent,
-    required this.alertAtPercent,
     required this.updatedAtMillis,
-    required this.dayKey,
     required this.hidden,
   });
 
-  /// Left to spend today under the daily limit, null with no daily limit (or a paused one).
+  /// Left to spend today (negative when past today's amount); null with no plan and no daily limit.
   int? leftTodayMinor;
-  int? dailyLimitMinor;
+
+  /// Today's amount (the daily limit when one is set, else the plan's per-day figure); null with leftTodayMinor.
+  int? perDayMinor;
+  int spentTodayMinor;
   int spentMonthMinor;
+
+  /// This week's 7 days (yyyy-MM-dd), from the person's week start, with spend and whether each is after today.
+  List<String> weekDates;
+  List<int> weekSpentMinor;
+  List<bool> weekFuture;
+  String todayKey;
   String currencyCode;
 
   /// Digits after the point for [currencyCode] (0 for JPY, 3 for KWD, 2 for most).
   int currencyExponent;
 
-  /// Percent of the limit at which the bar turns amber.
-  int alertAtPercent;
-
   /// When these numbers came from the server (not from the saved copy).
   int updatedAtMillis;
-
-  /// The phone's local day the numbers were written on (yyyy-MM-dd).
-  String dayKey;
 
   /// Hide balance is on: the widget shows no amounts. The app lock does not hide them.
   bool hidden;
@@ -92,8 +98,14 @@ class WidgetRecentData {
 
 @HostApi()
 abstract class WidgetHostApi {
-  /// Stores [data] (encrypted) and redraws the widgets.
-  void update(WidgetData data);
+  /// Stores the Today widget's figures (encrypted) and redraws it. Skipped with no Today widget placed.
+  void updateToday(WidgetTodayData data);
+
+  /// True when the launcher can pin a widget from the app and no Today widget is placed yet.
+  bool canPinToday();
+
+  /// Asks the launcher to pin the Today widget. Returns whether the request was shown.
+  bool requestPinToday();
 
   /// Stores the Recent activity rows (encrypted) and redraws that widget. Skipped with no such widget placed.
   void updateRecent(WidgetRecentData data);

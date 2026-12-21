@@ -25,7 +25,7 @@ class UpgradeCleanupTest {
         assertEquals(
             listOf(
                 "work:widget_refresh", "work:widget_refresh_now", "work:widget_refresh_midnight", "work:alerts_poll",
-                "prefs:widget_month", "prefs:alerts_state", "key:widget_month_key", "channel:alerts",
+                "prefs:widget_month", "prefs:alerts_state", "prefs:widget_snapshot", "key:widget_month_key", "key:widget_snapshot_key", "channel:alerts",
             ),
             ops.calls,
         )
@@ -35,6 +35,6 @@ class UpgradeCleanupTest {
     fun oneFailingStepDoesNotStopTheOthers() {
         val ops = Recorder(failOn = "work:widget_refresh_now")
         assertFalse(UpgradeCleanup.clean(ops))
-        assertEquals(8, ops.calls.size)
+        assertEquals(10, ops.calls.size)
     }
 }

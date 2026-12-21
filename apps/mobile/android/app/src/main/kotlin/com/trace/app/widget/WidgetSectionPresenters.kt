@@ -115,17 +115,10 @@ object WidgetDays {
     }
 }
 
-/** The bar rules of Left today, shared by the widgets that draw one. */
+/** The share of a daily amount used, for the Today widget's bar. */
 object LimitBar {
     /** The share of [limit] used, rounded, 0..100. */
     fun used(limit: Long, left: Long): Int = Math.round((limit - left) * 100.0 / limit).toInt().coerceIn(0, 100)
-
-    /** Green, amber from the alert level, red when used up: compared exactly, no rounding up into amber. */
-    fun level(limit: Long, left: Long, alertAtPercent: Int): BarLevel = when {
-        left <= 0 -> BarLevel.OVER
-        (limit - left) * 100 >= alertAtPercent.toLong() * limit -> BarLevel.WARN
-        else -> BarLevel.OK
-    }
 }
 
 /** What the Quick add widget shows: three buttons, or a Connect prompt after Disconnect. No numbers, so no masking. */
@@ -159,9 +152,41 @@ object WidgetSizing {
         return if (max > 0) max else options.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
     }
 
+    const val TODAY_WIDE_FROM_DP = 220
+    const val TODAY_TALL_FROM_DP = 170
+    const val TODAY_BAR_MIN_HEIGHT_DP = 92
+    const val TODAY_NARROW_DP = 90
+
+    /**
+     * The room the widget has right now, for launchers before Android 12 (which have no per-size layouts): the portrait
+     * pair is MIN_WIDTH and MAX_HEIGHT, the landscape pair MAX_WIDTH and MIN_HEIGHT. 0 when unknown.
+     */
+    fun currentDp(options: android.os.Bundle, landscape: Boolean): Pair<Int, Int> {
+        val w = if (landscape) android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH
+        val h = if (landscape) android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
+        return options.getInt(w, 0) to options.getInt(h, 0)
+    }
+
+    /** Today: 2x1 by default, 4x1 from about four columns, taller from about two rows (n cells are about 70n - 30 dp). */
+    fun todaySize(minWidthDp: Int, heightDp: Int): TodaySize {
+        val wide = minWidthDp >= TODAY_WIDE_FROM_DP
+        val tall = heightDp >= TODAY_TALL_FROM_DP
+        return when {
+            wide && tall -> TodaySize.WIDE_TALL
+            wide -> TodaySize.WIDE
+            tall -> TodaySize.SQUARE
+            else -> TodaySize.SMALL
+        }
+    }
+
+    /** The 2x1's 4dp bar drops out when there is too little height for it (large text, a short cell, an unknown height). */
+    fun todayShowsBar(heightDp: Int): Boolean = heightDp >= TODAY_BAR_MIN_HEIGHT_DP
+
     fun quickAddShowsLabels(minWidthDp: Int, minHeightDp: Int): Boolean =
         minWidthDp >= QUICK_LABELS_FROM_DP && minHeightDp >= QUICK_LABELS_FROM_HEIGHT_DP
 
     /** Recent activity rows with the kind icon and the amount on the right need about three columns. */
     fun recentIsRoomy(minWidthDp: Int): Boolean = minWidthDp >= RECENT_ROOMY_FROM_DP
 }
+
+enum class TodaySize { SMALL, SQUARE, WIDE, WIDE_TALL }

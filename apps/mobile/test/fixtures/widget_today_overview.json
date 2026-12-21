@@ -1,0 +1,49 @@
+{
+  "today": "2026-12-17",
+  "week": {
+    "from": "2026-12-14",
+    "spent": 410000,
+    "income": 0,
+    "previousSpent": 350000,
+    "days": [
+      { "date": "2026-12-14", "spent": 82000, "future": false },
+      { "date": "2026-12-15", "spent": 0, "future": false },
+      { "date": "2026-12-16", "spent": 204000, "future": false },
+      { "date": "2026-12-17", "spent": 124000, "future": false },
+      { "date": "2026-12-18", "spent": 0, "future": true },
+      { "date": "2026-12-19", "spent": 0, "future": true },
+      { "date": "2026-12-20", "spent": 0, "future": true }
+    ]
+  },
+  "month": {
+    "from": "2026-12-01",
+    "spent": 1840000,
+    "income": 8500000,
+    "previousSpent": 1500000,
+    "usualDay": 108235,
+    "days": []
+  },
+  "byCategory": [],
+  "recent": [],
+  "budgets": { "count": 0, "limit": 0, "spent": 0 },
+  "limits": {
+    "daily": { "limit": 150000, "spent": 124000, "left": 26000 },
+    "weekly": null
+  },
+  "reviewCount": 0,
+  "plan": {
+    "leftToSpend": 2876000,
+    "overBy": null,
+    "perDay": 200000,
+    "leftToday": 76000,
+    "daysLeft": 15,
+    "basis": "set",
+    "confidence": { "level": "good", "reasons": [], "waitingCount": 0, "waitingAmount": 0, "unsorted": 0 },
+    "wants": { "target": 2640000, "spent": 920000 },
+    "usesDailyLimit": false
+  },
+  "accounts": [],
+  "billsDue": 0,
+  "weekStartsOn": 1,
+  "hasUnread": false
+}

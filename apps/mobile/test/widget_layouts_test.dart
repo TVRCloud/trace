@@ -90,10 +90,11 @@ void main() {
       dotAll: true,
     ).allMatches(manifest).toList();
 
-    test('two widgets are registered (Quick add, Recent activity), each with its own provider file', () {
+    test('three widgets are registered (Quick add, Recent activity, Today), each with its own provider file', () {
       expect(receivers.map((m) => m.group(1)).toSet(), {
         'QuickAddWidgetProvider',
         'RecentWidgetProvider',
+        'TodayWidgetProvider',
       });
       final infos = receivers
           .map(

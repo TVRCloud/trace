@@ -5,7 +5,7 @@ import java.net.URLEncoder
 import java.util.Base64
 import com.trace.app.capture.TextCipher
 
-/** What a section store (Recent activity, This month) holds: the same three states as [WidgetState]. */
+/** What a section store (Recent activity, This month) holds: the same three states as (data, disconnected, no data). */
 sealed interface SectionState<out T> {
     data object NoData : SectionState<Nothing>
     data object Disconnected : SectionState<Nothing>
@@ -13,8 +13,8 @@ sealed interface SectionState<out T> {
 }
 
 /**
- * One widget kind's numbers at rest: encrypted with the same non-exportable Keystore key pattern as [WidgetStore]
- * (see there for the rules), kept apart so removing the last widget of one kind wipes only its own data. [encode],
+ * One widget kind's numbers at rest: encrypted with a non-exportable Keystore key (the same pattern as the Home cache),
+ * kept apart so removing the last widget of one kind wipes only its own data. [encode],
  * [decode] and [withFlags] are the section's codec; a damaged or foreign blob reads as no data and is dropped.
  */
 class SectionStore<T>(

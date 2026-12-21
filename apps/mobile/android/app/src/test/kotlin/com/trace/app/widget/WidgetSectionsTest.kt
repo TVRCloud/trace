@@ -127,12 +127,28 @@ class WidgetSectionsTest {
         val rs = recentStore(recentBlob)
         var refreshed = 0
         var hasRecent = false
+        val todayBlob = MemoryBlob()
+        val ts = SectionStore(todayBlob, FakeCipher(), TodaySnapshot::encode, TodaySnapshot::decode, TodaySnapshot::withFlags)
+        var hasToday = false
+        var cancelled = 0
+        val flags = MemoryFlags()
+        val meta = MemoryMeta()
+        var legacy = 0
+        var ensured = 0
         val api = WidgetHostApiImpl(
             context = android.content.ContextWrapper(null),
-            store = { WidgetStore(MemoryBlob(), FakeCipher()) },
             recentStore = { rs },
             marker = { ConnectionMarker(markerBlob) },
             hasRecent = { hasRecent },
+            todayStore = { ts },
+            hasToday = { hasToday },
+            flags = { flags },
+            cancelToday = { cancelled++ },
+            pin = { FakePin },
+            nowMillis = { 1_900_000_000_000L },
+            meta = { meta },
+            legacyWipe = { legacy++ },
+            ensureToday = { ensured++ },
             refreshSections = { refreshed++ },
         )
         val recentData = WidgetRecentData(
@@ -152,7 +168,23 @@ class WidgetSectionsTest {
         assertTrue((rs.state() as SectionState.Data).value.hidden)
 
         markerBlob.put("disconnected")
-        api.update(WidgetData(1, 2, 3, "INR", 2, 80, 1L, "2026-10-25", false))
+        api.updateRecent(recentData)
+        api.setFlags(hidden = false)
+        api.updateToday(todayData())
+        assertNull(todayBlob.value) // no Today widget placed: nothing stored
+        assertTrue(api.canPinToday()) // none placed yet, the launcher can pin
+        assertTrue(api.requestPinToday())
+        hasToday = true
+        assertFalse(api.canPinToday())
+        flags.signedOut = true
+        api.updateToday(todayData())
+        assertEquals(200_000L, (ts.state() as SectionState.Data).value.perDayMinor)
+        assertFalse(flags.signedOut) // a signed-in write clears the signed-out state
+        assertEquals(1, ensured) // and makes sure the hourly and midnight jobs exist again
+        api.updateToday(todayData(updatedAt = 1L)) // older figures never replace newer ones
+        assertEquals(1_800_000_000_000L, (ts.state() as SectionState.Data).value.updatedAtMillis)
+        api.setFlags(hidden = true)
+        assertTrue((ts.state() as SectionState.Data).value.hidden)
         assertFalse(ConnectionMarker(markerBlob).isDisconnected()) // a signed-in write clears the marker
 
         val before = refreshed
@@ -160,6 +192,11 @@ class WidgetSectionsTest {
         assertEquals(SectionState.Disconnected, rs.state())
         assertTrue(ConnectionMarker(markerBlob).isDisconnected())
         assertTrue(refreshed > before)
+        assertEquals(SectionState.Disconnected, ts.state()) // the placed Today widget says "Not connected"
+        assertEquals(1, cancelled)
+        assertTrue(meta.generation > 0) // a job in flight sees the change and drops its answer
+        assertTrue(legacy > 0)
+        assertFalse(flags.signedOut)
 
         // No widget of a kind placed: nothing of it stays, not even the marker, so one added later says "Open the app".
         rs.save(saved)
@@ -167,5 +204,36 @@ class WidgetSectionsTest {
         api.clear()
         assertEquals(SectionState.NoData, rs.state())
         assertTrue(ConnectionMarker(markerBlob).isDisconnected())
+        hasToday = false
+        api.clear()
+        assertEquals(SectionState.NoData, ts.state()) // no Today widget: wiped, not marked
     }
+
+    private class MemoryFlags : TodayFlags {
+        override var signedOut = false
+        override var updating = false
+        override var loading = false
+        override var lastTapAt = 0L
+    }
+
+    private class MemoryMeta : WidgetMeta {
+        override var hidden: Boolean? = null
+        override var currency: String? = null
+        override var keyFingerprint: String? = null
+        override var generation = 0
+        override fun bump() { generation++ }
+        override fun wipe() { generation++ }
+    }
+
+    private object FakePin : PinTodayHelper {
+        override fun supported() = true
+        override fun request() = true
+    }
+
+    private fun todayData(updatedAt: Long = 1_800_000_000_000L) = WidgetTodayData(
+        leftTodayMinor = 76_000, perDayMinor = 200_000, spentTodayMinor = 124_000, spentMonthMinor = 1_840_000,
+        weekDates = (14..20).map { "2026-12-$it" }, weekSpentMinor = listOf(1, 2, 3, 4, 0, 0, 0).map { it * 1000L },
+        weekFuture = listOf(false, false, false, false, true, true, true), todayKey = "2026-12-17",
+        currencyCode = "inr", currencyExponent = 2, updatedAtMillis = updatedAt, hidden = false,
+    )
 }

@@ -1,0 +1,10 @@
+{
+  "leftTodayMinor": 76000,
+  "perDayMinor": 200000,
+  "spentTodayMinor": 124000,
+  "spentMonthMinor": 1840000,
+  "weekDates": ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"],
+  "weekSpentMinor": [82000, 0, 204000, 124000, 0, 0, 0],
+  "weekFuture": [false, false, false, false, true, true, true],
+  "todayKey": "2026-12-17"
+}

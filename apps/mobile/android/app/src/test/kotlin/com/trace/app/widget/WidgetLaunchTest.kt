@@ -21,5 +21,6 @@ class WidgetLaunchTest {
         // The manifest, the widget's PendingIntent and Dart's "add" all rely on these strings.
         assertEquals("com.trace.app.action.QUICK_ADD", WidgetLaunch.ACTION_QUICK_ADD)
         assertEquals("add", WidgetLaunch.ACTION_ADD)
+        assertEquals("home", WidgetLaunch.launchFor(WidgetLaunch.ACTION_OPEN_HOME))
     }
 }

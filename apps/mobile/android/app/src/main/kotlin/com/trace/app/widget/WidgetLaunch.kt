@@ -18,16 +18,20 @@ object WidgetLaunch {
     const val ACTION_OPEN_ACTIVITY = "com.trace.app.action.OPEN_ACTIVITY"
     const val ACTION_OPEN_BUDGETS = "com.trace.app.action.OPEN_BUDGETS"
 
+    /** The Today widget's body (opens Home). */
+    const val ACTION_OPEN_HOME = "com.trace.app.action.OPEN_HOME"
+
     @Volatile
     private var pending: String? = null
 
-    /** What Dart is told for an intent action of ours: add, income, transfer, activity or budgets; null for any other. */
+    /** What Dart is told for an intent action of ours: add, income, transfer, activity, budgets or home; null for any other. */
     fun launchFor(intentAction: String?): String? = when (intentAction) {
         ACTION_QUICK_ADD -> ACTION_ADD
         ACTION_ADD_INCOME -> "income"
         ACTION_TRANSFER -> "transfer"
         ACTION_OPEN_ACTIVITY -> "activity"
         ACTION_OPEN_BUDGETS -> "budgets"
+        ACTION_OPEN_HOME -> "home"
         else -> null
     }
 

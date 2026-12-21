@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker image for launchers before Android 12 (they have no previewLayout). Sample sketch, no amounts. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><solid android:color="@color/widget_bg" /><corners android:radius="22dp" /></shape></item>
+    <item android:left="16dp" android:right="200dp" android:top="16dp" android:bottom="150dp"><shape android:shape="rectangle"><solid android:color="@color/widget_track" /><corners android:radius="4dp" /></shape></item>
+    <item android:left="16dp" android:right="120dp" android:top="48dp" android:bottom="92dp"><shape android:shape="rectangle"><solid android:color="@color/widget_ink" /><corners android:radius="6dp" /></shape></item>
+    <item android:left="16dp" android:right="150dp" android:top="112dp" android:bottom="72dp"><shape android:shape="rectangle"><solid android:color="@color/widget_track" /><corners android:radius="4dp" /></shape></item>
+    <item android:left="16dp" android:right="140dp" android:top="136dp" android:bottom="56dp"><shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="2dp" /></shape></item>
+    <item android:left="240dp" android:right="22dp" android:top="40dp" android:bottom="30dp"><shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="5dp" /></shape></item>
+    <item android:left="214dp" android:right="52dp" android:top="76dp" android:bottom="30dp"><shape android:shape="rectangle"><solid android:color="@color/widget_ink2" /><corners android:radius="5dp" /></shape></item>
+    <item android:left="188dp" android:right="78dp" android:top="58dp" android:bottom="30dp"><shape android:shape="rectangle"><solid android:color="@color/widget_ink" /><corners android:radius="5dp" /></shape></item>
+</layer-list>

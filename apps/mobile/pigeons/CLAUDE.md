@@ -4,7 +4,7 @@ Purpose: source of truth for the typed Dart-Kotlin bridge.
 ## Files
 - capture_api.dart: `CaptureHostApi` (credentials, channels, status, outbox log, bank apps, allowlist, generic-sender switch, Home cache encrypt and decrypt, sync) and `CaptureEventsApi` (`onOutboxChanged`).
 - update_api.dart: `UpdateHostApi` (install permission, update file, install, cleanup, install error).
-- widget_api.dart: `WidgetHostApi` (`update`, `updateRecent`, `setFlags`, `clear`, `takeLaunchAction`) and the `WidgetData` and `WidgetRecentData` (with `WidgetRecentRow`) messages (amounts in minor units plus the currency code and its exponent, the privacy flag) for the home screen widgets.
+- widget_api.dart: `WidgetHostApi` (`updateToday`, `updateRecent`, `canPinToday`, `requestPinToday`, `setFlags`, `clear`, `takeLaunchAction`) and the `WidgetTodayData` and `WidgetRecentData` (with `WidgetRecentRow`) messages (amounts in minor units plus the currency code and its exponent, the privacy flag) for the home screen widgets.
 
 - push_api.dart: `PushHostApi` (`isAvailable`, `permissionState`, `deviceLabel`, `requestPermission`, `getToken`, `deleteToken`, `setUser`, `openSystemSettings`, `takeOpened`), `PushEventsApi` (`onOpened`), `PushPermission`, `PushOpened`.
 
@@ -23,4 +23,4 @@ Purpose: source of truth for the typed Dart-Kotlin bridge.
 
 ## Last changed
 Ticket 173 (Swift output for the capture API);
-Wave 2.2 (the Spent and alerts messages and APIs removed); Ticket 148 (Recent activity message); PR #138 (widget API added, ticket 67); PR #72 (cache cipher and generic-sender methods); PR #17 (update API added).
+Issue #44 (`WidgetData`/`update` replaced by `WidgetTodayData`/`updateToday`, pin methods); Wave 2.2 (the Spent and alerts messages and APIs removed); Ticket 148 (Recent activity message); PR #138 (widget API added, ticket 67); PR #72 (cache cipher and generic-sender methods); PR #17 (update API added).
