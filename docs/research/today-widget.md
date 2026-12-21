@@ -259,16 +259,19 @@ plan or a daily limit. The offer is a "Add the Today widget to your home screen"
   `apps/mobile/docs/widgets.md` still hold.
 - **Widget engagement metrics** (Android 16 QPR2 `setAppWidgetEventTag`). This could be added later, kept on the device.
 
-## Decisions for the owner
+## Decisions (made by the lead, 2026-12-21; the owner asked the lead to decide)
 
-1. **The design:** the hero says "left today" with a plan and "spent today" without one, and it is called "Today".
-   Defaults to 2x1 and resizes to 4x2.
-2. **Background refresh:** after an SMS, at midnight, hourly while placed, and on tap. That is about 24 to 30
-   requests a day per phone.
-3. **Hide balance keeps the bars** (Monarch style), or hides them too.
-4. **Wallpaper colours** on Android 12 and later (Tier 1), or the app's own palette everywhere.
-5. **The pin offer** after setting a plan or limit, plus a Settings row.
-6. **Delete the old Left today store and presenter.** This widget replaces them.
+1. **Design:** "Left today" first with a plan, "Spent today" without; named "Today"; 2x1 default, resizes to 4x2.
+2. **Background refresh:** yes. After each SMS, at midnight, hourly while placed, and on tap; about 24 to 30 requests
+   a day per phone, inside the free tier.
+3. **Hide balance keeps the bars** (Monarch style). Amounts are masked; the shape shows no rupees and keeps the widget
+   useful.
+4. **Wallpaper colours on Android 12 and later**, the app's tokens below that. Red for over and the `+` keep the app's
+   colours. This is what makes Tier 1, and Gratitude's numbers back it.
+5. **Pin offer:** once, right after a plan or daily limit is set, plus a Settings row. Never a popup.
+6. **Delete the old Left today store and presenter** in the same work.
+
+Example on a home screen: the "The pick, on a home screen" artboard in the mockup canvas.
 
 ## Build outline (after go)
 
