@@ -6,7 +6,9 @@ Last updated: 2026-12-18
 
 ## Current task
 
-None in flight. **v0.37.3 shipped 2026-12-19** (PR #85 merged at 4802e9cf, APK `trace-0.37.3-48.apk`; Release, Deploy and Android APK green): spacing groups 3 to 6, the Apple guidelines audit waves 1 to 4 and the spacing re-audit fixes. Next: web follow-up for the pinned wording (Plan "Rough:", "Came in so far", Trends "Came in", "by now last week", receipt date format, ui-tokens `want` mirror); open decision on Accounts' swipeable wallet (L5); phone checks qa-matrix 337 to 348. Before that:
+**In flight (2026-12-21): data freshness.** Owner reported stale screens after saves (Review first). Audit done and committed: `docs/research/data-freshness-audit.md` (33 findings D1 to D33, all client-side plus recurring post; Redis/KV not needed). Waiting for the owner's go on the fix order there.
+
+**v0.37.3 shipped 2026-12-19** (PR #85 merged at 4802e9cf, APK `trace-0.37.3-48.apk`; Release, Deploy and Android APK green): spacing groups 3 to 6, the Apple guidelines audit waves 1 to 4 and the spacing re-audit fixes. Next: web follow-up for the pinned wording (Plan "Rough:", "Came in so far", Trends "Came in", "by now last week", receipt date format, ui-tokens `want` mirror); open decision on Accounts' swipeable wallet (L5); phone checks qa-matrix 337 to 348. Before that:
 
 None in flight. **v0.37.2 shipped 2026-12-18** (PR #84 merged at dae798d7, APK `trace-0.37.2-47.apk`; Release, Deploy and Android APK green): Home status line at the foot, spacing groups 1 and 2. Next: spacing group 3 (Home: Needs you as money rows, hero bars, hero padding, inner radius 12), then 4 (sheets), 5 (large text, plus turning the 7 skipped overflow checks in `test/wide_screens_test.dart` back on), 6 (small items); phone checks qa-matrix 337 to 339. Before that:
 
