@@ -2,6 +2,10 @@
 
 Date: 2026-12-21. Read-only audit of the Android app (data layer and every screen that writes), the web app and the API, after the owner reported: "I update something, it looks updated, I go back and return and still see the old value; I update it again and sometimes it errors, sometimes it works."
 
+## Status
+
+2026-12-21: all fixed on develop except D30 (web plan setup stays three requests; a retry is safe). Server and web in 3d3a335a, Android in the commit after it.
+
 ## Verdict
 
 The server reads its own writes: one D1 primary (no read replicas, no Sessions API), no KV, no response cache (`cache-control: no-store`, `apps/api/src/lib/api-headers.ts`). Every stale screen comes from the clients: writes that refresh only some of the screens showing the same data, optimistic state kept in a screen's `State`, shared in-flight fetches with no generation check, and the web's `staleTime: 60_000` with `refetchOnWindowFocus: false`. Two server routes are not retry-safe (recurring post) or can return 500 on a retry (budget create).

@@ -95,6 +95,9 @@ class _FakeTx extends TransactionsApi {
     }
   }
 
+  /// When set, a create answers a row with this amount (the first, timed-out try landed with older values).
+  int? answerAmount;
+
   LedgerTransaction _row(String id, String type, int amount) =>
       LedgerTransaction.fromJson({
         'id': id,
@@ -132,7 +135,7 @@ class _FakeTx extends TransactionsApi {
       'payee': payee,
       'note': note,
     });
-    return _row('new1', type, amount);
+    return _row('new1', type, answerAmount ?? amount);
   }
 
   @override
@@ -604,6 +607,69 @@ void main() {
         expect(c.read(pendingWritesProvider).single.draft?['amount'], '40');
       },
     );
+
+    testWidgets(
+      'after a timeout the id is kept when a field changes, and an edit puts the new value on the row that may have landed (D9)',
+      (tester) async {
+        await openAdd(tester);
+        await typeAmount(tester, '40');
+        await tester.tap(cat('Rent'));
+        await tester.pumpAndSettle();
+        tx
+          ..failNext = const ApiException(code: 'TIMEOUT', message: '')
+          ..failTimes = 99;
+        await tester.tap(find.widgetWithText(FilledButton, 'Add spending'));
+        await tester.pump();
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(seconds: 4));
+        }
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('saveOffline')), findsOneWidget);
+        final firstId = tx.tries.first;
+        expect(tx.tries.toSet(), {firstId});
+
+        // The person changes the amount and saves again; the first try had landed with 40.
+        tx
+          ..failNext = null
+          ..answerAmount = 4000;
+        await typeAmount(tester, '5');
+        await tester.tap(find.widgetWithText(FilledButton, 'Try again'));
+        await closeSheet(tester);
+        expect(tx.tries.toSet(), {firstId}, reason: 'the same id, so a second entry is never added');
+        expect(tx.updated.single, containsPair('amount', 40500), reason: 'the row that landed with ₹40 gets ₹405');
+      },
+    );
+
+    testWidgets('queuing after a timeout and an edit also queues the edit with every field, so the changes are not lost (D9)', (tester) async {
+      await openAdd(tester);
+      await typeAmount(tester, '40');
+      await tester.tap(cat('Rent'));
+      await tester.pumpAndSettle();
+      tx
+        ..failNext = const ApiException(code: 'TIMEOUT', message: '')
+        ..failTimes = 99;
+      await tester.tap(find.widgetWithText(FilledButton, 'Add spending'));
+      await tester.pump();
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(seconds: 4));
+      }
+      await tester.pumpAndSettle();
+      await typeAmount(tester, '5');
+      await tester.tap(find.widgetWithText(FilledButton, 'Try again'));
+      await tester.pump();
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(seconds: 4));
+      }
+      await tester.pumpAndSettle();
+      final c = ProviderScope.containerOf(tester.element(find.byType(ActivityScreen)));
+      await tester.tap(find.byKey(const Key('saveWhenBack')));
+      await tester.pumpAndSettle();
+      final writes = c.read(pendingWritesProvider).single.writes;
+      // (The fake API records nothing, so the create itself is not in the list here; the real client's is.)
+      expect(writes.last.method, 'PATCH');
+      expect(writes.last.path, '/api/transactions/${tx.tries.first}');
+      expect(writes.last.body, containsPair('amount', 40500));
+    });
 
     testWidgets('a save shows a check before the sheet closes', (tester) async {
       await openAdd(tester);

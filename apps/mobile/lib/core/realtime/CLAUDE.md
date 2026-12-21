@@ -1,28 +1,30 @@
-# Realtime sync
-Purpose: keep Home, Activity, the review inbox and accounts current while the app is open, via SSE with a polling fallback.
+# Realtime refresh
+Purpose: keep every screen that shows the same data in step after the app's own writes, a delivered capture and a resume. There is no live stream (the SSE client and its `/api/integrations/events` and `changes` calls were removed), so the app asks for the refresh itself.
 
 ## Files
-- realtime_service.dart: `RealtimeService` (connect, reconnect with backoff, fall back to polling; `restart()` drops the open stream and connects again with the current key, used when a different key is stored), `RealtimeStatus`, `RealtimeTimings`, transport seam.
-- realtime_dispatcher.dart: `RealtimeDispatcher`; maps resources to provider refreshes (transactions, accounts, captures, goals, statements, loans, repayments, cash on transactions and accounts, the forecast on transactions, accounts, loans, repayments, statements and subscriptions, the open envelope month on `envelopes` and `transactions`, net worth on transactions, accounts, loans, repayments, `holdings` and `netWorth`, and the investments list on `holdings`), 600 ms trailing debounce; `Resource` names. The tax year (`taxSummaryProvider`) reloads on `transactions` only while the Tax screen is open (the gate is `taxYearProvider` existing, since a family has no single `exists`); the Plan tile's copy is not reloaded by events.
-- `anomalies` (a `Resource` name) reloads `anomaliesProvider` and `anomalyOpenCountProvider` while either is alive (`lib/core/anomalies.dart`).
-- sse.dart: `SseParser` and the event types `RealtimeReady`, `RealtimeDataChanged`, `RealtimePing`.
+- realtime_dispatcher.dart: `Resource` (names: `transactions`, `accounts`, `budgets`, `captures`, `categories`, `settings`, `recurring`, `notifications`, `plan`; `Resource.all` is all of them), `RealtimeDispatcher` (`realtimeDispatcherProvider`), `DataVersion` (`dataVersionProvider`).
+  - `afterWrite(resources)`: for the app's own saves. Runs at once (no debounce), merges and cancels a waiting `request`, and completes when the refreshes it started have finished (Home, the Activity feed, categories, Review inbox when they are open). Never throws. This is the one call every save, delete, confirm and settings change makes (audit D3, D4, D11 to D14, D18).
+  - `request(resources)` / `requestFull()`: debounced (600 ms trailing) for bursts: a delivered capture, `pending_writes` after a flush, and the resume in `app.dart`. `requestFull` is every `Resource` and also reads settings again (a change made on the web).
+  - From a widget: `ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.accounts])`. From code that outlives the widget (an Undo on a snackbar, Review after leaving): `container.read(realtimeDispatcherProvider).afterWrite(...)` with a `ProviderContainer` taken before the await.
 
-## Talks to
-- Providers: `sessionProvider`, `realtimeStatusProvider`, `homeProvider`, `activityFeedProvider`, `reviewInboxProvider`, `accountsProvider`, `managedAccountsProvider` (the Accounts manager; `lib/core/accounts.dart`), `budgetsProvider`, `envelopesProvider` (only the month the Envelopes screen has open), `analyticsProvider`, `weeklyReviewProvider` (every opened week reloads on a `transactions` event) and `merchantsProvider` (on any `transactions` event; `lib/core/analytics.dart`), `goalsProvider` and `loansProvider` (only when those lists were opened), `creditSummaryProvider` (the Accounts screen always watches it, so it reloads with the accounts; also the cards screen; `lib/core/credit_cards.dart`, worked out from the card accounts), `recurringListProvider` and `recurringDetailProvider` (only when the recurring screen was opened; a series is rows on the transactions collection), `refundSuggestionsProvider` (only when the refunds list was opened; a match is a field on a transaction).
-- `main()` also asks the dispatcher to refresh after a native outbox change (1 s debounce).
+## What each resource refreshes
+- `transactions` and `captures`: Review inbox and counts, accounts (the shared loader is cleared first), managed accounts, credit summary, accounts trend, budgets, plan, weekly recap, recurring, Home, the Activity feed (quiet), Trends.
+- `accounts`: the accounts set, plan, Home, credit summary, accounts trend, Trends.
+- `budgets`: budgets, plan, Home.
+- `categories`: `categoriesProvider`, budgets, plan, weekly recap, recurring, Home, the Activity feed (names), Trends.
+- `settings`: budgets, plan, weekly recap, Home, Trends (time zone, week start, limits). `settingsProvider` itself is not read again after the app's own save (the controller already holds the answer); a full refresh reads it.
+- `recurring`: recurring, plan, Home. `plan`: plan, Home. `notifications`: the inbox list (the bell dot comes with Home's overview).
+- Trends lives in a feature (core may not import features), so it watches `dataVersionProvider`, which every round that moved money, names or the time zone bumps.
 
 ## Rules and gotchas
-- Foreground only: stops on pause, hidden, sign-out and a 401; no background connection, timer or poll.
-- Every `ready` triggers a full refresh and a `changes` call for what moved while disconnected.
-- After 3 failed connections, or no `ready` within 10 s, it polls every 25 s and retries SSE about every 2 minutes.
-- Refreshes keep old data on screen; do not add loading flags.
-
-- (Ticket 64) `holdingsProvider` and `holdingDetailProvider` reload on `holdings` only while the Investments screen has them open.
-- (Ticket 56, audit H4) An `accounts` refresh clears the shared accounts fetch (`accountsLoaderProvider`) and invalidates `accountsProvider` and `managedAccountsProvider` too. The pending list asks for a full refresh after it sends.
+- Foreground only: nothing runs in the background. Refreshes keep old data on screen; do not add loading flags.
+- A provider nobody has opened is invalidated or skipped (`.exists`), never created just to refresh it.
+- Home's fetch is generation-checked (`core/home.dart`): a refresh asked after one started runs one more fetch, so it never gets an answer older than the write. `AccountsLoader.clear()` bumps a generation for the same reason.
+- A quiet Activity refresh after a write retries once and then sets the feed's error (rows stay, Retry shows) instead of failing silently.
+- `pending_writes.dart` asks for a full refresh after a flush that sent something.
 
 ## Tests
-- `test/realtime_test.dart` (SSE parser, dispatcher, service).
+- `test/realtime_test.dart` (dispatcher mapping, `afterWrite`), `test/data_freshness_test.dart` (generations, bell dot, midnight, stale Activity).
 
 ## Last changed
-Ticket 56 (managed accounts on `accounts`);
-Ticket 68 (the `envelopes` resource reloads the open envelope month); Ticket 66 (the `aa` resource reloads an open `bankSyncProvider`); PR for the Disconnect clean-up (`restart()`); Ticket 63 (the tax year reloads on `transactions`); Ticket 55 (sinking funds and the savings rate: the `sinkingFunds` resource reloads an open `sinkingFundsProvider`, and spending reloads an open `savingsRateProvider`); Ticket 57 (the weekly review reloads on transactions); Ticket 50 (subscriptions: the `subscriptions` resource reloads an open `subscriptionsProvider`); Ticket 51 (bills reload on transactions, loans, repayments, accounts, statements); Ticket 44 (recurring payments); PR #22 (live sync).
+Data freshness audit (D3, D11 to D14, D18): `afterWrite`, the new resources, `dataVersionProvider`; rewritten (the old text described SSE, goals, loans and envelopes that no longer exist).

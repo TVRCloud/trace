@@ -54,8 +54,9 @@ final class SaveFailed<T> extends SaveResult<T> {
 
 /// The one save helper every write sheet uses (ticket 56):
 /// - retries network errors, timeouts, 429 (after Retry-After) and 5xx up to [delays].length times (1, 2, 4 s plus
-///   jitter) with the SAME request: the id made by the app and the Idempotency-Key are reused, so a retry is applied
-///   once;
+///   jitter) with the SAME request. The API does not read `Idempotency-Key` (the header is harmless and does nothing): a
+///   retry is safe only where the route makes it so (a client-made id on create, `alreadyApplied` on an update with
+///   `X-Base-Updated-At`, a repeated delete is a success, `X-Occurrence` on recurring post and skip);
 /// - stops after about [budget] in all (each try is cut at what is left of it);
 /// - calls `onSlow` after [slowAfter] so the button can say "Weak connection, still saving…";
 /// - catches every error (not only [ApiException]), so the sheet's busy flag is always reset;

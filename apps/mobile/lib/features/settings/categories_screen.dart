@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,8 @@ import '../../core/categories.dart';
 import '../../core/category_style.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
+import '../../core/realtime/realtime_dispatcher.dart';
+import '../../core/offline/write_recorder.dart';
 import '../../shared/haptics.dart';
 import '../../shared/premium.dart';
 import '../../shared/sheets.dart';
@@ -170,6 +173,10 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
   SubmitPhase _phase = SubmitPhase.idle;
   String? _error;
   String _createId = newUuidV7();
+
+  /// The id (and kind) of a create that timed out after it was sent: it may have landed, so the id is kept (audit D9).
+  String? _unknownId;
+  String? _unknownKind;
   String? _lastFingerprint;
   bool _slow = false;
   SaveOffline<Object?>? _offline;
@@ -231,13 +238,19 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
       switch (result) {
         case Saved<Object?>():
           Haptics.success();
-          ref.invalidate(categoriesProvider);
+          _unknownId = null;
+          // Names show on Home, Budgets, Plan, Trends and Activity too.
+          unawaited(ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.categories]));
           SheetDiscardGuard.setDirty(context, false);
           setState(() => _phase = SubmitPhase.done);
           await Future<void>.delayed(doneHold(context));
           if (mounted) Navigator.of(context).pop(true);
         case SaveOffline<Object?>():
           Haptics.warn();
+          if (!_editing && result.unknown) {
+            _unknownId = _createId;
+            _unknownKind = _kind;
+          }
           setState(() {
             if (queueable) {
               _offline = result;
@@ -247,7 +260,7 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
           });
         case SaveConflict<Object?>():
           Haptics.warn();
-          ref.invalidate(categoriesProvider);
+          unawaited(ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.categories]));
           setState(() => _error = 'Changed on another device. Close this and open it again to see the latest values.');
         case SaveFailed<Object?>(:final error):
           Haptics.warn();
@@ -275,7 +288,22 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
     await ref.read(pendingWritesProvider.notifier).add(
       kind: 'category',
       label: _editing ? 'Changes to $name' : 'New category $name',
-      writes: offline.writes,
+      writes: [
+        ...offline.writes,
+        // After a try that may have landed with older values the create only answers that row: an edit with every
+        // field follows it in the same entry (audit D9).
+        if (!_editing && _unknownId == _createId)
+          RecordedWrite(
+            method: 'PATCH',
+            path: '/api/categories/$_createId',
+            body: {
+              'name': name,
+              'icon': _icon,
+              'color': _color,
+              if (_kind == 'expense') 'bucket': _bucket?.wire,
+            },
+          ),
+      ],
     );
     if (!mounted) return;
     SheetDiscardGuard.setDirty(context, false);
@@ -305,10 +333,24 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
     final f = '$_kind|$name|$_icon|$_color|${bucket?.wire}';
     if (f != _lastFingerprint) {
       _lastFingerprint = f;
-      _createId = newUuidV7();
+      // After a try that may have landed the id stays (a new one could add the category twice); the kind cannot be
+      // edited afterwards, so a changed kind starts over.
+      if (_unknownId != _createId || _unknownKind != _kind) _createId = newUuidV7();
     }
+    final amend = _unknownId == _createId;
     await _run(
-      () => api.create(id: _createId, kind: _kind, name: name, icon: _icon, color: _color, bucket: bucket),
+      () async {
+        final row = await api.create(id: _createId, kind: _kind, name: name, icon: _icon, color: _color, bucket: bucket);
+        if (!amend) return;
+        // The first try may have landed with the old values: the create answered that row, so put the new ones on it.
+        final fix = <String, Object?>{
+          if (row.name != name) 'name': name,
+          if (row.icon != _icon) 'icon': _icon,
+          if (row.color != _color) 'color': _color,
+          if (_kind == 'expense' && Bucket.parse(row.bucket) != bucket) 'bucket': bucket?.wire,
+        };
+        if (fix.isNotEmpty) await api.update(row.id, fix, baseUpdatedAt: row.updatedAt);
+      },
       queueable: true,
     );
   }

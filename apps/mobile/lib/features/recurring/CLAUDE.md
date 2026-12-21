@@ -32,7 +32,7 @@ Purpose: a pushed page (`/plan/recurring`, titled Bills; from the Plan tile and 
 ## Tests
 - `test/recurring_test.dart` (model, grouping and due logic, API calls, provider refresh, screen states at 1x and 2x text in both themes, Add and Skip, hidden amounts, Home card, sheet validation and saving), `test/plan_test.dart` (the Plan tile).
 - `docs/qa-matrix.md` row 275.
-- (Ticket 56) `recurring_sheet_draft.dart`: encrypted draft and "Restore unsaved entry?", `reopenRecurringDraft` for "tap to fix". Skip now goes through `saveRunnerProvider` (retried) and sends `X-Occurrence: <due date>` on every try; a 409 says "This one already moved on. Showing the latest." Add and Skip send an Idempotency-Key (`ReviewApi.write`).
+- (Ticket 56) `recurring_sheet_draft.dart`: encrypted draft and "Restore unsaved entry?", `reopenRecurringDraft` for "tap to fix". Skip now goes through `saveRunnerProvider` (retried) and sends `X-Occurrence: <due date>` on every try; a 409 says "This one already moved on. Showing the latest." Add also sends `X-Occurrence` (the API ignores the Idempotency-Key header). After Add succeeds `afterWrite([Resource.transactions])` refreshes every screen a new transaction changes, after Skip or a failure `afterWrite([Resource.recurring])`; the row stays busy until the list lands.
 - `test/no_shift_lists_test.dart` (bill rows and the category grid skeleton match the real ones; the list lands without a shift at 1x and 2x text).
 
 ## Last changed

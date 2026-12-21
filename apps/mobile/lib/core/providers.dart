@@ -382,7 +382,9 @@ class ActivityFeed extends Notifier<ActivityState> {
     // Through JSON text, so nested values are plain maps whichever store keeps it.
     final json = jsonDecode(
       jsonEncode({
-        'items': [for (final t in page.items.take(pageSize)) t.toJson()],
+        // Every row of the page with the cursor that follows it: a longer re-read keeps its own cursor, so "Load more"
+        // after an offline cold start never skips rows (audit D26).
+        'items': [for (final t in page.items) t.toJson()],
         'nextCursor': page.nextCursor,
       }),
     );
@@ -402,8 +404,10 @@ class ActivityFeed extends Notifier<ActivityState> {
   }
 
   /// [quiet] is for background refreshes: no loading flag, as many rows as are already shown are re-read (so a
-  /// long scroll does not snap back), and a failure leaves the list as it is.
-  Future<void> refresh({bool quiet = false}) async {
+  /// long scroll does not snap back), and a failure leaves the list as it is. With [markStale] (after the app's own
+  /// write) a failed quiet refresh is tried once more, and when that fails too the rows stay with the error set, so
+  /// the screen says they may be old and offers Retry instead of failing silently (audit D17).
+  Future<void> refresh({bool quiet = false, bool markStale = false}) async {
     final gen = ++_generation;
     final f = state.filter;
     final shown = state.items.length;
@@ -417,13 +421,14 @@ class ActivityFeed extends Notifier<ActivityState> {
       );
     }
     try {
-      final page = await _fetch(
-        f,
-        null,
-        limit: quiet && shown > pageSize
-            ? (shown > 100 ? 100 : shown)
-            : pageSize,
-      );
+      final limit = quiet && shown > pageSize ? (shown > 100 ? 100 : shown) : pageSize;
+      TransactionPage page;
+      try {
+        page = await _fetch(f, null, limit: limit);
+      } on Object {
+        if (!(quiet && markStale) || gen != _generation) rethrow;
+        page = await _fetch(f, null, limit: limit);
+      }
       if (gen != _generation) return;
       state = ActivityState(
         filter: f,
@@ -436,7 +441,12 @@ class ActivityFeed extends Notifier<ActivityState> {
       if (gen != _generation) return;
       // A quiet failure leaves the list as it is, unless a filter change is waiting on this result: then the new
       // filter's error must land, or the old rows would stay dimmed under the new chips for good.
-      if (quiet && !state.switching) return;
+      if (quiet && !state.switching) {
+        if (markStale && !(e is ApiException && e.code == 'NOT_CONNECTED')) {
+          state = ActivityState(filter: f, items: state.items, nextCursor: state.nextCursor, loading: false, error: e);
+        }
+        return;
+      }
       // No session (after sign-out, before sign-in): the ledger is simply empty. No request went out, and there is
       // no "not connected" error to flash while the screen is still on its way out.
       if (e is ApiException && e.code == 'NOT_CONNECTED') {

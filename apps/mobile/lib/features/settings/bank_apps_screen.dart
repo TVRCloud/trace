@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,11 +29,45 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
   Set<String>? _selected;
   Set<String>? _initial;
   String _query = '';
-  bool _saving = false;
+  bool _closing = false;
 
-  Future<void> _save() async {
-    setState(() => _saving = true);
-    await ref.read(captureNativeProvider).setBankApps(_selected!.toList());
+  /// Each tick is saved at once, one save after the other, each writing what is ticked by then. A failed save puts the
+  /// tick back and says so, so Done never sits dead and back never drops a change.
+  Future<void> _queue = Future.value();
+
+  late final CaptureNative _native;
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void initState() {
+    super.initState();
+    // Read once: a save queued behind another may run after this screen is gone, and must not touch ref or context.
+    _native = ref.read(captureNativeProvider);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
+  Future<void> _persist(String package, bool wasSelected) => _queue = _queue.then((_) async {
+    final selected = _selected;
+    if (selected == null) return;
+    try {
+      await _native.setBankApps(selected.toList());
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => wasSelected ? _selected!.add(package) : _selected!.remove(package));
+      _messenger?.showSnackBar(const SnackBar(content: Text("Couldn't save the bank apps. Try again.")));
+    }
+  });
+
+  /// Everything is already saved; Done waits for the last save and closes (once, so a double tap cannot pop twice).
+  Future<void> _done() async {
+    if (_closing) return;
+    setState(() => _closing = true);
+    await _queue;
     if (mounted) context.pop();
   }
 
@@ -41,10 +77,10 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
     return Scaffold(
       appBar: AppBar(
         leadingWidth: ModalCloseButton.leadingWidth,
-        leading: ModalCloseButton(tooltip: 'Cancel', onPressed: () => context.pop()),
+        leading: ModalCloseButton(tooltip: 'Close', onPressed: () => unawaited(_done())),
         title: const Text('Bank apps'),
         actions: [
-          SheetAction('Done', strong: true, onPressed: _selected == null || _saving ? null : _save),
+          SheetAction('Done', strong: true, onPressed: _selected == null || _closing ? null : _done),
           const SizedBox(width: AppSpace.s),
         ],
       ),
@@ -135,7 +171,9 @@ class _BankAppsScreenState extends ConsumerState<BankAppsScreen> {
                     ),
                     onTap: () {
                       Haptics.select();
-                      setState(() => _selected!.contains(a.packageName) ? _selected!.remove(a.packageName) : _selected!.add(a.packageName));
+                      final was = _selected!.contains(a.packageName);
+                      setState(() => was ? _selected!.remove(a.packageName) : _selected!.add(a.packageName));
+                      unawaited(_persist(a.packageName, was));
                     },
                   ),
                 ),

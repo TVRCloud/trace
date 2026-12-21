@@ -12,7 +12,20 @@ final notificationsApiProvider = Provider<NotificationsApi>((ref) => Notificatio
 class HasUnread extends Notifier<bool> {
   @override
   bool build() => false;
+
+  DateTime? _changedAt;
+
+  /// A change the person made (read, read all, delete) or the inbox's own answer.
   void set(bool value) {
+    _changedAt = DateTime.now();
+    if (state != value) state = value;
+  }
+
+  /// What an overview said. [askedAt] is when its request started: an answer older than the last local change is
+  /// dropped, so a Home fetch that began before "Mark all read" cannot turn the dot back on.
+  void setFromOverview(bool value, {required DateTime askedAt}) {
+    final at = _changedAt;
+    if (at != null && askedAt.isBefore(at)) return;
     if (state != value) state = value;
   }
 }
@@ -61,8 +74,10 @@ class NotificationsNotifier extends AsyncNotifier<InboxState> {
   Future<void> refresh() async {
     ref.invalidateSelf();
     try {
+      final dot = ref.read(hasUnreadProvider.notifier);
+      final api = ref.read(notificationsApiProvider);
       await future;
-      if (ref.mounted) unawaited(_syncDot());
+      unawaited(_syncDot(dot, api));
     } catch (_) {
       // The screen shows it.
     }
@@ -95,17 +110,24 @@ class NotificationsNotifier extends AsyncNotifier<InboxState> {
     final was = s.items.where((i) => i.id == id).firstOrNull;
     if (was == null || !was.unread) return;
     _replace(was.asRead(DateTime.now().millisecondsSinceEpoch));
+    // Read before the await: a tap that opens another screen disposes the inbox, and the dot must still follow.
     final api = ref.read(notificationsApiProvider);
+    final dot = ref.read(hasUnreadProvider.notifier);
     try {
       await api.markRead(id);
     } catch (_) {
       if (ref.mounted) _replace(was);
       rethrow;
     }
-    if (ref.mounted) unawaited(_syncDot());
+    unawaited(_syncDot(dot, api));
   }
 
-  Future<void> markAllRead() async {
+  Future<void>? _markingAll;
+
+  /// A second tap while the first is on its way shares it (one request, one answer).
+  Future<void> markAllRead() => _markingAll ??= _markAllRead().whenComplete(() => _markingAll = null);
+
+  Future<void> _markAllRead() async {
     final dot = ref.read(hasUnreadProvider.notifier);
     await ref.read(notificationsApiProvider).markAllRead();
     if (!ref.mounted) return dot.set(false);
@@ -126,6 +148,7 @@ class NotificationsNotifier extends AsyncNotifier<InboxState> {
     final was = s.items[at];
     state = AsyncData(s.copyWith(items: [...s.items]..removeAt(at)));
     final api = ref.read(notificationsApiProvider);
+    final dot = ref.read(hasUnreadProvider.notifier);
     try {
       await api.delete(id);
     } catch (_) {
@@ -137,7 +160,7 @@ class NotificationsNotifier extends AsyncNotifier<InboxState> {
       }
       rethrow;
     }
-    if (ref.mounted) unawaited(_syncDot());
+    unawaited(_syncDot(dot, api));
   }
 
   void _replace(AppNotification n) {
@@ -146,11 +169,9 @@ class NotificationsNotifier extends AsyncNotifier<InboxState> {
     state = AsyncData(s.copyWith(items: [for (final i in s.items) i.id == n.id ? n : i]));
   }
 
-  /// The dot after a change: the server knows about pages this phone has not loaded.
-  Future<void> _syncDot() async {
-    // The screen may be gone by the time the answer arrives (a tap opens the linked screen).
-    final dot = ref.read(hasUnreadProvider.notifier);
-    final api = ref.read(notificationsApiProvider);
+  /// The dot after a change: the server knows about pages this phone has not loaded. Takes the dot and the API as
+  /// read before the call, so it still works when the screen is gone by the time the answer arrives.
+  Future<void> _syncDot(HasUnread dot, NotificationsApi api) async {
     try {
       dot.set(await api.hasUnread());
     } catch (_) {

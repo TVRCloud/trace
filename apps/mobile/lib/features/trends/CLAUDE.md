@@ -42,3 +42,5 @@ HIG audit wave 2 (H1, H12, H18): past months are one total bar in `heroBar` (3:1
 
 HIG audit wave 3 (H8, H12, H19, P7, W1): Legend, summary line and TalkBack say Received (was Came in); the payee list is "Top places you paid" ("No payments in this period.").
 Spacing re-audit (R26): the legend is two balanced rows (3 + 3) when it has more than four entries.
+
+Data freshness (D3): `trendsProvider` also watches `dataVersionProvider` (`core/realtime`), so Trends reads again after the app's own writes while it is open.

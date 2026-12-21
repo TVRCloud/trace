@@ -12,6 +12,14 @@ final planApiProvider = Provider<PlanApi>((ref) => PlanApi(ref.watch(reviewApiPr
 class PlanMonth extends Notifier<DateTime> {
   @override
   DateTime build() {
+    // Past midnight on the last day of a month, the person who was on the current month moves on with it; one who
+    // went back to another month is not pulled away (audit D5).
+    ref.listen(zonedNowProvider, (prev, next) {
+      if (prev == null) return;
+      final was = DateTime(prev.year, prev.month);
+      final now = DateTime(next.year, next.month);
+      if (was != now && state == was) state = now;
+    });
     final now = ref.read(zonedNowProvider);
     return DateTime(now.year, now.month);
   }
@@ -23,7 +31,10 @@ class PlanMonth extends Notifier<DateTime> {
     state = next;
   }
 
-  void reset() => state = build();
+  void reset() {
+    final now = ref.read(zonedNowProvider);
+    state = DateTime(now.year, now.month);
+  }
 }
 
 final planMonthProvider = NotifierProvider<PlanMonth, DateTime>(PlanMonth.new);

@@ -12,7 +12,6 @@ import '../../core/api/accounts_api.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/uuid.dart';
 import '../../core/api/models.dart';
-import '../../core/home.dart';
 import '../../core/institutions.dart';
 import '../../core/labels.dart';
 import '../../core/money.dart';
@@ -22,6 +21,8 @@ import '../../core/offline/pending_writes.dart';
 import '../../core/offline/sheet_draft.dart';
 import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
+import '../../core/realtime/realtime_dispatcher.dart';
+import '../../core/offline/write_recorder.dart';
 import '../../shared/account_picker.dart' show AccountPickRow;
 import '../../shared/dialogs.dart';
 import '../../shared/error_text.dart' show errorText;
@@ -235,6 +236,10 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   // The id a new account is created with: one per distinct set of values, so a retry after a dropped connection
   // returns the same account instead of adding a second.
   String _createId = newUuidV7();
+
+  /// The id (and type) of a create that timed out after it was sent: it may have landed, so the id is kept (audit D9).
+  String? _unknownId;
+  String? _unknownType;
 
   bool get _busy => _phase != SubmitPhase.idle;
   bool get _editing => a != null;

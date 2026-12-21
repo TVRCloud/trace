@@ -6,7 +6,7 @@ Last updated: 2026-12-18
 
 ## Current task
 
-**In flight (2026-12-21): data freshness.** Owner reported stale screens after saves (Review first). Audit done and committed: `docs/research/data-freshness-audit.md` (33 findings D1 to D33, all client-side plus recurring post; Redis/KV not needed). Waiting for the owner's go on the fix order there.
+**Done on develop 2026-12-21, not shipped: data freshness fixes** (owner: "fix all"; audit `docs/research/data-freshness-audit.md`, D1 to D33 except D30, left by choice). Server and web: 3d3a335a (recurring post takes `X-Occurrence`, review confirm one batch, web query keys and pending-until-refetch). Android: `RealtimeDispatcher.afterWrite` after every save, Home and accounts fetch generations, offline last-good fallback, Review actions in `reviewPendingProvider` (sent on leave and on background, reset on account change), midnight rollover, kept id after an unknown create (create plus a follow-up PATCH when queued), save-at-once for Extra SMS senders and Bank apps, docs say the API ignores `Idempotency-Key`. Three review rounds. Checks: analyze 0, 2516 tests, 104 goldens unchanged, docs check. Phone checks: qa-matrix 349 to 351. Next ship is a fix release (v0.37.4).
 
 **v0.37.3 shipped 2026-12-19** (PR #85 merged at 4802e9cf, APK `trace-0.37.3-48.apk`; Release, Deploy and Android APK green): spacing groups 3 to 6, the Apple guidelines audit waves 1 to 4 and the spacing re-audit fixes. Next: web follow-up for the pinned wording (Plan "Rough:", "Came in so far", Trends "Came in", "by now last week", receipt date format, ui-tokens `want` mirror); open decision on Accounts' swipeable wallet (L5); phone checks qa-matrix 337 to 348. Before that:
 

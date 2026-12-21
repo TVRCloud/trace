@@ -57,7 +57,7 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
   /// The server's 400 issues by field (`accountId`, `toAccountId`, `amount`, `categoryId`), shown at that field.
   Map<String, String> _issues = const {};
 
-  /// One id and one key per sheet: a retry after a dropped reply is applied once.
+  /// One id per sheet: the client-made id is what makes a retry after a dropped reply safe (the key is ignored by the API).
   final String _transactionId = newUuidV7();
   final String _key = newIdempotencyKey();
   final String _billTransactionId = newUuidV7();

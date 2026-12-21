@@ -18,6 +18,7 @@ import '../../core/offline/drafts.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/sheet_draft.dart';
 import '../../core/offline/save_runner.dart';
+import '../../core/realtime/realtime_dispatcher.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/restore_draft_notice.dart';
@@ -225,6 +226,8 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
       switch (result) {
         case Saved<Object?>():
           ok = true;
+          // Budgets show on Plan and Home too: one refresh of all of them.
+          unawaited(ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.budgets]));
         case SaveOffline<Object?>():
           if (queueable) {
             Haptics.warn();
@@ -233,7 +236,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
             _fail("Couldn't reach the server. Check your connection and try again.");
           }
         case SaveConflict<Object?>():
-          ref.invalidate(budgetsProvider);
+          unawaited(ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.budgets]));
           _fail('Changed on another device. Close this and open it again to see the latest values.');
         case SaveFailed<Object?>(:final error):
           _fail(_messageFor(error));
@@ -431,7 +434,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
     } catch (_) {
       messenger.showSnackBar(const SnackBar(content: Text("Couldn't bring the budget back. Add it again.")));
     }
-    container.invalidate(budgetsProvider);
+    unawaited(container.read(realtimeDispatcherProvider).afterWrite(const [Resource.budgets]));
   }
 
   void _pick(String category) {

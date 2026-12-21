@@ -55,7 +55,7 @@ extension _PlanSetupSave on _PlanSetupSheetState {
     switch (result) {
       case Saved<void>():
         Haptics.success();
-        _refreshAfterSave(ref.container);
+        unawaited(ref.read(realtimeDispatcherProvider).afterWrite(_setupResources));
         SheetDiscardGuard.setDirty(context, false);
         setState(() => _phase = SavePhase.done);
         await Future<void>.delayed(Motion.of(context, const Duration(milliseconds: 450)));
@@ -95,14 +95,6 @@ extension _PlanSetupSave on _PlanSetupSheetState {
   }
 }
 
-/// Refreshes everything the plan setup changes: settings, categories, accounts, the plan, Overview and the weekly
-/// review.
-void _refreshAfterSave(ProviderContainer container) {
-  container.invalidate(categoriesProvider);
-  container.read(accountsLoaderProvider).clear();
-  container.invalidate(accountsProvider);
-  container.invalidate(managedAccountsProvider);
-  container.invalidate(planProvider);
-  container.invalidate(weeklyReviewProvider);
-  unawaited(container.read(homeProvider.notifier).refresh().catchError((_) {}));
-}
+/// What the plan setup changes: income and split (settings), buckets (categories), the savings flag (accounts), and
+/// so the plan, budgets, Home and the weekly review.
+const _setupResources = [Resource.settings, Resource.categories, Resource.accounts, Resource.plan];

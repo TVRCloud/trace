@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,6 +32,7 @@ import 'plan_hero.dart';
 import 'plan_sample.dart';
 import 'split_card.dart';
 import '../../core/dates.dart';
+import '../../core/realtime/realtime_dispatcher.dart';
 
 /// The tools behind the Plan page. [PlanEntry.section] picks the live figure a
 /// ready tile shows.
@@ -126,10 +129,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
   DateTime? _lastMonth;
 
   Future<void> _refresh() async {
-    ref.invalidate(planProvider);
-    ref.invalidate(budgetsProvider);
-    ref.invalidate(accountsProvider);
-    ref.invalidate(recurringProvider);
+    // One refresh of everything the page shows (plan, budgets, accounts, bills, Home), through the dispatcher.
+    unawaited(ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.plan, Resource.budgets, Resource.accounts, Resource.recurring]));
     await Future.wait([
       ref.read(budgetsProvider(_thisMonth(ref.read(zonedNowProvider))).future).then<void>((_) {}).catchError((_) {}),
       ref.read(accountsProvider.future).then<void>((_) {}).catchError((_) {}),
@@ -284,10 +285,9 @@ class _Hero extends ConsumerWidget {
       return InlineError(
         error: budgets.error,
         subject: 'your budgets',
-        onRetry: () {
-          ref.invalidate(budgetsProvider);
-          ref.invalidate(accountsProvider);
-        },
+        onRetry: () => unawaited(
+          ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.budgets, Resource.accounts]),
+        ),
       );
     }
     return const _InviteHero();

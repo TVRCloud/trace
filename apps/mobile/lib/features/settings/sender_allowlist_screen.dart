@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/native/capture_native.dart';
 import '../../core/providers.dart';
 import '../../shared/haptics.dart';
 import '../../shared/sheets.dart';
@@ -37,18 +40,58 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
   final _ctrl = TextEditingController();
   String? _error;
 
+  /// Every change is saved at once (the "Removed" Undo snackbar says so, and back or the X no longer drop it). Saves run
+  /// one after the other, each writing what the screen shows by then.
+  Future<void> _queue = Future.value();
+  bool _closing = false;
+
+  /// Bumped when the list is read again after a failed save, so a row swiped away and back is a new widget (a dismissed
+  /// Dismissible must leave the tree).
+  int _generation = 0;
+
+  late final CaptureNative _native;
+
   @override
   void initState() {
     super.initState();
-    final native = ref.read(captureNativeProvider);
-    Future.wait([native.senderAllowlist(), native.senderGenericEnabled()]).then((v) {
+    // Read once: a save queued behind another may run after this screen is gone, and must not touch ref or context.
+    _native = ref.read(captureNativeProvider);
+    _load();
+  }
+
+  Future<void> _load() {
+    final native = _native;
+    return Future.wait([native.senderAllowlist(), native.senderGenericEnabled()]).then((v) {
       if (mounted) {
         setState(() {
           _items = [...(v[0] as List<String>)];
           _generic = v[1] as bool;
+          _generation++;
         });
       }
-    });
+    }, onError: (_) {});
+  }
+
+  /// Saves what the screen shows by then. If it fails, only [revert] (this one change) is undone, so edits made since
+  /// stay.
+  Future<void> _persist(VoidCallback revert) => _queue = _queue.then((_) => _write(revert));
+
+  Future<void> _write(VoidCallback revert) async {
+    final items = _items;
+    if (items == null) return;
+    try {
+      await _native.setSenderAllowlist([...items]);
+      await _native.setSenderGenericEnabled(_generic);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        revert();
+        _generation++;
+      });
+      _messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text("Couldn't save the senders. Try again.")));
+    }
   }
 
   /// The open "Removed" snackbar. Under TalkBack it never times out, and the app's messenger outlives this screen, so
@@ -88,6 +131,7 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
       _ctrl.clear();
       _error = null;
     });
+    unawaited(_persist(() => _items!.remove(s)));
   }
 
   /// Removal is undoable, so it needs no confirmation.
@@ -96,6 +140,9 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
     if (at < 0) return;
     Haptics.select();
     setState(() => _items!.removeAt(at));
+    unawaited(_persist(() {
+      if (!_items!.contains(s)) _items!.insert(at.clamp(0, _items!.length), s);
+    }));
     // 15 s to undo; under TalkBack or switch access (a timed Undo is hard to reach) it stays until used or dismissed (audit H10).
     final accessible = MediaQuery.accessibleNavigationOf(context);
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
@@ -109,6 +156,7 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
             onPressed: () {
               if (!mounted || _items!.contains(s)) return;
               setState(() => _items!.insert(at.clamp(0, _items!.length), s));
+              unawaited(_persist(() => _items!.remove(s)));
             },
           ),
         ),
@@ -119,10 +167,11 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
     });
   }
 
-  Future<void> _save() async {
-    final native = ref.read(captureNativeProvider);
-    await native.setSenderAllowlist(_items!);
-    await native.setSenderGenericEnabled(_generic);
+  /// Everything is already saved; Done waits for the last save and closes (once, so a double tap cannot pop twice).
+  Future<void> _done() async {
+    if (_closing) return;
+    _closing = true;
+    await _queue;
     if (!mounted) return;
     _undoBar?.close();
     context.pop();
@@ -134,11 +183,11 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
     return Scaffold(
       appBar: AppBar(
         leadingWidth: ModalCloseButton.leadingWidth,
-        leading: ModalCloseButton(tooltip: 'Cancel', onPressed: () => context.pop()),
+        leading: ModalCloseButton(tooltip: 'Close', onPressed: () => unawaited(_done())),
         // A fixed-height app bar: at large text the title shrinks to fit instead of truncating.
         title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Extra SMS senders')),
         actions: [
-          SheetAction('Done', strong: true, onPressed: _items == null ? null : _save),
+          SheetAction('Done', strong: true, onPressed: _items == null ? null : _done),
           const SizedBox(width: AppSpace.s),
         ],
       ),
@@ -205,7 +254,14 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
                     ListRow(
                       leading: const RowIcon(LucideIcons.shieldCheck, color: RowColors.amber),
                       title: 'Any bank-style sender',
-                      trailing: Switch(value: _generic, onChanged: (v) => setState(() => _generic = v)),
+                      trailing: Switch(
+                        value: _generic,
+                        onChanged: (v) {
+                          final was = _generic;
+                          setState(() => _generic = v);
+                          unawaited(_persist(() => _generic = was));
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -220,7 +276,7 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
                     children: [
                       for (final s in _items!)
                         Dismissible(
-                          key: ValueKey('sender-$s'),
+                          key: ValueKey('sender-$s-$_generation'),
                           direction: DismissDirection.endToStart,
                           onDismissed: (_) => _remove(s),
                           background: Container(

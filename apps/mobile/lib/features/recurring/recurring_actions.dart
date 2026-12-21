@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/recurring_api.dart';
 import '../../core/money.dart';
 import '../../core/offline/save_runner.dart';
+import '../../core/realtime/realtime_dispatcher.dart';
 import '../../core/recurring.dart';
 import '../../shared/haptics.dart';
-import '../activity/add_transaction_flow.dart';
 
 /// Adds the next occurrence of [s] now (`POST /api/recurring/{id}/post`), refreshes what a new transaction changes
 /// (accounts, Home, Activity) and the series list, and says what happened in a snackbar. Safe to call with a
@@ -28,7 +28,6 @@ Future<void> addSeriesNow(
   if (outcome case Saved<RecurringPost>(:final value)) {
     final result = value;
     Haptics.success();
-    refreshLedger(container);
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -41,20 +40,21 @@ Future<void> addSeriesNow(
         ),
       );
     // The message is already up; the row stays busy until the fresh list lands.
-    await _reloadList(container);
+    // A new transaction: accounts, Home, Activity, Review, budgets and plan read again with the list.
+    await _reloadList(container, Resource.transactions);
     return;
   }
   Haptics.warn();
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(_failText(outcome))));
-  await _reloadList(container);
+  await _reloadList(container, Resource.recurring);
 }
 
 /// Reloads the series list and waits for it, so the row's Add and Skip stay busy until the fresh list is on screen
 /// (a second tap before that would act on the old due date). A failed reload keeps the old list.
-Future<void> _reloadList(ProviderContainer container) async {
-  container.invalidate(recurringProvider);
+Future<void> _reloadList(ProviderContainer container, String resource) async {
+  await container.read(realtimeDispatcherProvider).afterWrite([resource]);
   try {
     await container.read(recurringProvider.future);
   } catch (_) {}
@@ -94,5 +94,5 @@ Future<void> skipSeriesOnce(
       ..showSnackBar(SnackBar(content: Text(_failText(outcome))));
   }
   // The message is already up; the row stays busy until the fresh list lands.
-  await _reloadList(container);
+  await _reloadList(container, Resource.recurring);
 }

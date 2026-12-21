@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_error.dart';
 import '../api/uuid.dart';
-import '../categories.dart';
 import '../auth/session.dart';
 import '../prefs.dart';
 import '../providers.dart';
@@ -18,7 +17,7 @@ import 'write_recorder.dart';
 enum PendingStatus { waiting, failed }
 
 /// One save kept on the phone until the connection is back ("Save when connection is back"): the exact writes the
-/// sheet sent (same id, same body, same Idempotency-Key), what to call it in a list, and the sheet's values so a
+/// sheet sent (same id, same body, same headers), what to call it in a list, and the sheet's values so a
 /// failed one can be reopened and fixed.
 class PendingWrite {
   const PendingWrite({
@@ -414,10 +413,13 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
     var leased = false;
     var progressed = false;
     var stopped = false;
+    // Ids this round went through: a save queued while it ran is not among them and waits for the round after.
+    final seen = <String>{};
     try {
       leased = await native.lease();
       if (!leased) return;
       for (final item in [...state]) {
+        seen.add(item.id);
         if (!ref.mounted) return;
         if (item.failed) continue;
         final waitsOn = [
@@ -468,6 +470,8 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
           _probe?.cancel();
         }
         if (progressed) _refreshAfterSend();
+        // A save queued during this flush found it busy and returned: send it now, not at the next trigger (D27).
+        if (leased && !stopped && state.any((i) => !i.failed && !seen.contains(i.id))) unawaited(flush());
       }
     }
   }
@@ -537,7 +541,6 @@ class PendingWrites extends Notifier<List<PendingWrite>> {
   }
 
   void _refreshAfterSend() {
-    ref.invalidate(categoriesProvider);
     ref
         .read(realtimeDispatcherProvider)
         .requestFull(delay: const Duration(milliseconds: 300));

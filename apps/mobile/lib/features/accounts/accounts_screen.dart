@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,16 +9,17 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/account_identity.dart';
 import '../../core/accounts.dart';
 import '../../core/credit_cards.dart' show CardSummary, creditCardSummaries;
-import '../../core/home.dart';
 import '../../core/api/accounts_api.dart';
 import '../../core/api/models.dart';
 import '../../core/credit_lines.dart';
 import '../../core/dates.dart' show zonedNowProvider;
-import '../../core/api/api_error.dart';
 import '../../core/money.dart';
 import '../../core/money_display.dart';
 import '../../core/accounts_trend.dart';
 import '../../core/providers.dart';
+import '../../core/realtime/realtime_dispatcher.dart';
+import '../../core/offline/save_runner.dart';
+import '../../shared/error_text.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
 import '../../shared/premium.dart';
@@ -51,11 +54,8 @@ class AccountsScreen extends ConsumerWidget {
   final bool asTab;
 
   Future<void> _refresh(WidgetRef ref) async {
-    ref.invalidate(managedAccountsProvider);
-    ref.invalidate(accountsTrendProvider);
-    await ref
-        .read(managedAccountsProvider.future)
-        .catchError((_) => <Account>[]);
+    // One refresh of everything that shows accounts (the loader's kept answer included), held until it is new.
+    await ref.read(realtimeDispatcherProvider).afterWrite(const [Resource.accounts]);
   }
 
   @override
@@ -118,24 +118,29 @@ class _WalletState extends ConsumerState<_Wallet> {
   int _selected = 0;
   bool _showArchived = false;
 
+  /// Ids being archived or restored right now: a second long press or tap on the same one does nothing (audit D23).
+  final Set<String> _busy = {};
+
   Future<void> _archive(Account a) async {
+    if (!_busy.add(a.id)) return;
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final api = ref.read(accountsApiProvider);
-    void refresh() {
-      ref.invalidate(managedAccountsProvider);
-      ref.invalidate(accountsProvider);
-      ref.read(homeProvider.notifier).refresh().ignore();
-    }
+    final runner = ref.read(saveRunnerProvider);
+    void refresh() => unawaited(container.read(realtimeDispatcherProvider).afterWrite(const [Resource.accounts]));
 
     try {
-      await api.archive(a.id);
-    } on ApiException catch (e) {
+      // Retried on a weak connection with the same request; offline it says so (an archive is never queued).
+      await runner.orThrow(() => api.archive(a.id));
+    } catch (e) {
       Haptics.warn();
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.userMessage)));
+        ..showSnackBar(SnackBar(content: Text(errorText(e))));
+      _busy.remove(a.id);
       return;
     }
+    _busy.remove(a.id);
     Haptics.success();
     refresh();
     messenger
@@ -146,11 +151,14 @@ class _WalletState extends ConsumerState<_Wallet> {
           action: SnackBarAction(
             label: 'Undo',
             onPressed: () async {
+              if (!_busy.add(a.id)) return;
               try {
-                await api.restore(a.id);
+                await runner.orThrow(() => api.restore(a.id));
                 Haptics.success();
-              } on ApiException catch (e) {
-                messenger.showSnackBar(SnackBar(content: Text(e.userMessage)));
+              } catch (e) {
+                messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
+              } finally {
+                _busy.remove(a.id);
               }
               refresh();
             },

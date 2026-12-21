@@ -1,6 +1,7 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/review_pending.dart';
 import '../core/budgets.dart';
 import '../core/credit_cards.dart';
 import '../core/currencies.dart';
@@ -42,6 +43,7 @@ void resetAccountData(ProviderContainer ref) {
   // Lists and feeds.
   ref.invalidate(accountsProvider);
   ref.invalidate(reviewInboxProvider);
+  ref.invalidate(reviewPendingProvider);
   ref.invalidate(reviewCountsProvider);
   ref.invalidate(activityFeedProvider);
   ref.invalidate(budgetsProvider);

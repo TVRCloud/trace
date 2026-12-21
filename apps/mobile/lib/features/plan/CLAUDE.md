@@ -50,3 +50,5 @@ States audit (hero error with Retry instead of the invite; tiles say Couldn't lo
 Sheets (spacing group 4): How this is worked out has Done on the right and a centred title (two lines at 1x); Plan your month bodies start at padding top 0; the bucket row (`plan_setup_widgets.dart`) is 56 (`AppSizes.button`).
 
 HIG audit wave 3 (H8, H12, H19, P7, W1): Material `Icons.*` in the setup pages and sheet are `LucideIcons.*`. `plan_text.dart` untouched (pinned to the web).
+
+Data freshness (D3, D25): the setup save calls `afterWrite` with settings, categories, accounts and plan; pull to refresh and the hero's Retry go through the dispatcher. Plan your month asks the three providers it seeds from again when it opens and seeds only from the fresh answers (a web change is no longer compared against old values). The month follows the calendar past midnight (`core/plan.dart`).

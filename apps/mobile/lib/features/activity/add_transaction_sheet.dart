@@ -16,6 +16,7 @@ import '../../core/offline/drafts.dart';
 import '../../core/offline/pending_writes.dart';
 import '../../core/offline/save_runner.dart';
 import '../../core/providers.dart';
+import '../../core/offline/write_recorder.dart';
 import '../../shared/account_picker.dart';
 import '../../shared/haptics.dart';
 import '../../shared/motion.dart';
@@ -111,6 +112,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   // second. Changing anything makes a new id.
   String _id = newUuidV7();
   String? _idFor;
+
+  /// The id of a create that timed out after it was sent: it may have landed, so it is kept for the next try.
+  String? _unknownId;
 
   bool get _busy => _phase != SubmitPhase.idle;
   bool get _editing => _base != null;

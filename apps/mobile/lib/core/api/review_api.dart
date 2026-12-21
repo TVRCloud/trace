@@ -41,7 +41,9 @@ Map<String, Object> traceHeaders(String cookie) => {
 typedef ReauthHandler = Future<bool> Function(ApiException error);
 
 /// Typed client for /api/integrations/{summary,accounts,transactions,review/...}.
-/// Every mutation sends an Idempotency-Key (required by the backend).
+/// Every mutation sends an Idempotency-Key. The API does not read it; the header is harmless and does nothing. A retry
+/// is safe only where the route makes it so: a client-made id (create), `alreadyApplied` (update with
+/// `X-Base-Updated-At`), a repeated delete is a success, and `X-Occurrence` (recurring post and skip).
 class ReviewApi {
   ReviewApi({required this._auth, Dio? dio, String Function()? idempotencyKeys, this.onAuthFailure})
     : _dio = dio ?? Dio(),
@@ -266,7 +268,7 @@ class ReviewApi {
     }
   }
 
-  /// Inside a save (`SaveRunner`) every try of the same write keeps one Idempotency-Key, so the server applies it once.
+  /// Inside a save (`SaveRunner`) every try of the same write keeps one Idempotency-Key (the API ignores it; see the class comment for what makes a retry safe).
   Future<Object?> _mutate(
     String method,
     String path, {
@@ -285,15 +287,15 @@ class ReviewApi {
   /// same credentials, envelope unwrapping and error mapping as every call here.
   Future<Object?> getJson(String path) => _send('GET', path);
 
-  /// Raw mutation for feature clients. Sends an Idempotency-Key: pass the one
-  /// made for this user action so a retry is applied once, or leave it out.
+  /// Raw mutation for feature clients. Sends an Idempotency-Key: the API
+  /// ignores it, so a retry is safe only by what the route does (see the class comment).
   Future<Object?> mutateJson(String method, String path, {Object? body, String? idempotencyKey}) =>
       _mutate(method, path, body: body, idempotencyKey: idempotencyKey);
 
   /// For feature clients that live in their own files (goals, budgets, ...):
   /// the same credentials, envelope unwrapping and error mapping. Anything but
-  /// GET is a mutation and carries an Idempotency-Key; pass [idempotencyKey]
-  /// to keep one key across a retry of the same user action.
+  /// GET is a mutation and carries an Idempotency-Key; [idempotencyKey]
+  /// is optional and ignored by the API.
   Future<Object?> call(String method, String path, {Object? body, String? idempotencyKey}) =>
       method == 'GET' ? _send(method, path) : _mutate(method, path, body: body, idempotencyKey: idempotencyKey);
 
