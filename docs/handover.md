@@ -6,7 +6,9 @@ Last updated: 2026-12-21
 
 ## Current task
 
-**Web wording follow-up, committed on develop, not shipped (2026-12-21; reviewed, checks green):** web and shared now match the Android HIG wave 3 wording (this time last week, Received, Moved, Move money, waiting entries, one short date format `shortDay` / `dayRangeText` in `packages/shared/src/dates.ts`, Wants violet `want` in `ui-tokens`) and both apps drop the "Rough:" prefix and say "Received so far" (`plan-text-golden.json`). Next: owner review, then commit and ship (web, shared and Android: a `feat` or `fix` type decides the release).
+**v0.39.1 shipped 2026-12-21** (PR #89 merged at 8f7d05c3, APK `trace-0.39.1-51.apk`; Release, Deploy and Android APK green). Next (owner): dependency majors (hono 5, TypeScript 7, semantic-release 26, conventional-changelog-conventionalcommits 10), one at a time, and a clean-up of stale Open items in progress.md.
+
+Before that: **Web wording follow-up, shipped in v0.39.1 (2026-12-21; reviewed, checks green):** web and shared now match the Android HIG wave 3 wording (this time last week, Received, Moved, Move money, waiting entries, one short date format `shortDay` / `dayRangeText` in `packages/shared/src/dates.ts`, Wants violet `want` in `ui-tokens`) and both apps drop the "Rough:" prefix and say "Received so far" (`plan-text-golden.json`). Next: owner review, then commit and ship (web, shared and Android: a `feat` or `fix` type decides the release).
 
 None in flight. **v0.39.0 shipped 2026-12-21** (PR #88 merged at 4d7ce66b, APK `trace-0.39.0-50.apk`; Release, Deploy and Android APK green; issue #44 closed). Android only: the Today home screen widget (`docs/research/today-widget.md`; Left today or Spent today hero, week strip, month line, wallpaper colours on Android 12+, Hide balance masks amounts, refresh on capture, hourly, midnight and tap; old Left today widget data wiped by UpgradeCleanup v44). Next: owner phone checks qa-matrix 352 to 361 (heights, resize, 200% font, SMS speed, midnight), then the web wording follow-up, issue #87 when speed needs it, #46.
 
