@@ -221,6 +221,15 @@ class OutboxRepository(
         )
     }
 
+    /**
+     * The server's re-read answer `duplicate`: the same payment already kept from the other channel. Marked as an
+     * upload's `duplicate` ack: no longer unmatched, the text wiped (it no longer waits in Review).
+     */
+    fun markRereadDuplicate(row: OutboxRow, transactionId: String?) = synchronized(lock) {
+        val current = store.get(row.id) ?: return
+        store.update(current.copy(unmatched = false, encryptedText = null, serverStatus = "duplicate", serverReason = null, transactionId = transactionId))
+    }
+
     fun markFailed(row: OutboxRow, httpCode: Int, errorCode: String?) = synchronized(lock) {
         val current = store.get(row.id) ?: return
         store.update(
