@@ -22,7 +22,8 @@ const CHIP = "flex h-11 items-center gap-2 rounded-control bg-card px-3 text-foo
 export function DashboardHeader({ title, summary, dateText }: { title: string; summary: ReactNode; dateText: string }) {
   const { user, openSearch } = useShell();
   // The bar appears when the large header has passed under where the bar sits (about 4.5rem from the top).
-  const [ref, inView] = useInView<HTMLElement>("-4.5rem 0px 0px 0px");
+  // px, not rem: IntersectionObserver rootMargin rejects rem (4.5rem = 72px at 16px).
+  const [ref, inView] = useInView<HTMLElement>("-72px 0px 0px 0px");
   return (
     <>
     <CompactHeader title={title} shown={!inView} />
