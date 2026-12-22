@@ -1,61 +1,63 @@
 import { searchShortcut } from "@/utils/shortcut";
 import { CalendarDays, ChevronDown, Search } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { UserAvatar } from "@/components/brand/user-avatar";
-import { CompactHeader } from "@/components/layout/compact-header";
 import { useShell } from "@/components/layout/shell-context";
 import { NotificationsBell } from "@/components/navigation/notifications-bell";
 import { UserMenuTrigger } from "@/components/navigation/user-menu-trigger";
-import { useInView } from "@/hooks/use-in-view";
+import { useMorphProgress } from "@/hooks/use-morph-progress";
 
-const CHIP = "flex h-11 items-center gap-2 rounded-control bg-card px-3 text-footnote font-semibold text-ink ring-1 ring-line2 outline-none focus-visible:ring-3 focus-visible:ring-ring/40";
+const CHIP = "morph-chip flex h-11 items-center gap-2 rounded-control text-footnote font-semibold text-ink ring-1 outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40";
 
 /**
- * The dashboard's header row (Home redesign): the greeting with a one-line summary, a search field that opens the
- * command palette, the date, the notifications bell and the account (avatar, name; it opens the account menu: Settings,
- * theme, sign out). At rest it is part of the page (not sticky, no band); it wraps on narrow windows and on phones the
- * name folds away and so does the summary (the bottom bar, the bell and the account menu cover the sidebar). Once it has scrolled out of view a
- * `CompactHeader` (a floating frosted bar) takes over; the observer shares one flag so only one set of controls is
- * reachable. `summary` is a ReactNode so a page can hold its height while the figures behind it load.
+ * Home's header: one element that morphs into the compact bar as the page scrolls (design.md, Home header). It is
+ * `position: sticky` with a negative `top`, so it slides up until only its bottom row is pinned; its own height never
+ * changes, so nothing below it moves. The top part (spacing and the date) scrolls away; the bottom row holds the
+ * greeting (an h1 that scales down), the search button (its label fades, it keeps one button), the bell and the
+ * account. The summary hangs under the greeting and fades. `useMorphProgress` writes `--p` (0 to 1) on the header and
+ * the CSS (`.morph-header` in index.css) does the rest, so there is one set of controls and no re-render per frame.
+ * `summary` is a ReactNode so a page can hold its height while the figures behind it load.
  */
 export function DashboardHeader({ title, summary, dateText }: { title: string; summary: ReactNode; dateText: string }) {
   const { user, openSearch } = useShell();
-  // The bar appears when the large header has passed under where the bar sits (about 4.5rem from the top).
-  // px, not rem: IntersectionObserver rootMargin rejects rem (4.5rem = 72px at 16px).
-  const [ref, inView] = useInView<HTMLElement>("-72px 0px 0px 0px");
+  const header = useRef<HTMLElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  useMorphProgress(header, top);
   return (
-    <>
-    <CompactHeader title={title} shown={!inView} />
-    <header ref={ref} className="flex flex-wrap items-center gap-2.5 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2.5 sm:pb-4 md:pt-6">
-      <div className="min-w-0 flex-1 basis-[min(100%,20rem)]">
-        <h1 className="text-title1 font-extrabold">{title}</h1>
-        <p className="mt-0.5 hidden text-footnote text-ink2 sm:block">{summary}</p>
+    <header ref={header} className="morph-header pb-4">
+      <div ref={top} className="flex h-[calc(var(--bar-top)+2.25rem)] items-end justify-end pb-1">
+        <span className={`${CHIP} morph-date hidden px-3 sm:flex`}>
+          <CalendarDays className="size-4 shrink-0 text-ink2" strokeWidth={2} aria-hidden="true" />
+          {dateText}
+        </span>
       </div>
-      <button type="button" onClick={openSearch} aria-keyshortcuts="Meta+K Control+K" className={`${CHIP} min-w-0 flex-1 basis-[12rem] text-ink3 hover:bg-card2 md:max-w-[19rem]`}>
-        <Search className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate text-left font-normal">Search payments, accounts, categories</span>
-        <kbd className="hidden rounded-md px-1.5 text-caption2 font-sans ring-1 ring-line md:inline [@media(pointer:coarse)]:hidden">{searchShortcut()}</kbd>
-      </button>
-      <span className={`${CHIP} hidden sm:flex`}>
-        <CalendarDays className="size-4 shrink-0 text-ink2" strokeWidth={2} aria-hidden="true" />
-        {dateText}
-      </span>
-      <NotificationsBell className="size-11 shrink-0 rounded-control bg-card ring-1 ring-line2 hover:bg-card2" />
-      <UserMenuTrigger
-        side="bottom"
-        align="end"
-        trigger={
-          <button type="button" aria-label={`Account menu: ${user.name || user.email}. Settings, theme, sign out`} className={`${CHIP} gap-2.5 py-0 pr-2.5 pl-1`}>
-            <UserAvatar name={user.name} className="size-[2.125rem] rounded-xl bg-gradient-to-br from-ember-start to-ember-end text-footnote font-extrabold text-on-hero ring-0" />
-            <span className="hidden text-left leading-tight lg:grid">
-              <span className="max-w-[9rem] truncate text-footnote font-bold">{user.name || "Account"}</span>
-              <span className="text-caption2 font-normal text-ink3">Settings</span>
-            </span>
-            <ChevronDown className="size-4 text-ink3" aria-hidden="true" />
-          </button>
-        }
-      />
+      <div className="morph-row relative isolate flex h-14 items-center gap-2.5">
+        <div aria-hidden="true" className="morph-bg" />
+        <div className="relative h-full min-w-0 flex-1">
+          <h1 className="morph-greeting absolute top-1/2 left-0 -mt-[0.85rem] truncate text-headline font-extrabold">{title}</h1>
+          <p className="morph-summary absolute top-[calc(50%+0.9rem)] left-0 hidden max-w-full truncate text-footnote text-ink2 sm:block">{summary}</p>
+        </div>
+        <button type="button" onClick={openSearch} aria-label="Search" aria-keyshortcuts="Meta+K Control+K" className={`${CHIP} morph-search shrink-0 justify-center overflow-hidden text-ink3`}>
+          <Search className="size-5 shrink-0 text-ink" strokeWidth={2} aria-hidden="true" />
+          <span className="morph-fade -ml-0.5 hidden min-w-0 flex-1 truncate text-left font-normal sm:block">Search payments, accounts, categories</span>
+          <kbd className="morph-fade hidden rounded-md px-1.5 text-caption2 font-sans ring-1 ring-line md:inline [@media(pointer:coarse)]:hidden">{searchShortcut()}</kbd>
+        </button>
+        <NotificationsBell className="morph-chip size-11 shrink-0 rounded-control ring-1 hover:bg-card2" />
+        <UserMenuTrigger
+          side="bottom"
+          align="end"
+          trigger={
+            <button type="button" aria-label={`Account menu: ${user.name || user.email}. Settings, theme, sign out`} className={`${CHIP} shrink-0 gap-2.5 py-0 pr-1 pl-1`}>
+              <UserAvatar name={user.name} className="size-[2.125rem] rounded-xl bg-gradient-to-br from-ember-start to-ember-end text-footnote font-extrabold text-on-hero ring-0" />
+              <span className="morph-name hidden overflow-hidden text-left leading-tight lg:grid">
+                <span className="max-w-[9rem] truncate text-footnote font-bold">{user.name || "Account"}</span>
+                <span className="text-caption2 font-normal text-ink3">Settings</span>
+              </span>
+              <ChevronDown className="morph-chevron hidden size-4 overflow-hidden text-ink3 lg:block" aria-hidden="true" />
+            </button>
+          }
+        />
+      </div>
     </header>
-    </>
   );
 }

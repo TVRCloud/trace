@@ -31,13 +31,6 @@ export function StatGrid({ overview, plan }: { overview: Overview; plan: PlanRea
         label="Spent this week"
         figure={mask(week.figure)}
         note={mask(week.note)}
-        chip={
-          week.chip ? (
-            <DeltaChip tone={week.chip.tone} direction={week.chip.direction}>
-              {mask(week.chip.text)}
-            </DeltaChip>
-          ) : null
-        }
       />
       <FigureTile icon={Download} label="Received" figure={mask(formatWhole(overview.month.income))} note={`So far in ${month}`} />
       {plan.data ? (

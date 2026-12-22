@@ -30,7 +30,7 @@ export function AdminLayout() {
   if (isError) {
     return (
       <>
-        <PageHeader title="Admin" />
+        <PageHeader showNewEntry={false} title="Admin" />
         <PageError error={error} what="check your admin access" onRetry={() => void refetch()} retrying={isRefetching} />
       </>
     );
@@ -39,7 +39,7 @@ export function AdminLayout() {
   const page = adminLinkFor(pathname);
   return (
     <AdminActionsContext value={actionsSlot}>
-      <PageHeader eyebrow="Admin" title={page.title} subtitle={page.description} compactSlot={setActionsSlot} />
+      <PageHeader showNewEntry={false} eyebrow="Admin" title={page.title} subtitle={page.description} compactSlot={setActionsSlot} />
       <div className="min-w-0 pb-10">
         <Outlet />
       </div>

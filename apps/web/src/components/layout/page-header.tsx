@@ -1,5 +1,5 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Plus } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { HEADER_BUTTON } from "@/components/layout/header-button";
 import { UserAvatar } from "@/components/brand/user-avatar";
@@ -7,6 +7,8 @@ import { useShell } from "@/components/layout/shell-context";
 import { UserMenuTrigger } from "@/components/navigation/user-menu-trigger";
 import { HideBalanceButton } from "@/components/layout/hide-balance-button";
 import { NotificationsBell } from "@/components/navigation/notifications-bell";
+import { Button } from "@/components/ui/button";
+import { EMBER_BUTTON } from "@/components/ui/ember-button";
 import { cn } from "@/lib/utils";
 
 const ROUND = HEADER_BUTTON;
@@ -38,6 +40,7 @@ const SINGLE_GROUP = {
  * A pushed page passes `back`: a round chevron at the leading edge that goes to the page it was opened from.
  * `money` (off by default) adds the Hide balance eye beside the bell: set it on every page that shows amounts, so the eye
  * sits in the same place on each of them.
+ * `showNewEntry` (on by default) adds an ember "New entry" button beside the bell from 48rem (`md`); phones have the bottom bar's + button. It opens the shell's one New entry dialog. The admin console turns it off.
  * `compactSlot` receives the element a portal may fill with compact actions (the admin console's pages).
  */
 export function PageHeader({
@@ -49,6 +52,7 @@ export function PageHeader({
   compactSlot,
   wide = false,
   money = false,
+  showNewEntry = true,
   back,
 }: {
   title: string;
@@ -59,9 +63,10 @@ export function PageHeader({
   compactSlot?: Ref<HTMLDivElement>;
   wide?: boolean;
   money?: boolean;
+  showNewEntry?: boolean;
   back?: { to: LinkProps["to"]; label: string };
 }) {
-  const { user } = useShell();
+  const { user, openNewEntry } = useShell();
   const mode = wide ? "wide" : "normal";
   const hasGroup = !!(actions || compact || compactSlot);
   return (
@@ -89,6 +94,12 @@ export function PageHeader({
           </div>
         ) : null}
         <div className="flex shrink-0 items-center gap-2 justify-self-end [grid-area:bar]">
+          {showNewEntry ? (
+            <Button type="button" variant="ghost" className={cn(EMBER_BUTTON, "hidden md:inline-flex")} onClick={() => openNewEntry()}>
+              <Plus className="size-4.5" strokeWidth={2.4} aria-hidden="true" />
+              New entry
+            </Button>
+          ) : null}
           {money ? <HideBalanceButton /> : null}
           <NotificationsBell className={ROUND} />
           <div className="md:hidden">

@@ -408,3 +408,57 @@
   border-radius: var(--t-radius-panel);
   box-shadow: 0 0 0 1px var(--t-line2), inset 0 1px 0 var(--t-panel-edge);
 }
+
+/* Home's morphing header (design.md, Home header). One sticky element; `--p` (0 at rest, 1 pinned) is written by
+   `useMorphProgress` while the page scrolls and everything below interpolates from it. No transitions, so reduced
+   motion needs nothing extra. Sizes are rem; the greeting scales by transform so nothing reflows. */
+.morph-header {
+  --p: 0;
+  --q: calc(1 - var(--p));
+  --bar-top: max(env(safe-area-inset-top), 0.75rem);
+  --greeting-scale: 1.25;
+  --s: calc(1 + (var(--greeting-scale) - 1) * var(--q));
+  --search-full: 0rem;
+  position: sticky;
+  top: calc(var(--bar-top) - var(--range, 0px));
+  z-index: 30;
+  margin-inline: calc(var(--p) * 0.75rem);
+  pointer-events: none;
+}
+@media (min-width: 40rem) {
+  .morph-header { --greeting-scale: 1.647; --search-full: 14rem; }
+}
+@media (min-width: 64rem) {
+  .morph-header { --search-full: 19rem; }
+}
+.morph-header > * > * { pointer-events: auto; }
+.morph-header .morph-row { padding-inline: calc(var(--p) * 0.5rem); }
+.morph-header .morph-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: calc(var(--p) * var(--t-radius-panel));
+  opacity: var(--p);
+  background-color: color-mix(in oklab, var(--card) 80%, transparent);
+  backdrop-filter: blur(1.5rem) saturate(1.5);
+  box-shadow: 0 0 0 1px var(--t-line2), 0 0.5rem 1.5rem -0.5rem var(--t-panel-shadow);
+  pointer-events: none;
+}
+.morph-header .morph-greeting {
+  width: calc(100% / var(--s));
+  transform: translateY(calc(var(--q) * -0.4rem)) scale(var(--s));
+  transform-origin: left center;
+}
+.morph-header .morph-summary {
+  opacity: calc(1 - var(--p) * 1.6);
+  transform: translateY(calc(var(--p) * -0.5rem));
+}
+.morph-header .morph-date { opacity: calc(1 - var(--p) * 2); }
+.morph-header .morph-search { width: calc(2.75rem + var(--q) * (var(--search-full) - 2.75rem)); }
+.morph-header .morph-fade { opacity: calc(1 - var(--p) * 2); }
+.morph-header .morph-name { max-width: calc(var(--q) * 10rem); opacity: calc(1 - var(--p) * 2); }
+.morph-header .morph-chevron { max-width: calc(var(--q) * 1rem); opacity: calc(1 - var(--p) * 2); }
+.morph-header .morph-chip {
+  background-color: color-mix(in oklab, var(--card) calc(var(--q) * 100%), transparent);
+  --tw-ring-color: color-mix(in oklab, var(--t-line2) calc(var(--q) * 100%), transparent);
+}
