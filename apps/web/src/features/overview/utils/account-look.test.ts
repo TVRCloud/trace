@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { cardLook, kindTag } from "./account-look";
 
 describe("cardLook", () => {
-  it("gives savings the dark face, a credit card the ember and the rest the light one", () => {
+  it("gives bank and savings the dark face, a credit card the ember and the rest the light one", () => {
     expect(cardLook("savings")).toBe("dark");
+    expect(cardLook("bank")).toBe("dark");
     expect(cardLook("credit_card")).toBe("ember");
-    expect(cardLook("bank")).toBe("light");
     expect(cardLook("cash")).toBe("light");
+    expect(cardLook("wallet")).toBe("light");
+    expect(cardLook("investment")).toBe("light");
   });
 });
 

@@ -1,6 +1,8 @@
-/** One step of the stacked card: how far the cards behind the front one are pushed up and in, in rem. */
-const STEP_REM = 1.9375;
+/** The stacked card, as the approved mockup draws it (rem): each card behind sits one step higher and one inset further in. */
+const STEP_REM = 1.875;
 const INSET_REM = 0.9375;
+/** Where the front card starts when others sit behind it (62px in the mockup). */
+const FRONT_TOP_REM = 3.875;
 const FRONT_HEIGHT_REM = 12.5;
 const BACK_HEIGHT_REM = 5;
 /** Cards behind the front one that are drawn; the rest sit under the last of them. */
@@ -20,16 +22,16 @@ export type CarouselSlot = {
 
 /** Which slot of the stack each of `count` cards is in, when card `active` is in front. Card i + 1 is always behind card i. */
 export function carouselSlots(count: number, active: number): CarouselSlot[] {
-  const behind = Math.min(count - 1, MAX_BEHIND);
+  const hasBehind = count > 1;
   return Array.from({ length: count }, (_, i) => {
     const slot = (((i - active) % count) + count) % count;
-    if (slot === 0) return { slot, front: true, hidden: false, topRem: behind * STEP_REM, insetRem: 0, heightRem: FRONT_HEIGHT_REM, zIndex: MAX_BEHIND + 1 };
+    if (slot === 0) return { slot, front: true, hidden: false, topRem: hasBehind ? FRONT_TOP_REM : 0, insetRem: 0, heightRem: FRONT_HEIGHT_REM, zIndex: MAX_BEHIND + 1 };
     const shown = Math.min(slot, MAX_BEHIND);
     return {
       slot,
       front: false,
       hidden: slot > MAX_BEHIND,
-      topRem: Math.max(0, behind - shown) * STEP_REM,
+      topRem: (MAX_BEHIND - shown) * STEP_REM,
       insetRem: shown * INSET_REM,
       heightRem: BACK_HEIGHT_REM,
       zIndex: MAX_BEHIND + 1 - shown,
@@ -39,7 +41,7 @@ export function carouselSlots(count: number, active: number): CarouselSlot[] {
 
 /** Height of the box that holds the stack, so the cards under it never move. */
 export function carouselHeightRem(count: number): number {
-  return Math.min(Math.max(count, 1) - 1, MAX_BEHIND) * STEP_REM + FRONT_HEIGHT_REM;
+  return (count > 1 ? FRONT_TOP_REM : 0) + FRONT_HEIGHT_REM;
 }
 
 /** The active card after `delta` steps, wrapping round. */

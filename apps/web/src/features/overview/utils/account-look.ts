@@ -1,10 +1,10 @@
 import type { AccountType } from "@trace/shared/accounts";
 
-/** The look of an account's drawn card: savings dark with an ember glow, a credit card in the ember, everything else light. */
+/** The look of an account's drawn card: a bank or savings account dark with an ember glow, a credit card in the ember, everything else light. */
 export type CardLook = "dark" | "ember" | "light";
 
 export function cardLook(type: AccountType): CardLook {
-  return type === "savings" ? "dark" : type === "credit_card" ? "ember" : "light";
+  return type === "savings" || type === "bank" ? "dark" : type === "credit_card" ? "ember" : "light";
 }
 
 /** The small card swatch beside an account's name (Tailwind classes from tokens). */

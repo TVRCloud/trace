@@ -19,9 +19,20 @@ const RADIUS = ["rounded-[1.75rem]", "rounded-[1.5rem]", "rounded-[1.375rem]"] a
 /** The three wave lines on the dark face (decoration). */
 function Waves() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 300 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 w-full opacity-[0.14]">
-      {[0, 14, 28].map((d) => (
-        <path key={d} d={`M0 ${70 + d} C 50 ${40 + d}, 100 ${100 + d}, 150 ${70 + d} S 250 ${40 + d}, 300 ${70 + d}`} fill="none" stroke="currentColor" strokeWidth="1.5" />
+    <svg aria-hidden="true" viewBox="0 0 300 180" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full opacity-50">
+      {[0, 15, 30].map((d, i) => (
+        <path key={d} d={`M-10 ${120 + d} C 60 ${80 + d}, 120 ${160 + d}, 190 ${110 + d} S 290 ${60 + d}, 320 ${90 + d}`} fill="none" stroke="var(--t-fixed-white)" strokeOpacity={[0.12, 0.09, 0.06][i]} strokeWidth="1.2" />
+      ))}
+    </svg>
+  );
+}
+
+/** The concentric rings on the ember and light faces (decoration). */
+function Rings() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 120 120" className="pointer-events-none absolute -right-[1.875rem] -top-[1.875rem] size-[9.375rem] opacity-30">
+      {[58, 44, 30].map((r) => (
+        <circle key={r} cx="60" cy="60" r={r} fill="none" stroke="var(--t-fixed-near-black)" strokeWidth="1" />
       ))}
     </svg>
   );
@@ -79,29 +90,27 @@ export function AccountFaceCard({ account: own, line, slot, dueDate, today, onPi
           <Waves />
           <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 -left-10 size-48 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--t-hero)_20%,transparent),transparent)]" />
         </>
-      ) : null}
+      ) : (
+        <Rings />
+      )}
     </>
   );
   return (
     <div className={cls} style={style} inert={slot.hidden}>
       {decoration}
       {slot.front ? (
-        <Link to="/transactions" search={{ accountId: own.id }} aria-current="true" aria-label={`${a.name}, ${kind}. ${label} ${amount}. Open its payments`} data-front-card className={cn(inner, "justify-between p-5")}>
+        <Link to="/transactions" search={{ accountId: own.id }} aria-current="true" aria-label={`${a.name}, ${kind}. ${label} ${amount}. Open its payments`} data-front-card className={cn(inner, "justify-between px-5 py-[1.125rem]")}>
           {top}
           <span className="relative flex w-full items-center gap-3.5">
-            {digits ? (
-              <>
-                <Chip />
-                <span className="tabular font-display text-footnote font-bold tracking-[0.14em] opacity-80">•••• •••• {digits}</span>
-              </>
-            ) : null}
+            <Chip />
+            {digits ? <span className="tabular font-display text-footnote font-bold tracking-[0.14em] opacity-80">•••• •••• {digits}</span> : null}
           </span>
           <span className="relative flex w-full items-end justify-between gap-2">
             <span className="min-w-0 text-left">
               <span className="block text-caption2 font-semibold opacity-75">{label}</span>
-              <span className="tabular block truncate font-display text-title1 font-extrabold">{amount}</span>
+              <span className="tabular block truncate font-display text-[1.875rem] font-extrabold leading-[1.1]">{amount}</span>
             </span>
-            {dueDate ? <span className="shrink-0 rounded-chip bg-fixed-white/30 px-2 py-0.5 text-caption2 font-bold">Due {shortDay(dueDate, today, { year: false })}</span> : null}
+            {dueDate ? <span className="shrink-0 rounded-chip bg-fixed-white/30 px-2 py-0.5 text-caption2 font-bold text-on-face-light">Due {shortDay(dueDate, today, { year: false })}</span> : null}
           </span>
         </Link>
       ) : (

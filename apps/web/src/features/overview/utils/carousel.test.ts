@@ -27,9 +27,16 @@ describe("carouselSlots", () => {
   });
 
   it("two cards leave room for one behind", () => {
-    expect(carouselSlots(2, 0)[0]?.topRem).toBeCloseTo(1.9375);
-    expect(carouselHeightRem(2)).toBeCloseTo(14.4375);
+    expect(carouselSlots(2, 0)[0]?.topRem).toBeCloseTo(3.875);
+    expect(carouselHeightRem(2)).toBeCloseTo(16.375);
     expect(carouselHeightRem(9)).toBeCloseTo(16.375);
+  });
+
+  it("matches the mockup: front 3.875rem down, backs at 1.875rem and 0, 5rem tall", () => {
+    const slots = carouselSlots(3, 0);
+    expect(slots.map((s) => s.topRem)).toEqual([3.875, 1.875, 0]);
+    expect(slots.map((s) => s.heightRem)).toEqual([12.5, 5, 5]);
+    expect(slots.map((s) => s.insetRem)).toEqual([0, 0.9375, 1.875]);
   });
 });
 
