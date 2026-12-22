@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { formatWhole } from "@trace/shared/money";
 import { Wallet } from "lucide-react";
 import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -13,22 +12,20 @@ import { useHomeQueries } from "../hooks/use-home-queries";
 import { shortDay } from "@trace/shared/dates";
 import { homeSummary } from "../utils/header-summary";
 import { greeting } from "../utils/home-header";
-import { netWorthMove } from "../utils/sparkline";
-import { netWorthOf } from "@trace/shared/net-worth";
 import { AccountsCarousel } from "./accounts-carousel";
 import { ActivityCard } from "./activity-card";
 import { BudgetsCard } from "./budgets-card";
 import { CategoryDonutCard } from "./category-donut-card";
-import { NetWorthCard } from "./net-worth-card";
-import { NetWorthSkeleton } from "./net-worth-skeleton";
 import { QuickAddCard } from "./quick-add-card";
+import { SpentMonthCard } from "./spent-month-card";
+import { SpentMonthSkeleton } from "./spent-month-skeleton";
 import { StatGrid, StatGridSkeleton } from "./stat-grid";
 import { TotalSpentCard } from "./total-spent-card";
 import { WeeklyLimitCard } from "./weekly-limit-card";
 
 /**
- * Home (route /overview, Home redesign): the greeting row, then three rows of panels. Row 1: net worth with its
- * trend and accounts, the four tiles (Left today in ember), and Total spent by month. Row 2: spending by category,
+ * Home (route /overview, Home redesign): the greeting row, then three rows of panels. Row 1: Spent this month with the
+ * month drawn against the plan, the four tiles (Left today in ember), and Total spent by month. Row 2: spending by category,
  * budgets and Quick add. Row 3: Recent activity beside the stacked accounts and the weekly limit. The panels sit in a
  * container, so 3 columns become 2 and then 1 by the room the page has (the sidebar counts), not by the window.
  * A failed request takes only its own panel, with Retry (states.md section 3); Hide balance masks every figure.
@@ -36,7 +33,7 @@ import { WeeklyLimitCard } from "./weekly-limit-card";
 export function OverviewPage() {
   const { user, reviewCount } = useShell();
   const { mask } = useHideBalance();
-  const { overview, accounts, categories, plan, worth, worthFrom, today, accountList } = useHomeQueries();
+  const { overview, accounts, categories, plan, today, accountList } = useHomeQueries();
   const o = overview.data;
   const live = (accountList ?? []).filter((a) => a.archivedAt === null);
   const categoryMap = new Map((categories.data ?? []).map((c) => [c.id, c]));
@@ -47,8 +44,7 @@ export function OverviewPage() {
   const showSkeleton = delayed || !overview.isPending;
   const firstName = user.name.split(" ")[0];
   const hello = greeting(new Date().getHours());
-  const move = worth.data ? netWorthMove(netWorthOf(live).total, worth.data.deltas) : null;
-  const summary = o ? homeSummary({ netWorthChange: move?.change ?? null, reviewCount: o.reviewCount || reviewCount, format: (v) => mask(formatWhole(v)) }) : "Loading your money…";
+  const summary = o ? homeSummary({ overview: o, reviewCount: o.reviewCount || reviewCount, mask }) : "Loading your money…";
   const header = <DashboardHeader title={firstName ? `${hello}, ${firstName}` : hello} summary={summary} dateText={shortDay(today, today, { year: true })} />;
 
   if (accountList && live.length === 0) {
@@ -83,14 +79,14 @@ export function OverviewPage() {
         <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @6xl:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.1fr)]">
           {o && accountList ? (
             <>
-              <NetWorthCard accounts={live} today={today} from={worthFrom} worth={worth} />
+              <SpentMonthCard overview={o} />
               <StatGrid overview={o} plan={plan} />
             </>
           ) : failed || accountsFailed ? (
             <CardError error={overview.error ?? accounts.error} what="load your money" onRetry={() => void (failed ? overview : accounts).refetch()} retrying={overview.isFetching || accounts.isFetching} className="self-start @3xl:col-span-2" />
           ) : (
             <Reserved visible={showSkeleton}>
-              <NetWorthSkeleton />
+              <SpentMonthSkeleton />
               <StatGridSkeleton />
             </Reserved>
           )}

@@ -8,12 +8,12 @@ import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
 import type { PlanRead } from "../types";
 import { leftTile } from "../utils/left-tile";
-import { percentChange, percentText } from "../utils/percent";
+import { weekTile } from "../utils/week-tile";
 import { FigureTile } from "./figure-tile";
 import { LeftTodayTile } from "./left-today-tile";
 
 /**
- * The 2 by 2 tiles beside net worth: Left today (the ember tile), Spent this month, Received and Bills still due.
+ * The 2 by 2 tiles beside the Spent this month hero: Left today (the ember tile), Spent this week (against the same point last week), Received and Bills still due.
  * Left today and the money figures come from Home's overview; Bills still due from the month's plan, which says what
  * is still to be paid before the month ends. Each tile that waits on the plan shows its own state; none shows a made-up number.
  */
@@ -21,22 +21,22 @@ export function StatGrid({ overview, plan }: { overview: Overview; plan: PlanRea
   const { mask } = useHideBalance();
   const today = overview.today;
   const month = monthName(Number(today.slice(5, 7)));
-  const spentChange = percentChange(overview.month.spent, overview.month.previousSpent);
+  const week = weekTile(overview.week);
   const bills = plan.data?.bills;
   return (
     <div className="grid grid-cols-2 grid-rows-[repeat(2,1fr)] gap-4">
       <LeftTodayTile tile={overview.plan ? leftTile(overview, overview.plan) : null} />
       <FigureTile
         icon={ArrowDownUp}
-        label="Spent this month"
-        figure={mask(formatWhole(overview.month.spent))}
-        note={overview.month.previousSpent > 0 ? "vs this time last month" : `So far in ${month}`}
+        label="Spent this week"
+        figure={mask(week.figure)}
+        note={mask(week.note)}
         chip={
-          spentChange === null || Math.round(spentChange) === 0 ? null : (
-            <DeltaChip tone={spentChange < 0 ? "good" : "bad"} direction={spentChange < 0 ? "down" : "up"}>
-              {mask(percentText(spentChange))}
+          week.chip ? (
+            <DeltaChip tone={week.chip.tone} direction={week.chip.direction}>
+              {mask(week.chip.text)}
             </DeltaChip>
-          )
+          ) : null
         }
       />
       <FigureTile icon={Download} label="Received" figure={mask(formatWhole(overview.month.income))} note={`So far in ${month}`} />
@@ -65,7 +65,7 @@ export function StatGridSkeleton({ className }: { className?: string }) {
       {(
         [
           [Target, "Left today"],
-          [ArrowDownUp, "Spent this month"],
+          [ArrowDownUp, "Spent this week"],
           [Download, "Received"],
           [CalendarClock, "Bills still due"],
         ] as const
