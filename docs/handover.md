@@ -6,6 +6,8 @@ Last updated: 2026-12-21
 
 ## Current task
 
+**Small items, on develop, shipping as v0.39.2 (2026-12-22, owner: "do the small items and ship, close the issues"):** web money rule (`wholeOrSmall`, totals summed from shown figures, `cardOwedShown`), ink2 to Android values, error page h1 `text-title1`, capture re-read twin check (API `duplicate` outcome, phone `Outcome.Duplicate`), `rollup:check` prints JSON, `popDialog` guard; hono 5 deploys with it. Issues: #52 closed (superseded by DetailDialog), #49 trimmed to forecast and anomaly alerts, #50 to web push. Sentry TRACE-API-5 resolved; resolve TRACE-ANDROID-1 after the ship.
+
 **v0.39.1 shipped 2026-12-21** (PR #89 merged at 8f7d05c3, APK `trace-0.39.1-51.apk`; Release, Deploy and Android APK green). Next (owner): dependency majors (hono 5, TypeScript 7, semantic-release 26, conventional-changelog-conventionalcommits 10), one at a time, and a clean-up of stale Open items in progress.md.
 
 Before that: **Web wording follow-up, shipped in v0.39.1 (2026-12-21; reviewed, checks green):** web and shared now match the Android HIG wave 3 wording (this time last week, Received, Moved, Move money, waiting entries, one short date format `shortDay` / `dayRangeText` in `packages/shared/src/dates.ts`, Wants violet `want` in `ui-tokens`) and both apps drop the "Rough:" prefix and say "Received so far" (`plan-text-golden.json`). Next: owner review, then commit and ship (web, shared and Android: a `feat` or `fix` type decides the release).

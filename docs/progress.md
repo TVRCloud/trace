@@ -74,12 +74,10 @@ Checked 2026-12-21 against code, git and releases (old entries are in git histor
 - Pick a monitored contact email to replace `CONTACT_URL` (GitHub issues) in `features/legal/utils/legal-info.ts` and `features/get-app/utils/get-app-info.ts`.
 
 **Work left**
-- Dependency majors: TypeScript 7, blocked until typescript-eslint supports it (rechecked 2026-12-21). Done on develop 2026-12-21: hono 5 (5.0.3), semantic-release 26 and conventional-changelog-conventionalcommits 10 (the Ship: Release job runs on Node 26; watch the first release run and its notes). `build(deps)` commits cut no release: the next ship needs a fix or feat commit for hono 5 to deploy.
-- Web follows Android's money rule and ink2: whole rupees with paise kept under ₹0.50 (`@trace/shared` money and `cardFigure`, `money-golden.json` together); ink2 #48484E light / #B8B8BE dark in `ui-tokens`.
-- `rollup:check`: run with `--json --command` so it prints the numbers, not a summary.
-- Capture re-read: check for cross-channel twins like sync does (`applyRereads` in `captures.service.ts`).
-- Sentry: confirm TRACE-ANDROID-1 (`confirmDestructive`, v0.35.0) is fixed and resolve it; resolve TRACE-API-5 (one-off D1 error in `job:notifications.send`, 12-19) if it doesn't repeat.
-- Small, when convenient: bank name (later logos) on account rows; a Room migration instrumented test; pub advisory check in CI; 4 Dart patch bumps (go_router, local_auth, path_provider, sentry_flutter); web error pages' h1 size (`text-title2` vs `text-title1`); legal: in-app notice of the policy change and delete option, lawyer review before a wide launch.
+- Dependency majors: TypeScript 7, blocked until typescript-eslint supports it (rechecked 2026-12-21). Done on develop 2026-12-21: hono 5 (5.0.3), semantic-release 26 and conventional-changelog-conventionalcommits 10 (the Ship: Release job runs on Node 26; watch the first release run and its notes). 
+- Sentry TRACE-ANDROID-1 (`confirmDestructive`, v0.35.0, one event): `popDialog` guard added to `confirmDestructive` (cause not reproduced in tests; resolve it in the next release so a recurrence reopens it). Other dialogs still pop directly (`unsent_prompt.dart`, `offline_banner.dart`, `notification_settings_screen.dart`, `recurring_date_picker.dart`, `review_screen.dart`, `txn_form.dart`, `preference_rows.dart`, `reauth_sheet.dart`): move them to `popDialog` if it comes back. TRACE-API-5 resolved 2026-12-22 (one-off D1 error).
+- Web trend series starts from the shown total with raw daily changes, so its first point can be a few rupees off since each account is rounded separately (cosmetic).
+- Small, when convenient: bank name (later logos) on account rows; a Room migration instrumented test; pub advisory check in CI; 4 Dart patch bumps (go_router, local_auth, path_provider, sentry_flutter); legal: in-app notice of the policy change and delete option, lawyer review before a wide launch.
 - Optional: persisted query cache on web; split the 19 Android files over 500 lines.
 
 **Accepted risks (by design):** PBKDF2 at 60k iterations for the 10 ms CPU limit (ADR 0009 amendment; sign-in rehashes, so raising it upgrades everyone); session revocation can take up to 5 minutes.
