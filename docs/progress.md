@@ -68,7 +68,6 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 Checked 2026-12-21 against code, git and releases (old entries are in git history). Lowest priority per owner: issues #45 to #52 and #87 (if #46 is picked up, the bank's available limit is an optional extra that never replaces the entered limit).
 
 **Owner checks**
-- Google Cloud console: restrict the Firebase Android API key to Android app `app.tracemoney.android` with SHA-1 `81:2A:94:5F:58:61:F0:FA:FD:01:3B:5F:7D:47:95:D0:D9:94:92:D6` (upload key, read from the v0.39.2 APK) and to the APIs Firebase Cloud Messaging, FCM Registration and Firebase Installations (FCM alone breaks push); then test a push.
 - 2027-01-01: open Plan on web and phone; each budget came across to January once (no month change seen since budgets repeat, v0.18.0).
 - Web: open every Admin page once as admin (not rechecked since v0.30.1).
 - Pick a monitored contact email to replace `CONTACT_URL` (GitHub issues) in `features/legal/utils/legal-info.ts` and `features/get-app/utils/get-app-info.ts`.
@@ -85,6 +84,8 @@ Checked 2026-12-21 against code, git and releases (old entries are in git histor
 **Later:** Google sign-in and passkeys.
 
 ## Shipped log
+
+- **Firebase Android API key restricted (owner, 2026-12-22):** Android app `app.tracemoney.android` with the upload key SHA-1, APIs FCM Registration and Firebase Installations only (the server sends with its own service account, so the FCM send API is not needed on this key). Push tested and working.
 
 - **Open items clean-up (2026-12-21):** closed as done: Android design audit (v0.36.0 to v0.37.3), owed follows the line (v0.31.0), web UI fix round (v0.30.1), waves 1 to 3, #44 Today widget (v0.39.0), first phone pass (qa-matrix up to 361), Sentry Android readable stacks, security follow-ups (v0.24.0: digest-only updates, encrypted web storage, per-user last-account key, prod headers verified, invocation logs off), saves and offline gaps, recurring races and blocked series, phase 1 tickets #17 to #25, release tag ruleset. Dropped: Direction B notes (by design), wave 3b and 3c (owner 2026-12-13), Sentry test endpoint.
 
