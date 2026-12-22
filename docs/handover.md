@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 ## Current task
 
-**Small items, on develop, shipping as v0.39.2 (2026-12-22, owner: "do the small items and ship, close the issues"):** web money rule (`wholeOrSmall`, totals summed from shown figures, `cardOwedShown`), ink2 to Android values, error page h1 `text-title1`, capture re-read twin check (API `duplicate` outcome, phone `Outcome.Duplicate`), `rollup:check` prints JSON, `popDialog` guard; hono 5 deploys with it. Issues: #52 closed (superseded by DetailDialog), #49 trimmed to forecast and anomaly alerts, #50 to web push. Sentry TRACE-API-5 resolved; resolve TRACE-ANDROID-1 after the ship.
+None in flight. **v0.39.2 shipped 2026-12-22** (PR #90 merged at a39685bb, APK `trace-0.39.2-52.apk`; Release on Node 26, Deploy and Android APK green). What shipped (owner: "do the small items and ship, close the issues"): web money rule (`wholeOrSmall`, totals summed from shown figures, `cardOwedShown`), ink2 to Android values, error page h1 `text-title1`, capture re-read twin check (API `duplicate` outcome, phone `Outcome.Duplicate`), `rollup:check` prints JSON, `popDialog` guard; hono 5 deploys with it. Issues: #52 closed (superseded by DetailDialog), #49 trimmed to forecast and anomaly alerts, #50 to web push. Sentry TRACE-API-5 and TRACE-ANDROID-1 resolved. Next: owner checks in progress.md Open items.
 
 **v0.39.1 shipped 2026-12-21** (PR #89 merged at 8f7d05c3, APK `trace-0.39.1-51.apk`; Release, Deploy and Android APK green). Next (owner): dependency majors (hono 5, TypeScript 7, semantic-release 26, conventional-changelog-conventionalcommits 10), one at a time, and a clean-up of stale Open items in progress.md.
 
