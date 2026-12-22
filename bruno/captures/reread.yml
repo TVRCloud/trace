@@ -62,6 +62,13 @@ docs: |-
   - `created`: the better read made the transaction (same rules as sync:
     confident, rupees, one account matches the digits); the capture is resolved.
   - `queued`: the capture keeps waiting in Review with the new read and reason.
+  - `duplicate`: the same payment as another capture of yours that came by
+    the other channel (same rule as sync: same type, amount and digits within
+    10 minutes, equal reference or both merchants agreeing; a missing merchant
+    never matches). The capture is discarded and never becomes a transaction;
+    `transactionId` is the other copy's when it is booked, else null. When the
+    other copy still waits in Review and this read would be booked, this one is
+    booked (`created`) and the other copy is discarded instead.
   - `skipped`: nothing changed. Not found, someone else's, no longer waiting,
     stored by the same or a newer parser version, or the read is not better
     (better: it finds the amount and type the stored read lacked, or it is more

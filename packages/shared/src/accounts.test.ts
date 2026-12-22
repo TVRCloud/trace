@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import subtitleGolden from "./account-subtitle-golden.json";
-import { type Account, accountListSubtitle, accountOwes, accountSubtitle, belowZero, cardsOwedTotal, cardUsage, creditLines, lineBalances, ordinalDay, parseMatchDigits, shareableCards } from "./accounts";
+import { type Account, accountListSubtitle, accountOwes, accountSubtitle, belowZero, cardOwedShown, cardsOwedTotal, cardUsage, creditLines, lineBalances, ordinalDay, parseMatchDigits, shareableCards } from "./accounts";
 import { netWorthOf, netWorthSeries } from "./net-worth";
 import { createAccountSchema, updateAccountSchema } from "./accounts-schemas";
 
@@ -33,6 +33,12 @@ describe("cardsOwedTotal", () => {
     expect(cardsOwedTotal(list)).toBe(52_600);
     expect(cardsOwedTotal([{ type: "credit_card", balance: 0 }])).toBe(0);
   });
+
+  it("keeps the paise of a card owing under ₹0.50, so it never reads ₹0 owed", () => {
+    expect(cardOwedShown(-40)).toBe(40);
+    expect(cardOwedShown(40)).toBe(0);
+    expect(cardsOwedTotal([{ type: "credit_card", balance: -40 }])).toBe(40);
+  });
 });
 
 describe("accountListSubtitle", () => {
@@ -51,6 +57,20 @@ describe("accountSubtitle", () => {
   it("falls back to the first match digits, then the type alone", () => {
     expect(accountSubtitle({ ...base, matchDigits: ["1111"] })).toBe("Bank account ending 1111");
     expect(accountSubtitle(base)).toBe("Bank account");
+  });
+});
+
+describe("netWorthOf shown figures", () => {
+  it("adds up from each account's shown figure, not one rounding of the raw total", () => {
+    const base = { archivedAt: null };
+    const worth = netWorthOf([
+      { ...base, type: "bank" as const, balance: 40 },
+      { ...base, type: "bank" as const, balance: 40 },
+      { ...base, type: "savings" as const, balance: 60 },
+      { ...base, type: "credit_card" as const, balance: -30 },
+    ]);
+    expect(worth.parts).toEqual({ cash: 80, savings: 100, investments: 0, other: 0, owed: 30 });
+    expect(worth.total).toBe(150);
   });
 });
 

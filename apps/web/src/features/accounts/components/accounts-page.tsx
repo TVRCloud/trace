@@ -1,7 +1,7 @@
 import { HeaderAction } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { ACCOUNT_TYPES, type Account, type AccountType, cardsOwedTotal, creditLines } from "@trace/shared/accounts";
-import { formatMoney } from "@trace/shared/money";
+import { formatShown, wholeOrSmall } from "@trace/shared/money";
 import { netWorthOf } from "@trace/shared/net-worth";
 import { Link } from "@tanstack/react-router";
 import { CreditCard, Plus, Wallet } from "lucide-react";
@@ -31,7 +31,8 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { FilteredEmpty } from "./filtered-empty";
 
 type Filter = "all" | "cards" | "banks";
-const ownTotal = (list: Account[]) => list.reduce((s, a) => s + a.balance, 0);
+// The sum of each account's shown figure (Android `wholeOrSmall`), so the group total adds up to its rows.
+const ownTotal = (list: Account[]) => list.reduce((s, a) => s + wholeOrSmall(a.balance), 0);
 const GROUP_TITLES: Record<AccountType, string> = {
   bank: "Bank accounts",
   savings: "Savings",
@@ -105,7 +106,7 @@ export function AccountsPage() {
                     key={g.type}
                     id={g.type}
                     title={GROUP_TITLES[g.type]}
-                    totalText={mask(g.type === "credit_card" ? `${formatMoney(cardsOwedTotal(g.accounts), { whole: true })} owed` : formatMoney(ownTotal(g.accounts), { whole: true }))}
+                    totalText={mask(g.type === "credit_card" ? `${formatShown(cardsOwedTotal(g.accounts))} owed` : formatShown(ownTotal(g.accounts)))}
                     accounts={g.accounts}
                     actions={controls.rowActions}
                     onReorder={controls.reorderGroup}

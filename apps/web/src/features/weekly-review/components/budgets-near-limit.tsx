@@ -1,5 +1,5 @@
 import type { Category } from "@trace/shared/categories";
-import { formatWhole } from "@trace/shared/money";
+import { formatShown, formatWhole, shownLeft } from "@trace/shared/money";
 import type { WeeklyReview } from "@trace/shared/weekly-review";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
@@ -24,7 +24,7 @@ export function BudgetsNearLimit({ items, categories }: { items: WeeklyReview["b
                 leading={<CategoryToken category={category} className="size-10" />}
                 title={category?.name ?? "Other"}
                 subtitle={<span className="tabular">{mask(`${formatWhole(b.spent)} of ${formatWhole(b.limit)}`)}</span>}
-                amount={{ text: b.over ? `${formatWhole(b.spent - b.limit)} over` : `${formatWhole(b.limit - b.spent)} left`, tone: b.over ? "expense" : "muted" }}
+                amount={{ text: b.over ? `${formatShown(-shownLeft(b.limit, b.spent))} over` : `${formatShown(shownLeft(b.limit, b.spent))} left`, tone: b.over ? "expense" : "muted" }}
               />
             </li>
           );

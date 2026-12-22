@@ -23,13 +23,15 @@ interface RereadState {
 
 /**
  * Pure reading of one `POST /api/captures/reread` answer: `{ results: [{ captureId, outcome, reason, transactionId }] }`.
- * created and queued carry the server's new state; skipped (nothing better), an outcome we do not know, or a capture
+ * created and queued carry the server's new state; duplicate marks the row like an upload's duplicate; skipped (nothing better), an outcome we do not know, or a capture
  * the server left out all mean "leave the row as it is".
  */
 object RereadPolicy {
     sealed class Outcome {
         data class Created(val reason: String?, val transactionId: String?) : Outcome()
         data class Queued(val reason: String?) : Outcome()
+        /** The same payment as another capture (SMS and notification): the row is a duplicate, as an upload's duplicate. */
+        data class Duplicate(val transactionId: String?) : Outcome()
         data object Skipped : Outcome()
     }
 
@@ -43,6 +45,7 @@ object RereadPolicy {
             map[id] = when (r.stringOrNull("outcome")) {
                 "created" -> Outcome.Created(r.stringOrNull("reason"), r.stringOrNull("transactionId"))
                 "queued" -> Outcome.Queued(r.stringOrNull("reason"))
+                "duplicate" -> Outcome.Duplicate(r.stringOrNull("transactionId"))
                 else -> Outcome.Skipped
             }
         }
@@ -174,6 +177,7 @@ class RereadRunner(
                     created++
                 }
                 is RereadPolicy.Outcome.Queued -> repo.markReread(row, created = false, reason = r.reason, transactionId = null)
+                is RereadPolicy.Outcome.Duplicate -> repo.markRereadDuplicate(row, r.transactionId)
                 RereadPolicy.Outcome.Skipped, null -> Unit
             }
         }

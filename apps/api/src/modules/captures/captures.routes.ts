@@ -40,7 +40,7 @@ const reread = createRoute({
       ...json(
         z.object({
           results: z.array(
-            z.object({ captureId: z.string(), outcome: z.enum(["created", "queued", "skipped"]), reason: z.enum(CAPTURE_REASONS).nullable(), transactionId: z.string().nullable() }),
+            z.object({ captureId: z.string(), outcome: z.enum(["created", "queued", "duplicate", "skipped"]), reason: z.enum(CAPTURE_REASONS).nullable(), transactionId: z.string().nullable() }),
           ),
         }),
       ),

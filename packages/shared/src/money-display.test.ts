@@ -7,9 +7,11 @@ describe("cardFigure", () => {
     expect(cardFigureText(-2_260_100, { whole: true })).toBe("₹22,601 owed");
   });
 
-  it("shows a paid-off card as ₹0, never −₹0", () => {
+  it("shows a paid-off card as ₹0, never −₹0, and keeps a balance under ₹0.50 unsettled", () => {
     expect(cardFigure(0, { whole: true })).toEqual({ amount: "₹0", state: "settled" });
-    expect(cardFigure(-40, { whole: true })).toEqual({ amount: "₹0", state: "settled" });
+    expect(cardFigure(-40, { whole: true })).toEqual({ amount: "₹0.40", state: "owed" });
+    expect(cardFigure(40, { whole: true })).toEqual({ amount: "₹0.40", state: "in_credit" });
+    expect(cardFigureText(-40, { whole: true })).toBe("₹0.40 owed");
     expect(cardFigureText(-0)).toBe("₹0.00");
   });
 
@@ -40,9 +42,10 @@ describe("signedAmount", () => {
     expect(signedAmount("transfer", 100)).toBe("₹1.00");
   });
 
-  it("takes whole rupees and never signs a zero", () => {
+  it("takes whole rupees and never signs a raw zero", () => {
     expect(signedAmount("expense", 25_000, { whole: true })).toBe("−₹250");
     expect(signedAmount("expense", 0)).toBe("₹0.00");
-    expect(signedAmount("income", 20, { whole: true })).toBe("₹0");
+    expect(signedAmount("income", 0, { whole: true })).toBe("₹0");
+    expect(signedAmount("income", 20, { whole: true })).toBe("+₹0.20");
   });
 });

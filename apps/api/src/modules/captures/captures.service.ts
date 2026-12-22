@@ -2,7 +2,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { captures, transactions } from "@trace/db";
 import { type Capture, type CaptureItem, type CaptureReason, type RereadItem, type RereadResult, type SyncResult } from "@trace/shared/captures";
 import { newId } from "@trace/shared/id";
-import { and, eq, gte, inArray, lt, lte, ne } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, lte, ne, sql } from "drizzle-orm";
 import { createDb } from "../../lib/db";
 import { GUARD_MISSED, isGuardMissed } from "../../lib/saves";
 import { log } from "../../lib/telemetry/log";
@@ -192,33 +192,60 @@ export async function rereadCaptures(d1: D1Database, userId: string, items: Rere
   const ids = items.map((i) => i.captureId);
   // Scoped by user: another person's capture is simply not found, so it is skipped like a missing one.
   const owned = () => db.select().from(captures).where(and(eq(captures.userId, userId), inArray(captures.id, ids)));
-  const [stored, ...rows] = await db.batch([owned(), ...decisionReads(db, userId)]);
+  // The other channel's copies of the same payments, as in sync, but the window comes from the stored times of
+  // the named captures (primary-key lookups, no extra round trip; the ids go in as one JSON value, because a
+  // statement may bind only 100 values). Index: user, status, received_at.
+  const idList = JSON.stringify(ids);
+  const ownedTime = (fn: "min" | "max") => sql`(select ${sql.raw(fn)}(${captures.receivedAt}) from ${captures} where ${captures.userId} = ${userId} and ${captures.id} in (select value from json_each(${idList})))`;
+  const nearby = () =>
+    db
+      .select()
+      .from(captures)
+      .where(
+        and(
+          eq(captures.userId, userId),
+          ne(captures.status, "discarded"),
+          gte(captures.receivedAt, sql`${ownedTime("min")} - ${CROSS_CHANNEL_WINDOW_MS}`),
+          lte(captures.receivedAt, sql`${ownedTime("max")} + ${CROSS_CHANNEL_WINDOW_MS}`),
+        ),
+      );
+  const [stored, near, ...rows] = await db.batch([owned(), nearby(), ...decisionReads(db, userId)]);
   const ctx = decisionContext(rows);
   let current = stored;
+  let candidates = near.map(toCandidate);
   for (let attempt = 1; ; attempt++) {
     try {
-      const results = await applyRereads(db, userId, ctx, items, current);
+      const results = await applyRereads(db, userId, ctx, items, current, candidates);
       const count = (o: RereadResult["outcome"]) => results.filter((r) => r.outcome === o).length;
-      log("info", "capture.reread", { items: items.length, created: count("created"), queued: count("queued"), skipped: count("skipped") }, { anonymous: true });
+      log("info", "capture.reread", { items: items.length, created: count("created"), queued: count("queued"), duplicate: count("duplicate"), skipped: count("skipped") }, { anonymous: true });
       return results;
     } catch (error) {
       // A capture changed after the read (resolved, discarded or re-read on another request): the batch
       // stopped at its guard and wrote nothing. Read the captures again and plan from what is there now.
       if (!isGuardMissed(error) || attempt >= REREAD_TRIES) throw error;
-      current = await owned();
+      [current, candidates] = await db.batch([owned(), nearby()]).then(([o, n]) => [o, n.map(toCandidate)] as const);
     }
   }
 }
 
-async function applyRereads(db: Db, userId: string, ctx: DecisionContext, items: RereadItem[], stored: CaptureRow[]): Promise<RereadResult[]> {
+async function applyRereads(db: Db, userId: string, ctx: DecisionContext, items: RereadItem[], stored: CaptureRow[], nearby: DuplicateCandidate[]): Promise<RereadResult[]> {
   const byId = new Map(stored.map((c) => [c.id, c]));
   const results: RereadResult[] = items.map((i) => ({ captureId: i.captureId, outcome: "skipped", reason: null, transactionId: null }));
   const writes: unknown[] = [];
-  /** Where each queued capture's guarded update sits in the batch, to learn whether it applied. */
+  /** Where each queued or duplicate capture's guarded update sits in the batch, to learn whether it applied. */
   const queuedAt = new Map<number, number>();
+  const candidates = [...nearby];
+  const indexOf = new Map(items.map((i, n) => [i.captureId, n]));
+  /** Captures discarded in this batch as the earlier copy of a booked payment: their own turn (and answer) stands as set. */
+  const superseded = new Set<string>();
+  const forget = (id: string) => {
+    const at = candidates.findIndex((c) => c.id === id);
+    if (at >= 0) candidates.splice(at, 1);
+  };
   const now = Date.now();
   items.forEach((item, index) => {
     const row = byId.get(item.captureId);
+    if (superseded.has(item.captureId)) return;
     if (!row || row.status !== "pending" || row.parserVersion >= item.parserVersion || !isBetterRead(row, item.parse)) return;
     // A field the new read did not find keeps the stored value, so the decision (account match too) sees both.
     const p = mergeRead(row, item.parse);
@@ -226,6 +253,18 @@ async function applyRereads(db: Db, userId: string, ctx: DecisionContext, items:
     // Still waiting and not yet re-read by this version or a newer one (a retry, or another request).
     const guard = and(eq(captures.id, row.id), eq(captures.userId, userId), eq(captures.status, "pending"), lt(captures.parserVersion, item.parserVersion));
     const columns = { ...parsedColumns(p, item.parserVersion), accountId: d.accountId, updatedAt: now };
+    // Same rule as sync: the same payment kept from the other channel is booked once. The better read wins: a twin
+    // still waiting in Review while this read would be booked by itself is the one discarded.
+    const twin = findCrossChannelDuplicate(candidates, { channel: row.channel, receivedAt: row.receivedAt, parse: p });
+    if (twin && !(d.create && !twin.transactionId)) {
+      queuedAt.set(index, writes.length);
+      writes.push(
+        db.update(captures).set({ ...columns, accountId: null, reason: null, transactionId: twin.transactionId, status: "discarded" }).where(guard).returning({ id: captures.id }),
+      );
+      results[index] = { captureId: item.captureId, outcome: "duplicate", reason: null, transactionId: twin.transactionId };
+      forget(row.id);
+      return;
+    }
     if (d.create) {
       const transactionId = newId();
       // The capture's UPDATE holds the check; GUARD_MISSED fails the whole batch when it matched nothing, so the
@@ -236,10 +275,29 @@ async function applyRereads(db: Db, userId: string, ctx: DecisionContext, items:
         db.insert(transactions).values(transactionRow(userId, transactionId, row, p, d)),
       );
       results[index] = { captureId: item.captureId, outcome: "created", reason: null, transactionId };
+      if (twin) {
+        // The earlier waiting copy becomes the duplicate, pointing at the booked payment (it may be an item of this batch).
+        writes.push(
+          db
+            .update(captures)
+            .set({ status: "discarded", reason: null, accountId: null, transactionId, updatedAt: now })
+            .where(and(eq(captures.id, twin.id), eq(captures.userId, userId), eq(captures.status, "pending"))),
+        );
+        const twinIndex = indexOf.get(twin.id);
+        if (twinIndex !== undefined) results[twinIndex] = { captureId: twin.id, outcome: "duplicate", reason: null, transactionId };
+        superseded.add(twin.id);
+        forget(twin.id);
+      }
+      forget(row.id);
+      candidates.push({ id: row.id, channel: row.channel, receivedAt: row.receivedAt, type: p.type, amount: p.amount, last4: p.last4, merchant: p.merchant, ref: p.ref, transactionId });
     } else {
       queuedAt.set(index, writes.length);
       writes.push(db.update(captures).set({ ...columns, reason: d.reason }).where(guard).returning({ id: captures.id }));
       results[index] = { captureId: item.captureId, outcome: "queued", reason: d.reason, transactionId: null };
+      const at = candidates.findIndex((c) => c.id === row.id);
+      const updated = { id: row.id, channel: row.channel, receivedAt: row.receivedAt, type: p.type, amount: p.amount, last4: p.last4, merchant: p.merchant, ref: p.ref, transactionId: null };
+      if (at >= 0) candidates[at] = updated;
+      else candidates.push(updated);
     }
   });
   if (!writes.length) return results;

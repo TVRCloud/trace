@@ -138,6 +138,23 @@ class RereadTest {
         assertEquals(7, state.rereadParserVersion)
     }
 
+    @Test fun duplicateMarksTheRowLikeAnUploadDuplicateAndWipesTheText() {
+        val clock = Clock()
+        val (repo, store) = newRepo(clock)
+        val (a) = queued(repo, clock, hdfcUpi)
+        store.update(store.get(a)!!.copy(unmatched = true))
+        val http = ScriptedHttp(answer("duplicate", transactionId = "tx5"))
+        val state = State()
+        assertEquals(RereadRunner.Result.Done(1, 0), RereadRunner(repo, http, state, { clock.now }, parserVersion = 7).run(creds))
+        val ra = store.get(a)!!
+        assertEquals("duplicate", ra.serverStatus)
+        assertEquals("tx5", ra.transactionId)
+        assertFalse(ra.unmatched)
+        assertNull(ra.encryptedText)
+        assertEquals(OutboxStatus.ACKED, ra.status)
+        assertTrue(repo.keptForReview().none { it.id == a })
+    }
+
     @Test fun batchesOfFifty() {
         val clock = Clock()
         val (repo, _) = newRepo(clock)
@@ -240,12 +257,14 @@ class RereadTest {
         assertNull(RereadPolicy.parseResults("nope"))
         val r = RereadPolicy.parseResults(
             """{"results":[{"captureId":"a","outcome":"created","transactionId":"t"},{"captureId":"b","outcome":"queued","reason":"r"},""" +
-                """{"captureId":"c","outcome":"skipped"},{"captureId":"d","outcome":"weird"},{"outcome":"created"}]}""",
+                """{"captureId":"c","outcome":"skipped"},{"captureId":"d","outcome":"weird"},{"outcome":"created"},""" +
+                """{"captureId":"e","outcome":"duplicate","transactionId":"t2"}]}""",
         )!!
         assertEquals(RereadPolicy.Outcome.Created(null, "t"), r["a"])
         assertEquals(RereadPolicy.Outcome.Queued("r"), r["b"])
         assertEquals(RereadPolicy.Outcome.Skipped, r["c"])
         assertEquals(RereadPolicy.Outcome.Skipped, r["d"])
-        assertEquals(4, r.size)
+        assertEquals(RereadPolicy.Outcome.Duplicate("t2"), r["e"])
+        assertEquals(5, r.size)
     }
 }

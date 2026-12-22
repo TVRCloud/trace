@@ -177,10 +177,10 @@ function AccountDetail({ account, all, controls }: { account: Account; all: Acco
 /** The big figure: a card says "You owe", "In credit" or "Nothing owed" over an unsigned amount; others their balance. */
 function balanceHeadline(account: Account, shared = false): { label: string; amount: string } {
   if (account.type === "credit_card") {
-    const figure = cardFigure(account.balance);
+    const figure = cardFigure(account.balance, { whole: true });
     const label = { owed: shared ? "You owe on the shared limit" : "You owe", in_credit: "In credit", settled: "Nothing owed" }[figure.state];
     return { label, amount: figure.amount };
   }
-  if (belowZero(account)) return { label: "Balance, below zero", amount: formatMoney(account.balance) };
-  return { label: "Balance", amount: formatMoney(account.balance) };
+  if (belowZero(account)) return { label: "Balance, below zero", amount: formatMoney(account.balance, { whole: true }) };
+  return { label: "Balance", amount: formatMoney(account.balance, { whole: true }) };
 }

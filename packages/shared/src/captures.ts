@@ -26,8 +26,8 @@ export const REASON_TEXT: Record<CaptureReason, string> = {
 export type CaptureOutcome = "created" | "queued" | "duplicate" | "rejected";
 export type SyncResult = { id: string; outcome: CaptureOutcome; reason: CaptureReason | null; transactionId: string | null };
 
-/** created: now a transaction; queued: still in Review with the new read; skipped: nothing changed. */
-export type RereadOutcome = "created" | "queued" | "skipped";
+/** created: now a transaction; queued: still in Review with the new read; duplicate: the same payment as another capture, discarded (transactionId when that one is booked); skipped: nothing changed. */
+export type RereadOutcome = "created" | "queued" | "duplicate" | "skipped";
 export type RereadResult = { captureId: string; outcome: RereadOutcome; reason: CaptureReason | null; transactionId: string | null };
 
 /** A capture as Review shows it. */

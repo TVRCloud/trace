@@ -1,5 +1,5 @@
 import { NET_WORTH_PART_LABELS, NET_WORTH_RANGES, type NetWorth, type NetWorthPart, type NetWorthRange } from "@trace/shared/net-worth";
-import { formatMoney } from "@trace/shared/money";
+import { formatMoney, formatShown } from "@trace/shared/money";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { Card } from "@/components/layout/card";
@@ -46,10 +46,10 @@ export function NetWorthHero({ worth, className }: { worth: NetWorth; className?
       </div>
       {/* The count-up is for the eyes: screen readers hear the final figure once, and again only when it really changes. */}
       <p className="tabular font-display text-figure" aria-hidden="true">
-        {mask(formatMoney(shown, { whole: true }))}
+        {mask(shown === worth.total ? formatShown(shown) : formatMoney(Math.round(shown / 100) * 100, { whole: true }))}
       </p>
       <p className="sr-only" aria-live="polite">
-        {mask(formatMoney(worth.total, { whole: true }))}
+        {mask(formatShown(worth.total))}
       </p>
       {trend.failed ? (
         <div role="alert" className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-ink2">

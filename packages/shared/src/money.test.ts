@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountInputValue, formatMoney, paiseToRupees, parseAmount, rupeesToPaise, formatWhole } from "./money";
+import { amountInputValue, formatMoney, paiseToRupees, parseAmount, rupeesToPaise, formatShown, formatWhole, shownLeft, wholeOrSmall } from "./money";
 
 describe("money", () => {
   it("converts rupees to paise", () => {
@@ -30,8 +30,14 @@ describe("formatMoney", () => {
     expect(formatMoney(12_345_050, { whole: true })).toBe("₹1,23,451");
   });
 
+  it("keeps the paise of a non-zero amount under ₹0.50, with its sign", () => {
+    expect(formatMoney(-20, { whole: true })).toBe("\u2212₹0.20");
+    expect(formatMoney(49, { whole: true })).toBe("₹0.49");
+    expect(formatMoney(0, { whole: true })).toBe("₹0");
+  });
+
   it("never shows minus zero", () => {
-    expect(formatMoney(-20, { whole: true })).toBe("₹0");
+    expect(formatMoney(-0, { whole: true })).toBe("₹0");
     expect(formatMoney(-0)).toBe("₹0.00");
   });
 });
@@ -65,6 +71,28 @@ describe("formatWhole", () => {
   it("rounds to rupees, half away from zero", () => {
     expect(formatWhole(12_345_050)).toBe("₹1,23,451");
     expect(formatWhole(-50)).toBe("−₹1");
-    expect(formatWhole(20)).toBe("₹0");
+    expect(formatWhole(20)).toBe("₹0.20");
+  });
+});
+
+describe("wholeOrSmall", () => {
+  it("rounds half away from zero, but keeps the paise of a non-zero value under 50", () => {
+    expect(wholeOrSmall(0)).toBe(0);
+    expect(wholeOrSmall(40)).toBe(40);
+    expect(wholeOrSmall(-20)).toBe(-20);
+    expect(wholeOrSmall(49)).toBe(49);
+    expect(wholeOrSmall(50)).toBe(100);
+    expect(wholeOrSmall(-50)).toBe(-100);
+    expect(wholeOrSmall(12_345_650)).toBe(12_345_700);
+  });
+});
+
+describe("shownLeft and formatShown", () => {
+  it("is the shown limit minus the shown spent, and the raw difference when those are equal", () => {
+    expect(shownLeft(10_049, 40)).toBe(9_960);
+    expect(shownLeft(10_040, 10_010)).toBe(30);
+    expect(formatShown(9_960)).toBe("₹99.60");
+    expect(formatShown(10_000)).toBe("₹100");
+    expect(formatShown(-20)).toBe("−₹0.20");
   });
 });

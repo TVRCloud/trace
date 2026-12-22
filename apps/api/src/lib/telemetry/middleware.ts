@@ -1,5 +1,6 @@
 import { CLIENT_HEADER, parseClient, REQUEST_ID_HEADER } from "@trace/shared/telemetry";
 import type { Context, MiddlewareHandler } from "hono";
+import { routePath } from "hono/route";
 import type { AppEnv } from "../router";
 import { log } from "./log";
 import { currentContext, runWithContext } from "./request-context";
@@ -40,10 +41,11 @@ export const requestContext: MiddlewareHandler<AppEnv> = async (c, next) => {
     c.header(REQUEST_ID_HEADER, requestId);
     if (c.req.path === "/api/health") return;
     const status = c.res.status;
+    const pattern = routePath(c);
     log(status >= 500 ? "error" : status >= 400 ? "warn" : "info", "http.request", {
       method: c.req.method,
       // The route pattern when there is one; otherwise the path with any secret segment masked.
-      path: c.req.routePath && !c.req.routePath.includes("*") ? c.req.routePath : safePath(c.req.path),
+      path: pattern && !pattern.includes("*") ? pattern : safePath(c.req.path),
       status,
       durationMs: Date.now() - (currentContext()?.startedAt ?? Date.now()),
     });
