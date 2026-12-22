@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addMonths, currentMonthIn, localDate, todayIn, daysBetween, daysInMonth, eachDay, sameDayLastMonth, startOfMonth, startOfWeek, shortDay, dayRangeText } from "./dates";
+import { addDays, addMonths, currentMonthIn, localDate, todayIn, daysBetween, daysInMonth, eachDay, sameDayLastMonth, startOfMonth, startOfWeek, shortDay, shortMonth, dayRangeText } from "./dates";
 
 describe("dates", () => {
   it("finds the week's first day for any week start", () => {
@@ -63,5 +63,12 @@ describe("dayRangeText", () => {
   it("puts the year on both ends across years or outside this year", () => {
     expect(dayRangeText("2025-12-28", "2026-01-03", "2026-12-21")).toBe("28 Dec 2025 – 3 Jan 2026");
     expect(dayRangeText("2025-10-05", "2025-10-12", "2026-12-21")).toBe("5 Oct 2025 – 12 Oct 2025");
+  });
+});
+
+describe("shortMonth", () => {
+  it("names a month from a month or a date", () => {
+    expect(shortMonth("2026-07")).toBe("Jul");
+    expect(shortMonth("2026-12-14")).toBe("Dec");
   });
 });

@@ -9,6 +9,9 @@ export function paiseToRupees(paise: Paise): number {
   return paise / 100;
 }
 
+// Indian units (K, L, Cr) are for INR only; every other currency reads K, M, B.
+const compactIndian = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
+const compactWestern = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const formatters = new Map<string, Intl.NumberFormat>();
 let defaultCurrency = "INR";
 
@@ -31,6 +34,21 @@ function formatter(currency: string, whole: boolean): Intl.NumberFormat {
     formatters.set(key, f);
   }
   return f;
+}
+
+/** The symbol of a currency as this app writes it ("₹" for INR, "$" for USD), from the same formatter as every amount; the base currency by default. */
+export function currencySymbol(currency: string = defaultCurrency): string {
+  return formatter(currency, true).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency;
+}
+
+/**
+ * Short money for axes and tooltips: "1.5L", "75K", "1.2Cr" for INR (Indian units come from the en-IN locale, not from
+ * this code); "1.5M", "75K", "1.2B" for any other currency; under 1,000 the whole figure. `sign` puts the currency symbol first ("₹1.5L"). Negative amounts use the app's minus.
+ */
+export function formatCompact(paise: Paise, options: { currency?: string; sign?: boolean } = {}): string {
+  const { currency = defaultCurrency, sign = false } = options;
+  const text = (currency === "INR" ? compactIndian : compactWestern).format(Math.abs(paise) / 100);
+  return `${paise < 0 ? MINUS : ""}${sign ? currencySymbol(currency) : ""}${text}`;
 }
 
 /** The minus sign every amount shows: U+2212, not the ASCII hyphen (same width as "+", read as "minus"). */

@@ -36,3 +36,12 @@ The owner approved the "direction B" shell. On web only (Android and the phone b
 - The sidebar is a sheet under 48rem (opened from a menu button in the page header, where the bell now lives) and a rail under 64rem; the bottom bar remains on phones. The user menu still holds Settings, theme and sign out; its Admin entry stays as a second door.
 - Destinations stay defined once in `components/navigation/nav-items.ts`; every existing path is kept.
 - Arrangement revision (2026-12-14): the first sidebar group carries no label, and Admin is one collapsible row (a flyout menu on the rail) instead of a labelled group of six rows. Paths and permissions are unchanged.
+
+## Amendment (2026-12-22): Home redesign groups
+
+With the web Home redesign (docs/research/home-redesign-mockup.html) the web sidebar groups change again. Android and the phone bottom bar are unchanged.
+
+- The sidebar matches the approved mockup exactly, in this order: the brand row (logo, Trace, collapse button); **Menu** (Home, Transactions with its review count, Plan, Accounts, Cards at `/accounts/cards`, **Budgets**, Trends); **Account** (Notifications, Settings); Upcoming bills with "See all" (to Bills); the "N payments to check" card (to Review); the sidebar ends there. Budgets is a door to the budgets list on Plan (`/plan#plan-budgets`; it is never marked current, Plan is). 2026-12-22 amendment: the Light/Dark switch and the foot avatar are gone, from the rail too. Theme and the account menu (Settings, Admin for admins, theme, sign out) live in the account button at the end of every page header, Home's included, at every width.
+- **Removed from the sidebar** (owner, 2026-12-22: unwanted buttons): New entry and Search rows, the More group, and the Admin group. Where they live now: New entry in the page headers, the phone bottom bar and ⌘K; Search in Home's header and ⌘K; Review via the payments-to-check card, the Transactions badge and Home; Bills via "See all" in Upcoming bills; Weekly recap via Plan and ⌘K; **Admin pages via the account menu's Admin entry (admins only, web only, ADR 0021)** and ⌘K (admin pages still follow `/api/admin/me` permissions). The palette still lists every page, including Review, Bills, Weekly recap (group More) and, for admins, Admin.
+- Destinations are still defined once in `components/navigation/nav-items.ts`; every path is kept.
+

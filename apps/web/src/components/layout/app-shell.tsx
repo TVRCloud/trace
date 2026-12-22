@@ -91,7 +91,7 @@ export function AppShell({
           <AppSidebar />
           <SidebarInset className="app-backdrop min-w-0 bg-transparent">
             {/* Room under the content for the bottom bar on phones. */}
-            <div className="app-page pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-16">
+            <div className="app-page overflow-x-clip pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-16">
               <OfflineBanner />
               {children}
             </div>

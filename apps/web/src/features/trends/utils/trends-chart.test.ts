@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TrendsPeriod } from "../api/trends-api";
+import type { TrendsPeriod } from "@/lib/trends";
 import { CHART_HEIGHT, SLOT, chartMax, layoutBars } from "./trends-chart";
 
 const period = (over: Partial<TrendsPeriod> = {}): TrendsPeriod => ({

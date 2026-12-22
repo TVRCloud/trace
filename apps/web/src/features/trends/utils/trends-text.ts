@@ -1,5 +1,5 @@
 import { formatWhole } from "@trace/shared/money";
-import type { Trends, TrendsPeriod } from "../api/trends-api";
+import type { Trends, TrendsPeriod } from "@/lib/trends";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

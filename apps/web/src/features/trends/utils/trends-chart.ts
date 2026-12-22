@@ -1,4 +1,4 @@
-import type { TrendsPeriod } from "../api/trends-api";
+import type { TrendsPeriod } from "@/lib/trends";
 
 /** Chart units: each period gets a slot this wide and the chart is this tall; the SVG stretches to fit. */
 export const SLOT = 100;

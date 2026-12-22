@@ -1,6 +1,6 @@
 import { formatWhole } from "@trace/shared/money";
 import type { PlanSummary } from "@trace/shared/money-plan-schemas";
-import type { LimitStatus, Overview } from "@trace/shared/overview";
+import type { Overview } from "@trace/shared/overview";
 import { nextMonthText } from "@trace/shared/plan-text";
 
 export type LeftTodayText = {
@@ -42,10 +42,4 @@ export function leftTodayText(overview: Overview, plan: PlanSummary): LeftTodayT
   }
   if (overBy !== null) return { label: "More than planned this month", figure: formatWhole(overBy), over: false, of: null, month: null, daysToGo: nextMonthText(plan.daysLeft), today: false };
   return { label: "Left to spend this month", figure: formatWhole(plan.leftToSpend), over: false, of: null, month: null, daysToGo, today: false };
-}
-
-/** Home's no-plan hero, under the week comparison: "Today: ₹610 left of ₹1,000" (or "Today: ₹200 over ₹1,000"). Null without a daily amount. */
-export function todayLimitLine(daily: LimitStatus | null): string | null {
-  if (!daily) return null;
-  return daily.left < 0 ? `Today: ${formatWhole(-daily.left)} over ${formatWhole(daily.limit)}` : `Today: ${formatWhole(daily.left)} left of ${formatWhole(daily.limit)}`;
 }

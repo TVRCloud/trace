@@ -1,23 +1,17 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { ChevronLeft, Menu } from "lucide-react";
+import { ChevronDown, ChevronLeft, Plus } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { HEADER_BUTTON } from "@/components/layout/header-button";
+import { UserAvatar } from "@/components/brand/user-avatar";
+import { useShell } from "@/components/layout/shell-context";
+import { UserMenuTrigger } from "@/components/navigation/user-menu-trigger";
 import { HideBalanceButton } from "@/components/layout/hide-balance-button";
 import { NotificationsBell } from "@/components/navigation/notifications-bell";
-import { useSidebar } from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
+import { EMBER_BUTTON } from "@/components/ui/ember-button";
 import { cn } from "@/lib/utils";
 
 const ROUND = HEADER_BUTTON;
-
-/** The phone's way into the sidebar sheet (everything the bottom bar doesn't carry); not shown from 48rem, where the sidebar is on screen. */
-function MenuButton() {
-  const { setOpenMobile } = useSidebar();
-  return (
-    <button type="button" onClick={() => setOpenMobile(true)} aria-label="Open menu" className={`${ROUND} md:hidden`}>
-      <Menu className="size-5" strokeWidth={1.9} aria-hidden="true" />
-    </button>
-  );
-}
 
 /** The header's three layouts, by the header's own width (a container query, so an expanded sidebar counts): phone, stacked (actions under the title) and single row. */
 const PHONE_AREAS = "[grid-template-areas:'back_._compact_bar'_'title_title_title_title'_'actions_actions_actions_actions']";
@@ -33,11 +27,11 @@ const SINGLE_GROUP = {
 
 /**
  * Top of every signed-in page: an optional eyebrow line (the date, say), the page title in Bricolage, an optional
- * one-line subtitle, the page's actions, the notifications bell, then, on phones, the menu button.
+ * one-line subtitle, the page's actions, the notifications bell, then the account menu button (avatar and chevron, the name from 64rem, as on Home).
  *
  * Three layouts, chosen by the header's own width (container queries, so an expanded sidebar counts):
  * - Under 42rem (phone): row one is the back chevron (if any) and, at the trailing edge, `compact` (icon actions: the
- *   labels of `HeaderAction` fold away), the bell and the menu button; the title takes the next row whole; `actions`
+ *   labels of `HeaderAction` fold away), the bell and the account avatar; the title takes the next row whole; `actions`
  *   (a period stepper, a toggle) take a row of their own under it.
  * - From 42rem, stacked: title block full width with the bell, then one row under it holding `actions` and `compact`
  *   (labels back). The title is never squeezed into a narrow column.
@@ -46,6 +40,7 @@ const SINGLE_GROUP = {
  * A pushed page passes `back`: a round chevron at the leading edge that goes to the page it was opened from.
  * `money` (off by default) adds the Hide balance eye beside the bell: set it on every page that shows amounts, so the eye
  * sits in the same place on each of them.
+ * `showNewEntry` (on by default) adds an ember "New entry" button beside the bell from 48rem (`md`); phones have the bottom bar's + button. It opens the shell's one New entry dialog. The admin console turns it off.
  * `compactSlot` receives the element a portal may fill with compact actions (the admin console's pages).
  */
 export function PageHeader({
@@ -57,6 +52,7 @@ export function PageHeader({
   compactSlot,
   wide = false,
   money = false,
+  showNewEntry = true,
   back,
 }: {
   title: string;
@@ -67,8 +63,10 @@ export function PageHeader({
   compactSlot?: Ref<HTMLDivElement>;
   wide?: boolean;
   money?: boolean;
+  showNewEntry?: boolean;
   back?: { to: LinkProps["to"]; label: string };
 }) {
+  const { user, openNewEntry } = useShell();
   const mode = wide ? "wide" : "normal";
   const hasGroup = !!(actions || compact || compactSlot);
   return (
@@ -96,9 +94,28 @@ export function PageHeader({
           </div>
         ) : null}
         <div className="flex shrink-0 items-center gap-2 justify-self-end [grid-area:bar]">
+          {showNewEntry ? (
+            <Button type="button" variant="ghost" className={cn(EMBER_BUTTON, "hidden md:inline-flex")} onClick={() => openNewEntry()}>
+              <Plus className="size-4.5" strokeWidth={2.4} aria-hidden="true" />
+              New entry
+            </Button>
+          ) : null}
           {money ? <HideBalanceButton /> : null}
           <NotificationsBell className={ROUND} />
-          <MenuButton />
+          <UserMenuTrigger
+            side="bottom"
+            align="end"
+            trigger={
+              <button type="button" aria-label={`Account menu: ${user.name || user.email}. Settings, theme, sign out`} className={cn(ROUND, "flex w-auto items-center gap-2 px-1 lg:pr-2")}>
+                <UserAvatar name={user.name} className="size-[2.125rem] rounded-xl bg-gradient-to-br from-ember-start to-ember-end text-footnote font-extrabold text-on-hero ring-0" />
+                <span className="hidden text-left leading-tight lg:grid">
+                  <span className="max-w-[9rem] truncate text-footnote font-bold">{user.name || "Account"}</span>
+                  <span className="text-caption2 font-normal text-ink3">Settings</span>
+                </span>
+                <ChevronDown className="hidden size-4 text-ink3 lg:block" aria-hidden="true" />
+              </button>
+            }
+          />
         </div>
     </div>
     </header>

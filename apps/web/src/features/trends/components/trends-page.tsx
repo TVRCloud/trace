@@ -13,7 +13,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { categoriesQuery } from "@/lib/categories";
 import { cn } from "@/lib/utils";
-import { type Trends, type TrendsMonths, trendsQuery } from "../api/trends-api";
+import { type Trends, type TrendsMonths, trendsQuery } from "@/lib/trends";
 import { historyState, periodRange, shortMonth, spentTotal, startDayNote, summaryLine, usualPeriods } from "../utils/trends-text";
 import { CategoryTable } from "./category-table";
 import { TopPayees } from "./top-payees";

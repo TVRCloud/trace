@@ -11,6 +11,7 @@
     "./accounts": "./src/accounts.ts",
     "./accounts-schemas": "./src/accounts-schemas.ts",
     "./net-worth": "./src/net-worth.ts",
+    "./month-pace": "./src/month-pace.ts",
     "./money": "./src/money.ts",
     "./money-display": "./src/money-display.ts",
     "./account-colour": "./src/account-colour.ts",

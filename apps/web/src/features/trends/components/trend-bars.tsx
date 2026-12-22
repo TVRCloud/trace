@@ -3,7 +3,7 @@ import { formatWhole } from "@trace/shared/money";
 import { BUCKET_COLORS } from "@trace/shared/plan-buckets";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
-import type { TrendsPeriod } from "../api/trends-api";
+import type { TrendsPeriod } from "@/lib/trends";
 import { CHART_HEIGHT, SLOT, type SegmentKind, layoutBars } from "../utils/trends-chart";
 import { barLabel, chartSummary, shortMonth, spentTotal } from "../utils/trends-text";
 

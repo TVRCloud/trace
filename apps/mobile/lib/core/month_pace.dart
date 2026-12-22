@@ -1,5 +1,5 @@
 // Where the month's pace track sits on Home's hero. Pure, so the maths is tested without drawing anything. It mirrors
-// the web's `monthPace` (`apps/web/src/features/overview/utils/month-pace.ts`).
+// `packages/shared/src/month-pace.ts` (the web's Home hero uses it too); `month-pace-golden.json` keeps both pinned.
 
 /// The period the pace is counted over: the day number of today in it and how many days it has. Today it is the
 /// calendar month of `today` (YYYY-MM-DD); the month start day (ADR 0036, wave 3b) changes only [periodOf].
@@ -48,7 +48,7 @@ class MonthPace {
 }
 
 /// Spent against what the month can take (spent plus left to spend; all of it when over), and the pace tick at the end
-/// of today in [period]. Same rule as the web; `packages/shared/src/month-pace-golden.json` pins both.
+/// of today in [period]. `packages/shared/src/month-pace-golden.json` pins it, and `packages/shared/src/month-pace.ts` is the web's copy.
 MonthPace monthPace({required PacePeriod period, required int monthSpent, required int leftToSpend}) {
   final total = monthSpent + leftToSpend;
   final today = period.day / period.length;

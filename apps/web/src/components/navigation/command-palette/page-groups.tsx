@@ -12,11 +12,11 @@ export function PageGroups({ text, run }: { text: string; run: (action: () => vo
   return (
     <>
       {navGroups(isAdmin, adminPermissions).map((group) => {
-        const items = group.items.filter((i) => matchesQuery(text, i.label, i.description, group.label));
+        const items = group.items.filter((i) => i.to !== "/settings" && matchesQuery(text, i.label, i.description, group.label));
         return items.length === 0 ? null : (
           <PaletteGroup key={group.id} heading={group.label}>
             {items.map((item) => (
-              <PaletteItem key={item.to} id={`page:${item.to}`} icon={<item.icon />} label={item.label} hint={item.description} onSelect={run(() => void navigate({ to: item.to }))} />
+              <PaletteItem key={item.label} id={`page:${item.to}${item.hash ? `#${item.hash}` : ""}`} icon={<item.icon />} label={item.label} hint={item.description} onSelect={run(() => void navigate({ to: item.to, hash: item.hash }))} />
             ))}
           </PaletteGroup>
         );

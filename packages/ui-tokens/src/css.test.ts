@@ -163,3 +163,53 @@ describe("grey text levels", () => {
     expect(luminance(colors.light.ink3)).toBeGreaterThan(luminance(colors.light.ink2));
   });
 });
+
+// Home redesign: text on the ember tile and card face, and on the sidebar panel and the wells.
+describe("home redesign surfaces keep text readable (4.5:1)", () => {
+  for (const theme of ["light", "dark"] as const) {
+    const c = colors[theme];
+    const pairs: [string, string, string][] = [
+      ...([c.emberStart, c.hero, c.emberEnd] as const).map((s, i): [string, string, string] => [`onHero on ember stop ${i + 1}`, c.onHero, s]),
+      ...([c.faceDarkStart, c.faceDarkMid, c.faceDarkEnd] as const).map((s, i): [string, string, string] => [`onFaceDark on dark face stop ${i + 1}`, c.onFaceDark, s]),
+      ...([c.faceLightStart, c.faceLightEnd] as const).map((s, i): [string, string, string] => [`onFaceLight on light face stop ${i + 1}`, c.onFaceLight, s]),
+      ["ink on sidebarSurface", c.ink, c.sidebarSurface],
+      ["ink2 on sidebarSurface", c.ink2, c.sidebarSurface],
+      ["ink3 on sidebarSurface", c.ink3, c.sidebarSurface],
+      ["link on sidebarSurface", c.link, c.sidebarSurface],
+      ["ink on well", c.ink, c.well],
+      ["ink2 on well", c.ink2, c.well],
+      ["ink3 on well", c.ink3, c.well],
+      ["link on well", c.link, c.well],
+      ["amber on well", c.amber, c.well],
+      ["income on well", c.income, c.well],
+      ["expense on well", c.expense, c.well],
+      ["ink on reviewGlow", c.ink, c.reviewGlow],
+      ["ink2 on reviewGlow", c.ink2, c.reviewGlow],
+      ["ink3 on card", c.ink3, c.card],
+    ];
+    for (const [name, fg, bg] of pairs) {
+      it(`${theme}: ${name}`, () => {
+        expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+    // Graphics that carry data need 3:1: the lit ember bar and the donut's "Other" slice on the card.
+    // Every fill the Home redesign draws on a panel is told apart from the panel at 3:1 (WCAG 1.4.11).
+    for (const [name, fill] of [
+      ["emberStart", c.emberStart],
+      ["emberEnd", c.emberEnd],
+      ["faceLightStart", c.faceLightStart],
+      ["faceLightEnd", c.faceLightEnd],
+      ["chartSpent", c.chartSpent],
+      ["chartKept", c.chartKept],
+      ["chartOther", c.chartOther],
+    ] as const) {
+      it(`${theme}: ${name} on card (3:1)`, () => {
+        expect(contrast(fill, c.card)).toBeGreaterThanOrEqual(3);
+      });
+    }
+    it(`${theme}: ember fill on card (3:1)`, () => {
+      expect(contrast(c.hero, c.card)).toBeGreaterThanOrEqual(3);
+      expect(contrast(c.ink, c.card)).toBeGreaterThanOrEqual(3);
+    });
+  }
+});

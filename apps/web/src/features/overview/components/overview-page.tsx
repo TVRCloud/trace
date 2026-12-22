@@ -1,72 +1,59 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Wallet } from "lucide-react";
-import { Suspense, lazy, useState } from "react";
 import { CardError } from "@/components/feedback/card-error";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Reserved } from "@/components/feedback/reserved";
-import { SkeletonRows } from "@/components/feedback/skeleton-rows";
-import { PageHeader } from "@/components/layout/page-header";
+import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
-import { useToday } from "@/hooks/use-today";
-import { accountsQuery } from "@/lib/accounts";
-import { categoriesQuery } from "@/lib/categories";
-import { planQuery } from "@/lib/money-plan";
-import { overviewQuery } from "@/lib/overview";
-import { HERO_ROW, HERO_SIDE } from "../utils/hero-layout";
-import { dateEyebrow, greeting } from "../utils/home-header";
-import { BillsCard, BillsCardSkeleton } from "./bills-card";
-import { AccountsCard, AccountsCardSkeleton } from "./accounts-card";
-import { HomeHeroSkeleton } from "./home-hero-skeleton";
-import { LatestTransactions } from "./latest-transactions";
-import { LeftTodayHero } from "./left-today-hero";
-import { NeedsYou } from "./needs-you";
-import { NeedsYouSkeleton } from "./needs-you-skeleton";
-import { OverviewHero } from "./overview-hero";
-import { PlanCard, PlanCardSkeleton } from "./plan-card";
-import { StatTiles, StatTilesSkeleton } from "./stat-tiles";
-
-// Not visible at first paint: load on first use (design.md 7).
-const PlanBreakdownDialog = lazy(() => import("@/components/money-plan/plan-breakdown-dialog").then((m) => ({ default: m.PlanBreakdownDialog })));
-const PlanSetupDialog = lazy(() => import("@/components/money-plan/plan-setup-dialog").then((m) => ({ default: m.PlanSetupDialog })));
+import { useHideBalance } from "@/hooks/use-hide-balance";
+import { FALLBACK_SETTINGS, settingsQuery } from "@/lib/settings";
+import { useHomeQueries } from "../hooks/use-home-queries";
+import { shortDay } from "@trace/shared/dates";
+import { homeSummary } from "../utils/header-summary";
+import { greeting, hourIn } from "../utils/home-header";
+import { AccountsCarousel } from "./accounts-carousel";
+import { ActivityCard } from "./activity-card";
+import { BudgetsCard } from "./budgets-card";
+import { CategoryDonutCard } from "./category-donut-card";
+import { QuickAddCard } from "./quick-add-card";
+import { SpentMonthCard } from "./spent-month-card";
+import { SpentMonthSkeleton } from "./spent-month-skeleton";
+import { StatGrid, StatGridSkeleton } from "./stat-grid";
+import { TotalSpentCard } from "./total-spent-card";
+import { WeeklyLimitCard } from "./weekly-limit-card";
 
 /**
- * Home (route /overview, ADR 0037, direction B): the hero ("Left to spend today" with the month's track, or this week's
- * spending with a "Plan your month" link when there is no plan) beside "Needs you"; four figures of the month; your
- * cards and accounts beside the month's plan; and the latest payments. Wide windows lay the cards out in columns, narrow
- * ones stack them. A failed request takes only its own part, with Retry (states.md section 3); Hide balance masks every figure.
+ * Home (route /overview, Home redesign): the greeting row, then three rows of panels. Row 1: Spent this month with the
+ * month drawn against the plan, the four tiles (Left today in ember), and Total spent by month. Row 2: spending by category,
+ * budgets and Quick add. Row 3: Recent activity beside the stacked accounts and the weekly limit. The panels sit in a
+ * container, so 3 columns become 2 and then 1 by the room the page has (the sidebar counts), not by the window.
+ * A failed request takes only its own panel, with Retry (states.md section 3); Hide balance masks every figure.
  */
 export function OverviewPage() {
-  const { user } = useShell();
-  const overview = useQuery(overviewQuery);
-  const deviceToday = useToday();
-  // The overview carries the accounts with their balances; only an answer without them (older API, or the overview failed) falls back to the accounts list.
-  const inline = overview.data?.accounts;
-  const accounts = useQuery({ ...accountsQuery, enabled: !inline && !overview.isPending });
-  const accountList = inline ?? accounts.data;
-  const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
-  const live = (accountList ?? []).filter((a) => a.archivedAt === null);
-  const accountMap = new Map((accountList ?? []).map((a) => [a.id, a]));
-  const [open, setOpen] = useState<"breakdown" | "setup" | null>(null);
+  const { user, reviewCount } = useShell();
+  const { mask } = useHideBalance();
+  const zone = useQuery(settingsQuery).data?.timezone ?? FALLBACK_SETTINGS.timezone;
+  const { overview, accounts, categories, plan, today, accountList } = useHomeQueries();
   const o = overview.data;
-  const today = o?.today ?? deviceToday;
-  const month = today.slice(0, 7);
-  // Home's Saved tile and plan card come from the month's plan, read once for both; they wait for the overview so the first paint isn't two requests deep.
-  const plan = useQuery({ ...planQuery(month), enabled: Boolean(o) });
-  const firstName = user.name.split(" ")[0];
-  const hello = greeting(new Date().getHours());
-  const header = () => <PageHeader money eyebrow={dateEyebrow(today)} title={firstName ? `${hello}, ${firstName}` : hello} />;
+  const live = (accountList ?? []).filter((a) => a.archivedAt === null);
+  const categoryMap = new Map((categories.data ?? []).map((c) => [c.id, c]));
+  const accountMap = new Map((accountList ?? []).map((a) => [a.id, a]));
+  const dueDates = new Map((plan.data?.cards ?? []).flatMap((c) => (c.dueDate ? [[c.creditLineId, c.dueDate] as const] : [])));
   // Every region holds its final shape from the first paint; its skeleton is invisible for the first 300 ms (states.md section 2).
-  // Once the overview has answered, a skeleton still waiting (the plan, the accounts) shows at once.
   const delayed = useDelayedLoading(overview.isPending);
   const showSkeleton = delayed || !overview.isPending;
+  const firstName = user.name.split(" ")[0];
+  const hello = greeting(hourIn(zone, FALLBACK_SETTINGS.timezone));
+  const summary = o ? homeSummary({ overview: o, reviewCount: o.reviewCount || reviewCount, mask }) : "Loading your money…";
+  const header = <DashboardHeader title={firstName ? `${hello}, ${firstName}` : hello} summary={summary} dateText={shortDay(today, today, { year: true })} />;
 
   if (accountList && live.length === 0) {
     return (
       <>
-        {header()}
+        {header}
         <EmptyState
           icon={Wallet}
           title="Start with an account"
@@ -82,91 +69,47 @@ export function OverviewPage() {
   }
 
   const failed = !o && overview.isError;
-  const retry = () => void overview.refetch();
+  const accountsFailed = !accountList && accounts.isError;
   return (
     <>
-      {header()}
-      <div className="flex flex-col gap-4.5">
+      {header}
+      <div className="@container flex flex-col gap-4">
         {o && overview.isRefetchError ? (
           <p role="status" className="rounded-md bg-card2 px-3.5 py-2.5 text-body-sm text-ink">
             Couldn't refresh. Showing what was saved a moment ago.
           </p>
         ) : null}
-        <div className={HERO_ROW}>
-          {o ? (
-            o.plan ? (
-              <LeftTodayHero overview={o} plan={o.plan} onBreakdown={() => setOpen("breakdown")} />
-            ) : (
-              <OverviewHero overview={o} />
-            )
-          ) : failed ? (
-            <CardError error={overview.error} what="load your spending" onRetry={retry} retrying={overview.isFetching} className="self-start lg:col-span-2" />
+        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @min-[60rem]:grid-cols-[minmax(0,1.8fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
+          {o && accountList ? (
+            <>
+              <SpentMonthCard overview={o} />
+              <StatGrid overview={o} plan={plan} />
+            </>
+          ) : failed || accountsFailed ? (
+            <CardError error={overview.error ?? accounts.error} what="load your money" onRetry={() => void (failed ? overview : accounts).refetch()} retrying={overview.isFetching || accounts.isFetching} className="self-start @3xl:col-span-2 @min-[60rem]:col-span-3" />
           ) : (
             <Reserved visible={showSkeleton}>
-              <HomeHeroSkeleton label="Loading your spending" />
+              <SpentMonthSkeleton />
+              <StatGridSkeleton />
             </Reserved>
           )}
-          {o ? (
-            <div className={HERO_SIDE}>
-              <NeedsYou today={today} reviewCount={o.reviewCount} billsDue={o.billsDue} weekStartsOn={o.weekStartsOn} />
-              <BillsCard today={today} accounts={accountMap} />
-            </div>
-          ) : failed ? null : (
-            <Reserved visible={showSkeleton}>
-              <div className={HERO_SIDE}>
-                <NeedsYouSkeleton />
-                <BillsCardSkeleton />
-              </div>
-            </Reserved>
-          )}
+          <TotalSpentCard />
         </div>
 
-        {o && accountList ? (
-          <StatTiles overview={o} accounts={live} plan={plan} />
-        ) : failed ? null : (
-          <Reserved visible={showSkeleton}>
-            <StatTilesSkeleton />
-          </Reserved>
-        )}
-
-        <div className="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          {accounts.isError && !accountList ? (
-            <CardError error={accounts.error} what="load your accounts" onRetry={() => void accounts.refetch()} retrying={accounts.isFetching} />
-          ) : live.length ? (
-            <AccountsCard accounts={live} />
-          ) : !accountList ? (
-            <Reserved visible={showSkeleton}>
-              <AccountsCardSkeleton />
-            </Reserved>
-          ) : null}
-          {plan.data ? (
-            <PlanCard plan={plan.data} month={month} />
-          ) : plan.isError ? (
-            <CardError error={plan.error} what="load your plan" onRetry={() => void plan.refetch()} retrying={plan.isFetching} />
-          ) : failed ? null : (
-            <Reserved visible={showSkeleton}>
-              <PlanCardSkeleton />
-            </Reserved>
-          )}
+        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @min-[60rem]:grid-cols-3">
+          <CategoryDonutCard categories={categoryMap} today={today} />
+          <BudgetsCard plan={plan} categories={categoryMap} />
+          {live.length ? <QuickAddCard categories={categories} accounts={live} /> : null}
         </div>
 
-        <LatestTransactions overview={o} categories={categories} accounts={accountMap}>
-          {o ? undefined : failed ? (
-            <CardError error={overview.error} what="load your latest transactions" onRetry={retry} retrying={overview.isFetching} />
-          ) : (
-            // Never "No transactions yet" before the answer: the rows hold their space, invisible for the first 300 ms.
-            <Reserved visible={showSkeleton}>
-              <SkeletonRows count={5} label="Loading your latest transactions" className="-mx-3" />
-            </Reserved>
-          )}
-        </LatestTransactions>
+        <div className="grid grid-cols-1 gap-4 @5xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
+          <ActivityCard categories={categoryMap} accounts={accountMap} today={today} />
+          <div className="flex min-w-0 flex-col gap-4">
+            {live.length ? <AccountsCarousel accounts={live} dueDates={dueDates} today={today} /> : null}
+            {o ? <WeeklyLimitCard overview={o} /> : null}
+          </div>
+        </div>
       </div>
-      {open ? (
-        <Suspense fallback={null}>
-          <PlanBreakdownDialog open={open === "breakdown"} month={today.slice(0, 7)} onClose={() => setOpen(null)} onEdit={() => setOpen("setup")} />
-          <PlanSetupDialog open={open === "setup"} onClose={() => setOpen(null)} />
-        </Suspense>
-      ) : null}
     </>
   );
 }

@@ -6,7 +6,8 @@ import { PageHeader } from "./page-header";
 import { getHidden, setHidden } from "@/lib/hide-balance-store";
 
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }));
-vi.mock("@/components/ui/sidebar", () => ({ useSidebar: () => ({ setOpenMobile: vi.fn() }) }));
+vi.mock("@/components/layout/shell-context", () => ({ useShell: () => ({ user: { name: "Test", email: "t@example.com" } }) }));
+vi.mock("@/components/navigation/user-menu-trigger", () => ({ UserMenuTrigger: ({ trigger }: { trigger: React.ReactNode }) => trigger }));
 vi.mock("@/components/navigation/notifications-bell", () => ({ NotificationsBell: () => <button type="button" aria-label="Notifications" /> }));
 
 afterEach(() => {

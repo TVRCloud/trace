@@ -83,6 +83,29 @@ export type ColorRoles = {
   panelShadow: string;
   /** The 1px light edge of the floating panels (white about 14% in dark, ink about 10% in light). */
   panelEdge: string;
+  /**
+   * Home redesign (ADR 0037 amendment): the sidebar panel's surface (a step off `card`), and the "well": the inset
+   * surface of search, pills, the amount box and small tiles (between `card` and `card2`).
+   */
+  sidebarSurface: string;
+  well: string;
+  /** The ember tile and the credit-card face: a three-stop gradient, light end `emberStart`, middle `hero`, deep end `emberEnd`. `onHero` is the text on all three (4.5:1, tested). */
+  emberStart: string;
+  emberEnd: string;
+  /** The warm glow in the corner of the sidebar's "payments to check" card. */
+  reviewGlow: string;
+  /** Drawn account faces on the stacked carousel: a dark face with an ember glow, and a light one. Like a real card they look the same in both themes; `onFaceDark` and `onFaceLight` are the text on them. */
+  faceDarkStart: string;
+  faceDarkMid: string;
+  faceDarkEnd: string;
+  faceLightStart: string;
+  faceLightEnd: string;
+  onFaceDark: string;
+  onFaceLight: string;
+  /** Total spent chart: the bars that are not lit (the part spent, the part kept) and the donut's "Other" slice. */
+  chartSpent: string;
+  chartKept: string;
+  chartOther: string;
 };
 
 export const colors: { light: ColorRoles; dark: ColorRoles } = {
@@ -131,6 +154,21 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     pageGlow: "#FBE3D1",
     panelShadow: "#11111329",
     panelEdge: "#1111131A",
+    sidebarSurface: "#FBFBF9",
+    well: "#F1F1EE",
+    emberStart: "#DA783B",
+    emberEnd: "#C4631F",
+    reviewGlow: "#F8D6BC",
+    faceDarkStart: "#4A2A16",
+    faceDarkMid: "#29292D",
+    faceDarkEnd: "#1C1C1F",
+    faceLightStart: "#929290",
+    faceLightEnd: "#8B8B87",
+    onFaceDark: "#F2F1EE",
+    onFaceLight: "#111113",
+    chartSpent: "#6F6F76",
+    chartKept: "#8E8E96",
+    chartOther: "#7E7E86",
   },
   dark: {
     bg: "#101011",
@@ -177,6 +215,21 @@ export const colors: { light: ColorRoles; dark: ColorRoles } = {
     pageGlow: "#2A1C14",
     panelShadow: "#00000073",
     panelEdge: "#FFFFFF24",
+    sidebarSurface: "#151517",
+    well: "#242427",
+    emberStart: "#F6B888",
+    emberEnd: "#C4631F",
+    reviewGlow: "#5A3016",
+    faceDarkStart: "#4A2A16",
+    faceDarkMid: "#29292D",
+    faceDarkEnd: "#1C1C1F",
+    faceLightStart: "#EEEDE8",
+    faceLightEnd: "#C8C7C2",
+    onFaceDark: "#F2F1EE",
+    onFaceLight: "#111113",
+    chartSpent: "#8A8A92",
+    chartKept: "#6C6C73",
+    chartOther: "#7B7B83",
   },
 };
 
@@ -232,7 +285,7 @@ export const cardFaces = {
 } as const;
 
 /** Corner radii (Apple's continuous corners read rounder, so values run high). */
-export const radii = { sm: 12, md: 18, row: 22, lg: 26, xl: 32, pill: 999 } as const;
+export const radii = { sm: 12, md: 18, row: 22, lg: 26, xl: 32, pill: 999, panel: 28, well: 16, control: 14, chip: 8 } as const;
 
 /** Spacing, 4pt grid. Side gutter is 16. */
 export const space = { xs: 4, s: 8, m: 12, gutter: 16, l: 24, xl: 32, rowGap: 8 } as const;

@@ -1,18 +1,17 @@
-/** "Good morning" before noon, "Good afternoon" before 5 pm, else "Good evening" (the device's hour: it is a greeting, not a figure). */
+/** The hour (0 to 23) in a time zone; a zone this browser can't read gives the fallback zone's hour. */
+export function hourIn(timeZone: string, fallbackZone: string, now = new Date()): number {
+  for (const zone of [timeZone, fallbackZone]) {
+    try {
+      const part = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "numeric", hourCycle: "h23" }).formatToParts(now).find((p) => p.type === "hour");
+      if (part) return Number(part.value) % 24;
+    } catch {
+      // try the fallback zone
+    }
+  }
+  return now.getHours();
+}
+
+/** "Good morning" before noon, "Good afternoon" before 5 pm, else "Good evening" (the hour in the settings time zone). */
 export function greeting(hour: number): string {
   return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-}
-
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-/** "Sunday, 14 December" from a YYYY-MM-DD date (calendar maths in UTC, so the zone never shifts the day). */
-export function dateEyebrow(date: string): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-}
-
-/** "December" from a YYYY-MM-DD date or a YYYY-MM month. */
-export function monthName(date: string): string {
-  return MONTHS[Number(date.slice(5, 7)) - 1] ?? "";
 }
