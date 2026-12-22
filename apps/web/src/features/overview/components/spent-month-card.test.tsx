@@ -35,7 +35,7 @@ describe("SpentMonthCard", () => {
     expect(screen.getByRole("heading", { name: /Spent this month/ })).toBeTruthy();
     expect(screen.getByText("₹61,380")).toBeTruthy();
     expect(screen.getByText("of ₹91,980")).toBeTruthy();
-    expect(screen.getByText(/under plan|over plan|On plan/)).toBeTruthy();
+    expect(screen.getByText(/under pace|over pace|On pace/)).toBeTruthy();
     expect(screen.getByText("Today, 22 Dec · ₹61,380 spent")).toBeTruthy();
     expect(screen.getByRole("img", { name: /Spent this month ₹61,380 of ₹91,980/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "New entry" })).toBeTruthy();
@@ -43,7 +43,7 @@ describe("SpentMonthCard", () => {
   it("without a plan invites you to plan the month and has no chip", () => {
     render(<SpentMonthCard overview={overview(null)} />);
     expect(screen.getByText(/Plan your month/)).toBeTruthy();
-    expect(screen.queryByText(/under plan|over plan/)).toBeNull();
+    expect(screen.queryByText(/under pace|over pace/)).toBeNull();
     expect(screen.queryByText(/^of ₹/)).toBeNull();
   });
 });

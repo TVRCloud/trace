@@ -3,7 +3,7 @@ import { monthPace, type MonthPace } from "@trace/shared/month-pace";
 import type { Overview } from "@trace/shared/overview";
 import { shortDay } from "@trace/shared/dates";
 
-export type PaceChip = { tone: "good" | "bad" | "quiet"; direction?: "up" | "down"; text: string };
+export type PaceChip = { tone: "good" | "warn" | "quiet"; direction?: "up" | "down"; text: string };
 
 export type SpentHero = {
   /** The month's spending so far, in paise. */
@@ -22,13 +22,13 @@ export type SpentHero = {
   summary: string;
 };
 
-/** The chip beside the figure: "₹4,180 under plan" (green), "₹900 over plan" (red), "On plan". Null for a month with nothing to pace. */
+/** The chip beside the figure: Android's words: "₹4,180 under pace" (green), "₹900 over pace" (amber, never red), "On pace". Null for a month with nothing to pace. */
 export function paceChip(pace: MonthPace): PaceChip | null {
   if (pace.state === "none") return null;
-  if (pace.state === "on") return { tone: "quiet", text: "On plan" };
+  if (pace.state === "on") return { tone: "quiet", text: "On pace" };
   const amount = pace.rupees == null ? null : formatWhole(pace.rupees * 100);
-  if (pace.state === "under") return { tone: "good", direction: "down", text: `${amount ? `${amount} ` : ""}${amount ? "under plan" : "Under plan"}` };
-  return { tone: "bad", direction: "up", text: `${amount ? `${amount} ` : ""}${amount ? "over plan" : "Over plan"}` };
+  if (pace.state === "under") return { tone: "good", direction: "down", text: amount ? `${amount} under pace` : "Under pace" };
+  return { tone: "warn", direction: "up", text: amount ? `${amount} over pace` : "Over pace" };
 }
 
 /**
