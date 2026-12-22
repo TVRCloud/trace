@@ -2,24 +2,31 @@ import { searchShortcut } from "@/utils/shortcut";
 import { CalendarDays, ChevronDown, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { UserAvatar } from "@/components/brand/user-avatar";
+import { CompactHeader } from "@/components/layout/compact-header";
 import { MenuButton } from "@/components/layout/menu-button";
 import { useShell } from "@/components/layout/shell-context";
 import { NotificationsBell } from "@/components/navigation/notifications-bell";
 import { UserMenuTrigger } from "@/components/navigation/user-menu-trigger";
+import { useInView } from "@/hooks/use-in-view";
 
 const CHIP = "flex h-11 items-center gap-2 rounded-control bg-card px-3 text-footnote font-semibold text-ink ring-1 ring-line2 outline-none focus-visible:ring-3 focus-visible:ring-ring/40";
 
 /**
  * The dashboard's header row (Home redesign): the greeting with a one-line summary, a search field that opens the
  * command palette, the date, the notifications bell and the account (avatar, name; it opens the account menu: Settings,
- * theme, sign out). It wraps on narrow windows; on phones the menu button leads the row and the name folds away.
- * It is sticky: the window scrolls (no ancestor clips), so it stays on top over a frosted page surface that spans the
- * page padding; on phones the summary line folds away to keep it short. `summary` is a ReactNode so a page can hold its height while the figures behind it load.
+ * theme, sign out). At rest it is part of the page (not sticky, no band); it wraps on narrow windows and on phones the
+ * menu button leads the row, the name folds away and so does the summary. Once it has scrolled out of view a
+ * `CompactHeader` (a floating frosted bar) takes over; the observer shares one flag so only one set of controls is
+ * reachable. `summary` is a ReactNode so a page can hold its height while the figures behind it load.
  */
 export function DashboardHeader({ title, summary, dateText }: { title: string; summary: ReactNode; dateText: string }) {
   const { user, openSearch } = useShell();
+  // The bar appears when the large header has passed under where the bar sits (about 4.5rem from the top).
+  const [ref, inView] = useInView<HTMLElement>("-4.5rem 0px 0px 0px");
   return (
-    <header className="sticky top-0 z-30 -mx-[clamp(1rem,2vw,1.5rem)] flex flex-wrap items-center gap-2.5 border-b border-line2/40 bg-background/85 px-[clamp(1rem,2vw,1.5rem)] pt-[max(env(safe-area-inset-top),0.75rem)] pb-2.5 backdrop-blur-xl backdrop-saturate-150 sm:pb-4 md:pt-6">
+    <>
+    <CompactHeader title={title} shown={!inView} />
+    <header ref={ref} className="flex flex-wrap items-center gap-2.5 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2.5 sm:pb-4 md:pt-6">
       <MenuButton className="rounded-control" />
       <div className="min-w-0 flex-1 basis-[min(100%,20rem)]">
         <h1 className="text-title1 font-extrabold">{title}</h1>
@@ -50,5 +57,6 @@ export function DashboardHeader({ title, summary, dateText }: { title: string; s
         }
       />
     </header>
+    </>
   );
 }
