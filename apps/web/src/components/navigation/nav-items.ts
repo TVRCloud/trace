@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bell,
   ArrowDownUp,
   CalendarDays,
   CalendarSync,
@@ -12,6 +13,7 @@ import {
   Megaphone,
   MessageSquareOff,
   MessageSquareText,
+  Settings,
   SlidersHorizontal,
   Users,
   Wallet,
@@ -19,7 +21,7 @@ import {
 
 // Every navigation destination, defined once: the sidebar (desktop and tablet, a sheet on phones), the command
 // palette, the bottom tab bar (phones) and page titles all read from here. ADR 0037 and its amendment: the sidebar
-// has groups (an unlabelled first group, Planning, Accounts) and, for admins only, one collapsible Admin section; the bottom bar keeps the four tabs.
+// has groups (Menu, More, Account) and, for admins only, one collapsible Admin section; the bottom bar keeps the four tabs.
 
 export type NavPath =
   | "/overview"
@@ -29,6 +31,8 @@ export type NavPath =
   | "/plan"
   | "/plan/trends"
   | "/weekly-review"
+  | "/notifications"
+  | "/settings"
   | "/accounts"
   | "/accounts/cards"
   | "/admin"
@@ -43,47 +47,46 @@ export type NavItem = {
   label: string;
   icon: LucideIcon;
   description: string;
-  /** The count shown as a badge: the Review inbox. */
+  /** The count shown as a badge: payments waiting in Review. */
   badge?: "review";
   /** An admin permission the page needs; the sidebar hides it without it (the API checks again). */
   permission?: string;
 };
 
 export type NavGroup = {
-  id: "money" | "planning" | "accounts" | "admin";
+  id: "menu" | "more" | "account" | "admin";
   label: string;
-  /** The sidebar shows no heading for this group (the first one); the label still names it for the palette and screen readers. */
-  hideLabel?: true;
   items: readonly NavItem[];
 };
 
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
-    id: "money",
-    label: "Money",
-    hideLabel: true,
+    id: "menu",
+    label: "Menu",
     items: [
       { to: "/overview", label: "Home", icon: House, description: "Today at a glance" },
-      { to: "/transactions", label: "Transactions", icon: ArrowDownUp, description: "Every payment, by day" },
-      { to: "/review", label: "Review", icon: MessageSquareText, description: "Payments waiting for a look", badge: "review" },
-      { to: "/recurring", label: "Bills", icon: CalendarSync, description: "What repeats, and what is due" },
+      { to: "/transactions", label: "Transactions", icon: ArrowDownUp, description: "Every payment, by day", badge: "review" },
+      { to: "/plan", label: "Plan", icon: ChartPie, description: "Budgets and the month ahead" },
+      { to: "/accounts", label: "Accounts", icon: Wallet, description: "Banks, cash and wallets" },
+      { to: "/accounts/cards", label: "Cards", icon: CreditCard, description: "What you owe and your limits" },
+      { to: "/plan/trends", label: "Trends", icon: ChartLine, description: "How spending moves over time" },
     ],
   },
   {
-    id: "planning",
-    label: "Planning",
+    id: "more",
+    label: "More",
     items: [
-      { to: "/plan", label: "Plan", icon: ChartPie, description: "Budgets and the month ahead" },
-      { to: "/plan/trends", label: "Trends", icon: ChartLine, description: "How spending moves over time" },
+      { to: "/review", label: "Review", icon: MessageSquareText, description: "Payments waiting for a look" },
+      { to: "/recurring", label: "Bills", icon: CalendarSync, description: "What repeats, and what is due" },
       { to: "/weekly-review", label: "Weekly recap", icon: CalendarDays, description: "How last week went" },
     ],
   },
   {
-    id: "accounts",
-    label: "Accounts",
+    id: "account",
+    label: "Account",
     items: [
-      { to: "/accounts", label: "Accounts", icon: Wallet, description: "Banks, cash and wallets" },
-      { to: "/accounts/cards", label: "Credit cards", icon: CreditCard, description: "What you owe and your limits" },
+      { to: "/notifications", label: "Notifications", icon: Bell, description: "What Trace told you" },
+      { to: "/settings", label: "Settings", icon: Settings, description: "Currency, week, plan and your account" },
     ],
   },
 ];

@@ -74,6 +74,11 @@ export function currentMonthIn(timeZone: string, nowMs: number): string {
 }
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "Jul" from a YYYY-MM month or a YYYY-MM-DD date. */
+export function shortMonth(date: string): string {
+  return SHORT_MONTHS[Number(date.slice(5, 7)) - 1] ?? "";
+}
+
 const SHORT_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /**

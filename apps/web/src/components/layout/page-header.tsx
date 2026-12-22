@@ -1,23 +1,13 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { ChevronLeft, Menu } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { HEADER_BUTTON } from "@/components/layout/header-button";
+import { MenuButton } from "@/components/layout/menu-button";
 import { HideBalanceButton } from "@/components/layout/hide-balance-button";
 import { NotificationsBell } from "@/components/navigation/notifications-bell";
-import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
 const ROUND = HEADER_BUTTON;
-
-/** The phone's way into the sidebar sheet (everything the bottom bar doesn't carry); not shown from 48rem, where the sidebar is on screen. */
-function MenuButton() {
-  const { setOpenMobile } = useSidebar();
-  return (
-    <button type="button" onClick={() => setOpenMobile(true)} aria-label="Open menu" className={`${ROUND} md:hidden`}>
-      <Menu className="size-5" strokeWidth={1.9} aria-hidden="true" />
-    </button>
-  );
-}
 
 /** The header's three layouts, by the header's own width (a container query, so an expanded sidebar counts): phone, stacked (actions under the title) and single row. */
 const PHONE_AREAS = "[grid-template-areas:'back_._compact_bar'_'title_title_title_title'_'actions_actions_actions_actions']";

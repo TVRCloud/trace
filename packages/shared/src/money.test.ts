@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountInputValue, formatMoney, paiseToRupees, parseAmount, rupeesToPaise, formatShown, formatWhole, shownLeft, wholeOrSmall } from "./money";
+import { currencySymbol, formatCompact, amountInputValue, formatMoney, paiseToRupees, parseAmount, rupeesToPaise, formatShown, formatWhole, shownLeft, wholeOrSmall } from "./money";
 
 describe("money", () => {
   it("converts rupees to paise", () => {
@@ -94,5 +94,26 @@ describe("shownLeft and formatShown", () => {
     expect(formatShown(9_960)).toBe("₹99.60");
     expect(formatShown(10_000)).toBe("₹100");
     expect(formatShown(-20)).toBe("−₹0.20");
+  });
+});
+
+describe("currencySymbol", () => {
+  it("is the symbol the app writes for a currency", () => {
+    expect(currencySymbol("INR")).toBe("₹");
+    expect(currencySymbol("USD")).toBe("$");
+  });
+});
+
+describe("formatCompact", () => {
+  it("shortens with the locale's units", () => {
+    expect(formatCompact(95_000)).toBe("950");
+    expect(formatCompact(150_000)).toBe("1.5K");
+    expect(formatCompact(15_000_000)).toBe("1.5L");
+    expect(formatCompact(1_200_000_000)).toBe("1.2Cr");
+  });
+  it("can lead with the symbol and keeps the app's minus", () => {
+    expect(formatCompact(3_860_000, { sign: true })).toBe("₹38.6K");
+    expect(formatCompact(-3_860_000, { sign: true })).toBe("\u2212₹38.6K");
+    expect(formatCompact(3_860_000, { sign: true, currency: "USD" })).toBe("$38.6K");
   });
 });

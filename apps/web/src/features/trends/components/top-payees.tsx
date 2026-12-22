@@ -2,7 +2,7 @@ import { formatMoney } from "@trace/shared/money";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
 import { useHideBalance } from "@/hooks/use-hide-balance";
-import type { Trends } from "../api/trends-api";
+import type { Trends } from "@/lib/trends";
 
 /** The five payees you paid most in the selected month: name, how many payments, the total. The rows share the card's height, so it matches the chart beside it. */
 export function TopPayees({ payees, heading }: { payees: Trends["payees"]; heading: string }) {

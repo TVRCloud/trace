@@ -68,6 +68,7 @@ Not yet checked by hand: none of the Phase 1 screens have been opened in a brows
 Checked 2026-12-21 against code, git and releases (old entries are in git history). Lowest priority per owner: issues #45 to #52 and #87 (if #46 is picked up, the bank's available limit is an optional extra that never replaces the entered limit).
 
 **Owner checks**
+- Web Home redesign (on develop 2026-12-22): open Home in light and dark at phone, tablet and wide widths; try the account card stack, Quick add and Hide balance.
 - 2027-01-01: open Plan on web and phone; each budget came across to January once (no month change seen since budgets repeat, v0.18.0).
 - Web: open every Admin page once as admin (not rechecked since v0.30.1).
 - Pick a monitored contact email to replace `CONTACT_URL` (GitHub issues) in `features/legal/utils/legal-info.ts` and `features/get-app/utils/get-app-info.ts`.

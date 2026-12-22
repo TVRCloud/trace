@@ -4,7 +4,7 @@ import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { CategoryToken } from "@/components/brand/category-token";
-import type { TrendsCategory } from "../api/trends-api";
+import type { TrendsCategory } from "@/lib/trends";
 import { categorySpentText, changeText, usualHeading } from "../utils/trends-text";
 
 /**

@@ -82,6 +82,26 @@
   --color-page-glow: var(--t-page-glow);
   --color-panel-shadow: var(--t-panel-shadow);
   --color-panel-edge: var(--t-panel-edge);
+  --color-sidebar-surface: var(--t-sidebar-surface);
+  --color-well: var(--t-well);
+  --color-ember-start: var(--t-ember-start);
+  --color-ember-end: var(--t-ember-end);
+  --color-review-glow: var(--t-review-glow);
+  --color-face-dark-start: var(--t-face-dark-start);
+  --color-face-dark-mid: var(--t-face-dark-mid);
+  --color-face-dark-end: var(--t-face-dark-end);
+  --color-face-light-start: var(--t-face-light-start);
+  --color-face-light-end: var(--t-face-light-end);
+  --color-on-face-dark: var(--t-on-face-dark);
+  --color-on-face-light: var(--t-on-face-light);
+  --color-chart-spent: var(--t-chart-spent);
+  --color-chart-kept: var(--t-chart-kept);
+  --color-chart-other: var(--t-chart-other);
+  --color-want: var(--t-want);
+  --color-fixed-white: var(--t-fixed-white);
+  --color-fixed-near-black: var(--t-fixed-near-black);
+  --color-chip-light: var(--t-chip-light);
+  --color-chip-dark: var(--t-chip-dark);
 
   --radius-sm: var(--t-radius-sm);
   --radius-md: var(--t-radius-md);
@@ -89,6 +109,10 @@
   --radius-xl: var(--t-radius-xl);
   --radius-row: var(--t-radius-row);
   --radius-2xl: var(--t-radius-xl);
+  --radius-panel: var(--t-radius-panel);
+  --radius-well: var(--t-radius-well);
+  --radius-control: var(--t-radius-control);
+  --radius-chip: var(--t-radius-chip);
 
   --ease-settle: var(--t-ease-settle);
 
@@ -188,7 +212,7 @@
   --input: var(--t-field-border);
   --ring: var(--t-link);
   --radius: var(--t-radius-sm);
-  --sidebar: var(--t-card);
+  --sidebar: var(--t-sidebar-surface);
   --sidebar-foreground: var(--t-ink);
   --sidebar-primary: var(--t-primary);
   --sidebar-primary-foreground: var(--t-on-primary);
@@ -370,6 +394,17 @@
   padding: 0.6rem;
 }
 [data-slot="sidebar"][data-variant="floating"] [data-slot="sidebar-inner"] {
-  background-color: color-mix(in oklab, var(--t-card) 88%, transparent);
-  box-shadow: 0 0 0 1px var(--t-panel-edge), 0 1.25rem 2.5rem -0.5rem var(--t-panel-shadow);
+  background-color: var(--t-sidebar-surface);
+  border-radius: var(--t-radius-panel);
+  box-shadow: inset 0 1px 0 var(--t-panel-edge), 0 0 0 1px var(--t-line2), 0 1.25rem 2.5rem -0.5rem var(--t-panel-shadow);
+}
+[data-slot="sidebar"][data-variant="floating"][data-collapsible="icon"] [data-slot="sidebar-inner"] {
+  border-radius: 2rem;
+}
+
+/* Home panels (design.md, Home): the one raised card of the dashboard, a squircle with a hairline and a top highlight. */
+@utility panel {
+  background-color: var(--t-card);
+  border-radius: var(--t-radius-panel);
+  box-shadow: 0 0 0 1px var(--t-line2), inset 0 1px 0 var(--t-panel-edge);
 }

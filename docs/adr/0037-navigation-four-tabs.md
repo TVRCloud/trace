@@ -36,3 +36,12 @@ The owner approved the "direction B" shell. On web only (Android and the phone b
 - The sidebar is a sheet under 48rem (opened from a menu button in the page header, where the bell now lives) and a rail under 64rem; the bottom bar remains on phones. The user menu still holds Settings, theme and sign out; its Admin entry stays as a second door.
 - Destinations stay defined once in `components/navigation/nav-items.ts`; every existing path is kept.
 - Arrangement revision (2026-12-14): the first sidebar group carries no label, and Admin is one collapsible row (a flyout menu on the rail) instead of a labelled group of six rows. Paths and permissions are unchanged.
+
+## Amendment (2026-12-22): Home redesign groups
+
+With the web Home redesign (docs/research/home-redesign-mockup.html) the web sidebar groups change again. Android and the phone bottom bar are unchanged.
+
+- **Menu** (Home, Transactions with its review count, Plan, Accounts, Cards at `/accounts/cards`, Trends), **More** (Review, Bills, Weekly recap) and **Account** (Notifications, Settings), then the collapsible **Admin** group for admins as before. A separate Budgets item is not added: `/budgets` redirects to `/plan`, so Plan is the door. Review, Bills and Weekly recap stay in the sidebar so no page loses its door.
+- New entry and Search stay under the brand on every page. Below the groups: Upcoming bills (up to three, from the Bills request, only while the panel is open), a "payments to check" card linking to Review, and a Light/Dark switch. The account row stays at the foot (Settings, theme, sign out).
+- Destinations are still defined once in `components/navigation/nav-items.ts`; every path is kept.
+

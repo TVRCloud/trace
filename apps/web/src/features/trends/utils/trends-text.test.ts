@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TrendsPeriod } from "../api/trends-api";
+import type { TrendsPeriod } from "@/lib/trends";
 import { barLabel, categorySpentText, changeText, chartSummary, historyState, ordinal, periodRange, startDayNote, summaryLine, usualHeading, usualPeriods } from "./trends-text";
 
 const period = (key: string, over: Partial<TrendsPeriod> = {}): TrendsPeriod => ({

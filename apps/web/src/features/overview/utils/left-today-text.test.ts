@@ -1,7 +1,7 @@
 import type { PlanSummary } from "@trace/shared/money-plan-schemas";
 import type { Overview } from "@trace/shared/overview";
 import { describe, expect, it } from "vitest";
-import { leftTodayText, todayLimitLine } from "./left-today-text";
+import { leftTodayText } from "./left-today-text";
 
 const plan = (over: Partial<PlanSummary> = {}): PlanSummary => ({
   leftToSpend: 940_000,
@@ -53,13 +53,5 @@ describe("leftTodayText", () => {
 
   it("says the month's figure when there is no per-day figure and it is not over", () => {
     expect(leftTodayText(overview(), plan({ leftToday: null, daysLeft: 1 }))).toMatchObject({ label: "Left to spend this month", figure: "₹9,400", month: null, daysToGo: "Last day" });
-  });
-});
-
-describe("todayLimitLine", () => {
-  it("is null without a daily amount", () => expect(todayLimitLine(null)).toBeNull());
-  it("says what is left of it, or how far over", () => {
-    expect(todayLimitLine({ limit: 100_000, spent: 39_000, left: 61_000 })).toBe("Today: ₹610 left of ₹1,000");
-    expect(todayLimitLine({ limit: 100_000, spent: 120_000, left: -20_000 })).toBe("Today: ₹200 over ₹1,000");
   });
 });

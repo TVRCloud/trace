@@ -114,8 +114,8 @@ describe("page header", () => {
 describe("app shell", () => {
   it("lists the sidebar groups and pages, and a closed Admin section for an admin", async () => {
     const html = await render("/overview");
-    for (const label of ["Planning", "Accounts", "Admin"]) expect(html).toContain(`aria-label="${label}"`);
-    for (const page of ["Home", "Transactions", "Review", "Bills", "Plan", "Trends", "Weekly recap", "Credit cards"]) expect(html).toContain(page);
+    for (const label of ["Menu", "More", "Account", "Admin"]) expect(html).toContain(`aria-label="${label}"`);
+    for (const page of ["Home", "Transactions", "Review", "Bills", "Plan", "Trends", "Weekly recap", "Cards", "Notifications", "Settings"]) expect(html).toContain(page);
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain("New entry");
     expect(html).toContain("Search");
@@ -129,7 +129,8 @@ describe("app shell", () => {
 });
 
 describe("hide balance eye", () => {
-  it.each(["/overview", "/transactions", "/accounts", "/accounts/cards", "/plan", "/plan/trends", "/weekly-review", "/recurring", "/review"])("%s has it beside the bell", async (path) => {
+  // Home keeps its eye in the Net worth panel (Home redesign), which draws once the data is in; the others have it in the page header.
+  it.each(["/transactions", "/accounts", "/accounts/cards", "/plan", "/plan/trends", "/weekly-review", "/recurring", "/review"])("%s has it beside the bell", async (path) => {
     const html = await render(path);
     expect(html).toContain('aria-label="Hide balance"');
     expect(html.indexOf('aria-label="Hide balance"')).toBeLessThan(html.indexOf('aria-label="Notifications"'));

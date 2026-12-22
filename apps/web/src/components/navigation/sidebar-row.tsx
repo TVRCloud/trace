@@ -9,7 +9,7 @@ import type { NavItem } from "./nav-items";
  * the rail, and the row is exactly the round 2.25rem button when the panel narrows (the label is clipped, never wrapped).
  */
 export const ROW_CLASS =
-  "h-9 gap-0 rounded-full p-0 text-body-sm font-medium text-ink2 hover:bg-card2/70 hover:text-ink active:bg-card2 data-active:bg-card2 data-active:font-semibold data-active:text-ink focus-visible:ring-3 focus-visible:ring-ring/40 [&_svg]:size-[1.125rem]";
+  "h-9 gap-0 rounded-control p-0 text-subhead font-semibold text-ink3 hover:bg-card2/60 hover:text-ink active:bg-card2 data-active:bg-well data-active:text-ink data-active:ring-1 data-active:ring-line2 group-data-[collapsible=icon]:rounded-full focus-visible:ring-3 focus-visible:ring-ring/40 [&_svg]:size-[1.125rem]";
 
 export function RowIcon({ children, className }: { children: React.ReactNode; className?: string }) {
   return <span className={cn("relative grid size-9 shrink-0 place-items-center", className)}>{children}</span>;
@@ -27,13 +27,13 @@ export function SidebarRow({ item, active, count, onRailHover }: { item: NavItem
       <SidebarMenuButton asChild isActive={active} tooltip={shown ? `${item.label}, ${shown} to review` : item.label} className={ROW_CLASS} onMouseEnter={onRailHover}>
         <Link to={item.to} aria-current={active ? "page" : undefined}>
           <RowIcon>
-            <item.icon className={cn(active && "text-hero-home-today")} strokeWidth={active ? 2.2 : 1.9} aria-hidden="true" />
+            <item.icon className={cn(active && "text-link")} strokeWidth={2} aria-hidden="true" />
             {shown ? <span className="absolute top-1.5 right-1.5 hidden size-2 rounded-full bg-hero ring-2 ring-sidebar group-data-[collapsible=icon]:block" aria-hidden="true" /> : null}
           </RowIcon>
           <RowLabel>
             <span>{item.label}</span>
             {shown ? (
-              <span className="tabular grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-hero px-1.5 text-caption2 leading-none font-semibold text-on-hero" aria-label={`${shown} to review`}>
+              <span className="tabular grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-hero px-2 text-caption2 leading-none font-bold text-on-hero" aria-label={`${shown} to review`}>
                 {shown}
               </span>
             ) : null}

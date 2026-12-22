@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trace_money/core/month_pace.dart';
 import 'package:trace_money/features/home/home_hero.dart';
 
-/// The web and the app must read the month's pace the same way: `packages/shared/src/month-pace-golden.json` lists
-/// months and the track, state and words the web's `monthPace` gives.
+/// The month's pace must keep reading the same way: `packages/shared/src/month-pace-golden.json` lists months and the
+/// track, state and words `monthPace` gives (the web's copy went with its Home redesign).
 void main() {
   final golden = jsonDecode(File('../../packages/shared/src/month-pace-golden.json').readAsStringSync()) as Map<String, dynamic>;
   final cases = golden['cases'] as List;

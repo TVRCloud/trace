@@ -4,18 +4,19 @@ import { ADMIN_GROUP, NAV_GROUPS, type NavItem, TAB_ITEMS, isNavActive, navGroup
 const all = (isAdmin: boolean, permissions?: readonly string[]) => navGroups(isAdmin, permissions).flatMap((g) => g.items);
 
 describe("navGroups", () => {
-  it("shows Money, Planning and Accounts to everyone, and no Admin group to a non-admin", () => {
-    expect(navGroups(false).map((g) => g.label)).toEqual(["Money", "Planning", "Accounts"]);
+  it("shows Menu, More and Account to everyone, and no Admin group to a non-admin", () => {
+    expect(navGroups(false).map((g) => g.label)).toEqual(["Menu", "More", "Account"]);
   });
 
-  it("leaves the first group without a sidebar heading and labels the rest", () => {
-    expect(navGroups(false).map((g) => g.hideLabel === true)).toEqual([true, false, false]);
-    expect(navGroups(true).at(-1)?.hideLabel).toBeUndefined();
+  it("lists the Home redesign's Menu pages in order, with the review count on Transactions", () => {
+    expect(NAV_GROUPS[0]?.items.map((i) => i.label)).toEqual(["Home", "Transactions", "Plan", "Accounts", "Cards", "Trends"]);
+    expect(NAV_GROUPS[0]?.items.find((i) => i.badge === "review")?.label).toBe("Transactions");
+    expect(NAV_GROUPS[2]?.items.map((i) => i.label)).toEqual(["Notifications", "Settings"]);
   });
 
   it("adds the Admin group last for an admin, with every admin page while permissions load", () => {
     const groups = navGroups(true);
-    expect(groups.map((g) => g.label)).toEqual(["Money", "Planning", "Accounts", "Admin"]);
+    expect(groups.map((g) => g.label)).toEqual(["Menu", "More", "Account", "Admin"]);
     expect(groups[3]?.items.map((i) => i.label)).toEqual(["Dashboard", "Users", "Messages", "Activity", "App controls", "Unmatched"]);
   });
 
@@ -32,7 +33,7 @@ describe("navGroups", () => {
   });
 
   it("points Bills at /recurring", () => {
-    expect(NAV_GROUPS[0]?.items.find((i) => i.label === "Bills")?.to).toBe("/recurring");
+    expect(NAV_GROUPS[1]?.items.find((i) => i.label === "Bills")?.to).toBe("/recurring");
   });
 });
 
@@ -48,14 +49,16 @@ describe("isNavActive", () => {
   it("gives a child path to the longest item", () => {
     expect(active("/plan/trends")).toEqual(["Trends"]);
     expect(active("/plan")).toEqual(["Plan"]);
-    expect(active("/accounts/cards")).toEqual(["Credit cards"]);
+    expect(active("/accounts/cards")).toEqual(["Cards"]);
     expect(active("/accounts/some-id")).toEqual(["Accounts"]);
     expect(active("/admin/users")).toEqual(["Users"]);
     expect(active("/admin")).toEqual(["Dashboard"]);
   });
 
-  it("marks nothing on a page the sidebar does not list", () => {
-    expect(active("/settings")).toEqual([]);
+  it("marks Settings and Notifications, and nothing on a page the sidebar does not list", () => {
+    expect(active("/settings")).toEqual(["Settings"]);
+    expect(active("/notifications")).toEqual(["Notifications"]);
+    expect(active("/categories")).toEqual([]);
   });
 });
 
