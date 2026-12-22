@@ -43,7 +43,7 @@ function BudgetsList({ budgets, categories }: { budgets: Budget[]; categories: M
   const { mask } = useHideBalance();
   const { shown, total } = homeBudgets(budgets, SHOWN);
   return (
-    <Panel as="article" aria-labelledby="home-budgets">
+    <Panel as="article" aria-labelledby="home-budgets" className="flex flex-col">
       <PanelHeader
         id="home-budgets"
         title="Budgets"
@@ -56,8 +56,8 @@ function BudgetsList({ budgets, categories }: { budgets: Budget[]; categories: M
         }
       />
       {shown.length === 0 ? (
-        <div className="mt-4">
-          <EmptyState layout="inline" icon={Wallet} title="No budgets yet" body="Set a monthly limit for a category and it shows here." />
+        <div className="my-auto pt-2">
+          <EmptyState layout="bare" icon={Wallet} title="No budgets yet" body="Set a monthly limit for a category and it shows here." />
         </div>
       ) : (
         <ul className="mt-4.5 flex flex-col gap-4">

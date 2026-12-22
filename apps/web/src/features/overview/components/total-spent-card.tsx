@@ -12,7 +12,7 @@ import { SpentBars } from "./spent-bars";
 
 function TotalSpentSkeleton() {
   return (
-    <PanelSkeleton label="Loading total spent" className="flex flex-col @6xl:col-span-1">
+    <PanelSkeleton label="Loading total spent" className="flex flex-col @3xl:col-span-2 @min-[60rem]:col-span-1">
       <TitleBone />
       <Skeleton className="h-8 w-[55%]" />
       <Skeleton className="min-h-[11.25rem] flex-1" />
@@ -39,7 +39,7 @@ function TotalSpentBody({ periods, months, onToggle }: { periods: TrendsPeriod[]
   const active = picked && bars.some((b) => b.key === picked) ? picked : current;
   const average = averageSpent(periods.map(spentOf));
   return (
-    <Panel as="article" aria-labelledby="home-total-spent" className="flex flex-col">
+    <Panel as="article" aria-labelledby="home-total-spent" className="flex min-w-0 flex-col @3xl:col-span-2 @min-[60rem]:col-span-1">
       <PanelHeader
         id="home-total-spent"
         title="Total spent"

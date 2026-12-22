@@ -29,7 +29,7 @@ export function SpentMonthCard({ overview }: { overview: Overview }) {
   const chartLabel = hidden ? "Spending this month against your plan" : hero.summary;
 
   return (
-    <Panel as="article" aria-labelledby="home-spent-month" className="relative flex flex-col overflow-hidden bg-[radial-gradient(70%_90%_at_100%_0%,var(--t-hero-home-end)_0%,var(--t-hero-surface)_55%,var(--t-card)_100%)] @3xl:col-span-2 @6xl:col-span-1">
+    <Panel as="article" aria-labelledby="home-spent-month" className="relative flex flex-col overflow-hidden bg-[radial-gradient(70%_90%_at_100%_0%,var(--t-hero-home-end)_0%,var(--t-hero-surface)_55%,var(--t-card)_100%)] @3xl:col-span-2 @min-[60rem]:col-span-1">
       <h2 id="home-spent-month" className="flex items-center gap-2 font-sans text-footnote font-semibold text-ink2">
         Spent this month
         <button type="button" onClick={toggle} aria-pressed={hidden} aria-label="Hide balance" title={hidden ? "Show balance" : "Hide balance"} className="grid size-7 place-items-center rounded-full text-ink3 outline-none hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-11">

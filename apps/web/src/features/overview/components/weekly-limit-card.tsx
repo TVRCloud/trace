@@ -23,14 +23,14 @@ export function WeeklyLimitCard({ overview }: { overview: Overview }) {
     return (
       <Panel as="article" aria-labelledby="home-weekly">
         <PanelHeader id="home-weekly" title="Weekly spending limit" />
-        <div className="mt-4">
+        <div className="mt-2">
           <EmptyState
-            layout="inline"
+            layout="bare"
             icon={Gauge}
             title="No weekly limit"
             body="Set one in Settings and watch it fill here."
             action={
-              <Button asChild size="sm" variant="secondary">
+              <Button asChild size="sm" variant="outline">
                 <Link to="/settings" hash="money">Set a limit</Link>
               </Button>
             }

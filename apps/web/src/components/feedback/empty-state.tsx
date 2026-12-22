@@ -8,7 +8,7 @@ type Props = {
   title: string;
   body: string;
   action?: ReactNode;
-  layout?: "stacked" | "inline";
+  layout?: "stacked" | "inline" | "bare";
   /** The title's heading level: 2 for a page's content (default), 1 when it is the whole page, 3 inside a card. */
   headingLevel?: 1 | 2 | 3;
   role?: "alert" | "status";
@@ -16,9 +16,21 @@ type Props = {
 
 /**
  * Empty state: what will appear here and how to make it appear, with at most one action (design.md, States).
- * `inline` is the compact form for inside a panel: icon, text and action in one row, wrapping on a phone.
+ * `inline` is the compact form for inside a panel: icon, text and action in one row, wrapping on a phone. `bare` sits
+ * directly in a panel with no box of its own: icon, title, line and action centred in a column.
  */
 export function EmptyState({ icon, title, body, action, layout = "stacked", headingLevel, role }: Props) {
+  if (layout === "bare") {
+    const Heading = `h${headingLevel ?? 3}` as "h3";
+    return (
+      <div role={role} className="flex flex-col items-center gap-1.5 px-2 py-5 text-center">
+        <IconTile icon={icon} />
+        <Heading className="text-headline">{title}</Heading>
+        <p className="max-w-[40ch] text-body-sm text-ink2">{body}</p>
+        {action ? <div className="mt-2.5">{action}</div> : null}
+      </div>
+    );
+  }
   if (layout === "inline") {
     const Heading = `h${headingLevel ?? 3}` as "h3";
     return (

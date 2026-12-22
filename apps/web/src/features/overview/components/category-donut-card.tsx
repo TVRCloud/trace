@@ -26,7 +26,7 @@ function DonutSkeleton() {
     <PanelSkeleton label="Loading spending by category">
       <TitleBone className="w-[55%]" />
       <div className="flex flex-wrap items-center gap-4.5">
-        <Skeleton className="size-[9.375rem] shrink-0 rounded-full" />
+        <Skeleton className="size-[10rem] shrink-0 rounded-full" />
         <div className="flex min-w-[8rem] flex-1 flex-col gap-3">
           {[0, 1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="h-4" />
@@ -81,7 +81,7 @@ export function CategoryDonutCard({ categories, today }: { categories: Map<strin
                   centre={
                     <div>
                       <div className="tabular font-display text-title3 leading-tight font-extrabold text-ink">{mask(formatWhole(total))}</div>
-                      <div className="text-caption2 text-ink2">{range === "month" ? "spent this month" : "spent in a year"}</div>
+                      <div className="text-caption2 text-ink2">spent</div>
                     </div>
                   }
                 />
@@ -89,9 +89,9 @@ export function CategoryDonutCard({ categories, today }: { categories: Map<strin
                   {slices.map((s) => (
                     <li key={s.key} className="flex items-center gap-2">
                       <span aria-hidden="true" className="size-[0.5625rem] shrink-0 rounded-[0.1875rem] ring-1 ring-line" style={{ backgroundColor: s.color }} />
-                      <span className="min-w-0 truncate">{s.name}</span>
-                      <span className="tabular ml-auto font-display font-extrabold">{mask(formatWhole(s.value))}</span>
-                      <span className="tabular w-8 text-right text-ink2">{s.percent}%</span>
+                      <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                      <span className="tabular shrink-0 font-display font-extrabold">{mask(formatWhole(s.value))}</span>
+                      <span className="tabular w-8 shrink-0 text-right text-ink2">{s.percent}%</span>
                     </li>
                   ))}
                 </ul>

@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** The Spent this month panel while Home loads: the title, the figure, the chip, the chart and the buttons, at the real heights. */
 export function SpentMonthSkeleton() {
   return (
-    <PanelSkeleton label="Loading what you spent this month" className="@3xl:col-span-2 @6xl:col-span-1">
+    <PanelSkeleton label="Loading what you spent this month" className="@3xl:col-span-2 @min-[60rem]:col-span-1">
       <TitleBone className="w-[35%]" />
       <Skeleton className="h-11 w-[55%]" />
       <Skeleton className="h-6 w-[40%]" />

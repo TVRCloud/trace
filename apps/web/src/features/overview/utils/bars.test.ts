@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageSpent, chartBars, monthYear, niceCeiling, rangeText } from "./bars";
+import { averageSpent, chartBars, monthYear, niceCeiling, rangeText, tooltipAnchor } from "./bars";
 
 const month = (key: string, income: number, spent: number) => ({ key, income, spent: { needs: spent, wants: 0, unsorted: 0 } });
 
@@ -48,5 +48,14 @@ describe("month labels", () => {
     expect(rangeText(["2026-07", "2026-08", "2026-12"])).toBe("Jul to Dec 2026");
     expect(rangeText(["2025-11", "2026-04"])).toBe("Nov 2025 to Apr 2026");
     expect(rangeText([])).toBe("");
+  });
+});
+
+describe("tooltipAnchor", () => {
+  it("keeps the first and last bar's tooltip inside the panel", () => {
+    expect(tooltipAnchor(0, 6)).toBe("start");
+    expect(tooltipAnchor(5, 6)).toBe("end");
+    expect(tooltipAnchor(2, 6)).toBe("center");
+    expect(tooltipAnchor(0, 1)).toBe("center");
   });
 });

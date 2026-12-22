@@ -24,7 +24,7 @@ export function StatGrid({ overview, plan }: { overview: Overview; plan: PlanRea
   const week = weekTile(overview.week);
   const bills = plan.data?.bills;
   return (
-    <div className="grid grid-cols-2 grid-rows-[repeat(2,1fr)] gap-4">
+    <div className="grid grid-cols-2 grid-rows-[repeat(2,1fr)] gap-4 @3xl:col-span-2 @min-[60rem]:col-span-1">
       <LeftTodayTile tile={overview.plan ? leftTile(overview, overview.plan) : null} />
       <FigureTile
         icon={ArrowDownUp}
@@ -54,7 +54,7 @@ export function StatGrid({ overview, plan }: { overview: Overview; plan: PlanRea
 /** The tiles while Home loads: the same grid, each tile a bone. */
 export function StatGridSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn("grid grid-cols-2 grid-rows-[repeat(2,1fr)] gap-4", className)}>
+    <div className={cn("grid grid-cols-2 grid-rows-[repeat(2,1fr)] gap-4 @3xl:col-span-2 @min-[60rem]:col-span-1", className)}>
       {(
         [
           [Target, "Left today"],

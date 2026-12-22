@@ -7,7 +7,7 @@ import { NotificationsBell } from "@/components/navigation/notifications-bell";
 import { UserMenuTrigger } from "@/components/navigation/user-menu-trigger";
 import { useMorphProgress } from "@/hooks/use-morph-progress";
 
-const CHIP = "morph-chip flex h-11 items-center gap-2 rounded-control text-footnote font-semibold text-ink ring-1 outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40";
+const CHIP = "morph-chip flex h-11 items-center rounded-control text-footnote font-semibold text-ink ring-1 outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40";
 
 /**
  * Home's header: one element that morphs into the compact bar as the page scrolls (design.md, Home header). It is
@@ -26,18 +26,18 @@ export function DashboardHeader({ title, summary, dateText }: { title: string; s
   return (
     <header ref={header} className="morph-header pb-4">
       <div ref={top} className="h-[calc(var(--bar-top)+2.25rem)]" aria-hidden="true" />
-      <div className="morph-row relative isolate flex h-14 items-center gap-2.5">
+      <div className="morph-row relative isolate flex h-14 items-center gap-2">
         <div aria-hidden="true" className="morph-bg" />
         <div className="relative h-full min-w-0 flex-1">
-          <h1 className="morph-greeting absolute top-1/2 left-0 -mt-[0.85rem] truncate text-headline font-extrabold">{title}</h1>
+          <h1 className="morph-greeting absolute top-1/2 left-0 truncate text-headline font-extrabold">{title}</h1>
           <p className="morph-summary absolute top-[calc(50%+0.9rem)] left-0 hidden max-w-full truncate text-footnote text-ink2 sm:block">{summary}</p>
         </div>
-        <button type="button" onClick={openSearch} aria-label="Search" aria-keyshortcuts="Meta+K Control+K" className={`${CHIP} morph-search shrink-0 justify-center overflow-hidden text-ink3`}>
-          <Search className="size-5 shrink-0 text-ink" strokeWidth={2} aria-hidden="true" />
-          <span className="morph-fade -ml-0.5 hidden min-w-0 flex-1 truncate text-left font-normal sm:block">Search payments, accounts, categories</span>
-          <kbd className="morph-fade hidden rounded-md px-1.5 text-caption2 font-sans ring-1 ring-line md:inline [@media(pointer:coarse)]:hidden">{searchShortcut()}</kbd>
+        <button type="button" onClick={openSearch} aria-label="Search" aria-keyshortcuts="Meta+K Control+K" className={`${CHIP} morph-search shrink-0 justify-start overflow-hidden text-ink3`}>
+          <Search className="mr-2 ml-3 size-5 shrink-0 text-ink" strokeWidth={2} aria-hidden="true" />
+          <span className="morph-fade hidden min-w-0 flex-1 truncate text-left font-normal sm:block">Search payments, accounts, categories</span>
+          <kbd className="morph-fade mr-2 hidden shrink-0 rounded-md px-1.5 text-caption2 font-sans ring-1 ring-line md:inline [@media(pointer:coarse)]:hidden">{searchShortcut()}</kbd>
         </button>
-        <span className={`${CHIP} morph-date hidden shrink-0 overflow-hidden whitespace-nowrap sm:flex`}>
+        <span className={`${CHIP} morph-date hidden shrink-0 gap-2 overflow-hidden whitespace-nowrap sm:flex`}>
           <CalendarDays className="size-4 shrink-0 text-ink2" strokeWidth={2} aria-hidden="true" />
           {dateText}
         </span>
@@ -46,7 +46,7 @@ export function DashboardHeader({ title, summary, dateText }: { title: string; s
           side="bottom"
           align="end"
           trigger={
-            <button type="button" aria-label={`Account menu: ${user.name || user.email}. Settings, theme, sign out`} className={`${CHIP} shrink-0 gap-2.5 py-0 pr-1 pl-1`}>
+            <button type="button" aria-label={`Account menu: ${user.name || user.email}. Settings, theme, sign out`} className={`${CHIP} shrink-0 gap-2 py-0 pr-1 pl-1`}>
               <UserAvatar name={user.name} className="size-[2.125rem] rounded-xl bg-gradient-to-br from-ember-start to-ember-end text-footnote font-extrabold text-on-hero ring-0" />
               <span className="morph-name hidden overflow-hidden text-left leading-tight lg:grid">
                 <span className="max-w-[9rem] truncate text-footnote font-bold">{user.name || "Account"}</span>

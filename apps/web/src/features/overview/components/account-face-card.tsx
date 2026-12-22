@@ -75,12 +75,17 @@ export function AccountFaceCard({ account: own, line, slot, dueDate, today, onPi
     slot.hidden && "pointer-events-none opacity-0",
   );
   const inner = "relative flex h-full w-full flex-col rounded-[inherit] text-left outline-none focus-visible:ring-3 focus-visible:ring-ring";
-  const top = (
+  const top = slot.front ? (
     <span className="relative flex w-full items-center justify-between gap-2">
       <span className="truncate text-footnote font-extrabold tracking-wider">
         {bank} <span className="font-semibold tracking-normal opacity-70">{kind}</span>
       </span>
-      {slot.front ? <Wifi className="size-4 shrink-0 rotate-90 opacity-80" aria-hidden="true" /> : <span className="tabular shrink-0 font-display text-footnote font-extrabold">{figure ? `${amount} ${figure.state === "owed" ? "owed" : ""}` : amount}</span>}
+      <Wifi className="size-4 shrink-0 rotate-90 opacity-80" aria-hidden="true" />
+    </span>
+  ) : (
+    <span className="relative flex h-[1.875rem] w-full items-center justify-between gap-3">
+      <span className="min-w-0 flex-1 truncate text-footnote font-extrabold tracking-wide">{a.name}</span>
+      <span className="tabular shrink-0 font-display text-footnote font-extrabold">{figure ? `${amount}${figure.state === "owed" ? " owed" : ""}` : amount}</span>
     </span>
   );
   const decoration = (
@@ -97,7 +102,7 @@ export function AccountFaceCard({ account: own, line, slot, dueDate, today, onPi
   );
   return (
     <div className={cls} style={style} inert={slot.hidden}>
-      {decoration}
+      {slot.front ? decoration : null}
       {slot.front ? (
         <Link to="/transactions" search={{ accountId: own.id }} aria-current="true" aria-label={`${a.name}, ${kind}. ${label} ${amount}. Open its payments`} data-front-card className={cn(inner, "justify-between px-5 py-[1.125rem]")}>
           {top}
@@ -114,7 +119,7 @@ export function AccountFaceCard({ account: own, line, slot, dueDate, today, onPi
           </span>
         </Link>
       ) : (
-        <button type="button" onClick={onPick} aria-label={`Show ${a.name}, ${kind}`} className={cn(inner, "justify-start px-4 py-3")}>
+        <button type="button" onClick={onPick} aria-label={`Show ${a.name}, ${kind}`} className={cn(inner, "justify-start px-4")}>
           {top}
         </button>
       )}

@@ -416,7 +416,8 @@
   --p: 0;
   --q: calc(1 - var(--p));
   --bar-top: max(env(safe-area-inset-top), 0.75rem);
-  --greeting-scale: 1.25;
+  --greeting-scale: 1;
+  --search-gap: -0.5rem;
   --s: calc(1 + (var(--greeting-scale) - 1) * var(--q));
   --search-full: 0rem;
   position: sticky;
@@ -426,7 +427,7 @@
   pointer-events: none;
 }
 @media (min-width: 40rem) {
-  .morph-header { --greeting-scale: 1.647; --search-full: 14rem; }
+  .morph-header { --greeting-scale: 1.647; --search-full: 14rem; --search-gap: 0rem; }
 }
 @media (min-width: 64rem) {
   .morph-header { --search-full: 19rem; }
@@ -439,14 +440,14 @@
   z-index: -1;
   border-radius: calc(var(--p) * var(--t-radius-panel));
   opacity: var(--p);
-  background-color: color-mix(in oklab, var(--card) 80%, transparent);
+  background-color: color-mix(in oklab, var(--card) 94%, transparent);
   backdrop-filter: blur(1.5rem) saturate(1.5);
   box-shadow: 0 0 0 1px var(--t-line2), 0 0.5rem 1.5rem -0.5rem var(--t-panel-shadow);
   pointer-events: none;
 }
 .morph-header .morph-greeting {
   width: calc(100% / var(--s));
-  transform: translateY(calc(var(--q) * -0.4rem)) scale(var(--s));
+  transform: translateY(calc(-50% - var(--q) * 0.4rem)) scale(var(--s));
   transform-origin: left center;
 }
 .morph-header .morph-summary {
@@ -456,10 +457,13 @@
 .morph-header .morph-date {
   max-width: calc(var(--q) * 14rem);
   padding-inline: calc(var(--q) * 0.75rem);
-  margin-right: calc(var(--p) * -0.625rem);
+  margin-right: calc(var(--p) * -0.5rem);
   opacity: calc(1 - var(--p) * 2);
 }
-.morph-header .morph-search { width: calc(2.75rem + var(--q) * (var(--search-full) - 2.75rem)); }
+.morph-header .morph-search {
+  width: calc(2.75rem + var(--q) * (var(--search-full) - 2.75rem));
+  margin-right: calc(var(--q) * var(--search-gap));
+}
 .morph-header .morph-fade { opacity: calc(1 - var(--p) * 2); }
 .morph-header .morph-name { max-width: calc(var(--q) * 10rem); opacity: calc(1 - var(--p) * 2); }
 .morph-header .morph-chevron { max-width: calc(var(--q) * 1rem); opacity: calc(1 - var(--p) * 2); }

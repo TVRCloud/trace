@@ -23,7 +23,7 @@ export function SidebarGroupSection({ group, first, items, pathname, reviewCount
       <GroupBreak label={group.label} first={first} />
       <SidebarMenu className="gap-0.5">
         {group.items.map((item) => (
-          <SidebarRow key={item.to} item={item} active={isNavActive(pathname, item, items)} count={item.badge === "review" ? reviewCount : undefined} />
+          <SidebarRow key={item.hash ? `${item.to}#${item.hash}` : item.to} item={item} active={isNavActive(pathname, item, items)} count={item.badge === "review" ? reviewCount : undefined} />
         ))}
       </SidebarMenu>
     </section>

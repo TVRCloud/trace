@@ -76,14 +76,14 @@ export function OverviewPage() {
             Couldn't refresh. Showing what was saved a moment ago.
           </p>
         ) : null}
-        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @6xl:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.1fr)]">
+        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @min-[60rem]:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.1fr)]">
           {o && accountList ? (
             <>
               <SpentMonthCard overview={o} />
               <StatGrid overview={o} plan={plan} />
             </>
           ) : failed || accountsFailed ? (
-            <CardError error={overview.error ?? accounts.error} what="load your money" onRetry={() => void (failed ? overview : accounts).refetch()} retrying={overview.isFetching || accounts.isFetching} className="self-start @3xl:col-span-2" />
+            <CardError error={overview.error ?? accounts.error} what="load your money" onRetry={() => void (failed ? overview : accounts).refetch()} retrying={overview.isFetching || accounts.isFetching} className="self-start @3xl:col-span-2 @min-[60rem]:col-span-3" />
           ) : (
             <Reserved visible={showSkeleton}>
               <SpentMonthSkeleton />
@@ -93,7 +93,7 @@ export function OverviewPage() {
           <TotalSpentCard />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @min-[60rem]:grid-cols-3">
           <CategoryDonutCard categories={categoryMap} today={today} />
           <BudgetsCard plan={plan} categories={categoryMap} />
           {live.length ? <QuickAddCard categories={categories} accounts={live} /> : null}

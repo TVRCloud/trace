@@ -64,3 +64,10 @@ export function rangeText(keys: readonly string[]): string {
   if (!first || !last) return "";
   return first.slice(0, 4) === last.slice(0, 4) ? `${monthLabel(first)} to ${monthYear(last)}` : `${monthYear(first)} to ${monthYear(last)}`;
 }
+
+/** Where a bar's tooltip sits so it stays inside the panel: from the first bar's left edge, centred, or to the last bar's right edge. */
+export function tooltipAnchor(index: number, count: number): "start" | "center" | "end" {
+  if (count > 1 && index === 0) return "start";
+  if (count > 1 && index === count - 1) return "end";
+  return "center";
+}

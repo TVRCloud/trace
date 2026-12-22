@@ -14,6 +14,7 @@ import { useShell } from "@/components/layout/shell-context";
 import { settingsQuery } from "@/lib/settings";
 import { transactionsQuery } from "@/lib/transactions";
 import { ACTIVITY_TABS, ACTIVITY_TAB_LABELS, type ActivityTab, filterActivity } from "../utils/activity";
+import { ActivityListItem } from "./activity-list-item";
 import { ActivityRow } from "./activity-row";
 
 /** How many of the newest payments the table loads (one request). */
@@ -58,7 +59,7 @@ function ActivitySkeleton() {
 /**
  * "Recent activity": the newest payments in a table (checkbox, payment, account, date, amount, status), with tabs
  * (All, Confirmed, To review, Moved), a search and a Filter link that opens Transactions. The row waiting for review is
- * highlighted. The table scrolls sideways inside its panel on a narrow window.
+ * highlighted. Under `@3xl` (the page container) the payments are a list; the table starts at `@3xl` and scrolls sideways inside its panel if it must.
  */
 export function ActivityCard({ categories, accounts, today }: { categories: Map<string, Category>; accounts: Map<string, Account>; today: string }) {
   const query = useInfiniteQuery(transactionsQuery({}, ROWS));
@@ -98,6 +99,13 @@ export function ActivityCard({ categories, accounts, today }: { categories: Map<
                 {all.length === 0 ? (
                   <EmptyState layout="inline" icon={ArrowDownUp} title="No transactions yet" body="Your latest payments show here." />
                 ) : (
+                  <>
+                    <ul className="@3xl:hidden">
+                      {rows.map((t) => (
+                        <ActivityListItem key={t.id} t={t} category={categories.get(t.categoryId ?? "")} accounts={accounts} today={today} />
+                      ))}
+                    </ul>
+                    <div className="hidden min-w-0 @3xl:block">
                   <Table className="min-w-[40rem] border-separate border-spacing-0 text-footnote">
                     <TableHeader className="border-0">
                       <TableRow className="border-0 hover:bg-transparent">
@@ -117,6 +125,8 @@ export function ActivityCard({ categories, accounts, today }: { categories: Map<
                       ))}
                     </TableBody>
                   </Table>
+                    </div>
+                  </>
                 )}
                 {all.length > 0 && rows.length === 0 ? <NoRows tab={tab} searching={text.trim() !== ""} reviewCount={reviewCount} /> : null}
               </TabsContent>

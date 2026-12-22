@@ -106,7 +106,7 @@ function QuickAddForm({ categories, accounts }: { categories: readonly Category[
   }
 
   return (
-    <Panel as="article" aria-labelledby="home-quick-add" className="flex flex-col">
+    <Panel as="article" aria-labelledby="home-quick-add" className="flex flex-col @3xl:col-span-2 @min-[60rem]:col-span-1">
       <PanelHeader id="home-quick-add" title="Quick add" action={<TextLink to="/categories" size="footnote" className="font-semibold">All categories <ChevronRight aria-hidden="true" /></TextLink>} />
       <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
         <div className="mt-4.5 flex justify-between gap-1.5">
