@@ -76,7 +76,7 @@ export function OverviewPage() {
             Couldn't refresh. Showing what was saved a moment ago.
           </p>
         ) : null}
-        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @min-[60rem]:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.1fr)]">
+        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @min-[60rem]:grid-cols-[minmax(0,1.8fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
           {o && accountList ? (
             <>
               <SpentMonthCard overview={o} />

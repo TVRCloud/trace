@@ -30,7 +30,7 @@ export function FigureTile({ icon: Icon, label, figure, note, chip, to, loading,
       </span>
     </>
   );
-  const frame = "flex flex-col justify-end gap-3.5 p-4";
+  const frame = "flex flex-col justify-end gap-3.5 p-3.5";
   if (error) {
     return (
       <Panel as="div" role="alert" className={frame}>
@@ -54,7 +54,7 @@ export function FigureTile({ icon: Icon, label, figure, note, chip, to, loading,
   return (
     <Panel as="div" className={frame}>
       {to ? (
-        <Link to={to} aria-label={`${label}: ${figure}. ${note}`} className="flex min-h-full flex-col justify-end gap-3.5 rounded-panel outline-none focus-visible:ring-3 focus-visible:ring-ring/40 -m-4 p-4">
+        <Link to={to} aria-label={`${label}: ${figure}. ${note}`} className="flex min-h-full flex-col justify-end gap-3.5 rounded-panel outline-none focus-visible:ring-3 focus-visible:ring-ring/40 -m-3.5 p-3.5">
           {body}
         </Link>
       ) : (
