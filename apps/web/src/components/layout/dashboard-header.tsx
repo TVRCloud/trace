@@ -25,7 +25,7 @@ export function DashboardHeader({ title, summary, dateText }: { title: string; s
   useMorphProgress(header, top);
   return (
     <header ref={header} className="morph-header pb-4">
-      <div ref={top} className="h-[calc(var(--bar-top)+2.25rem)]" aria-hidden="true" />
+      <div ref={top} className="h-[var(--bar-top)] md:h-4" aria-hidden="true" />
       <div className="morph-row relative isolate flex h-14 items-center gap-2">
         <div aria-hidden="true" className="morph-bg" />
         <div className="relative h-full min-w-0 flex-1">

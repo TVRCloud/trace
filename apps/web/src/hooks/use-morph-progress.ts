@@ -1,10 +1,10 @@
 import { type RefObject, useLayoutEffect } from "react";
-import { morphProgress } from "@/utils/morph-progress";
+import { morphDistance, morphProgress } from "@/utils/morph-progress";
 
 /**
  * Drives Home's morphing header. `header` is a `position: sticky` element whose `top` is `calc(bar-top - var(--range))`;
- * `top` is the part that scrolls away (its height is the range, written to `--range`). While the page scrolls this writes
- * `--p` (0 to 1) on the header with one passive scroll listener throttled to a frame, so React never re-renders per
+ * `top` is the part that scrolls away (its height is written to `--range`, so the sticky top pins only the bar row). While the page scrolls this writes
+ * `--p` (0 to 1) over a fixed scroll distance (`morphDistance`, independent of the spacer) on the header with one passive scroll listener throttled to a frame, so React never re-renders per
  * frame and the CSS does the interpolation. Measures again when either element resizes. Cleans up on unmount.
  */
 export function useMorphProgress(header: RefObject<HTMLElement | null>, top: RefObject<HTMLElement | null>) {
@@ -24,12 +24,7 @@ export function useMorphProgress(header: RefObject<HTMLElement | null>, top: Ref
     };
     const measure = () => {
       el.style.setProperty("--range", `${part.offsetHeight}px`);
-      // Where the header sits on the page at rest: its parent's offset plus anything before it in the parent.
-      let before = 0;
-      for (let s = el.previousElementSibling; s; s = s.previousElementSibling) before += (s as HTMLElement).offsetHeight || 0;
-      const restTop = (el.parentElement?.getBoundingClientRect().top ?? 0) + window.scrollY + before;
-      const stickTop = Number.parseFloat(getComputedStyle(el).top) || 0;
-      distance = restTop - stickTop;
+      distance = morphDistance(Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
       write();
     };
     const onScroll = () => {
