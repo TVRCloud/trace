@@ -19,6 +19,7 @@ import { EMBER_BUTTON } from "@/components/ui/ember-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TextLink } from "@/components/ui/text-link";
+import { useHideBalance } from "@/hooks/use-hide-balance";
 import { useLastAccount } from "@/hooks/use-last-account";
 import { useToday } from "@/hooks/use-today";
 import { useTransactionSave } from "@/hooks/use-transaction-save";
@@ -73,6 +74,7 @@ function QuickAddForm({ categories, accounts }: { categories: readonly Category[
   const { openNewEntry } = useShell();
   const today = useToday();
   const last = useLastAccount();
+  const { mask } = useHideBalance();
   const list = pickable(categories, "expense");
   const { categoryId: firstCategory, accountId: firstAccount } = quickAddDefaults(list, accounts, last.read());
   const [picked, setPicked] = useState<string | null>(null);
@@ -88,7 +90,7 @@ function QuickAddForm({ categories, accounts }: { categories: readonly Category[
   const queued = useRef(false);
   const tx = useTransactionSave({
     onSaved: () => {
-      if (!queued.current) toast(`Added ${formatMoney(cents, { whole: cents % 100 === 0 })} to ${category?.name ?? "Other"}`);
+      if (!queued.current) toast(`Added ${mask(formatMoney(cents, { whole: cents % 100 === 0 }))} to ${category?.name ?? "Other"}`);
       queued.current = false;
       setAmount("");
       setErrors({});
@@ -177,12 +179,12 @@ function QuickAddForm({ categories, accounts }: { categories: readonly Category[
         <div className="mt-3 empty:hidden">
           <SaveProblem error={tx.error} action="save the transaction" onQueue={() => {
               queued.current = true;
-              tx.queue(`${formatMoney(cents)} · ${category?.name ?? "Other"}`, values);
+              tx.queue(`${mask(formatMoney(cents))} · ${category?.name ?? "Other"}`, values);
             }} onRetry={() => void tx.save(values)} />
         </div>
         <Button type="submit" variant="ghost" disabled={tx.pending} className={cn(EMBER_BUTTON, "mt-auto justify-center py-3.5")}>
           {tx.pending ? <Spinner /> : null}
-          {cents ? `Add ${formatMoney(cents, { whole: cents % 100 === 0 })} to ${category?.name ?? "Other"}` : `Add to ${category?.name ?? "Other"}`}
+          {cents ? `Add ${mask(formatMoney(cents, { whole: cents % 100 === 0 }))} to ${category?.name ?? "Other"}` : `Add to ${category?.name ?? "Other"}`}
           <ArrowRight aria-hidden="true" />
         </Button>
         <PendingHint pending={tx.pending} />

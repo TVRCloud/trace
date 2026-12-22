@@ -33,10 +33,11 @@ export function SidebarRow({ item, active, count }: { item: NavItem; active: boo
           <RowLabel>
             <span>{item.label}</span>
             {shown ? (
-              <span className="tabular grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-hero px-2 text-caption2 leading-none font-bold text-on-hero" aria-label={`${shown} to review`}>
+              <span aria-hidden="true" className="tabular grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-hero px-2 text-caption2 leading-none font-bold text-on-hero">
                 {shown}
               </span>
             ) : null}
+            {shown ? <span className="sr-only">{shown} to review</span> : null}
           </RowLabel>
         </Link>
       </SidebarMenuButton>

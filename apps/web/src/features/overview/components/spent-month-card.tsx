@@ -30,12 +30,14 @@ export function SpentMonthCard({ overview }: { overview: Overview }) {
 
   return (
     <Panel as="article" aria-labelledby="home-spent-month" className="relative flex flex-col overflow-hidden bg-[radial-gradient(70%_90%_at_100%_0%,var(--t-hero-home-end)_0%,var(--t-hero-surface)_55%,var(--t-card)_100%)] @3xl:col-span-2 @min-[60rem]:col-span-1">
-      <h2 id="home-spent-month" className="flex items-center gap-2 font-sans text-footnote font-semibold text-ink2">
-        Spent this month
+      <div className="flex items-center gap-2">
+        <h2 id="home-spent-month" className="font-sans text-footnote font-semibold text-ink2">
+          Spent this month
+        </h2>
         <button type="button" onClick={toggle} aria-pressed={hidden} aria-label="Hide balance" title={hidden ? "Show balance" : "Hide balance"} className="grid size-7 place-items-center rounded-full text-ink3 outline-none hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:size-11">
           {hidden ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
         </button>
-      </h2>
+      </div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <p className="tabular font-display text-figure font-extrabold text-ink">{mask(formatWhole(hero.spent))}</p>
         {hero.of ? <p className="tabular text-subhead font-semibold text-ink2">{mask(hero.of)}</p> : null}

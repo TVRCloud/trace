@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Wallet } from "lucide-react";
 import { CardError } from "@/components/feedback/card-error";
@@ -8,10 +9,11 @@ import { useShell } from "@/components/layout/shell-context";
 import { Button } from "@/components/ui/button";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { useHideBalance } from "@/hooks/use-hide-balance";
+import { FALLBACK_SETTINGS, settingsQuery } from "@/lib/settings";
 import { useHomeQueries } from "../hooks/use-home-queries";
 import { shortDay } from "@trace/shared/dates";
 import { homeSummary } from "../utils/header-summary";
-import { greeting } from "../utils/home-header";
+import { greeting, hourIn } from "../utils/home-header";
 import { AccountsCarousel } from "./accounts-carousel";
 import { ActivityCard } from "./activity-card";
 import { BudgetsCard } from "./budgets-card";
@@ -33,6 +35,7 @@ import { WeeklyLimitCard } from "./weekly-limit-card";
 export function OverviewPage() {
   const { user, reviewCount } = useShell();
   const { mask } = useHideBalance();
+  const zone = useQuery(settingsQuery).data?.timezone ?? FALLBACK_SETTINGS.timezone;
   const { overview, accounts, categories, plan, today, accountList } = useHomeQueries();
   const o = overview.data;
   const live = (accountList ?? []).filter((a) => a.archivedAt === null);
@@ -43,7 +46,7 @@ export function OverviewPage() {
   const delayed = useDelayedLoading(overview.isPending);
   const showSkeleton = delayed || !overview.isPending;
   const firstName = user.name.split(" ")[0];
-  const hello = greeting(new Date().getHours());
+  const hello = greeting(hourIn(zone, FALLBACK_SETTINGS.timezone));
   const summary = o ? homeSummary({ overview: o, reviewCount: o.reviewCount || reviewCount, mask }) : "Loading your money…";
   const header = <DashboardHeader title={firstName ? `${hello}, ${firstName}` : hello} summary={summary} dateText={shortDay(today, today, { year: true })} />;
 

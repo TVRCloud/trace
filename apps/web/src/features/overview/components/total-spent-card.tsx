@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { formatWhole } from "@trace/shared/money";
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -23,7 +23,7 @@ function TotalSpentSkeleton() {
 /** "Total spent": the last 6 (or 12) months as stacked bars, spent and kept, from Trends' monthly totals. */
 export function TotalSpentCard() {
   const [months, setMonths] = useState<TrendsMonths>(6);
-  const query = useQuery(trendsQuery(months));
+  const query = useQuery({ ...trendsQuery(months), placeholderData: keepPreviousData });
   return (
     <PanelState query={query} what="load your monthly totals" skeleton={<TotalSpentSkeleton />}>
       {(trends) => <TotalSpentBody periods={trends.periods} months={months} onToggle={() => setMonths(months === 6 ? 12 : 6)} />}
@@ -45,7 +45,7 @@ function TotalSpentBody({ periods, months, onToggle }: { periods: TrendsPeriod[]
         title="Total spent"
         subtitle={`Spent and kept, ${rangeText(periods.map((p) => p.key))}`}
         action={
-          <button type="button" onClick={onToggle} aria-label={months === 6 ? "Show the last 12 months" : "Show the last 6 months"} className="inline-flex items-center gap-1 rounded-full bg-well px-3 py-1.5 text-caption2 font-bold text-ink ring-1 ring-line2 outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:min-h-11">
+          <button type="button" onClick={onToggle} aria-label={`Last ${months} months, show last ${months === 6 ? 12 : 6} months`} className="inline-flex items-center gap-1 rounded-full bg-well px-3 py-1.5 text-caption2 font-bold text-ink ring-1 ring-line2 outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:min-h-11">
             Last {months} months
             <ChevronDown className="size-3.5" aria-hidden="true" />
           </button>

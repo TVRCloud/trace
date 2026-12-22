@@ -9,7 +9,9 @@ export function paiseToRupees(paise: Paise): number {
   return paise / 100;
 }
 
-const compactFormatter = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
+// Indian units (K, L, Cr) are for INR only; every other currency reads K, M, B.
+const compactIndian = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
+const compactWestern = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const formatters = new Map<string, Intl.NumberFormat>();
 let defaultCurrency = "INR";
 
@@ -41,11 +43,11 @@ export function currencySymbol(currency: string = defaultCurrency): string {
 
 /**
  * Short money for axes and tooltips: "1.5L", "75K", "1.2Cr" for INR (Indian units come from the en-IN locale, not from
- * this code), under 1,000 the whole figure. `sign` puts the currency symbol first ("₹1.5L"). Negative amounts use the app's minus.
+ * this code); "1.5M", "75K", "1.2B" for any other currency; under 1,000 the whole figure. `sign` puts the currency symbol first ("₹1.5L"). Negative amounts use the app's minus.
  */
 export function formatCompact(paise: Paise, options: { currency?: string; sign?: boolean } = {}): string {
   const { currency = defaultCurrency, sign = false } = options;
-  const text = compactFormatter.format(Math.abs(paise) / 100);
+  const text = (currency === "INR" ? compactIndian : compactWestern).format(Math.abs(paise) / 100);
   return `${paise < 0 ? MINUS : ""}${sign ? currencySymbol(currency) : ""}${text}`;
 }
 

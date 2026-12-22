@@ -111,6 +111,12 @@ describe("formatCompact", () => {
     expect(formatCompact(15_000_000)).toBe("1.5L");
     expect(formatCompact(1_200_000_000)).toBe("1.2Cr");
   });
+  it("uses K, M and B for currencies other than INR", () => {
+    expect(formatCompact(150_000, { currency: "USD" })).toBe("1.5K");
+    expect(formatCompact(15_000_000, { currency: "USD" })).toBe("150K");
+    expect(formatCompact(150_000_000, { currency: "EUR" })).toBe("1.5M");
+    expect(formatCompact(1_200_000_000_00, { currency: "USD" })).toBe("1.2B");
+  });
   it("can lead with the symbol and keeps the app's minus", () => {
     expect(formatCompact(3_860_000, { sign: true })).toBe("₹38.6K");
     expect(formatCompact(-3_860_000, { sign: true })).toBe("\u2212₹38.6K");

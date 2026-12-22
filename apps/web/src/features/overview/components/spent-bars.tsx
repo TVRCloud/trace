@@ -13,6 +13,8 @@ const ANCHOR = { start: "left-0", center: "left-1/2 -translate-x-1/2", end: "rig
  */
 export function SpentBars({ bars, ticks, active, onActive, hidden }: { bars: Bar[]; ticks: number[]; active: string; onActive: (key: string) => void; hidden: boolean }) {
   const dots = "••••";
+  // Twelve months don't fit at full width beside the axis: tighter gaps and one-letter month names.
+  const dense = bars.length > 6;
   return (
     <div className="mt-4 flex min-h-[11.25rem] flex-1 gap-2">
       <div aria-hidden="true" className="flex flex-col justify-between pb-5 text-caption2 text-ink3">
@@ -22,7 +24,7 @@ export function SpentBars({ bars, ticks, active, onActive, hidden }: { bars: Bar
           </span>
         ))}
       </div>
-      <div role="group" aria-label="Spent and kept by month" className="flex flex-1 items-stretch gap-2.5">
+      <div role="group" aria-label="Spent and kept by month" className={cn("flex min-w-0 flex-1 items-stretch", dense ? "gap-1" : "gap-2.5")}>
         {bars.map((b, index) => {
           const lit = b.key === active;
           return (
@@ -52,7 +54,7 @@ export function SpentBars({ bars, ticks, active, onActive, hidden }: { bars: Bar
                 </span>
               </span>
               <span aria-hidden="true" className={cn("text-caption2", lit ? "font-extrabold text-ink" : "text-ink3")}>
-                {shortMonth(b.key)}
+                {dense ? shortMonth(b.key).slice(0, 1) : shortMonth(b.key)}
               </span>
             </button>
           );
