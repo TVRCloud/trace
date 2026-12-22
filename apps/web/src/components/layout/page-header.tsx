@@ -1,5 +1,5 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { ChevronLeft, Plus } from "lucide-react";
+import { ChevronDown, ChevronLeft, Plus } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { HEADER_BUTTON } from "@/components/layout/header-button";
 import { UserAvatar } from "@/components/brand/user-avatar";
@@ -27,7 +27,7 @@ const SINGLE_GROUP = {
 
 /**
  * Top of every signed-in page: an optional eyebrow line (the date, say), the page title in Bricolage, an optional
- * one-line subtitle, the page's actions, the notifications bell, then, on phones, the account avatar (the sidebar carries it from 48rem).
+ * one-line subtitle, the page's actions, the notifications bell, then the account menu button (avatar and chevron, the name from 64rem, as on Home).
  *
  * Three layouts, chosen by the header's own width (container queries, so an expanded sidebar counts):
  * - Under 42rem (phone): row one is the back chevron (if any) and, at the trailing edge, `compact` (icon actions: the
@@ -102,17 +102,20 @@ export function PageHeader({
           ) : null}
           {money ? <HideBalanceButton /> : null}
           <NotificationsBell className={ROUND} />
-          <div className="md:hidden">
-            <UserMenuTrigger
-              side="bottom"
-              align="end"
-              trigger={
-                <button type="button" aria-label={`Account menu: ${user.name || user.email}. Settings, theme, sign out`} className={ROUND}>
-                  <UserAvatar name={user.name} className="size-[2.125rem] rounded-xl bg-gradient-to-br from-ember-start to-ember-end text-footnote font-extrabold text-on-hero ring-0" />
-                </button>
-              }
-            />
-          </div>
+          <UserMenuTrigger
+            side="bottom"
+            align="end"
+            trigger={
+              <button type="button" aria-label={`Account menu: ${user.name || user.email}. Settings, theme, sign out`} className={cn(ROUND, "flex w-auto items-center gap-2 px-1 lg:pr-2")}>
+                <UserAvatar name={user.name} className="size-[2.125rem] rounded-xl bg-gradient-to-br from-ember-start to-ember-end text-footnote font-extrabold text-on-hero ring-0" />
+                <span className="hidden text-left leading-tight lg:grid">
+                  <span className="max-w-[9rem] truncate text-footnote font-bold">{user.name || "Account"}</span>
+                  <span className="text-caption2 font-normal text-ink3">Settings</span>
+                </span>
+                <ChevronDown className="hidden size-4 text-ink3 lg:block" aria-hidden="true" />
+              </button>
+            }
+          />
         </div>
     </div>
     </header>

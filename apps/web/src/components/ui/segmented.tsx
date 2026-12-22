@@ -3,10 +3,10 @@ import { cn } from "@/lib/utils";
 
 type Option<T extends string> = { value: T; label: string; icon?: ReactNode };
 
-const SIZES = { sm: "h-9 text-footnote", md: "h-11 text-subhead" } as const;
+const SIZES = { xs: "h-7 text-footnote", sm: "h-9 text-footnote", md: "h-11 text-subhead" } as const;
 
 /**
- * A pill choice of one (`role="radiogroup"`): a `card2` track, the picked option a `primary` pill. Keyboard comes
+ * A pill choice of one (`role="radiogroup"`): a `card2` track, the picked option a `primary` pill (`iconOnly` for icon-only options). Keyboard comes
  * from `useRadioKeys` (one tab stop, arrow keys, Home and End), so it is not repeated here. `instant` marks a
  * choice that saves at once: the arrows only move focus and Space or Enter chooses. For switching what a page
  * shows use `Tabs`.
@@ -21,6 +21,7 @@ export function Segmented<T extends string>({
   instant = false,
   busy,
   disabled,
+  iconOnly = false,
   className,
 }: {
   label: string;
@@ -34,6 +35,8 @@ export function Segmented<T extends string>({
   /** A save is running for this choice. */
   busy?: boolean;
   disabled?: boolean;
+  /** Show only each option's icon; the label stays as its accessible name. */
+  iconOnly?: boolean;
   className?: string;
 }) {
   return (
@@ -52,17 +55,19 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={on}
+            aria-label={iconOnly ? option.label : undefined}
             disabled={disabled}
             onClick={() => onChange(option.value)}
             className={cn(
               "inline-flex items-center justify-center gap-1.5 min-w-0 rounded-full px-3 text-center leading-tight font-semibold outline-none sm:px-4 transition-colors disabled:opacity-60 focus-visible:ring-3 focus-visible:ring-ring/40 [&_svg]:size-4 [&_svg]:shrink-0",
               SIZES[size],
+              iconOnly && "px-2.5 sm:px-2.5",
               fill && "flex-1",
               on ? "bg-primary text-primary-foreground" : "text-ink2 hover:text-ink",
             )}
           >
             {option.icon}
-            {option.label}
+            {iconOnly ? null : option.label}
           </button>
         );
       })}

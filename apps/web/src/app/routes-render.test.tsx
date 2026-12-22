@@ -102,7 +102,7 @@ describe("page header", () => {
     expect(html.indexOf(`aria-label="${label}"`)).toBeGreaterThan(-1);
     expect(html.indexOf(`aria-label="${label}"`)).toBeLessThan(html.indexOf("<h1"));
   });
-  it("has the bell in the header, without a dot until something is unread, and the account menu for phones", async () => {
+  it("has the bell in the header, without a dot until something is unread, and the account menu at every width", async () => {
     const html = await render("/overview");
     expect(html).toContain('aria-label="Notifications"');
     expect(html).toContain('aria-label="Account menu: ');
