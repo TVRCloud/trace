@@ -13,6 +13,7 @@ import {
   Megaphone,
   MessageSquareOff,
   MessageSquareText,
+  PiggyBank,
   Settings,
   SlidersHorizontal,
   Users,
@@ -20,8 +21,9 @@ import {
 } from "lucide-react";
 
 // Every navigation destination, defined once: the sidebar (desktop and tablet, a sheet on phones), the command
-// palette, the bottom tab bar (phones) and page titles all read from here. ADR 0037 and its amendment: the sidebar
-// has groups (Menu, More, Account) and, for admins only, one collapsible Admin section; the bottom bar keeps the four tabs.
+// palette, the bottom tab bar (phones) and page titles all read from here. ADR 0037 and its amendments: the sidebar
+// has two groups (Menu, Account); Review, Bills and Weekly recap (group "more") and the admin pages are reached from
+// the palette and their own doors, not the sidebar; the bottom bar keeps the four tabs.
 
 export type NavPath =
   | "/overview"
@@ -44,6 +46,8 @@ export type NavPath =
 
 export type NavItem = {
   to: NavPath;
+  /** A section of the page (Budgets is the budgets list on Plan). Such an item is never marked current: its page's own item is. */
+  hash?: string;
   label: string;
   icon: LucideIcon;
   description: string;
@@ -69,16 +73,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: "/plan", label: "Plan", icon: ChartPie, description: "Budgets and the month ahead" },
       { to: "/accounts", label: "Accounts", icon: Wallet, description: "Banks, cash and wallets" },
       { to: "/accounts/cards", label: "Cards", icon: CreditCard, description: "What you owe and your limits" },
+      { to: "/plan", hash: "plan-budgets", label: "Budgets", icon: PiggyBank, description: "What you set aside for each category" },
       { to: "/plan/trends", label: "Trends", icon: ChartLine, description: "How spending moves over time" },
-    ],
-  },
-  {
-    id: "more",
-    label: "More",
-    items: [
-      { to: "/review", label: "Review", icon: MessageSquareText, description: "Payments waiting for a look" },
-      { to: "/recurring", label: "Bills", icon: CalendarSync, description: "What repeats, and what is due" },
-      { to: "/weekly-review", label: "Weekly recap", icon: CalendarDays, description: "How last week went" },
     ],
   },
   {
@@ -90,6 +86,17 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
 ];
+
+/** Pages the sidebar does not list (palette and page titles still do): Review, Bills, Weekly recap. */
+export const MORE_GROUP: NavGroup = {
+  id: "more",
+  label: "More",
+  items: [
+    { to: "/review", label: "Review", icon: MessageSquareText, description: "Payments waiting for a look" },
+    { to: "/recurring", label: "Bills", icon: CalendarSync, description: "What repeats, and what is due" },
+    { to: "/weekly-review", label: "Weekly recap", icon: CalendarDays, description: "How last week went" },
+  ],
+};
 
 export const ADMIN_GROUP: NavGroup = {
   id: "admin",
@@ -116,22 +123,28 @@ export function showAdmin(sessionIsAdmin: boolean, me: { permissions: readonly s
   return sessionIsAdmin || Boolean(me);
 }
 
+/** The sidebar's groups: Menu and Account, for everyone. Admin pages open from the account menu. */
+export function sidebarGroups(): readonly NavGroup[] {
+  return NAV_GROUPS;
+}
+
 /**
- * The groups to show. Admin only for an admin (`isAdmin`), and, once their permissions are known (`permissions`),
- * only the pages they may open; while those are loading every admin page shows (the API refuses what isn't allowed).
+ * Every page the palette lists: the sidebar's groups, then More, then (admins only, once their permissions are known
+ * (`permissions`) only the pages they may open; while loading every admin page shows, the API refuses what isn't allowed) Admin.
  */
 export function navGroups(isAdmin: boolean, permissions?: readonly string[]): readonly NavGroup[] {
-  if (!isAdmin) return NAV_GROUPS;
+  const base = [...NAV_GROUPS, MORE_GROUP];
+  if (!isAdmin) return base;
   const items = ADMIN_GROUP.items.filter((i) => !i.permission || !permissions || permissions.includes(i.permission));
-  return [...NAV_GROUPS, { ...ADMIN_GROUP, items }];
+  return [...base, { ...ADMIN_GROUP, items }];
 }
 
 /** Whether `pathname` belongs to the item. A path claims its children, unless a longer item claims them first. */
 export function isNavActive(pathname: string, item: NavItem, items: readonly NavItem[]): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
   const under = (to: string) => path === to || path.startsWith(`${to}/`);
-  if (!under(item.to)) return false;
-  return !items.some((other) => other !== item && other.to.length > item.to.length && under(other.to));
+  if (item.hash || !under(item.to)) return false;
+  return !items.some((other) => other !== item && !other.hash && other.to.length > item.to.length && under(other.to));
 }
 
 /** The phone tab a path belongs to, or -1: a tab claims its pages (Review sits under Transactions, Trends under Plan, Credit cards under Accounts). */

@@ -3,7 +3,6 @@ import { CalendarDays, ChevronDown, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { UserAvatar } from "@/components/brand/user-avatar";
 import { CompactHeader } from "@/components/layout/compact-header";
-import { MenuButton } from "@/components/layout/menu-button";
 import { useShell } from "@/components/layout/shell-context";
 import { NotificationsBell } from "@/components/navigation/notifications-bell";
 import { UserMenuTrigger } from "@/components/navigation/user-menu-trigger";
@@ -15,7 +14,7 @@ const CHIP = "flex h-11 items-center gap-2 rounded-control bg-card px-3 text-foo
  * The dashboard's header row (Home redesign): the greeting with a one-line summary, a search field that opens the
  * command palette, the date, the notifications bell and the account (avatar, name; it opens the account menu: Settings,
  * theme, sign out). At rest it is part of the page (not sticky, no band); it wraps on narrow windows and on phones the
- * menu button leads the row, the name folds away and so does the summary. Once it has scrolled out of view a
+ * name folds away and so does the summary (the bottom bar, the bell and the account menu cover the sidebar). Once it has scrolled out of view a
  * `CompactHeader` (a floating frosted bar) takes over; the observer shares one flag so only one set of controls is
  * reachable. `summary` is a ReactNode so a page can hold its height while the figures behind it load.
  */
@@ -28,7 +27,6 @@ export function DashboardHeader({ title, summary, dateText }: { title: string; s
     <>
     <CompactHeader title={title} shown={!inView} />
     <header ref={ref} className="flex flex-wrap items-center gap-2.5 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2.5 sm:pb-4 md:pt-6">
-      <MenuButton className="rounded-control" />
       <div className="min-w-0 flex-1 basis-[min(100%,20rem)]">
         <h1 className="text-title1 font-extrabold">{title}</h1>
         <p className="mt-0.5 hidden text-footnote text-ink2 sm:block">{summary}</p>
@@ -36,7 +34,7 @@ export function DashboardHeader({ title, summary, dateText }: { title: string; s
       <button type="button" onClick={openSearch} aria-keyshortcuts="Meta+K Control+K" className={`${CHIP} min-w-0 flex-1 basis-[12rem] text-ink3 hover:bg-card2 md:max-w-[19rem]`}>
         <Search className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate text-left font-normal">Search payments, accounts, categories</span>
-        <kbd className="rounded-md px-1.5 text-caption2 font-sans ring-1 ring-line">{searchShortcut()}</kbd>
+        <kbd className="hidden rounded-md px-1.5 text-caption2 font-sans ring-1 ring-line md:inline [@media(pointer:coarse)]:hidden">{searchShortcut()}</kbd>
       </button>
       <span className={`${CHIP} hidden sm:flex`}>
         <CalendarDays className="size-4 shrink-0 text-ink2" strokeWidth={2} aria-hidden="true" />

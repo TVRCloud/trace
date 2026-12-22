@@ -2,7 +2,9 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { HEADER_BUTTON } from "@/components/layout/header-button";
-import { MenuButton } from "@/components/layout/menu-button";
+import { UserAvatar } from "@/components/brand/user-avatar";
+import { useShell } from "@/components/layout/shell-context";
+import { UserMenuTrigger } from "@/components/navigation/user-menu-trigger";
 import { HideBalanceButton } from "@/components/layout/hide-balance-button";
 import { NotificationsBell } from "@/components/navigation/notifications-bell";
 import { cn } from "@/lib/utils";
@@ -23,11 +25,11 @@ const SINGLE_GROUP = {
 
 /**
  * Top of every signed-in page: an optional eyebrow line (the date, say), the page title in Bricolage, an optional
- * one-line subtitle, the page's actions, the notifications bell, then, on phones, the menu button.
+ * one-line subtitle, the page's actions, the notifications bell, then, on phones, the account avatar (the sidebar carries it from 48rem).
  *
  * Three layouts, chosen by the header's own width (container queries, so an expanded sidebar counts):
  * - Under 42rem (phone): row one is the back chevron (if any) and, at the trailing edge, `compact` (icon actions: the
- *   labels of `HeaderAction` fold away), the bell and the menu button; the title takes the next row whole; `actions`
+ *   labels of `HeaderAction` fold away), the bell and the account avatar; the title takes the next row whole; `actions`
  *   (a period stepper, a toggle) take a row of their own under it.
  * - From 42rem, stacked: title block full width with the bell, then one row under it holding `actions` and `compact`
  *   (labels back). The title is never squeezed into a narrow column.
@@ -59,6 +61,7 @@ export function PageHeader({
   money?: boolean;
   back?: { to: LinkProps["to"]; label: string };
 }) {
+  const { user } = useShell();
   const mode = wide ? "wide" : "normal";
   const hasGroup = !!(actions || compact || compactSlot);
   return (
@@ -88,7 +91,17 @@ export function PageHeader({
         <div className="flex shrink-0 items-center gap-2 justify-self-end [grid-area:bar]">
           {money ? <HideBalanceButton /> : null}
           <NotificationsBell className={ROUND} />
-          <MenuButton />
+          <div className="md:hidden">
+            <UserMenuTrigger
+              side="bottom"
+              align="end"
+              trigger={
+                <button type="button" aria-label={`Account menu: ${user.name || user.email}. Settings, theme, sign out`} className={ROUND}>
+                  <UserAvatar name={user.name} className="size-[2.125rem] rounded-xl bg-gradient-to-br from-ember-start to-ember-end text-footnote font-extrabold text-on-hero ring-0" />
+                </button>
+              }
+            />
+          </div>
         </div>
     </div>
     </header>

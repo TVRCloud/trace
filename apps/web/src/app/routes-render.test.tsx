@@ -102,29 +102,28 @@ describe("page header", () => {
     expect(html.indexOf(`aria-label="${label}"`)).toBeGreaterThan(-1);
     expect(html.indexOf(`aria-label="${label}"`)).toBeLessThan(html.indexOf("<h1"));
   });
-  it("has the bell in the header, without a dot until something is unread, and a menu button for phones", async () => {
+  it("has the bell in the header, without a dot until something is unread, and the account menu for phones", async () => {
     const html = await render("/overview");
     expect(html).toContain('aria-label="Notifications"');
-    expect(html).toContain('aria-label="Open menu"');
+    expect(html).toContain('aria-label="Account menu: ');
     expect(html).not.toContain("Notifications, unread");
     expect(html).not.toContain('data-testid="unread-dot"');
   });
 });
 
 describe("app shell", () => {
-  it("lists the sidebar groups and pages, and a closed Admin section for an admin", async () => {
+  it("lists the mockup's sidebar: Menu and Account only, with no More or Admin group", async () => {
     const html = await render("/overview");
-    for (const label of ["Menu", "More", "Account", "Admin"]) expect(html).toContain(`aria-label="${label}"`);
-    for (const page of ["Home", "Transactions", "Review", "Bills", "Plan", "Trends", "Weekly recap", "Cards", "Notifications", "Settings"]) expect(html).toContain(page);
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain("New entry");
-    expect(html).toContain("Search");
+    for (const label of ["Menu", "Account"]) expect(html).toContain(`aria-label="${label}"`);
+    for (const label of ["More", "Admin"]) expect(html).not.toContain(`<section aria-label="${label}"`);
+    for (const page of ["Home", "Transactions", "Plan", "Accounts", "Cards", "Budgets", "Trends", "Notifications", "Settings"]) expect(html).toContain(page);
+    expect(html).toContain('href="/plan"');
   });
-  it("has the admin pages in the main sidebar and no menu of its own inside the console", async () => {
+  it("keeps the admin pages out of the sidebar and has no menu of its own inside the console", async () => {
     const html = await render("/admin/users");
     expect(html).not.toContain('aria-label="Admin"><ul');
-    expect(html).toContain('aria-expanded="true"');
-    for (const href of ["/admin", "/admin/users", "/admin/activity", "/admin/controls", "/admin/unmatched"]) expect(html).toContain(`href="${href}"`);
+    expect(html).not.toContain('<section aria-label="Admin"');
+    expect(html).not.toContain('href="/admin/activity"');
   });
 });
 

@@ -1,6 +1,5 @@
 import { Search } from "lucide-react";
 import { UserAvatar } from "@/components/brand/user-avatar";
-import { MenuButton } from "@/components/layout/menu-button";
 import { useShell } from "@/components/layout/shell-context";
 import { NotificationsBell } from "@/components/navigation/notifications-bell";
 import { UserMenuTrigger } from "@/components/navigation/user-menu-trigger";
@@ -28,7 +27,6 @@ export function CompactHeader({ title, shown }: { title: string; shown: boolean 
           shown ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none -translate-y-1 scale-[0.98] opacity-0",
         )}
       >
-        <MenuButton className="rounded-control ring-0" />
         <p className="min-w-0 flex-1 truncate px-2 text-headline font-bold">{title}</p>
         <button type="button" onClick={openSearch} aria-label="Search" aria-keyshortcuts="Meta+K Control+K" className={ICON_BUTTON}>
           <Search className="size-5" strokeWidth={2} aria-hidden="true" />

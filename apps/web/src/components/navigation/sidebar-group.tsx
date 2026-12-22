@@ -17,13 +17,13 @@ export function GroupBreak({ label, first }: { label?: string; first?: boolean }
   );
 }
 
-export function SidebarGroupSection({ group, first, items, pathname, reviewCount, onRailHover }: { group: NavGroup; first: boolean; items: readonly NavItem[]; pathname: string; reviewCount: number; onRailHover?: () => void }) {
+export function SidebarGroupSection({ group, first, items, pathname, reviewCount }: { group: NavGroup; first: boolean; items: readonly NavItem[]; pathname: string; reviewCount: number }) {
   return (
     <section aria-label={group.label}>
       <GroupBreak label={group.label} first={first} />
       <SidebarMenu className="gap-0.5">
         {group.items.map((item) => (
-          <SidebarRow key={item.to} item={item} active={isNavActive(pathname, item, items)} count={item.badge === "review" ? reviewCount : undefined} onRailHover={onRailHover} />
+          <SidebarRow key={item.to} item={item} active={isNavActive(pathname, item, items)} count={item.badge === "review" ? reviewCount : undefined} />
         ))}
       </SidebarMenu>
     </section>

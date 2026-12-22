@@ -1,22 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_GROUP, NAV_GROUPS, type NavItem, TAB_ITEMS, isNavActive, navGroups, showAdmin, tabIndexFor } from "./nav-items";
+import { ADMIN_GROUP, MORE_GROUP, NAV_GROUPS, type NavItem, TAB_ITEMS, isNavActive, navGroups, showAdmin, sidebarGroups, tabIndexFor } from "./nav-items";
 
 const all = (isAdmin: boolean, permissions?: readonly string[]) => navGroups(isAdmin, permissions).flatMap((g) => g.items);
 
 describe("navGroups", () => {
-  it("shows Menu, More and Account to everyone, and no Admin group to a non-admin", () => {
-    expect(navGroups(false).map((g) => g.label)).toEqual(["Menu", "More", "Account"]);
+  it("puts only Menu and Account in the sidebar, for admins too", () => {
+    expect(sidebarGroups().map((g) => g.label)).toEqual(["Menu", "Account"]);
+  });
+
+  it("lists Menu, Account and More to everyone in the palette, and no Admin group to a non-admin", () => {
+    expect(navGroups(false).map((g) => g.label)).toEqual(["Menu", "Account", "More"]);
   });
 
   it("lists the Home redesign's Menu pages in order, with the review count on Transactions", () => {
-    expect(NAV_GROUPS[0]?.items.map((i) => i.label)).toEqual(["Home", "Transactions", "Plan", "Accounts", "Cards", "Trends"]);
+    expect(NAV_GROUPS[0]?.items.map((i) => i.label)).toEqual(["Home", "Transactions", "Plan", "Accounts", "Cards", "Budgets", "Trends"]);
     expect(NAV_GROUPS[0]?.items.find((i) => i.badge === "review")?.label).toBe("Transactions");
-    expect(NAV_GROUPS[2]?.items.map((i) => i.label)).toEqual(["Notifications", "Settings"]);
+    expect(NAV_GROUPS[1]?.items.map((i) => i.label)).toEqual(["Notifications", "Settings"]);
   });
 
   it("adds the Admin group last for an admin, with every admin page while permissions load", () => {
     const groups = navGroups(true);
-    expect(groups.map((g) => g.label)).toEqual(["Menu", "More", "Account", "Admin"]);
+    expect(groups.map((g) => g.label)).toEqual(["Menu", "Account", "More", "Admin"]);
     expect(groups[3]?.items.map((i) => i.label)).toEqual(["Dashboard", "Users", "Messages", "Activity", "App controls", "Unmatched"]);
   });
 
@@ -26,19 +30,24 @@ describe("navGroups", () => {
   });
 
   it("never lists a path twice, and keeps the four phone tabs in the sidebar", () => {
-    const paths = all(true).map((i) => i.to);
+    const paths = all(true).map((i) => i.to + (i.hash ?? ""));
     expect(new Set(paths).size).toBe(paths.length);
     for (const tab of TAB_ITEMS) expect(paths).toContain(tab.to);
     expect(TAB_ITEMS.map((t) => t.label)).toEqual(["Home", "Transactions", "Plan", "Accounts"]);
   });
 
+  it("points Budgets at the budgets list on Plan", () => {
+    const budgets = NAV_GROUPS[0]?.items.find((i) => i.label === "Budgets");
+    expect([budgets?.to, budgets?.hash]).toEqual(["/plan", "plan-budgets"]);
+  });
+
   it("points Bills at /recurring", () => {
-    expect(NAV_GROUPS[1]?.items.find((i) => i.label === "Bills")?.to).toBe("/recurring");
+    expect(MORE_GROUP.items.find((i) => i.label === "Bills")?.to).toBe("/recurring");
   });
 });
 
 describe("isNavActive", () => {
-  const items: readonly NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items), ...ADMIN_GROUP.items];
+  const items: readonly NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items), ...MORE_GROUP.items, ...ADMIN_GROUP.items];
   const active = (path: string) => items.filter((i) => isNavActive(path, i, items)).map((i) => i.label);
 
   it("marks the page itself", () => {
@@ -49,6 +58,7 @@ describe("isNavActive", () => {
   it("gives a child path to the longest item", () => {
     expect(active("/plan/trends")).toEqual(["Trends"]);
     expect(active("/plan")).toEqual(["Plan"]);
+    expect(active("/plan/budgets")).toEqual(["Plan"]);
     expect(active("/accounts/cards")).toEqual(["Cards"]);
     expect(active("/accounts/some-id")).toEqual(["Accounts"]);
     expect(active("/admin/users")).toEqual(["Users"]);
