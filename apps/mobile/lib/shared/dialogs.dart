@@ -6,6 +6,12 @@ import '../theme/tokens.dart';
 import 'haptics.dart';
 import 'motion.dart';
 
+/// Pops the dialog behind [ctx] only while it is still the top route and not already closing, so a second tap during
+/// the exit animation cannot pop the page underneath (Sentry TRACE-ANDROID-1).
+void popDialog<T>(BuildContext ctx, [T? value]) {
+  if (ModalRoute.of(ctx)?.isCurrent == true) Navigator.of(ctx).pop(value);
+}
+
 /// Destructive confirmation with an explicit Cancel. Used only where data
 /// changes in a way people may not expect (voiding, discarding,
 /// disconnecting). The warning haptic fires on the confirming tap, so it is
@@ -19,14 +25,14 @@ Future<bool> confirmDestructive(BuildContext context, {required String title, re
       actions: [
         TextButton(
           style: dialogActionStyle(ctx, DialogAction.quiet),
-          onPressed: () => Navigator.of(ctx).pop(false),
+          onPressed: () => popDialog(ctx, false),
           child: const Text('Cancel'),
         ),
         TextButton(
           style: dialogActionStyle(ctx, DialogAction.destructive),
           onPressed: () {
             Haptics.warn();
-            Navigator.of(ctx).pop(true);
+            popDialog(ctx, true);
           },
           child: Text(action),
         ),
