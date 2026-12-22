@@ -417,25 +417,33 @@
   --q: calc(1 - var(--p));
   --bar-top: max(env(safe-area-inset-top), 0.75rem);
   --greeting-scale: 1;
-  --search-gap: -0.5rem;
-  --s: calc(1 + (var(--greeting-scale) - 1) * var(--q));
-  --search-full: 0rem;
+  --greeting-pinned: 0.882; /* phone: pinned title drops to the subhead size (0.9375 / 1.0625) so it fits at 390 */
+  --s: calc(var(--greeting-pinned) + (var(--greeting-scale) - var(--greeting-pinned)) * var(--q));
+  --search-full: 2.75rem;
   --f: clamp(0, calc(var(--p) * 3.4), 1);
   --g: calc(1 - var(--f));
   position: sticky;
   top: calc(var(--bar-top) - var(--range, 0px));
   z-index: 30;
-  margin-inline: calc(var(--p) * 0.75rem);
+  margin-inline: calc(var(--p) * 0.5rem);
   pointer-events: none;
 }
 @media (min-width: 40rem) {
-  .morph-header { --greeting-scale: 1.647; --search-full: 14rem; --search-gap: 0rem; }
+  .morph-header { --greeting-scale: 1.647; --greeting-pinned: 1; margin-inline: calc(var(--p) * 0.75rem); }
 }
-@media (min-width: 64rem) {
-  .morph-header { --search-full: 19rem; }
+/* The right side follows the header's own width (it is the query container), not the window: the full search field
+   only when wide, an icon chip below that. */
+@container (min-width: 70rem) {
+  .morph-header .morph-search { --search-full: 19rem; }
 }
 .morph-header > * > * { pointer-events: auto; }
-.morph-header .morph-row { padding-inline: calc(var(--p) * 0.5rem); }
+.morph-header .morph-row {
+  gap: calc(0.5rem - var(--p) * 0.25rem);
+  padding-inline: calc(var(--p) * 0.25rem);
+}
+@media (min-width: 40rem) {
+  .morph-header .morph-row { gap: 0.5rem; padding-inline: calc(var(--p) * 0.5rem); }
+}
 .morph-header .morph-bg {
   position: absolute;
   inset: 0;
@@ -465,7 +473,6 @@
 }
 .morph-header .morph-search {
   width: calc(2.75rem + var(--q) * (var(--search-full) - 2.75rem));
-  margin-right: calc(var(--q) * var(--search-gap));
 }
 .morph-header .morph-fade { opacity: var(--g); }
 .morph-header .morph-name { max-width: calc(var(--q) * 10rem); opacity: var(--g); }
