@@ -28,7 +28,7 @@ void main() {
       final paise = (c['paise'] as num).toInt();
       final whole = c['whole'] as bool;
       test('$paise, whole $whole is ${c['expected']}', () {
-        expect(whole ? formatRupees(paise) : formatPaise(paise), c['expected']);
+        expect(whole ? formatWhole(paise) : formatPaise(paise), c['expected']);
       });
     }
   });
@@ -37,9 +37,6 @@ void main() {
     for (final c in (golden['cardFigure'] as List).cast<Map<String, dynamic>>()) {
       final balance = (c['balance'] as num).toInt();
       final whole = c['whole'] as bool;
-      // The app deliberately differs from the shared golden for a non-zero card balance that would round to ₹0: it keeps
-      // its paise and is never settled (`wholeOrSmall`, covered in test/formats_type_test.dart). The web follows later.
-      if (whole && balance != 0 && balance.abs() < 50) continue;
       test('$balance, whole $whole is ${c['text']}', () {
         final f = cardFigure(balance, whole: whole);
         expect(f.amount, c['amount']);

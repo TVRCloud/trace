@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { formatWhole } from "@trace/shared/money";
+import { formatShown, formatWhole, shownLeft } from "@trace/shared/money";
 import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/layout/card";
 import { CardHeader } from "@/components/layout/card-header";
@@ -16,15 +16,15 @@ export function WeeklyLimitCard({ spent, current = true, className }: { spent: n
   const { mask } = useHideBalance();
   const limit = useQuery(settingsQuery).data?.weeklyLimit ?? null;
   if (limit === null) return null;
-  const left = limit - spent;
-  const over = left < 0;
+  const left = shownLeft(limit, spent);
+  const over = spent > limit;
   const used = Math.min(100, Math.round((spent / limit) * 100));
   return (
     <Card className={className} aria-labelledby="week-limit">
       <CardHeader id="week-limit" title="Your weekly amount" />
       <p className={cn("tabular flex items-center gap-1.5 text-title2", over && "text-expense")}>
         {over ? <TriangleAlert className="size-5" aria-hidden="true" /> : null}
-        {mask(over ? `${formatWhole(-left)} over` : `${formatWhole(left)} left`)}
+        {mask(over ? `${formatShown(-left)} over` : `${formatShown(left)} left`)}
       </p>
       <Meter label="Weekly amount used" value={used} max={100} tone={over ? "over" : "ok"} size="sm" valueText={mask(`${formatWhole(spent)} of ${formatWhole(limit)}`)} />
       <p className="tabular text-footnote text-ink2">

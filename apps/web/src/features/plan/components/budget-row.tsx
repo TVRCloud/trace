@@ -1,6 +1,6 @@
 import { type Budget, budgetLevel } from "@trace/shared/budgets";
 import type { Category } from "@trace/shared/categories";
-import { formatWhole } from "@trace/shared/money";
+import { formatShown, formatWhole, shownLeft } from "@trace/shared/money";
 import { CategoryToken } from "@/components/brand/category-token";
 import { ListRow } from "@/components/layout/list-row";
 import { Meter } from "@/components/ui/meter";
@@ -28,7 +28,7 @@ export function BudgetRow({ budget: b, name, category, sending, selected = false
           {mask(`${formatWhole(b.spent)} of ${formatWhole(b.limit)}${b.carried ? ` (incl. ${formatWhole(b.carried)} carried over)` : ""}`)}
         </span>
       }
-      amount={{ text: over ? `Over by ${formatWhole(b.spent - b.limit)}` : `${formatWhole(b.limit - b.spent)} left`, tone: over ? "expense" : "ink" }}
+      amount={{ text: over ? `Over by ${formatShown(-shownLeft(b.limit, b.spent))}` : `${formatShown(shownLeft(b.limit, b.spent))} left`, tone: over ? "expense" : "ink" }}
       selected={selected}
       onClick={onOpen}
       footer={

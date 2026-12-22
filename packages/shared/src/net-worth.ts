@@ -1,6 +1,6 @@
 import { type Account, accountOwes, lineBalances } from "./accounts";
 import { addDays } from "./dates";
-import type { Paise } from "./money";
+import { type Paise, wholeOrSmall } from "./money";
 
 // Net worth from the accounts (ADR 0005): the hero's total, its parts and its trend. Split from accounts.ts.
 
@@ -15,23 +15,25 @@ export const NET_WORTH_PART_LABELS: Record<NetWorthPart, string> = {
 
 export type NetWorth = { total: Paise; own: Paise; owed: Paise; parts: Record<NetWorthPart, Paise> };
 
-/** Net worth from live (not archived) accounts, split for the hero's bar. Owed is positive. */
+/** Net worth from live (not archived) accounts, split for the hero's bar. Owed is positive. Sums of each account's shown figure. */
 export function netWorthOf(accounts: readonly (Pick<Account, "type" | "balance" | "archivedAt"> & { id?: string; card?: Pick<NonNullable<Account["card"]>, "creditLineId"> | null })[]): NetWorth {
   const parts: Record<NetWorthPart, Paise> = { cash: 0, savings: 0, investments: 0, other: 0, owed: 0 };
   const live = accounts.filter((a) => a.archivedAt === null);
   // Owed follows the credit line (ADR 0028): cards on one limit net against each other, so a bill paid from one card
   // is not "owed" on the other and "in credit" on the first. A line owing counts as owed, in credit as other money.
   for (const balance of lineBalances(live).values()) {
-    parts.owed += Math.max(0, -balance);
-    parts.other += Math.max(0, balance);
+    parts.owed += wholeOrSmall(Math.max(0, -balance));
+    parts.other += wholeOrSmall(Math.max(0, balance));
   }
   for (const a of live) {
     // By type only; a bank account below zero just lowers its own part, so the figure still adds up to the sum of every balance.
+    // Every figure is what its row shows (`wholeOrSmall`), so the legend and the total add up (Android `netWorthShown`).
     if (accountOwes(a)) continue;
-    if (a.type === "bank" || a.type === "cash" || a.type === "wallet") parts.cash += a.balance;
-    else if (a.type === "savings") parts.savings += a.balance;
-    else if (a.type === "investment") parts.investments += a.balance;
-    else parts.other += a.balance;
+    const shown = wholeOrSmall(a.balance);
+    if (a.type === "bank" || a.type === "cash" || a.type === "wallet") parts.cash += shown;
+    else if (a.type === "savings") parts.savings += shown;
+    else if (a.type === "investment") parts.investments += shown;
+    else parts.other += shown;
   }
   const own = parts.cash + parts.savings + parts.investments + parts.other;
   return { total: own - parts.owed, own, owed: parts.owed, parts };

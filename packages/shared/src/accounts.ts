@@ -1,5 +1,5 @@
 import { type InstitutionId, institutionById, sameInstitution } from "./institutions";
-import type { Paise } from "./money";
+import { type Paise, wholeOrSmall } from "./money";
 
 export type { CardDetails, CreateAccountInput, UpdateAccountInput } from "./accounts-schemas";
 
@@ -124,10 +124,9 @@ export function belowZero(account: Pick<Account, "type" | "balance">): boolean {
   return !accountOwes(account) && account.balance < 0;
 }
 
-/** What a card row shows as owed, in whole rupees (paise, a multiple of 100): 0 for a card in credit or settled. */
+/** What a card row shows as owed (`wholeOrSmall`: whole rupees, but under ₹0.50 keeps its paise): 0 for a card in credit or settled. */
 export function cardOwedShown(balance: Paise): number {
-  const owed = Math.max(0, -balance);
-  return Math.floor((owed + 50) / 100) * 100;
+  return wholeOrSmall(Math.max(0, -balance));
 }
 
 type LineMember = Pick<Account, "type" | "balance"> & { id?: string; card?: Pick<AccountCard, "creditLineId"> | null };

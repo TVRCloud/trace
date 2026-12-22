@@ -43,7 +43,7 @@ describe("pickerBalance and the spoken label", () => {
   });
   it("never shows a minus on a card in credit, and signs only a non-card below zero", () => {
     expect(pickerBalance(acc({ type: "credit_card", balance: 20_000, card: card("4321") }))).toBe("₹200 in credit");
-    expect(pickerBalance(acc({ type: "credit_card", balance: -30, card: card("4321") }))).toBe("₹0");
+    expect(pickerBalance(acc({ type: "credit_card", balance: -30, card: card("4321") }))).toBe("₹0.30 owed");
     expect(pickerBalance(acc({ type: "bank", balance: -20_000 }))).toBe("\u2212₹200");
   });
 });

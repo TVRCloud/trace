@@ -24,7 +24,7 @@ export function NotFound({
   return (
     <section className="mx-auto flex max-w-[44ch] flex-col items-center gap-2 px-6 py-[clamp(3rem,10vh,6rem)] text-center">
       <IconTile icon={SearchX} />
-      <h1 ref={heading} tabIndex={-1} className="text-title2 outline-none">
+      <h1 ref={heading} tabIndex={-1} className="text-title1 outline-none">
         {title}
       </h1>
       <p className="text-body-sm text-ink2">{body}</p>

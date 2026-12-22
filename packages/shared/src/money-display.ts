@@ -16,11 +16,11 @@ export type CardFigure = {
 
 /**
  * A credit card's balance as people read it: the amount without a sign and what it is. Below zero is owed, above
- * zero is in credit, and anything that shows as ₹0 (with `whole`, under 50 paise either way) is settled.
+ * zero is in credit, and only a raw 0 is settled (with `whole`, under 50 paise keeps its paise, never ₹0).
  */
 export function cardFigure(balance: Paise, options: MoneyOptions = {}): CardFigure {
   const amount = formatMoney(Math.abs(balance), options);
-  if (amount === formatMoney(0, options)) return { amount, state: "settled" };
+  if (balance === 0) return { amount, state: "settled" };
   return { amount, state: balance < 0 ? "owed" : "in_credit" };
 }
 

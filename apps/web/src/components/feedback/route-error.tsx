@@ -32,7 +32,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
       <span className="grid size-14 place-items-center rounded-full bg-card2 text-ink2" aria-hidden="true">
         <TriangleAlert className="size-6" />
       </span>
-      <h1 ref={heading} tabIndex={-1} className="text-title2 outline-none">
+      <h1 ref={heading} tabIndex={-1} className="text-title1 outline-none">
         {chunk ? "Trace was updated" : "This page didn't load"}
       </h1>
       <p className="text-body-sm text-ink2">

@@ -15,7 +15,7 @@ import { CardUsageBar } from "./card-usage-bar";
  * A card in credit is income-coloured, money below zero expense-coloured, "Nothing owed" quiet, the rest plain ink.
  */
 function balanceFigure(account: Account): RowAmount & { note?: string } {
-  if (account.type !== "credit_card") return { text: signedMoney(account.balance), tone: belowZero(account) ? "expense" : "ink", note: belowZero(account) ? "Below zero" : undefined };
+  if (account.type !== "credit_card") return { text: signedMoney(account.balance, { whole: true }), tone: belowZero(account) ? "expense" : "ink", note: belowZero(account) ? "Below zero" : undefined };
   const figure = cardFigure(account.balance, { whole: true });
   if (figure.state === "settled") return { text: "Nothing owed", tone: "muted" };
   const note = cardNote(figure.state);
