@@ -453,7 +453,12 @@
   opacity: calc(1 - var(--p) * 1.6);
   transform: translateY(calc(var(--p) * -0.5rem));
 }
-.morph-header .morph-date { opacity: calc(1 - var(--p) * 2); }
+.morph-header .morph-date {
+  max-width: calc(var(--q) * 14rem);
+  padding-inline: calc(var(--q) * 0.75rem);
+  margin-right: calc(var(--p) * -0.625rem);
+  opacity: calc(1 - var(--p) * 2);
+}
 .morph-header .morph-search { width: calc(2.75rem + var(--q) * (var(--search-full) - 2.75rem)); }
 .morph-header .morph-fade { opacity: calc(1 - var(--p) * 2); }
 .morph-header .morph-name { max-width: calc(var(--q) * 10rem); opacity: calc(1 - var(--p) * 2); }
