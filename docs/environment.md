@@ -2,6 +2,8 @@
 
 Env files are encrypted with [dotenvx](https://dotenvx.com) and committed to git. Only the private keys stay out of git.
 
+The maintainer holds the keys. Contributors don't need them: set your own `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` in the terminal and run `pnpm dev --env-mode=loose` ([CONTRIBUTING.md](../CONTRIBUTING.md#set-up)). Values already in the environment win over the encrypted file.
+
 ## Files
 
 | File | Committed | What |

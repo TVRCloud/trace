@@ -17,6 +17,7 @@ Last updated: 2027-01-01 (usability steps 1 and 2 in review into `develop`, not 
 - **Attribution:** no Claude attribution anywhere: commits, PRs, comments.
 - **Local servers:** don't start dev servers, the emulator or a browser unless the owner asks. The owner runs `pnpm dev:all`.
 - **Wrangler:** only through `pnpm --filter @trace/api wrangler <args>`, with no `--` (pnpm 12 passes it on). Never bare `npx wrangler`.
+- **Outside contributors (2027-01-01):** the project is open source under MIT. They fork, run Trace without the private key, and send pull requests into `develop` ([CONTRIBUTING.md](../CONTRIBUTING.md)). GitHub reads the license, issue forms and pull request template from `main`, so they show only after the next ship.
 - **Cost:** free tiers only. The Workers Free limit is 10 ms CPU per request.
 - **Style:** replies are short and plain. UI must use tokens only. Web is fluid, with no fixed px widths. Mobile keeps the old Flutter app's layout.
 - **Docs in the same commit:** update `docs/features.md`, `docs/database.md`, the ADRs and Bruno with every change.

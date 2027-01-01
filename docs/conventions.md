@@ -2,7 +2,7 @@
 
 ## Git workflow
 
-- All work is committed on `develop`. No feature branches.
+- The maintainer commits on `develop`. Everyone else works on a branch in their fork and opens a pull request into `develop` ([CONTRIBUTING.md](../CONTRIBUTING.md)); it's merged with a merge commit.
 - `main` changes only through a pull request from `develop`, opened when the owner says "ship". The owner decides when it's merged.
 - Never commit or push to `main` directly.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`. Add a scope when it helps, e.g. `feat(api): ...`.
@@ -24,14 +24,14 @@
 - Merge ship PRs with **Create a merge commit** (the only merge option enabled), so every commit on `develop` reaches the release notes.
 - A release is titled `Trace vX.Y.Z: <Headline>`, the ship PR title without `Release vX.Y.Z: ` and `(#NN)`, first letter capitalised (a step in `release.yml`; plain `Trace vX.Y.Z` if the subject doesn't match). Deploy and Android runs are named after the ship (`run-name`).
 - Release notes are the changelog. There's no `CHANGELOG.md` file, so nothing is ever committed back to `main`.
-- PRs get labels automatically from the paths they touch (`.github/labeler.yml`): api, web, mobile, db, packages, docs, ci, dependencies, env.
+- PRs get labels automatically from the paths they touch (`.github/labeler.yml`), except PRs from forks: api, web, mobile, db, packages, docs, ci, dependencies, env.
 
 ## Repository security
 
 The repo is public. These are on, and shouldn't be turned off:
 - Rulesets: `main` takes changes only through a PR whose `Pre-check: web, API and SMS parser` check passes; no force-push or deletion for anyone. `develop` can't be force-pushed or deleted. Release tags `v*` can't be moved or deleted.
 - Secret scanning with push protection, Dependabot alerts and security updates, CodeQL code scanning, and private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
-- No PR per change: work collects on `develop` and goes out in the ship PR. There are no weekly Dependabot version-update PRs; before each ship, check `pnpm outdated -r` and apply updates on `develop` (Expo packages with `npx expo install --fix`).
+- No PR per change for the maintainer: work collects on `develop` and goes out in the ship PR. There are no weekly Dependabot version-update PRs; before each ship, check `pnpm outdated -r` and apply updates on `develop` (Expo packages with `npx expo install --fix`).
 - GitHub Actions: the default token is read-only; each workflow asks only for the permissions it needs, and every action is pinned to a full commit SHA.
 
 ## Code

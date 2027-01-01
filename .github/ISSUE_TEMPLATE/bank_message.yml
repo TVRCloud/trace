@@ -1,0 +1,50 @@
+name: Bank message not read correctly
+description: A bank or payment app message was missed or read wrongly
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public, so change the personal details before you paste a message:
+
+        - Replace every digit of account numbers, card numbers, UPI ids, references and phone numbers with made-up ones of the same length.
+        - Change all names.
+        - Keep the wording, punctuation and spacing exactly as they are, because the parser depends on them.
+
+        Never post an OTP message.
+  - type: input
+    id: bank
+    attributes:
+      label: Bank or app
+    validations:
+      required: true
+  - type: input
+    id: sender
+    attributes:
+      label: Sender id
+      placeholder: AX-HDFCBK
+  - type: textarea
+    id: message
+    attributes:
+      label: Message with details changed
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What Trace should read
+      description: The amount, whether money went in or out, and the payee.
+      placeholder: |
+        Amount:
+        Money in or out:
+        Payee:
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I replaced all personal details
+          required: true

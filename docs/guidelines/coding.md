@@ -135,5 +135,5 @@ Units go in the name when they're not obvious: `expiresAtMs`, `amountPaise`, `SE
 ## 12. Git
 
 - Conventional Commits; the type decides the version ([conventions.md](../conventions.md#releases-and-tags)).
-- Work on `develop`; `main` only through the ship PR.
+- Work on `develop` (contributors: a branch and a pull request into `develop`, [CONTRIBUTING.md](../../CONTRIBUTING.md)); `main` only through the ship PR.
 - Small, focused commits, and `pnpm check` green before pushing.

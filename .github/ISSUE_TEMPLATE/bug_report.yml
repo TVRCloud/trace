@@ -1,0 +1,54 @@
+name: Bug report
+description: Something is broken or behaves in a way you did not expect
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Before you post, remove real balances, account or card numbers, OTPs and names from text and screenshots.
+
+        Security problems do not belong in an issue. Please [report them privately](https://github.com/TVRCloud/trace/security/advisories/new).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Web
+        - Android app
+        - API
+        - SMS parser
+        - Docs
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or browser
+      description: The Android app version is at the bottom of Settings, under About.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots or logs
+      description: Remove personal details first.
