@@ -10,6 +10,7 @@ import { ADMIN_LINKS } from "@/features/admin/utils/admin-links";
 // Route modules read `window` while loading (the API client); the tests run in Node.
 vi.stubGlobal("window", { location: { origin: "http://localhost" }, addEventListener: () => {}, removeEventListener: () => {} });
 const { routeTree } = await import("../routeTree.gen");
+const { Route: planRoute } = await import("../routes/_app/plan");
 
 function resolve(path: string) {
   const router = createRouter({ routeTree, context: { queryClient: new QueryClient() }, history: createMemoryHistory({ initialEntries: [path] }) });
@@ -71,6 +72,15 @@ describe("route table", () => {
     const routes = ROUTES.filter(([path]) => path.startsWith("/admin")).map(([path]) => path);
     expect(ADMIN_LINKS.map((l) => l.to).sort()).toEqual(routes.sort());
     for (const link of ADMIN_LINKS) expect(resolve(link.to)).toContain("/_app/admin");
+  });
+
+  it("keeps only the Plan links' known params", () => {
+    const search = planRoute.options.validateSearch as (raw: Record<string, unknown>) => unknown;
+    expect(search({ setup: 1 })).toEqual({ setup: 1 });
+    expect(search({ setup: "1" })).toEqual({ setup: 1 });
+    expect(search({ setup: "weekly" })).toEqual({ setup: "weekly" });
+    expect(search({ add: "budget" })).toEqual({ add: "budget" });
+    for (const bad of [{}, { setup: "daily" }, { setup: 2 }, { add: "bill" }, { add: 1 }]) expect(search(bad)).toEqual({});
   });
 
   it("an unknown address resolves to no page", () => {

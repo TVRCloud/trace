@@ -21,7 +21,7 @@ type Props = {
 
 const digitsOnly = (text: string, max: number) => text.replace(/\D/g, "").slice(0, max);
 
-/** Credit card details (old sheet's "Card" group): network, name on card, last 4, limit, bill and due day. */
+/** Credit card details (old sheet's "Card" group): network, name on card, last 4, shared limit, bill and due day. The limit itself is CardLimitField. */
 export function CardFields({ values, errors, set, accounts, selfId }: Props) {
   const question = shareQuestion(values, accounts, selfId);
   const sharing = values.sharesLimit && values.shareLimitWith !== "";
@@ -117,17 +117,6 @@ export function CardFields({ values, errors, set, accounts, selfId }: Props) {
           onChoose={choose}
         />
       ) : null}
-      <FormField
-        id="account-card-limit"
-        label={sharing ? "Shared credit limit" : question.show ? "Limit of this card" : "Credit limit"}
-        inputMode="decimal"
-        prefix="₹"
-        placeholder="150000"
-        value={values.creditLimit}
-        onChange={(e) => set("creditLimit", e.target.value)}
-        error={errors.creditLimit}
-        hint={sharing ? `One limit for this card and ${partner?.name ?? "the card it shares with"}. Changing it here changes it for both.` : undefined}
-      />
       {sharing ? (
         <div className="flex flex-col gap-1.5">
           <label htmlFor="account-card-bill" className="text-footnote text-ink2">

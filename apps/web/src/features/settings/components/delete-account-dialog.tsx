@@ -8,7 +8,7 @@ import { useOnline } from "@/hooks/use-online";
 import { useDeleteAccount } from "../hooks/use-delete-account";
 import { DELETE_CONFIRM_WORD, type DeleteAccountProblem, canDeleteAccount } from "../utils/delete-account";
 
-const GONE = ["All your accounts and cards", "Every transaction", "Budgets and spend limits", "Recurring bills", "Payments captured from your phone", "Categories and settings"];
+const GONE = ["All your accounts and cards", "Every transaction", "Budgets and spend limits", "Recurring bills", "Payments read from your phone", "Categories and settings"];
 
 /** Confirms the irreversible delete: names what goes, asks the password again and the word DELETE (design: name the consequence). */
 export function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {

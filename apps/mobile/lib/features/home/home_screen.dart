@@ -23,10 +23,12 @@ import '../../shared/widgets/time_labels.dart';
 import '../../shared/window_class.dart';
 import '../../theme/tokens.dart';
 import '../activity/ledger_detail_sheet.dart';
+import '../accounts/account_sheet.dart' show showAccountSheet;
 import '../activity/ledger_row.dart';
 import '../plan/breakdown_sheet.dart';
 import '../update/updated_toast.dart';
 import 'account_card.dart';
+import 'finish_setup_sheet.dart' show captureOn;
 import 'home_hero.dart';
 import 'month_sheet.dart';
 import 'needs_you.dart';
@@ -55,6 +57,9 @@ class HomeScreen extends ConsumerWidget {
     final latest = home.whenData((d) => d.latest.take(_latestShown).toList());
     final accountNames = {for (final a in home.value?.summary.accounts ?? const <Account>[]) a.id: a.name};
     final categories = home.value?.categories ?? const <Category>[];
+    // Only claim that bank messages will show up once capture is set up.
+    final capture = caps.autoCapture ? ref.watch(captureStatusProvider).value : null;
+    final captureReady = capture != null && captureOn(capture);
 
     final stale = ref.watch(homeStaleProvider);
     // Why the numbers are the saved copy: no connection (the last request could not reach the server) or the server.
@@ -125,7 +130,18 @@ class HomeScreen extends ConsumerWidget {
           child: EmptyState(
             icon: LucideIcons.receipt,
             title: 'No transactions yet',
-            message: caps.autoCapture ? 'Captured bank messages land here.' : 'Add a transaction to get started.',
+            message: accountNames.isEmpty
+                ? 'Add where your money is first, such as a bank account or cash.'
+                : captureReady
+                ? 'Captured bank messages land here.'
+                : 'Add a transaction to get started.',
+            action: accountNames.isEmpty
+                ? FilledButton(
+                    key: const Key('homeAddAccount'),
+                    onPressed: () => showAccountSheet(context),
+                    child: const Text('Add an account'),
+                  )
+                : null,
           ),
         ),
         AsyncData(:final value) => Entrance(

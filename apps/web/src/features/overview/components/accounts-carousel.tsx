@@ -1,10 +1,10 @@
 import { type Account, creditLines } from "@trace/shared/accounts";
-import { ArrowLeftRight, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ArrowLeftRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShell } from "@/components/layout/shell-context";
 import { Panel, PanelHeader } from "@/components/layout/panel";
 import { Button } from "@/components/ui/button";
-import { EMBER_BUTTON, WELL_BUTTON } from "@/components/ui/ember-button";
+import { WELL_BUTTON } from "@/components/ui/ember-button";
 import { cn } from "@/lib/utils";
 import { carouselHeightRem, carouselSlots, positionText, stepActive } from "../utils/carousel";
 import { AccountFaceCard } from "./account-face-card";
@@ -14,7 +14,7 @@ const STEP = "grid size-8 place-items-center rounded-sm bg-well text-ink2 ring-1
 /**
  * "My accounts": the stacked card carousel. The front card shows everything, the ones behind only name and amount;
  * press a back card or the arrows (also the left and right arrow keys on the stack) to bring one forward. Dots and "1 of 3"
- * say where you are. Move money and New entry start from the card in front. `dueDates` maps a credit line to its due date.
+ * say where you are. Move money starts from the card in front. `dueDates` maps a credit line to its due date.
  */
 export function AccountsCarousel({ accounts, dueDates, today }: { accounts: Account[]; dueDates: ReadonlyMap<string, string>; today: string }) {
   const { openNewEntry } = useShell();
@@ -89,14 +89,10 @@ export function AccountsCarousel({ accounts, dueDates, today }: { accounts: Acco
           ))}
         </div>
       ) : null}
-      <div className="mt-3 flex gap-2.5">
+      <div className="mt-3 flex">
         <Button variant="ghost" className={cn(WELL_BUTTON, "flex-1 justify-center")} onClick={() => openNewEntry({ type: "transfer", accountId: front.id })}>
           <ArrowLeftRight aria-hidden="true" />
           Move money
-        </Button>
-        <Button variant="ghost" className={cn(EMBER_BUTTON, "flex-1 justify-center")} onClick={() => openNewEntry({ accountId: front.id })}>
-          <Plus strokeWidth={2.6} aria-hidden="true" />
-          New entry
         </Button>
       </div>
     </Panel>

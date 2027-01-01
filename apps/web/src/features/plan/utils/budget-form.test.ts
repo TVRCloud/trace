@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_BUDGET_FORM, budgetFieldErrors, toCreateBudget, toUpdateBudget } from "./budget-form";
+import { EMPTY_BUDGET_FORM, budgetFieldErrors, hasMoreOptions, moreOptionsNote, toCreateBudget, toUpdateBudget } from "./budget-form";
 
 const ID = "0190a0b0-0000-7000-8000-000000000001";
 const CAT = "0190a0b0-0000-7000-8000-000000000002";
@@ -28,5 +28,20 @@ describe("toUpdateBudget", () => {
 describe("budgetFieldErrors", () => {
   it("maps API issues by path and keeps the rest for the form", () => {
     expect(budgetFieldErrors([{ path: "amount", message: "Too big" }, { path: "month", message: "Pick a month." }])).toEqual({ fields: { amount: "Too big" }, form: "Pick a month." });
+  });
+});
+
+describe("More options", () => {
+  it("is filled only away from the defaults", () => {
+    expect(hasMoreOptions({ ...EMPTY_BUDGET_FORM, amount: "5000", categoryId: CAT })).toBe(false);
+    expect(hasMoreOptions({ ...EMPTY_BUDGET_FORM, alert: 90 })).toBe(true);
+    expect(hasMoreOptions({ ...EMPTY_BUDGET_FORM, rollover: true })).toBe(true);
+    expect(hasMoreOptions({ ...EMPTY_BUDGET_FORM, active: false })).toBe(true);
+  });
+
+  it("says what applies while closed", () => {
+    expect(moreOptionsNote(EMPTY_BUDGET_FORM)).toBe("Trace warns you at 80%");
+    expect(moreOptionsNote({ ...EMPTY_BUDGET_FORM, alert: 90, rollover: true })).toBe("Trace warns you at 90%. Leftover carries over.");
+    expect(moreOptionsNote({ ...EMPTY_BUDGET_FORM, active: false })).toBe("Alerts are off");
   });
 });

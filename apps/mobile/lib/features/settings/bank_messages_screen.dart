@@ -18,8 +18,8 @@ import '../../shared/widgets/time_labels.dart';
 import '../../theme/tokens.dart';
 import 'settings_screen.dart' show bankAppsCountProvider, senderCountProvider;
 
-/// The status line and its dot colour for capture. Existing wording, kept word for word: tests and the QA matrix read
-/// it. [captures] is false where the phone has no automatic capture.
+/// The status line and its dot colour for capture. The wording is read by tests and the QA matrix.
+/// [captures] is false where the phone has no automatic capture.
 (String, Color) captureStatusLine({required CaptureStatus? status, required CredentialStatus? creds, required bool captures}) {
   final s = status;
   final reconnect = creds?.reconnectNeeded ?? false;
@@ -32,7 +32,7 @@ import 'settings_screen.dart' show bankAppsCountProvider, senderCountProvider;
     _ when !captures && creds == null => ('Checking…', RowColors.graphite),
     _ when !captures => ('Connected', RowColors.green),
     _ when broken => ('Capture needs permission', RowColors.amber),
-    _ when off => ('Capture is off', RowColors.graphite),
+    _ when off => ('Not reading bank messages', RowColors.graphite),
     null => ('Checking…', RowColors.graphite),
     final s when s.pendingCount > 0 => ('Capture on · ${s.pendingCount} waiting to send', RowColors.green),
     _ => ('Capture on · all sent', RowColors.green),
@@ -235,7 +235,7 @@ class BankMessagesScreen extends ConsumerWidget {
             if (senders != null)
               ListRow(
                 leading: const RowIcon(LucideIcons.listChecks, color: RowColors.teal),
-                title: 'Extra SMS senders',
+                title: 'Other senders to read',
                 value: _count(senders),
                 chevron: true,
                 onTap: () => _open(context, ref, '/settings/senders'),
@@ -243,7 +243,7 @@ class BankMessagesScreen extends ConsumerWidget {
             if (caps.smsCapture || caps.notificationCapture)
               ListRow(
                 leading: const RowIcon(LucideIcons.mailWarning, color: RowColors.purple),
-                title: 'Unmatched messages',
+                title: "Messages Trace couldn't read",
                 chevron: true,
                 onTap: () => _open(context, ref, '/settings/unmatched'),
               ),

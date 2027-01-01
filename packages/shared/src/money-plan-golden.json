@@ -1331,6 +1331,201 @@
     },
     "leftToSpend": 4300000
    }
+  },
+  {
+   "name": "past month before the first payment, take-home set: never tracked, so no plan",
+   "input": {
+    "month": "2026-11",
+    "today": "2026-12-05",
+    "monthlyIncome": 8800000,
+    "split": {
+     "needs": 50,
+     "wants": 30,
+     "savings": 20
+    },
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": "2026-12-02",
+    "rows": [],
+    "series": [],
+    "budgets": [],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "income": {
+     "basis": "none",
+     "plan": null,
+     "cameIn": 0,
+     "average": null
+    },
+    "savings": {
+     "target": null,
+     "saved": 0,
+     "scheduled": 0,
+     "setAside": 0
+    },
+    "spent": {
+     "needs": 0,
+     "wants": 0,
+     "savings": 0,
+     "unsorted": 0,
+     "today": 0
+    },
+    "bills": {
+     "total": 0,
+     "items": []
+    },
+    "keptForBudgets": {
+     "total": 0,
+     "items": []
+    },
+    "leftToSpend": null,
+    "overBy": null,
+    "perDay": null,
+    "leftToday": null,
+    "split": null
+   }
+  },
+  {
+   "name": "past month before the first payment, budgets only: no figure from the budgets either",
+   "input": {
+    "month": "2026-11",
+    "today": "2026-12-05",
+    "monthlyIncome": null,
+    "split": null,
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": "2026-12-02",
+    "rows": [],
+    "series": [],
+    "budgets": [
+     {
+      "categoryId": "food",
+      "bucket": "need",
+      "limit": 1000000,
+      "spent": 0,
+      "active": true
+     }
+    ],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "income": {
+     "basis": "none",
+     "plan": null,
+     "cameIn": 0,
+     "average": null
+    },
+    "savings": {
+     "target": null,
+     "saved": 0,
+     "scheduled": 0,
+     "setAside": 0
+    },
+    "spent": {
+     "needs": 0,
+     "wants": 0,
+     "savings": 0,
+     "unsorted": 0,
+     "today": 0
+    },
+    "bills": {
+     "total": 0,
+     "items": []
+    },
+    "keptForBudgets": {
+     "total": 0,
+     "items": []
+    },
+    "leftToSpend": null,
+    "overBy": null,
+    "perDay": null,
+    "leftToday": null,
+    "split": null
+   }
+  },
+  {
+   "name": "past month with no payment ever: no plan",
+   "input": {
+    "month": "2026-11",
+    "today": "2026-12-05",
+    "monthlyIncome": 8800000,
+    "split": {
+     "needs": 50,
+     "wants": 30,
+     "savings": 20
+    },
+    "incomeByMonth": [
+     0,
+     0,
+     0
+    ],
+    "firstDate": null,
+    "rows": [],
+    "series": [],
+    "budgets": [
+     {
+      "categoryId": "food",
+      "bucket": "need",
+      "limit": 1000000,
+      "spent": 0,
+      "active": true
+     }
+    ],
+    "waiting": {
+     "count": 0,
+     "amount": 0
+    },
+    "cards": []
+   },
+   "expected": {
+    "income": {
+     "basis": "none",
+     "plan": null,
+     "cameIn": 0,
+     "average": null
+    },
+    "savings": {
+     "target": null,
+     "saved": 0,
+     "scheduled": 0,
+     "setAside": 0
+    },
+    "spent": {
+     "needs": 0,
+     "wants": 0,
+     "savings": 0,
+     "unsorted": 0,
+     "today": 0
+    },
+    "bills": {
+     "total": 0,
+     "items": []
+    },
+    "keptForBudgets": {
+     "total": 0,
+     "items": []
+    },
+    "leftToSpend": null,
+    "overBy": null,
+    "perDay": null,
+    "leftToday": null,
+    "split": null
+   }
   }
  ]
 }

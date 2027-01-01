@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/accounts.dart' show placeNewAccount;
 import '../../core/api/api_error.dart';
 import '../../core/api/models.dart';
 import '../../core/api/recurring_api.dart';
@@ -26,9 +27,11 @@ import '../../shared/sheet_kit.dart';
 import '../../shared/skeleton.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/needs_account.dart';
 import '../../shared/widgets/pills.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
+import '../accounts/account_sheet.dart' show showAccountSheet;
 import '../activity/txn_category_grid.dart';
 import '../activity/txn_kind_switch.dart';
 import 'recurring_row.dart' show seriesName;
@@ -179,7 +182,14 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
     _keepDraft();
     final t = Theme.of(context).textTheme;
     final c = context.colors;
-    final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
+    final accountsState = ref.watch(accountsProvider);
+    final accounts = accountsState.value ?? const <Account>[];
+    // Said only once the accounts have loaded: while they load or after a failure there is nothing to claim.
+    final needsAccount = !accountsState.hasValue || accountsState.hasError
+        ? null
+        : accounts.isEmpty
+        ? 'Add an account first.'
+        : (_transfer && accounts.length < 2 ? 'Moving money needs two accounts. Add another first.' : null);
     if (_accountId == null && accounts.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _accountId == null) {
@@ -278,20 +288,13 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet> {
                     ),
                     _fieldError('accountId'),
                     _fieldError('toAccountId'),
-                    if (accounts.isEmpty)
+                    if (needsAccount != null)
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpace.xs),
-                        child: Text(
-                          'Add an account first.',
-                          style: t.bodySmall,
-                        ),
-                      )
-                    else if (_transfer && accounts.length < 2)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpace.xs),
-                        child: Text(
-                          'Moving money needs two accounts. Add another first.',
-                          style: t.bodySmall,
+                        child: NeedsAccount(
+                          message: needsAccount,
+                          alignment: WrapAlignment.start,
+                          onAdd: _busy ? null : _addAccount,
                         ),
                       ),
                     if (!_transfer) ...[

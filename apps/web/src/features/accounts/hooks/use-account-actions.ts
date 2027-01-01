@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Account, UpdateAccountInput } from "@trace/shared/accounts";
 import { toast } from "sonner";
-import { accountsQuery } from "@/lib/accounts";
+import { accountsQuery, updateAccount } from "@/lib/accounts";
 import { describeError } from "@/lib/api-error";
-import { deleteAccount, reorderAccounts, updateAccount } from "../api/accounts-api";
+import { deleteAccount, reorderAccounts } from "../api/accounts-api";
 
 /** Replaces one account in the cached list (or removes it when `next` is null). */
 function patchList(list: Account[] | undefined, id: string, next: Account | null): Account[] | undefined {

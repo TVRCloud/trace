@@ -1,4 +1,4 @@
-// Review keeps confirm and remove app-wide (audit D1), and the Extra SMS senders and Bank apps screens save at once
+// Review keeps confirm and remove app-wide (audit D1), and the Other senders to read and Bank apps screens save at once
 // (audit D15).
 import 'dart:async';
 
@@ -343,7 +343,7 @@ void main() {
     });
   });
 
-  group('Extra SMS senders and Bank apps save at once', () {
+  group('Other senders to read and Bank apps save at once', () {
     testWidgets('removing a sender is saved before Done, and Done twice pops once', (tester) async {
       usePhone(tester);
       final native = FakeNative();

@@ -8,7 +8,11 @@ export type WeekTile = {
   note: string;
 };
 
-/** The "Spent this week" tile: the week's spending and how it compares with the same point last week, in words. */
-export function weekTile(week: Pick<Overview["week"], "spent" | "previousSpent">): WeekTile {
-  return { figure: formatWhole(week.spent as Paise), note: comparisonText(week, "week", formatWhole) };
+/**
+ * The "Spent this week" tile: the week's spending and how it compares with the same point last week, in words. With
+ * nothing last week and no payment known from before this week (`firstDate`), there is nothing to compare with.
+ */
+export function weekTile(week: Pick<Overview["week"], "spent" | "previousSpent" | "from">, firstDate?: string | null): WeekTile {
+  const untracked = week.previousSpent === 0 && firstDate !== undefined && (firstDate === null || firstDate >= week.from);
+  return { figure: formatWhole(week.spent as Paise), note: untracked ? "So far this week" : comparisonText(week, "week", formatWhole) };
 }

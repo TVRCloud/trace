@@ -14,5 +14,11 @@ export const Route = createFileRoute("/_app/overview")({
     void context.queryClient.prefetchQuery(trendsQuery(6));
     void context.queryClient.prefetchInfiniteQuery(transactionsQuery({}, 12));
   },
-  component: OverviewPage,
+  component: Home,
 });
+
+function Home() {
+  // Whose "Hide these steps" to remember on this device.
+  const { session } = Route.useRouteContext();
+  return <OverviewPage userId={session?.user.id ?? ""} />;
+}

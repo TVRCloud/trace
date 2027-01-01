@@ -2,7 +2,8 @@ import { HeaderAction } from "@/components/layout/header-action";
 import { useQuery } from "@tanstack/react-query";
 import { formatWhole } from "@trace/shared/money";
 import { CalendarSync, Plus } from "lucide-react";
-import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PendingWrites } from "@/components/feedback/pending-writes";
 import { QueryState } from "@/components/feedback/query-state";
@@ -31,7 +32,7 @@ import { BillsSummary } from "./bills-summary";
 import { RecurringRow } from "./recurring-row";
 
 /** Bills: grouped by when they are due (overdue, next 7 days, later this month, later), then paused and ended. Open one to edit it. */
-export function RecurringPage() {
+export function RecurringPage({ add }: { add?: "bill" }) {
   const query = useQuery(recurringQuery);
   const categories = new Map((useQuery(categoriesQuery).data ?? []).map((c) => [c.id, c]));
   const [dialog, setDialog] = useState<RecurringDialogState>(null);
@@ -41,9 +42,11 @@ export function RecurringPage() {
   const outbox = useOutbox();
   const waiting = [...pending.creates, ...outbox.filter((e) => e.kind === "recurring.update" && e.status === "failed")];
   const gate = useUnsavedGate(!!dialog || !!fix);
+  const navigate = useNavigate();
   const close = () => {
     setDialog(null);
     setFix(null);
+    if (add) void navigate({ to: "/recurring", search: {}, replace: true, resetScroll: false });
   };
   const { post, skip } = useRecurringActions();
   const today = useToday();
@@ -90,6 +93,10 @@ export function RecurringPage() {
       setFix(null);
       setDialog(state);
     });
+  // A link can open the new bill form (?add=bill); closing it drops the param, so the same link works again.
+  useEffect(() => {
+    if (add) open({ mode: "create" });
+  }, [add]);
   const detailKey = fix ? fix.key : dialog ? (dialog.mode === "edit" ? dialog.series.id : "new") : undefined;
   const detailTitle = dialog ? recurringHeading(dialog) : "Fix and save";
   const detail = fix ? (

@@ -1,18 +1,8 @@
-import type { Account, CreateAccountInput, UpdateAccountInput } from "@trace/shared/accounts";
 import { api } from "@/lib/api-client";
-import { baseOptions, request } from "@/lib/request";
+import { request } from "@/lib/request";
 
-// Accounts API calls (ADR 0024). Balances come from the server; the client
-// never adds them up itself, except net worth across the list.
-
-export async function createAccount(input: CreateAccountInput) {
-  return request<Account>(() => api.api.accounts.$post({ json: input }), { write: true });
-}
-
-/** `base` is the account's updatedAt the edit started from, sent as X-Base-Updated-At: the API answers 409 CONFLICT with `current` when it changed elsewhere. */
-export async function updateAccount(id: string, input: UpdateAccountInput, base?: number) {
-  return request<Account>(() => api.api.accounts[":id"].$patch({ param: { id }, json: input }, baseOptions(base)), { write: true });
-}
+// Accounts API calls (ADR 0024) only this feature makes; create and update are shared (lib/accounts.ts).
+// Balances come from the server; the client never adds them up itself, except net worth across the list.
 
 export async function deleteAccount(id: string) {
   return request<{ id: string }>(() => api.api.accounts[":id"].$delete({ param: { id } }), { write: true });

@@ -6,17 +6,21 @@ Live: https://app.trace-money.workers.dev · API: https://api.trace-money.worker
 
 Trace is a faster, leaner rebuild of an earlier expense tracker. "Trace" is a working name.
 
+Trace is open source under the [MIT License](LICENSE), and contributions are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## What works today
 
 | Area | State |
 |---|---|
-| Accounts (bank, cash, wallet, savings, investment, credit card), transactions, categories, budgets, Overview | Web and Android |
-| Bank SMS and bank-app notification capture, on-device parser, Review inbox | Android. Confident payments are created by themselves; the rest wait in Review with the original message shown on the phone |
-| Sign-up and sign-in (email and password), in-app updates, admin area (web only) | Live |
-| Bills and recurring | Web and Android |
-| Not built yet: goals, loans, investments, analytics, import and export, push alerts | See [the feature tracker](docs/features.md) |
-
-The full state, open items and how the owner works are in [docs/progress.md](docs/progress.md). Read it first when continuing the work.
+| Accounts (bank, cash, wallet, savings, investment, credit card), transactions, transfers and categories | Web and Android |
+| Plan: what you can still spend, monthly budgets, and a needs, wants and savings split | Web and Android |
+| Bills and repeating payments, daily and weekly limits | Web and Android |
+| Trends and a weekly recap | Web and Android |
+| Bank SMS and bank-app notifications, read on the phone | Android. Confident payments are added by themselves; the rest wait in Review, on both web and Android |
+| Notifications inbox | Web and Android, with push on Android |
+| Home screen widgets and in-app updates | Android |
+| Admin area | Web |
+| Not built yet: goals, loans, investment holdings, CSV import and export, tags, web push | See [the feature tracker](docs/features.md) |
 
 ## Stack
 
@@ -52,17 +56,25 @@ Folder rules and where new code goes: [docs/guidelines/structure.md](docs/guidel
 
 ## Getting started
 
-Needs Node 24 (see `.nvmrc`) and pnpm: run `corepack enable pnpm` once (the version comes from `packageManager` in `package.json`). The encrypted env files need the dotenvx private key (`apps/api/.env.keys`) from the owner: see [docs/environment.md](docs/environment.md). The Android app also needs Flutter and a JDK 17+ (Android Studio's bundled one works).
+You need Node 24 or later and pnpm (`corepack enable pnpm`; the version comes from `package.json`). No Cloudflare account and no key from the maintainer.
 
 ```sh
+git clone https://github.com/TVRCloud/trace.git
+cd trace
+git switch develop
 pnpm install
 
-# API + web together (applies local D1 migrations first):
-#   API on http://localhost:8787, web on http://localhost:5173 (open this one; it forwards /api)
-pnpm dev
+# Your own throwaway values for local sign-in
+export BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
+export BETTER_AUTH_URL="http://localhost:5173"
+pnpm dev --env-mode=loose
 ```
 
-One service alone: `pnpm dev:api` or `pnpm dev:web`. The Android app: `pnpm dev:mobile` (`flutter run` in `apps/mobile`); from the emulator the local API is `--dart-define=API_URL=http://10.0.2.2:8787`. See [apps/mobile/README.md](apps/mobile/README.md).
+Open http://localhost:5173 and sign up with any made-up email. The web app forwards `/api` to the API on http://localhost:8787, and the data stays in a local database. A `DECRYPTION_FAILED` line at start-up is expected; [CONTRIBUTING.md](CONTRIBUTING.md#set-up) explains it.
+
+Maintainers with the private key (`apps/api/.env.keys`, see [docs/environment.md](docs/environment.md)) run plain `pnpm dev`.
+
+One service alone: `pnpm dev:api` or `pnpm dev:web`. The Android app also needs Flutter 3.47 and a JDK 17 or later: run `flutter run --dart-define=API_URL=http://10.0.2.2:8787` in `apps/mobile` to use the local API from the emulator. Without `API_URL` it talks to the live service. See [apps/mobile/README.md](apps/mobile/README.md).
 
 ## Scripts (from the repo root)
 
@@ -73,14 +85,18 @@ One service alone: `pnpm dev:api` or `pnpm dev:web`. The Android app: `pnpm dev:
 | `pnpm typecheck` | TypeScript in every workspace (Turborepo, cached) |
 | `pnpm test` | Vitest across packages and apps |
 | `pnpm build` | Build every workspace that has a build |
-| `pnpm check` | Everything CI runs: env check, lint, typecheck, tests |
+| `pnpm check` | Env check, lint, typecheck and tests. CI also runs the Kotlin parser and Android tests |
 | `pnpm check:env` | Fail if a committed `.env` file has a plaintext value |
 
-Android checks: `cd apps/mobile && flutter analyze && flutter test`, and `(cd android && ./gradlew testDebugUnitTest)` when Kotlin changed.
+Android checks: `cd apps/mobile && flutter analyze && flutter test --exclude-tags goldens`, and `(cd android && ./gradlew testDebugUnitTest)` when Kotlin changed.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, rules and how to send a change. In short: fork, branch from `develop`, and open the pull request against `develop`. For a new feature, open an issue first.
 
 ## How work flows
 
-- Work happens on `develop`; `main` changes only through a pull request from `develop` ("ship"), merged with a merge commit.
+- Work collects on `develop`; `main` changes only through a pull request from `develop` ("ship"), merged with a merge commit.
 - Commit messages are Conventional Commits. The type decides the release version: merging to `main` runs CI, tags the release (semantic-release), deploys both Workers, and builds the signed Android APK onto the release.
 - Every API endpoint has a [Bruno](bruno/README.md) request. Every UI change follows the [guidelines](docs/guidelines/README.md).
 - Details: [docs/conventions.md](docs/conventions.md) and, for the Android build, [apps/mobile/docs/release.md](apps/mobile/docs/release.md).
@@ -89,14 +105,19 @@ Android checks: `cd apps/mobile && flutter analyze && flutter test`, and `(cd an
 
 - Bank message text stays on the phone, encrypted with a Keystore key. The server gets parsed fields and a content hash only ([ADR 0025](docs/adr/0025-sms-capture-and-review.md), [ADR 0027](docs/adr/0027-messages-kept-on-the-phone.md)).
 - Money is integer paise, every query is scoped to the signed-in user, sessions follow [ADR 0014 to 0016](docs/adr/), and secrets are committed only encrypted.
-- Report a security problem to the repo owner directly; do not open a public issue.
+- Report a security problem privately, as [SECURITY.md](SECURITY.md) describes; do not open a public issue.
 
 ## Docs
 
-- [Progress and next steps](docs/progress.md): read first
+- [Contributing](CONTRIBUTING.md): read first
+- [Progress and next steps](docs/progress.md): the maintainer's working notes
 - [Performance](docs/performance.md): speed budgets and rules
 - [Architecture](docs/architecture.md) · [Database](docs/database.md) · [Feature tracker](docs/features.md)
-- [Environment and secrets](docs/environment.md) · [Conventions](docs/conventions.md) · [Releases](docs/release.md)
+- [Environment and secrets](docs/environment.md) · [Conventions](docs/conventions.md) · [Releases](docs/conventions.md#releases-and-tags)
 - [Guidelines](docs/guidelines/README.md): [design](docs/guidelines/design.md), [states](docs/guidelines/states.md), [structure](docs/guidelines/structure.md), [coding](docs/guidelines/coding.md)
 - [Bruno collection](bruno/README.md) · [Decision records](docs/adr/)
 - Android app: [apps/mobile/README.md](apps/mobile/README.md) and [apps/mobile/docs](apps/mobile/docs/README.md)
+
+## License
+
+[MIT](LICENSE). The bundled fonts (Inter, Bricolage Grotesque and JetBrains Mono) keep their own SIL Open Font License; the texts are in `apps/mobile/assets/fonts/`.

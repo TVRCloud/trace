@@ -604,7 +604,7 @@ void main() {
     }
   });
 
-  group('Unmatched messages', () {
+  group("Messages Trace couldn't read", () {
     for (final (b, scale) in variants) {
       testWidgets('survives ${b.name} ${scale}x', (t) async {
         usePhone(t);
@@ -646,7 +646,7 @@ void main() {
       fail = false;
       await t.tap(find.text('Retry'));
       await t.pumpAndSettle();
-      expect(find.text('Nothing unmatched'), findsOneWidget);
+      expect(find.text('Nothing here'), findsOneWidget);
     });
   });
 

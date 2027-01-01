@@ -45,3 +45,13 @@ With the web Home redesign (docs/research/home-redesign-mockup.html) the web sid
 - **Removed from the sidebar** (owner, 2026-12-22: unwanted buttons): New entry and Search rows, the More group, and the Admin group. Where they live now: New entry in the page headers, the phone bottom bar and ⌘K; Search in Home's header and ⌘K; Review via the payments-to-check card, the Transactions badge and Home; Bills via "See all" in Upcoming bills; Weekly recap via Plan and ⌘K; **Admin pages via the account menu's Admin entry (admins only, web only, ADR 0021)** and ⌘K (admin pages still follow `/api/admin/me` permissions). The palette still lists every page, including Review, Bills, Weekly recap (group More) and, for admins, Admin.
 - Destinations are still defined once in `components/navigation/nav-items.ts`; every path is kept.
 
+## Amendment (2027-01-01): Bills in the menu, Notifications on the bell
+
+From the usability review (owner's goal: anyone can use Trace by browsing the menus, without knowing what it does). On web only; the phone keeps its four tabs and Android is unchanged.
+
+- **Menu** is now Home, Transactions, Plan, **Bills** (`/recurring`), Accounts, Cards, Trends. **Account** is Settings alone. Budgets leaves the sidebar because it was a second door to Plan, while Bills was a page of its own with no door in the menu.
+- **Notifications** leaves the sidebar: the bell in every page header is its one door. Budgets and Notifications stay in the command palette (group More), with Review and Weekly recap.
+- **Review** always has a door on Transactions: the card with the count, or one quiet line when nothing waits.
+- **Weekly recap and Trends** are reached from "Look back" on Plan (the row of pills above the hero is gone).
+- On the phone, Bills and Weekly recap mark the Plan tab.
+- Links that offer to add something open that form: `/plan?add=budget`, `/plan?setup=weekly`, `/accounts?add=bank|cash|credit_card`, `/recurring?add=bill`. Closing the form clears the param. Every old path still resolves.

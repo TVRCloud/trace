@@ -13,8 +13,8 @@ import { METER_SEGMENTS, meter, resetText } from "../utils/limit-meter";
 const TONE = { quiet: "quiet", warn: "warn", bad: "bad" } as const;
 
 /**
- * "Weekly spending limit": spent so far this week against the limit set in Settings, as a 40 segment meter with the
- * share used and when the week resets. With no limit set it invites you to set one (Settings), never a made-up figure.
+ * "Weekly spending limit": spent so far this week against the limit set in Change my plan, as a 40 segment meter with the
+ * share used and when the week resets. With no limit set it invites you to set one (Change my plan), never a made-up figure.
  */
 export function WeeklyLimitCard({ overview }: { overview: Overview }) {
   const { mask } = useHideBalance();
@@ -28,10 +28,12 @@ export function WeeklyLimitCard({ overview }: { overview: Overview }) {
             layout="bare"
             icon={Gauge}
             title="No weekly limit"
-            body="Set one in Settings and watch it fill here."
+            body="Choose how much you want to spend in a week and watch it fill here."
             action={
               <Button asChild size="sm" variant="outline">
-                <Link to="/settings" hash="money">Set a limit</Link>
+                <Link to="/plan" search={{ setup: "weekly" }}>
+                  Set a limit
+                </Link>
               </Button>
             }
           />

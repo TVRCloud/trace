@@ -149,7 +149,7 @@ void main() {
         setupDone: 3,
         recap: false,
       );
-      expect(items.firstWhere((i) => i.kind == NeedKind.setup).title, 'Finish setup, 3 of 5');
+      expect(items.firstWhere((i) => i.kind == NeedKind.setup).title, 'Finish setup, 3 of 7');
       expect(items.firstWhere((i) => i.kind == NeedKind.capture).route, '/settings/bank-messages');
       expect(items.firstWhere((i) => i.kind == NeedKind.review).title, '1 payment to review');
       final battery = needsYouItems(
@@ -166,13 +166,20 @@ void main() {
   });
 
   group('setupSteps', () {
-    test('five steps; capture on and permitted ticks Turn on capture', () {
-      final steps = setupSteps(status: status(), bankApps: 0, checked: false);
-      expect(steps.length, 5);
-      expect(steps.where((s) => s.done).length, 4, reason: 'connect, capture, SMS-only apps, battery');
+    test('seven steps; capture on and permitted ticks Turn on capture', () {
+      final steps = setupSteps(status: status(), bankApps: 0, checked: false, hasAccount: true, hasPay: true);
+      expect(steps.length, 7);
+      expect(steps.where((s) => s.done).length, 6, reason: 'account, pay, connect, capture, SMS-only apps, battery');
       expect(steps.last.done, isFalse);
-      final all = setupSteps(status: status(), bankApps: 0, checked: true);
+      final all = setupSteps(status: status(), bankApps: 0, checked: true, hasAccount: true, hasPay: true);
       expect(all.every((s) => s.done), isTrue);
+    });
+
+    test('where the money is and the monthly pay come first, done from real data', () {
+      final steps = setupSteps(status: status(), bankApps: 0, checked: true, hasAccount: false, hasPay: false);
+      expect(steps.take(2).map((s) => s.title), ['Add where your money is', 'Tell Trace your monthly pay']);
+      expect(steps.take(2).map((s) => s.form), [SetupForm.account, SetupForm.pay]);
+      expect(steps.take(2).every((s) => !s.done), isTrue);
     });
   });
 
@@ -199,7 +206,7 @@ void main() {
           screen: const HomeScreen(),
           brightness: Brightness.light,
           native: FakeNative(),
-          extra: [prefsProvider.overrideWithValue(prefs)],
+          extra: [prefsProvider.overrideWithValue(prefs), loadedSettings()],
         ),
       );
       await tester.pumpAndSettle();

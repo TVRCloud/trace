@@ -184,7 +184,7 @@ class TopBarAction extends StatelessWidget {
   }
 }
 
-/// The close button of a modal page that has an AppBar (Bank apps, Extra SMS senders, the permission rationale): a
+/// The close button of a modal page that has an AppBar (Bank apps, Other senders to read, the permission rationale): a
 /// round X on the 16 gutter like every other page's top-left control (it used to start at x 10). Use with
 /// `leadingWidth: ModalCloseButton.leadingWidth`, and start the body [ModalCloseButton.contentTopOf] under the bar so
 /// the first content is 16 below the glass.

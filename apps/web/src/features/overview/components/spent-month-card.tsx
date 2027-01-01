@@ -16,7 +16,7 @@ import { SpendChart } from "./spend-chart";
 
 /**
  * Home's first panel (Home redesign): what was spent this month (the eye hides every figure), "of" the month's plan
- * with a chip for how far under or over the plan's pace it is today, the month drawn as an ember line against the plan's
+ * with a chip for whether that is less or more than planned so far, the month drawn as an ember line against the plan's
  * dashed one, and the main actions. All of it comes from the overview, so it needs no request of its own. Without a plan the
  * figure stands alone beside a "Plan your month" invite and the chart has no plan line.
  */
@@ -45,7 +45,7 @@ export function SpentMonthCard({ overview }: { overview: Overview }) {
       <p className="mt-3 flex min-h-[1.5rem] flex-wrap items-center gap-2 text-caption2">
         {hero.chip ? (
           <DeltaChip tone={hero.chip.tone} direction={hero.chip.direction}>
-            {mask(hero.chip.text)}
+            {hero.chip.text}
           </DeltaChip>
         ) : !hero.hasPlan ? (
           <TextLink to="/plan" tone="home" size="footnote">

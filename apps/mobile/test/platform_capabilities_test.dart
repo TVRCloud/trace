@@ -76,7 +76,7 @@ void main() {
         'Bank SMS',
         'Bank-app notifications',
         'Bank apps',
-        'Extra SMS senders',
+        'Other senders to read',
         'Check capture',
         'Keep capture running',
         'Check for updates',

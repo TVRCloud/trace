@@ -9,5 +9,12 @@ export const Route = createFileRoute("/_app/recurring")({
     void context.queryClient.prefetchQuery(recurringQuery);
     void context.queryClient.prefetchQuery(categoriesQuery);
   },
-  component: RecurringPage,
+  // ?add=bill opens the new bill form (Plan links to it). Anything else is ignored.
+  validateSearch: (search: Record<string, unknown>): { add?: "bill" } => (search.add === "bill" ? { add: "bill" } : {}),
+  component: RecurringRoute,
 });
+
+function RecurringRoute() {
+  const { add } = Route.useSearch();
+  return <RecurringPage add={add} />;
+}

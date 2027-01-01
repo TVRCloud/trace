@@ -28,7 +28,10 @@ export function CardsPage() {
   const query = useQuery(accountsQuery);
   const { mask } = useHideBalance();
   const today = useToday();
-  const lines = creditLines((query.data ?? []).filter((a) => a.archivedAt === null));
+  const live = (query.data ?? []).filter((a) => a.archivedAt === null);
+  // A bill is paid from another account, so there must be one (as on the account's page).
+  const liveCount = live.length;
+  const lines = creditLines(live);
   const facts = accountsFacts(query.data ?? [], today);
   const owed = lines.reduce((sum, l) => sum + Math.max(0, -l.balance), 0);
   const limited = lines.filter((l) => l.limit !== null);
@@ -40,7 +43,7 @@ export function CardsPage() {
       <QueryState query={query} what="load your cards" skeleton={<CardsSkeleton />}>
         {() =>
           lines.length === 0 ? (
-            <EmptyState icon={CreditCard} title="No credit cards yet" body="Add a card on the Accounts page to see what you owe and when it's due." action={<Button asChild><Link to="/accounts">Go to Accounts</Link></Button>} />
+            <EmptyState icon={CreditCard} title="No credit cards yet" body="Add one to see what you owe and when it's due." action={<Button asChild><Link to="/accounts" search={{ add: "credit_card" }}>Add a credit card</Link></Button>} />
           ) : (
             <div className="flex flex-col gap-4.5">
               <StatStrip phoneCols={limited.length ? 3 : undefined}>
@@ -49,7 +52,7 @@ export function CardsPage() {
                 {limited.length ? <StatTile density="compact" label="Total limit" value={mask(formatWhole(limit))} note={`Across ${plural(limited.length, "limit", "limits")}`} /> : null}
               </StatStrip>
               {lines.map((l) => (
-                <CreditLineCard key={l.id} line={l} today={today} />
+                <CreditLineCard key={l.id} line={l} today={today} canPay={liveCount > 1} />
               ))}
             </div>
           )

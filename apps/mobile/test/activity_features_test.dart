@@ -56,12 +56,13 @@ void main() {
     });
 
     test('describeRange', () {
+      final now = DateTime(2026, 10, 20);
       expect(
-        describeRange(DateTime(2026, 10, 3), DateTime(2026, 10, 9)),
+        describeRange(DateTime(2026, 10, 3), DateTime(2026, 10, 9), now: now),
         '3 Oct – 9 Oct',
       );
       expect(
-        describeRange(DateTime(2026, 10, 3), DateTime(2026, 10, 3)),
+        describeRange(DateTime(2026, 10, 3), DateTime(2026, 10, 3), now: now),
         '3 Oct',
       );
     });

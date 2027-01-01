@@ -13,20 +13,20 @@ import { settingsQuery } from "@/lib/settings";
 import { PlanSetupForm } from "./plan-setup-form";
 
 /**
- * The setup sheet in a dialog (a bottom sheet on a phone), opened from Plan, Settings and the breakdown. It needs
+ * The setup sheet in a dialog (a bottom sheet on a phone), opened from Plan, Settings and the breakdown. `focus` starts on the weekly amount. It needs
  * settings, categories and accounts; the plan only adds the 3-month average, so a plan that fails to load never
  * blocks setup. Closing with unsaved edits asks first.
  */
-export function PlanSetupDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function PlanSetupDialog({ open, focus, onClose }: { open: boolean; focus?: "weekly"; onClose: () => void }) {
   const gate = useUnsavedGate(open);
   return (
     <DetailDialog open={open} title="Plan your month" description="Tell Trace what you take home, and it works out what's left to spend." onClose={onClose} gate={gate}>
-      {open ? <SetupBody onClose={onClose} onDirtyChange={gate.setUnsaved} /> : null}
+      {open ? <SetupBody focus={focus} onClose={onClose} onDirtyChange={gate.setUnsaved} /> : null}
     </DetailDialog>
   );
 }
 
-function SetupBody({ onClose, onDirtyChange }: { onClose: () => void; onDirtyChange: (dirty: boolean) => void }) {
+function SetupBody({ focus, onClose, onDirtyChange }: { focus?: "weekly"; onClose: () => void; onDirtyChange: (dirty: boolean) => void }) {
   const today = useToday();
   const settings = useQuery(settingsQuery);
   const categories = useQuery(categoriesQuery);
@@ -51,6 +51,7 @@ function SetupBody({ onClose, onDirtyChange }: { onClose: () => void; onDirtyCha
       saved={{ settings: settings.data, categories: categories.data, accounts: accounts.data }}
       average={plan.data?.income.average ?? null}
       onDone={onClose}
+      focus={focus}
       onDirtyChange={onDirtyChange}
     />
   );

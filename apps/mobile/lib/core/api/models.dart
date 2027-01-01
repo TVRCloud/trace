@@ -58,7 +58,7 @@ abstract class Capture with _$Capture {
     String? transactionId,
     String? duplicateOfId,
     DateTime? createdAt,
-    // Only on "Couldn't match" items (possible_duplicate / source_conflict).
+    // Only on "Needs an account" items (possible_duplicate / source_conflict).
     ReviewTransaction? relatedTransaction,
     // Server's best guess for an unmatched message's account (same bank
     // and kind), preselected in the resolve sheet.

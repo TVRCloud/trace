@@ -41,7 +41,7 @@ function Legend({ plain }: { plain: boolean }) {
  * in a fluid viewBox: no chart library. Each bar is a button over its column: Tab or the arrow keys move between them, the
  * line under the chart shows the focused bar's figures, Enter or a tap selects the period. A table below is the text version.
  */
-export function TrendBars({ periods, plain, selected, onSelect }: { periods: TrendsPeriod[]; plain: boolean; selected: string; onSelect: (key: string) => void }) {
+export function TrendBars({ periods, firstDate, plain, selected, onSelect }: { periods: TrendsPeriod[]; firstDate: string | null; plain: boolean; selected: string; onSelect: (key: string) => void }) {
   const { mask } = useHideBalance();
   const [active, setActive] = useState<string | null>(null);
   const bars = layoutBars(periods, plain);
@@ -58,7 +58,7 @@ export function TrendBars({ periods, plain, selected, onSelect }: { periods: Tre
   return (
     <div role="group" aria-label="Spending by month" aria-describedby="trends-chart-summary" className="flex flex-1 flex-col gap-3">
       <p id="trends-chart-summary" className="sr-only">
-        {chartSummary(periods)}
+        {chartSummary(periods, firstDate)}
       </p>
       <div className="relative min-h-[clamp(13rem,26vw,22rem)] flex-1">
         <svg viewBox={`0 0 ${periods.length * SLOT} ${CHART_HEIGHT}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden="true">

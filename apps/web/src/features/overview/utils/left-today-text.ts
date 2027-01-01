@@ -26,7 +26,7 @@ export function daysToGoText(daysLeft: number): string | null {
 }
 
 /**
- * The words of Home's plan hero. A daily amount of the person's own (Plan setup) wins over the plan's per-day figure
+ * The words of Home's plan hero. A daily amount of the person's own (Change my plan) wins over the plan's per-day figure
  * for left today and for the amount "of" quotes. Over plan with no per-day figure reads "more than planned".
  */
 export function leftTodayText(overview: Overview, plan: PlanSummary): LeftTodayText {

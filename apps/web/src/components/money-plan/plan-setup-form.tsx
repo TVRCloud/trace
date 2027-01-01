@@ -2,16 +2,17 @@ import type { Account } from "@trace/shared/accounts";
 import type { Category } from "@trace/shared/categories";
 import { parseAmount } from "@trace/shared/money";
 import type { Settings } from "@trace/shared/settings";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { PendingHint } from "@/components/feedback/pending-hint";
 import { SaveProblem } from "@/components/feedback/save-problem";
 import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Spinner } from "@/components/ui/spinner";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { usePlanSetupSave } from "@/hooks/use-plan-setup-save";
 import { useReportDirty } from "@/hooks/use-report-dirty";
 import { missingPlanDefaults, savingsCandidates } from "@trace/shared/plan-buckets";
-import { type SetupErrors, type SetupValues, setupFrom, setupWrites } from "@/utils/plan-setup";
+import { type SetupErrors, type SetupValues, setupFrom, setupWrites, startSplitLine } from "@/utils/plan-setup";
 import { BucketList } from "./bucket-list";
 import { OwnAmountsFields } from "./own-amounts-fields";
 import { SavingsAccountsList } from "./savings-accounts-list";
@@ -22,16 +23,24 @@ type Saved = { settings: Settings; categories: readonly Category[]; accounts: re
 
 /**
  * "Plan your month" in one sheet: take-home pay, the split, the categories' buckets and the accounts that count as
- * savings, saved together with "Start planning" (or "Save plan" once a plan exists). Errors sit at their fields and
- * focus moves to the first; a failed save keeps everything typed.
+ * savings, saved together with "Start planning" (or "Save plan" once a plan exists). The first time it asks only the
+ * pay, with the rest under "Choose the details". Errors sit at their fields and focus moves to the first; a failed
+ * save keeps everything typed.
  */
-export function PlanSetupForm({ saved, average, onDone, onDirtyChange }: { saved: Saved; average: number | null; onDone: () => void; onDirtyChange?: (dirty: boolean) => void }) {
+export function PlanSetupForm({ saved, average, focus, onDone, onDirtyChange }: { saved: Saved; average: number | null; focus?: "weekly"; onDone: () => void; onDirtyChange?: (dirty: boolean) => void }) {
   const [initial] = useState(() => setupFrom(saved.settings, saved.categories, saved.accounts));
   const [values, setValues] = useState<SetupValues>(initial);
   const [errors, setErrors] = useState<SetupErrors>({});
   const [attempt, setAttempt] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   useFocusFirstError(form, attempt);
+  // Runs when the form appears (the sheet is lazy and its data may still be loading), before the dialog's own autofocus.
+  useEffect(() => {
+    if (focus !== "weekly") return;
+    const field = form.current?.querySelector<HTMLElement>("#plan-weekly");
+    field?.focus();
+    field?.scrollIntoView({ block: "center" });
+  }, [focus]);
   const first = saved.settings.monthlyIncome === null && saved.settings.split === null;
   const save = usePlanSetupSave({ first, onSaved: onDone });
   const dirty = values !== initial;
@@ -39,6 +48,7 @@ export function PlanSetupForm({ saved, average, onDone, onDirtyChange }: { saved
 
   const set = (next: Partial<SetupValues>) => setValues((v) => ({ ...v, ...next }));
   const income = parseAmount(values.income);
+  const startLine = startSplitLine(values);
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
@@ -56,17 +66,8 @@ export function PlanSetupForm({ saved, average, onDone, onDirtyChange }: { saved
     save.mutate(writes);
   }
 
-  return (
-    <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <TakeHomeField
-        value={values.income}
-        error={errors.income}
-        average={average}
-        onChange={(income) => {
-          set({ income });
-          if (errors.income) setErrors((e) => ({ ...e, income: undefined }));
-        }}
-      />
+  const details = (
+    <>
       <SplitPicker
         choice={values.choice}
         custom={values.custom}
@@ -103,6 +104,30 @@ export function PlanSetupForm({ saved, average, onDone, onDirtyChange }: { saved
           if (errors.weekly) setErrors((e) => ({ ...e, weekly: undefined }));
         }}
       />
+    </>
+  );
+
+  return (
+    <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-6">
+      <TakeHomeField
+        value={values.income}
+        error={errors.income}
+        average={average}
+        onChange={(income) => {
+          set({ income });
+          if (errors.income) setErrors((e) => ({ ...e, income: undefined }));
+        }}
+      />
+      {first ? (
+        <>
+          {startLine ? <p className="text-footnote text-ink2">{startLine}</p> : null}
+          <Disclosure label="Choose the details (optional)" forceOpen={focus === "weekly" || !!(errors.split || errors.daily || errors.weekly)}>
+            {details}
+          </Disclosure>
+        </>
+      ) : (
+        details
+      )}
       <SaveProblem error={save.error} action="save your plan" onRetry={() => submit()} />
       <div className="flex flex-col gap-2">
         <Button type="submit" size="lg" className="w-full">

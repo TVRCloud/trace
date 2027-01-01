@@ -13,7 +13,7 @@ final messageTextProvider = FutureProvider.autoDispose.family<String?, String>((
   }
 });
 
-/// Messages no parser format matched, newest first: the on-device unmatched log (Settings > Unmatched messages).
+/// Messages no parser format matched, newest first: the on-device unmatched log (Settings > Messages Trace couldn't read).
 final unmatchedMessagesProvider = FutureProvider.autoDispose<List<KeptMessage>>(
   (ref) => ref.watch(captureNativeProvider).unmatchedMessages(200),
 );

@@ -83,6 +83,9 @@ Web routes under `/api/integrations/`:
 ## Writes refresh by themselves
 Every API write is mapped in write_resources.dart; the interceptor refreshes after it; a new write path fails test/write_resources_test.dart until mapped. A new endpoint call (`request`, `write`, `call`, `mutateJson`, `sendBytes`) needs its path in `lib/core/realtime/write_resources.dart`, with the `Resource` names it changes (an empty set if it changes nothing shown).
 
+## Trends and the first payment
+`Trends.recordedPeriods` (`trends_api.dart`) leaves out the periods that ended before `firstDate`, and `fullPeriods` (the months behind "usual") counts only those before the selected one, so nothing is compared with a month before the first payment.
+
 ## Tests
 - `test/offline_saves_test.dart` (retries with the same id and key, base header, conflict, request id, re-auth retry).
 - `test/household_test.dart` (sharing calls, models, error words), `test/budgets_test.dart` (budgets calls), `test/envelopes_test.dart` (envelope calls), `test/manual_transaction_test.dart` (TransactionsApi requests), `test/api_client_test.dart` (envelope, error mapping, Idempotency-Key on mutations, app update, goals api), `test/realtime_test.dart`.

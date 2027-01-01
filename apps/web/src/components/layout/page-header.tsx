@@ -35,7 +35,7 @@ const SINGLE_GROUP = {
  *   (a period stepper, a toggle) take a row of their own under it.
  * - From 42rem, stacked: title block full width with the bell, then one row under it holding `actions` and `compact`
  *   (labels back). The title is never squeezed into a narrow column.
- * - Single row from 48rem (or 64rem with `wide`, for Plan's stepper and two buttons): title, then the actions, then the
+ * - Single row from 48rem (or 64rem with `wide`, for Plan's stepper): title, then the actions, then the
  *   bell. Those widths leave the title at least 20rem.
  * A pushed page passes `back`: a round chevron at the leading edge that goes to the page it was opened from.
  * `money` (off by default) adds the Hide balance eye beside the bell: set it on every page that shows amounts, so the eye

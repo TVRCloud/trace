@@ -4,6 +4,7 @@ import { formatMoney, parseAmount } from "@trace/shared/money";
 import type { RecurringSeries } from "@trace/shared/recurring";
 import { ArrowLeftRight } from "lucide-react";
 import { useRef, useState } from "react";
+import { FirstAccountStep } from "@/components/accounts/first-account-step";
 import { DraftNotice } from "@/components/feedback/draft-notice";
 import { InlineMessage } from "@/components/feedback/inline-message";
 import { PendingHint } from "@/components/feedback/pending-hint";
@@ -87,8 +88,9 @@ export function RecurringForm({
     }
   }
 
+  // With no account yet the person adds one here, then the form carries on with it.
   if (accounts.isSuccess && live.length === 0 && !series) {
-    return <InlineMessage message="Add an account first: every bill comes out of one." />;
+    return <FirstAccountStep then="bill" accounts={accounts.data} onDirtyChange={onDirtyChange} />;
   }
 
   const amount = parseAmount(values.amount) ?? 0;
@@ -151,19 +153,21 @@ export function RecurringForm({
       </div>
 
       {values.type === "transfer" ? (
-        <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
-          <RecurringAccountSelect id="rc-from" label="From" accounts={accounts.data ?? []} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            aria-label="Swap accounts"
-            onClick={() => setValues((v) => ({ ...v, accountId: v.toAccountId, toAccountId: accountId }))}
-            className="mx-auto"
-          >
-            <ArrowLeftRight />
-          </Button>
-          <RecurringAccountSelect id="rc-to" label="To" accounts={accounts.data ?? []} exclude={accountId} value={values.toAccountId} onChange={(v) => set("toAccountId", v)} error={errors.toAccountId} />
+        <div className="@container">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-end gap-2 @md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <RecurringAccountSelect id="rc-from" label="From" accounts={accounts.data ?? []} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label="Swap accounts"
+              onClick={() => setValues((v) => ({ ...v, accountId: v.toAccountId, toAccountId: accountId }))}
+              className="mx-auto"
+            >
+              <ArrowLeftRight />
+            </Button>
+            <RecurringAccountSelect id="rc-to" label="To" accounts={accounts.data ?? []} exclude={accountId} value={values.toAccountId} onChange={(v) => set("toAccountId", v)} error={errors.toAccountId} />
+          </div>
         </div>
       ) : (
         <>

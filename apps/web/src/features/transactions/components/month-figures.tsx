@@ -22,7 +22,7 @@ export function MonthFigures({ month }: { month: { spent: number; income: number
       <Figure label="Spent" value={whole(f.spent)} />
       <Figure label="Received" value={whole(f.income)} tone="income" />
       <div className="col-span-full min-w-0 border-t border-line2 pt-3">
-        <Figure label={f.difference >= 0 ? "Left of what you received" : "Over what you received"} value={whole(f.difference)} />
+        <Figure label={f.difference >= 0 ? "Left of what you received" : "Spent more than you received"} value={whole(f.difference)} />
       </div>
     </dl>
   );

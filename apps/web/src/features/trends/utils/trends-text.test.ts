@@ -37,9 +37,13 @@ describe("text", () => {
   it("chart summary", () => {
     const a = period("2026-07", { spent: { needs: 3800000, wants: 0, unsorted: 0 } });
     const b = period("2026-12", { current: true, spent: { needs: 4190000, wants: 0, unsorted: 0 } });
-    expect(chartSummary([a, b])).toBe("Spent rose from ₹38,000 in Jul to ₹41,900 in Dec (so far).");
-    expect(chartSummary([b, a])).toBe("Spent fell from ₹41,900 in Dec to ₹38,000 in Jul.");
-    expect(chartSummary([])).toBe("No months to show yet.");
+    expect(chartSummary([a, b], "2026-07-01")).toBe("Spent rose from ₹38,000 in Jul to ₹41,900 in Dec (so far).");
+    expect(chartSummary([b, a], "2026-07-01")).toBe("Spent fell from ₹41,900 in Dec to ₹38,000 in Jul.");
+    expect(chartSummary([], "2026-07-01")).toBe("No months to show yet.");
+    // Months before the first payment are not months of nothing.
+    const before = period("2026-06", { spent: { needs: 0, wants: 0, unsorted: 0 } });
+    expect(chartSummary([before, b], "2026-12-03")).toBe("Spent ₹41,900 in Dec so far.");
+    expect(chartSummary([before, a, b], "2026-07-15")).toBe("Spent rose from ₹38,000 in Jul to ₹41,900 in Dec (so far).");
   });
   it("bar label", () => {
     expect(barLabel(period("2026-12", { current: true }), false)).toBe("Dec, so far, needs ₹20,000, wants ₹10,000, not sorted ₹1,000, saved ₹5,000, received ₹95,000");

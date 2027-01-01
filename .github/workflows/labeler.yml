@@ -2,8 +2,8 @@ name: "PR: Labels"
 
 # pull_request, not pull_request_target: GitHub now blocks pull_request_target
 # on public repositories by default (every run failed at startup from
-# 2026-12-09). Every PR here is develop to main inside this repository, so the
-# token can still write labels; a PR from a fork just gets no labels.
+# 2026-12-09). A pull request from a fork gets a read-only token, which makes
+# the labeler fail, so the job is skipped for forks.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -14,6 +14,7 @@ permissions:
 jobs:
   label:
     name: "PR: Label by changed paths"
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

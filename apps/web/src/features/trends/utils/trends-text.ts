@@ -33,8 +33,12 @@ export function summaryLine(p: TrendsPeriod): string {
   return parts.join(" · ");
 }
 
-/** The chart's text equivalent: "Spent rose from ₹38,000 in Jul to ₹41,900 in Dec (so far)". */
-export function chartSummary(periods: readonly TrendsPeriod[]): string {
+/**
+ * The chart's text equivalent: "Spent rose from ₹38,000 in Jul to ₹41,900 in Dec (so far)". Months that ended before
+ * the first payment are left out, so it never says spending rose from nothing.
+ */
+export function chartSummary(all: readonly TrendsPeriod[], firstDate: string | null): string {
+  const periods = all.filter((p) => firstDate !== null && p.end >= firstDate);
   const first = periods[0];
   const last = periods.at(-1);
   if (!first || !last) return "No months to show yet.";

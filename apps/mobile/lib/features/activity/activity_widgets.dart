@@ -60,7 +60,7 @@ class ActivityReviewNudge extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(label, style: t.titleSmall),
-                        Text('Check them before they count', style: t.bodySmall),
+                        Text('Check what Trace added for you', style: t.bodySmall),
                       ],
                     ),
                   ),

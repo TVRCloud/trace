@@ -2,11 +2,15 @@
 
 Read this first if you are picking up from another session, after [progress.md](progress.md) (project state, owner's rules, gotchas). This file covers only the work happening right now: what is done, what is running, what comes next. Update it after every step (commit, agent finished, owner decision), and empty the "In flight" part once the work ships.
 
-Last updated: 2026-12-22
+Last updated: 2027-01-01
 
 ## Current task
 
-**Web Home redesign, shipping as v0.40.0 (2026-12-22, owner said "ship"):** built from the approved mockup (canvas https://claude.ai/artifact/RqtEHWUwxbErwn1N6wXfYX; copy `docs/research/home-redesign-mockup.html`) and then checked in a real browser (Playwright, local test account) at 320, 390, 1024 and 1440 wide, light and dark, at rest and scrolled. Home: Spent this month hero with the month chart (no net worth on Home, owner), 2x2 tiles, Total spent bars (spent at the bottom), category donut, budgets, Quick add, recent activity (a list on narrow containers), account card stack, weekly limit; three columns from a 60rem container. Morphing header: the greeting row sits level with the sidebar logo and turns into a floating bar over 4.5rem of scroll; the header is a size container (search icon, no date chip and avatar only below 70rem). Shell: sidebar Menu / Account, upcoming bills, review card (no theme switch or avatar; theme lives in the compact account menu), New entry in every page header, no phone hamburger (ADR 0037 amendment). Next: owner picks the next page to redesign (Plan's header is crowded).
+**Usability work, steps 3 to 5 (2027-01-01), in review as a PR into `develop`, not shipped.** Goal (owner): anyone can use Trace by browsing the menus. Step 3: first steps for someone new on web Home ("Find out what you can spend today") and two more at the start of Android's Finish setup. Step 4, web: today's figure said once on Home, recent activity higher on a phone, no chart under two months, and short forms with the rest behind `Disclosure` (account, first plan setup, budget). Step 5: plainer words on web and Android ("Needs an account", "Check what Trace added for you"). Checked in a browser at 1366 and 390 wide with a new and a two-month account. Next: owner review and merge, redraw the Android goldens on the Mac, phone checks qa-matrix 362 to 367, then "ship" (a feat release, with steps 1 and 2). Leftovers: progress.md Open items.
+
+Before that: **Usability steps 1 and 2, merged into `develop` 2027-01-01 (PR #93 at f203bee3), not shipped.** Step 1, small fixes on web and Android: no dead end without an account, no "left" or averages for months before the first payment, links open the form they name, Pay bill on Cards. Step 2, web: new Plan page and the menu with Bills (ADR 0037 amendment 2027-01-01).
+
+Before that: None in flight. **v0.40.0 shipped 2026-12-22** (PR #91 merged at 1e1e77c5; Release, Deploy and Android APK green). Before that, the **web Home redesign** that it shipped: built from the approved mockup (canvas https://claude.ai/artifact/RqtEHWUwxbErwn1N6wXfYX; copy `docs/research/home-redesign-mockup.html`) and then checked in a real browser (Playwright, local test account) at 320, 390, 1024 and 1440 wide, light and dark, at rest and scrolled. Home: Spent this month hero with the month chart (no net worth on Home, owner), 2x2 tiles, Total spent bars (spent at the bottom), category donut, budgets, Quick add, recent activity (a list on narrow containers), account card stack, weekly limit; three columns from a 60rem container. Morphing header: the greeting row sits level with the sidebar logo and turns into a floating bar over 4.5rem of scroll; the header is a size container (search icon, no date chip and avatar only below 70rem). Shell: sidebar Menu / Account, upcoming bills, review card (no theme switch or avatar; theme lives in the compact account menu), New entry in every page header, no phone hamburger (ADR 0037 amendment). Next: owner picks the next page to redesign (Plan's header is crowded).
 
 None in flight. **v0.39.2 shipped 2026-12-22** (PR #90 merged at a39685bb, APK `trace-0.39.2-52.apk`; Release on Node 26, Deploy and Android APK green). What shipped (owner: "do the small items and ship, close the issues"): web money rule (`wholeOrSmall`, totals summed from shown figures, `cardOwedShown`), ink2 to Android values, error page h1 `text-title1`, capture re-read twin check (API `duplicate` outcome, phone `Outcome.Duplicate`), `rollup:check` prints JSON, `popDialog` guard; hono 5 deploys with it. Issues: #52 closed (superseded by DetailDialog), #49 trimmed to forecast and anomaly alerts, #50 to web push. Sentry TRACE-API-5 and TRACE-ANDROID-1 resolved. Next: owner checks in progress.md Open items.
 
@@ -115,6 +119,10 @@ Audit in `docs/research/typography-audit-android.md` (verdict 6/10). Its draft s
 ### Other open items
 
 See progress.md "Open items" (cleaned up 2026-12-21).
+
+## Open source setup (2027-01-01)
+
+MIT license, root `CONTRIBUTING.md`, issue forms, pull request template and a rewritten README, as a pull request into `develop`. Next: after the next ship, check the license badge, the issue forms and the template on GitHub.
 
 ## Local testing
 

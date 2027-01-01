@@ -22,7 +22,7 @@ import '../../shared/widgets/rows.dart';
 import '../../shared/widgets/states.dart';
 import '../../theme/tokens.dart';
 
-/// Settings > Unmatched messages: bank messages no parser format matched, kept on this phone only (90 days, 200
+/// Settings > Messages Trace couldn't read: bank messages no parser format matched, kept on this phone only (90 days, 200
 /// at most) so the owner can see what they said and hand a masked copy over when the parser is improved.
 class UnmatchedMessagesScreen extends ConsumerWidget {
   const UnmatchedMessagesScreen({super.key});
@@ -43,7 +43,7 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
     final origin = shareOrigin();
     await SharePlus.instance.share(
       ShareParams(
-        subject: 'Trace unmatched messages (masked)',
+        subject: "Messages Trace couldn't read (masked)",
         text: exportText(items),
         sharePositionOrigin: origin,
       ),
@@ -69,7 +69,7 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
     final log = ref.watch(unmatchedMessagesProvider);
     final items = log.value ?? const <KeptMessage>[];
     return DetailScaffold(
-      title: 'Unmatched messages',
+      title: "Messages Trace couldn't read",
       // Awaited, so the pull spinner stays until the log is read again (a failure shows below, not here).
       onRefresh: () async {
         ref.invalidate(unmatchedMessagesProvider);
@@ -88,8 +88,8 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
         switch (log) {
           _ when log.hasValue && items.isEmpty => const EmptyState(
             icon: LucideIcons.mailCheck,
-            title: 'Nothing unmatched',
-            message: 'Every message Trace has read so far matched a format.',
+            title: 'Nothing here',
+            message: 'Trace could read every bank message so far.',
           ),
           _ when log.hasValue => Column(
             children: [
@@ -129,7 +129,7 @@ class UnmatchedMessagesScreen extends ConsumerWidget {
             ),
           ),
           // A header and a card of message rows (sender and time, then the text), like the loaded log.
-          _ => const SkeletonRegion(label: 'Loading unmatched messages', child: _LoadingRows()),
+          _ => const SkeletonRegion(label: "Loading messages Trace couldn't read", child: _LoadingRows()),
         },
         const SizedBox(key: Key('unmatchedEnd'), height: 0),
       ],

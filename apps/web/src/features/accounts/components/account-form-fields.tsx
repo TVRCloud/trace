@@ -1,10 +1,13 @@
 import type { FormErrors } from "@trace/shared/account-form";
 import { ACCOUNT_NAME_MAX, ACCOUNT_TYPE_LABELS, type Account } from "@trace/shared/accounts";
 import type { InstitutionId } from "@trace/shared/institutions";
+import { Disclosure } from "@/components/ui/disclosure";
 import { type AccountFormState, bankOf, hasBank } from "../utils/bank-fields";
 import { showsSavingsSwitch } from "../utils/counts-as-savings";
+import { bankNote, hasHiddenError } from "../utils/more-details";
 import { BankField } from "./bank-field";
 import { CardFields } from "./card-fields";
+import { CardLimitField } from "./card-limit-field";
 import { CardStartField } from "./card-start-field";
 import { ColorPicker } from "./color-picker";
 import { CountsAsSavingsField } from "./counts-as-savings-field";
@@ -25,13 +28,29 @@ type Props = {
   selfId: string | null;
   /** The account being edited already has entries (a card's starting figure is then its opening balance). */
   hasTransactions?: boolean;
+  /** "More details" starts open: an account being edited, or a draft that filled something in it. */
+  moreOpen: boolean;
 };
 
-/** The account form's fields, in the old sheet's order. Each sits in a `data-field` box so errors can focus it. */
-export function AccountFormFields({ values, errors, set, rename, pickBank, editing, accounts, selfId, hasTransactions = false }: Props) {
+/**
+ * The account form's fields: type, name and balance (a card also its limit), then the rest under "More details".
+ * Each sits in a `data-field` box so errors can focus it.
+ */
+export function AccountFormFields({ values, errors, set, rename, pickBank, editing, accounts, selfId, hasTransactions = false, moreOpen }: Props) {
   const isCard = values.type === "credit_card";
+  const self = accounts.find((a) => a.id === selfId);
   return (
     <div className="flex flex-col gap-6">
+      {editing ? (
+        <div>
+          <p className="text-subhead">Type</p>
+          <p className="mt-1 text-body text-ink">{ACCOUNT_TYPE_LABELS[values.type]}</p>
+          <p className="text-footnote text-ink2">The type is fixed once an account is created.</p>
+        </div>
+      ) : (
+        <TypePicker value={values.type} onChange={(type) => set("type", type)} error={errors.type} />
+      )}
+
       <div data-field="name">
         <FormField
           id="account-name"
@@ -46,20 +65,6 @@ export function AccountFormFields({ values, errors, set, rename, pickBank, editi
           autoFocus={!editing}
         />
       </div>
-
-      {editing ? (
-        <div>
-          <p className="text-subhead">Type</p>
-          <p className="mt-1 text-body text-ink">{ACCOUNT_TYPE_LABELS[values.type]}</p>
-          <p className="text-footnote text-ink2">The type is fixed once an account is created.</p>
-        </div>
-      ) : (
-        <TypePicker value={values.type} onChange={(type) => set("type", type)} error={errors.type} />
-      )}
-
-      {hasBank(values.type) ? <BankField bank={bankOf(values, accounts.find((a) => a.id === selfId))} picked={values.institutionPicked} type={values.type} error={errors.institution} onPick={pickBank} /> : null}
-
-      <ColorPicker value={values.color} type={values.type} onChange={(color) => set("color", color)} error={errors.color} />
 
       <div data-field="balance">
         {isCard ? (
@@ -80,28 +85,38 @@ export function AccountFormFields({ values, errors, set, rename, pickBank, editi
       </div>
 
       {isCard ? (
-        <div data-field="lastFour">
-          <CardFields values={values} errors={errors} set={set} accounts={accounts} selfId={selfId} />
+        <div data-field="creditLimit">
+          <CardLimitField values={values} errors={errors} set={set} accounts={accounts} selfId={selfId} />
         </div>
-      ) : (
-        <div data-field="matchDigits">
-          <FormField
-            id="account-match-digits"
-            label="Last 4 digits in bank messages"
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="1234"
-            value={values.matchDigits}
-            onChange={(e) => set("matchDigits", e.target.value.replace(/[^\d,\s]/g, ""))}
-            error={errors.matchDigits}
-            hint="Optional. Matches captured messages to this account. Separate several with commas."
-          />
-        </div>
-      )}
-
-      {showsSavingsSwitch(values.type) ? (
-        <CountsAsSavingsField value={values.countsAsSavings} type={values.type} saved={accounts.find((a) => a.id === selfId) ?? null} onChange={(on) => set("countsAsSavings", on)} />
       ) : null}
+
+      <Disclosure label="More details" note={bankNote(values)} defaultOpen={moreOpen} forceOpen={hasHiddenError(errors)}>
+        {hasBank(values.type) ? <BankField bank={bankOf(values, self)} picked={values.institutionPicked} type={values.type} error={errors.institution} onPick={pickBank} /> : null}
+
+        <ColorPicker value={values.color} type={values.type} onChange={(color) => set("color", color)} error={errors.color} />
+
+        {isCard ? (
+          <div data-field="lastFour">
+            <CardFields values={values} errors={errors} set={set} accounts={accounts} selfId={selfId} />
+          </div>
+        ) : (
+          <div data-field="matchDigits">
+            <FormField
+              id="account-match-digits"
+              label="Last 4 digits in bank messages"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="1234"
+              value={values.matchDigits}
+              onChange={(e) => set("matchDigits", e.target.value.replace(/[^\d,\s]/g, ""))}
+              error={errors.matchDigits}
+              hint="Optional. Bank messages with these digits go to this account. Separate several with commas."
+            />
+          </div>
+        )}
+
+        {showsSavingsSwitch(values.type) ? <CountsAsSavingsField value={values.countsAsSavings} type={values.type} saved={self ?? null} onChange={(on) => set("countsAsSavings", on)} /> : null}
+      </Disclosure>
     </div>
   );
 }

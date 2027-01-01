@@ -219,7 +219,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             key: const Key('reviewSwitch'),
             values: _Section.values,
             selected: _section,
-            labelOf: (s) => s == _Section.needsReview ? 'Needs review' : "Couldn't match",
+            labelOf: (s) => s == _Section.needsReview ? 'Needs review' : 'Needs an account',
             onChanged: (s) => setState(() => _section = s),
           ),
           const SkeletonRegion(
@@ -256,7 +256,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         key: const Key('reviewSwitch'),
         values: _Section.values,
         selected: _section,
-        labelOf: (s) => s == _Section.needsReview ? 'Needs review' : "Couldn't match",
+        labelOf: (s) => s == _Section.needsReview ? 'Needs review' : 'Needs an account',
         countOf: (s) => s == _Section.needsReview ? open : queued.length,
         onChanged: (s) => setState(() => _section = s),
       ),

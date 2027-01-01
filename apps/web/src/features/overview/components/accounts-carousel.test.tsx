@@ -57,6 +57,8 @@ describe("AccountsCarousel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next account" }));
     fireEvent.click(screen.getByRole("button", { name: "Move money" }));
     expect(openNewEntry).toHaveBeenCalledWith({ type: "transfer", accountId: "b" });
+    // One New entry button on Home: the Spent this month panel has it.
+    expect(screen.queryByRole("button", { name: "New entry" })).toBeNull();
   });
 
   it("has no arrows or dots for a single account", () => {

@@ -1,5 +1,5 @@
 import { shortMonth } from "@trace/shared/dates";
-import type { Paise } from "@trace/shared/money";
+import { formatCompact, type Paise } from "@trace/shared/money";
 
 const monthLabel = shortMonth;
 
@@ -19,28 +19,45 @@ export type Bar = {
 
 export const spentOf = (p: BarPeriod): Paise => p.spent.needs + p.spent.wants + p.spent.unsorted;
 
-const STEPS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+const STEPS = [1, 2, 3, 4, 5, 6, 8];
+/** How many equal parts the axis may have, the preferred first. */
+const PARTS = [4, 3, 5, 2];
 
-/** A round number at or above `value`: 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8 times a power of ten. */
-export function niceCeiling(value: Paise): Paise {
-  if (value <= 0) return 100;
-  const power = 10 ** Math.floor(Math.log10(value));
-  return (STEPS.find((s) => s * power >= value) ?? 10) * power;
+/**
+ * The axis labels from the top down to zero: equal whole-rupee steps whose short form has no decimals ("1.5K" and
+ * "187.5" never show), with the lowest top at or above `max`.
+ */
+export function axisTicks(max: Paise): Paise[] {
+  let best: { step: Paise; parts: number } | null = null;
+  for (const parts of PARTS) {
+    // Steps in paise, a whole number of rupees, smallest first.
+    search: for (let power = 100; ; power *= 10) {
+      for (const s of STEPS) {
+        const step = s * power;
+        if (step * parts < max || Array.from({ length: parts }, (_, i) => formatCompact(step * (i + 1))).some((label) => label.includes("."))) continue;
+        if (!best || step * parts < best.step * best.parts) best = { step, parts };
+        break search;
+      }
+    }
+  }
+  const { step, parts } = best!;
+  return Array.from({ length: parts + 1 }, (_, i) => step * (parts - i));
 }
 
 /**
  * The bars for the chart: each month's height is spent + kept (its larger of income and spent, so a month that spent
- * more than came in still shows its spending) against the axis top, which is a round number above the tallest month.
+ * more than came in still shows its spending) against the axis top (see `axisTicks`).
  */
 export function chartBars(periods: readonly BarPeriod[]): { bars: Bar[]; top: Paise; ticks: Paise[] } {
   const rows = periods.map((p) => {
     const spent = spentOf(p);
     return { key: p.key, spent, kept: Math.max(0, p.income - spent) };
   });
-  const top = niceCeiling(Math.max(0, ...rows.map((r) => r.spent + r.kept)));
+  const ticks = axisTicks(Math.max(0, ...rows.map((r) => r.spent + r.kept)));
+  const top = ticks[0]!;
   return {
     top,
-    ticks: [top, (top * 3) / 4, top / 2, top / 4, 0],
+    ticks,
     bars: rows.map((r) => {
       const total = r.spent + r.kept;
       return { ...r, heightPercent: total ? (total / top) * 100 : 0, spentShare: total ? (r.spent / total) * 100 : 0 };
@@ -48,7 +65,12 @@ export function chartBars(periods: readonly BarPeriod[]): { bars: Bar[]; top: Pa
   };
 }
 
-/** The average spent in a month over the months shown (rounded to a paisa; 0 for none). */
+/** What was spent in each month from the first payment's month on: a month before it is not a month of nothing. */
+export function trackedSpending(periods: readonly (BarPeriod & { end: string })[], firstDate: string | null): Paise[] {
+  return periods.filter((p) => firstDate !== null && p.end >= firstDate).map(spentOf);
+}
+
+/** The average spent in a month over the months given (rounded to a paisa; 0 for none). */
 export function averageSpent(spentByMonth: readonly Paise[]): Paise {
   return spentByMonth.length ? Math.round(spentByMonth.reduce((s, v) => s + v, 0) / spentByMonth.length) : 0;
 }

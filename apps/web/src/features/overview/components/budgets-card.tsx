@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { CATEGORY_ICON_COMPONENTS } from "@/components/brand/category-token";
 import { Panel, PanelHeader } from "@/components/layout/panel";
 import { PanelSkeleton, PanelState, TitleBone } from "@/components/layout/panel-state";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,7 @@ function BudgetsList({ budgets, categories }: { budgets: Budget[]; categories: M
         title="Budgets"
         count={total || undefined}
         action={
-          <Link to="/plan" className="inline-flex items-center gap-1 rounded-full bg-well px-3 py-1.5 text-caption2 font-bold text-ink ring-1 ring-line2 outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:min-h-11">
+          <Link to="/plan" search={{ add: "budget" }} className="inline-flex items-center gap-1 rounded-full bg-well px-3 py-1.5 text-caption2 font-bold text-ink ring-1 ring-line2 outline-none hover:bg-card2 focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:min-h-11">
             <Plus className="size-3.5" aria-hidden="true" />
             New budget
           </Link>
@@ -57,7 +58,19 @@ function BudgetsList({ budgets, categories }: { budgets: Budget[]; categories: M
       />
       {shown.length === 0 ? (
         <div className="my-auto pt-2">
-          <EmptyState layout="bare" icon={Wallet} title="No budgets yet" body="Set a monthly limit for a category and it shows here." />
+          <EmptyState
+            layout="bare"
+            icon={Wallet}
+            title="No budgets yet"
+            body="Set a monthly limit for a category and it shows here."
+            action={
+              <Button asChild size="sm" variant="outline">
+                <Link to="/plan" search={{ add: "budget" }}>
+                  New budget
+                </Link>
+              </Button>
+            }
+          />
         </div>
       ) : (
         <ul className="mt-4.5 flex flex-col gap-4">
