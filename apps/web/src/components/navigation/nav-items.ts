@@ -22,8 +22,8 @@ import {
 
 // Every navigation destination, defined once: the sidebar (desktop and tablet, a sheet on phones), the command
 // palette, the bottom tab bar (phones) and page titles all read from here. ADR 0037 and its amendments: the sidebar
-// has two groups (Menu, Account); Review, Bills and Weekly recap (group "more") and the admin pages are reached from
-// the palette and their own doors, not the sidebar; the bottom bar keeps the four tabs.
+// has two groups (Menu, Account); Review, Weekly recap, Notifications and Budgets (group "more") and the admin pages
+// are reached from the palette and their own doors, not the sidebar; the bottom bar keeps the four tabs.
 
 export type NavPath =
   | "/overview"
@@ -70,31 +70,29 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { to: "/overview", label: "Home", icon: House, description: "Today at a glance" },
       { to: "/transactions", label: "Transactions", icon: ArrowDownUp, description: "Every payment, by day", badge: "review" },
-      { to: "/plan", label: "Plan", icon: ChartPie, description: "Budgets and the month ahead" },
+      { to: "/plan", label: "Plan", icon: ChartPie, description: "What's left to spend, and your budgets" },
+      { to: "/recurring", label: "Bills", icon: CalendarSync, description: "Payments that repeat, and when they're due" },
       { to: "/accounts", label: "Accounts", icon: Wallet, description: "Banks, cash and wallets" },
       { to: "/accounts/cards", label: "Cards", icon: CreditCard, description: "What you owe and your limits" },
-      { to: "/plan", hash: "plan-budgets", label: "Budgets", icon: PiggyBank, description: "What you set aside for each category" },
-      { to: "/plan/trends", label: "Trends", icon: ChartLine, description: "How spending moves over time" },
+      { to: "/plan/trends", label: "Trends", icon: ChartLine, description: "How your months compare" },
     ],
   },
   {
     id: "account",
     label: "Account",
-    items: [
-      { to: "/notifications", label: "Notifications", icon: Bell, description: "What Trace told you" },
-      { to: "/settings", label: "Settings", icon: Settings, description: "Currency, week, plan and your account" },
-    ],
+    items: [{ to: "/settings", label: "Settings", icon: Settings, description: "Currency, week, plan and your account" }],
   },
 ];
 
-/** Pages the sidebar does not list (palette and page titles still do): Review, Bills, Weekly recap. */
+/** Pages the sidebar does not list (palette and page titles still do): Review, Weekly recap, Notifications (the header bell is its door) and Budgets. */
 export const MORE_GROUP: NavGroup = {
   id: "more",
   label: "More",
   items: [
     { to: "/review", label: "Review", icon: MessageSquareText, description: "Payments waiting for a look" },
-    { to: "/recurring", label: "Bills", icon: CalendarSync, description: "What repeats, and what is due" },
     { to: "/weekly-review", label: "Weekly recap", icon: CalendarDays, description: "How last week went" },
+    { to: "/notifications", label: "Notifications", icon: Bell, description: "What Trace told you" },
+    { to: "/plan", hash: "plan-budgets", label: "Budgets", icon: PiggyBank, description: "A limit for each category" },
   ],
 };
 
@@ -147,10 +145,11 @@ export function isNavActive(pathname: string, item: NavItem, items: readonly Nav
   return !items.some((other) => other !== item && !other.hash && other.to.length > item.to.length && under(other.to));
 }
 
-/** The phone tab a path belongs to, or -1: a tab claims its pages (Review sits under Transactions, Trends under Plan, Credit cards under Accounts). */
+/** The phone tab a path belongs to, or -1: a tab claims its pages (Review sits under Transactions; Trends, Bills and the Weekly recap under Plan; Credit cards under Accounts). */
 export function tabIndexFor(pathname: string): number {
   const path = pathname.replace(/\/+$/, "") || "/";
   const under = (to: string) => path === to || path.startsWith(`${to}/`);
   if (under("/review")) return TAB_PATHS.indexOf("/transactions");
+  if (under("/recurring") || under("/weekly-review")) return TAB_PATHS.indexOf("/plan");
   return TAB_PATHS.findIndex(under);
 }

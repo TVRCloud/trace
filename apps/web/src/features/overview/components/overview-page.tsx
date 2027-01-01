@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { useHideBalance } from "@/hooks/use-hide-balance";
 import { FALLBACK_SETTINGS, settingsQuery } from "@/lib/settings";
+import { trendsQuery } from "@/lib/trends";
 import { useHomeQueries } from "../hooks/use-home-queries";
 import { shortDay } from "@trace/shared/dates";
 import { homeSummary } from "../utils/header-summary";
@@ -38,6 +39,8 @@ export function OverviewPage() {
   const zone = useQuery(settingsQuery).data?.timezone ?? FALLBACK_SETTINGS.timezone;
   const { overview, accounts, categories, plan, today, accountList } = useHomeQueries();
   const o = overview.data;
+  // The same request as Total spent: the date of the first payment, so no week is compared with one before it.
+  const firstDate = useQuery(trendsQuery(6)).data?.firstDate;
   const live = (accountList ?? []).filter((a) => a.archivedAt === null);
   const categoryMap = new Map((categories.data ?? []).map((c) => [c.id, c]));
   const accountMap = new Map((accountList ?? []).map((a) => [a.id, a]));
@@ -60,7 +63,9 @@ export function OverviewPage() {
           body="Add a bank account, cash or a card, then your first payments, and this page fills in."
           action={
             <Button asChild>
-              <Link to="/accounts">Add an account</Link>
+              <Link to="/accounts" search={{ add: "bank" }}>
+                Add an account
+              </Link>
             </Button>
           }
         />
@@ -83,7 +88,7 @@ export function OverviewPage() {
           {o && accountList ? (
             <>
               <SpentMonthCard overview={o} />
-              <StatGrid overview={o} plan={plan} />
+              <StatGrid overview={o} plan={plan} firstDate={firstDate} />
             </>
           ) : failed || accountsFailed ? (
             <CardError error={overview.error ?? accounts.error} what="load your money" onRetry={() => void (failed ? overview : accounts).refetch()} retrying={overview.isFetching || accounts.isFetching} className="self-start @3xl:col-span-2 @min-[60rem]:col-span-3" />

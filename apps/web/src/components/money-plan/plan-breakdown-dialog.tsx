@@ -11,7 +11,7 @@ import { PlanBreakdown } from "./plan-breakdown";
 
 /**
  * The breakdown in a dialog (a bottom sheet on a phone). It reads the month's plan (cached when opened from Plan,
- * one request from Overview). `onEdit` offers "Change take-home pay or split", which opens the setup.
+ * one request from Overview). `onEdit` offers "Change my plan", which opens the setup.
  */
 export function PlanBreakdownDialog({ open, month, onClose, onEdit }: { open: boolean; month: string; onClose: () => void; onEdit?: () => void }) {
   return (
@@ -25,7 +25,7 @@ export function PlanBreakdownDialog({ open, month, onClose, onEdit }: { open: bo
           <Body month={month} />
           {onEdit ? (
             <Button variant="secondary" onClick={onEdit}>
-              Change take-home pay or split
+              Change my plan
             </Button>
           ) : null}
         </DialogContent>

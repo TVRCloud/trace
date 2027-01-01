@@ -8,7 +8,7 @@ import { CardUsageBar } from "./card-usage-bar";
  * not counted twice). A card with a limit to itself shows the use inside its row; cards that share one show it under
  * the rows.
  */
-export function CreditLineCard({ line, today }: { line: CreditLine; today: string }) {
+export function CreditLineCard({ line, today, canPay }: { line: CreditLine; today: string; canPay?: boolean }) {
   const usage = line.limit ? (
     <CardUsageBar balance={-line.used} limit={line.limit} across={line.shared ? line.cards.length : 1} />
   ) : (
@@ -19,7 +19,7 @@ export function CreditLineCard({ line, today }: { line: CreditLine; today: strin
       {line.shared ? <p className="text-subhead text-ink2">Shared limit and bill across {line.cards.length} cards</p> : null}
       <ul className="flex flex-col gap-5">
         {line.cards.map((c) => (
-          <CardTile key={c.id} account={c} today={today} line={line}>
+          <CardTile key={c.id} account={c} today={today} line={line} canPay={canPay}>
             {line.shared ? null : usage}
           </CardTile>
         ))}

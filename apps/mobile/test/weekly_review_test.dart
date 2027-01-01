@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:trace_money/core/api/models.dart' show Settings;
 import 'package:trace_money/core/currencies.dart';
+import 'package:trace_money/core/dates.dart';
 import 'package:trace_money/shared/widgets/rows.dart';
 import 'package:trace_money/core/api/api_error.dart';
 import 'package:trace_money/core/api/overview_api.dart';
@@ -121,7 +122,7 @@ void main() {
     test('week helpers', () {
       expect(shiftWeek('2026-11-02', -1), '2026-10-26');
       expect(shiftWeek('2026-12-28', 1), '2027-01-04');
-      expect(weekRangeLabel('2026-11-02', '2026-11-08'), '2 Nov – 8 Nov');
+      expect(weekRangeLabel('2026-11-02', '2026-11-08', now: DateTime(2026, 11, 10)), '2 Nov – 8 Nov');
       String m(int p) => '$p';
       final r = WeeklyReview.fromJson(weeklyJson());
       expect(weekChangeText(r, money: m), '30000 less than the week before');
@@ -149,6 +150,7 @@ void main() {
       bool hidden = false,
       double scale = 1,
       String? initialWeek,
+      DateTime? now,
     }) async {
       usePhone(tester);
       await tester.pumpWidget(
@@ -160,6 +162,7 @@ void main() {
           extra: [
             weeklyReviewProvider.overrideWith((ref, week) => load(week)),
             if (hidden) balanceHiddenProvider.overrideWith(_Hidden.new),
+            if (now != null) zonedNowProvider.overrideWith((ref) => now),
           ],
         ),
       );
@@ -169,7 +172,8 @@ void main() {
     testWidgets('shows the week, change in words and every section', (
       tester,
     ) async {
-      await pump(tester, (_) async => WeeklyReview.fromJson(weeklyJson()));
+      // A day in the fixture's year, so the range is written without it.
+      await pump(tester, (_) async => WeeklyReview.fromJson(weeklyJson()), now: DateTime(2026, 11, 10, 12));
       expect(find.text('2 Nov – 8 Nov'), findsOneWidget);
       expect(find.textContaining('less than the week before'), findsOneWidget);
       expect(find.text('Top categories'), findsOneWidget);

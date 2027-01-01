@@ -24,6 +24,29 @@ extension _RecurringSheetPickers on _RecurringSheetState {
     _touch(to ? 'toAccountId' : 'accountId');
   }
 
+  /// "Add an account" from inside the sheet: the account sheet opens over it, and once saved this one goes on with
+  /// the new account picked and everything typed still there.
+  Future<void> _addAccount() async {
+    FocusScope.of(context).unfocus();
+    final before = {for (final a in ref.read(accountsProvider).value ?? const <Account>[]) a.id};
+    if (await showAccountSheet(context) != true || !mounted) return;
+    final List<Account> now;
+    try {
+      now = await ref.refresh(accountsProvider.future);
+    } on Object {
+      return; // The list reads again on its own; what was typed stays.
+    }
+    final added = now.where((a) => !before.contains(a.id)).firstOrNull;
+    if (added == null || !mounted) return;
+    setState(() {
+      final ends = placeNewAccount(added.id, transfer: _transfer, accountId: _accountId, toId: _toId);
+      _accountId = ends.accountId;
+      _toId = ends.toId;
+    });
+    _touch('accountId');
+    _touch('toAccountId');
+  }
+
   Future<void> _pickStart() async {
     final r = await pickRecurringDate(
       context,

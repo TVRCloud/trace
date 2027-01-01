@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { Account } from "@trace/shared/accounts";
+import type { Account, CreateAccountInput, UpdateAccountInput } from "@trace/shared/accounts";
 import { api } from "@/lib/api-client";
-import { request } from "@/lib/request";
+import { baseOptions, request } from "@/lib/request";
 
 // The accounts list (ADR 0024), shared by every feature that shows or picks
 // an account. Balances come from the server.
@@ -19,3 +19,12 @@ export const netWorthQuery = (from: string | null) =>
     queryKey: ["accounts", "net-worth", from ?? "all"],
     queryFn: async () => request<NetWorthDeltas>(() => api.api.accounts["net-worth"].$get({ query: from ? { from } : {} })),
   });
+
+export async function createAccount(input: CreateAccountInput) {
+  return request<Account>(() => api.api.accounts.$post({ json: input }), { write: true });
+}
+
+/** `base` is the account's updatedAt the edit started from, sent as X-Base-Updated-At: the API answers 409 CONFLICT with `current` when it changed elsewhere. */
+export async function updateAccount(id: string, input: UpdateAccountInput, base?: number) {
+  return request<Account>(() => api.api.accounts[":id"].$patch({ param: { id }, json: input }, baseOptions(base)), { write: true });
+}

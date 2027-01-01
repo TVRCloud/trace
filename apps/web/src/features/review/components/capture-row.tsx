@@ -211,7 +211,9 @@ export function CaptureRow({ capture: c, categories }: { capture: Capture; categ
       <div className="flex flex-wrap gap-2 px-3">
         {live.length === 0 && !accountsQ.isPending ? (
           <Button asChild>
-            <Link to="/accounts">Add an account</Link>
+            <Link to="/accounts" search={{ add: "bank" }}>
+              Add an account
+            </Link>
           </Button>
         ) : (
           <Button onClick={create} disabled={resolve.isPending || (bill && cards.length === 0)}>

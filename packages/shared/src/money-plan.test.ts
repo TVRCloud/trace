@@ -38,6 +38,11 @@ describe("planSummary", () => {
   it("is null when there is no figure", () => {
     expect(planSummary({ ...plan, leftToSpend: null }, null)).toBeNull();
   });
+  it("has nothing for a month that ended before the first payment, so nothing asks about money left over", () => {
+    const past = workOutPlan({ ...(first!.input as PlanInput), month: "2026-11", today: "2026-12-05", firstDate: "2026-12-01", rows: [] });
+    expect(past.leftToSpend).toBeNull();
+    expect(planSummary(past, null)).toBeNull();
+  });
 });
 
 describe("nextDueDate", () => {

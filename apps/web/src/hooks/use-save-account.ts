@@ -3,8 +3,7 @@ import { useRef } from "react";
 import type { Account, CreateAccountInput, UpdateAccountInput } from "@trace/shared/accounts";
 import type { Settings } from "@trace/shared/settings";
 import { newId } from "@trace/shared/id";
-import { accountsQuery } from "@/lib/accounts";
-import { createAccount, updateAccount } from "../api/accounts-api";
+import { accountsQuery, createAccount, updateAccount } from "@/lib/accounts";
 
 type Save =
   | { kind: "create"; input: CreateAccountInput }

@@ -60,7 +60,7 @@ function SignedInLayout() {
       hasUnread={hasUnread}
       adminPermissions={admin.data?.permissions}
       isAdmin={showAdmin(sessionIsAdmin, admin.data)}
-      reviewCount={counts ? counts.needsReview + counts.couldntMatch : 0}
+      reviewCount={counts ? counts.needsReview + counts.couldntMatch : undefined}
       newEntry={(close, intent) => <NewEntryPanel onDone={close} intent={intent} />}
     >
       <Outlet />

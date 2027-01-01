@@ -34,9 +34,9 @@ type Props = {
 };
 
 /**
- * Plan's budgets: one panel across the page. A header with the month's total used, then the budgets as rows with a
+ * Plan's budgets: a card with "Add a budget" in its header (the one door, empty or not), the month's total used, then the budgets as rows with a
  * progress bar each, near or over the limit first; with the split on they sit inside their bucket (each bucket in the
- * same order). Loading, error and empty come from QueryState; empty is one row with the main action, not a tall box.
+ * same order). Loading, error and empty come from QueryState; empty is one row, not a tall box.
  */
 export function PlanBudgets({ query, month, list, categories, waiting, pendingIds, selectedId, onOpen, onFix, onAdd }: Props) {
   const { mask } = useHideBalance();
@@ -46,7 +46,20 @@ export function PlanBudgets({ query, month, list, categories, waiting, pendingId
   const used = totals.limit ? Math.round((totals.spent / totals.limit) * 100) : 0;
   return (
     <Card aria-labelledby="plan-budgets" aria-busy={query.isPlaceholderData}>
-      <CardHeader id="plan-budgets" title="Budgets" meta={list.length ? <span className="tabular">{mask(`${formatWhole(totals.spent)} of ${formatWhole(totals.limit)}`)} · {used}% used</span> : undefined} />
+      <CardHeader
+        id="plan-budgets"
+        title="Budgets"
+        action={
+          <Button variant="secondary" onClick={onAdd}>
+            <Plus aria-hidden="true" /> Add a budget
+          </Button>
+        }
+      />
+      {list.length ? (
+        <p className="tabular text-footnote text-ink2">
+          {mask(`${formatWhole(totals.spent)} of ${formatWhole(totals.limit)}`)} · {used}% used
+        </p>
+      ) : null}
       <PendingWrites entries={waiting} onFix={onFix} />
       <QueryState
         query={query}
@@ -66,11 +79,6 @@ export function PlanBudgets({ query, month, list, categories, waiting, pendingId
             icon={ChartPie}
             title={`No budgets for ${monthName(m)}`}
             body="Set a limit for a category and see how much is left as you spend."
-            action={
-              <Button onClick={onAdd}>
-                <Plus /> Add a budget
-              </Button>
-            }
           />
         }
       >

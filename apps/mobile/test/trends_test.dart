@@ -307,6 +307,37 @@ void main() {
     });
   });
 
+  group('months before the first payment', () {
+    Trends since(String? first, {int months = 6}) => Trends.fromJson({...trendsJson(months: months), 'firstDate': first});
+
+    test('are left out of the chart sentence and the usual', () {
+      // The periods are 2026-06 to 2026-11.
+      final t = since('2026-10-05');
+      expect(t.recordedPeriods.map((p) => p.key), ['2026-10', '2026-11']);
+      expect(t.fullPeriods, 1);
+      expect(chartSpoken(t.recordedPeriods, hidden: false), contains('in October to'));
+      expect(chartSpoken(t.recordedPeriods, hidden: false), isNot(contains('June')));
+    });
+
+    test('one month of data makes no comparison', () {
+      final t = since('2026-11-02');
+      expect(t.recordedPeriods, hasLength(1));
+      expect(t.fullPeriods, 0);
+      expect(chartSpoken(t.recordedPeriods, hidden: false), startsWith('Spending, November: '));
+    });
+
+    test('with no first date every month counts', () {
+      expect(since(null).recordedPeriods, hasLength(6));
+    });
+
+    testWidgets('the card says next month will compare when only this one has data', (tester) async {
+      usePhone(tester, logical: const Size(390, 2400));
+      await tester.pumpWidget(_screen(json: (q) => {...trendsJson(months: q.months), 'firstDate': '2026-11-02'}));
+      await tester.pumpAndSettle();
+      expect(find.text("Next month you'll see how it compares."), findsOneWidget);
+    });
+  });
+
   group('screen', () {
     testWidgets('chart, summary, table and payees, with the current month selected', (tester) async {
       usePhone(tester, logical: const Size(390, 2400));

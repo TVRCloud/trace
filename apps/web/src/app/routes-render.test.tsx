@@ -116,7 +116,8 @@ describe("app shell", () => {
     const html = await render("/overview");
     for (const label of ["Menu", "Account"]) expect(html).toContain(`aria-label="${label}"`);
     for (const label of ["More", "Admin"]) expect(html).not.toContain(`<section aria-label="${label}"`);
-    for (const page of ["Home", "Transactions", "Plan", "Accounts", "Cards", "Budgets", "Trends", "Notifications", "Settings"]) expect(html).toContain(page);
+    for (const page of ["Home", "Transactions", "Plan", "Bills", "Accounts", "Cards", "Trends", "Settings"]) expect(html).toContain(page);
+    expect(html).toContain('href="/recurring"');
     expect(html).toContain('href="/plan"');
   });
   it("keeps the admin pages out of the sidebar and has no menu of its own inside the console", async () => {

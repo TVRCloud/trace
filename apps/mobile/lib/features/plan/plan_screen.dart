@@ -176,6 +176,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final hidden = ref.watch(balanceHiddenProvider);
     final current = shown.year == now.year && shown.month == now.month;
     final incomeBased = p.basis == PlanBasis.set || p.basis == PlanBasis.average;
+    // A past month with no figure and no money at all is before the person started: nothing to set up for it.
+    final nothing = !current && !p.hasFigure && p.cameIn == 0 && p.spent == 0 && p.spentSavings == 0 && p.saved == 0;
     // Dimmed and not touchable while the new month loads; the same wrapper when it is not, so nothing remounts.
     Widget fade(Widget child) => Semantics(
       container: dim,
@@ -196,6 +198,12 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               0,
               p.hasFigure
                   ? PlanLeftHero(plan: p, month: shown, current: current, hidden: hidden)
+                  : nothing
+                  ? EmptyState(
+                      icon: LucideIcons.calendar,
+                      title: 'Nothing recorded in ${DateFormat('MMMM y').format(shown)}',
+                      message: 'Trace counts from your first payment.',
+                    )
                   : const PlanInviteHero(),
             ),
             if (current) const MonthEndCard(),

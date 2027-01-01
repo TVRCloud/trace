@@ -5,6 +5,7 @@ import { type TransactionFormErrors, type TransactionFormValues, emptyTransactio
 import type { Transaction } from "@trace/shared/transactions";
 import { ArrowLeftRight, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { FirstAccountStep } from "@/components/accounts/first-account-step";
 import { DraftNotice } from "@/components/feedback/draft-notice";
 import { InlineMessage } from "@/components/feedback/inline-message";
 import { PendingHint } from "@/components/feedback/pending-hint";
@@ -96,8 +97,9 @@ export function TransactionForm({
     } else if (!transaction) last.write(accountId);
   }
 
+  // With no account yet the person adds one here, then the form carries on with it (the preset stays).
   if (accounts.isSuccess && live.length === 0 && !transaction) {
-    return <InlineMessage message="Add an account first: every payment comes out of one." />;
+    return <FirstAccountStep then="payment" accounts={accounts.data} onDirtyChange={onDirtyChange} />;
   }
 
   const amount = parseAmount(values.amount) ?? 0;
@@ -160,19 +162,21 @@ export function TransactionForm({
       </div>
 
       {values.type === "transfer" ? (
-        <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
-          <TransactionAccountSelect label="From" accounts={accounts.data ?? []} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            aria-label="Swap accounts"
-            onClick={() => setValues((v) => ({ ...v, accountId: v.toAccountId, toAccountId: accountId }))}
-            className="mx-auto"
-          >
-            <ArrowLeftRight />
-          </Button>
-          <TransactionAccountSelect label="To" accounts={accounts.data ?? []} exclude={accountId} value={values.toAccountId} onChange={(v) => set("toAccountId", v)} error={errors.toAccountId} />
+        <div className="@container">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-end gap-2 @md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <TransactionAccountSelect label="From" accounts={accounts.data ?? []} value={accountId} onChange={(v) => set("accountId", v)} error={errors.accountId} />
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label="Swap accounts"
+              onClick={() => setValues((v) => ({ ...v, accountId: v.toAccountId, toAccountId: accountId }))}
+              className="mx-auto"
+            >
+              <ArrowLeftRight />
+            </Button>
+            <TransactionAccountSelect label="To" accounts={accounts.data ?? []} exclude={accountId} value={values.toAccountId} onChange={(v) => set("toAccountId", v)} error={errors.toAccountId} />
+          </div>
         </div>
       ) : (
         <CategoryGrid categories={kindCategories} value={values.categoryId} onChange={(v) => set("categoryId", v)} error={errors.categoryId} status={categories} />
@@ -215,7 +219,7 @@ export function TransactionForm({
             <Trash2 /> Delete
           </Button>
         ) : null}
-        <Button type="submit" size="lg" className="flex-1" disabled={tx.pending}>
+        <Button type="submit" size="lg" className="sm:flex-1" disabled={tx.pending}>
           {tx.pending ? <Spinner /> : null}
           {transaction ? "Save changes" : ACTION[values.type]}
         </Button>

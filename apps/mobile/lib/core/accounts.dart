@@ -92,3 +92,16 @@ final accountsLoaderProvider = Provider<AccountsLoader>(
 final managedAccountsProvider = FutureProvider.autoDispose<List<Account>>(
   (ref) => ref.watch(accountsLoaderProvider).load(),
 );
+
+/// The two ends of a sheet once the account [added] from inside it exists: it takes the first empty place. A transfer
+/// that had the same account on both ends (a preset To with no From to pick) moves its From to the new one.
+({String? accountId, String? toId}) placeNewAccount(
+  String added, {
+  required bool transfer,
+  required String? accountId,
+  required String? toId,
+}) {
+  if (accountId == null || (transfer && accountId == toId)) return (accountId: added, toId: toId);
+  if (transfer && toId == null && accountId != added) return (accountId: accountId, toId: added);
+  return (accountId: accountId, toId: toId);
+}
