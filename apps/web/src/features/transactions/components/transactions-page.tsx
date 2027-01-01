@@ -159,7 +159,7 @@ export function TransactionsPage({ accountId: initialAccount, initialSearch, ini
           <Toolbar aria-label="Filter transactions">
             <div className="relative min-w-[min(100%,16rem)] flex-[1_1_100%] @4xl:flex-[1_1_16rem]">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-ink3" aria-hidden="true" />
-              <Input type="search" aria-label="Search transactions" placeholder="Search payee, note or amount" value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 bg-card2 pl-10 pointer-coarse:h-11" />
+              <Input type="search" aria-label="Search transactions" placeholder="Search name, note or amount" value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 bg-card2 pl-10 pointer-coarse:h-11" />
             </div>
             <ToolbarControls>
               <Segmented size="sm" label="Type" value={type} options={TYPES} onChange={setType} />

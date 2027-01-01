@@ -1,21 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import { ALERT_MAX, ALERT_MIN, type Budget } from "@trace/shared/budgets";
+import type { Budget } from "@trace/shared/budgets";
 import { type Category, pickable } from "@trace/shared/categories";
 import { newId } from "@trace/shared/id";
 import { formatMoney, parseAmount } from "@trace/shared/money";
 import { monthName } from "@trace/shared/transactions";
-import { CircleAlert } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { CategoryToken } from "@/components/brand/category-token";
 import { DraftNotice } from "@/components/feedback/draft-notice";
 import { InlineMessage } from "@/components/feedback/inline-message";
 import { PendingHint } from "@/components/feedback/pending-hint";
 import { SaveProblem } from "@/components/feedback/save-problem";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Spinner } from "@/components/ui/spinner";
-import { SwitchRow } from "@/components/ui/switch-row";
 import { useCanWrite } from "@/hooks/use-can-write";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { useFormDraft } from "@/hooks/use-form-draft";
@@ -25,8 +22,10 @@ import { categoriesQuery } from "@/lib/categories";
 import { readDraft } from "@/lib/drafts";
 import { QUEUED_MESSAGE, enqueue, removeEntry } from "@/lib/outbox";
 import { useBudgetActions } from "../hooks/use-budget-actions";
-import { type BudgetFieldErrors, type BudgetFormValues, EMPTY_BUDGET_FORM, budgetFieldErrors, budgetFormFrom, toCreateBudget, toUpdateBudget } from "../utils/budget-form";
+import { type BudgetFieldErrors, type BudgetFormValues, EMPTY_BUDGET_FORM, budgetFieldErrors, budgetFormFrom, hasMoreOptions, moreOptionsNote, toCreateBudget, toUpdateBudget } from "../utils/budget-form";
+import { BudgetAmountField } from "./budget-amount-field";
 import { BudgetCategoryPicker } from "./budget-category-picker";
+import { BudgetOptions } from "./budget-options";
 
 export type BudgetDialogState =
   | {
@@ -48,7 +47,7 @@ export function budgetHeading(state: NonNullable<BudgetDialogState>, categoryNam
 
 /**
  * Add or edit a budget (old budget sheet): the category (hidden when it already has one this month), the monthly
- * limit, "Warn me at", carry over what is left, and Active. Shown in a side panel or a dialog by its page.
+ * limit, then "Warn me at", carry over what is left and Active (under "More options" on a new budget). Shown in a side panel or a dialog by its page.
  */
 export function BudgetForm({ state, onClose, onDirtyChange }: { state: NonNullable<BudgetDialogState>; onClose: () => void; onDirtyChange?: (dirty: boolean) => void }) {
   const key = state.mode === "edit" ? state.budget.id : (state.retry?.key ?? state.month);
@@ -64,6 +63,7 @@ function Body({ state, onClose, onDirtyChange }: { state: NonNullable<BudgetDial
   const options = pickable(categories.data ?? [], "expense").filter((c) => editing || (state.mode === "create" && !state.taken.includes(c.id)));
   const [initial] = useState<BudgetFormValues>(() => (editing ? budgetFormFrom(editing) : EMPTY_BUDGET_FORM));
   const [values, setValues] = useState<BudgetFormValues>(() => retry?.values ?? readDraft<BudgetFormValues>(draftKey) ?? initial);
+  const [moreOpen] = useState(() => !!editing || hasMoreOptions(values));
   const [fields, setFields] = useState<BudgetFieldErrors>({});
   const [formMessage, setFormMessage] = useState<string>();
   const [saveError, setSaveError] = useState<unknown>(null);
@@ -161,31 +161,7 @@ function Body({ state, onClose, onDirtyChange }: { state: NonNullable<BudgetDial
           }}
         />
       ) : null}
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-3">
-          <CategoryToken category={category} className="size-12" />
-          <label className="sr-only" htmlFor="budget-amount">
-            Monthly limit
-          </label>
-          <Input
-            id="budget-amount"
-            inputMode="decimal"
-            placeholder="5000"
-            autoFocus
-            value={values.amount}
-            aria-invalid={fields.amount ? true : undefined}
-            aria-describedby={fields.amount ? "budget-amount-error" : undefined}
-            onChange={(e) => set("amount", e.target.value.replace(/[^\d.]/g, ""))}
-            className="tabular h-14 text-title2"
-          />
-        </div>
-        {fields.amount ? (
-          <p id="budget-amount-error" role="alert" className="flex items-center gap-1.5 text-footnote text-expense">
-            <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
-            {fields.amount}
-          </p>
-        ) : null}
-      </div>
+      <BudgetAmountField category={category} value={values.amount} error={fields.amount} onChange={(v) => set("amount", v)} />
       {editing ? null : (
         <BudgetCategoryPicker
           options={options}
@@ -196,14 +172,9 @@ function Body({ state, onClose, onDirtyChange }: { state: NonNullable<BudgetDial
           onRetry={() => void categories.refetch()}
         />
       )}
-      <div className="flex flex-col gap-3 rounded-lg bg-card2 p-4">
-        <label htmlFor="budget-alert" className="text-subhead">
-          Warn me at {values.alert}% of the limit
-        </label>
-        <input id="budget-alert" type="range" min={ALERT_MIN} max={ALERT_MAX} step={5} value={values.alert} onChange={(e) => set("alert", Number(e.target.value))} className="accent-primary" />
-        <SwitchRow label="Carry over what is left" hint="Last month's leftover adds to this month's limit" checked={values.rollover} onChange={(v) => set("rollover", v)} />
-        <SwitchRow label="Active" hint="Off pauses alerts for this budget" checked={values.active} onChange={(v) => set("active", v)} />
-      </div>
+      <Disclosure label="More options" note={moreOptionsNote(values)} defaultOpen={moreOpen}>
+        <BudgetOptions values={values} set={set} />
+      </Disclosure>
       <InlineMessage warn message={formMessage} />
       <SaveProblem
         error={saveError}

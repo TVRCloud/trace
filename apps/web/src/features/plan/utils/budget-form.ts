@@ -11,6 +11,17 @@ export type BudgetFieldErrors = Partial<Record<BudgetField, string>>;
 
 export const EMPTY_BUDGET_FORM: BudgetFormValues = { categoryId: "", amount: "", alert: 80, rollover: false, active: true };
 
+/** A new budget's "More options" holds something other than the defaults (a restored draft), so it opens. */
+export function hasMoreOptions(v: BudgetFormValues): boolean {
+  return v.alert !== EMPTY_BUDGET_FORM.alert || v.rollover !== EMPTY_BUDGET_FORM.rollover || v.active !== EMPTY_BUDGET_FORM.active;
+}
+
+/** What "More options" stands at while closed. */
+export function moreOptionsNote(v: BudgetFormValues): string {
+  const warn = v.active ? `Trace warns you at ${v.alert}%` : "Alerts are off";
+  return v.rollover ? `${warn}. Leftover carries over.` : warn;
+}
+
 export function budgetFormFrom(b: Budget): BudgetFormValues {
   return { categoryId: b.categoryId, amount: amountInputValue(b.amount), alert: b.alertPercent, rollover: b.rollover, active: b.active };
 }

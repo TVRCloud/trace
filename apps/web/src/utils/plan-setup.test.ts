@@ -1,7 +1,7 @@
 import type { Account } from "@trace/shared/accounts";
 import type { Category } from "@trace/shared/categories";
 import { describe, expect, it } from "vitest";
-import { chosenSplit, groupedRupees, setupFrom, setupWrites } from "./plan-setup";
+import { chosenSplit, groupedRupees, setupFrom, setupWrites, startSplitLine } from "./plan-setup";
 
 const category = (id: string, bucket: Category["bucket"], kind: Category["kind"] = "expense") =>
   ({ id, kind, name: id, icon: "tag", color: "blue", sortOrder: 0, archivedAt: null, bucket }) as Category;
@@ -91,5 +91,20 @@ describe("chosenSplit and groupedRupees", () => {
     expect(groupedRupees("123450")).toBe("1,23,450");
     expect(groupedRupees("88000.5")).toBe("88,000.5");
     expect(groupedRupees("abc")).toBe("abc");
+  });
+});
+
+describe("startSplitLine", () => {
+  it("names the split a first setup saves when the details are left alone", () => {
+    const values = setupFrom(fresh, categories, accounts);
+    expect(startSplitLine(values)).toBe("Trace starts with half for needs, 30% for wants and 20% for savings. You can change it any time.");
+    const result = setupWrites({ ...values, income: "88000" }, { settings: fresh, categories, accounts });
+    expect(result).toEqual({ ok: true, writes: { settings: { monthlyIncome: 8_800_000, split: { needs: 50, wants: 30, savings: 20 } }, buckets: null, accounts: [] } });
+  });
+  it("follows what was chosen", () => {
+    const custom = { needs: "60", wants: "25", savings: "15" };
+    expect(startSplitLine({ choice: "custom", custom })).toBe("Trace starts with 60% for needs, 25% for wants and 15% for savings. You can change it any time.");
+    expect(startSplitLine({ choice: "off", custom })).toBe("Trace won't split your pay. You can change it any time.");
+    expect(startSplitLine({ choice: "custom", custom: { ...custom, savings: "" } })).toBeNull();
   });
 });

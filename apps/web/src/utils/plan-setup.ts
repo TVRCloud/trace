@@ -70,6 +70,15 @@ export function chosenSplit(values: Pick<SetupValues, "choice" | "custom">): { o
   return preset ? { ok: true, split: { needs: preset.needs, wants: preset.wants, savings: preset.savings } } : { ok: false, error: "Pick a split." };
 }
 
+/** The first setup's one plain line: the split that is saved if the details are left alone. Null while it can't be saved. */
+export function startSplitLine(values: Pick<SetupValues, "choice" | "custom">): string | null {
+  const chosen = chosenSplit(values);
+  if (!chosen.ok) return null;
+  if (!chosen.split) return "Trace won't split your pay. You can change it any time.";
+  const { needs, wants, savings } = chosen.split;
+  return `Trace starts with ${needs === 50 ? "half" : `${needs}%`} for needs, ${wants}% for wants and ${savings}% for savings. You can change it any time.`;
+}
+
 /** The writes for the setup, or the field errors to show. */
 export function setupWrites(
   values: SetupValues,

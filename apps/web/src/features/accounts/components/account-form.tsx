@@ -15,8 +15,10 @@ import { useFormDraft } from "@/hooks/use-form-draft";
 import { useReportDirty } from "@/hooks/use-report-dirty";
 import { accountsQuery } from "@/lib/accounts";
 import { readDraft } from "@/lib/drafts";
+import { cn } from "@/lib/utils";
 import { useAccountSubmit } from "../hooks/use-account-submit";
 import { type AccountFormState, emptyFormState, formStateFrom, pickInstitution, renameAccount, toFormState, toFormValues } from "../utils/bank-fields";
+import { hiddenFieldsFilled } from "../utils/more-details";
 import { AccountFormFields } from "./account-form-fields";
 import { CardFace } from "./card-face";
 
@@ -89,6 +91,7 @@ function AccountFormBody({
     return saved ? toFormState(!account && saved.color === null ? { ...saved, color: autoAccountColor(all) } : saved, account) : null;
   });
   const [values, setValues] = useState<AccountFormState>(restored ?? initial);
+  const [moreOpen] = useState(() => !!account || (restored !== null && hiddenFieldsFilled(restored, initial)));
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   const draft = useFormDraft(draftKey, values, dirty);
   const [showDraft, setShowDraft] = useState(!state.draft && !!restored);
@@ -136,7 +139,8 @@ function AccountFormBody({
       noValidate
       className="flex flex-col gap-6"
     >
-      <div className="mx-auto w-[min(100%,20rem)] py-2" style={{ filter: "drop-shadow(0 1.5rem 2.5rem rgb(0 0 0 / 0.3))" }}>
+      {/* Small on a new account, so the name is in view without scrolling. */}
+      <div className={cn("mx-auto py-2", account ? "w-[min(100%,20rem)]" : "w-[min(100%,13rem)]")} style={{ filter: "drop-shadow(0 1.5rem 2.5rem rgb(0 0 0 / 0.3))" }}>
         <CardFace account={preview} />
       </div>
       {showDraft ? (
@@ -148,7 +152,7 @@ function AccountFormBody({
           }}
         />
       ) : null}
-      <AccountFormFields values={values} errors={s.errors} set={set} rename={rename} pickBank={pickBank} editing={!!account} accounts={all} selfId={account?.id ?? null} hasTransactions={account?.hasTransactions ?? false} />
+      <AccountFormFields values={values} errors={s.errors} set={set} rename={rename} pickBank={pickBank} editing={!!account} accounts={all} selfId={account?.id ?? null} hasTransactions={account?.hasTransactions ?? false} moreOpen={moreOpen} />
 
       {account && !account.archivedAt ? (
         <div className="flex flex-col gap-2 border-t border-line2 pt-4">
