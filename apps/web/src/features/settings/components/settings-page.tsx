@@ -25,7 +25,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
 /**
  * Settings (ADR 0037, direction B): on 64rem and up a sticky section list at the left and one column of
  * panels (up to 48rem) to its right; on narrower windows the column alone. Sections: You (with `notice`, the verify-your-email
- * card the route adds); Money and plan (Plan setup lives on Plan, linked here; Categories; currency and region);
+ * card the route adds); Money and plan ("Change my plan" lives on Plan, linked here; Categories; currency and region);
  * Notifications (`notifications`, the switches, composed in by the route since features never import each other);
  * Appearance; Bank messages (what the Android app does, nothing to set on the web); About and account (legal, Admin
  * for admins, sign out, delete account).
@@ -54,7 +54,7 @@ export function SettingsPage({ notice, notifications }: { notice?: ReactNode; no
 
           <SettingsGroup id="money" title="Money and plan" className="overflow-hidden">
             <div className="flex flex-col divide-y divide-line2 border-t border-line2">
-              <LinkRow icon={SlidersHorizontal} to="/plan" search={{ setup: 1 }} title="Plan setup" body="Take-home pay, the split, savings accounts and your own daily amount. Opens on Plan." />
+              <LinkRow icon={SlidersHorizontal} to="/plan" search={{ setup: 1 }} title="Change my plan" body="Take-home pay, the split, savings accounts and your own daily amount. Opens on Plan." />
               <LinkRow icon={Tags} to="/categories" title="Categories" body="Add, rename, recolour or archive" />
             </div>
           </SettingsGroup>

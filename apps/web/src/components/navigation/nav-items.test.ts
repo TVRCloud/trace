@@ -12,10 +12,14 @@ describe("navGroups", () => {
     expect(navGroups(false).map((g) => g.label)).toEqual(["Menu", "Account", "More"]);
   });
 
-  it("lists the Home redesign's Menu pages in order, with the review count on Transactions", () => {
-    expect(NAV_GROUPS[0]?.items.map((i) => i.label)).toEqual(["Home", "Transactions", "Plan", "Accounts", "Cards", "Budgets", "Trends"]);
+  it("lists the Menu pages in order, with the review count on Transactions, and Settings alone under Account", () => {
+    expect(NAV_GROUPS[0]?.items.map((i) => i.label)).toEqual(["Home", "Transactions", "Plan", "Bills", "Accounts", "Cards", "Trends"]);
     expect(NAV_GROUPS[0]?.items.find((i) => i.badge === "review")?.label).toBe("Transactions");
-    expect(NAV_GROUPS[1]?.items.map((i) => i.label)).toEqual(["Notifications", "Settings"]);
+    expect(NAV_GROUPS[1]?.items.map((i) => i.label)).toEqual(["Settings"]);
+  });
+
+  it("keeps Review, Weekly recap, Notifications and Budgets for the palette", () => {
+    expect(MORE_GROUP.items.map((i) => i.label)).toEqual(["Review", "Weekly recap", "Notifications", "Budgets"]);
   });
 
   it("adds the Admin group last for an admin, with every admin page while permissions load", () => {
@@ -37,12 +41,12 @@ describe("navGroups", () => {
   });
 
   it("points Budgets at the budgets list on Plan", () => {
-    const budgets = NAV_GROUPS[0]?.items.find((i) => i.label === "Budgets");
+    const budgets = MORE_GROUP.items.find((i) => i.label === "Budgets");
     expect([budgets?.to, budgets?.hash]).toEqual(["/plan", "plan-budgets"]);
   });
 
   it("points Bills at /recurring", () => {
-    expect(MORE_GROUP.items.find((i) => i.label === "Bills")?.to).toBe("/recurring");
+    expect(NAV_GROUPS[0]?.items.find((i) => i.label === "Bills")?.to).toBe("/recurring");
   });
 });
 
@@ -65,8 +69,9 @@ describe("isNavActive", () => {
     expect(active("/admin")).toEqual(["Dashboard"]);
   });
 
-  it("marks Settings and Notifications, and nothing on a page the sidebar does not list", () => {
+  it("marks Settings, Bills and Notifications, and nothing on a page no item points at", () => {
     expect(active("/settings")).toEqual(["Settings"]);
+    expect(active("/recurring")).toEqual(["Bills"]);
     expect(active("/notifications")).toEqual(["Notifications"]);
     expect(active("/categories")).toEqual([]);
   });
@@ -78,6 +83,8 @@ describe("tabIndexFor", () => {
     expect(tabIndexFor("/transactions")).toBe(1);
     expect(tabIndexFor("/review")).toBe(1);
     expect(tabIndexFor("/plan/trends")).toBe(2);
+    expect(tabIndexFor("/recurring")).toBe(2);
+    expect(tabIndexFor("/weekly-review")).toBe(2);
     expect(tabIndexFor("/accounts/cards")).toBe(3);
     expect(tabIndexFor("/settings")).toBe(-1);
   });

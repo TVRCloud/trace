@@ -48,7 +48,12 @@ export function chartBars(periods: readonly BarPeriod[]): { bars: Bar[]; top: Pa
   };
 }
 
-/** The average spent in a month over the months shown (rounded to a paisa; 0 for none). */
+/** What was spent in each month from the first payment's month on: a month before it is not a month of nothing. */
+export function trackedSpending(periods: readonly (BarPeriod & { end: string })[], firstDate: string | null): Paise[] {
+  return periods.filter((p) => firstDate !== null && p.end >= firstDate).map(spentOf);
+}
+
+/** The average spent in a month over the months given (rounded to a paisa; 0 for none). */
 export function averageSpent(spentByMonth: readonly Paise[]): Paise {
   return spentByMonth.length ? Math.round(spentByMonth.reduce((s, v) => s + v, 0) / spentByMonth.length) : 0;
 }

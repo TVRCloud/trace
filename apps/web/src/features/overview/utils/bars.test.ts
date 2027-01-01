@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageSpent, chartBars, monthYear, niceCeiling, rangeText, tooltipAnchor } from "./bars";
+import { averageSpent, chartBars, monthYear, niceCeiling, rangeText, tooltipAnchor, trackedSpending } from "./bars";
 
 const month = (key: string, income: number, spent: number) => ({ key, income, spent: { needs: spent, wants: 0, unsorted: 0 } });
 
@@ -40,6 +40,19 @@ describe("averageSpent", () => {
     expect(averageSpent([100, 200])).toBe(150);
   });
   it("is 0 without months", () => expect(averageSpent([])).toBe(0));
+});
+
+describe("trackedSpending", () => {
+  const periods = [
+    { ...month("2026-10", 0, 0), end: "2026-10-31" },
+    { ...month("2026-11", 0, 0), end: "2026-11-30" },
+    { ...month("2026-12", 0, 300), end: "2026-12-31" },
+  ];
+  it("counts from the month of the first payment, quiet months included", () => {
+    expect(trackedSpending(periods, "2026-11-30")).toEqual([0, 300]);
+    expect(trackedSpending(periods, "2026-12-04")).toEqual([300]);
+    expect(trackedSpending(periods, null)).toEqual([]);
+  });
 });
 
 describe("month labels", () => {

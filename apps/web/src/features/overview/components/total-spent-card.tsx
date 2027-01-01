@@ -7,7 +7,7 @@ import { PanelSkeleton, PanelState, TitleBone } from "@/components/layout/panel-
 import { Skeleton } from "@/components/ui/skeleton";
 import { type TrendsMonths, type TrendsPeriod, trendsQuery } from "@/lib/trends";
 import { useHideBalance } from "@/hooks/use-hide-balance";
-import { averageSpent, chartBars, rangeText, spentOf } from "../utils/bars";
+import { averageSpent, chartBars, rangeText, spentOf, trackedSpending } from "../utils/bars";
 import { SpentBars } from "./spent-bars";
 
 function TotalSpentSkeleton() {
@@ -26,18 +26,22 @@ export function TotalSpentCard() {
   const query = useQuery({ ...trendsQuery(months), placeholderData: keepPreviousData });
   return (
     <PanelState query={query} what="load your monthly totals" skeleton={<TotalSpentSkeleton />}>
-      {(trends) => <TotalSpentBody periods={trends.periods} months={months} onToggle={() => setMonths(months === 6 ? 12 : 6)} />}
+      {(trends) => <TotalSpentBody periods={trends.periods} firstDate={trends.firstDate} months={months} onToggle={() => setMonths(months === 6 ? 12 : 6)} />}
     </PanelState>
   );
 }
 
-function TotalSpentBody({ periods, months, onToggle }: { periods: TrendsPeriod[]; months: TrendsMonths; onToggle: () => void }) {
+function TotalSpentBody({ periods, firstDate, months, onToggle }: { periods: TrendsPeriod[]; firstDate: string | null; months: TrendsMonths; onToggle: () => void }) {
   const { hidden, mask } = useHideBalance();
   const { bars, ticks } = useMemo(() => chartBars(periods), [periods]);
   const current = periods.find((p) => p.current)?.key ?? bars.at(-1)?.key ?? "";
   const [picked, setPicked] = useState<string | null>(null);
   const active = picked && bars.some((b) => b.key === picked) ? picked : current;
-  const average = averageSpent(periods.map(spentOf));
+  // An average needs two months of payments; with fewer, just this month's spending.
+  const tracked = trackedSpending(periods, firstDate);
+  const shownPeriod = periods.find((p) => p.key === current);
+  const averaged = tracked.length > 1;
+  const figure = averaged ? averageSpent(tracked) : shownPeriod ? spentOf(shownPeriod) : 0;
   return (
     <Panel as="article" aria-labelledby="home-total-spent" className="flex min-w-0 flex-col @3xl:col-span-2 @min-[60rem]:col-span-1">
       <PanelHeader
@@ -53,8 +57,8 @@ function TotalSpentBody({ periods, months, onToggle }: { periods: TrendsPeriod[]
       />
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
         <p>
-          <span className="tabular font-display text-title2 leading-tight font-extrabold text-ink">{mask(formatWhole(average))}</span>
-          <span className="text-footnote font-semibold text-ink2"> a month on average</span>
+          <span className="tabular font-display text-title2 leading-tight font-extrabold text-ink">{mask(formatWhole(figure))}</span>
+          <span className="text-footnote font-semibold text-ink2">{averaged ? " a month on average" : " spent so far this month"}</span>
         </p>
         <p className="flex gap-3 text-caption2 font-semibold text-ink">
           <span className="flex items-center gap-1.5">

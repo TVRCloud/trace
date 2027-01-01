@@ -29,7 +29,7 @@ export function AppShell({
   user,
   signOut,
   signingOut,
-  reviewCount = 0,
+  reviewCount,
   hasUnread = false,
   adminPermissions,
   isAdmin = false,
@@ -76,7 +76,7 @@ export function AppShell({
   // What this opening of New entry is for; each opening gets a fresh form (the key), so a preset always shows.
   const [entry, setEntry] = useState<{ intent: NewEntryIntent | null; n: number }>({ intent: null, n: 0 });
   const value = useMemo<ShellContextValue>(
-    () => ({ user, signOut, signingOut, reviewCount, hasUnread, adminPermissions, isAdmin, openSearch, openNewEntry: (intent?: NewEntryIntent) => {
+    () => ({ user, signOut, signingOut, reviewCount: reviewCount ?? 0, reviewKnown: reviewCount !== undefined, hasUnread, adminPermissions, isAdmin, openSearch, openNewEntry: (intent?: NewEntryIntent) => {
       setEntry((e) => ({ intent: intent ?? null, n: e.n + 1 }));
       setEntryLoaded(true);
       setEntryOpen(true);

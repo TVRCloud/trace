@@ -17,11 +17,11 @@ import { LeftTodayTile } from "./left-today-tile";
  * Left today and the money figures come from Home's overview; Bills still due from the month's plan, which says what
  * is still to be paid before the month ends. Each tile that waits on the plan shows its own state; none shows a made-up number.
  */
-export function StatGrid({ overview, plan }: { overview: Overview; plan: PlanRead }) {
+export function StatGrid({ overview, plan, firstDate }: { overview: Overview; plan: PlanRead; firstDate?: string | null }) {
   const { mask } = useHideBalance();
   const today = overview.today;
   const month = monthName(Number(today.slice(5, 7)));
-  const week = weekTile(overview.week);
+  const week = weekTile(overview.week, firstDate);
   const bills = plan.data?.bills;
   return (
     <div className="grid grid-cols-2 grid-rows-[repeat(2,1fr)] gap-4 @3xl:col-span-2 @min-[60rem]:col-span-1">

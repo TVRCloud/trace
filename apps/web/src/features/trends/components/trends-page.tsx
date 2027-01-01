@@ -50,7 +50,7 @@ function TrendsBody({ data, dimmed, onSelect, categories }: { data: Trends; dimm
           <CardHeader title="Spending by month" meta={periodRange(selected)} />
           <FigureList aria-hidden="true" items={stats.map((s) => ({ label: s.label, value: mask(s.value) }))} />
           <p className="sr-only">{mask(summaryLine(selected))}</p>
-          <TrendBars periods={data.periods} plain={plain} selected={selected.key} onSelect={onSelect} />
+          <TrendBars periods={data.periods} firstDate={data.firstDate} plain={plain} selected={selected.key} onSelect={onSelect} />
           {selected.current ? <p className="text-footnote text-ink2">This month is still running, so its figures are partial.</p> : null}
           {history === "one" ? <p className="text-footnote text-ink2">Next month you'll see how it compares.</p> : null}
           {note ? <p className="text-footnote text-ink2">{note}</p> : null}

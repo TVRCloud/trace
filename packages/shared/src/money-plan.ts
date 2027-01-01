@@ -95,7 +95,10 @@ export function workOutPlan(input: PlanInput): PlanCore {
   const active = input.budgets.filter((b) => b.active);
   let basis: PlanBasis = "none";
   let planIncome: Paise | null = null;
-  if (input.monthlyIncome !== null) {
+  // A month that ended before the first payment (or with none ever) was never tracked: no plan, no "left".
+  const untracked = when === "past" && (input.firstDate === null || input.firstDate > end);
+  if (untracked) basis = "none";
+  else if (input.monthlyIncome !== null) {
     basis = "set";
     planIncome = partialFrom ? Math.round((input.monthlyIncome * periodDays) / monthDays) : input.monthlyIncome;
   } else if (average !== null && average > 0) {
