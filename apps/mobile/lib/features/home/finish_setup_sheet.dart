@@ -3,50 +3,96 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/currencies.dart';
+import '../../core/home.dart';
 import '../../core/native/capture_native.dart';
 import '../../core/prefs.dart';
 import '../../core/providers.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/rows.dart';
 import '../../theme/tokens.dart';
+import '../accounts/account_sheet.dart' show showAccountSheet;
+import '../plan/plan_setup_sheet.dart' show showPlanSetup;
 import '../settings/settings_screen.dart' show bankAppsCountProvider;
 
-/// One step of the capture setup.
-typedef SetupStep = ({String title, String hint, bool done, String? route});
+/// A form a step opens over the page it was started from (the other steps push a route).
+enum SetupForm { account, pay }
 
-/// The five capture setup steps and which are done, from what the phone reports. Pure: the Home row counts them and
-/// the sheet lists them.
-List<SetupStep> setupSteps({required CaptureStatus status, required int bankApps, required bool checked}) {
-  final capture =
-      (status.sms.enabled && status.sms.permissionGranted) ||
-      (status.notification.enabled && status.notification.permissionGranted);
+/// One step of the setup.
+typedef SetupStep = ({String title, String hint, bool done, String? route, SetupForm? form});
+
+/// True while a capture channel is on and allowed: bank messages can reach Trace.
+bool captureOn(CaptureStatus status) =>
+    (status.sms.enabled && status.sms.permissionGranted) ||
+    (status.notification.enabled && status.notification.permissionGranted);
+
+/// The setup steps and which are done: where the money is and the monthly pay from the person's data, then the capture
+/// steps from what the phone reports. Pure: the Home row counts them and the sheet lists them.
+List<SetupStep> setupSteps({
+  required CaptureStatus status,
+  required int bankApps,
+  required bool checked,
+  required bool hasAccount,
+  required bool hasPay,
+}) {
   return [
-    (title: 'Connect this phone', hint: 'Done', done: true, route: null),
-    (title: 'Turn on capture', hint: 'Bank SMS or app notifications', done: capture, route: '/settings/bank-messages'),
+    (
+      title: 'Add where your money is',
+      hint: 'A bank account, cash or a card',
+      done: hasAccount,
+      route: null,
+      form: SetupForm.account,
+    ),
+    (
+      title: 'Tell Trace your monthly pay',
+      hint: 'The amount that reaches your bank each month',
+      done: hasPay,
+      route: null,
+      form: SetupForm.pay,
+    ),
+    (title: 'Connect this phone', hint: 'Done', done: true, route: null, form: null),
+    (
+      title: 'Turn on capture',
+      hint: 'Bank SMS or app notifications',
+      done: captureOn(status),
+      route: '/settings/bank-messages',
+      form: null,
+    ),
     (
       title: 'Pick your bank apps',
       hint: 'Notifications are read only from apps you pick',
       done: bankApps > 0 || (status.sms.enabled && !status.notification.enabled),
       route: '/settings/bank-apps',
+      form: null,
     ),
     (
       title: 'Keep capture running',
       hint: 'Stops Android from pausing the app',
       done: status.batteryOptimizationIgnored,
       route: '/settings/battery',
+      form: null,
     ),
     (
       title: 'Check that capture works',
       hint: 'A quick self-test of the phone and server',
       done: checked,
       route: '/settings/check',
+      form: null,
     ),
   ];
 }
 
-/// "Finish setup, N of 5": the steps with a tick each, a step opens its page, Hide removes the row from Home.
-Future<void> showFinishSetup(BuildContext context) =>
-    showAppSheet<void>(context, detents: false, builder: (_) => const FinishSetupSheet());
+/// "Finish setup, N of 7": the steps with a tick each, a step opens its page or form, Hide removes the row from Home.
+Future<void> showFinishSetup(BuildContext context) async {
+  final form = await showAppSheet<SetupForm>(context, detents: false, builder: (_) => const FinishSetupSheet());
+  if (form == null || !context.mounted) return;
+  switch (form) {
+    case SetupForm.account:
+      await showAccountSheet(context);
+    case SetupForm.pay:
+      await showPlanSetup(context);
+  }
+}
 
 class FinishSetupSheet extends ConsumerWidget {
   const FinishSetupSheet({super.key});
@@ -55,9 +101,19 @@ class FinishSetupSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(captureStatusProvider).value;
     final apps = ref.watch(bankAppsCountProvider).value ?? 0;
-    final steps = status == null
+    // The two money steps are only claimed once their data has loaded.
+    final home = ref.watch(homeProvider).value;
+    final settings = ref.watch(settingsProvider).value;
+    final hasAccount = home != null && home.accounts.isNotEmpty;
+    final steps = status == null || home == null || settings == null
         ? const <SetupStep>[]
-        : setupSteps(status: status, bankApps: apps, checked: ref.watch(captureCheckedProvider));
+        : setupSteps(
+            status: status,
+            bankApps: apps,
+            checked: ref.watch(captureCheckedProvider),
+            hasAccount: hasAccount,
+            hasPay: settings.monthlyIncome != null,
+          );
     final done = steps.where((s) => s.done).length;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -86,9 +142,13 @@ class FinishSetupSheet extends ConsumerWidget {
                       subtitle: s.done ? null : s.hint,
                       chevron: !s.done,
                       semanticsLabel: '${s.title}, ${s.done ? 'done' : 'to do'}',
-                      onTap: s.done || s.route == null
+                      onTap: s.done || (s.route == null && s.form == null)
                           ? null
                           : () {
+                              if (s.form != null) {
+                                Navigator.of(context).pop(s.form);
+                                return;
+                              }
                               final router = GoRouter.of(context);
                               Navigator.of(context).pop();
                               router.push(s.route!);
@@ -97,8 +157,9 @@ class FinishSetupSheet extends ConsumerWidget {
                 ],
               ),
               // "Close" only leaves for now; hiding for good is a row at the end of the list, in words (audit H15). Gone
-              // when there is nothing to hide (no steps) or the list is already hidden.
-              if (steps.isNotEmpty && !ref.watch(checklistDoneProvider)) ...[
+              // when there is nothing to hide (no steps), the list is already hidden, or there is no account yet (Home
+              // keeps the list until there is one, so hiding it would do nothing).
+              if (steps.isNotEmpty && hasAccount && !ref.watch(checklistDoneProvider)) ...[
                 const SizedBox(height: AppSpace.m),
                 GroupedSection(
                   children: [

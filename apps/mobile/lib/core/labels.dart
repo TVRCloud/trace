@@ -28,7 +28,7 @@ class Outcome {
     PillTone.warn,
   );
   static const couldntMatch = Outcome(
-    "Couldn't match",
+    'Needs an account',
     LucideIcons.circleQuestionMark,
     PillTone.warn,
   );

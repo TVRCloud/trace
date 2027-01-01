@@ -16,8 +16,8 @@ void main() {
     expect(outcomeFor(entry(id: 'a', server: 'updated')).label, 'Updated from SMS');
     expect(outcomeFor(entry(id: 'a', server: 'queued', reason: 'possible_duplicate')).label, 'Needs review');
     expect(outcomeFor(entry(id: 'a', server: 'queued', reason: 'source_conflict')).label, 'Needs review');
-    expect(outcomeFor(entry(id: 'a', server: 'queued', reason: 'no_matching_account')).label, "Couldn't match");
-    expect(outcomeFor(entry(id: 'a', server: 'queued', reason: 'unparsed')).label, "Couldn't match");
+    expect(outcomeFor(entry(id: 'a', server: 'queued', reason: 'no_matching_account')).label, 'Needs an account');
+    expect(outcomeFor(entry(id: 'a', server: 'queued', reason: 'unparsed')).label, 'Needs an account');
     expect(outcomeFor(entry(id: 'a', server: 'pending', reason: 'waiting_for_sms')).label, 'Waiting for SMS');
     expect(outcomeFor(entry(id: 'a', server: 'duplicate')).label, 'Duplicate');
     expect(outcomeFor(entry(id: 'a', server: 'ignored', reason: 'otp')).label, 'Ignored');

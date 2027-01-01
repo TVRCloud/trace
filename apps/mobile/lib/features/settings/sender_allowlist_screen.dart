@@ -185,7 +185,7 @@ class _SenderAllowlistScreenState extends ConsumerState<SenderAllowlistScreen> {
         leadingWidth: ModalCloseButton.leadingWidth,
         leading: ModalCloseButton(tooltip: 'Close', onPressed: () => unawaited(_done())),
         // A fixed-height app bar: at large text the title shrinks to fit instead of truncating.
-        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Extra SMS senders')),
+        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Other senders to read')),
         actions: [
           SheetAction('Done', strong: true, onPressed: _items == null ? null : _done),
           const SizedBox(width: AppSpace.s),

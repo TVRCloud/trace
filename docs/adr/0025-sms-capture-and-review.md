@@ -18,7 +18,7 @@ Issues #23 and #25. The old app caught bank SMS and bank-app notifications with 
   - a money message with confidence at least 0.8 and a matched account becomes a transaction (`source` sms or notification, `review_status` unreviewed, category from a rule or Other), except card bill payments and foreign currency, which wait in Review;
   - everything else waits in Review with a reason: low confidence, no matching account, card payment, foreign currency;
   - OTP, promotions, reminders, mandates and investment notices are dropped on the phone and never sent.
-- **Review:** "Needs review" (unreviewed captured transactions: confirm, correct, "Not mine", "Mark duplicate") and "Couldn't match" (waiting captures: create with an account, or discard). "Always do this for {merchant}" saves a category rule.
+- **Review:** "Needs review" (unreviewed captured transactions: confirm, correct, "Not mine", "Mark duplicate") and "Needs an account" (waiting captures: create with an account, or discard). "Always do this for {merchant}" saves a category rule.
 
 ## Consequences
 

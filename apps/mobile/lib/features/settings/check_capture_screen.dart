@@ -89,7 +89,7 @@ List<CaptureCheck> computeCaptureChecks({
       // The bar at the foot has the one "Check again"; the row only says what is wrong.
     ),
     CaptureCheck(
-      title: needsPermission ? 'Capture needs permission' : (!anyEnabled ? 'Capture is off' : 'Capture is on and allowed'),
+      title: needsPermission ? 'Capture needs permission' : (!anyEnabled ? 'Not reading bank messages' : 'Capture is on and allowed'),
       ok: (smsOn || notifOn) && !needsPermission,
       detail: needsPermission
           ? 'A switch is on but Android permission is missing.'

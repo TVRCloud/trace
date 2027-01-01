@@ -355,6 +355,8 @@ void main() {
             }),
             extra: [
               ..._data(withPlan: scene == 'plan'),
+              // Home's Finish setup row is only shown once the settings are known.
+              if (scene == 'home') loadedSettings(),
               if (scene == 'notifications') ..._inbox(),
               if (scene.startsWith('notification_settings')) ..._pushScene(scene),
             ],

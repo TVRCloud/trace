@@ -123,7 +123,7 @@ class ReviewTxnTile extends StatelessWidget {
   }
 }
 
-/// One "Couldn't match" message as a row tile.
+/// One "Needs an account" message as a row tile.
 class CaptureTile extends StatelessWidget {
   const CaptureTile({super.key, required this.capture, required this.onTap});
   final InboxCapture capture;

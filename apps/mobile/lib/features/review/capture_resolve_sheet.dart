@@ -31,7 +31,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// added, the list reloads.
 enum ResolveSheetResult { created, discarded, moved }
 
-/// Sheet for a message Trace could not match ("Couldn't match"): make the transaction with an account and a
+/// Sheet for a message Trace could not place ("Needs an account"): make the transaction with an account and a
 /// category, record it as a card bill paid from a bank account ("Paid my card bill", a transfer with no category), or
 /// discard it (not a payment).
 class CaptureResolveSheet extends ConsumerStatefulWidget {
@@ -359,7 +359,7 @@ class _CaptureResolveSheetState extends ConsumerState<CaptureResolveSheet> {
     return Column(
       children: [
         SheetHeader(
-          title: "Couldn't match",
+          title: 'Needs an account',
           leading: SheetAction('Cancel', onPressed: _busy ? null : () => Navigator.of(context).maybePop()),
         ),
         Expanded(

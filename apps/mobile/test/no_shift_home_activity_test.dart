@@ -54,7 +54,7 @@ Widget _home(double scale, {List<Override> extra = const [], List<NeedKind> need
   brightness: Brightness.light,
   textScale: scale,
   native: FakeNative(),
-  extra: [needsYouRowsProvider.overrideWith(() => _NeedsRows(needs)), ...extra],
+  extra: [needsYouRowsProvider.overrideWith(() => _NeedsRows(needs)), loadedSettings(), ...extra],
 );
 
 ProviderContainer _container(WidgetTester t, Type screen) => ProviderScope.containerOf(t.element(find.byType(screen)));

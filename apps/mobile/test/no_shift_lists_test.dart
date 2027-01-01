@@ -386,7 +386,7 @@ void main() {
         expect(t.getSize(find.byType(UpdateSheet)).height, closeTo(before, 1));
       });
 
-      testWidgets('Extra SMS senders: the lists land where the skeleton drew them', (t) async {
+      testWidgets('Other senders to read: the lists land where the skeleton drew them', (t) async {
         usePhone(t, logical: const Size(360, 6000));
         final gate = Completer<void>();
         final native = _GatedNative(gate)..allowlist = ['HDFCBK', 'ICICIB', 'SBIINB'];
@@ -411,7 +411,7 @@ void main() {
         );
       });
 
-      testWidgets('Unmatched messages: the log lands where the skeleton drew it', (t) async {
+      testWidgets("Messages Trace couldn't read: the log lands where the skeleton drew it", (t) async {
         usePhone(t, logical: const Size(360, 6000));
         final gate = Completer<void>();
         final native = _GatedNative(gate);
