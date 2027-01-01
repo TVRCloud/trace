@@ -1,4 +1,7 @@
-# Contributing
+# Contributing to the Android app
+
+Start with the root [CONTRIBUTING.md](../../CONTRIBUTING.md): setup, branches, commits and pull requests are the same
+for the whole repo. This page adds what is specific to the app.
 
 The rules live in [`CLAUDE.md`](CLAUDE.md); this page is the short path through
 them. If the two disagree, `CLAUDE.md` wins. Find the code you need with
@@ -7,7 +10,7 @@ them. If the two disagree, `CLAUDE.md` wins. Find the code you need with
 
 ## Setup
 
-- Flutter 3.47 (the version CI uses, see `.github/workflows/release.yml`) and an Android device or emulator.
+- Flutter 3.47 (the version CI uses, see `.github/workflows/ci.yml`) and an Android device or emulator.
 - JDK 17 or newer for Gradle. Android Studio's bundled JDK works:
   `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
 - `flutter pub get`, then `dart run build_runner build --delete-conflicting-outputs` for freezed and JSON files.
@@ -17,31 +20,26 @@ them. If the two disagree, `CLAUDE.md` wins. Find the code you need with
 
 ```sh
 flutter analyze
-flutter test
+flutter test --exclude-tags goldens
 (cd android && ./gradlew testDebugUnitTest)          # only if Kotlin changed
 dart run pigeon --input pigeons/<file>.dart          # after editing a Pigeon file
-bash scripts/check_feature_docs.sh                   # feature docs touched with the code
+bash scripts/check_feature_docs.sh origin/develop    # feature docs touched with the code
 ```
 
 Never edit `*.g.dart`, `*.g.kt` or `*.freezed.dart` by hand.
 
 ## Branch, commit and PR
 
-- Open an issue first. Titles are plain and specific, sentence case, no prefix; sections are in `.github/ISSUE_TEMPLATE/`.
-- Branch `<issue-number>-<short-slug>`, for example `33-structured-docs`.
-- Conventional commits (`feat`, `fix`, `docs`, ...). Never put a version number in a branch, commit or PR title.
-- The release level comes from labels, not the title: every release is a new build (`+x`), the patch number moves after nine, `minor` only for a big update (label), `major` only when the owner asks (label). `docs:`/`chore:`/`ci:`/`test:`/`style:`/`build:` titles skip the release. Rules: `CLAUDE.md`, Versioning.
-- PR body follows `.github/PULL_REQUEST_TEMPLATE.md`: `Closes #<issue>`, what changed and why, how you checked it.
-- Every merge to `main` publishes a release. Wait for the Release run to go green before merging another PR (`docs/release.md`).
+- Follow the root [CONTRIBUTING.md](../../CONTRIBUTING.md#open-a-pull-request): branch from `develop`, pull request into `develop`.
+- The version and build number come from the release tag and the workflow run ([docs/release.md](docs/release.md)). Don't edit them by hand.
 - Redact first: no passwords, API keys, OTPs, full account or card numbers, or real balances in tickets, PRs, screenshots or logs.
 
 ## Definition of done
 
-- `flutter analyze` and `flutter test` pass; Kotlin tests pass if Kotlin changed.
+- `flutter analyze` and `flutter test --exclude-tags goldens` pass; Kotlin tests pass if Kotlin changed.
 - Tests added or updated, and a `docs/qa-matrix.md` row for anything that needs a real phone.
 - UI follows `docs/design-system.md`: tokens only, 4.5:1 text contrast, layouts survive 200% text.
-- Feature docs updated (below), and `CHANGELOG.md` has an entry under `Unreleased`.
-- PR title has a conventional prefix (and the `minor` label only for a big update).
+- Feature docs updated (below). Release notes come from the commit messages.
 
 ## Keeping feature docs current
 

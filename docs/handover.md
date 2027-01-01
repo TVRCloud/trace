@@ -118,6 +118,10 @@ Audit in `docs/research/typography-audit-android.md` (verdict 6/10). Its draft s
 
 See progress.md "Open items" (cleaned up 2026-12-21).
 
+## Open source setup (2027-01-01)
+
+MIT license, root `CONTRIBUTING.md`, issue forms, pull request template and a rewritten README, as a pull request into `develop`. Next: after the next ship, check the license badge, the issue forms and the template on GitHub.
+
 ## Local testing
 
 - The owner runs `pnpm dev`; the web app is at http://localhost:5173. Never start servers yourself.
