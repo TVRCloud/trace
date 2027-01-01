@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/api/overview_api.dart';
 import 'package:trace_money/core/api/plan_api.dart';
@@ -23,6 +24,7 @@ import 'package:trace_money/core/budgets.dart';
 import 'package:trace_money/core/api/budgets_api.dart';
 import 'package:trace_money/features/budgets/budgets_screen.dart';
 import 'package:trace_money/features/home/home_screen.dart';
+import 'package:trace_money/features/plan/month_end_card.dart';
 import 'package:trace_money/features/plan/plan_screen.dart';
 import 'package:trace_money/features/plan/plan_setup_sheet.dart';
 import 'package:flutter/rendering.dart' show SemanticsNode;
@@ -543,6 +545,37 @@ void main() {
       await tester.pumpWidget(_plan(json: planJson(left: null, split: false, basis: 'none', perDay: null)));
       await tester.pumpAndSettle();
       expect(find.text("Add your take-home pay to see what's left to spend."), findsOneWidget);
+      expect(find.text("See what's left to spend"), findsOneWidget);
+    });
+
+    testWidgets('a past month before the first payment says so, with nothing to set up', (tester) async {
+      usePhone(tester, logical: const Size(390, 1600));
+      final json = planJson(left: null, split: false, basis: 'none', perDay: null)
+        ..['spent'] = {'needs': 0, 'wants': 0, 'savings': 0, 'unsorted': 0, 'today': 0}
+        ..['savings'] = {'target': 0, 'saved': 0}
+        ..['income'] = {'plan': 0, 'basis': 'none', 'cameIn': 0};
+      await tester.pumpWidget(_plan(json: json));
+      await tester.pumpAndSettle();
+      // This month with no figure is still the invitation.
+      expect(find.text("See what's left to spend"), findsOneWidget);
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      final now = DateTime.now();
+      final last = DateFormat('MMMM y').format(DateTime(now.year, now.month - 1));
+      expect(find.text('Nothing recorded in $last'), findsOneWidget);
+      expect(find.text('Trace counts from your first payment.'), findsOneWidget);
+      expect(find.text("See what's left to spend"), findsNothing);
+      expect(find.byType(MonthEndCard), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a past month with money but no figure keeps the invitation', (tester) async {
+      usePhone(tester, logical: const Size(390, 1600));
+      await tester.pumpWidget(_plan(json: planJson(left: null, split: false, basis: 'none', perDay: null)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Nothing recorded in'), findsNothing);
       expect(find.text("See what's left to spend"), findsOneWidget);
     });
 

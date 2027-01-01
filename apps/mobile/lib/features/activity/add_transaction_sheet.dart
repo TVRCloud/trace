@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/account_identity.dart';
+import '../../core/accounts.dart' show placeNewAccount;
 import '../../core/api/models.dart';
 import '../../core/api/transactions_api.dart';
 import '../../core/api/uuid.dart';
@@ -23,7 +24,9 @@ import '../../shared/motion.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets/keypad.dart';
 import '../../shared/widgets/messages.dart';
+import '../../shared/widgets/needs_account.dart';
 import '../../theme/tokens.dart';
+import '../accounts/account_sheet.dart' show showAccountSheet;
 import '../review/txn_form.dart' show pickTxnDate;
 import 'txn_category_grid.dart';
 import 'txn_entry_panel.dart';
@@ -193,7 +196,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     final tt = Theme.of(context).textTheme;
     final c = context.colors;
     _keepDraft();
-    final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
+    final accountsState = ref.watch(accountsProvider);
+    final accounts = accountsState.value ?? const <Account>[];
+    // Said only once the accounts have loaded: while they load or after a failure there is nothing to claim.
+    final needsAccount = !accountsState.hasValue || accountsState.hasError
+        ? null
+        : accounts.isEmpty
+        ? 'Add an account first.'
+        : (_transfer && accounts.length < 2 ? 'A transfer needs two accounts. Add another first.' : null);
     if (_accountId == null && accounts.isNotEmpty) {
       // First account until the person picks another.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -303,10 +313,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                     child: const Text('Save when connection is back'),
                   ),
                 ),
-              if (accounts.isEmpty)
-                Text('Add an account first.', textAlign: TextAlign.center, style: tt.bodySmall)
-              else if (_transfer && accounts.length < 2)
-                Text('A transfer needs two accounts. Add another first.', textAlign: TextAlign.center, style: tt.bodySmall),
+              if (needsAccount != null) NeedsAccount(message: needsAccount, onAdd: _busy ? null : _addAccount),
               SheetPrimaryButton(
                 label: _offline != null
                     ? 'Try again'

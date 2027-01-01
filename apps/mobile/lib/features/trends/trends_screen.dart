@@ -218,6 +218,7 @@ class _Summary extends StatelessWidget {
             const SizedBox(height: AppSpace.m),
             TrendsChart(
               periods: periods,
+              recorded: trends.recordedPeriods,
               split: trends.split,
               selected: index,
               hidden: hidden,
@@ -225,7 +226,7 @@ class _Summary extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.m),
             TrendsLegend(split: trends.split),
-            if (periods.length == 1) ...[
+            if (trends.recordedPeriods.length == 1) ...[
               const SizedBox(height: AppSpace.s),
               Text("Next month you'll see how it compares.", style: t.bodySmall),
             ] else if (periods.last.current) ...[

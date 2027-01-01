@@ -187,8 +187,22 @@ class Trends {
   /// Any money at all: with none, Trends has nothing to draw yet.
   bool get hasHistory => periods.any((p) => p.income != 0 || p.spent != 0 || p.saved != 0);
 
-  /// Full periods before the selected one that the usual is worked out from (the current one is partial).
-  int get fullPeriods => periods.where((p) => !p.current).length;
+  /// The periods from the first payment's on, oldest first: a month before it holds no zero to compare with. All of
+  /// them when the server sends no [firstDate].
+  List<TrendsPeriod> get recordedPeriods {
+    final first = firstDate;
+    if (first == null) return periods;
+    // With no end date the month counts as its last day.
+    return [for (final p in periods) if ((p.end ?? '${p.key}-31').compareTo(first) >= 0) p];
+  }
+
+  /// Full periods before the selected one that the usual is worked out from (the current one is partial, and one
+  /// before the first payment does not count).
+  int get fullPeriods {
+    final at = selectedPeriod?.key;
+    if (at == null) return 0;
+    return recordedPeriods.where((p) => !p.current && p.key.compareTo(at) < 0).length;
+  }
 }
 
 /// Trends over `GET /api/insights/trends`.

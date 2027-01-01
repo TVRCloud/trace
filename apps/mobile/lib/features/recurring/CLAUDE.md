@@ -8,6 +8,9 @@ Purpose: a pushed page (`/plan/recurring`, titled Bills; from the Plan tile and 
 - recurring_sheet_actions.dart, recurring_sheet_pickers.dart: `part` files of `recurring_sheet.dart` (save, pause, delete and error mapping; the account, date and kind pickers). `recurring_date_picker.dart`: `DatePicked`, `pickRecurringDate`.
 - recurring_actions.dart: `addSeriesNow` (post the next occurrence, then refresh accounts, Home, Activity and the list) and `skipSeriesOnce` (a plain snackbar, no Undo: a skip leaves no record). Shared with Home's card.
 
+## With no account
+The sheet says "Add an account first." (Moved with one account: "Moving money needs two accounts. Add another first.") with an "Add an account" button (`NeedsAccount`) that opens `showAccountSheet` over it; after a save the new account is picked (`placeNewAccount`) and everything typed stays. Said only once the accounts have loaded. Test: `test/add_account_first_test.dart`.
+
 ## Talks to
 - `recurringProvider` and `recurringApiProvider` (`lib/core/recurring.dart`); `lib/core/api/recurring_api.dart` (`RecurringSeries`, `RecurringApi`, `RecurringGroups`, `dueThisWeek`, `dueNowCount`, `soonestDue`, `scheduleLine`, `fieldIssues`).
 - API: `GET` and `POST /api/recurring` (the app makes the id), `PATCH` and `DELETE /api/recurring/{id}`, `POST /api/recurring/{id}/post`, `POST /api/recurring/{id}/skip` (`apps/api/src/modules/recurring/`).

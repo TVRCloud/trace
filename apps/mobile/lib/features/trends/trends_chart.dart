@@ -23,6 +23,7 @@ class TrendsChart extends StatelessWidget {
   const TrendsChart({
     super.key,
     required this.periods,
+    required this.recorded,
     required this.split,
     required this.selected,
     required this.hidden,
@@ -30,6 +31,9 @@ class TrendsChart extends StatelessWidget {
   });
 
   final List<TrendsPeriod> periods;
+
+  /// The periods from the first payment on, which the chart's one sentence compares.
+  final List<TrendsPeriod> recorded;
   final bool split;
 
   /// Index into [periods].
@@ -43,7 +47,7 @@ class TrendsChart extends StatelessWidget {
     final labels = [for (final p in periods) barSpoken(p, split: split, hidden: hidden)];
     return Semantics(
       container: true,
-      label: chartSpoken(periods, hidden: hidden),
+      label: chartSpoken(recorded, hidden: hidden),
       child: Column(
         children: [
           SizedBox(
