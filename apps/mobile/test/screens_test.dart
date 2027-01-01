@@ -72,11 +72,11 @@ final screens = <String, Widget Function()>{
       sheet(TxnReviewSheet(item: inbox.needsReview[0])),
   'Review sheet (SMS source)': () =>
       sheet(TxnReviewSheet(item: inbox.needsReview[1])),
-  "Couldn't match (no account)": () =>
+  'Needs an account (no account)': () =>
       sheet(CaptureResolveSheet(capture: inbox.couldntMatch[0])),
-  "Couldn't match (low confidence, income)": () =>
+  'Needs an account (low confidence, income)': () =>
       sheet(CaptureResolveSheet(capture: inbox.couldntMatch[1])),
-  "Couldn't match (card payment)": () =>
+  'Needs an account (card payment)': () =>
       sheet(CaptureResolveSheet(capture: inbox.couldntMatch[2])),
 };
 
@@ -156,6 +156,7 @@ void main() {
             screen: const HomeScreen(),
             brightness: Brightness.light,
             native: native,
+            extra: [loadedSettings()],
           ),
         );
         await tester.pumpAndSettle();
@@ -177,6 +178,7 @@ void main() {
           screen: const HomeScreen(),
           brightness: Brightness.light,
           native: busyNative(),
+          extra: [loadedSettings()],
         ),
       );
       await tester.pumpAndSettle();
@@ -301,7 +303,7 @@ void main() {
     });
 
     testWidgets(
-      "Couldn't match (no account) has Add form and remember switch",
+      'Needs an account (no account) has Add form and remember switch',
       (tester) async {
         usePhone(tester, logical: const Size(400, 2000));
         await tester.pumpWidget(
@@ -489,14 +491,14 @@ void main() {
       expect(find.text('Eva Novak'), findsOneWidget);
     });
 
-    testWidgets("Review switches to Couldn't match", (tester) async {
+    testWidgets('Review switches to Needs an account', (tester) async {
       usePhone(tester);
       await tester.pumpWidget(
         harness(screen: const ReviewScreen(), brightness: Brightness.light),
       );
       await tester.pumpAndSettle();
       expect(find.byType(Dismissible), findsWidgets);
-      await tester.tap(find.text("Couldn't match"));
+      await tester.tap(find.text('Needs an account'));
       await tester.pumpAndSettle();
       expect(find.byType(Dismissible), findsNothing);
       expect(find.text('Not sure this was read right'), findsOneWidget);

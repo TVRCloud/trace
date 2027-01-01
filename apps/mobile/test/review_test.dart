@@ -231,7 +231,7 @@ void main() {
     });
   });
 
-  group("Couldn't match sheet", () {
+  group('Needs an account sheet', () {
     InboxCapture withAccount() => InboxCapture.fromJson(
       captureJson(id: 'qa', accountId: 'acc1', reason: 'low_confidence'),
     );
@@ -503,7 +503,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Swiggy'), findsNWidgets(2));
         expect(find.textContaining('HDFC Savings'), findsWidgets);
-        await tester.tap(find.textContaining("Couldn't match"));
+        await tester.tap(find.textContaining('Needs an account'));
         await tester.pumpAndSettle();
         expect(find.text('No account matches these digits'), findsOneWidget);
         expect(find.text('Not sure this was read right'), findsOneWidget);

@@ -64,7 +64,7 @@ void main() {
   testWidgets('Finish setup offers Hide until the list is hidden', (tester) async {
     usePhone(tester);
     await tester.pumpWidget(
-      harness(brightness: Brightness.light, screen: const Scaffold(body: FinishSetupSheet())),
+      harness(brightness: Brightness.light, screen: const Scaffold(body: FinishSetupSheet()), extra: [loadedSettings()]),
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('finishSetupHide')), findsOneWidget);

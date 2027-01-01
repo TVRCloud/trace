@@ -18,7 +18,7 @@ void main() {
   ) async {
     usePhone(tester, logical: const Size(400, 1400));
     await tester.pumpWidget(
-      harness(screen: const HomeScreen(), brightness: Brightness.light),
+      harness(screen: const HomeScreen(), brightness: Brightness.light, extra: [loadedSettings()]),
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Finish setup, '), findsOneWidget);

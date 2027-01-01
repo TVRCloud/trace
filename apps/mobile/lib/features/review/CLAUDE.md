@@ -1,9 +1,9 @@
 # Review
-Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix or remove, and messages Trace could not match to an account.
+Purpose: inbox for captured bank messages (ADR 0025): payments to confirm, fix or remove, and messages that need an account before they count.
 
 ## Files
 - `lib/core/review_pending.dart`: the app-level notifier for confirm, remove and Confirm all (see Rules).
-- review_screen.dart: Review, a pushed page (`/review`, `DetailScaffold` with a back button); "Needs review" and "Couldn't match" sections, swipe right to confirm, swipe left for "Not mine", Confirm all, Undo snackbar (reverses on the server).
+- review_screen.dart: Review, a pushed page (`/review`, `DetailScaffold` with a back button); "Needs review" and "Needs an account" sections, swipe right to confirm, swipe left for "Not mine", Confirm all, Undo snackbar (reverses on the server).
 - review_widgets.dart: `SourceBanner`, `SourceChip`, `ReviewTxnTile` (merchant, account and time, source chip), `CaptureTile` (merchant or sender, amount, the reason in words), `formatWhen`.
 - txn_review_sheet.dart: detail sheet for one captured payment: Looks right (confirm), or edit amount, type, account, category, date, merchant and Save and confirm (a `PATCH /api/transactions/{id}` then confirm); "Always do this for {merchant}" confirms with `remember: true`; Not mine and Duplicate delete the transaction (the list offers Undo).
 - capture_resolve_sheet.dart: sheet for a message that could not be matched: add it as a transaction (account, category, amount, merchant; the message's own time is used), or with "Paid my card bill" (on at first for reason `card_payment`, offered when there is a card and another account) a transfer from a bank ("Paid from", the shared account picker with no cards) to a card ("Card paid", preselected from `suggestedToAccountId`, else unpicked and required: never a silent default, since "Match this account next time" saves the digits on it) with no category; match the digits next time (on a bill: on the card), or discard it. A 400's issues show at their field (`accountId`, `toAccountId`, `amount`, `categoryId`).

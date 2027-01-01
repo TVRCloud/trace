@@ -67,11 +67,11 @@ final _routes = <_Route>[
   _Route('/settings/notifications', () => _text('Notifications'), pushed: true),
   _Route('/settings/bank-messages', () => _text('Bank messages'), pushed: true),
   _Route('/settings/bank-apps', () => _text('Bank apps'), pushed: true),
-  _Route('/settings/senders', () => _text('Extra SMS senders'), pushed: true),
+  _Route('/settings/senders', () => _text('Other senders to read'), pushed: true),
   _Route('/settings/categories', () => _text('Categories'), pushed: true),
   _Route('/settings/battery', () => _text('Keep capture running'), pushed: true),
   _Route('/settings/check', () => _text('Check capture'), pushed: true),
-  _Route('/settings/unmatched', () => _text('Unmatched messages'), pushed: true),
+  _Route('/settings/unmatched', () => _text("Messages Trace couldn't read"), pushed: true),
   _Route('/design-system', () => find.byType(Scaffold), pushed: true),
 ];
 

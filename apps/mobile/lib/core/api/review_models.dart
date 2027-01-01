@@ -2,7 +2,7 @@
 // code. Amounts are integer paise; timestamps Unix ms; ids UUIDv7.
 import 'api_error.dart';
 
-/// Why a captured message waits in "Couldn't match" (`CAPTURE_REASONS` in packages/shared).
+/// Why a captured message waits in "Needs an account" (`CAPTURE_REASONS` in packages/shared).
 const captureReasonText = <String, String>{
   'low_confidence': 'Not sure this was read right',
   'no_matching_account': 'No account matches these digits',

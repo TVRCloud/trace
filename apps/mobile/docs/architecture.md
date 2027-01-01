@@ -126,7 +126,7 @@ source-of-truth rules.
 | created | Added |
 | updated | Updated from SMS |
 | queued + low_confidence / possible_duplicate / source_conflict | Needs review |
-| queued + unparsed / no_matching_account / no_matching_loan | Couldn't match |
+| queued + unparsed / no_matching_account / no_matching_loan | Needs an account |
 | pending (waiting_for_sms) | Waiting for SMS |
 | duplicate | Duplicate |
 | ignored | Ignored |

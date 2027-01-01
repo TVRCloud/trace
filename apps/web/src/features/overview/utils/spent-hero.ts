@@ -22,18 +22,17 @@ export type SpentHero = {
   summary: string;
 };
 
-/** The chip beside the figure: Android's words: "₹4,180 under pace" (green), "₹900 over pace" (amber, never red), "On pace". Null for a month with nothing to pace. */
+/** The chip beside the figure, with no amount (the ember tile says today's): green when less than planned, amber (never red) when more. Null for a month with nothing to pace. */
 export function paceChip(pace: MonthPace): PaceChip | null {
   if (pace.state === "none") return null;
-  if (pace.state === "on") return { tone: "quiet", text: "On pace" };
-  const amount = pace.rupees == null ? null : formatWhole(pace.rupees * 100);
-  if (pace.state === "under") return { tone: "good", direction: "down", text: amount ? `${amount} under pace` : "Under pace" };
-  return { tone: "warn", direction: "up", text: amount ? `${amount} over pace` : "Over pace" };
+  if (pace.state === "on") return { tone: "quiet", text: "As planned so far" };
+  if (pace.state === "under") return { tone: "good", direction: "down", text: "Less than planned so far" };
+  return { tone: "warn", direction: "up", text: "More than planned so far" };
 }
 
 /**
  * The words and figures of Home's "Spent this month" hero. With a plan the month's total is spent plus left to spend (the
- * same total Android's Month pace uses) and the chip says how far under or over the even pace the month is today.
+ * same total Android's Month pace uses) and the chip says whether the month is under or over the even pace today.
  */
 export function spentHero(overview: Overview): SpentHero {
   const spent = overview.month.spent;

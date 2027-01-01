@@ -25,7 +25,7 @@ Future<FakeNative> _open(WidgetTester t, List<KeptMessage> items) async {
 void main() {
   testWidgets('an empty log says nothing is unmatched', (t) async {
     await _open(t, const []);
-    expect(find.text('Nothing unmatched'), findsOneWidget);
+    expect(find.text('Nothing here'), findsOneWidget);
     expect(find.text('Share masked copy'), findsNothing);
   });
 
@@ -45,7 +45,7 @@ void main() {
     await t.tap(find.descendant(of: findDialog, matching: find.text('Clear')));
     await t.pumpAndSettle();
     expect(native.calls, contains('clearUnmatched'));
-    expect(find.text('Nothing unmatched'), findsOneWidget);
+    expect(find.text('Nothing here'), findsOneWidget);
   });
 
   test('the shared copy hides balances, long numbers and masked digits', () {

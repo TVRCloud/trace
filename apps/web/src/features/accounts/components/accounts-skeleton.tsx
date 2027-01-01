@@ -3,6 +3,7 @@ import { Card } from "@/components/layout/card";
 import { StatStrip } from "@/components/layout/stat-strip";
 import { StatTile } from "@/components/layout/stat-tile";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SUMMARY_GRID } from "../utils/summary-grid";
 
 const TILES = ["Money you have", "Owed on cards", "Credit available"];
 
@@ -17,7 +18,7 @@ export function AccountsSkeleton() {
           <Skeleton className="h-3.5 w-[30%]" />
           <Skeleton className="mt-3 h-20 w-full" />
         </Card>
-        <StatStrip phoneCols={3} className="lg:auto-rows-fr lg:grid-cols-1">
+        <StatStrip className={SUMMARY_GRID}>
           {TILES.map((label) => (
             <StatTile key={label} label={label} value="" state="loading" density="compact" />
           ))}

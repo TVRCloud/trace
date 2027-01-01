@@ -1,8 +1,10 @@
+import 'package:trace_money/core/api/models.dart';
 import 'package:trace_money/core/api/overview_api.dart';
 import 'package:trace_money/core/api/review_models.dart';
 import 'package:trace_money/core/auth/auth_api.dart';
 import 'package:trace_money/core/auth/session.dart';
 import 'package:trace_money/core/categories.dart';
+import 'package:trace_money/core/currencies.dart';
 import 'package:trace_money/core/dates.dart';
 import 'package:trace_money/core/home.dart';
 import 'package:trace_money/core/api/recurring_api.dart' show RecurringSeries;
@@ -90,6 +92,22 @@ List<Override> defaultOverrides(
     updateNativeProvider.overrideWithValue(FakeUpdateNative()),
   ],
 ];
+
+class _LoadedSettings extends SettingsController {
+  _LoadedSettings(this.settings);
+  final Settings settings;
+
+  @override
+  Future<Settings?> build() async => settings;
+}
+
+/// The person's settings as a signed-in phone has them (the harness has no session, so they are unknown without this;
+/// Finish setup needs them to tell whether the monthly pay is set). The week starts tomorrow, so no recap row.
+Override loadedSettings({int? monthlyIncome = 5000000}) => settingsProvider.overrideWith(
+  () => _LoadedSettings(
+    Settings(monthlyIncome: monthlyIncome, weekStartsOn: DateTime.now().add(const Duration(days: 1)).weekday % 7),
+  ),
+);
 
 /// Pumps [screen] as a pushed route (so pop() works) with the real theme.
 Widget harness({

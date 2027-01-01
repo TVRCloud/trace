@@ -182,7 +182,7 @@ void main() {
       );
       expect(
         find.descendant(
-          of: find.widgetWithText(ListRow, 'Extra SMS senders'),
+          of: find.widgetWithText(ListRow, 'Other senders to read'),
           matching: find.text('1'),
         ),
         findsOneWidget,
@@ -190,7 +190,7 @@ void main() {
     });
   });
 
-  testWidgets('Extra SMS senders: swipe to remove, Undo puts it back', (
+  testWidgets('Other senders to read: swipe to remove, Undo puts it back', (
     tester,
   ) async {
     usePhone(tester);
@@ -212,7 +212,7 @@ void main() {
   });
 
   testWidgets(
-    'Extra SMS senders: the any-sender switch is off by default and saved with Done',
+    'Other senders to read: the any-sender switch is off by default and saved with Done',
     (tester) async {
       usePhone(tester);
       final native = FakeNative();
@@ -237,7 +237,7 @@ void main() {
     },
   );
 
-  testWidgets('Extra SMS senders: with accessible navigation the Removed snackbar stays, and Done closes it', (tester) async {
+  testWidgets('Other senders to read: with accessible navigation the Removed snackbar stays, and Done closes it', (tester) async {
     usePhone(tester);
     await tester.pumpWidget(
       MediaQuery(

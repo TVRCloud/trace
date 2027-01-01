@@ -79,7 +79,7 @@ void main() {
       expect(
         find.descendant(of: bar, matching: find.text('5')),
         findsOneWidget,
-        reason: '2 needs review + 3 couldn\'t match',
+        reason: '2 needs review + 3 need an account',
       );
       expect(find.bySemanticsLabel('Transactions, 5 to review'), findsWidgets);
 

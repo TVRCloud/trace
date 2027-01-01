@@ -16,9 +16,10 @@ const CHIP = "morph-chip flex h-11 items-center rounded-control text-footnote fo
  * greeting (an h1 that scales down), the search button (its label fades, it keeps one button), the bell and the
  * account. The summary hangs under the greeting and fades. `useMorphProgress` writes `--p` (0 to 1) on the header and
  * the CSS (`.morph-header` in index.css) does the rest, so there is one set of controls and no re-render per frame.
- * `summary` is a ReactNode so a page can hold its height while the figures behind it load.
+ * `summary` is a ReactNode so a page can hold its height while the figures behind it load. `action` is a page's button
+ * beside them, from 48rem.
  */
-export function DashboardHeader({ title, summary, dateText }: { title: string; summary: ReactNode; dateText: string }) {
+export function DashboardHeader({ title, summary, dateText, action }: { title: string; summary: ReactNode; dateText: string; action?: ReactNode }) {
   const { user, openSearch } = useShell();
   const header = useRef<HTMLElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -32,6 +33,8 @@ export function DashboardHeader({ title, summary, dateText }: { title: string; s
           <h1 className="morph-greeting absolute top-1/2 left-0 truncate text-headline font-extrabold">{title}</h1>
           <p className="morph-summary absolute top-[calc(50%+0.9rem)] left-0 hidden max-w-full truncate text-footnote text-ink2 sm:block">{summary}</p>
         </div>
+        {/* Phones have the bottom bar's + for this. */}
+        {action ? <div className="hidden shrink-0 md:block">{action}</div> : null}
         <button type="button" onClick={openSearch} aria-label="Search" aria-keyshortcuts="Meta+K Control+K" className={`${CHIP} morph-search shrink-0 justify-start overflow-hidden text-ink3`}>
           <Search className="mr-2 ml-3 size-5 shrink-0 text-ink" strokeWidth={2} aria-hidden="true" />
           <span className="morph-fade hidden min-w-0 flex-1 truncate text-left font-normal @[70rem]:block">Search payments, accounts, categories</span>

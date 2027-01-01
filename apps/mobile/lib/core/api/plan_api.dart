@@ -87,7 +87,7 @@ class PlanConfidence {
   /// works the reasons out itself. Empty from a server that sends none.
   final List<String> reasons;
 
-  /// Payments Trace could not match that wait in Review (not counted yet).
+  /// Payments that wait in Review under "Needs an account" (not counted yet).
   final int waitingCount;
   final int waitingAmount;
 

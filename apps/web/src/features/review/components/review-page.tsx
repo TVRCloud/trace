@@ -23,7 +23,7 @@ import { NeedsReviewRow } from "./needs-review-row";
 /**
  * Review (old reconcile), direction B: the same list language as Transactions. "Needs review" holds payments read from
  * your bank messages, grouped by day in one list; each row shows what was parsed and where it came from, with Confirm,
- * Edit, Not mine and Mark duplicate right on it. "Couldn't match" holds messages to turn into a payment or discard,
+ * Edit, Not mine and Mark duplicate right on it. "Needs an account" holds messages to turn into a payment or discard,
  * each with its fields inline. Nothing opens in a side panel: the list has the whole width.
  */
 export function ReviewPage() {
@@ -81,7 +81,7 @@ export function ReviewPage() {
           <Tabs value={tab} onValueChange={(v) => setTab(v as "needs" | "match")}>
             <TabsList>
               <TabsTrigger value="needs">Needs review{needs.length ? ` (${needs.length})` : ""}</TabsTrigger>
-              <TabsTrigger value="match">Couldn't match{match.length ? ` (${match.length})` : ""}</TabsTrigger>
+              <TabsTrigger value="match">Needs an account{match.length ? ` (${match.length})` : ""}</TabsTrigger>
             </TabsList>
           </Tabs>
         </Toolbar>

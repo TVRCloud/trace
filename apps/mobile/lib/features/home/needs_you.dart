@@ -105,7 +105,7 @@ List<NeedItem> needsYouItems({
   required String today,
   required bool hidden,
   int? setupDone,
-  int setupTotal = 5,
+  int setupTotal = 7,
   required bool recap,
   String? updateText,
 }) {
@@ -126,7 +126,7 @@ List<NeedItem> needsYouItems({
         kind: NeedKind.capture,
         title: switch (capture) {
           CaptureIssue.permission => 'Capture needs permission',
-          CaptureIssue.off => 'Capture is off',
+          CaptureIssue.off => 'Not reading bank messages',
           CaptureIssue.battery => 'Capture may pause',
         },
         subtitle: switch (capture) {
@@ -161,7 +161,7 @@ List<NeedItem> needsYouItems({
       NeedItem(
         kind: NeedKind.setup,
         title: 'Finish setup, $setupDone of $setupTotal',
-        subtitle: 'A few steps so bank messages add themselves',
+        subtitle: 'Your money, your pay, then bank messages',
         icon: LucideIcons.listChecks,
         color: RowColors.green,
       ),
@@ -251,11 +251,18 @@ class _NeedsYouState extends ConsumerState<NeedsYou> {
     int? setupDone;
     CaptureIssue? issue;
     if (caps.autoCapture && status != null) {
-      if (!setupHidden) {
+      if (setupHidden) issue = captureIssue(status, caps);
+      // A finished or hidden list stays away, except for a person with no account: nothing can be counted without one.
+      // No row until the account and the pay are known, so it never claims a step is missing when it only failed to load.
+      final home = ref.watch(homeProvider).value;
+      final settings = ref.watch(settingsProvider).value;
+      if (home != null && settings != null && (!setupHidden || home.accounts.isEmpty)) {
         final steps = setupSteps(
           status: status,
           bankApps: ref.watch(bankAppsCountProvider).value ?? 0,
           checked: ref.watch(captureCheckedProvider),
+          hasAccount: home.accounts.isNotEmpty,
+          hasPay: settings.monthlyIncome != null,
         );
         final done = steps.where((s) => s.done).length;
         if (done == steps.length) {
@@ -264,8 +271,6 @@ class _NeedsYouState extends ConsumerState<NeedsYou> {
         } else {
           setupDone = done;
         }
-      } else {
-        issue = captureIssue(status, caps);
       }
     }
 
@@ -364,10 +369,10 @@ class NeedsYouRows extends Notifier<List<NeedKind>> {
 /// The wording a row of each kind usually has, for [_NeedsFrame]'s height.
 (String, String) _sample(NeedKind k) => switch (k) {
   NeedKind.session => ('Sign in again', 'Uploads are paused until you do. Captures are kept safely.'),
-  NeedKind.capture => ('Capture is off', 'Turn it on to add bank payments by themselves'),
+  NeedKind.capture => ('Not reading bank messages', 'Turn it on to add bank payments by themselves'),
   NeedKind.review => ('5 payments to review', 'Check what came in from your bank'),
   NeedKind.bills => ('2 bills due in the next 3 days', 'Rent and Netflix'),
-  NeedKind.setup => ('Finish setup, 2 of 5', 'A few steps so bank messages add themselves'),
+  NeedKind.setup => ('Finish setup, 2 of 7', 'Your money, your pay, then bank messages'),
   NeedKind.recap => ('Your weekly recap is ready', 'How last week went'),
   NeedKind.update => ('Update available', 'Version 1.2.3 · 12 MB'),
 };
